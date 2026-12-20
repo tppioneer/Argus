@@ -6,6 +6,10 @@
 
 要交给 Codex 开发时，直接打开含本文件和 `go.mod` 的整个目录，保留隐藏文件。让 Codex 先读 [AGENTS.md](AGENTS.md) 和 [模块交接表](docs/HANDOFF.md)。后者附有一条可直接使用的下一轮任务示例。
 
+**代码预览、切换 Agent 与快捷提交**　[手机图册（3.8 MB）](design/reviews/9a65177/Argus-Viewshot-Mobile.pdf) · [高清图册（31 MB）](design/reviews/9a65177/Argus-Viewshot.pdf)
+
+两份 PDF 均收录版本 `9a65177` 新增和更新的 34 张原型图，可按书签跳转。完整的 148 张原图见 [界面清单](design/SCREENS.md)。
+
 [设计索引预览](docs/gallery.png) · [交付时的逐页回归结果](docs/visual-report.html)
 
 ## 启动开发界面
