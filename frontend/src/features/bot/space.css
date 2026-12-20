@@ -1,0 +1,72 @@
+.rl-desktop .tree .label {
+  margin-top: 12px;
+  padding-top: 15px;
+}
+.rl-desktop .tree .project + .project {
+  margin-top: 9px;
+}
+.rl-desktop .tree .thread {
+  height: 33px;
+}
+.tour-project {
+  display: block;
+  color: #8290a5;
+  font-size: 11px;
+  line-height: 1.4;
+  margin: 0 0 1px 0;
+}
+.tour-demo {
+  color: #858d9d;
+  font-size: 12px;
+}
+.rc-top > button:not(.b-sub) {
+  color: #596d8c;
+  font-size: 14px;
+}
+.rc-top > svg {
+  color: #98a6ba;
+}
+.rc-top > label {
+  font-size: 13px;
+  color: #667890;
+}
+.rc-ref {
+  font-size: 12px;
+}
+.rc-topic > span {
+  min-width: 48px;
+}
+.rc-keepbox .rc-topic > small {
+  font-size: 12.5px;
+  color: #7589a1;
+  min-width: 68px;
+}
+.rl-modal footer .rl-link {
+  margin-right: 11px;
+}
+.rl-modal-content {
+  padding-bottom: 9px;
+}
+.rc-meta {
+  font-size: 12.5px;
+}
+.rc-project-heading .proj-icon svg {
+  width: 15px;
+  height: 15px;
+}
+.rc-toolbar > .push {
+  flex: 0 0 1px;
+  height: 14px;
+  background: #dfe6f1;
+  margin-inline: 8px;
+}
+
+/* 历史任务和恢复会话保留原对话间距，局部覆盖 Windows 外壳的紧凑排版。 */
+#root .rl-desktop.space-desktop .rl-scroll .bs-convo {
+  padding-block: 20px 12px;
+}
+@media (max-height: 820px) {
+  #root .rl-desktop.space-desktop .rl-scroll .bs-convo {
+    padding-top: 14px;
+  }
+}

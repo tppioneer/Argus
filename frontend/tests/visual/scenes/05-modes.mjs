@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict'
+
+// 模型负载调度、独立会话、团队分工和并行执行。
+export const ids = [
+  '09',
+  '14',
+  '15',
+  '16',
+  '17',
+  '18',
+  '19',
+  '29',
+  '30',
+  '31',
+  '32',
+  '32A',
+  '33',
+  '33A',
+  '34',
+  '34A',
+]
+
+export default async function run({ page, open, shot }) {
+  const el = (selector) => page.locator(selector),
+    click = (selector) => el(selector).click()
+  await open('argus-modes.html#select')
+  await el('.dr-input').waitFor()
+  await shot('09')
+  const before = await el('.dr-input').boundingBox()
+  await click('.dr-picked')
+  await shot('14')
+  assert.deepEqual(before, await el('.dr-input').boundingBox())
+  await click('.dr-target .dr-auto')
+  await click('.dr-send')
+  assert.match(await el('.sm-dialog').innerText(), /GPT-5.3-Codex/)
+  await shot('15')
+  await click('.sm-assign')
+  await el('.dr-notice').waitFor({ state: 'hidden' })
+  await el('.dr-input textarea').fill('检查新用户注册时验证码失效的问题。')
+  await click('.dr-picked')
+  assert.equal(await el('.dr-estimate b').innerText(), 'GPT-5.4 mini')
+  await shot('16')
+  await page.keyboard.press('Escape')
+  await click('.sm-running')
+  await shot('17')
+  await click('.sm-end')
+  assert.equal(await el('.dr-estimate b').innerText(), 'GPT-5.3-Codex')
+  // 用直接入口复现不同任务的初始状态。弹出的选择器不应推动编辑器。
+  const route = async (name, anchor) => {
+    await open('argus-modes.html#' + name)
+    await el(anchor).first().waitFor()
+    const labels = await el('.navlist button').allTextContents()
+    assert.deepEqual(
+      labels.map((s) => s.replace(/Ctrl.*|[0-9]+/g, '').trim()),
+      ['新建会话', '搜索', '待处理', '我的 Bot', 'Agent 中心'],
+    )
+    assert.doesNotMatch(await el('body').innerText(), /批量任务|反代|QPS|Bot 配置/)
+  }
+  await route('batch-pool', '.b-settings')
+  await shot('18')
+  await route('batch-log', '.b-log')
+  await shot('19')
+  await route('team-new', '.dr-input')
+  await shot('29')
+  await route('team', '.graph')
+  await shot('30')
+  await route('compare-new', '.dr-input')
+  await shot('31')
+  await route('compare-live', '.pc-view-logs')
+  await shot('32')
+  await click('.pc-view-logs')
+  await el('.pc-log-grid').evaluate((n) => n.scrollIntoView({ block: 'end' }))
+  await shot('32A')
+  await click('.pc-log-question .primary')
+  await click('.pc-ques-action .primary')
+  await el('.pc-priority').waitFor()
+  assert.equal(await el('.navlist .count').count(), 0)
+  await route('parallel', '.pc-card')
+  await shot('33')
+  await click('.pc-priority button:nth-of-type(2)')
+  await click('.pcev-title button:nth-of-type(2)')
+  await shot('33A')
+  await click('.pc-footer .primary')
+  assert.match(await el('.pc-footer .primary').textContent(), /采用 Claude Code 方案/)
+  await route('compare-code', '.pc-codehead')
+  await shot('34')
+  await click('.pc-footer .primary')
+  await shot('34A')
+}

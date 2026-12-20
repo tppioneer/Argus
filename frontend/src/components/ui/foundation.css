@@ -1,0 +1,120 @@
+/* :where keeps specificity low for the frozen history selectors in 07A–07F. */
+:where(.au-button, .au-project, .au-check, .au-agent) {
+  box-sizing: border-box;
+}
+:where(.au-project) {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  height: var(--argus-icon-project);
+  width: var(--argus-icon-project);
+  color: white;
+  border-radius: var(--argus-radius-sm);
+  background: var(--argus-project-0);
+  box-shadow: inset 0 0 0 0.5px #1137b21a;
+}
+:where(.au-project.i1) {
+  background: var(--argus-project-1);
+}
+:where(.au-project.i2) {
+  background: var(--argus-project-2);
+}
+:where(.au-project.i3) {
+  background: var(--argus-project-3);
+}
+:where(.au-project svg) {
+  display: block;
+  width: 89%;
+  height: 89%;
+  stroke-width: var(--argus-icon-stroke);
+}
+:where(.au-project[data-hero]) {
+  width: var(--argus-icon-hero);
+  height: var(--argus-icon-hero);
+  border-radius: 15px;
+  box-shadow:
+    inset 0 0 0 0.7px #005dd626,
+    0 4px 9px #076cf21a;
+}
+:where(.au-project[data-hero] svg) {
+  width: 85%;
+  height: 85%;
+}
+:where(.au-agent) {
+  display: block;
+  flex: none;
+  width: var(--argus-icon-base);
+  height: var(--argus-icon-base);
+}
+:where([data-argus-theme='dark'], :root[data-theme='dark']) .au-agent[data-monochrome] {
+  filter: invert(1);
+}
+:where(.au-check) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--argus-radius-xs);
+  border: 1.3px solid #c4cbda;
+  background: var(--argus-history-surface);
+}
+:where(.au-check.checked) {
+  background: #0874f9;
+  border-color: #0874f9;
+  color: white;
+}
+:where(.au-check svg) {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3;
+}
+:where(.au-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: none;
+  white-space: nowrap;
+  border: 0;
+  height: var(--argus-button-height);
+  gap: 7px;
+  border-radius: var(--argus-radius-md);
+  font: var(--argus-font-weight-label) var(--argus-font-body) var(--argus-font-history);
+  padding: 0 16px 0 14px;
+  color: var(--argus-primary-foreground);
+  background: var(--argus-primary-gradient);
+  box-shadow: var(--argus-primary-shadow);
+}
+:where(.au-button svg) {
+  width: 18px;
+  height: 18px;
+  stroke-width: var(--argus-icon-stroke);
+}
+:where(.au-button[data-variant='secondary'], .au-button[data-variant='quiet']) {
+  color: var(--argus-chrome-text);
+  background: var(--argus-history-surface);
+  box-shadow: inset 0 0 0 1px var(--argus-field-border);
+}
+:where(.au-button[data-variant='quiet']) {
+  box-shadow: none;
+  background: transparent;
+}
+:where(.au-button[data-variant='danger']) {
+  box-shadow: none;
+  background: #c7383d;
+}
+:where(.au-button:hover:enabled) {
+  filter: brightness(0.96);
+}
+:where(.au-button[data-variant='quiet']:hover:enabled) {
+  background: var(--argus-chrome-hover);
+}
+:where(.au-button:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+:where(.au-button:focus-visible) {
+  outline: var(--argus-focus-ring);
+  outline-offset: 2px;
+}

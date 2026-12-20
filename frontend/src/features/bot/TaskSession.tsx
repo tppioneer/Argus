@@ -1,0 +1,407 @@
+import { useState } from 'react'
+import type { Batch, Session as Report } from './dispatch'
+import type { OpenSession, PreviewFile, Respond, Dispatch } from './relayTypes'
+import {
+  LockKeyhole,
+  ArrowLeft,
+  ArrowUp,
+  ArrowUpRight,
+  CheckCircle2,
+  ChevronRight,
+  FileText,
+  ShieldCheck,
+  FastForward,
+} from 'lucide-react'
+import { names, projectName } from './relayLogic'
+import { nameOf, logo, Project, Flag, revision, Quiet } from './RelayFrame'
+import { FilePane, Summary, Result, ProjectQuestion, Approve } from './Reports'
+
+export function Session({
+  row,
+  dispatch,
+  goBack,
+  add,
+  preview,
+  group,
+  botName,
+}: {
+  row: Report
+  dispatch: Respond
+  goBack: () => void
+  add: OpenSession
+  preview: PreviewFile
+  group?: Batch
+  botName: string
+}) {
+  const [feedback, write] = useState('')
+
+  const busy = ['analysis', 'fix'].includes(row.phase)
+  const past = row.phase === 'done' || row.phase === 'fix'
+  const send = () => {
+    if (!feedback.trim()) return
+    dispatch({ type: 'revise', content: feedback })
+    write('')
+  }
+  return (
+    <>
+      <div className="topbar bs-top rl-session-head">
+        <button onClick={goBack} className="rl-back">
+          <ArrowLeft size={17} />
+          {group ? '返回 ' + botName : '我的 Bot'}
+        </button>
+        <i />
+        <Project id={row.projectId} />
+        <ChevronRight size={14} />
+        <strong>{row.title}</strong>
+        <div className="push" />
+        <Quiet />
+      </div>
+      <section className="rl-session">
+        <div className="rl-stream">
+          <div className="rl-session-inner">
+            <div className="rl-session-line">
+              <span>独立会话</span>
+              <code>{row.sessionId}</code>
+              <i />
+              <span>
+                {row.kind === 'external'
+                  ? '本地文档'
+                  : row.kind === 'report' || !row.submitted
+                    ? '本地分析'
+                    : '按标题派发'}
+              </span>
+              <div className="push" />
+              {row.phase === 'review' && <span>方案 {revision(row)}</span>}
+              <Flag row={row} />
+            </div>
+            <div className="bs-user">
+              {row.kind === 'external'
+                ? '请读取本地文档「' + row.path + '」，先核对方案。'
+                : '分析「' + row.title + '」，把方案写进本地 Markdown，先不要改代码。'}
+            </div>
+            <div className="rl-speaker">
+              {logo(row.worker, 22)}
+              <strong>{row.worker}</strong>
+              <span>{row.model}</span>
+            </div>
+            {row.phase === 'project' ? (
+              <ProjectQuestion action={dispatch} />
+            ) : row.phase === 'analysis' ? (
+              <p className="rl-process">
+                <i className="spin" />
+                {row.revision ? '根据补充意见调整方案…' : '只读分析中，正在核对相关代码…'}
+              </p>
+            ) : (
+              <>
+                <Summary row={row} />
+                <FilePane row={row} add={row.phase === 'ready' ? add : null} preview={preview} />
+                {row.phase === 'ready' && (
+                  <p className="rl-tip">
+                    <ShieldCheck size={15} />
+                    已保存分析报告，尚未修改代码。
+                  </p>
+                )}
+              </>
+            )}
+            {row.history
+              .filter((h) => h.type === 'feedback')
+              .map((h, i) => (
+                <div key={i} className="rl-revision">
+                  补充要求　{h.text}
+                </div>
+              ))}
+            {past && (
+              <>
+                <div className="rl-confirmed">
+                  <CheckCircle2 size={16} />
+                  已确认方案 {revision(row)}
+                  <span>仅允许 {row.sessionId} 继续修改</span>
+                </div>
+                <div className="rl-speaker">
+                  {logo(row.worker, 21)}
+                  <strong>{row.worker}</strong>
+                  <span>{row.model}</span>
+                </div>
+                {row.phase === 'done' ? (
+                  <Result row={row} />
+                ) : (
+                  <p className="rl-process">
+                    <i className="spin" />
+                    正在按已确认的方案修改并验证…
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+        <div className="rl-session-bottom">
+          {row.phase === 'review' && (
+            <div className={'rl-approval' + (feedback.trim() ? ' rl-waiting-draft' : '')}>
+              <ShieldCheck size={16} />
+              {feedback.trim()
+                ? '发送后，方案 ' + revision(row) + ' 将失效。新方案需重新确认。'
+                : row.revision
+                  ? '方案已更新为 ' + revision(row) + '，旧版无法再批准。'
+                  : '只允许 ' + row.sessionId + ' 按当前方案修改。'}
+              <div className="push" />
+              <Approve row={row} action={dispatch} disabled={!!feedback.trim()} />
+            </div>
+          )}
+          {busy ? (
+            <div className="rl-approval">
+              <span>{row.phase === 'analysis' ? '只读分析' : '方案已确认'}</span>
+              <div className="push" />
+              <button
+                className="rl-soft rl-step"
+                onClick={() => dispatch({ type: past ? 'finish' : 'returned' })}
+              >
+                <FastForward size={15} />
+                {past ? '模拟修改完成' : '模拟分析完成'}
+              </button>
+            </div>
+          ) : row.phase === 'done' ? (
+            <div className="rl-approval">
+              <CheckCircle2 size={17} />
+              结果已回传给 {botName}
+              <div className="push" />
+              <button className="primary" onClick={goBack}>
+                查看收集结果
+                <ArrowUpRight size={15} />
+              </button>
+            </div>
+          ) : (
+            <div className="rl-feedback">
+              <textarea
+                aria-label="补充分析要求"
+                disabled={row.phase === 'project'}
+                placeholder={
+                  row.phase === 'project'
+                    ? '请先选择项目'
+                    : !row.files?.length
+                      ? '补充目标文件，如 src/upload.ts，按回车更新方案…'
+                      : '补充分析要求，或让 ' + row.worker + ' 调整方案…'
+                }
+                rows={1}
+                value={feedback}
+                onChange={(e) => write(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault()
+                    send()
+                  }
+                }}
+              />
+              <button className="bs-send" disabled={!feedback.trim()} onClick={send}>
+                <ArrowUp size={19} />
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+    </>
+  )
+}
+export function SessionList({
+  heading,
+  rows,
+  open,
+  back,
+  search = false,
+}: {
+  heading: string
+  rows: Report[]
+  open: OpenSession
+  back: () => void
+  search?: boolean
+}) {
+  const [term, setTerm] = useState('')
+  const found = rows.filter((r) =>
+    [r.title, r.sessionId, r.path, r.id, r.worker, projectName(r.projectId)]
+      .join(' ')
+      .toLowerCase()
+      .includes(term.trim().toLowerCase()),
+  )
+  return (
+    <>
+      <div className="topbar bs-top">
+        <button onClick={back}>
+          <ArrowLeft size={17} />
+        </button>
+        <strong>{heading}</strong>
+        <span className="badge">{found.length}</span>
+      </div>
+      <div className="rl-list">
+        {search && (
+          <input
+            placeholder="搜索标题、文件路径或会话编号…"
+            value={term}
+            autoFocus
+            onChange={(e) => setTerm(e.target.value)}
+          />
+        )}
+        {found.map((r) => (
+          <button className="rl-item" onClick={() => open(r)} key={r.sessionId}>
+            {logo(r.worker, 21)}
+            <div className="rl-desc">
+              <b>{r.title}</b>
+              <div>
+                {r.worker} · {projectName(r.projectId) || '未选择项目'} · {r.sessionId}
+              </div>
+            </div>
+            <Flag row={r} />
+            <ChevronRight size={16} />
+          </button>
+        ))}
+        {!found.length && <p>{search ? '未找到相关会话。' : '目前没有需要确认的事项。'}</p>}
+      </div>
+    </>
+  )
+}
+export function ReviewInbox({
+  inbox,
+  closed,
+  back,
+  open,
+  dispatch,
+  preview,
+}: {
+  inbox: Report[]
+  closed: Report[]
+  back: () => void
+  open: OpenSession
+  dispatch: Dispatch
+  preview: PreviewFile
+}) {
+  const [past, showPast] = useState(false)
+  const rows = past ? closed : inbox
+  const [current, choose] = useState(0)
+  const row = rows[current] || rows[0]
+
+  return (
+    <>
+      <div className="topbar bs-top">
+        <button onClick={back} className="rl-return">
+          <ArrowLeft size={16} />
+          返回 Bot
+        </button>
+        <i />
+        <strong>待处理</strong>
+        <div className="push" />
+        <Quiet />
+      </div>
+      <div className="inbox rl-review-inbox">
+        <section className="orders">
+          <div className="pills">
+            {[false, true].map((p) => (
+              <button
+                key={String(p)}
+                aria-pressed={past === p}
+                onClick={() => {
+                  showPast(p)
+                  choose(0)
+                }}
+              >
+                {p ? '已处理' : '待我处理'}
+              </button>
+            ))}
+          </div>
+          {rows.map((s, i) => (
+            <button
+              className={'order' + (row === s ? ' ordered' : '')}
+              key={s.sessionId}
+              onClick={() => choose(i)}
+            >
+              <div>
+                {logo(s.worker, 19)}
+                {s.worker}
+                <time>{s.sessionId}</time>
+              </div>
+              <strong>{s.title}</strong>
+              <div>
+                <span>{projectName(s.projectId) || '待选项目'}</span>
+                <em>{past ? names[s.phase] : s.phase === 'project' ? '选择项目' : '确认方案'}</em>
+              </div>
+            </button>
+          ))}
+        </section>
+        {!row ? (
+          <section className="request rl-no-action">
+            <CheckCircle2 size={26} />
+            {past ? '暂无已处理的事项' : '暂时没有需要你决定的事'}
+            <button className="rl-link" onClick={back}>
+              返回 Bot
+            </button>
+          </section>
+        ) : (
+          <section className="request" key={row.sessionId}>
+            <div className="breadcrumb">
+              <Project id={row.projectId} />
+              <ChevronRight size={14} />
+              {row.title}
+              <div className="push" />
+              <button onClick={() => open(row)}>
+                打开会话
+                <ArrowUpRight size={15} />
+              </button>
+            </div>
+            <div className="request-main">
+              <div className="sender">
+                {logo(row.worker, 23)}
+                {row.worker}
+                <time>{row.sessionId}</time>
+              </div>
+              <p>
+                {past
+                  ? '方案已确认，修改和验证由原会话执行。'
+                  : row.phase === 'project'
+                    ? '确认所属项目，交给这个会话只读分析。'
+                    : '只读分析已完成。授权只对这份方案和列出的文件生效。'}
+              </p>
+              {past ? (
+                <div className="block">
+                  {row.phase === 'done' ? (
+                    <Result row={row} />
+                  ) : (
+                    <p>已在 {row.sessionId} 中继续修改。</p>
+                  )}
+                </div>
+              ) : row.phase === 'project' ? (
+                <div className="block">
+                  <h2>{row.title}</h2>
+                  <ProjectQuestion action={(a) => dispatch([row.sessionId], a)} />
+                </div>
+              ) : (
+                <>
+                  <div className="block">
+                    <div className="asking">
+                      <LockKeyhole size={15} />
+                      写入授权　·　方案 {revision(row)}
+                      {row.revision > 0 && '　·　旧版已失效'}
+                    </div>
+                    <h2>{row.title}</h2>
+                    <Summary row={row} />
+                    <button
+                      style={{ margin: '16px 0 19px' }}
+                      onClick={() => preview(row)}
+                      className="rl-file-link"
+                    >
+                      <FileText size={15} />
+                      {nameOf(row.path)}
+                    </button>
+                    <div className="reply">
+                      <button onClick={() => open(row)} className="rl-link">
+                        去会话调整
+                        <ArrowUpRight size={15} />
+                      </button>
+                      <Approve row={row} action={(a) => dispatch([row.sessionId], a)} />
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          </section>
+        )}
+      </div>
+    </>
+  )
+}
