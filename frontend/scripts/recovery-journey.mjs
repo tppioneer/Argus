@@ -1,4 +1,5 @@
 // Isolated browser UI acceptance. No mock control channel in the shipping client.
+import { displayJourney } from './display-journey.mjs'
 import { deliveryJourney } from './delivery-journey.mjs'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
@@ -6,7 +7,8 @@ import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
 
-const output = resolve('../build/recovery-screens')
+const display = process.argv.includes('--display')
+const output = resolve(display ? '../build/display-screens' : '../build/recovery-screens')
 mkdirSync(output, { recursive: true })
 const site = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false } })
 let browser
@@ -29,7 +31,10 @@ try {
   })
   const delivery = process.argv.includes('--delivery')
   await page.goto(
-    'http://127.0.0.1:' + address.port + '/scripts/recovery.html' + (delivery ? '?delivery' : ''),
+    'http://127.0.0.1:' +
+      address.port +
+      '/scripts/recovery.html' +
+      (display ? '?display' : delivery ? '?delivery' : ''),
   )
   await page.locator('[data-host=preview]').waitFor()
   const button = (name) => page.getByRole('button', { name, exact: true }).first()
@@ -49,7 +54,10 @@ try {
     await page.screenshot({ path: join(output, name + '.png') })
     console.log('Recovery UI', name)
   }
-  if (delivery) {
+  if (display) {
+    await displayJourney({ page, ready, click, step, snapshot, capture, output })
+    assert.deepEqual(errors, [])
+  } else if (delivery) {
     await deliveryJourney({ page, button, click, ready, step, snapshot, capture })
     assert.deepEqual(errors, [])
   } else {

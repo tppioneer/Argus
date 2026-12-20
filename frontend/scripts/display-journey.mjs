@@ -1,0 +1,165 @@
+import assert from 'node:assert/strict'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+// Rendering evidence only. Device emulation does not change Windows display settings.
+export async function displayJourney({ page, ready, click, step, snapshot, capture, output }) {
+  const cdp = await page.context().newCDPSession(page)
+  const cases = [
+    [1000, 600, 1],
+    [1280, 720, 1],
+    [1340, 836, 1],
+    [1340, 836, 1.25],
+    [1340, 836, 1.5],
+  ]
+  const metrics = []
+  async function screens(name, selectors) {
+    await ready()
+    await page.mouse.move(1, 1)
+    for (const [width, height, deviceScaleFactor] of cases) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width,
+        height,
+        deviceScaleFactor,
+        mobile: false,
+      })
+      await page.evaluate(async () => {
+        await document.fonts.ready
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      })
+      assert.deepEqual(await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]), [
+        width,
+        height,
+        deviceScaleFactor,
+      ])
+      const boxes = {}
+      for (const selector of ['.titlebar .mock', ...selectors]) {
+        const node = page.locator(selector).first()
+        await node.waitFor()
+        const box = await node.boundingBox()
+        assert(
+          box &&
+            box.width > 1 &&
+            box.height > 1 &&
+            box.x >= 0 &&
+            box.y >= 0 &&
+            box.x + box.width <= width + 0.5 &&
+            box.y + box.height <= height + 0.5,
+          name + ' ' + selector + ' ' + JSON.stringify(box),
+        )
+        assert(
+          await node.evaluate((el) => {
+            const { x, y, width, height } = el.getBoundingClientRect()
+            const top = document.elementFromPoint(x + width / 2, y + height / 2)
+            return el.contains(top)
+          }),
+          name + ' covered: ' + selector,
+        )
+        boxes[selector] = box
+      }
+      const filename = name + '-' + width + 'x' + height + '-' + deviceScaleFactor * 100 + '.png'
+      const image = Buffer.from(
+        (await cdp.send('Page.captureScreenshot', { format: 'png' })).data,
+        'base64',
+      )
+      const size = [image.readUInt32BE(16), image.readUInt32BE(20)]
+      assert(
+        Math.abs(size[0] - width * deviceScaleFactor) <= 1 &&
+          Math.abs(size[1] - height * deviceScaleFactor) <= 1,
+      )
+      writeFileSync(join(output, filename), image)
+      metrics.push({ filename, width, height, deviceScaleFactor, size, boxes })
+      console.log('Display', filename, size)
+    }
+    await cdp.send('Emulation.clearDeviceMetricsOverride')
+    await page.setViewportSize({ width: 1340, height: 836 })
+  }
+  await click('打开本地项目')
+  const choose = async (name) => {
+    await page.getByRole('dialog').locator('.list button').filter({ hasText: name }).click()
+    await page.locator('.project-page h1').filter({ hasText: name }).waitFor()
+    await ready()
+  }
+  await choose('Orbit Web')
+  await screens('project', ['.project-page header .primary', '.empty .link'])
+  await page.locator('.project-page header .primary').click()
+  const draft = page.getByRole('textbox', { name: '任务草稿' })
+  await draft.focus()
+  await cdp.send('Input.imeSetComposition', { text: '登录', selectionStart: 2, selectionEnd: 2 })
+  await cdp.send('Input.dispatchKeyEvent', {
+    type: 'rawKeyDown',
+    key: 'Enter',
+    code: 'Enter',
+    windowsVirtualKeyCode: 229,
+  })
+  await cdp.send('Input.dispatchKeyEvent', {
+    type: 'keyUp',
+    key: 'Enter',
+    code: 'Enter',
+    windowsVirtualKeyCode: 229,
+  })
+  await cdp.send('Input.insertText', { text: '登录' })
+  assert.equal(await draft.inputValue(), '登录')
+  assert.equal((await snapshot()).snapshot.sessions.length, 0)
+  await page.keyboard.press('Shift+Enter')
+  await page.keyboard.insertText('检查账号关联')
+  await page.keyboard.down('Enter')
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await page.locator('.thread-title .running').waitFor()
+  assert.deepEqual(
+    (await snapshot()).snapshot.sessions[0].messages
+      .filter((m) => m.role === 'user')
+      .map((m) => m.text),
+    ['登录\n检查账号关联'],
+  )
+  await click('添加项目')
+  await choose('Nova API')
+  for (let i = 0; i < 4; i++) await step('advance')
+  await page.locator('nav b').filter({ hasText: '1' }).waitFor()
+  await step('offline')
+  await page.getByRole('button', { name: '重新连接' }).waitFor()
+  await capture('project-disconnected')
+  await click('重新连接')
+  await page.locator('.project-page .empty .link').waitFor()
+  assert.equal(await page.locator('.session-row').count(), 0)
+  assert.match(await page.locator('.project-page h1').innerText(), /Nova API/)
+  await capture('project-restored')
+  await page.locator('aside .thread').first().click()
+  await page.locator('.thread-title .waiting').waitFor()
+  await page.getByRole('radio').first().check()
+  await screens('conversation', ['.question .confirm', '.write-space textarea'])
+  await page.locator('nav button').filter({ hasText: '待处理' }).click()
+  await page.locator('.inbox-row').first().click()
+  await screens('inbox', ['.inbox-content .confirm', '.inbox-view header button'])
+  await page.keyboard.press('Escape')
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.locator('.thread-title .waiting').waitFor()
+  assert.match(await page.locator('.thread-title .waiting').innerText(), /待处理/)
+  await capture('forced-waiting')
+  await click('确认选择')
+  await ready()
+  for (let i = 0; i < 3; i++) await step('advance')
+  await click('生成分析报告')
+  await ready()
+  await step('pause')
+  await page.locator('.thread-title .failed').waitFor()
+  assert.match(await page.locator('.thread-title .failed').innerText(), /失败/)
+  await capture('forced-failed')
+  await click('重试生成报告')
+  await ready()
+  await step('advance')
+  await page.locator('.question.review').waitFor()
+  await page.emulateMedia({ forcedColors: 'none' })
+  await screens('approval', ['.review .confirm', '.review .reject', '.write-space textarea'])
+  await click('批准在原会话修复')
+  await ready()
+  await step('advance')
+  await click('拒绝')
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.locator('.test-state.notRun').waitFor()
+  assert.match(await page.locator('.test-state.notRun').innerText(), /未运行/)
+  await capture('forced-not-run')
+  writeFileSync(join(output, 'display.json'), JSON.stringify(metrics, null, 2) + '\n')
+  console.log('Completed', metrics.length, 'viewport checks with emulated input and display scale.')
+}

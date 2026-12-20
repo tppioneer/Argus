@@ -25,3 +25,5 @@
 | R11-C | 决定已被服务接受但回执未到时，待处理页分别显示[方案审批](evidence/q04-browser/approval-pending.png)或[命令许可](evidence/q04-browser/permission-pending.png)。第一次[无法核对](evidence/q04-browser/approval-unverified.png)时仍保留锁。再次读取成功后刷新，原记录逐项一致。 |
 
 同时重新执行 Q03 界面验收。14 个前端正常流程、13 个连续事件、Go 存储、go vet、Windows GUI 及压缩包校验通过。未新增边界单元用例。
+
+[Q04 Windows 验收](https://github.com/tppioneer/Argus/actions/runs/50663934902)通过。Edge 独立检查恢复及回执，WebView2 与 SQLite 主流程生成 90 张截图。Windows 安装、升级、重开及卸载保留检查均通过。[0.6.0.6 安装与校验](21-windows-release.md)。

@@ -10,7 +10,8 @@ import { openWorkspace } from '../src/client/workspace.js'
 import type { Command, FailureCode } from '../src/contracts/argus.js'
 
 const root = createRoot(document.getElementById('root')!)
-const delayed = location.search === '?delivery'
+const display = location.search === '?display'
+const delayed = display || location.search === '?delivery'
 const checkpoint = await previewData.LoadWorkspace()
 const service = createMock({
   checkpoint: checkpoint || undefined,
@@ -62,7 +63,7 @@ const sync = createSync(workspace.port, ({ snapshot, transport }) => {
       transport={transport}
       controls={undefined}
       covers={sync.covers}
-      candidates={[projects[0]!, expired]}
+      candidates={display ? projects.slice(0, 2) : [projects[0]!, expired]}
       reconnect={() => {
         sync.disconnect()
         void sync.connect()

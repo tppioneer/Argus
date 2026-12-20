@@ -1,6 +1,6 @@
-# M02 · Windows x64 安装与恢复
+# Windows x64 安装与恢复
 
-交互预览的文件版本为 0.6.0.2。界面、模拟逻辑与 M01 共用。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
+当前交互预览的文件版本为 0.6.0.6。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
 
 ## 安装和升级
 
@@ -20,7 +20,17 @@
 - Windows CI 用固定的 M01 便携包作为旧版程序，套用同一安装模板，在临时目录安装、启动、退出，再覆盖升级到当前编译的生产宿主。核对程序哈希和临时用户目录中的数据库，卸载后检查数据仍在。另用验收宿主演练 WebView2 工作台与持久化。只走正常流程。
 - 在 Windows 上使用 PowerShell 7 运行 scripts/windows/build.ps1，然后使用 Inno Setup 6 和 scripts/windows/installer.ps1 打包。标准安装向导为英文。输出在 build/installer，保留主程序及两份第三方声明。未做代码签名、应用商店分发和自动更新。
 
-## 交付文件
+## Q04 · 0.6.0.6 交付文件
+
+[安装 ZIP](../releases/0.6.0.6/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.6/Argus-Setup-Windows-x64.zip.sha256) 对应 [44338fc 的 Windows 工作流](https://github.com/tppioneer/Argus/actions/runs/50663934902)。下载后解压，运行 Argus-Setup-Windows-x64.exe。安装器 ZIP 与 GitHub 产物摘要一致，内部 exe 已按附带摘要复核。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 安装 ZIP | `0d8f35726c65b95fe5abe15a9c2a2a0d993e060e755e9337af1d134e81d5a5b6` |
+| 压缩包内安装程序 | `ecbe0b2c4d27412a3be7cc186e8f0ff822ac88998b136893c5ecc5a3373f7c96` |
+| [便携 ZIP](https://github.com/tppioneer/Argus/raw/44338fc56c5a8f49661dd22a64d78b125c893684/releases/Argus-Windows-x64.zip) | `f4cd89d8e49ac06d49a586c7d7331edcb76b6dc5531816949f22e643b1c7e4fb` |
+
+## M02 · 0.6.0.2 历史交付
 
 [安装包 ZIP](../releases/0.6.0.2/Argus-Setup-Windows-x64.zip) 与 [SHA-256](../releases/0.6.0.2/Argus-Setup-Windows-x64.zip.sha256) 来自 [63f8fef 的 Windows 工作流](https://github.com/tppioneer/Argus/actions/runs/50660104033) 产物 Argus-Windows-Setup。解压后双击 Argus-Setup-Windows-x64.exe。启动安装向导的引导程序是标准 Inno Setup 32 位程序，安装的 Argus.exe 是 Windows x64 GUI 程序。可用 PowerShell 的 Get-FileHash 校验。
 
