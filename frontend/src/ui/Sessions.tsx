@@ -85,7 +85,17 @@ export function ProjectPage({
       <header>
         <ProjectIcon id={project.id} />
         <div>
-          <h1>{project.name}</h1>
+          <h1>
+            {project.name}
+            <button
+              title="修改显示名"
+              aria-label="修改项目显示名"
+              className="edit-project"
+              onClick={() => nav.show('rename')}
+            >
+              ···
+            </button>
+          </h1>
           <p>
             <Folder size={15} />
             {project.path}

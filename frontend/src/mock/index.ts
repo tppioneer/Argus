@@ -1,3 +1,4 @@
+import { baseProfile, currentBot, profiles } from '../client/bots.js'
 import { actionKey, submission } from '../client/actions.js'
 import { archiveReason, cleanupReason } from '../client/space.js'
 import { agentFor, allModels, secondModel, agentName } from '../client/agents.js'
@@ -368,6 +369,58 @@ export function createMock(options: MockOptions = {}) {
   }
   type Effect = Result<Omit<Receipt, 'commandId' | 'seq'>>
   function apply(c: Command): Effect {
+    if (c.type === 'projectName') {
+      if (!c.name.trim()) return fail('INVALID_INPUT', '请填写项目名称。')
+      if (c.projectId) {
+        const project = state.projects.find((p) => p.id === c.projectId)
+        if (!project) return stale()
+        project.name = c.name.trim()
+        for (const s of state.sessions)
+          if (s.workspace && s.projectId === project.id) s.workspace.name = project.name
+        changed()
+        return ok({ projectId: project.id })
+      }
+      const id = next('project')
+      state.projects.unshift({
+        id,
+        name: c.name.trim(),
+        path: 'C:\\ArgusMock\\projects\\' + id,
+        branch: 'main',
+        baseRevision: id + '-1',
+      })
+      indexHistory()
+      changed()
+      return ok({ projectId: id })
+    }
+    if (c.type === 'createBot') {
+      if (
+        !c.name.trim() ||
+        (c.host === 'opencode' && !state.openCode) ||
+        profiles(state).some((p) => p.name === c.name.trim())
+      )
+        return fail('INVALID_INPUT', '请检查名称与宿主。')
+      const list = profiles(state)
+      const id = next('bot')
+      const bot = {
+        ...baseProfile(),
+        id,
+        name: c.name.trim(),
+        host: c.host,
+        instructions: structuredClone(c.instructions),
+      }
+      state.bots = { active: id, profiles: [...list, bot] }
+      changed()
+      return ok({})
+    }
+    if (c.type === 'chooseBot' || c.type === 'saveExamples') {
+      const list = structuredClone(profiles(state))
+      const bot = list.find((p) => p.id === c.id)
+      if (!bot) return stale()
+      if (c.type === 'saveExamples') bot.examples = structuredClone(c.examples)
+      state.bots = { active: c.id, profiles: list }
+      changed()
+      return ok({})
+    }
     if (c.type === 'openWith') {
       state.openWith = { ...c.apps }
       changed()
@@ -556,6 +609,8 @@ export function createMock(options: MockOptions = {}) {
       return ok({})
     }
     if (c.type === 'relaySubmit') {
+      const botId = c.botId ?? 'default'
+      if (currentBot(state).id !== botId) return stale()
       if (
         state.codex.status !== 'connected' ||
         (c.modelId !== auto && !allModels(state).includes(c.modelId))
@@ -596,8 +651,8 @@ export function createMock(options: MockOptions = {}) {
           ]
             .filter(Boolean)
             .join('，') + '。修改前请逐项确认。'
-        : progress(state)
-      relay.batches.push({ id: next('batch'), text: c.text, reply, items })
+        : progress(state, botId)
+      relay.batches.push({ botId, id: next('batch'), text: c.text, reply, items })
       if (items.length) pump()
       changed()
       return ok({})
@@ -610,7 +665,9 @@ export function createMock(options: MockOptions = {}) {
       return ok({})
     }
     if (c.type === 'openProject') {
-      const entry = projects.find((p) => validPath(p.path) === validPath(c.path))
+      const entry = [...state.projects, ...projects].find(
+        (p) => validPath(p.path) === validPath(c.path),
+      )
       if (!entry) return fail('PROJECT_UNAVAILABLE', '模拟目录不可用，请重新选择。')
       const project = state.projects.find((p) => p.id === entry.id) ?? structuredClone(entry)
       state.projects = [project, ...state.projects.filter((p) => p.id !== entry.id)]

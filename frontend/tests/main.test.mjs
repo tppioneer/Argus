@@ -361,3 +361,40 @@ test('当前会话保存提交目标并发送模拟提示词', async () => {
   assert.deepEqual(Object.values(state.submissions), [plan])
   assert.match(state.sessions[0].messages.at(-2).text, /origin\/develop.*rebase.*git mr/)
 })
+
+test('自建 Bot 各自保存输入示例和任务进度', async () => {
+  const { createMock } = await import('../dist/mock/index.js')
+  const { currentBot } = await import('../dist/client/bots.js')
+  const app = createMock()
+  const snapshot = async () => (await app.port.snapshot()).value
+  const send = async (commandId, fields) => {
+    const result = await app.port.dispatch({ commandId, ...fields })
+    assert(result.ok)
+  }
+  await send('boot', { type: 'connect' })
+  await send('bot', {
+    type: 'createBot',
+    host: 'codex',
+    name: '登录助手',
+    instructions: [
+      { tools: ['GitHub'], text: '分发任务' },
+      { tools: [], text: '分析问题' },
+    ],
+  })
+  const bot = currentBot(await snapshot())
+  const examples = bot.examples
+  examples[1].title = '登录回归'
+  await send('card', { type: 'saveExamples', id: bot.id, examples })
+  await send('ask', {
+    type: 'relaySubmit',
+    botId: bot.id,
+    modelId: 'GPT-5.4',
+    text: '查看进度',
+    items: [],
+  })
+  await send('home', { type: 'chooseBot', id: 'default' })
+  const state = await snapshot()
+  assert.equal(currentBot(state).name, '小汐')
+  assert.equal(state.relay.batches[0].botId, bot.id)
+  assert.equal(state.bots.profiles[1].examples[1].title, '登录回归')
+})

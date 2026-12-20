@@ -1,3 +1,5 @@
+import { BotSelector } from './Catalog.js'
+import { currentBot } from '../client/bots.js'
 import { AgentIcon } from './Agent.js'
 import { agentName } from '../client/agents.js'
 import { agentFor, type Agent } from '../client/agents.js'
@@ -16,7 +18,7 @@ import {
 } from 'lucide-react'
 import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
-import { CodexIcon, ProjectIcon } from './Workspace.js'
+import { ProjectIcon } from './Workspace.js'
 import { enterToSend } from './enterToSend.js'
 import type { Navigation } from './useNavigation.js'
 import type { RelayInput } from '../contracts/argus.js'
@@ -35,7 +37,8 @@ const ask =
   /^(?:汇总|查看|查询|还有|哪些|进度|结果|现在|收集|看看|帮我看看|目前|有多少|任务进度).*(?:进度|情况|完成|待处理|待确认|确认|结果|状态|任务|多少)|^(?:进度|结果|汇总)[？?。]?$/
 export function Relay({ nav }: { nav: Navigation }) {
   const { state, botText, editBot, disabled } = nav
-  const batches = state.relay?.batches ?? []
+  const bot = currentBot(state)
+  const batches = (state.relay?.batches ?? []).filter((b) => (b.botId ?? 'default') === bot.id)
   const tasks = relayTasks(state)
   const reports = relaySources(state).filter((s) => !tasks.some((t) => t.reportId === s.report.id))
   const [choosing, pick] = useState(false)
@@ -93,28 +96,16 @@ export function Relay({ nav }: { nav: Navigation }) {
     if (sourceFor(state, r.source)?.report.id !== r.reportId) return '报告已更新，请重新选择'
     return ''
   }
-  const examples = [
-    { title: '本地文档', text: '收集已有会话的分析报告', Icon: FileText, click: () => pick(true) },
-    {
-      title: '按标题分析',
-      text: '先分析登录问题，等我确认再改',
-      Icon: Layers3,
-      click: () => fill('GitHub 登录同邮箱账号关联异常\n取消授权后无法重新登录'),
-    },
-    {
-      title: '收集结果',
-      text: '看看哪些方案还需要我确认',
-      Icon: ListChecks,
-      click: () => fill('看看哪些方案还需要我确认'),
-    },
-  ]
+  const examples = bot.examples.map((e, i) => ({
+    ...e,
+    Icon: [FileText, Layers3, ListChecks][i] ?? FileText,
+    click: () => (e.input.trim() ? fill(e.input) : pick(true)),
+  }))
   return (
     <div className={'relay ' + (empty ? 'relay-empty' : '')}>
       <header className="toolbar">
         <Mascot />
-        <strong>小汐</strong>
-        <span>宿主</span>
-        <CodexIcon /> Codex
+        <BotSelector nav={nav} />
         <button className="relay-back" onClick={() => nav.openBot(false)}>
           返回工作台
         </button>
@@ -132,13 +123,13 @@ export function Relay({ nav }: { nav: Navigation }) {
               <p className="relay-user">{batch.text}</p>
               <div className="relay-response">
                 <Mascot />
-                <b>小汐</b>
+                <b>{bot.name}</b>
               </div>
               <p>
                 {batch.items.length
                   ? batch.reply
                   : batch === batches.at(-1)
-                    ? '当前进度 · ' + progress(state)
+                    ? '当前进度 · ' + progress(state, bot.id)
                     : '查询时 · ' + batch.reply}
               </p>
               {batch.items.length > 0 && (
@@ -209,7 +200,7 @@ export function Relay({ nav }: { nav: Navigation }) {
         )}
         <div className="relay-box">
           <textarea
-            aria-label="向小汐发送消息"
+            aria-label={'向' + bot.name + '发送消息'}
             ref={input}
             value={botText}
             placeholder={
@@ -263,7 +254,7 @@ export function Relay({ nav }: { nav: Navigation }) {
             </button>
             <button
               className="relay-send primary"
-              aria-label="发送给小汐"
+              aria-label={'发送给' + bot.name}
               disabled={blocked || !botText.trim()}
               onClick={next}
             >

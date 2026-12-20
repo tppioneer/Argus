@@ -1,0 +1,122 @@
+.catalog-query,
+.catalog-results button,
+.bot-targets,
+.bot-mcp,
+.bot-mcp label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.catalog-query {
+  border: 1px solid var(--argus-field-border);
+  border-radius: 10px;
+  margin: 18px 0 10px;
+  padding: 10px 14px;
+}
+.catalog-query:focus-within {
+  border-color: var(--argus-field-focus);
+  box-shadow: var(--argus-field-halo);
+}
+.catalog-query input {
+  background: transparent;
+  border: none;
+  color: inherit;
+  outline: none;
+  flex: 1;
+}
+.catalog-results {
+  max-height: 52vh;
+  overflow: auto;
+}
+.catalog-results button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 12px;
+}
+.catalog-results button:hover,
+.bot-targets button:hover {
+  background: var(--hover);
+}
+.catalog-results small,
+.catalog-form small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.catalog-form {
+  text-align: left;
+  line-height: 1.55;
+}
+.catalog-form > label,
+.catalog-form details label,
+.catalog-form > b,
+.catalog-form details {
+  display: block;
+  margin: 16px 0;
+}
+.catalog-form input:not([type='checkbox']),
+.catalog-form textarea {
+  display: block;
+  border: var(--rule);
+  padding: 10px;
+  border-radius: 9px;
+  background: var(--argus-chat-surface);
+  color: inherit;
+  font: inherit;
+  margin-top: 5px;
+  width: 100%;
+}
+.catalog-form textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+.catalog-form summary,
+.catalog-form input[type='checkbox'] {
+  cursor: pointer;
+}
+.catalog-form .bot-mcp label {
+  display: flex;
+  margin: 8px 0;
+  font-size: 13px;
+}
+.bot-targets {
+  margin: 14px 0;
+}
+.bot-targets button {
+  flex: 1;
+  height: 46px;
+  border: var(--rule);
+  border-radius: 10px;
+}
+.bot-targets button[aria-pressed='true'] {
+  background: var(--argus-chat-tint);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.relay .toolbar > button {
+  font-size: 13px;
+  padding: 6px 9px;
+  color: var(--muted);
+}
+.relay .toolbar .dropdown-trigger {
+  max-width: 180px;
+}
+.relay .toolbar .dropdown-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.new-project,
+.edit-project {
+  color: var(--accent);
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.new-project {
+  margin-top: 14px;
+}
+.relay-examples button {
+  overflow-wrap: anywhere;
+}

@@ -55,9 +55,14 @@ export function relayResult(state: Snapshot, task: RelayTask) {
   })()
   return { session, report, result, status }
 }
-export function progress(state: Snapshot) {
+export function progress(state: Snapshot, botId?: string) {
   const counts = new Map<string, number>()
-  for (const item of relayTasks(state)) {
+  const tasks = botId
+    ? (state.relay?.batches
+        .filter((b) => (b.botId ?? 'default') === botId)
+        .flatMap((b) => b.items) ?? [])
+    : relayTasks(state)
+  for (const item of tasks) {
     const { status } = relayResult(state, item)
     counts.set(status, (counts.get(status) ?? 0) + 1)
   }

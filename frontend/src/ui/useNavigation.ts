@@ -1,3 +1,4 @@
+import { currentBot } from '../client/bots.js'
 import { allModels, secondModel, type Agent } from '../client/agents.js'
 import { auto } from '../client/pool.js'
 import {
@@ -21,7 +22,7 @@ import type { Preferences } from '../contracts/local.js'
 
 type Workspace = Awaited<ReturnType<typeof openWorkspace>>
 type Draft = { text: string; model: string }
-type Panel = 'settings' | 'picker' | 'inbox' | 'space' | null
+type Panel = 'settings' | 'picker' | 'inbox' | 'space' | 'search' | 'projectName' | 'rename' | null
 class Rejected extends Error {}
 class Unverified extends Error {
   constructor(readonly command: Command) {
@@ -42,7 +43,12 @@ export function useNavigation(
     () => state.codex.status !== 'connected' && !state.projects.length,
   )
   const [bot, openBot] = useState(false)
-  const [botText, editBot] = useState('')
+  const botId = currentBot(state).id
+  const [botDrafts, setBotDrafts] = useState<Record<string, string>>({})
+  const botText = botDrafts[botId] ?? ''
+  function editBot(next: string | ((old: string) => string)) {
+    setBotDrafts((d) => ({ ...d, [botId]: typeof next === 'string' ? next : next(d[botId] ?? '') }))
+  }
   const [panel, show] = useState<Panel>(null)
   const [busy, setBusy] = useState(false)
   const lock = useRef(false)
@@ -431,6 +437,33 @@ export function useNavigation(
       })
     }, true)
   }
+  function botAction(
+    c:
+      | Omit<Extract<Command, { type: 'createBot' }>, 'commandId'>
+      | Omit<Extract<Command, { type: 'chooseBot' }>, 'commandId'>
+      | Omit<Extract<Command, { type: 'saveExamples' }>, 'commandId'>,
+    done?: () => void,
+  ) {
+    void change(async () => {
+      await dispatch({ ...c, commandId: crypto.randomUUID() })
+      done?.()
+    })
+  }
+  function projectName(name: string, projectId?: string) {
+    void change(async () => {
+      const r = await dispatch({
+        type: 'projectName',
+        projectId,
+        name,
+        commandId: crypto.randomUUID(),
+      })
+      if (!r.projectId) throw new Error()
+      await save({ lastProjectId: r.projectId, lastSessionId: '' })
+      expand(r.projectId)
+      setDrafting(false)
+      openBot(false)
+    })
+  }
   function postBot(
     items: RelayInput[],
     done: () => void,
@@ -450,6 +483,7 @@ export function useNavigation(
     void change(async () => {
       await dispatch({
         type: 'relaySubmit',
+        botId,
         text: input,
         modelId,
         items,
@@ -555,6 +589,8 @@ export function useNavigation(
     bot,
     botText,
     editBot,
+    botAction,
+    projectName,
     postBot,
     openWith,
     commit,

@@ -59,6 +59,10 @@ const connected = await port.dispatch({type:'connect', commandId:'user-intent-01
 | manageSpace | projectId、ids、action | archive 保留工作区，cleanup 只清理可回收的模拟工作区，restore 恢复记录。回执含 affected 和 reclaimed | H02 |
 | openWith | apps | 保存网页与 Markdown 的打开工具。仅显示拟打开目标 | C01 |
 | quickCommit | sessionId、previousTurnId、可选 plan | 按原项目、分支和执行者装配模拟提示词，提交事务保留原授权 | C01 |
+| projectName | name、可选 projectId | 新建模拟项目或修改已有项目显示名 | M01 |
+| createBot | name、host、instructions | 保存宿主与本地高级选项。返回当前 Bot 的视图 | M01 |
+| chooseBot | id | 切换活动 Bot，各自保留历史。旧批次属于 default | M01 |
+| saveExamples | id、examples | 更新当前首页三张输入示例，点击只填充草稿 | M01 |
 
 relaySubmit 的 modelId 传入 auto 表示新任务启用轮询，已关联的执行者不变。实际会话创建后 task.modelId 保存选中的模型，独立的 session.workspace 记录模拟目录和基线。[分配与恢复规则](17-scheduling.md)。
 

@@ -2,6 +2,7 @@ import { activeRows } from '../client/agents.js'
 import { AgentIcon } from './Agent.js'
 import { HistoryTree } from './Library.js'
 import {
+  Search,
   Archive,
   Bot,
   ChevronRight,
@@ -48,6 +49,10 @@ export function Sidebar({
         >
           <SquarePen size={18} />
           新建会话
+        </button>
+        <button onClick={() => show('search')}>
+          <Search size={17} />
+          搜索
         </button>
         <button className={nav.panel === 'inbox' ? 'active' : ''} onClick={() => show('inbox')}>
           <Inbox size={18} />

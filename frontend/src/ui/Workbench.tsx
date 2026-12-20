@@ -1,3 +1,5 @@
+import { SearchAll, ProjectName } from './Catalog.js'
+import { currentBot } from '../client/bots.js'
 import './sessions.css'
 import { Space } from './Space.js'
 import { Relay } from './Relay.js'
@@ -97,7 +99,7 @@ export function Workbench({
     <div className="window" aria-busy={busy} data-host={controls ? 'windows' : 'preview'}>
       <Titlebar
         controls={controls}
-        page={inbox ? '待处理' : nav.bot ? '我的 Bot · 小汐' : page}
+        page={inbox ? '待处理' : nav.bot ? '我的 Bot · ' + currentBot(state).name : page}
         project={inbox || nav.bot ? undefined : project?.name}
         collapsed={prefs.sidebarCollapsed}
         busy={busy}
@@ -136,7 +138,7 @@ export function Workbench({
                 </div>
               )}
               {nav.bot ? (
-                <Relay nav={nav} />
+                <Relay key={currentBot(state).id} nav={nav} />
               ) : !project ? (
                 <Welcome connected={connected} pick={pick} agent={agent} />
               ) : session?.turnId || session?.assignment ? (
@@ -165,6 +167,10 @@ export function Workbench({
         </div>
       )}
       {panel === 'space' && <Space nav={nav} />}
+      {panel === 'search' && <SearchAll nav={nav} />}
+      {(panel === 'projectName' || panel === 'rename') && (
+        <ProjectName nav={nav} edit={panel === 'rename'} />
+      )}
       {panel === 'settings' && (
         <Appearance
           nav={nav}
@@ -178,11 +184,17 @@ export function Workbench({
         <Dialog title="打开项目" close={close} busy={busy}>
           {error && <p role="alert">{error}</p>}
           <ProjectList
-            candidates={candidates}
+            candidates={[
+              ...candidates.map((p) => state.projects.find((s) => s.id === p.id) ?? p),
+              ...state.projects.filter((s) => !candidates.some((p) => p.id === s.id)),
+            ]}
             choose={nav.choose}
             active={project?.id}
             busy={disabled || transport !== 'online'}
           />
+          <button className="new-project" onClick={() => nav.show('projectName')}>
+            新建模拟项目
+          </button>
         </Dialog>
       )}
     </div>

@@ -109,8 +109,24 @@ export type RelayTask = RelayInput & {
   sessionId?: string
   analysisTurnId?: string
 }
-export type RelayBatch = { id: string; text: string; reply: string; items: RelayTask[] }
+export type BotExample = { title: string; text: string; input: string }
+export type BotInstruction = { tools: string[]; text: string }
+export type BotProfile = {
+  id: string
+  name: string
+  host: Session['agentId']
+  instructions: BotInstruction[]
+  examples: BotExample[]
+}
+export type RelayBatch = {
+  botId?: string
+  id: string
+  text: string
+  reply: string
+  items: RelayTask[]
+}
 export interface Snapshot {
+  bots?: { active: string; profiles: BotProfile[] }
   openWith?: OpenWith
   submissions?: Record<string, CommitPlan>
   openCode?: { indexHistory: boolean }
@@ -125,7 +141,11 @@ export interface Snapshot {
 }
 type TurnRef = { sessionId: string; turnId: string }
 export type Command = { commandId: string } & (
-  | { type: 'relaySubmit'; text: string; modelId: string; items: RelayInput[] }
+  | { type: 'createBot'; name: string; host: Session['agentId']; instructions: BotInstruction[] }
+  | { type: 'chooseBot'; id: string }
+  | { type: 'saveExamples'; id: string; examples: BotExample[] }
+  | { type: 'projectName'; projectId?: string; name: string }
+  | { type: 'relaySubmit'; botId?: string; text: string; modelId: string; items: RelayInput[] }
   | { type: 'poolSave'; enabled: string[]; limit: number }
   | { type: 'startAuto'; projectId: string; text: string }
   | { type: 'resumeAuto'; sessionId: string }
