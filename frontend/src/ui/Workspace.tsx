@@ -1,3 +1,4 @@
+import { availableModel, auto, occupancy } from '../client/pool.js'
 import { enterToSend } from './enterToSend.js'
 import {
   ArrowUp,
@@ -196,7 +197,22 @@ export function Draft({
               label="固定模型"
               heading="Codex 的模型"
               value={model}
-              options={state.codex.models.map((value) => ({ value, label: value }))}
+              options={[
+                {
+                  value: auto,
+                  label: '自动轮询',
+                  description: availableModel(state)
+                    ? '预计使用 ' + availableModel(state)
+                    : '满载时排队',
+                },
+                ...state.codex.models.map((value) => ({
+                  value,
+                  label: value,
+                  description: occupancy(state, value)
+                    ? occupancy(state, value) + ' 个会话'
+                    : '空闲',
+                })),
+              ]}
               select={select}
               busy={nav.disabled}
               placement="below"
@@ -222,7 +238,13 @@ export function Draft({
           <span role="status">{blocked}</span>
         ) : (
           <span>
-            预计使用 <b>{model}</b>
+            {model === auto && !availableModel(state) ? (
+              '轮询池忙，发送后排队'
+            ) : (
+              <>
+                预计使用 <b>{model === auto ? availableModel(state) : model}</b>
+              </>
+            )}
           </span>
         )}
       </footer>

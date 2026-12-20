@@ -21,7 +21,7 @@ export function ProposalCard({
   inbox: boolean
 }) {
   const session = nav.state.sessions.find((s) => s.id === request.sessionId)
-  const project = nav.state.projects.find((p) => p.id === session?.projectId)
+  const project = session?.workspace ?? nav.state.projects.find((p) => p.id === session?.projectId)
   const report = session && reportFor(session, request)
   const [files] = useState(() => report?.files.slice())
   if (!project || !report || !session)
@@ -91,7 +91,7 @@ export function PermissionCard({
   inbox: boolean
 }) {
   const source = nav.state.sessions.find((s) => s.id === request.sessionId)
-  const project = nav.state.projects.find((p) => p.id === source?.projectId)
+  const project = source?.workspace ?? nav.state.projects.find((p) => p.id === source?.projectId)
   const [deferred, defer] = useState(false)
   const locked = nav.disabled || !nav.connected || !nav.online || !source || !project
   if (deferred)

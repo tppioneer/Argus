@@ -124,7 +124,7 @@ export function ThreadComposer({
           <span className="fixed-agent">
             <CodexIcon size={18} />
             Codex <i />
-            {session.modelId}
+            {session.modelId === 'auto' ? '自动轮询' : session.modelId}
           </span>
           {running ? (
             <>

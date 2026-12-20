@@ -1,3 +1,4 @@
+import { auto, availableModel } from '../client/pool.js'
 import { relayTasks, sourceFor, progress } from '../client/relay.js'
 import { reportFor } from '../client/review.js'
 import { summary, followup, guidance } from './replies.js'
@@ -78,6 +79,8 @@ export function createMock(options: MockOptions = {}) {
   if (options.pauseQueues) for (const s of state.sessions) if (s.queue?.length) s.queuePaused = true
   if (options.pauseQueues && state.relay && relayTasks(state).some((t) => !t.sessionId))
     state.relay.paused = true
+  if (options.pauseQueues)
+    for (const s of state.sessions) if (s.assignment) s.assignment.paused = true
   const receipts = new Map(db.commands)
   const fingerprintOf = (command: Command) =>
     JSON.stringify(command, (_, v) =>
@@ -94,7 +97,7 @@ export function createMock(options: MockOptions = {}) {
   let pathAvailable = true
   const next = (prefix: string) => prefix + '-' + ++db.serial
   const find = (id: string) => state.sessions.find((s) => s.id === id)
-  const projectOf = (s: Session) => state.projects.find((p) => p.id === s.projectId)!
+  const projectOf = (s: Session) => s.workspace ?? state.projects.find((p) => p.id === s.projectId)!
   function append(s: Session, role: Session['messages'][number]['role'], text: string) {
     const message = { id: next('message'), role, text }
     s.messages.push(message)
@@ -110,7 +113,7 @@ export function createMock(options: MockOptions = {}) {
   }
   function changed(s?: Session) {
     if (s) state.sessions = [s, ...state.sessions.filter((other) => other.id !== s.id)]
-    if (s && state.relay && s.status !== 'running') pump()
+    if (s && s.status !== 'running') pump()
     emit({ type: 'state.changed', seq: ++state.seq, ...(s ? { sessionId: s.id } : {}) })
   }
   function keepOutcome(s: Session, status: 'completed' | 'stopped' | 'failed') {
@@ -278,28 +281,98 @@ export function createMock(options: MockOptions = {}) {
     }
   }
   // Arrival at a user decision frees the serial analysis slot. A render never calls pump.
+  function bind(s: Session, model: string) {
+    s.automatic = true
+    s.modelId = model
+    const pool = (state.pool ??= {
+      enabled: [...state.codex.models],
+      limit: state.codex.models.length,
+    })
+    pool.last = model
+  }
   function pump() {
+    const waiting = state.sessions
+      .filter((s) => s.assignment && !s.assignment.paused)
+      .sort((a, b) => a.assignment!.order - b.assignment!.order)
+    for (const s of waiting) {
+      const model = availableModel(state)
+      if (!model) break
+      const text = s.assignment!.text
+      bind(s, model)
+      delete s.assignment
+      begin(s, text)
+    }
     if (!state.relay || state.relay.paused) return
     const tasks = relayTasks(state)
-    if (tasks.some((t) => t.sessionId && find(t.sessionId)?.status === 'running')) return
-    const task = tasks.find((t) => !t.sessionId)
-    if (!task) return
-    if (
-      state.codex.status !== 'connected' ||
-      !state.codex.models.includes(task.modelId) ||
-      !state.projects.some((p) => p.id === task.projectId)
-    ) {
-      state.relay.paused = true
-      return
+    for (const task of tasks) {
+      if (task.sessionId) continue
+      const automatic = task.modelId === auto
+      if (!automatic && tasks.some((t) => t.sessionId && find(t.sessionId)?.status === 'running'))
+        return
+      const model = automatic ? availableModel(state) : task.modelId
+      if (!model) return
+      const project = state.projects.find((p) => p.id === task.projectId)
+      if (!project || state.codex.status !== 'connected' || !state.codex.models.includes(model)) {
+        state.relay.paused = true
+        return
+      }
+      const s = makeSession(task.projectId, model)
+      if (automatic) {
+        bind(s, model)
+        s.workspace = {
+          ...project,
+          branch: 'argus/' + s.id,
+          path: 'C:\\ArgusMock\\worktrees\\' + s.id,
+        }
+      }
+      begin(s, task.source)
+      task.modelId = model
+      task.sessionId = s.id
+      task.analysisTurnId = s.turnId!
+      state.sessions.unshift(s)
+      if (!automatic) return
     }
-    const s = makeSession(task.projectId, task.modelId)
-    begin(s, task.source)
-    task.sessionId = s.id
-    task.analysisTurnId = s.turnId!
-    state.sessions.unshift(s)
   }
   type Effect = Result<Omit<Receipt, 'commandId' | 'seq'>>
   function apply(c: Command): Effect {
+    if (c.type === 'poolSave') {
+      const enabled = state.codex.models.filter((id) => c.enabled.includes(id))
+      if (
+        !enabled.length ||
+        !Number.isSafeInteger(c.limit) ||
+        c.limit < 1 ||
+        c.limit > enabled.length
+      )
+        return fail('INVALID_INPUT', '请检查轮询池及并发数量。')
+      state.pool = { ...state.pool, enabled, limit: c.limit }
+      pump()
+      changed()
+      return ok({})
+    }
+    if (c.type === 'startAuto') {
+      if (
+        !state.projects.some((p) => p.id === c.projectId) ||
+        !c.text.trim() ||
+        state.codex.status !== 'connected'
+      )
+        return fail('INVALID_INPUT', '请先连接 Codex 并选择项目。')
+      const s = makeSession(c.projectId, auto)
+      s.title = c.text.trim().slice(0, 48)
+      s.assignment = { text: c.text, paused: false, order: db.serial }
+      changed(s)
+      return ok({
+        projectId: s.projectId,
+        sessionId: s.id,
+        ...(s.turnId ? { turnId: s.turnId } : {}),
+      })
+    }
+    if (c.type === 'resumeAuto') {
+      const s = find(c.sessionId)
+      if (!s?.assignment?.paused) return stale()
+      s.assignment.paused = false
+      changed(s)
+      return ok({ sessionId: s.id })
+    }
     if (c.type === 'relayResume') {
       if (!state.relay?.paused) return stale()
       state.relay.paused = false
@@ -308,7 +381,10 @@ export function createMock(options: MockOptions = {}) {
       return ok({})
     }
     if (c.type === 'relaySubmit') {
-      if (state.codex.status !== 'connected' || !state.codex.models.includes(c.modelId))
+      if (
+        state.codex.status !== 'connected' ||
+        (c.modelId !== auto && !state.codex.models.includes(c.modelId))
+      )
         return fail('NOT_CONNECTED', '请先确认模拟 Codex 与模型。')
       if (!c.text.trim()) return fail('INVALID_INPUT', '请输入任务或查询进度。')
       const items: RelayTask[] = []
@@ -501,6 +577,8 @@ export function createMock(options: MockOptions = {}) {
             if (
               state.sessions.some(
                 (o) =>
+                  !s.workspace &&
+                  !o.workspace &&
                   o.projectId === s.projectId &&
                   o.phase === 'repair' &&
                   ['running', 'waiting'].includes(o.status),

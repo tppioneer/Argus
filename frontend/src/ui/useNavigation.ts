@@ -1,3 +1,4 @@
+import { auto } from '../client/pool.js'
 import {
   proposalCommand,
   permissionCommand,
@@ -70,7 +71,7 @@ export function useNavigation(
     ? '请先接入 Codex'
     : !models.length
       ? 'Codex 暂无可用模型'
-      : !models.includes(model)
+      : model !== auto && !models.includes(model)
         ? '原模型不可用'
         : !online
           ? '等待连接恢复'
@@ -78,6 +79,7 @@ export function useNavigation(
   const disabled = busy || reload || !!unverified
   const canSend =
     !disabled &&
+    !session?.assignment &&
     !blocked &&
     !!text.trim() &&
     !!project &&
@@ -246,6 +248,24 @@ export function useNavigation(
     if (!canSend || !project) return
     void change(async () => {
       let id = session?.id
+      if (!id && model === auto) {
+        const created = await dispatch({
+          type: 'startAuto',
+          commandId: crypto.randomUUID(),
+          projectId: project.id,
+          text: text.trim(),
+        })
+        if (!created.sessionId || created.projectId !== project.id) throw new Error()
+        await save({
+          lastProjectId: project.id,
+          lastSessionId: created.sessionId,
+          lastModelId: auto,
+        })
+        setDrafts((old) => ({ ...old, [key]: { text: '', model: auto } }))
+        setDrafting(false)
+        expand(project.id)
+        return
+      }
       if (!id) {
         const created = await dispatch({
           type: 'createSession',
@@ -282,7 +302,8 @@ export function useNavigation(
   }
   function decideProposal(p: Proposal, decision: 'approve' | 'reject') {
     const source = state.sessions.find((s) => s.id === p.sessionId)
-    const project = state.projects.find((project) => project.id === source?.projectId)
+    const project =
+      source?.workspace ?? state.projects.find((project) => project.id === source?.projectId)
     void change(async () => {
       const command =
         source && project && proposalCommand(source, project, p, decision, crypto.randomUUID())
@@ -408,10 +429,14 @@ export function useNavigation(
       })
     }, true)
   }
-  function postBot(items: RelayInput[], done: () => void) {
+  function postBot(items: RelayInput[], done: () => void, automatic = false) {
     const input = botText.trim()
     if (!input || !models[0]) return
-    const modelId = models.includes(prefs.lastModelId) ? prefs.lastModelId : models[0]
+    const modelId = automatic
+      ? auto
+      : models.includes(prefs.lastModelId)
+        ? prefs.lastModelId
+        : models[0]
     void change(async () => {
       await dispatch({
         type: 'relaySubmit',
@@ -422,6 +447,16 @@ export function useNavigation(
       })
       editBot((old) => (old.trim() === input ? '' : old))
       done()
+    })
+  }
+  function resumeAuto(sessionId: string) {
+    void change(async () => {
+      await dispatch({ type: 'resumeAuto', sessionId, commandId: crypto.randomUUID() })
+    })
+  }
+  function savePool(enabled: string[], limit: number) {
+    void change(async () => {
+      await dispatch({ type: 'poolSave', enabled, limit, commandId: crypto.randomUUID() })
     })
   }
   function resumeBot() {
@@ -435,6 +470,8 @@ export function useNavigation(
     editBot,
     postBot,
     resumeBot,
+    resumeAuto,
+    savePool,
     openBot,
     decidePermission,
     decideProposal,

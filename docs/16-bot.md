@@ -28,3 +28,7 @@ T22 已有按来源关联的报告、原会话恢复、逐项审批和修复结�
 - 8 个主流程、13 个事件的旧契约回放、Go 工作区保存恢复和 Windows PE 校验均通过。OpenSpec 提案严格格式检查通过，仅作为参考。
 - 独立 Chromium 上单独演练已关联报告加两个标题。派发第一项后重开，手动继续未发部分，原会话关联保持不变。全部演练共打开 11 次、51 张截图，含 bot-home、bot-review、bot-serial、bot-summary 和 bot-reopened。执行期间可以问进度，最近一条查询跟随当前批次，旧查询保留当时的数值。
 - 现阶段只能识别进度类问句，其他输入按任务拆行并经确认才分发。模拟条件下默认登录样例不参与真实问题诊断。当前只提供一名子 Agent。多模型分配留待下个增量。
+
+### B01 Windows 复验
+
+首包在 SQLite 读回时缺少批次，已通过[版本 2 迁移](07-storage.md)修复。[原生验收 50657612511](https://github.com/tppioneer/Argus/actions/runs/50657612511) 重开后比对完整快照。51 张原生截图含[首页](evidence/b01-windows/bot-home.png)、[核对来源](evidence/b01-windows/bot-review.png)、[串行分发](evidence/b01-windows/bot-serial.png)、[汇总](evidence/b01-windows/bot-summary.png)及[重启恢复](evidence/b01-windows/bot-reopened.png)。

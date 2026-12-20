@@ -1,0 +1,76 @@
+.pool-open,
+.pool-models label,
+.pool-stepper {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  width: 100%;
+}
+.pool-open,
+.pool-models,
+.pool-stepper {
+  border: var(--rule);
+  border-radius: 13px;
+  margin: 16px 0;
+}
+.pool-open span,
+.pool-stepper button:first-of-type,
+.pool-models small {
+  margin-left: auto;
+}
+.pool-settings p,
+.pool-open span,
+.pool-models small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.pool-models label + label {
+  border-top: var(--rule);
+}
+.pool-models label {
+  cursor: pointer;
+}
+.pool-models input {
+  appearance: none;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--muted);
+  width: 36px;
+  cursor: pointer;
+}
+.pool-models input:checked {
+  background: var(--accent);
+}
+.pool-models input:after {
+  content: '';
+  display: block;
+  border-radius: 50%;
+  background: white;
+  width: 14px;
+  height: 14px;
+}
+.pool-models input:checked:after {
+  transform: translateX(16px);
+}
+.pool-stepper button {
+  width: 28px;
+  height: 28px;
+  background: var(--argus-chat-surface);
+}
+.draft .composer .dropdown.below .dropdown-menu {
+  max-height: min(225px, 26vh);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+@media (max-width: 1120px) {
+  .relay-box > div {
+    gap: 4px;
+  }
+  .relay-box .dropdown-trigger {
+    gap: 3px;
+  }
+  .relay-box > div > span {
+    display: none;
+  }
+}

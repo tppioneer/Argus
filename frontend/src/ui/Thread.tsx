@@ -81,7 +81,9 @@ export function Thread({
           <strong>{session.title}</strong>
           <GitBranch size={15} />
           {project.branch}
-          {running ? (
+          {session.assignment ? (
+            <span className="status waiting">待分配</span>
+          ) : running ? (
             <span className="status running" role="status">
               <LoaderCircle size={15} />
               {nav.stopping
@@ -98,6 +100,31 @@ export function Thread({
         </header>
         <div className="reader" ref={reader} onScroll={track}>
           <article>
+            {session.assignment && (
+              <>
+                <p className="user-message">{session.assignment.text}</p>
+                <section className="question">
+                  <strong>
+                    自动轮询 · {session.assignment.paused ? '排队已暂停' : '等待空闲模型'}
+                  </strong>
+                  <p>
+                    任务已保留。
+                    {session.assignment.paused
+                      ? '选择继续后才会分配。'
+                      : '有可用名额后会自动开始。'}
+                  </p>
+                  {session.assignment.paused && (
+                    <button
+                      className="primary"
+                      disabled={nav.disabled}
+                      onClick={() => nav.resumeAuto(session.id)}
+                    >
+                      继续分配
+                    </button>
+                  )}
+                </section>
+              </>
+            )}
             {messages.map((m, index) => {
               if (m.answer) return <Receipt key={m.id} message={m} />
               if (m.role === 'user')

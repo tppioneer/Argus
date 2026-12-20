@@ -72,6 +72,9 @@ export interface Outcome extends ProposalRef {
   verification: Verification
 }
 export interface Session {
+  automatic?: boolean
+  workspace?: Project
+  assignment?: { text: string; paused: boolean; order: number }
   id: string
   projectId: string
   threadId: string
@@ -99,6 +102,7 @@ export type RelayTask = RelayInput & {
 }
 export type RelayBatch = { id: string; text: string; reply: string; items: RelayTask[] }
 export interface Snapshot {
+  pool?: { enabled: string[]; limit: number; last?: string }
   relay?: { paused: boolean; batches: RelayBatch[] }
   version: typeof contractVersion
   mode: 'mock' | 'live'
@@ -110,6 +114,9 @@ export interface Snapshot {
 type TurnRef = { sessionId: string; turnId: string }
 export type Command = { commandId: string } & (
   | { type: 'relaySubmit'; text: string; modelId: string; items: RelayInput[] }
+  | { type: 'poolSave'; enabled: string[]; limit: number }
+  | { type: 'startAuto'; projectId: string; text: string }
+  | { type: 'resumeAuto'; sessionId: string }
   | { type: 'relayResume' }
   | { type: 'connect' }
   | { type: 'openProject'; path: string }

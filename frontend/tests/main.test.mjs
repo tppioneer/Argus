@@ -255,3 +255,38 @@ test('小汐串行派发两项分析，按项目和原会话收集方案', async
     assert.equal(session.projectId, row.projectId)
   }
 })
+
+test('自动轮询按空闲名额分配，独立工作区保留各自的报告', async () => {
+  const { createMock } = await import('../dist/mock/index.js')
+  const { projects } = await import('../dist/mock/fixture.js')
+  const { availableModel } = await import('../dist/client/pool.js')
+  const app = createMock()
+  const read = async () => (await app.port.snapshot()).value
+  const project = projects[0]
+  await app.port.dispatch({ commandId: 'connect', type: 'connect' })
+  await app.port.dispatch({ commandId: 'choose', type: 'openProject', path: project.path })
+  const forecast = availableModel(await read())
+  const items = ['回调超时', '同邮箱验证', '取消授权'].map((source) => ({
+    source,
+    projectId: project.id,
+  }))
+  await app.port.dispatch({
+    type: 'relaySubmit',
+    commandId: 'parallel',
+    modelId: 'auto',
+    items,
+    text: items.map((t) => t.source).join('\n'),
+  })
+  const first = await read()
+  const jobs = first.relay.batches[0].items
+  assert.equal(jobs[0].modelId, forecast)
+  assert.equal(new Set(first.sessions.map((s) => s.modelId)).size, 2)
+  for (let i = 0; i < items.length; i++) {
+    const row = (await read()).relay.batches[0].items[i]
+    for (let step = 0; step < 4; step++) app.tick(row.sessionId, row.analysisTurnId)
+  }
+  const final = await read()
+  assert.equal(new Set(final.sessions.map((s) => s.workspace.path)).size, 3)
+  assert.equal(final.relay.batches[0].items[2].modelId, forecast)
+  for (const s of final.sessions) assert.equal(s.reports[0].sessionId, s.id)
+})

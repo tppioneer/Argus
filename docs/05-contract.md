@@ -50,6 +50,11 @@ const connected = await port.dispatch({type:'connect', commandId:'user-intent-01
 | decideProposal | RequestRef、ProposalRef、decision | 仅对 proposal 有效。reject 保留报告并回到 idle。approve 复核基线和项目占用，在原线程开启新修改轮 | R09 |
 | relaySubmit | text、modelId、items | 已接入。逐项提交 source、projectId、可选 reportId。空数组仅汇总，非空列表保留原顺序。快照可选 relay，具体字段见[默认 Bot](16-bot.md) | B01 |
 | relayResume | 无 | 恢复已暂停的 Bot 分发。已绑定会话的条目原位保留 | B01 |
+| poolSave | enabled、limit | 保存轮询模型 ID 与并发数，触发对已确认等待项的检查。保留已有模型绑定 | B02 |
+| startAuto | projectId、text | 新建并按提交时负载分配，满载时保存 assignment。回执含 sessionId，实际开始才有 turnId | B02 |
+| resumeAuto | sessionId | 恢复该条重启时暂停的自动轮询会话 | B02 |
+
+relaySubmit 的 modelId 传入 auto 表示新任务启用轮询，已关联的执行者不变。实际会话创建后 task.modelId 保存选中的模型，独立的 session.workspace 记录模拟目录和基线。[分配与恢复规则](17-scheduling.md)。
 
 **RequestRef** 含 `sessionId`、`turnId`、`requestId` 和整数 `revision`。**ProposalRef** 含 `reportId`、整数 `reportVersion` 和 `baseRevision`。两组字段直接放在命令根级，取自用户看到的请求。UI 不提交可编辑命令、文件范围或自行推导的环境。取消、关闭、选中单选项、查看报告都不构成决定。
 

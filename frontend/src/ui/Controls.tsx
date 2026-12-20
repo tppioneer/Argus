@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { Navigation } from './useNavigation.js'
+import { optionsFor, occupancy } from '../client/pool.js'
+import './pool.css'
 import { Check, ChevronRight, Minus, Monitor, Moon, PanelLeft, Square, Sun, X } from 'lucide-react'
 import type { desktop } from '../client/desktop.js'
 import type { Preferences } from '../contracts/local.js'
@@ -125,19 +128,84 @@ const themes = [
 ] as const
 type Theme = Preferences['theme']
 export function Appearance({
+  nav,
   theme,
   save,
   close,
   busy,
 }: {
+  nav: Navigation
   theme: Theme
   save: (t: Theme) => void
   close: () => void
   busy: boolean
 }) {
   const [selection, select] = useState(theme)
+  const [pool, showPool] = useState(false)
+  const [enabled, enable] = useState(() => optionsFor(nav.state))
+  const [limit, setLimit] = useState(() => nav.state.pool?.limit ?? enabled.length)
+  const count = Math.min(limit, enabled.length)
+  if (pool)
+    return (
+      <Dialog title="Agent 与模型" close={close} busy={busy}>
+        <div className="pool-settings">
+          <h3>Codex 轮询池</h3>
+          <p>自动选择空闲模型。固定会话计入当前占用。</p>
+          <div className="pool-models">
+            {nav.state.codex.models.map((id) => (
+              <label key={id}>
+                <strong>{id}</strong>
+                <small>
+                  {occupancy(nav.state, id) ? occupancy(nav.state, id) + ' 个会话' : '空闲'}
+                </small>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  aria-label={id}
+                  checked={enabled.includes(id)}
+                  onChange={(e) =>
+                    enable(e.target.checked ? [...enabled, id] : enabled.filter((v) => v !== id))
+                  }
+                />
+              </label>
+            ))}
+          </div>
+          <div className="pool-stepper">
+            同时分配的任务数
+            <button aria-label="减少名额" disabled={count <= 1} onClick={() => setLimit(count - 1)}>
+              −
+            </button>
+            <strong>{count}</strong>
+            <button
+              aria-label="增加名额"
+              disabled={count >= enabled.length}
+              onClick={() => setLimit(count + 1)}
+            >
+              +
+            </button>
+          </div>
+          <p>只影响后续分配。等待确认的任务不占用名额。</p>
+        </div>
+        <footer>
+          <button onClick={() => showPool(false)} disabled={busy}>
+            返回
+          </button>
+          <button
+            className="primary"
+            disabled={busy || !enabled.length}
+            onClick={() => nav.savePool(enabled, count)}
+          >
+            保存轮询池
+          </button>
+        </footer>
+      </Dialog>
+    )
   return (
     <Dialog title="设置" close={close} busy={busy}>
+      <button className="pool-open" disabled={busy} onClick={() => showPool(true)}>
+        Agent 与模型 <span>轮询池</span>
+        <ChevronRight size={15} />
+      </button>
       <h3>外观</h3>
       <div className="themes">
         {themes.map(([id, label, Icon]) => (

@@ -138,11 +138,11 @@ export function Workbench({
                 <Relay nav={nav} />
               ) : !project ? (
                 <Welcome connected={connected} pick={pick} agent={agent} />
-              ) : session?.turnId ? (
+              ) : session?.turnId || session?.assignment ? (
                 <Thread
                   key={session.id}
                   session={session}
-                  project={project}
+                  project={session.workspace ?? project}
                   positions={positions}
                   nav={nav}
                 />
@@ -165,6 +165,7 @@ export function Workbench({
       )}
       {panel === 'settings' && (
         <Appearance
+          nav={nav}
           theme={prefs.theme}
           busy={busy}
           close={close}

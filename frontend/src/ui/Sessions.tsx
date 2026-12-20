@@ -122,7 +122,11 @@ export function ProjectPage({
               <CodexIcon size={18} />
               Codex<small>{s.modelId}</small>
             </span>
-            <Status status={s.status} />
+            {s.assignment ? (
+              <span className="status waiting">待分配</span>
+            ) : (
+              <Status status={s.status} />
+            )}
           </button>
         ))}
         {!rows.length && !offline && (

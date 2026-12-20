@@ -8,7 +8,7 @@ export function relaySources(state: Snapshot) {
     const p = s.pending
     if (p?.kind !== 'proposal') return []
     const report = reportFor(s, p)
-    const project = state.projects.find((v) => v.id === s.projectId)
+    const project = s.workspace ?? state.projects.find((v) => v.id === s.projectId)
     if (!report || !project || report.baseRevision !== project.baseRevision) return []
     return [{ report, project, session: s }]
   })
