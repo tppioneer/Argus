@@ -2,7 +2,7 @@
 
 [下载 0.6.0.7 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.7/Argus-Setup-Windows-x64.zip) · [便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
-**Q06 · 历史会话续聊**　[0.6.0.7 安装与便携版](docs/21-windows-release.md)。打开历史会话，右侧预览和侧栏共享草稿。发送后移入项目，沿用原线程。[设计与演练](docs/29-history-preview.md)
+**Q06 · 历史会话续聊**　[0.6.0.7 安装与便携版](docs/21-windows-release.md)。打开历史会话，右侧预览和侧栏共享草稿。发送后移入项目，沿用原线程。[原型对照与 Windows 实拍](docs/29-history-preview.md#windows-webview2-实拍与对照)
 
 **Q05 · 显示与输入验收**　[窗口缩放、中文输入与键盘记录](docs/27-display.md)。当次安装版和便携版均为 0.6.0.6，均使用 Mock，未签名。[安装、升级与校验](docs/21-windows-release.md)
 

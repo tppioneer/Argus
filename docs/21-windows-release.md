@@ -22,7 +22,7 @@
 
 ## Q06 · 0.6.0.7 交付文件
 
-[安装 ZIP](../releases/0.6.0.7/Argus-Setup-Windows-x64.zip) 与 [SHA-256](../releases/0.6.0.7/Argus-Setup-Windows-x64.zip.sha256) 来自 [3261e3c 的安装器产物](https://github.com/tppioneer/Argus/actions/runs/50665321895/artifacts/17382306001)。安装、覆盖升级和卸载保留已通过。首次运行在后续 WebView2 验收启动环节停止，详情见[桌面验收记录](29-history-preview.md)。安装 ZIP 与产物摘要相符，解压后复核了内部安装程序的 SHA-256。启动 Argus-Setup-Windows-x64.exe 即可安装。
+[安装 ZIP](../releases/0.6.0.7/Argus-Setup-Windows-x64.zip) 与 [SHA-256](../releases/0.6.0.7/Argus-Setup-Windows-x64.zip.sha256) 来自 [3261e3c 的安装器产物](https://github.com/tppioneer/Argus/actions/runs/50665321895/artifacts/17382306001)。安装、覆盖升级和卸载保留已通过。首次工作流在后续 WebView2 验收启动环节停止，修正验收脚本后整套复验通过，详情见[桌面验收记录](29-history-preview.md)。安装 ZIP 与产物摘要相符，解压后复核了内部安装程序的 SHA-256。启动 Argus-Setup-Windows-x64.exe 即可安装。
 
 | 文件 | SHA-256 |
 | --- | --- |

@@ -32,3 +32,23 @@
 ## Windows 验收启动顺序
 
 [3261e3c 的 Windows CI](https://github.com/tppioneer/Argus/actions/runs/50665321895) 完成 Edge、构建、安装升级与安装包上传。随后桌面验收的第一个窗口在 DevTools 列表中已出现，Playwright 初始读取仍为 about:blank，未进入实际操作。修订验收宿主的连接步骤，在同一临时用户、同一验收进程的既有连接上等待 Wails 页面完成导航，然后按原要求等待 Windows 标记。等待有明确时限，进程退出立即报错。该修订不改变产品代码或 0.6.0.7 二进制。
+
+## Windows WebView2 实拍与对照
+
+[10b0582 的 Windows 复验](https://github.com/tppioneer/Argus/actions/runs/50665729251)全部通过。安装升级、WebView2 桌面操作、SQLite 关闭与重开均用临时用户执行。取回[全部 94 张实拍](https://github.com/tppioneer/Argus/actions/runs/50665729251/artifacts/17382680245)，截图 ZIP 的 SHA-256 为 `a2998a56d0791c970e46d87db3d4bc6c87353bc126ee26c5d66ceb3793527dd6`，与 Actions 产物一致。以下四张为原始 PNG。标题和消息使用登录样例，原型外框、模拟标记和历史元数据存在差异。
+
+| 冻结的 07B | 1340 × 836 原生预览 |
+| --- | --- |
+| ![历史预览原型](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/07B-preview.png?raw=true) | ![同一条历史的右侧预览](evidence/q06-windows/history-drawer.png) |
+
+### 关闭后从侧栏重新打开 · 1000 × 600
+
+![输入框保留未发送的文字](evidence/q06-windows/history-drawer-compact.png)
+
+### 发送后原线程进入项目 · 1000 × 600
+
+![同名的另一条会话仍在历史中](evidence/q06-windows/history-resumed.png)
+
+### 重启后恢复原问题和待处理 · 1340 × 836
+
+![重启只恢复一次用户消息](evidence/q06-windows/history-resumed-reopened.png)
