@@ -2,7 +2,9 @@
 
 [下载 0.6.0.6 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.6/Argus-Setup-Windows-x64.zip) · [便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
-**Q05 · 显示与输入验收**　[窗口缩放、中文输入与键盘记录](docs/27-display.md)。安装版和便携版均为 0.6.0.6，均使用 Mock，未签名。[安装、升级与校验](docs/21-windows-release.md)
+**Q06 · 历史会话续聊**　[0.6.0.7 便携版](releases/Argus-Windows-x64.zip)。打开历史会话，右侧预览和侧栏共享草稿。发送后移入项目，沿用原线程。[设计与演练](docs/29-history-preview.md)
+
+**Q05 · 显示与输入验收**　[窗口缩放、中文输入与键盘记录](docs/27-display.md)。当次安装版和便携版均为 0.6.0.6，均使用 Mock，未签名。[安装、升级与校验](docs/21-windows-release.md)
 
 **Q04 · 待处理核对**　便携版 0.6.0.6。决定的回执未送达时，待处理保留项目、会话和操作类型。重新连接后可核对原操作，不自动重发。[交互与验收](docs/26-reconciliation.md)
 
@@ -77,6 +79,7 @@
 | [26 · 待处理核对](docs/26-reconciliation.md) | 按来源核对回执 |
 | [27 · 显示与输入](docs/27-display.md) | 中文组合输入、缩放与文字状态 |
 | [28 · 交付复估](docs/28-mock-review.md) | 剩余实机验收、正式 V0.1 工程量与后续依赖 |
+| [29 · 历史续聊](docs/29-history-preview.md) | 右侧预览、发送后移入、原线程恢复 |
 | [独立进程 OpenSpec](openspec/changes/add-windows-codex-runtime/proposal.md) | 调研与设计参考，未启用真实进程 |
 | [159 个原型的版本归属](docs/screen-map.md) | 首版参考 39 个画面的局部，其余功能按依赖分期 |
 | [接口类型](frontend/src/contracts/argus.ts) · [示例记录](frontend/examples/walkthrough.json) | 可直接联调用的命令、回执、事件与最终快照 |

@@ -426,3 +426,39 @@ test('从对话回复读取组件和复测脚本并恢复原消息', async () =>
   assert.match(files[0].text, /export function Hero/)
   assert.match(files[1].text, /function Get-Median/)
 })
+
+test('从历史预览续聊后原线程和旧消息一起回到项目', async () => {
+  const { createMock } = await import('../dist/mock/index.js')
+  const { projects } = await import('../dist/mock/fixture.js')
+  const { port } = createMock()
+  for (const command of [
+    { type: 'connect' },
+    { type: 'openProject', path: projects[0].path },
+    { type: 'connectOpenCode', indexHistory: true },
+  ])
+    assert((await port.dispatch({ ...command, commandId: command.type })).ok)
+  const original = (await port.snapshot()).value.sessions.find((s) => s.agentId === 'codex')
+  const { id, turnId, threadId, agentId, projectId, messages } = original
+  const text = '继续确认如何恢复之前的页面'
+  const receipt = await port.dispatch({
+    type: 'send',
+    commandId: 'continue',
+    sessionId: id,
+    previousTurnId: turnId,
+    text,
+    fromHistory: { projectId, threadId, agentId },
+  })
+  assert(receipt.ok)
+  const next = (await port.snapshot()).value.sessions.find((s) => s.id === id)
+  assert.equal(next.history, false)
+  assert.equal(next.threadId, threadId)
+  assert.equal(next.turnId, receipt.value.turnId)
+  assert.deepEqual(next.messages.slice(0, messages.length), messages)
+  assert.deepEqual(
+    next.messages
+      .slice(messages.length)
+      .filter((m) => m.role === 'user')
+      .map((m) => m.text),
+    [text],
+  )
+})

@@ -51,6 +51,7 @@ export function useNavigation(
   // Ephemeral editing state stays in this window alongside drafts.
   const [selections] = useState(() => new Map<string, DraftSelection>())
   const [expandedTools] = useState(() => new Set<string>())
+  const [historyProject, showHistory] = useState('')
   const [bot, openBot] = useState(false)
   const botId = currentBot(state).id
   const [botDrafts, setBotDrafts] = useState<Record<string, string>>({})
@@ -223,6 +224,7 @@ export function useNavigation(
       })
       expand(p.id)
       openBot(false)
+      showHistory('')
       setDrafting(draft)
     })
   }
@@ -253,9 +255,9 @@ export function useNavigation(
       setDrafts((old) => ({ ...old, [key]: { text, model: next } }))
     })
   }
-  function clearSent(id: string) {
+  function clearSent(id: string, sent = text) {
     setDrafts((old) => {
-      if (old[id]?.text !== text) return old
+      if (old[id]?.text !== sent) return old
       const next = { ...old }
       delete next[id]
       return next
@@ -558,6 +560,35 @@ export function useNavigation(
       done()
     })
   }
+  function historyDraft(s: Session) {
+    const draft = drafts[s.id]?.text ?? ''
+    return {
+      text: draft,
+      edit(value: string) {
+        setDrafts((old) => ({ ...old, [s.id]: { text: value, model: s.modelId } }))
+      },
+      send(done: () => void) {
+        if (!s.history || !draft.trim() || !online) return
+        void change(async () => {
+          const receipt = await dispatch({
+            type: 'send',
+            commandId: crypto.randomUUID(),
+            sessionId: s.id,
+            previousTurnId: s.turnId,
+            text: draft.trim(),
+            fromHistory: { projectId: s.projectId, agentId: s.agentId, threadId: s.threadId },
+          })
+          if (receipt.sessionId !== s.id || !receipt.turnId) throw new Error()
+          clearSent(s.id, draft)
+          done()
+          await save({ lastSessionId: s.id, lastProjectId: s.projectId, lastModelId: s.modelId })
+          openBot(false)
+          setDrafting(false)
+          expand(s.projectId)
+        })
+      },
+    }
+  }
   function handoff(agentId: Agent) {
     if (!session?.turnId) return
     const previousTurnId = session.turnId
@@ -606,6 +637,9 @@ export function useNavigation(
     manageSpace,
     connectOpenCode,
     organize,
+    historyDraft,
+    historyProject,
+    showHistory,
     handoff,
     resumeBot,
     resumeAuto,

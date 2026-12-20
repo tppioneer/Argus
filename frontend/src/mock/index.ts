@@ -717,7 +717,17 @@ export function createMock(options: MockOptions = {}) {
       if (!pathAvailable) return fail('PATH_UNAVAILABLE', '模拟路径不可用。')
       return ok({ sessionId: s.id, path: report.path })
     }
-    if (s.archived || s.history) return fail('BUSY', '请先恢复会话或移入项目。')
+    const source = c.type === 'send' ? c.fromHistory : undefined
+    if (
+      source &&
+      (!s.history ||
+        !s.sourceKey ||
+        source.threadId !== s.threadId ||
+        source.projectId !== s.projectId ||
+        source.agentId !== s.agentId)
+    )
+      return stale()
+    if (s.archived || (s.history && !source)) return fail('BUSY', '请先恢复会话或移入项目。')
     if (c.type === 'removeQueued') {
       if (!s.queue?.some((item) => item.id === c.itemId)) return stale()
       removeQueued(s, c.itemId)
@@ -759,6 +769,10 @@ export function createMock(options: MockOptions = {}) {
         if (c.previousTurnId !== s.turnId) return fail('STALE_TURN', '会话已有更新，请重新核对。')
         if (['running', 'waiting'].includes(s.status)) return fail('BUSY', '请先处理当前轮次。')
         begin(s, c.text)
+        if (source) {
+          s.history = false
+          s.pinned = false
+        }
       } else if (c.type === 'resumeQueue') {
         if (
           s.turnId !== c.turnId ||

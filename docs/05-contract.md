@@ -169,3 +169,5 @@ Message 可带 `sources?: { path: string; text?: string }[]`，仅随模拟执�
 ## Q03 · 区分报告生成与分析
 
 Session 的可选 reportInterrupted 只记录显式生成报告被中断。状态为 failed 或 stopped 时可从原会话用 generateReport 加 previousTurnId 重新生成，沿用已有答案。成功开始后清除标记，不能由重启或切换触发。原有 send 仍只用于分析。见[恢复交互](25-recovery.md)。
+
+[Q06 历史预览](29-history-preview.md)仅扩展 send。模拟历史的调用示例为 `{ "type": "send", "commandId": "continue", "sessionId": "s1", "previousTurnId": "t1", "text": "继续检查", "fromHistory": { "projectId": "orbit", "threadId": "thread-1", "agentId": "codex" } }`。标识取自已索引记录。普通会话原样发送，不填 fromHistory。成功后按回执定位同一会话，历史标记与本轮开始在同一份检查点写入。

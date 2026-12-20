@@ -72,6 +72,8 @@ jobs:
           if-no-files-found: error
       - name: Restore two pending conversations and review their source references
         run: node scripts/windows-walkthrough.mjs --continuity
+      - name: Continue a history thread from the drawer and reopen the same project
+        run: node scripts/windows-walkthrough.mjs --history
       - name: Open Argus, save preferences and reopen in WebView2
         run: node scripts/windows-walkthrough.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

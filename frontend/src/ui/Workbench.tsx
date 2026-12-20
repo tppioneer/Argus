@@ -91,7 +91,10 @@ export function Workbench({
   const offline = transport === 'offline'
   const pending = state.sessions.filter((s) => s.pending)
   const missing = prefs.lastSessionId && !session
-  const page = !project ? '打开项目' : (session?.title ?? (nav.drafting ? '新建会话' : '项目会话'))
+  const page = !project
+    ? '打开项目'
+    : (session?.title ??
+      (nav.drafting ? '新建会话' : nav.historyProject === project.id ? '历史会话' : '项目会话'))
   const action = nav.unverified
   const source =
     action && 'sessionId' in action

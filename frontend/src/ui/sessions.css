@@ -109,6 +109,9 @@ article h3,
   height: 40px;
 }
 .project-page h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 26px;
   font-weight: 665;
   line-height: 31px;
@@ -125,7 +128,7 @@ article h3,
   padding-left: 13px;
   margin-left: 4px;
 }
-.project-page header button {
+.project-page header > button {
   margin-left: auto;
   background: var(--argus-primary-gradient);
   box-shadow: var(--argus-primary-shadow);

@@ -1,6 +1,8 @@
 import { Wheel } from './Actions.js'
-import { useState } from 'react'
-import { History, Pin } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { enterToSend } from './enterToSend.js'
+import { History, Pin, GitBranch, ArrowUp, FolderInput } from 'lucide-react'
 import { agentName, type Agent } from '../client/agents.js'
 import type { Session } from '../contracts/argus.js'
 import { AgentIcon } from './Agent.js'
@@ -79,38 +81,84 @@ export function ArchivePreview({
   nav: Navigation
   close: () => void
 }) {
-  return (
-    <Dialog title="历史会话预览" close={close} busy={nav.busy}>
-      <div className="past-detail">
-        <h3>{session.title}</h3>
-        <small>
-          {agentName(session.agentId)} · {session.modelId} · {session.threadId}
-        </small>
+  const draft = nav.historyDraft(session)
+  const scroll = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = scroll.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [session.id])
+  const project = nav.state.projects.find((p) => p.id === session.projectId)
+  const agent = agentName(session.agentId)
+  const canSend = !!draft.text.trim() && nav.online && !nav.disabled
+  const send = () => {
+    if (canSend) draft.send(close)
+  }
+  return createPortal(
+    <Dialog drawer title="历史会话预览" close={close} busy={nav.busy}>
+      <h3>{session.title}</h3>
+      <div className="past-meta">
+        <AgentIcon id={session.agentId} />
+        {agent}
+        <GitBranch size={15} />
+        {session.workspace?.branch ?? project?.branch}
+        <small>{session.workspace ? '工作区分支' : '项目分支'}</small>
+        <span>{session.modelId}</span>
+      </div>
+      <div className="past-detail" ref={scroll}>
         {session.messages.map((m) => (
-          <p key={m.id}>
-            <b>
-              {m.role === 'user' ? '我' : m.role === 'agent' ? agentName(session.agentId) : '记录'}
-            </b>
-            {m.text}
-          </p>
+          <div key={m.id} className={'past-' + m.role}>
+            {m.role === 'agent' && (
+              <strong>
+                <AgentIcon id={session.agentId} />
+                {agent}
+              </strong>
+            )}
+            <p>
+              {m.text || m.sources?.map((file) => file.path).join('、') || '在完整会话查看附件'}
+            </p>
+          </div>
         ))}
       </div>
-      <footer>
-        <button onClick={close}>关闭预览</button>
-        <button
-          className="primary"
-          disabled={nav.disabled}
-          onClick={() => nav.organize([session.id], 'moveIn', close)}
-        >
-          移入项目会话
-        </button>
-      </footer>
-    </Dialog>
+      <button
+        className="past-move"
+        disabled={nav.disabled}
+        onClick={() => nav.organize([session.id], 'moveIn', close)}
+      >
+        <FolderInput size={17} />
+        移入项目会话
+      </button>
+      {nav.error && <small role="alert">{nav.error}</small>}
+      <div className="past-composer">
+        <textarea
+          aria-label="历史会话草稿"
+          placeholder="继续这条会话…"
+          value={draft.text}
+          readOnly={nav.disabled}
+          onChange={(event) => draft.edit(event.target.value)}
+          onKeyDown={(event) => enterToSend(event, send)}
+        />
+        <div>
+          <AgentIcon id={session.agentId} />
+          {agent}
+          <button
+            aria-label="发送并移入项目"
+            className="primary"
+            disabled={!canSend}
+            onClick={send}
+          >
+            <ArrowUp size={19} />
+          </button>
+        </div>
+      </div>
+      <small className="past-tip">发送成功后自动移到项目列表。Mock · 模拟数据</small>
+    </Dialog>,
+    document.body,
   )
 }
 export function HistoryTree({ sessions, nav }: { sessions: Session[]; nav: Navigation }) {
-  const [preview, show] = useState<Session>()
+  const [previewId, show] = useState<string>()
   const history = sessions.filter((s) => s.history)
+  const preview = history.find((s) => s.id === previewId)
   if (!history.length) return null
   return (
     <details className="past-tree">
@@ -119,7 +167,7 @@ export function HistoryTree({ sessions, nav }: { sessions: Session[]; nav: Navig
         历史会话 {history.length}
       </summary>
       {history.map((s) => (
-        <button key={s.id} onClick={() => show(s)} title={agentName(s.agentId)}>
+        <button key={s.id} onClick={() => show(s.id)} title={agentName(s.agentId)}>
           <AgentIcon id={s.agentId} />
           <span>{s.title}</span>
         </button>

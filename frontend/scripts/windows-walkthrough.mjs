@@ -2,7 +2,12 @@
 import { walkthrough } from './desktop-journey.mjs'
 import { continuity } from './continuity.mjs'
 import { checkMessageSources } from './source-journey.mjs'
-const journeySuite = process.argv.includes('--continuity') ? continuity : walkthrough
+import { historyPreview } from './history-journey.mjs'
+const journeySuite = process.argv.includes('--history')
+  ? historyPreview
+  : process.argv.includes('--continuity')
+    ? continuity
+    : walkthrough
 import { chromium } from 'playwright'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'

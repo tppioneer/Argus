@@ -1,5 +1,4 @@
 .library-settings,
-.past-detail,
 .transfer-info {
   margin: 18px 0;
   line-height: 1.6;
@@ -21,7 +20,6 @@
   gap: 7px;
 }
 .library-settings small,
-.past-detail small,
 .past-tree summary {
   font-size: 13px;
   color: var(--muted);
@@ -57,18 +55,6 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-.past-detail p {
-  background: var(--argus-chat-surface);
-  padding: 12px 14px;
-  border-radius: 13px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.past-detail b {
-  display: block;
-  font-size: 12px;
-  color: var(--muted);
 }
 .filters .category {
   padding: 2px;
@@ -143,4 +129,143 @@
   .move-history {
     font-size: 12px;
   }
+}
+
+dialog.history-drawer {
+  --rail: var(--argus-sidebar-width);
+  margin: var(--argus-titlebar-height) 0 0 auto;
+  width: max(474px, calc((100vw - var(--rail)) * 0.56));
+  height: calc(100dvh - var(--argus-titlebar-height));
+  max-height: none;
+  padding: 0 28px;
+  border: none;
+  border-radius: 0;
+  box-shadow: -6px 2px 25px #10244610;
+  font-family: var(--argus-font-history);
+}
+.history-drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+.history-drawer::backdrop {
+  background: #19213620;
+  backdrop-filter: none;
+  inset: var(--argus-titlebar-height) 0 0 var(--argus-sidebar-width);
+}
+.history-drawer header {
+  flex: none;
+  height: 58px;
+  margin: 0;
+  border-bottom: var(--rule);
+  color: var(--muted);
+}
+.history-drawer header button {
+  background: transparent;
+}
+.history-drawer h2,
+.past-detail strong,
+.past-meta,
+.past-composer > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 560;
+}
+.history-drawer h3 {
+  margin: 25px 0 8px;
+  font-size: 21px;
+  font-weight: 620;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: none;
+}
+.past-meta {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+}
+.past-meta svg {
+  margin-left: 10px;
+}
+.past-meta span {
+  margin-left: auto;
+}
+.past-detail {
+  flex: 1;
+  margin: 16px 0;
+  padding: 10px 0;
+  overflow: auto;
+  font-size: 14.5px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.past-user {
+  width: fit-content;
+  max-width: 90%;
+  margin: 2px 0 30px auto;
+  padding: 11px 16px;
+  border-radius: 14px;
+  background: var(--argus-chat-surface);
+}
+.past-agent p {
+  margin: 10px 0 18px;
+}
+.past-tool,
+.past-system {
+  font-size: 13px;
+  color: var(--muted);
+}
+.past-move {
+  align-self: flex-start;
+  color: var(--accent);
+  min-height: 32px;
+}
+.past-composer {
+  margin-top: 14px;
+  padding: 15px 15px 12px;
+  border: var(--rule);
+  border-radius: 18px;
+  box-shadow: 0 4px 15px #20304b0b;
+}
+.past-composer:focus-within {
+  border-color: var(--accent);
+}
+.past-composer textarea {
+  width: 100%;
+  height: 46px;
+  line-height: 1.5;
+  outline: none;
+  resize: none;
+}
+.past-composer button.primary {
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  border-radius: 50%;
+}
+.past-tip {
+  color: var(--muted);
+  text-align: right;
+  margin: 12px 0 18px;
+  font-size: 12px;
+}
+@media (max-width: 1160px) {
+  dialog.history-drawer {
+    --rail: var(--argus-sidebar-narrow);
+  }
+}
+@media (max-width: 1160px) {
+  dialog.history-drawer::backdrop {
+    left: var(--argus-sidebar-narrow);
+  }
+}
+body:not(:has(.body > aside)) dialog.history-drawer {
+  --rail: 0px;
+}
+body:not(:has(.body > aside)) dialog.history-drawer::backdrop {
+  left: 0;
 }

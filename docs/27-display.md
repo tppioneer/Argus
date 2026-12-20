@@ -19,3 +19,5 @@
 | R12-C | 强制色下[待处理](evidence/q05-browser/forced-waiting.png)、[失败](evidence/q05-browser/forced-failed.png)和[未运行](evidence/q05-browser/forced-not-run.png)均保留明确文字。 | 结合 [Q01 原生键盘路线](23-continuity.md)分项验收。 |
 
 14 项前端主流程、13 个事件回放、Go 存储主流程、go vet 和 Windows 构建通过。重新构建的便携程序及声明文件与 [Q04 发布包](21-windows-release.md)逐字节一致。Q05 只增加验收材料，沿用同一套 0.6.0.6 客户端。
+
+[Q05 Windows 工作流](https://github.com/tppioneer/Argus/actions/runs/50664642042)通过。Edge 完成 20 组浏览器倍率检查、文字状态和输入组合演练，WebView2 桌面与安装升级主流程分别通过。两份 ZIP 通过重新拉取远端 main 逐字节复核。

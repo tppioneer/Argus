@@ -1,10 +1,21 @@
 import { OpenPreferences } from './Actions.js'
 import { OpenCodeSettings } from './Library.js'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Navigation } from './useNavigation.js'
 import { optionsFor, occupancy } from '../client/pool.js'
 import './pool.css'
-import { Check, ChevronRight, Minus, Monitor, Moon, PanelLeft, Square, Sun, X } from 'lucide-react'
+import {
+  Check,
+  ChevronRight,
+  History,
+  Minus,
+  Monitor,
+  Moon,
+  PanelLeft,
+  Square,
+  Sun,
+  X,
+} from 'lucide-react'
 import type { desktop } from '../client/desktop.js'
 import type { Preferences } from '../contracts/local.js'
 import brand from './Argus.svg'
@@ -88,18 +99,20 @@ export function Titlebar({
 }
 
 export function Dialog({
+  drawer = false,
   title,
   close,
   children,
   busy = false,
 }: {
+  drawer?: boolean
   title: string
   close: () => void
   children: ReactNode
   busy?: boolean
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current!
     element.showModal()
     return () => element.close()
@@ -107,6 +120,7 @@ export function Dialog({
   return (
     <dialog
       ref={dialog}
+      className={drawer ? 'history-drawer' : undefined}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault()
@@ -114,7 +128,10 @@ export function Dialog({
       }}
     >
       <header>
-        <h2>{title}</h2>
+        <h2>
+          {drawer && <History size={17} />}
+          {title}
+        </h2>
         <button aria-label="关闭" disabled={busy} onClick={close}>
           <X size={18} />
         </button>

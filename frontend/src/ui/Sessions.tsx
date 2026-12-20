@@ -65,11 +65,12 @@ export function ProjectPage({
 }) {
   const { sessions, disabled, newDraft, locate } = nav
   const [query, search] = useState(() => queries.get(project.id) ?? '')
-  const [past, showPast] = useState(false)
+  const past = nav.historyProject === project.id
+  const showPast = (value: boolean) => nav.showHistory(value ? project.id : '')
   const [filter, select] = useState('all')
   const [selected, check] = useState<string[]>([])
   const [preview, peek] = useState('')
-  const visible = sessions.find((s) => s.id === preview)
+  const visible = sessions.find((s) => s.history && s.id === preview)
   const history = sessions.filter((s) => s.history)
   const current = activeRows(sessions)
   const term = query.trim().toLowerCase()

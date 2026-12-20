@@ -167,7 +167,13 @@ export type Command = { commandId: string } & (
   | { type: 'connect' }
   | { type: 'openProject'; path: string }
   | { type: 'createSession'; projectId: string; modelId: string }
-  | { type: 'send'; sessionId: string; text: string; previousTurnId: string | null }
+  | {
+      type: 'send'
+      sessionId: string
+      text: string
+      previousTurnId: string | null
+      fromHistory?: Pick<Session, 'projectId' | 'threadId' | 'agentId'>
+    }
   | ({ type: 'enqueue'; text: string } & TurnRef)
   | ({ type: 'steer' } & TurnRef & ({ text: string } | { itemId: string }))
   | { type: 'removeQueued'; sessionId: string; itemId: string }
