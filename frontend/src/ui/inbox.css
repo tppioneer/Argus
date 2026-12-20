@@ -170,3 +170,67 @@
     margin-top: 25px;
   }
 }
+
+.inbox-recap {
+  max-width: 490px;
+  margin: 12vh auto 0;
+  text-align: center;
+}
+.inbox-recap h3 {
+  font-size: 19px;
+  margin-bottom: 17px;
+}
+.inbox-recap > div {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--argus-chat-surface);
+  text-align: left;
+  margin: 7px 0;
+  padding: 16px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.inbox-recap b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inbox-recap span {
+  flex: none;
+  color: var(--accent);
+}
+.inbox-recap small {
+  display: block;
+  margin: 17px 0;
+  color: var(--muted);
+}
+.inbox-recap button {
+  margin: auto;
+}
+.recap-narrow {
+  display: none;
+}
+@media (max-width: 1120px) {
+  .recap-narrow {
+    display: block;
+  }
+}
+.inbox-content:has(.revision-box, .adjust-plan) {
+  margin-top: 16px;
+}
+.inbox-content:has(.revision-box, .adjust-plan) > p {
+  display: none;
+}
+.inbox-content:has(.revision-box, .adjust-plan) .review footer {
+  margin-top: 13px;
+  padding-top: 12px;
+}
+.inbox-recap b {
+  text-align: left;
+}
+.inbox-recap b small {
+  margin: 2px 0 0;
+  font-weight: 400;
+}

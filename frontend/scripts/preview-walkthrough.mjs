@@ -12,21 +12,24 @@ import { scheduleJourney, providerDelay } from './schedule-journey.mjs'
 import { focusJourney } from './focus-journey.mjs'
 import { scopeJourney } from './scope-journey.mjs'
 import { overviewJourney } from './overview-journey.mjs'
-const journeySuite = process.argv.includes('--overview')
-  ? overviewJourney
-  : process.argv.includes('--scope')
-    ? scopeJourney
-    : process.argv.includes('--focus')
-      ? focusJourney
-      : process.argv.includes('--limits')
-        ? providerDelay
-        : process.argv.includes('--schedule')
-          ? scheduleJourney
-          : process.argv.includes('--history')
-            ? historyPreview
-            : process.argv.includes('--continuity')
-              ? continuity
-              : walkthrough
+import { revisionJourney } from './revision-journey.mjs'
+const journeySuite = process.argv.includes('--revision')
+  ? revisionJourney
+  : process.argv.includes('--overview')
+    ? overviewJourney
+    : process.argv.includes('--scope')
+      ? scopeJourney
+      : process.argv.includes('--focus')
+        ? focusJourney
+        : process.argv.includes('--limits')
+          ? providerDelay
+          : process.argv.includes('--schedule')
+            ? scheduleJourney
+            : process.argv.includes('--history')
+              ? historyPreview
+              : process.argv.includes('--continuity')
+                ? continuity
+                : walkthrough
 
 const evidence = resolve('../build/preview-screens')
 mkdirSync(evidence, { recursive: true })

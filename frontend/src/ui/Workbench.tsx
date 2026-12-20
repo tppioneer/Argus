@@ -102,13 +102,15 @@ export function Workbench({
       : undefined
   const owner = source && state.projects.find((p) => p.id === source.projectId)
   const operation =
-    action?.type === 'decideProposal'
-      ? '方案审批'
-      : action?.type === 'decideCommand'
-        ? '命令许可'
-        : action?.type === 'answer'
-          ? '问题答复'
-          : '会话操作'
+    action?.type === 'revisePlan'
+      ? '调整方案'
+      : action?.type === 'decideProposal'
+        ? '方案审批'
+        : action?.type === 'decideCommand'
+          ? '命令许可'
+          : action?.type === 'answer'
+            ? '问题答复'
+            : '会话操作'
   const notice = (error || offline || missing) && (
     <div className="notice" role="alert">
       <span>

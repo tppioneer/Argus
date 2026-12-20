@@ -524,3 +524,63 @@ test('Bot 积压时逐项释放，收齐结果后保留各项活动', async () =
   const reopened = createMock({ checkpoint: app.dump(), pauseQueues: true })
   assert.deepEqual(botOverview((await reopened.port.snapshot()).value, 'default'), done)
 })
+
+test('已关联的独立报告收到补充要求后，原任务按新版等待核对', async () => {
+  const { createMock, projects } = await import('../dist/mock/index.js')
+  const { proposalCommand } = await import('../dist/client/review.js')
+  const app = createMock({ agentStatus: 'connected' })
+  const read = async () => (await app.port.snapshot()).value
+  const project = projects[0]
+  const send = async (command) => {
+    const result = await app.port.dispatch(command)
+    assert(result.ok)
+    return result.value
+  }
+  await send({ commandId: 'open', type: 'openProject', path: project.path })
+  const { sessionId } = await send({
+    commandId: 'new',
+    type: 'createSession',
+    projectId: project.id,
+    modelId: 'GPT-5.4',
+  })
+  const { turnId } = await send({
+    commandId: 'ask',
+    type: 'send',
+    sessionId,
+    previousTurnId: null,
+    text: '分析登录回调',
+  })
+  for (let i = 0; i < 4; i++) app.tick(sessionId, turnId)
+  const { requestId, revision } = (await read()).sessions[0].pending
+  await send({
+    commandId: 'answer',
+    type: 'answer',
+    sessionId,
+    turnId,
+    requestId,
+    revision,
+    optionId: 'verify',
+  })
+  app.tick(sessionId, turnId)
+  const source = (await read()).sessions[0]
+  const original = source.reports[0]
+  await send({
+    commandId: 'bind',
+    type: 'relaySubmit',
+    modelId: 'GPT-5.4',
+    text: original.path,
+    items: [{ source: original.path, projectId: project.id, reportId: original.id }],
+  })
+  const note = '只调整登录逻辑和页面，保留原有脚本'
+  await send(proposalCommand(source, project, source.pending, { note }, 'revise'))
+  const after = await read()
+  const updated = after.sessions[0]
+  const task = after.relay.batches[0].items[0]
+  assert.equal(updated.reports.length, 2)
+  assert.deepEqual(updated.reports[0], original)
+  assert.equal(updated.pending.reportVersion, 2)
+  assert.equal(updated.reports[1].replaces.note, note)
+  assert.equal(task.reportId, updated.pending.reportId)
+  assert.equal(task.sessionId, source.id)
+  assert.equal(updated.changes.length, 0)
+})

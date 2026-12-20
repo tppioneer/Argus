@@ -9,6 +9,7 @@ export interface Project {
   baseRevision: string
 }
 export interface Report {
+  replaces?: { reportId: string; version: number; note?: string }
   id: string
   projectId: string
   sessionId: string
@@ -28,7 +29,7 @@ export interface Message {
   rich?: 'login-example'
   decision?: {
     request: Exclude<Pending, { kind: 'question' }>
-    value: 'allowOnce' | 'deny' | 'approve' | 'reject'
+    value: 'allowOnce' | 'deny' | 'approve' | 'reject' | 'revise'
   }
   guidance?: boolean
   answer?: RequestRef & { prompt: string; optionId: string }
@@ -197,6 +198,7 @@ export type Command = { commandId: string } & (
   | ({ type: 'resumeQueue' } & TurnRef)
   | { type: 'stop'; sessionId: string; turnId: string }
   | ({ type: 'answer'; optionId: string; replyOnly?: boolean } & RequestRef)
+  | ({ type: 'revisePlan'; files: string[]; note: string } & RequestRef & ProposalRef)
   | ({ type: 'decideProposal'; files?: string[]; decision: 'approve' | 'reject' } & RequestRef &
       ProposalRef)
   | ({

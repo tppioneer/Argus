@@ -17,6 +17,9 @@ export function InboxView({
   nav: Navigation
   notice: ReactNode
 }) {
+  const [existing] = useState(
+    () => new Set(state.sessions.flatMap((s) => s.messages.map((m) => m.id))),
+  )
   const [done, setDone] = useState(false)
   const [detail, setDetail] = useState(false)
   const [selected, select] = useState(() => {
@@ -63,6 +66,42 @@ export function InboxView({
   }, [detail, current?.key])
   const session = current?.s
   const project = state.projects.find((p) => p.id === session?.projectId)
+  const decisions = history.filter((row) => row.m.decision && !existing.has(row.m.id))
+  const recap =
+    !done && decisions.length > 0 ? (
+      <div className="inbox-recap">
+        <h3>本轮决定</h3>
+        {decisions.map(({ s, m }) => {
+          const d = m.decision!
+          return (
+            <div key={m.id}>
+              <b>
+                {s.title}
+                <small>
+                  {state.projects.find((p) => p.id === s.projectId)?.name} · {s.id}
+                </small>
+              </b>
+              <span>
+                {d.request.kind === 'proposal' && '方案 v' + d.request.reportVersion + ' · '}
+                {
+                  {
+                    revise: '已要求调整',
+                    approve: '已批准修改',
+                    reject: '已拒绝修改',
+                    allowOnce: '已允许单次验证',
+                    deny: '已拒绝验证',
+                  }[d.value]
+                }
+              </span>
+            </div>
+          )
+        })}
+        <small>这里只记录你的决定，执行结果请在原会话查看。</small>
+        <button className="primary" onClick={nav.close}>
+          回到原来的位置
+        </button>
+      </div>
+    ) : null
   const empty = (
     <div className="empty">
       <Inbox size={28} />
@@ -75,7 +114,7 @@ export function InboxView({
         待处理
         <button ref={back} onClick={nav.close}>
           <ArrowLeft size={15} />
-          回到「{nav.session?.title ?? nav.project?.name ?? '工作台'}」
+          回到「{nav.bot ? '我的 Bot' : (nav.session?.title ?? nav.project?.name ?? '工作台')}」
         </button>
       </header>
       {notice}
@@ -101,7 +140,7 @@ export function InboxView({
               已处理
             </button>
           </div>
-          {!current && empty}
+          {!current && (recap ? <div className="recap-narrow">{recap}</div> : empty)}
           {items.map((row) => (
             <button
               className="inbox-row"
@@ -121,11 +160,13 @@ export function InboxView({
                 {state.projects.find((p) => p.id === row.s.projectId)?.name}
                 <small>
                   {'m' in row
-                    ? row.m.decision?.request.kind === 'command'
-                      ? '命令决定'
-                      : row.m.decision
-                        ? '方案决定'
-                        : '已确认'
+                    ? row.m.decision?.value === 'revise'
+                      ? '补充要求'
+                      : row.m.decision?.request.kind === 'command'
+                        ? '命令决定'
+                        : row.m.decision
+                          ? '方案决定'
+                          : '已确认'
                     : row.p.kind === 'question'
                       ? '需要选择'
                       : row.p.kind === 'command'
@@ -189,7 +230,7 @@ export function InboxView({
               </div>
             </>
           ) : (
-            empty
+            (recap ?? empty)
           )}
         </section>
       </div>

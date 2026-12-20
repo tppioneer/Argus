@@ -140,6 +140,7 @@ export function Thread({
               if (m.role === 'user')
                 return (
                   <p className="user-message" key={m.id}>
+                    {m.decision?.value === 'revise' && <small>补充要求</small>}
                     {m.guidance && (
                       <small>
                         <Zap size={13} />

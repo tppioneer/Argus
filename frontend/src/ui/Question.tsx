@@ -10,9 +10,13 @@ export function Receipt({ message }: { message: Message }) {
       {message.text}
       <small>
         {message.decision
-          ? { approve: '已批准', reject: '已拒绝', allowOnce: '仅本次', deny: '已拒绝' }[
-              message.decision.value
-            ]
+          ? {
+              revise: '已要求调整',
+              approve: '已批准',
+              reject: '已拒绝',
+              allowOnce: '仅本次',
+              deny: '已拒绝',
+            }[message.decision.value]
           : '已确认'}
       </small>
     </div>

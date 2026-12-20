@@ -25,19 +25,18 @@ export function proposalCommand(
   session: Session,
   project: Project,
   request: Proposal,
-  decision: 'approve' | 'reject',
+  decision: 'approve' | 'reject' | { note: string },
   commandId: string,
 ): Command | null {
   const r = reportFor(session, request)
   if (
     !r ||
     project.id !== r.projectId ||
-    (decision === 'approve' && project.baseRevision !== r.baseRevision)
+    (decision !== 'reject' && project.baseRevision !== r.baseRevision)
   )
     return null
   const { sessionId, turnId, requestId, revision, reportId, reportVersion, baseRevision } = request
-  return {
-    type: 'decideProposal',
+  const scope = {
     commandId,
     sessionId,
     turnId,
@@ -46,9 +45,13 @@ export function proposalCommand(
     reportId,
     reportVersion,
     baseRevision,
-    decision,
     files: [...r.files],
   }
+  if (typeof decision === 'object') {
+    const note = decision.note.trim()
+    return note ? { type: 'revisePlan', ...scope, note } : null
+  }
+  return { type: 'decideProposal', ...scope, decision }
 }
 
 export type Permission = Extract<Pending, { kind: 'command' }>

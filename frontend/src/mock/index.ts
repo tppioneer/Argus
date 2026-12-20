@@ -172,15 +172,24 @@ export function createMock(options: MockOptions = {}) {
   function ref(s: Session): RequestRef {
     return { sessionId: s.id, turnId: s.turnId!, requestId: next('request'), revision: 1 }
   }
-  function propose(s: Session) {
+  function propose(s: Session, note?: string) {
     const clock = db.clocks[s.id]!
     if (clock.base !== projectOf(s).baseRevision) return abort(s, '基线已变化，请重新分析。')
     delete s.preparingReport
     delete s.reportInterrupted
     const report = plan(s, projectOf(s), clock.answer === 'split')
+    const previous = s.pending?.kind === 'proposal' ? s.pending : null
+    if (previous)
+      report.replaces = {
+        reportId: previous.reportId,
+        version: previous.reportVersion,
+        ...(note ? { note } : {}),
+      }
     s.reports.push(report)
     const task = relayTasks(state).find(
-      (t) => t.sessionId === s.id && t.analysisTurnId === s.turnId,
+      (t) =>
+        t.sessionId === s.id &&
+        (previous ? t.reportId === previous.reportId : t.analysisTurnId === s.turnId),
     )
     if (task) task.reportId = report.id
     s.pending = {
@@ -895,7 +904,10 @@ export function createMock(options: MockOptions = {}) {
             append(s, 'agent', '')
           } else append(s, 'user', selected.label)
           s.status = 'running'
-        } else if (c.type === 'decideProposal' && p.kind === 'proposal') {
+        } else if (
+          (c.type === 'decideProposal' || c.type === 'revisePlan') &&
+          p.kind === 'proposal'
+        ) {
           const report = reportFor(s, p)
           if (
             !report ||
@@ -905,6 +917,23 @@ export function createMock(options: MockOptions = {}) {
             c.baseRevision !== p.baseRevision
           )
             return stale()
+          if (c.type === 'revisePlan') {
+            const note = c.note.trim()
+            if (!note) return fail('INVALID_INPUT', '请填写需要调整的要求。')
+            if (
+              projectOf(s).baseRevision !== p.baseRevision ||
+              db.clocks[s.id]?.base !== p.baseRevision
+            )
+              return stale()
+            s.messages.push({
+              id: next('message'),
+              role: 'user',
+              text: note,
+              decision: { request: structuredClone(p), value: 'revise' },
+            })
+            propose(s, note)
+            return ok({ sessionId: s.id, turnId: s.turnId! })
+          }
           if (c.decision === 'reject') {
             s.status = 'idle'
             append(s, 'system', '已拒绝方案，报告保留。')

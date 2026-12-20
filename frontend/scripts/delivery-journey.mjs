@@ -106,6 +106,7 @@ export async function deliveryJourney({ page, button, click, ready, step, snapsh
   assert.equal((await current()).changes.length, 0)
   await capture('proposal-replaced')
   await openInbox()
+  await click('核对新版方案')
   await reconnect('approval', '批准在原会话修复')
   await run(1)
   await button('仅允许本次').waitFor()

@@ -85,3 +85,56 @@
   color: var(--argus-chat-secondary);
   margin: 4px 0 10px;
 }
+
+.review .request-edit,
+.review .revision-box button {
+  color: var(--accent);
+  font-size: 13px;
+  padding: 5px 0;
+}
+.revision-box {
+  margin-top: 12px;
+  padding: 12px 15px;
+  border-radius: 12px;
+  font-size: 13px;
+  background: var(--argus-chat-tint);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.revision-box.pending-revision {
+  background: color-mix(in srgb, var(--argus-warning) 9%, transparent);
+}
+.pending-revision b {
+  color: var(--argus-warning);
+}
+.revision-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 5px 0;
+}
+.adjust-plan textarea {
+  display: block;
+  width: 100%;
+  min-height: 82px;
+  max-height: 26vh;
+  padding: 12px;
+  resize: vertical;
+  color: inherit;
+  font: inherit;
+  border: var(--rule);
+  border-radius: 12px;
+  background: var(--argus-chat-bg);
+}
+.adjust-plan textarea:focus {
+  outline: 1px solid var(--accent);
+  box-shadow: var(--argus-field-halo);
+}
+.review .adjust-plan small {
+  background: transparent;
+  padding: 0;
+  display: block;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 8px 0;
+}

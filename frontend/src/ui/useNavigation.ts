@@ -104,6 +104,15 @@ export function useNavigation(
     session?.status !== 'running' &&
     session?.status !== 'waiting'
   const attention = useAttention(state, session?.id, prefs.continuousSummary)
+  const [adjustments, setAdjustments] = useState<Record<string, string>>({})
+  function editAdjustment(p: Proposal, text: string) {
+    setAdjustments((old) => {
+      const updated = { ...old }
+      if (text) updated[requestKey(p)] = text
+      else delete updated[requestKey(p)]
+      return updated
+    })
+  }
   const [inboxStart, startInbox] = useState('')
   const close = () => {
     startInbox('')
@@ -328,7 +337,7 @@ export function useNavigation(
       await dispatch(command)
     }, true)
   }
-  function decideProposal(p: Proposal, decision: 'approve' | 'reject') {
+  function decideProposal(p: Proposal, decision: 'approve' | 'reject' | { note: string }) {
     const source = state.sessions.find((s) => s.id === p.sessionId)
     const project =
       source?.workspace ?? state.projects.find((project) => project.id === source?.projectId)
@@ -337,6 +346,7 @@ export function useNavigation(
         source && project && proposalCommand(source, project, p, decision, crypto.randomUUID())
       if (!command) throw new Rejected('当前方案信息已变化，请重新核对。')
       await dispatch(command)
+      editAdjustment(p, '')
     }, true)
   }
   function generateReport() {
@@ -663,6 +673,8 @@ export function useNavigation(
     openBot,
     decidePermission,
     decideProposal,
+    adjustments,
+    editAdjustment,
     state,
     generateReport,
     copyReportPath,

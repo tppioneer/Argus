@@ -211,3 +211,19 @@ Session 的可选 reportInterrupted 只记录显式生成报告被中断。状�
 ```
 
 两者均返回原 Receipt，命令按 commandId 去重。前者维护 relay.unpacedBots 列表，后者只在当前项暂缓时生效。单次放行不保证立刻分配模型。等待期间任务带 release，分配后清除，重启后未派发的放行也清除。SQLite 快照保留任务的 activity，例如 `[{"seq":8,"at":1790000000000,"label":"只读分析中"}]`。同一次变更可影响多个任务，活动使用批次、原序号与 seq 定位。label 仅用于展示，决定始终取自会话当前请求。
+
+### Q11 · 补充要求
+
+[调整方案](34-proposal-revision.md)使用独立的 revisePlan 命令。下例的标识、基线及文件取自核对中的原请求与原报告。note 为普通文本，与原会话常规输入框独立。
+
+```json
+{
+  "type":"revisePlan","commandId":"revise-1",
+  "sessionId":"session-2","turnId":"turn-3","requestId":"request-6","revision":1,
+  "reportId":"session-2-report-1","reportVersion":1,"baseRevision":"orbit-1",
+  "files":["src/auth.ts","src/login-form.tsx","scripts/check-login.ps1"],
+  "note":"只改登录逻辑和页面。\n保留原有检查脚本。"
+}
+```
+
+成功时返回原 sessionId、turnId 和新的 seq。原会话追加一条 decision.value 为 revise 的用户消息，decision.request 记录原方案请求。替换报告可带 `"replaces":{"reportId":"session-2-report-1","version":1,"note":"只改登录逻辑和页面。\n保留原有检查脚本。"}`。服务主动替换时省略 note。原报告和新版均可打开，补充文本单独渲染，不作为 Markdown、命令或文件路径解析。未决请求和 Bot 任务转到新版报告。核对范围只影响当前界面，批准仍提交绑定新版引用和文件清单的 decideProposal。命令许可继续使用 decideCommand。

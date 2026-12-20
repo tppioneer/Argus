@@ -10,7 +10,8 @@ type Props = { report: Report; project: Project; nav: Navigation }
 
 // The Mock report contract emits only headings, lists and paragraphs. All
 // content remains text; no HTML, image fetches, links or local file reads.
-function Markdown({ text }: { text: string }) {
+function Markdown({ report }: { report: Report }) {
+  const text = report.markdown
   const lines = text.split(/\r?\n/)
   const nodes = []
   for (let i = 0; i < lines.length; i++) {
@@ -32,7 +33,17 @@ function Markdown({ text }: { text: string }) {
       i--
     } else if (line.trim()) nodes.push(<p key={i}>{line}</p>)
   }
-  return <div className="report-text">{nodes}</div>
+  return (
+    <div className="report-text">
+      {report.replaces?.note && (
+        <>
+          <h4>对 v{report.replaces.version} 的补充要求</h4>
+          <p className="revision-note">{report.replaces.note}</p>
+        </>
+      )}
+      {nodes}
+    </div>
+  )
 }
 
 function PathControl({
@@ -88,7 +99,7 @@ export function ReportCard({ report, project, nav }: Props) {
         <summary>
           {project.name} · 分析报告 v{report.version} · 基线 {report.baseRevision}
         </summary>
-        <Markdown text={report.markdown} />
+        <Markdown report={report} />
       </details>
       {preview && (
         <Dialog
@@ -102,7 +113,7 @@ export function ReportCard({ report, project, nav }: Props) {
                 nav.state.sessions.find((s) => s.id === report.sessionId)?.agentId ?? 'codex',
               )}
             </div>
-            <Markdown text={report.markdown} />
+            <Markdown report={report} />
           </div>
           <footer className="report-line">
             <PathControl report={report} nav={nav} dialog />
