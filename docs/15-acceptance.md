@@ -57,3 +57,7 @@
 - 干净目录依赖安装、严格 TypeScript、7 项主流程、13 事件契约回放、Go SQLite 与 go vet 通过。冻结标签 159 个画面的归属及 39 个参考标注通过静态核对。此项不代表逐像素一致。
 - Chromium 在全新存储中完成九次打开，生成 46 张截图。先后核对报告、两种决定、三种代码语言和重开结果。实际 Windows 记录依照工作流的独立运行。
 - 源码导出目录没有 .git 元数据。资源工具和依赖声明生成统一禁用 Go 的 VCS 嵌入，避免误查外层仓库。Windows x64 便携包核对 GUI 子系统、图标、清单、哈希和压缩包内容，未签名。
+
+### Windows T22
+
+[Windows 运行 50656279704](https://github.com/tppioneer/Argus/actions/runs/50656279704) 通过。下载的 46 张 WebView2 截图中抽查了[报告预览](evidence/t22-windows/report-preview.png)、[命令许可](evidence/t22-windows/repair-authorization.png)、[TSX 只读代码](evidence/t22-windows/result-tsx.png)与[重开后的拒绝记录](evidence/t22-windows/restored-denial.png)。仅在关闭报告对话框后编辑消息。

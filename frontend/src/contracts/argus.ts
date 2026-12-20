@@ -91,7 +91,15 @@ export interface Session {
   changes: Change[]
   verification: Verification
 }
+export type RelayInput = { source: string; projectId: string; reportId?: string }
+export type RelayTask = RelayInput & {
+  modelId: string
+  sessionId?: string
+  analysisTurnId?: string
+}
+export type RelayBatch = { id: string; text: string; reply: string; items: RelayTask[] }
 export interface Snapshot {
+  relay?: { paused: boolean; batches: RelayBatch[] }
   version: typeof contractVersion
   mode: 'mock' | 'live'
   seq: number
@@ -101,6 +109,8 @@ export interface Snapshot {
 }
 type TurnRef = { sessionId: string; turnId: string }
 export type Command = { commandId: string } & (
+  | { type: 'relaySubmit'; text: string; modelId: string; items: RelayInput[] }
+  | { type: 'relayResume' }
   | { type: 'connect' }
   | { type: 'openProject'; path: string }
   | { type: 'createSession'; projectId: string; modelId: string }

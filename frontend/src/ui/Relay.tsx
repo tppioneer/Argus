@@ -1,0 +1,361 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import {
+  ArrowUp,
+  ArrowUpRight,
+  CheckCircle2,
+  FileText,
+  Folder,
+  Layers3,
+  ListChecks,
+  MessagesSquare,
+  Plus,
+  ShieldCheck,
+} from 'lucide-react'
+import { Dialog } from './Controls.js'
+import { Dropdown } from './Dropdown.js'
+import { CodexIcon, ProjectIcon } from './Workspace.js'
+import { enterToSend } from './enterToSend.js'
+import type { Navigation } from './useNavigation.js'
+import type { RelayInput } from '../contracts/argus.js'
+import { progress, relayResult, relaySources, relayTasks, sourceFor } from '../client/relay.js'
+import './relay.css'
+
+function Mascot() {
+  return (
+    <span className="relay-face" aria-hidden="true">
+      <i />
+      <i />
+    </span>
+  )
+}
+const ask =
+  /^(?:汇总|查看|查询|还有|哪些|进度|结果|现在|收集|看看|帮我看看|目前|有多少|任务进度).*(?:进度|情况|完成|待处理|待确认|确认|结果|状态|任务|多少)|^(?:进度|结果|汇总)[？?。]?$/
+export function Relay({ nav }: { nav: Navigation }) {
+  const { state, botText, editBot, disabled } = nav
+  const batches = state.relay?.batches ?? []
+  const tasks = relayTasks(state)
+  const reports = relaySources(state).filter((s) => !tasks.some((t) => t.reportId === s.report.id))
+  const [choosing, pick] = useState(false)
+  const [scope, setScope] = useState('')
+  const [review, setReview] = useState<RelayInput[]>([])
+  const input = useRef<HTMLTextAreaElement>(null)
+  const reader = useRef<HTMLDivElement>(null)
+  const projects = state.projects.map((p) => ({
+    value: p.id,
+    label: p.name,
+    description: p.path,
+    icon: <ProjectIcon id={p.id} />,
+  }))
+  const blocked = disabled || !nav.online || !nav.connected || !state.codex.models.length
+  const empty = !batches.length
+  useLayoutEffect(() => {
+    const el = reader.current
+    if (el && batches.length > 1) el.scrollTop = el.scrollHeight
+  }, [batches.length])
+  function fill(s: string) {
+    editBot(s)
+    input.current?.focus()
+  }
+  function done() {
+    setReview([])
+    requestAnimationFrame(() => input.current?.focus())
+  }
+  function next() {
+    if (blocked || !botText.trim()) return
+    const lines = botText
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+    if (lines.length === 1 && ask.test(lines[0]!) && !/\.md$/i.test(lines[0]!)) {
+      nav.postBot([], done)
+      return
+    }
+    const used = new Set<string>()
+    const rows: RelayInput[] = []
+    for (const source of lines) {
+      const linked = sourceFor(state, source)
+      if (linked) {
+        if (used.has(linked.report.id)) continue
+        used.add(linked.report.id)
+        rows.push({ source, projectId: linked.project.id, reportId: linked.report.id })
+      } else rows.push({ source, projectId: scope })
+    }
+    setReview(rows)
+  }
+  function problem(r: RelayInput) {
+    if (!r.reportId) return ''
+    if (tasks.some((t) => t.reportId === r.reportId)) return '已在任务列表中'
+    if (sourceFor(state, r.source)?.report.id !== r.reportId) return '报告已更新，请重新选择'
+    return ''
+  }
+  const examples = [
+    { title: '本地文档', text: '收集已有会话的分析报告', Icon: FileText, click: () => pick(true) },
+    {
+      title: '按标题分析',
+      text: '先分析登录问题，等我确认再改',
+      Icon: Layers3,
+      click: () => fill('GitHub 登录同邮箱账号关联异常\n取消授权后无法重新登录'),
+    },
+    {
+      title: '收集结果',
+      text: '看看哪些方案还需要我确认',
+      Icon: ListChecks,
+      click: () => fill('看看哪些方案还需要我确认'),
+    },
+  ]
+  return (
+    <div className={'relay ' + (empty ? 'relay-empty' : '')}>
+      <header className="toolbar">
+        <Mascot />
+        <strong>小汐</strong>
+        <span>宿主</span>
+        <CodexIcon /> Codex
+        <button className="relay-back" onClick={() => nav.openBot(false)}>
+          返回工作台
+        </button>
+      </header>
+      {empty ? (
+        <div className="relay-welcome">
+          <Mascot />
+          <h1>你好，Alex</h1>
+          <p>发来本地报告或问题标题，我来分发任务、收集结果。</p>
+        </div>
+      ) : (
+        <div className="relay-scroll" ref={reader}>
+          {batches.map((batch) => (
+            <article key={batch.id}>
+              <p className="relay-user">{batch.text}</p>
+              <div className="relay-response">
+                <Mascot />
+                <b>小汐</b>
+              </div>
+              <p>
+                {batch.items.length
+                  ? batch.reply
+                  : batch === batches.at(-1)
+                    ? '当前进度 · ' + progress(state)
+                    : '查询时 · ' + batch.reply}
+              </p>
+              {batch.items.length > 0 && (
+                <div className="relay-list">
+                  <header>
+                    <ListChecks size={17} />
+                    任务进度 <small>{batch.items.length} 项</small>
+                  </header>
+                  {batch.items.map((task, i) => {
+                    const { session, report, result, status } = relayResult(state, task)
+                    const p = state.projects.find((p) => p.id === task.projectId)
+                    return (
+                      <div key={i} className="relay-row">
+                        <ProjectIcon id={task.projectId} />
+                        <div>
+                          <strong title={task.source}>{session?.title || task.source}</strong>
+                          <small>
+                            {p?.name} · Codex · {task.modelId}
+                            {session && ' · ' + session.id}
+                            {report && ' · 方案 v' + report.version}
+                          </small>
+                          {result && (
+                            <small>
+                              {result.changes.length} 个文件 · {result.verification.output}
+                            </small>
+                          )}
+                        </div>
+                        <span
+                          className={
+                            status.startsWith('待')
+                              ? 'attention'
+                              : result?.verification.status === 'passed'
+                                ? 'ok'
+                                : ''
+                          }
+                        >
+                          {status}
+                        </span>
+                        {session && (
+                          <button disabled={disabled} onClick={() => nav.locate(session)}>
+                            {result ? '查看结果' : report ? '查看方案' : '打开会话'}
+                            <ArrowUpRight size={13} />
+                          </button>
+                        )}
+                      </div>
+                    )
+                  })}
+                  <footer>
+                    <ShieldCheck size={14} />
+                    未确认的任务保持只读，修改和验证分别授权。
+                  </footer>
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+      <div className="relay-compose">
+        {state.relay?.paused && (
+          <p role="status">
+            未派发任务已暂停。
+            <button disabled={blocked} onClick={nav.resumeBot}>
+              继续分发
+            </button>
+          </p>
+        )}
+        <div className="relay-box">
+          <textarea
+            aria-label="向小汐发送消息"
+            ref={input}
+            value={botText}
+            placeholder={
+              empty
+                ? '粘贴报告路径，或输入问题标题，每行一项…'
+                : '追加报告或问题标题，也可以询问进度…'
+            }
+            onChange={(e) => editBot(e.target.value)}
+            onKeyDown={(e) => enterToSend(e, next)}
+          />
+          <div>
+            <Folder size={16} />
+            <Dropdown
+              label="项目范围"
+              heading="默认项目"
+              value={scope}
+              options={[{ value: '', label: '项目（可选）' }, ...projects]}
+              busy={disabled}
+              select={setScope}
+            />
+            <span>子 Agent</span>
+            <Dropdown
+              label="子 Agent"
+              heading="已接入的 Agent"
+              prefix={<CodexIcon />}
+              value="codex"
+              options={[{ value: 'codex', label: 'Codex' }]}
+              busy={disabled}
+              select={() => {}}
+            />
+            <button className="relay-add" onClick={() => pick(true)}>
+              <MessagesSquare size={16} />
+              从会话添加
+            </button>
+            <button
+              className="relay-send primary"
+              aria-label="发送给小汐"
+              disabled={blocked || !botText.trim()}
+              onClick={next}
+            >
+              <ArrowUp size={20} />
+            </button>
+          </div>
+        </div>
+        <small>模拟登录样例 · 仅关联工作台内的报告，不读取本地文件。</small>
+      </div>
+      {empty && (
+        <div className="relay-examples">
+          <p>试试这样问</p>
+          <div>
+            {examples.map(({ title, text, Icon, click }) => (
+              <button key={title} onClick={click}>
+                <span>
+                  <Icon size={16} />
+                  {title}
+                  <ArrowUpRight size={15} />
+                </span>
+                {text}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {choosing && (
+        <Dialog title="从会话添加" close={() => pick(false)}>
+          <div className="relay-picker">
+            {reports.length === 0 ? (
+              <p>暂无可关联的待审批报告。可以先在独立会话生成分析报告。</p>
+            ) : (
+              reports.map(({ session, project, report }) => (
+                <button
+                  key={report.id}
+                  onClick={() => {
+                    pick(false)
+                    fill([botText.trim(), report.path].filter(Boolean).join('\n'))
+                  }}
+                >
+                  <FileText size={17} />
+                  <span>
+                    {session.title}
+                    <small>
+                      {project.name} · {session.id} · v{report.version}
+                    </small>
+                  </span>
+                  <Plus size={17} />
+                </button>
+              ))
+            )}
+          </div>
+        </Dialog>
+      )}
+      {review.length > 0 && (
+        <Dialog title="核对来源与项目" busy={disabled} close={() => setReview([])}>
+          <div className="relay-review">
+            {review.map((row, i) => (
+              <div key={i}>
+                <strong>{row.source}</strong>
+                {row.reportId ? (
+                  <small>
+                    <CheckCircle2 size={14} />
+                    {problem(row) ||
+                      '关联原会话 · ' +
+                        state.projects.find((p) => p.id === row.projectId)?.name +
+                        ' · ' +
+                        row.reportId}
+                  </small>
+                ) : (
+                  <>
+                    <small>
+                      {/\.md$/i.test(row.source)
+                        ? '未登记路径，仅作为文字线索，不读取文件'
+                        : '独立会话 · 先分析后确认'}
+                    </small>
+                    <Dropdown
+                      label={'第 ' + (i + 1) + ' 项所属项目'}
+                      heading="选择已打开的项目"
+                      busy={disabled}
+                      value={row.projectId}
+                      options={[{ value: '', label: '请选择项目' }, ...projects]}
+                      select={(projectId) =>
+                        setReview((old) => old.map((r, j) => (i === j ? { ...r, projectId } : r)))
+                      }
+                    />
+                  </>
+                )}
+              </div>
+            ))}
+            {!projects.length && (
+              <button
+                onClick={() => {
+                  setReview([])
+                  nav.pick()
+                }}
+              >
+                请先打开项目
+              </button>
+            )}
+            {nav.error && <p role="alert">{nav.error}</p>}
+          </div>
+          <footer className="relay-actions">
+            <button disabled={disabled} onClick={() => setReview([])}>
+              返回编辑
+            </button>
+            <button
+              className="primary"
+              disabled={blocked || review.some((r) => !r.projectId || problem(r))}
+              onClick={() => nav.postBot(review, done)}
+            >
+              确认分发 {review.length} 项
+            </button>
+          </footer>
+        </Dialog>
+      )}
+    </div>
+  )
+}

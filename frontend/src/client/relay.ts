@@ -1,0 +1,65 @@
+import type { RelayTask, Snapshot } from '../contracts/argus.js'
+import { reportFor } from './review.js'
+import { verificationText } from './results.js'
+
+const pathKey = (s: string) => s.trim().replaceAll('/', '\\').toLowerCase()
+export function relaySources(state: Snapshot) {
+  return state.sessions.flatMap((s) => {
+    const p = s.pending
+    if (p?.kind !== 'proposal') return []
+    const report = reportFor(s, p)
+    const project = state.projects.find((v) => v.id === s.projectId)
+    if (!report || !project || report.baseRevision !== project.baseRevision) return []
+    return [{ report, project, session: s }]
+  })
+}
+export function sourceFor(state: Snapshot, path: string) {
+  const matches = relaySources(state).filter((r) => pathKey(r.report.path) === pathKey(path))
+  return matches.length === 1 ? matches[0] : undefined
+}
+export function relayTasks(state: Snapshot) {
+  return state.relay?.batches.flatMap((b) => b.items) ?? []
+}
+export function relayResult(state: Snapshot, task: RelayTask) {
+  const session = state.sessions.find(
+    (s) => s.id === task.sessionId && s.projectId === task.projectId,
+  )
+  const report = session?.reports.find(
+    (r) => r.id === task.reportId && r.threadId === session.threadId,
+  )
+  const result = session?.outcomes.find(
+    (o) =>
+      o.reportId === report?.id &&
+      o.reportVersion === report.version &&
+      o.baseRevision === report.baseRevision,
+  )
+  const status = (() => {
+    if (!session) return '排队中'
+    if (result) {
+      if (result.status === 'completed') return verificationText[result.verification.status]
+      return result.status === 'failed' ? '修复失败' : '已停止'
+    }
+    const decision =
+      report &&
+      session.messages.find(
+        (m) => m.decision?.request.kind === 'proposal' && m.decision.request.reportId === report.id,
+      )?.decision
+    if (decision?.value === 'reject') return '方案已拒绝'
+    if (session.status === 'stopped') return '已停止'
+    if (session.status === 'failed') return '需重试'
+    if (report && session.pending?.kind === 'proposal' && session.pending.reportId === report.id)
+      return '待确认'
+    if (session.pending?.kind === 'command' && decision?.value === 'approve') return '待授权'
+    if (session.status === 'running') return session.phase === 'repair' ? '修复中' : '分析中'
+    return session.pending ? '待回答' : '查看原会话'
+  })()
+  return { session, report, result, status }
+}
+export function progress(state: Snapshot) {
+  const counts = new Map<string, number>()
+  for (const item of relayTasks(state)) {
+    const { status } = relayResult(state, item)
+    counts.set(status, (counts.get(status) ?? 0) + 1)
+  }
+  return [...counts].map(([status, n]) => status + ' ' + n + ' 项').join('，') || '还没有分发任务。'
+}

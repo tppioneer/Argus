@@ -218,3 +218,40 @@ test('按原始行号展示模拟修复中的替换行', async () => {
   )
   assert.equal(diff.find((r) => r.kind === 'added').next, 9)
 })
+
+test('小汐串行派发两项分析，按项目和原会话收集方案', async () => {
+  const { createMock } = await import('../dist/mock/index.js')
+  const { projects } = await import('../dist/mock/fixture.js')
+  const { progress } = await import('../dist/client/relay.js')
+  const app = createMock()
+  let n = 0
+  async function send(command) {
+    const result = await app.port.dispatch({ ...command, commandId: 'relay-' + ++n })
+    assert(result.ok)
+  }
+  await send({ type: 'connect' })
+  const items = projects
+    .slice(0, 2)
+    .map((p, i) => ({ source: ['登录回调超时', '账号关联异常'][i], projectId: p.id }))
+  for (const p of projects.slice(0, 2)) await send({ type: 'openProject', path: p.path })
+  await send({
+    type: 'relaySubmit',
+    modelId: 'GPT-5.4',
+    text: items.map((i) => i.source).join('\n'),
+    items,
+  })
+  const snapshot = async () => (await app.port.snapshot()).value
+  assert.equal((await snapshot()).sessions.length, 1)
+  for (const [i, item] of items.entries()) {
+    const row = (await snapshot()).relay.batches[0].items[i]
+    assert.equal(row.projectId, item.projectId)
+    for (let j = 0; j < 4; j++) app.tick(row.sessionId, row.analysisTurnId)
+  }
+  const final = await snapshot()
+  assert.equal(progress(final), '待确认 2 项')
+  for (const row of final.relay.batches[0].items) {
+    const session = final.sessions.find((s) => s.id === row.sessionId)
+    assert.equal(session.pending.reportId, row.reportId)
+    assert.equal(session.projectId, row.projectId)
+  }
+})

@@ -1,4 +1,4 @@
-import { ChevronRight, FolderPlus, Inbox, Plus, Settings, SquarePen } from 'lucide-react'
+import { Bot, ChevronRight, FolderPlus, Inbox, Plus, Settings, SquarePen } from 'lucide-react'
 import type { Snapshot } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
 import { CodexIcon, ProjectIcon } from './Workspace.js'
@@ -30,7 +30,7 @@ export function Sidebar({
     <aside aria-label="项目栏">
       <nav>
         <button
-          className={nav.panel !== 'inbox' && nav.drafting && !session ? 'active' : ''}
+          className={!nav.bot && nav.panel !== 'inbox' && nav.drafting && !session ? 'active' : ''}
           onClick={() => newDraft()}
           disabled={disabled}
         >
@@ -40,6 +40,17 @@ export function Sidebar({
         <button className={nav.panel === 'inbox' ? 'active' : ''} onClick={() => show('inbox')}>
           <Inbox size={18} />
           待处理{pending > 0 && <b>{pending}</b>}
+        </button>
+        <button
+          disabled={disabled}
+          className={nav.bot && nav.panel !== 'inbox' ? 'active' : ''}
+          onClick={() => {
+            nav.close()
+            nav.openBot(true)
+          }}
+        >
+          <Bot size={18} />
+          我的 Bot
         </button>
       </nav>
       <div className="tree">
@@ -63,7 +74,7 @@ export function Sidebar({
               <div
                 className={
                   'project-row ' +
-                  (project?.id === p.id && !session && !nav.drafting ? 'current' : '')
+                  (!nav.bot && project?.id === p.id && !session && !nav.drafting ? 'current' : '')
                 }
               >
                 <button
@@ -101,7 +112,8 @@ export function Sidebar({
                     <button
                       key={s.id}
                       className={
-                        'thread ' + (nav.panel !== 'inbox' && s.id === session?.id ? 'active' : '')
+                        'thread ' +
+                        (!nav.bot && nav.panel !== 'inbox' && s.id === session?.id ? 'active' : '')
                       }
                       onClick={() => locate(s)}
                       title={s.title}

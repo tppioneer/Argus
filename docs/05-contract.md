@@ -30,7 +30,7 @@ const connected = await port.dispatch({type:'connect', commandId:'user-intent-01
 
 ## 命令清单
 
-所有命令都是扁平 JSON 对象，必有 `type` 和非空 `commandId`。下表给出附加必填字段。首版要求先选项目，再建会话。
+所有命令都是 JSON 对象，必有 `type` 和非空 `commandId`。下表给出附加必填字段。首版要求先选项目，再建会话。
 
 | type | 附加字段 | 前置与效果 | 需求 |
 | --- | --- | --- | --- |
@@ -45,8 +45,11 @@ const connected = await port.dispatch({type:'connect', commandId:'user-intent-01
 | stop | sessionId、turnId | 仅停止匹配的 running 或 waiting 轮次，保留已有内容，作废未决请求 | R05 |
 | answer | RequestRef、optionId | 仅对 question 有效。推荐项不自动提交。成功后原轮次继续。可选 replyOnly 为 true 时只给出对话总结，不进入方案审批 | R06 |
 | decideCommand | RequestRef、decision | 仅对 command 有效。allowOnce 只允许该次验证，deny 保留已有变更并标记未运行。稍后不发命令 | R07 |
+| generateReport | sessionId、previousTurnId | 完成只读问答后显式整理报告，下一步由用户逐项审批。Bot 标题分析自动提交报告供确认 | R08 |
 | copyReportPath | sessionId、reportId | 只查本会话报告。返回可选中的模拟路径，不更新 seq，不访问剪贴板 | R08 |
 | decideProposal | RequestRef、ProposalRef、decision | 仅对 proposal 有效。reject 保留报告并回到 idle。approve 复核基线和项目占用，在原线程开启新修改轮 | R09 |
+| relaySubmit | text、modelId、items | 已接入。逐项提交 source、projectId、可选 reportId。空数组仅汇总，非空列表保留原顺序。快照可选 relay，具体字段见[默认 Bot](16-bot.md) | B01 |
+| relayResume | 无 | 恢复已暂停的 Bot 分发。已绑定会话的条目原位保留 | B01 |
 
 **RequestRef** 含 `sessionId`、`turnId`、`requestId` 和整数 `revision`。**ProposalRef** 含 `reportId`、整数 `reportVersion` 和 `baseRevision`。两组字段直接放在命令根级，取自用户看到的请求。UI 不提交可编辑命令、文件范围或自行推导的环境。取消、关闭、选中单选项、查看报告都不构成决定。
 

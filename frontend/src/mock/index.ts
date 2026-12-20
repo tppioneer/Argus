@@ -1,3 +1,4 @@
+import { relayTasks, sourceFor, progress } from '../client/relay.js'
 import { reportFor } from '../client/review.js'
 import { summary, followup, guidance } from './replies.js'
 import { contractVersion } from '../contracts/argus.js'
@@ -8,6 +9,7 @@ import type {
   FailureCode,
   Pending,
   Receipt,
+  RelayTask,
   RequestRef,
   Result,
   Session,
@@ -74,8 +76,19 @@ export function createMock(options: MockOptions = {}) {
   const state = db.snapshot
   if (state.version !== contractVersion || state.mode !== 'mock') throw Error('不支持的 Mock 快照')
   if (options.pauseQueues) for (const s of state.sessions) if (s.queue?.length) s.queuePaused = true
+  if (options.pauseQueues && state.relay && relayTasks(state).some((t) => !t.sessionId))
+    state.relay.paused = true
   const receipts = new Map(db.commands)
-  const fingerprintOf = (command: Command) => JSON.stringify(command, Object.keys(command).sort())
+  const fingerprintOf = (command: Command) =>
+    JSON.stringify(command, (_, v) =>
+      v && typeof v === 'object' && !Array.isArray(v)
+        ? Object.fromEntries(
+            Object.keys(v)
+              .sort()
+              .map((key) => [key, v[key]]),
+          )
+        : v,
+    )
   const listeners = new Set<(e: ArgusEvent) => void>()
   let online = true
   let pathAvailable = true
@@ -97,6 +110,7 @@ export function createMock(options: MockOptions = {}) {
   }
   function changed(s?: Session) {
     if (s) state.sessions = [s, ...state.sessions.filter((other) => other.id !== s.id)]
+    if (s && state.relay && s.status !== 'running') pump()
     emit({ type: 'state.changed', seq: ++state.seq, ...(s ? { sessionId: s.id } : {}) })
   }
   function keepOutcome(s: Session, status: 'completed' | 'stopped' | 'failed') {
@@ -132,6 +146,10 @@ export function createMock(options: MockOptions = {}) {
     if (clock.base !== projectOf(s).baseRevision) return abort(s, '基线已变化，请重新分析。')
     const report = plan(s, projectOf(s), clock.answer === 'split')
     s.reports.push(report)
+    const task = relayTasks(state).find(
+      (t) => t.sessionId === s.id && t.analysisTurnId === s.turnId,
+    )
+    if (task) task.reportId = report.id
     s.pending = {
       kind: 'proposal',
       ...ref(s),
@@ -206,6 +224,10 @@ export function createMock(options: MockOptions = {}) {
         return
       }
       append(s, 'tool', '只读检查 src/auth.ts，发现同邮箱账号。')
+      if (relayTasks(state).some((t) => t.sessionId === s.id && t.analysisTurnId === s.turnId)) {
+        append(s, 'system', '已完成只读分析。以下为登录示例，未读取外部文件。')
+        return propose(s)
+      }
       s.pending = {
         kind: 'question',
         ...ref(s),
@@ -236,8 +258,99 @@ export function createMock(options: MockOptions = {}) {
     changed(s)
   }
 
+  function makeSession(projectId: string, modelId: string): Session {
+    return {
+      id: next('session'),
+      threadId: next('thread'),
+      projectId: projectId,
+      agentId: 'codex',
+      modelId: modelId,
+      title: '新会话',
+      phase: 'analysis',
+      status: 'idle',
+      turnId: null,
+      pending: null,
+      messages: [],
+      reports: [],
+      outcomes: [],
+      changes: [],
+      verification: blank(),
+    }
+  }
+  // Arrival at a user decision frees the serial analysis slot. A render never calls pump.
+  function pump() {
+    if (!state.relay || state.relay.paused) return
+    const tasks = relayTasks(state)
+    if (tasks.some((t) => t.sessionId && find(t.sessionId)?.status === 'running')) return
+    const task = tasks.find((t) => !t.sessionId)
+    if (!task) return
+    if (
+      state.codex.status !== 'connected' ||
+      !state.codex.models.includes(task.modelId) ||
+      !state.projects.some((p) => p.id === task.projectId)
+    ) {
+      state.relay.paused = true
+      return
+    }
+    const s = makeSession(task.projectId, task.modelId)
+    begin(s, task.source)
+    task.sessionId = s.id
+    task.analysisTurnId = s.turnId!
+    state.sessions.unshift(s)
+  }
   type Effect = Result<Omit<Receipt, 'commandId' | 'seq'>>
   function apply(c: Command): Effect {
+    if (c.type === 'relayResume') {
+      if (!state.relay?.paused) return stale()
+      state.relay.paused = false
+      pump()
+      changed()
+      return ok({})
+    }
+    if (c.type === 'relaySubmit') {
+      if (state.codex.status !== 'connected' || !state.codex.models.includes(c.modelId))
+        return fail('NOT_CONNECTED', '请先确认模拟 Codex 与模型。')
+      if (!c.text.trim()) return fail('INVALID_INPUT', '请输入任务或查询进度。')
+      const items: RelayTask[] = []
+      const known = new Set(
+        relayTasks(state)
+          .map((t) => t.reportId)
+          .filter(Boolean),
+      )
+      for (const row of c.items) {
+        if (!row.source.trim() || !state.projects.some((p) => p.id === row.projectId))
+          return fail('PROJECT_UNAVAILABLE', '请逐项选择项目。')
+        const source = sourceFor(state, row.source)
+        if (source?.report.id !== row.reportId || (source && source.project.id !== row.projectId))
+          return stale()
+        if (source) {
+          if (known.has(source.report.id))
+            return fail('INVALID_INPUT', '此报告已经关联，请查看原任务。')
+          known.add(source.report.id)
+          items.push({
+            source: row.source,
+            projectId: row.projectId,
+            reportId: source.report.id,
+            sessionId: source.session.id,
+            modelId: source.session.modelId,
+          })
+        } else items.push({ source: row.source, projectId: row.projectId, modelId: c.modelId })
+      }
+      const relay = (state.relay ??= { batches: [], paused: false })
+      const n = items.filter((t) => t.sessionId).length
+      const reply = items.length
+        ? [
+            n ? '已关联 ' + n + ' 个原会话' : '',
+            items.length > n ? '已接收 ' + (items.length - n) + ' 个独立分析任务' : '',
+          ]
+            .filter(Boolean)
+            .join('，') + '。修改前请逐项确认。'
+        : progress(state)
+      relay.batches.push({ id: next('batch'), text: c.text, reply, items })
+      if (items.length) pump()
+      changed()
+      return ok({})
+    }
     if (c.type === 'connect') {
       if (!['available', 'connected'].includes(state.codex.status))
         return fail('NOT_CONNECTED', '请先安装并登录 Codex，再重新检测。')
@@ -259,23 +372,7 @@ export function createMock(options: MockOptions = {}) {
       if (state.codex.status !== 'connected') return fail('NOT_CONNECTED', '请先连接 Codex。')
       if (!state.codex.models.includes(c.modelId))
         return fail('MODEL_UNAVAILABLE', '请选择已启用的模型。')
-      const s: Session = {
-        id: next('session'),
-        threadId: next('thread'),
-        projectId: c.projectId,
-        agentId: 'codex',
-        modelId: c.modelId,
-        title: '新会话',
-        phase: 'analysis',
-        status: 'idle',
-        turnId: null,
-        pending: null,
-        messages: [],
-        reports: [],
-        outcomes: [],
-        changes: [],
-        verification: blank(),
-      }
+      const s = makeSession(c.projectId, c.modelId)
       changed(s)
       return ok({ projectId: s.projectId, sessionId: s.id })
     }

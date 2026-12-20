@@ -1,5 +1,9 @@
 # Argus · Windows 客户端
 
+**V0.2.0-mock.1 · B01**　我的 Bot → 小汐。先接入模拟 Codex 并打开项目，再按标题分发，或选取已有会话的待审批报告。可在等待期间询问进度和追加任务。所有分析仍使用登录样例。不会读取用户文件、访问模型或替你批准。真实 V0.1 和正式 V0.2 尚未发布。
+
+[下载上一份 Windows 桌面包 T22](https://github.com/tppioneer/Argus/raw/66e5422398e625a06924410ccc1529f82db5f33c/releases/Argus-Windows-x64.zip) · [T22 原生验收](https://github.com/tppioneer/Argus/actions/runs/50656279704)
+
 **V0.1.0-mock.4 · T01–T22**　Windows x64 工作台支持常驻输入、流式回复、停止重试、待处理单选、排队和立即引导。只读问答后可生成版本化报告，核对并批准原会话模拟修复，再单独决定是否模拟运行验证。按修复轮次查看文件差异、只读代码和验证输出。队列、会话和偏好由 SQLite 保存，重启后待发队列需主动继续，输入草稿仅保留在当前窗口。
 
 首版只围绕一个工作过程。用户选择本机 Codex 和项目，提出问题，回答追问，在原会话查看分析报告。用户决定是否修改，并单独决定是否运行验证命令。最后查看差异、代码和测试结果。界面偏好和本地记录采用 SQLite。Agent、仓库与命令使用模拟数据。
@@ -25,7 +29,7 @@
 | [02 · 版本与工单](docs/02-roadmap.md) | 两轮、四个可验收增量、22 张顺序工单。后续版本至 V1.0 |
 | [03 · 软件设计](docs/03-architecture.md) | 进程边界、实体身份、状态机、时序、幂等与重连 |
 | [04 · 前端设计](docs/04-frontend.md) | Windows 客户区、组件、交互和键盘、冻结标注与新增状态 |
-| [05 · 接口契约](docs/05-contract.md) | 3 个方法、14 种命令、2 种事件、错误与恢复策略 |
+| [05 · 接口契约](docs/05-contract.md) | 3 个方法、16 种命令、2 种事件、错误与恢复策略 |
 | [06 · 设计基线与分支](docs/06-baseline.md) | 固定提交与只读参考目录，开发和更新约定 |
 | [07 · SQLite 与本地目录](docs/07-storage.md) | 用户目录、8 张表、1 个待处理视图、4 个宿主方法和迁移 |
 | [08 · Windows 工作台](docs/08-workbench.md) | T01–T02 实现范围和窗口验收 |
@@ -36,6 +40,8 @@
 | [13 · 变更与验证](docs/13-results.md) | 修复记录、文件范围、测试输出与会话只读代码 |
 | [14 · Windows 验收](docs/14-desktop-journey.md) | 方案、命令、两项目、窄窗口代码预览与重启步骤 |
 | [15 · 交付核对](docs/15-acceptance.md) | T22 干净构建、共享桌面交互验收和 31 条证据 |
+| [16 · 默认 Bot](docs/16-bot.md) | B01 串行分发、原会话和进度收集 |
+| [独立进程 OpenSpec](openspec/changes/add-windows-codex-runtime/proposal.md) | 调研与设计参考，未启用真实进程 |
 | [159 个原型的版本归属](docs/screen-map.md) | 首版参考 39 个画面的局部，其余功能按依赖分期 |
 | [接口类型](frontend/src/contracts/argus.ts) · [示例记录](frontend/examples/walkthrough.json) | 可直接联调用的命令、回执、事件与最终快照 |
 

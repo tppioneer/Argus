@@ -1,4 +1,5 @@
 import './sessions.css'
+import { Relay } from './Relay.js'
 import { useLayoutEffect, useState, useRef } from 'react'
 import { InboxView } from './InboxView.js'
 import { Thread } from './Thread.js'
@@ -95,8 +96,8 @@ export function Workbench({
     <div className="window" aria-busy={busy} data-host={controls ? 'windows' : 'preview'}>
       <Titlebar
         controls={controls}
-        page={inbox ? '待处理' : page}
-        project={inbox ? undefined : project?.name}
+        page={inbox ? '待处理' : nav.bot ? '我的 Bot · 小汐' : page}
+        project={inbox || nav.bot ? undefined : project?.name}
         collapsed={prefs.sidebarCollapsed}
         busy={busy}
         toggle={() => configure({ sidebarCollapsed: !prefs.sidebarCollapsed })}
@@ -133,7 +134,9 @@ export function Workbench({
                   ) : null}
                 </div>
               )}
-              {!project ? (
+              {nav.bot ? (
+                <Relay nav={nav} />
+              ) : !project ? (
                 <Welcome connected={connected} pick={pick} agent={agent} />
               ) : session?.turnId ? (
                 <Thread

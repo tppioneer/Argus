@@ -13,6 +13,7 @@ import type {
   Command,
   Pending,
   RequestRef,
+  RelayInput,
 } from '../contracts/argus.js'
 import type { Preferences } from '../contracts/local.js'
 
@@ -38,6 +39,8 @@ export function useNavigation(
   const [setup, setSetup] = useState(
     () => state.codex.status !== 'connected' && !state.projects.length,
   )
+  const [bot, openBot] = useState(false)
+  const [botText, editBot] = useState('')
   const [panel, show] = useState<Panel>(null)
   const [busy, setBusy] = useState(false)
   const lock = useRef(false)
@@ -200,6 +203,7 @@ export function useNavigation(
         lastModelId: drafts[p.id]?.model ?? (prefs.lastModelId || models[0] || ''),
       })
       expand(p.id)
+      openBot(false)
       setDrafting(draft)
     })
   }
@@ -207,13 +211,14 @@ export function useNavigation(
     void change(async () => {
       if (!state.projects.some((p) => p.id === s.projectId)) throw new Rejected('未找到所属项目。')
       await save({ lastProjectId: s.projectId, lastSessionId: s.id, lastModelId: s.modelId })
+      openBot(false)
       expand(s.projectId)
       setDrafting(false)
     })
   }
   function newDraft(p = project) {
     if (!p) return pick()
-    if (project?.id === p.id && drafting && !session) {
+    if (!bot && project?.id === p.id && drafting && !session) {
       document.querySelector('textarea')?.focus()
       return
     }
@@ -403,7 +408,34 @@ export function useNavigation(
       })
     }, true)
   }
+  function postBot(items: RelayInput[], done: () => void) {
+    const input = botText.trim()
+    if (!input || !models[0]) return
+    const modelId = models.includes(prefs.lastModelId) ? prefs.lastModelId : models[0]
+    void change(async () => {
+      await dispatch({
+        type: 'relaySubmit',
+        text: input,
+        modelId,
+        items,
+        commandId: crypto.randomUUID(),
+      })
+      editBot((old) => (old.trim() === input ? '' : old))
+      done()
+    })
+  }
+  function resumeBot() {
+    void change(async () => {
+      await dispatch({ type: 'relayResume', commandId: crypto.randomUUID() })
+    })
+  }
   return {
+    bot,
+    botText,
+    editBot,
+    postBot,
+    resumeBot,
+    openBot,
     decidePermission,
     decideProposal,
     state,
