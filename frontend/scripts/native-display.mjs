@@ -7,7 +7,7 @@ import { composeTwoLines, visibleControls, wheelBounds } from './display-journey
 
 // Each resize targets only this walkthrough's capture host. Never use a viewport override here.
 export async function nativeDisplay(run) {
-  await run(async (page, click, capture, { pid, evidence, version }) => {
+  await run(async (page, click, capture, { pid, evidence, version, home }) => {
     const cdp = await page.context().newCDPSession(page)
     const ready = () => page.locator('.window[aria-busy=false]').waitFor()
     const record = { webView2: version, input: null, measurements: [], skipped: [] }
@@ -122,6 +122,22 @@ export async function nativeDisplay(run) {
     })
     save()
     await page.locator('.thread-title .waiting').waitFor()
+    // Compare the independent device reader to the same committed two-line message.
+    await ready()
+    record.storedInput = JSON.parse(
+      execFileSync(
+        'powershell.exe',
+        ['-NoProfile', '-NonInteractive', '-File', resolve('../scripts/windows/confirm-sample.ps1')],
+        { encoding: 'utf8', timeout: 25000, env: { ...process.env, ARGUS_TEST_HOME: home } },
+      ),
+    )
+    save()
+    assert.deepEqual(record.storedInput, {
+      sessions: 1,
+      messages: record.input.messages,
+      queued: record.input.queued,
+      matchesTwoLines: true,
+    })
     await page.getByRole('radio').first().check()
     await screens('conversation', ['.question .confirm', '.write-space textarea'])
     await page.locator('nav button').filter({ hasText: '待处理' }).click()

@@ -98,7 +98,7 @@ async function run(journey) {
       'Native client area',
       await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]),
     )
-    await journey(page, click, capture, { pid: app.pid, evidence, version: browser.version() })
+    await journey(page, click, capture, { pid: app.pid, evidence, version: browser.version(), home })
     await page.locator('[aria-busy=false]').waitFor()
     const exited = once(app, 'exit', { signal: AbortSignal.timeout(15000) })
     // Closing the native window also disposes the connected WebView.

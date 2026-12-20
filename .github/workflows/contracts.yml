@@ -77,6 +77,16 @@ jobs:
           name: Argus-Windows-Setup
           path: build/installer/
           if-no-files-found: error
+      - name: Open the offline Q14 device kit in Windows PowerShell
+        working-directory: .
+        run: |
+          $zip = 'releases/0.6.0.13/Argus-Device-Check.zip'
+          if ((Get-FileHash $zip).Hash -ne (Get-Content "$zip.sha256").Split(' ')[0]) { throw 'Unexpected device kit' }
+          Expand-Archive -LiteralPath $zip -DestinationPath build/device
+          powershell.exe -NoProfile -NonInteractive -File build/device/Check-Argus.ps1 -Smoke
+          if ($LASTEXITCODE -ne 0) { throw 'Device kit startup failed' }
+          New-Item -ItemType Directory -Force build/native-display | Out-Null
+          Copy-Item build/device/startup.json build/native-display/
       - name: Measure native client sizes, window DPI and WebView2 composition
         run: ../scripts/windows/desktop-journey.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
