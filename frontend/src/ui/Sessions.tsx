@@ -1,15 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import {
-  Folder,
-  GitBranch,
-  MessagesSquare,
-  Plus,
-  Search,
-  FileSearch,
-  ArrowDown,
-  SquareTerminal,
-} from 'lucide-react'
-import type { Project, Session, SessionStatus } from '../contracts/argus.js'
+import { Folder, GitBranch, MessagesSquare, Plus, Search, ArrowDown } from 'lucide-react'
+import type { Project, SessionStatus } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
 import { CodexIcon, ProjectIcon } from './Workspace.js'
 
@@ -21,7 +12,7 @@ const statusText: Record<SessionStatus, string> = {
   failed: '失败',
   completed: '已完成',
 }
-function Status({ status }: { status: SessionStatus }) {
+export function Status({ status }: { status: SessionStatus }) {
   return (
     <span className={'status ' + status}>
       <i />
@@ -157,89 +148,5 @@ export function ProjectPage({
         )}
       </Reader>
     </section>
-  )
-}
-export function Thread({
-  session,
-  project,
-  positions,
-}: {
-  session: Session
-  project: Project
-  positions: Positions
-}) {
-  const { pending, status } = session
-  return (
-    <>
-      <header className="toolbar thread-title">
-        <strong>{session.title}</strong>
-        <GitBranch size={15} />
-        {project.branch}
-        <Status status={status} />
-      </header>
-      <Reader positions={positions} id={session.id}>
-        <article>
-          {session.messages.map((m) =>
-            m.role === 'user' ? (
-              <p className="user-message" key={m.id}>
-                {m.text}
-              </p>
-            ) : m.role === 'agent' ? (
-              <section key={m.id}>
-                <h3>
-                  <CodexIcon size={23} />
-                  Codex <small>{session.modelId}</small>
-                </h3>
-                <p>{m.text || '正在分析…'}</p>
-              </section>
-            ) : (
-              <p className="activity" key={m.id}>
-                <FileSearch size={16} />
-                {m.text}
-              </p>
-            ),
-          )}
-          {session.reports.map((r) => (
-            <details key={r.id}>
-              <summary>分析报告 v{r.version}</summary>
-              {r.markdown}
-            </details>
-          ))}
-          {session.outcomes.map((r) => (
-            <details key={r.turnId}>
-              <summary>
-                修改结果 · {statusText[r.status]} · {r.changes.length} 个文件
-              </summary>
-              {r.changes.map((c) => c.path).join('\n')}
-              <p>{r.verification.output}</p>
-            </details>
-          ))}
-          {pending && (
-            <section className="question">
-              <strong>
-                {pending.kind === 'question'
-                  ? pending.prompt
-                  : pending.kind === 'command'
-                    ? '命令许可'
-                    : '方案审批 · v' + pending.reportVersion}
-              </strong>
-              {pending.kind === 'question' &&
-                pending.options.map((o) => (
-                  <p key={o.id}>
-                    {o.label}
-                    {o.id === pending.recommendedId && <small>推荐</small>}
-                  </p>
-                ))}
-              {pending.kind === 'command' && (
-                <p>
-                  <SquareTerminal size={15} /> {pending.command} · {pending.purpose}
-                </p>
-              )}
-              <footer>待处理 · 当前版本仅供查看</footer>
-            </section>
-          )}
-        </article>
-      </Reader>
-    </>
   )
 }

@@ -338,40 +338,6 @@ article small {
   color: var(--argus-chat-secondary);
   font-size: 13px;
 }
-.question,
-article details {
-  padding: 14px 17px;
-  border: var(--rule);
-  border-radius: 18px;
-  box-shadow: var(--argus-chat-shadow);
-  margin-top: 18px;
-}
-.question strong {
-  font-weight: 580;
-  font-size: 14px;
-}
-.question p {
-  padding: 5px 11px;
-  font-size: 13.5px;
-  margin-top: 6px;
-  background: var(--argus-chat-surface);
-  border-radius: 9px;
-}
-.question small {
-  display: inline-block;
-  margin-left: 11px;
-  padding: 0 6px;
-  background: var(--argus-chat-tint);
-  color: var(--accent);
-  border-radius: 5px;
-}
-.question footer {
-  border-top: var(--rule);
-  margin-top: 15px;
-  padding-top: 12px;
-  color: var(--muted);
-  font-size: 12px;
-}
 @media (max-width: 1160px) {
   .window:has(.project-page) {
     --side: var(--argus-history-sidebar-narrow);

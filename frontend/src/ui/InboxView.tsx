@@ -1,0 +1,152 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import { ArrowLeft, ChevronRight, Inbox } from 'lucide-react'
+import type { Snapshot } from '../contracts/argus.js'
+import { requestKey, type Navigation } from './useNavigation.js'
+import { CodexIcon, ProjectIcon } from './Workspace.js'
+import { Question, Receipt } from './Question.js'
+import './inbox.css'
+
+export function InboxView({ state, nav }: { state: Snapshot; nav: Navigation }) {
+  const [done, setDone] = useState(false)
+  const [detail, setDetail] = useState(false)
+  const [selected, select] = useState(() => {
+    const p = state.sessions.find((s) => s.pending)?.pending
+    return p ? requestKey(p) : ''
+  })
+  const back = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    back.current?.focus({ preventScroll: true })
+  }, [])
+  const waiting = state.sessions.flatMap((s) =>
+    s.pending ? [{ s, p: s.pending, key: requestKey(s.pending) }] : [],
+  )
+  const history = state.sessions.flatMap((s) =>
+    s.messages
+      .filter((m) => m.answer)
+      .reverse()
+      .map((m) => ({ s, m, key: m.id })),
+  )
+  const items = done ? history : waiting
+  const current = items.find((row) => row.key === selected) ?? items[0]
+  useLayoutEffect(() => {
+    if (current && current.key !== selected) select(current.key)
+  }, [current?.key, selected])
+  const session = current?.s
+  const project = state.projects.find((p) => p.id === session?.projectId)
+  const empty = (
+    <div className="empty">
+      <Inbox size={28} />
+      {done ? '暂无已处理事项' : '暂无待处理事项'}
+    </div>
+  )
+  return (
+    <section className={'inbox-view ' + (detail ? 'detail' : '')} aria-label="待处理中心">
+      <header className="toolbar">
+        待处理
+        <button ref={back} onClick={nav.close}>
+          <ArrowLeft size={15} />
+          回到「{nav.session?.title ?? nav.project?.name ?? '工作台'}」
+        </button>
+      </header>
+      <div className="inbox-body">
+        <section className="inbox-list">
+          <div className="switch">
+            <button
+              aria-pressed={!done}
+              onClick={() => {
+                setDone(false)
+                select('')
+              }}
+            >
+              待我处理
+            </button>
+            <button
+              aria-pressed={done}
+              onClick={() => {
+                setDone(true)
+                select('')
+              }}
+            >
+              已处理
+            </button>
+          </div>
+          {!current && empty}
+          {items.map((row) => (
+            <button
+              className="inbox-row"
+              key={row.key}
+              aria-pressed={row === current}
+              onClick={() => {
+                select(row.key)
+                setDetail(true)
+              }}
+            >
+              <span>
+                <CodexIcon size={17} />
+                Codex
+              </span>
+              <strong>{row.s.title}</strong>
+              <span>
+                {state.projects.find((p) => p.id === row.s.projectId)?.name}
+                <small>
+                  {'m' in row
+                    ? '已确认'
+                    : row.p.kind === 'question'
+                      ? '需要选择'
+                      : row.p.kind === 'command'
+                        ? '命令许可'
+                        : '方案审批'}
+                </small>
+              </span>
+            </button>
+          ))}
+        </section>
+        <section className="inbox-detail">
+          <button className="return-list" onClick={() => setDetail(false)}>
+            <ArrowLeft size={15} />
+            返回列表
+          </button>
+          {current && session && project ? (
+            <>
+              <button
+                className="open-origin"
+                title={project.path}
+                disabled={nav.disabled}
+                onClick={() => nav.locate(session)}
+              >
+                <ProjectIcon id={project.id} />
+                {project.name}
+                <ChevronRight size={14} />
+                <span>{session.title}</span>
+              </button>
+              <div className="inbox-content" key={current.key}>
+                <h3>
+                  <CodexIcon size={23} />
+                  Codex
+                </h3>
+                {'p' in current ? (
+                  <>
+                    <p>
+                      {
+                        [...session.messages].reverse().find((m) => m.role === 'agent' && m.text)
+                          ?.text
+                      }
+                    </p>
+                    <Question pending={current.p} nav={nav} inbox />
+                  </>
+                ) : (
+                  <>
+                    <p>{current.m.answer?.prompt}</p>
+                    <Receipt message={current.m} />
+                  </>
+                )}
+              </div>
+            </>
+          ) : (
+            empty
+          )}
+        </section>
+      </div>
+    </section>
+  )
+}

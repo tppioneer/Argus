@@ -29,12 +29,14 @@ async function start() {
     }
     if (transport === 'online') {
       for (const s of snapshot.sessions) {
-        if (s.status !== 'running' || s.phase !== 'analysis' || clocks.has(s.id)) continue
+        if (s.status !== 'running' || s.phase !== 'analysis' || !s.turnId || clocks.has(s.turnId))
+          continue
+        const turnId = s.turnId
         const timer = window.setTimeout(() => {
-          clocks.delete(s.id)
-          void workspace.tick(s.id).catch(unavailable)
-        }, 320)
-        clocks.set(s.id, timer)
+          clocks.delete(turnId)
+          void workspace.tick(s.id, turnId).catch(unavailable)
+        }, 1250)
+        clocks.set(turnId, timer)
       }
     }
     root.render(

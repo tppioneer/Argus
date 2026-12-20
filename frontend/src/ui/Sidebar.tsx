@@ -30,14 +30,14 @@ export function Sidebar({
     <aside aria-label="项目栏">
       <nav>
         <button
-          className={nav.drafting && !session ? 'active' : ''}
+          className={nav.panel !== 'inbox' && nav.drafting && !session ? 'active' : ''}
           onClick={() => newDraft()}
           disabled={disabled}
         >
           <SquarePen size={18} />
           新建会话
         </button>
-        <button onClick={() => show('inbox')}>
+        <button className={nav.panel === 'inbox' ? 'active' : ''} onClick={() => show('inbox')}>
           <Inbox size={18} />
           待处理{pending > 0 && <b>{pending}</b>}
         </button>
@@ -100,7 +100,9 @@ export function Sidebar({
                   .map((s) => (
                     <button
                       key={s.id}
-                      className={'thread ' + (s.id === session?.id ? 'active' : '')}
+                      className={
+                        'thread ' + (nav.panel !== 'inbox' && s.id === session?.id ? 'active' : '')
+                      }
                       onClick={() => locate(s)}
                       title={s.title}
                       disabled={disabled}

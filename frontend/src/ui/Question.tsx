@@ -1,0 +1,77 @@
+import { CircleCheck, MessageCircleQuestion } from 'lucide-react'
+import type { Message, Pending } from '../contracts/argus.js'
+import { requestKey, type Navigation } from './useNavigation.js'
+
+export function Receipt({ message }: { message: Message }) {
+  return (
+    <div className="answered" title={message.answer?.prompt}>
+      <CircleCheck size={16} />
+      {message.text}
+      <small>已确认</small>
+    </div>
+  )
+}
+
+export function Question({
+  pending: p,
+  nav,
+  inbox = false,
+}: {
+  pending: Pending
+  nav: Navigation
+  inbox?: boolean
+}) {
+  if (p.kind !== 'question')
+    return (
+      <section className="question">
+        <strong>
+          {p.kind === 'command' ? '命令许可 · ' + p.command : '方案审批 · v' + p.reportVersion}
+        </strong>
+        <footer>等待单独确认 · 当前仅供查看</footer>
+      </section>
+    )
+  const id = requestKey(p)
+  const choice = nav.choices[id]
+  const locked = nav.disabled || !nav.connected || !nav.online
+  return (
+    <section className="question">
+      {inbox && (
+        <div className="question-caption">
+          <MessageCircleQuestion size={16} />
+          等待你选择
+        </div>
+      )}
+      <strong>{p.prompt}</strong>
+      <div role="radiogroup" aria-label={p.prompt}>
+        {p.options.map((option) => (
+          <label key={option.id}>
+            <input
+              type="radio"
+              name={(inbox ? 'inbox' : 'chat') + id}
+              disabled={locked}
+              checked={choice === option.id}
+              onChange={() => nav.chooseOption(p, option.id)}
+            />
+            {option.label}
+            {option.id === p.recommendedId && <small>推荐</small>}
+          </label>
+        ))}
+      </div>
+      <footer>
+        {inbox ? (
+          <button disabled={nav.busy} onClick={nav.close}>
+            稍后处理
+          </button>
+        ) : (
+          <span>
+            <i />
+            等待你的选择
+          </span>
+        )}
+        <button className="confirm" disabled={locked || !choice} onClick={() => nav.answer(p)}>
+          {inbox ? '确认并继续' : '确认选择'}
+        </button>
+      </footer>
+    </section>
+  )
+}

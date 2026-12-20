@@ -1,0 +1,358 @@
+.work-content,
+.conversation {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.work-content {
+  overflow: auto;
+}
+.work-content[inert] {
+  visibility: hidden;
+}
+.conversation {
+  --compose-width: min(838px, max(68.03%, min(680px, 90%)));
+  background: var(--argus-chat-bg);
+  color: var(--argus-chat-ink);
+}
+.conversation article {
+  padding: 21px 0 15px;
+}
+.conversation .reader {
+  overflow-anchor: none;
+  scrollbar-gutter: stable both-edges;
+}
+.conversation .reader article {
+  width: min(816.5px, max(68.03%, min(658px, 90%)));
+}
+.conversation .reply {
+  margin: 15px 0 10px;
+}
+.reply h3,
+.inbox-content h3 {
+  font-size: 14px;
+  gap: 9px;
+  line-height: 24px;
+}
+.conversation .user-message {
+  padding: 11px 17px;
+  border-radius: 18px;
+  margin-top: 17px;
+}
+.conversation .user-message:first-child {
+  margin-top: 0;
+}
+.user-message small {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+.streaming:after {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 15px;
+  border-radius: 2px;
+  vertical-align: middle;
+  margin-left: 4px;
+  background: var(--argus-chat-blue);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .streaming:after {
+    animation: blink 900ms infinite alternate;
+  }
+  .thread-title .running svg {
+    animation: rotate 1.5s linear infinite;
+  }
+}
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes blink {
+  to {
+    opacity: 0.15;
+  }
+}
+.tool {
+  font-size: 13px;
+  color: var(--argus-chat-secondary);
+}
+.tool summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 4px 0;
+}
+.tool[open] .lucide-chevron-right {
+  transform: rotate(90deg);
+}
+.tool p {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--argus-chat-surface);
+  font-family: var(--argus-font-code);
+}
+.retry {
+  padding: 7px 12px;
+  margin-top: 10px;
+  border: var(--rule);
+  font-size: 13px;
+}
+.question,
+.answered {
+  margin: 17px 0 0;
+  border: 1px solid var(--argus-chat-border);
+  border-radius: 18px;
+  box-shadow: var(--argus-chat-shadow);
+  padding: 13px 16px 12px;
+  background: var(--argus-chat-bg);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.question strong {
+  font-weight: 610;
+  display: block;
+  margin-bottom: 9px;
+}
+.question label,
+.question footer span,
+.answered,
+.question-caption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.question label {
+  border: 1px solid transparent;
+  min-height: 34px;
+  margin: 2px 0;
+  padding: 5px 10px;
+  cursor: pointer;
+  border-radius: 9px;
+  font-size: 13.5px;
+}
+.question label:hover {
+  background: var(--argus-chat-surface);
+}
+.question label:has(:checked) {
+  background: color-mix(in srgb, var(--argus-chat-tint) 60%, var(--argus-chat-bg));
+  border-color: color-mix(in srgb, var(--argus-chat-blue) 39%, var(--argus-chat-bg));
+}
+.question input {
+  appearance: none;
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 1px solid var(--argus-chat-muted);
+  border-radius: 100%;
+  cursor: pointer;
+}
+.question input:checked {
+  border: 5px solid var(--argus-chat-blue);
+  background: white;
+}
+.question small {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--argus-chat-tint);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 510;
+}
+.question footer {
+  border-top: 1px solid var(--argus-chat-line);
+  padding-top: 11px;
+  margin-top: 9px;
+  color: var(--argus-chat-secondary);
+  font-size: 12px;
+  min-height: 45px;
+}
+.question footer i,
+.write-space footer i {
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  background: #ffa21a;
+}
+.confirm {
+  margin-left: auto;
+  border-radius: 20px;
+  height: 34px;
+  background: var(--argus-chat-blue);
+  color: white;
+  font-size: 13px;
+  font-weight: 540;
+  padding: 0 16px;
+}
+button.confirm:enabled:hover {
+  background: #0765d8;
+}
+.confirm:disabled {
+  opacity: 0.5;
+}
+.answered {
+  border-radius: 15px;
+  font-size: 13px;
+}
+.answered svg {
+  color: var(--argus-success);
+}
+.answered small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.write-space {
+  flex: none;
+  position: relative;
+  width: var(--compose-width);
+  margin: 0 auto;
+  padding: 10px 0 8px;
+}
+.write-space .composer {
+  margin: 0;
+  border-radius: 19px;
+  padding: 12px 13px 10px;
+  background: var(--argus-chat-bg);
+  box-shadow:
+    0 2px 6px #1f305309,
+    0 4px 18px #12345906;
+}
+.write-space textarea {
+  font-size: 14.5px;
+  line-height: 1.6;
+  padding: 0 4px;
+  height: 31px;
+  scrollbar-width: thin;
+}
+.write-space .composer > div {
+  margin-top: 5px;
+  gap: 9px;
+  min-height: 32px;
+}
+.fixed-agent,
+.write-space footer span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.fixed-agent {
+  margin-right: auto;
+  min-width: 0;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+}
+.fixed-agent i {
+  height: 14px;
+  border-left: 1px solid var(--argus-chat-border);
+  margin: 0 4px;
+}
+.write-space .send {
+  height: 32px;
+  width: 32px;
+  margin: 0;
+}
+.write-space .stop {
+  background: var(--argus-chat-ink);
+  color: var(--argus-chat-bg);
+}
+.write-space .composer small {
+  font-size: 12px;
+  color: var(--argus-chat-secondary);
+}
+.write-space footer {
+  height: 26px;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.write-space footer svg + svg {
+  margin-left: 14px;
+}
+.write-space footer span {
+  margin-left: auto;
+}
+.write-space footer i {
+  background: var(--argus-success);
+}
+.guide,
+.add-next,
+.queued button {
+  font-size: 12.5px;
+  gap: 5px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  color: var(--accent);
+  background: var(--argus-chat-tint);
+}
+.add-next {
+  background: var(--argus-chat-surface);
+  color: inherit;
+}
+.guide:disabled,
+.add-next:disabled {
+  opacity: 0.58;
+}
+.queued {
+  border: var(--rule);
+  border-radius: 14px;
+  padding: 8px 12px;
+  margin-bottom: 7px;
+  background: var(--argus-chat-surface);
+  font-size: 13px;
+}
+.queued header,
+.queued > div > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 25px;
+}
+.queued header {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.queued > div {
+  max-height: min(95px, 12vh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.queued span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  flex: 1;
+}
+.queued button {
+  flex: none;
+  background: transparent;
+  padding: 4px 6px;
+}
+.queued button:last-child {
+  color: var(--muted);
+}
+.queued header button {
+  margin-left: auto;
+}
+.to-latest {
+  position: absolute;
+  left: 50%;
+  top: -26px;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  background: var(--argus-chat-bg);
+  box-shadow: var(--argus-menu-shadow);
+  border-radius: 18px;
+  font-size: 12px;
+  z-index: 2;
+}

@@ -1,3 +1,4 @@
+import { summary, followup, guidance } from './replies.js'
 import { contractVersion } from '../contracts/argus.js'
 import type {
   ArgusPort,
@@ -15,7 +16,7 @@ import type {
 import { diff, parts, plan, projects } from './fixture.js'
 export { projects } from './fixture.js'
 
-type Clock = { sent: number; answer?: string; base: string }
+type Clock = { reply?: string[]; sent: number; answer?: string; base: string }
 type RecordEntry = { fingerprint: string; receipt: Receipt }
 interface Checkpoint {
   snapshot: Snapshot
@@ -42,6 +43,7 @@ const validPath = (path: string) =>
 
 export interface MockOptions {
   checkpoint?: string
+  pauseQueues?: boolean
   agentStatus?: Snapshot['codex']['status']
   models?: string[]
   verification?: 'passed' | 'failed'
@@ -70,6 +72,7 @@ export function createMock(options: MockOptions = {}) {
         }
   const state = db.snapshot
   if (state.version !== contractVersion || state.mode !== 'mock') throw Error('不支持的 Mock 快照')
+  if (options.pauseQueues) for (const s of state.sessions) if (s.queue?.length) s.queuePaused = true
   const receipts = new Map(db.commands)
   const listeners = new Set<(e: ArgusEvent) => void>()
   let online = true
@@ -111,6 +114,7 @@ export function createMock(options: MockOptions = {}) {
   }
   function abort(s: Session, message: string) {
     keepOutcome(s, 'failed')
+    if (s.queue?.length) s.queuePaused = true
     s.status = 'failed'
     s.pending = null
     append(s, 'system', message)
@@ -137,14 +141,46 @@ export function createMock(options: MockOptions = {}) {
     changed(s)
   }
 
+  function begin(s: Session, text: string) {
+    if (!s.turnId) s.title = text.trim().slice(0, 48)
+    s.phase = 'analysis'
+    s.status = 'running'
+    s.turnId = next('turn')
+    s.changes = []
+    s.verification = blank()
+    db.clocks[s.id] = { sent: 0, base: projectOf(s).baseRevision }
+    const prior = [...s.messages].reverse().find((m) => m.answer)?.answer
+    if (prior) db.clocks[s.id]!.reply = followup(text, prior.optionId)
+    append(s, 'user', text)
+    append(s, 'agent', '')
+  }
+  function removeQueued(s: Session, id: string) {
+    s.queue = s.queue?.filter((item) => item.id !== id)
+    if (!s.queue?.length) {
+      delete s.queue
+      delete s.queuePaused
+    }
+  }
+  function startNext(s: Session) {
+    const item = s.queue?.[0]
+    if (!item || s.queuePaused) return
+    if (state.codex.status !== 'connected' || !state.codex.models.includes(s.modelId)) {
+      s.queuePaused = true
+      return
+    }
+    removeQueued(s, item.id)
+    begin(s, item.text)
+  }
+
   // One deterministic step. A blocked, stopped or finished turn cannot emit content.
-  function tick(sessionId: string) {
+  function tick(sessionId: string, expectedTurn?: string) {
     const s = find(sessionId)
-    if (!s || s.status !== 'running' || !s.turnId) return
+    if (!s || s.status !== 'running' || !s.turnId || (expectedTurn && s.turnId !== expectedTurn))
+      return
     const clock = db.clocks[s.id]!
     if (s.phase === 'analysis') {
-      if (clock.answer) return propose(s)
-      const text = parts[clock.sent]
+      if (clock.answer && !clock.reply) return propose(s)
+      const text = (clock.reply ?? parts)[clock.sent]
       if (text !== undefined) {
         const message = s.messages.at(-1)!
         message.text += text
@@ -157,6 +193,12 @@ export function createMock(options: MockOptions = {}) {
           messageId: message.id,
           text,
         })
+        return
+      }
+      if (clock.reply) {
+        s.status = 'completed'
+        startNext(s)
+        changed(s)
         return
       }
       append(s, 'tool', '只读检查 src/auth.ts，发现同邮箱账号。')
@@ -241,11 +283,15 @@ export function createMock(options: MockOptions = {}) {
       if (!pathAvailable) return fail('PATH_UNAVAILABLE', '模拟路径不可用。')
       return ok({ sessionId: s.id, path: report.path })
     }
-    if (c.type === 'stop') {
+    if (c.type === 'removeQueued') {
+      if (!s.queue?.some((item) => item.id === c.itemId)) return stale()
+      removeQueued(s, c.itemId)
+    } else if (c.type === 'stop') {
       if (!s.turnId || s.turnId !== c.turnId || !['running', 'waiting'].includes(s.status))
         return fail('STALE_TURN', '该轮已结束。')
       s.pending = null
       keepOutcome(s, 'stopped')
+      if (s.queue?.length) s.queuePaused = true
       s.status = 'stopped'
       append(s, 'system', '已停止。已接收的内容和已有变更保留。')
     } else {
@@ -256,15 +302,34 @@ export function createMock(options: MockOptions = {}) {
         if (!c.text.trim()) return fail('INVALID_INPUT', '请输入问题。')
         if (c.previousTurnId !== s.turnId) return fail('STALE_TURN', '会话已有更新，请重新核对。')
         if (['running', 'waiting'].includes(s.status)) return fail('BUSY', '请先处理当前轮次。')
-        if (!s.turnId) s.title = c.text.trim().slice(0, 48)
-        s.phase = 'analysis'
-        s.status = 'running'
-        s.turnId = next('turn')
-        s.changes = []
-        s.verification = blank()
-        db.clocks[s.id] = { sent: 0, base: projectOf(s).baseRevision }
-        append(s, 'user', c.text)
-        append(s, 'agent', '')
+        begin(s, c.text)
+      } else if (c.type === 'resumeQueue') {
+        if (
+          s.turnId !== c.turnId ||
+          !s.queuePaused ||
+          !s.queue?.length ||
+          s.status === 'running' ||
+          s.status === 'waiting'
+        )
+          return stale()
+        delete s.queuePaused
+        startNext(s)
+      } else if (c.type === 'enqueue' || c.type === 'steer') {
+        if (c.turnId !== s.turnId || s.phase !== 'analysis' || s.status !== 'running')
+          return fail('STALE_TURN', '本轮状态已更新，补充内容未发送。')
+        const text =
+          'itemId' in c ? s.queue?.find((item) => item.id === c.itemId)?.text : c.text.trim()
+        if (!text) return fail('INVALID_INPUT', '没有可用的补充内容。')
+        if (c.type === 'enqueue') {
+          s.queue ??= []
+          s.queue.push({ id: next('queued'), text })
+        } else {
+          if ('itemId' in c) removeQueued(s, c.itemId)
+          const last = s.messages.at(-1)
+          if (last?.role === 'agent' && !last.text) s.messages.pop()
+          s.messages.push({ id: next('message'), role: 'user', text, guidance: true })
+          append(s, 'agent', guidance(text))
+        }
       } else {
         const p = s.pending
         if (!p || s.status !== 'waiting' || !matches(p, c)) return stale()
@@ -272,7 +337,25 @@ export function createMock(options: MockOptions = {}) {
           const selected = p.options.find((o) => o.id === c.optionId)
           if (!selected) return fail('INVALID_INPUT', '请确认一个有效选项。')
           db.clocks[s.id]!.answer = selected.id
-          append(s, 'user', selected.label)
+          if (c.replyOnly) {
+            s.messages.push({
+              id: next('message'),
+              role: 'user',
+              text: selected.label,
+              answer: {
+                sessionId: p.sessionId,
+                turnId: p.turnId,
+                requestId: p.requestId,
+                revision: p.revision,
+                prompt: p.prompt,
+                optionId: selected.id,
+              },
+            })
+            const clock = db.clocks[s.id]!
+            clock.sent = 0
+            clock.reply = summary(selected.id)
+            append(s, 'agent', '')
+          } else append(s, 'user', selected.label)
           s.status = 'running'
         } else if (c.type === 'decideProposal' && p.kind === 'proposal') {
           if (

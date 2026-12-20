@@ -1,17 +1,18 @@
-import { useLayoutEffect, useState } from 'react'
-import { Inbox } from 'lucide-react'
+import './sessions.css'
+import { useLayoutEffect, useState, useRef } from 'react'
+import { InboxView } from './InboxView.js'
+import { Thread } from './Thread.js'
 import type { ClientState } from '../client/sync.js'
 import type { openWorkspace } from '../client/workspace.js'
 import type { Preferences } from '../contracts/local.js'
 import type { Project, Snapshot } from '../contracts/argus.js'
 import { Appearance, Dialog, Titlebar, type Controls } from './Controls.js'
-import { CodexIcon, Draft, ProjectList, Welcome } from './Workspace.js'
+import { Draft, ProjectList, Welcome } from './Workspace.js'
 
 import { Sidebar } from './Sidebar.js'
 import { Setup } from './Setup.js'
 import { useNavigation } from './useNavigation.js'
-import { ProjectPage, Thread } from './Sessions.js'
-import './sessions.css'
+import { ProjectPage } from './Sessions.js'
 
 type Props = {
   workspace: Awaited<ReturnType<typeof openWorkspace>>
@@ -55,6 +56,25 @@ export function Workbench({ workspace, state, transport, reconnect, controls, ca
   const [positions] = useState(() => new Map<string, number>())
   const [queries] = useState(() => new Map<string, string>())
   useTheme(prefs.theme)
+  const inbox = panel === 'inbox'
+  const focus = useRef<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    if (!inbox) return
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        nav.close()
+      }
+    }
+    window.addEventListener('keydown', escape)
+    return () => {
+      window.removeEventListener('keydown', escape)
+      const el = focus.current
+      requestAnimationFrame(() => {
+        if (el?.isConnected) el.focus({ preventScroll: true })
+      })
+    }
+  }, [inbox, nav.show])
   const offline = transport === 'offline'
   const pending = state.sessions.filter((s) => s.pending)
   const missing = prefs.lastSessionId && !session
@@ -66,8 +86,8 @@ export function Workbench({ workspace, state, transport, reconnect, controls, ca
     <div className="window" aria-busy={busy} data-host={controls ? 'windows' : 'preview'}>
       <Titlebar
         controls={controls}
-        page={page}
-        project={project?.name}
+        page={inbox ? '待处理' : page}
+        project={inbox ? undefined : project?.name}
         collapsed={prefs.sidebarCollapsed}
         busy={busy}
         toggle={() => configure({ sidebarCollapsed: !prefs.sidebarCollapsed })}
@@ -81,34 +101,49 @@ export function Workbench({ workspace, state, transport, reconnect, controls, ca
         <div className="body">
           {!prefs.sidebarCollapsed && <Sidebar nav={nav} pending={pending.length} state={state} />}
           <main>
-            {(error || offline || missing) && (
-              <div className="notice" role="alert">
-                {error || (offline ? '工作区加载失败，当前显示上次的记录。' : '会话已不可用。')}
-                {reload ? (
-                  <button onClick={() => location.reload()}>重新加载</button>
-                ) : offline ? (
-                  <button onClick={reconnect}>重试</button>
-                ) : missing ? (
-                  <button onClick={overview}>返回列表</button>
-                ) : null}
-              </div>
-            )}
-            {!project ? (
-              <Welcome connected={connected} pick={pick} agent={agent} />
-            ) : session?.turnId ? (
-              <Thread key={session.id} session={session} project={project} positions={positions} />
-            ) : session || nav.drafting ? (
-              <Draft state={state} project={project} nav={nav} />
-            ) : (
-              <ProjectPage
-                key={project.id}
-                project={project}
-                nav={nav}
-                positions={positions}
-                queries={queries}
-                offline={offline}
-              />
-            )}
+            <div
+              className="work-content"
+              inert={inbox}
+              onFocus={(e) => {
+                focus.current = e.target
+              }}
+            >
+              {(error || offline || missing) && (
+                <div className="notice" role="alert">
+                  {error || (offline ? '工作区加载失败，当前显示上次的记录。' : '会话已不可用。')}
+                  {reload ? (
+                    <button onClick={() => location.reload()}>重新加载</button>
+                  ) : offline ? (
+                    <button onClick={reconnect}>重试</button>
+                  ) : missing ? (
+                    <button onClick={overview}>返回列表</button>
+                  ) : null}
+                </div>
+              )}
+              {!project ? (
+                <Welcome connected={connected} pick={pick} agent={agent} />
+              ) : session?.turnId ? (
+                <Thread
+                  key={session.id}
+                  session={session}
+                  project={project}
+                  positions={positions}
+                  nav={nav}
+                />
+              ) : session || nav.drafting ? (
+                <Draft state={state} project={project} nav={nav} />
+              ) : (
+                <ProjectPage
+                  key={project.id}
+                  project={project}
+                  nav={nav}
+                  positions={positions}
+                  queries={queries}
+                  offline={offline}
+                />
+              )}
+            </div>
+            {inbox && <InboxView nav={nav} state={state} />}
           </main>
         </div>
       )}
@@ -129,28 +164,6 @@ export function Workbench({ workspace, state, transport, reconnect, controls, ca
             active={project?.id}
             busy={disabled || transport !== 'online'}
           />
-        </Dialog>
-      )}
-      {panel === 'inbox' && (
-        <Dialog title="待处理" close={close} busy={busy}>
-          {pending.length ? (
-            <div className="list">
-              {pending.map((s) => (
-                <button key={s.id} disabled={disabled} onClick={() => nav.locate(s)}>
-                  <CodexIcon />
-                  <span>
-                    {s.title}
-                    <small>{state.projects.find((p) => p.id === s.projectId)?.path}</small>
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="empty">
-              <Inbox size={30} />
-              暂无待处理事项
-            </div>
-          )}
         </Dialog>
       )}
     </div>

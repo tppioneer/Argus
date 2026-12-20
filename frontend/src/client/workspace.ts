@@ -8,7 +8,7 @@ export async function openWorkspace(local: LocalData) {
   let preferences = await local.LoadPreferences()
   const saved = await local.LoadWorkspace()
   let needsReload = false
-  let current = createMock(saved ? { checkpoint: saved } : {})
+  let current = createMock(saved ? { checkpoint: saved, pauseQueues: true } : {})
   let tail: Promise<void> = Promise.resolve()
   const listeners = new Set<(event: ArgusEvent) => void>()
   function enqueue<T>(work: () => Promise<T>): Promise<T> {
@@ -89,6 +89,7 @@ export async function openWorkspace(local: LocalData) {
         preferences = copy
       })
     },
-    tick: (sessionId: string) => commit(async (draft) => draft.tick(sessionId)),
+    tick: (sessionId: string, turnId?: string) =>
+      commit(async (draft) => draft.tick(sessionId, turnId)),
   }
 }

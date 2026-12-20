@@ -57,3 +57,46 @@ test('接入 Codex、分析、明确答题、批准、允许验证、保存并�
   assert.deepEqual(restored.preferences, selected)
   assert.deepEqual((await restored.port.snapshot()).value, example.snapshot)
 })
+
+test('运行中排队与引导，确认后原会话按顺序处理下一轮', async () => {
+  const { createMock } = await import('../dist/mock/index.js')
+  const app = createMock()
+  const state = async () => (await app.port.snapshot()).value.sessions[0]
+  for (const entry of example.log.filter((e) => e.command).slice(0, 4)) {
+    const result = await app.port.dispatch(entry.command)
+    assert.equal(result.ok, true)
+  }
+  const { id: sessionId, turnId, threadId } = await state()
+  const perform = async (command) => {
+    const result = await app.port.dispatch({ sessionId, turnId, ...command })
+    assert.equal(result.ok, true)
+  }
+  app.tick(sessionId)
+  const next = '补充测试用例'
+  await perform({ type: 'enqueue', commandId: 'queue', text: next })
+  await perform({ type: 'steer', commandId: 'now', text: '先核对超时处理' })
+  for (let i = 0; i < 3; i++) app.tick(sessionId)
+  const waiting = await state()
+  assert.equal(waiting.turnId, turnId)
+  assert.equal(waiting.queue[0].text, next)
+  assert.equal(waiting.messages.find((m) => m.guidance).text, '先核对超时处理')
+  const { requestId, revision } = waiting.pending
+  await perform({
+    type: 'answer',
+    commandId: 'confirm',
+    requestId,
+    revision,
+    optionId: 'verify',
+    replyOnly: true,
+  })
+  for (let i = 0; i < 3; i++) app.tick(sessionId)
+  const second = await state()
+  assert.notEqual(second.turnId, turnId)
+  assert.equal(second.messages.at(-2).text, next)
+  for (let i = 0; i < 4; i++) app.tick(sessionId)
+  const finished = await state()
+  assert.equal(finished.threadId, threadId)
+  assert.equal(finished.status, 'completed')
+  assert.equal(finished.messages.filter((m) => m.answer).length, 1)
+  assert.equal(finished.messages.filter((m) => m.text === next).length, 1)
+})

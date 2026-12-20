@@ -1,12 +1,21 @@
 import { useRef, useState } from 'react'
 import type { openWorkspace } from '../client/workspace.js'
-import type { Project, Session, Snapshot, Command } from '../contracts/argus.js'
+import type {
+  Project,
+  Session,
+  Snapshot,
+  Command,
+  Pending,
+  RequestRef,
+} from '../contracts/argus.js'
 import type { Preferences } from '../contracts/local.js'
 
 type Workspace = Awaited<ReturnType<typeof openWorkspace>>
 type Draft = { text: string; model: string }
 type Panel = 'settings' | 'picker' | 'inbox' | null
 class Rejected extends Error {}
+export const requestKey = (p: RequestRef) =>
+  JSON.stringify([p.sessionId, p.turnId, p.requestId, p.revision])
 
 export function useNavigation(workspace: Workspace, state: Snapshot, online: boolean) {
   const [prefs, setPrefs] = useState(() => workspace.preferences)
@@ -16,6 +25,8 @@ export function useNavigation(workspace: Workspace, state: Snapshot, online: boo
   const [panel, show] = useState<Panel>(null)
   const [busy, setBusy] = useState(false)
   const lock = useRef(false)
+  const [stopping, setStopping] = useState(false)
+  const [choices, setChoices] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
   const [reload, setReload] = useState(false)
   const [drafting, setDrafting] = useState(
@@ -50,7 +61,8 @@ export function useNavigation(workspace: Workspace, state: Snapshot, online: boo
     !blocked &&
     !!text.trim() &&
     !!project &&
-    (!session || (!session.turnId && session.status === 'idle'))
+    session?.status !== 'running' &&
+    session?.status !== 'waiting'
   const close = () => show(null)
   const pick = () => show('picker')
   const agent = () => {
@@ -75,14 +87,14 @@ export function useNavigation(workspace: Workspace, state: Snapshot, online: boo
     })
   }
 
-  async function change(work: () => Promise<void>) {
+  async function change(work: () => Promise<void>, keepPanel = false) {
     if (lock.current || reload) return
     lock.current = true
     setBusy(true)
     setError('')
     try {
       await work()
-      close()
+      if (!keepPanel) close()
     } catch (cause) {
       if (cause instanceof Rejected) {
         setError(cause.message)
@@ -157,6 +169,14 @@ export function useNavigation(workspace: Workspace, state: Snapshot, online: boo
       setDrafts((old) => ({ ...old, [key]: { text, model: next } }))
     })
   }
+  function clearSent(id: string) {
+    setDrafts((old) => {
+      if (old[id]?.text !== text) return old
+      const next = { ...old }
+      delete next[id]
+      return next
+    })
+  }
   function send() {
     if (!canSend || !project) return
     void change(async () => {
@@ -181,17 +201,104 @@ export function useNavigation(workspace: Workspace, state: Snapshot, online: boo
         type: 'send',
         commandId: crypto.randomUUID(),
         sessionId,
-        previousTurnId: null,
+        previousTurnId: session?.turnId ?? null,
         text: text.trim(),
       })
-      setDrafts((old) => {
-        const next = { ...old }
-        delete next[sessionId]
-        return next
-      })
+      clearSent(sessionId)
     })
   }
+  function stop() {
+    if (!session?.turnId || session.status !== 'running') return
+    const { id: sessionId, turnId } = session
+    void change(async () => {
+      setStopping(true)
+      try {
+        await dispatch({ type: 'stop', commandId: crypto.randomUUID(), sessionId, turnId })
+      } finally {
+        setStopping(false)
+      }
+    })
+  }
+  function retry() {
+    if (
+      !session ||
+      blocked ||
+      session.phase !== 'analysis' ||
+      !['stopped', 'failed'].includes(session.status)
+    )
+      return
+    const original = [...session.messages]
+      .reverse()
+      .find((m) => m.role === 'user' && !m.guidance && !m.answer)
+    if (original)
+      void change(async () => {
+        await dispatch({
+          type: 'send',
+          commandId: crypto.randomUUID(),
+          sessionId: session.id,
+          previousTurnId: session.turnId,
+          text: original.text,
+        })
+      })
+  }
+  function submitAddition(type: 'enqueue' | 'steer') {
+    if (!session?.turnId || session.status !== 'running' || blocked || !text.trim()) return
+    const { id: sessionId, turnId } = session
+    void change(async () => {
+      const ref = { commandId: crypto.randomUUID(), sessionId, turnId, text: text.trim() }
+      await dispatch(type === 'enqueue' ? { ...ref, type: 'enqueue' } : { ...ref, type: 'steer' })
+      clearSent(sessionId)
+    })
+  }
+  function queueAction(type: 'steer' | 'removeQueued' | 'resumeQueue', itemId?: string) {
+    if (!session?.turnId) return
+    const ref = { sessionId: session.id, turnId: session.turnId, commandId: crypto.randomUUID() }
+    void change(async () => {
+      if (type === 'resumeQueue') await dispatch({ ...ref, type })
+      else if (itemId)
+        await dispatch(
+          type === 'steer'
+            ? { ...ref, type, itemId }
+            : { commandId: ref.commandId, sessionId: ref.sessionId, type, itemId },
+        )
+    })
+  }
+  function chooseOption(p: Pending, optionId: string) {
+    setChoices((old) => ({ ...old, [requestKey(p)]: optionId }))
+  }
+  function answer(p: Pending) {
+    const key = requestKey(p)
+    const optionId = choices[key]
+    if (p.kind !== 'question' || !optionId || !online) return
+    const { sessionId, turnId, requestId, revision } = p
+    void change(async () => {
+      await dispatch({
+        type: 'answer',
+        commandId: crypto.randomUUID(),
+        sessionId,
+        turnId,
+        requestId,
+        revision,
+        optionId,
+        replyOnly: true,
+      })
+      setChoices((old) => {
+        const next = { ...old }
+        delete next[key]
+        return next
+      })
+    }, true)
+  }
   return {
+    online,
+    stop,
+    stopping,
+    retry,
+    choices,
+    chooseOption,
+    answer,
+    queueAction,
+    submitAddition,
     prefs,
     project,
     session,

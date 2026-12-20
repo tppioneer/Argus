@@ -38,8 +38,12 @@ const connected = await port.dispatch({type:'connect', commandId:'user-intent-01
 | openProject | path | 仅允许模拟列表里的目录。用完整路径关联 ID，按最近打开排序。取消选择不发命令 | R02 |
 | createSession | projectId、modelId | 项目已打开，Codex 已连接且模型在可选列表。返回空闲会话及项目 ID。确认首次发送时才创建 | R03、R04 |
 | send | sessionId、text、previousTurnId | 首次必须传 null，后续传当前轮次 ID。空消息、旧轮次、忙碌时拒绝。开始一轮分析，返回新 turnId | R05 |
+| enqueue | sessionId、turnId、text | 仅当前运行中的分析轮，可在本会话尾部加入一项 | R05 |
+| steer | sessionId、turnId、text 或 itemId | 在原轮次补充要求。若指定队列项，原子移除并引导 | R05 |
+| removeQueued | sessionId、itemId | 移除本会话指定排队项 | R05 |
+| resumeQueue | sessionId、turnId | 空闲或已结束时主动恢复暂停的队列 | R05 |
 | stop | sessionId、turnId | 仅停止匹配的 running 或 waiting 轮次，保留已有内容，作废未决请求 | R05 |
-| answer | RequestRef、optionId | 仅对 question 有效。推荐项不自动提交。成功后原轮次继续 | R06 |
+| answer | RequestRef、optionId | 仅对 question 有效。推荐项不自动提交。成功后原轮次继续。可选 replyOnly 为 true 时只给出对话总结，不进入方案审批 | R06 |
 | decideCommand | RequestRef、decision | 仅对 command 有效。allowOnce 只允许该次验证，deny 保留已有变更并标记未运行。稍后不发命令 | R07 |
 | copyReportPath | sessionId、reportId | 只查本会话报告。返回可选中的模拟路径，不更新 seq，不访问剪贴板 | R08 |
 | decideProposal | RequestRef、ProposalRef、decision | 仅对 proposal 有效。reject 保留报告并回到 idle。approve 复核基线和项目占用，在原线程开启新修改轮 | R09 |
@@ -119,3 +123,7 @@ const connected = await port.dispatch({type:'connect', commandId:'user-intent-01
 ## 演进原则
 
 跨进程前由 Go 适配器检查字段类型、枚举、版本、权限与来源。新可选字段可向后兼容；更改必填字段、枚举语义或游标作用域时提升契约版本，同步迁移快照与契约用例。只有在真实协议的身份绑定、等待与恢复行为已核实后，才能将对应能力标记为可用。
+
+## 对话增量
+
+Session 可带 queue（按入队顺序的 id、text 数组）和 queuePaused。用户消息可带 guidance 标志或 answer（原 RequestRef、prompt 和 optionId，消息正文为选项文字）。这些可选字段随 v1 快照保存在 mock_sessions.data 和 mock_messages.data。旧记录缺省为空。重启由 openWorkspace 暂停恢复的排队项。只有正常结束并且队列未暂停才会自动开始下一项。对话演示见[设计与操作](10-conversation.md)和[主流程样例](../frontend/tests/main.test.mjs)。

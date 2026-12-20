@@ -1,3 +1,4 @@
+import { enterToSend } from './enterToSend.js'
 import {
   ArrowUp,
   Bot,
@@ -178,21 +179,7 @@ export function Draft({
           value={text}
           readOnly={busy}
           onChange={(e) => edit(e.target.value)}
-          onKeyDown={(e) => {
-            if (
-              e.key !== 'Enter' ||
-              e.shiftKey ||
-              e.ctrlKey ||
-              e.altKey ||
-              e.metaKey ||
-              e.nativeEvent.isComposing ||
-              e.nativeEvent.keyCode === 229 ||
-              e.defaultPrevented
-            )
-              return
-            e.preventDefault()
-            if (!e.repeat) send()
-          }}
+          onKeyDown={(e) => enterToSend(e, send)}
         />
         <div>
           {!connected ? (

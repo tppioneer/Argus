@@ -21,6 +21,8 @@ export interface Report {
   files: string[]
 }
 export interface Message {
+  guidance?: boolean
+  answer?: RequestRef & { prompt: string; optionId: string }
   id: string
   role: 'user' | 'agent' | 'system' | 'tool'
   text: string
@@ -76,6 +78,8 @@ export interface Session {
   phase: 'analysis' | 'repair'
   turnId: string | null
   messages: Message[]
+  queue?: { id: string; text: string }[]
+  queuePaused?: boolean
   pending: Pending | null
   reports: Report[]
   outcomes: Outcome[]
@@ -90,13 +94,18 @@ export interface Snapshot {
   projects: Project[]
   sessions: Session[]
 }
+type TurnRef = { sessionId: string; turnId: string }
 export type Command = { commandId: string } & (
   | { type: 'connect' }
   | { type: 'openProject'; path: string }
   | { type: 'createSession'; projectId: string; modelId: string }
   | { type: 'send'; sessionId: string; text: string; previousTurnId: string | null }
+  | ({ type: 'enqueue'; text: string } & TurnRef)
+  | ({ type: 'steer' } & TurnRef & ({ text: string } | { itemId: string }))
+  | { type: 'removeQueued'; sessionId: string; itemId: string }
+  | ({ type: 'resumeQueue' } & TurnRef)
   | { type: 'stop'; sessionId: string; turnId: string }
-  | ({ type: 'answer'; optionId: string } & RequestRef)
+  | ({ type: 'answer'; optionId: string; replyOnly?: boolean } & RequestRef)
   | ({ type: 'decideProposal'; decision: 'approve' | 'reject' } & RequestRef & ProposalRef)
   | ({ type: 'decideCommand'; decision: 'allowOnce' | 'deny' } & RequestRef)
   | { type: 'copyReportPath'; sessionId: string; reportId: string }

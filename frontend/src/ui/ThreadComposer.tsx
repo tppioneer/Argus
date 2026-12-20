@@ -1,0 +1,180 @@
+import { useLayoutEffect, useRef } from 'react'
+import {
+  ArrowDown,
+  ArrowUp,
+  CornerDownLeft,
+  ListPlus,
+  Monitor,
+  ShieldCheck,
+  Square,
+  X,
+  Zap,
+} from 'lucide-react'
+import type { Session } from '../contracts/argus.js'
+import type { Navigation } from './useNavigation.js'
+import { CodexIcon } from './Workspace.js'
+import { enterToSend } from './enterToSend.js'
+
+export function ThreadComposer({
+  session,
+  nav,
+  below,
+  jump,
+}: {
+  session: Session
+  nav: Navigation
+  below: boolean
+  jump: () => void
+}) {
+  const {
+    text,
+    edit,
+    disabled,
+    send,
+    canSend,
+    blocked,
+    stop,
+    stopping,
+    queueAction,
+    submitAddition,
+  } = nav
+  const running = session.status === 'running'
+  const waiting = session.status === 'waiting'
+  const input = useRef<HTMLTextAreaElement>(null)
+  const queue = session.queue ?? []
+  const canAdd = !!text.trim() && !disabled && !blocked && session.phase === 'analysis'
+  const submit = () => {
+    if (running) {
+      if (canAdd) submitAddition('enqueue')
+    } else if (canSend) send()
+  }
+  useLayoutEffect(() => {
+    const el = input.current!
+    el.style.height = '31px'
+    el.style.height = Math.min(110, Math.max(31, el.scrollHeight)) + 'px'
+  }, [text])
+  return (
+    <div className="write-space">
+      {below && (
+        <button className="to-latest" onClick={jump}>
+          <ArrowDown size={14} />
+          {waiting ? '查看问题' : '回到底部'}
+        </button>
+      )}
+      {!!queue.length && (
+        <section className="queued" aria-label="排队消息">
+          <header>
+            <ListPlus size={15} />
+            {session.queuePaused ? '队列已暂停' : '已排队'} · {queue.length}
+            {session.queuePaused && !waiting && !running && (
+              <button onClick={() => queueAction('resumeQueue')} disabled={disabled || !!blocked}>
+                继续队列
+              </button>
+            )}
+          </header>
+          <div>
+            {queue.map((item, i) => (
+              <div key={item.id}>
+                <span title={item.text}>
+                  {i + 1}. {item.text}
+                </span>
+                {running && (
+                  <button
+                    disabled={disabled || !!blocked}
+                    onClick={() => queueAction('steer', item.id)}
+                  >
+                    <Zap size={13} />
+                    立即引导
+                  </button>
+                )}
+                <button
+                  disabled={disabled}
+                  aria-label={'移除第' + (i + 1) + '条'}
+                  onClick={() => queueAction('removeQueued', item.id)}
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      <section className="composer">
+        <textarea
+          ref={input}
+          aria-label="消息草稿"
+          placeholder={
+            waiting
+              ? '可先写下想法，处理上方请求后再发送…'
+              : running
+                ? '补充要求，按 Enter 排队或立即引导当前任务…'
+                : '给 Codex 发送消息…'
+          }
+          value={text}
+          onChange={(e) => edit(e.target.value)}
+          onKeyDown={(e) => enterToSend(e, submit)}
+        />
+        <div>
+          <span className="fixed-agent">
+            <CodexIcon size={18} />
+            Codex <i />
+            {session.modelId}
+          </span>
+          {running ? (
+            <>
+              <button
+                className="add-next"
+                disabled={!canAdd}
+                title="本轮结束后按顺序执行"
+                onClick={submit}
+              >
+                <ListPlus size={15} />
+                排队
+                <CornerDownLeft size={12} />
+              </button>
+              <button
+                className="guide"
+                disabled={!canAdd}
+                title="把补充要求交给当前轮次"
+                onClick={() => submitAddition('steer')}
+              >
+                <Zap size={14} />
+                立即引导
+              </button>
+              <button
+                disabled={disabled}
+                className="send stop"
+                aria-label={stopping ? '停止中' : '停止'}
+                title="停止当前轮次"
+                onClick={stop}
+              >
+                <Square fill="currentColor" size={13} />
+              </button>
+            </>
+          ) : (
+            <>
+              <small>{waiting ? '等待处理' : 'Enter 发送 · Shift + Enter 换行'}</small>
+              <button className="send" aria-label="发送" disabled={!canSend} onClick={submit}>
+                <ArrowUp size={18} />
+              </button>
+            </>
+          )}
+        </div>
+      </section>
+      <footer>
+        <Monitor size={15} />
+        本地环境
+        <ShieldCheck size={15} />
+        默认权限
+        <span>
+          {blocked || (
+            <>
+              <i />
+              本地演示
+            </>
+          )}
+        </span>
+      </footer>
+    </div>
+  )
+}
