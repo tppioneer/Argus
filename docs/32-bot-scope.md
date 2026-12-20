@@ -24,3 +24,15 @@
 Chromium 预览在独立存储中完成两次打开。[1000 × 600 选择](evidence/q09-browser/scope-small.png)中，头两项指向 Orbit Web。核对第一批输入里只有两行，[第三条仍在草稿](evidence/q09-browser/scope-draft.png)。为它指定 Nova API 后，共有[三个待审会话](evidence/q09-browser/scope-routed.png)，项目次序和标题均相符。重开后业务快照相同。演练中没有修改或执行命令。
 
 原有工作台主流程在 Chromium 再次通过。[深色模式混合输入](evidence/q09-browser/bot-review.png)中，Orbit Web 报告仍绑定原会话，另两行各自在 Nova API 分析。该流程还覆盖单独选择项目、串行分发、原会话结果以及重开后的任务关联。
+
+## Windows WebView2 实拍与对照
+
+[Windows 主流程 50671351084](https://github.com/tppioneer/Argus/actions/runs/50671351084) 在 d27c5ae 上通过。[110 张截图归档](https://github.com/tppioneer/Argus/actions/runs/50671351084/artifacts/17384108429) SHA-256 为 `8744301fbfb371a4e0515e86bea75813537a6c86d57ffb8f14c28cbbed73a4a7`。本表保留冻结原型的远端引用。当前 Mock 在派发前核对，采用同一对话框内的项目下拉框。运行中补选项目的侧栏留在原型中。
+
+| F07 冻结原型 | Windows 0.6.0.10 |
+| --- | --- |
+| ![待处理分组](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/F07-scope.png?raw=true) | ![派发前选择](evidence/q09-windows/scope-picked.png) |
+| ![小窗口勾选两项](evidence/q09-windows/scope-small.png) | ![第一批派发后的剩余草稿](evidence/q09-windows/scope-draft.png) |
+| ![第二批发往 Nova API](evidence/q09-windows/scope-routed.png) | ![重开后项目与待审状态](evidence/q09-windows/scope-restored.png) |
+
+[深色模式已有报告与两条标题](evidence/q09-windows/bot-review.png)复用原会话，两个独立项使用另一个项目。原生验收宿主在独立 Windows 用户目录的 SQLite 中比对重启前后完整业务快照。未发送草稿只在当前窗口保留。所有项目和分析仍使用 Mock。
