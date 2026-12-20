@@ -25,7 +25,7 @@ export function InboxView({ state, nav }: { state: Snapshot; nav: Navigation }) 
   )
   const history = state.sessions.flatMap((s) =>
     s.messages
-      .filter((m) => m.answer)
+      .filter((m) => m.answer || m.decision)
       .reverse()
       .map((m) => ({ s, m, key: m.id })),
   )
@@ -111,7 +111,11 @@ export function InboxView({ state, nav }: { state: Snapshot; nav: Navigation }) 
                 {state.projects.find((p) => p.id === row.s.projectId)?.name}
                 <small>
                   {'m' in row
-                    ? '已确认'
+                    ? row.m.decision?.request.kind === 'command'
+                      ? '命令决定'
+                      : row.m.decision
+                        ? '方案决定'
+                        : '已确认'
                     : row.p.kind === 'question'
                       ? '需要选择'
                       : row.p.kind === 'command'
@@ -158,6 +162,18 @@ export function InboxView({ state, nav }: { state: Snapshot; nav: Navigation }) 
                 ) : (
                   <>
                     <p>{current.m.answer?.prompt}</p>
+                    {current.m.decision && (
+                      <p>
+                        {current.m.decision.request.kind === 'command'
+                          ? current.m.decision.request.cwd +
+                            ' · ' +
+                            current.m.decision.request.command
+                          : '报告 v' +
+                            current.m.decision.request.reportVersion +
+                            ' · 基线 ' +
+                            current.m.decision.request.baseRevision}
+                      </p>
+                    )}
                     <Receipt message={current.m} />
                   </>
                 )}

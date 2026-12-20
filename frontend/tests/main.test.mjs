@@ -164,3 +164,26 @@ test('核对当前报告并从原分析轮进入单独的模拟修复轮', async
   assert.equal(repair.pending.kind, 'command')
   assert.equal(repair.verification.status, 'notRun')
 })
+
+test('命令许可绑定本次修复，验证记录保存原始请求', async () => {
+  const { createMock } = await import('../dist/mock/index.js')
+  const { permissionCommand } = await import('../dist/client/review.js')
+  const app = createMock()
+  const commands = example.log.filter((e) => e.command).map((e) => e.command)
+  for (const [i, command] of commands.slice(0, 7).entries()) {
+    if (i === 4) for (let k = 0; k < 4; k++) app.tick('session-1')
+    if (i === 5) app.tick('session-1')
+    await app.port.dispatch(command)
+  }
+  app.tick('session-1')
+  const source = (await app.port.snapshot()).value.sessions[0]
+  const request = source.pending
+  const command = permissionCommand(source, request, 'allowOnce', 'verification')
+  assert.equal(command.command, request.command)
+  assert.equal(command.cwd, request.cwd)
+  await app.port.dispatch(command)
+  const finished = (await app.port.snapshot()).value.sessions[0]
+  assert.equal(finished.verification.status, 'passed')
+  assert.deepEqual(finished.messages.at(-1).decision.request, request)
+  assert.equal(finished.outcomes[0].turnId, request.turnId)
+})

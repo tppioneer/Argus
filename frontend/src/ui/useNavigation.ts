@@ -1,4 +1,9 @@
-import { proposalCommand, type Proposal } from '../client/review.js'
+import {
+  proposalCommand,
+  permissionCommand,
+  type Permission,
+  type Proposal,
+} from '../client/review.js'
 import { useRef, useState } from 'react'
 import type { openWorkspace } from '../client/workspace.js'
 import type {
@@ -262,6 +267,14 @@ export function useNavigation(
       clearSent(sessionId)
     })
   }
+  function decidePermission(request: Permission, decision: 'allowOnce' | 'deny') {
+    const source = state.sessions.find((s) => s.id === request.sessionId)
+    void change(async () => {
+      const command = source && permissionCommand(source, request, decision, crypto.randomUUID())
+      if (!command) throw new Rejected('命令信息已更新，请重新核对。')
+      await dispatch(command)
+    }, true)
+  }
   function decideProposal(p: Proposal, decision: 'approve' | 'reject') {
     const source = state.sessions.find((s) => s.id === p.sessionId)
     const project = state.projects.find((project) => project.id === source?.projectId)
@@ -391,6 +404,7 @@ export function useNavigation(
     }, true)
   }
   return {
+    decidePermission,
     decideProposal,
     state,
     generateReport,

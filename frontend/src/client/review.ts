@@ -50,3 +50,37 @@ export function proposalCommand(
     files: [...r.files],
   }
 }
+
+export type Permission = Extract<Pending, { kind: 'command' }>
+export function permissionCommand(
+  source: Session,
+  request: Permission,
+  decision: 'allowOnce' | 'deny',
+  commandId: string,
+): Command | null {
+  const current = source.pending
+  const { sessionId, turnId, requestId, revision, command, cwd } = request
+  if (
+    current?.kind !== 'command' ||
+    source.status !== 'waiting' ||
+    source.phase !== 'repair' ||
+    source.id !== sessionId ||
+    source.turnId !== turnId ||
+    current.requestId !== requestId ||
+    current.revision !== revision ||
+    current.command !== command ||
+    current.cwd !== cwd
+  )
+    return null
+  return {
+    type: 'decideCommand',
+    commandId,
+    sessionId,
+    turnId,
+    requestId,
+    revision,
+    decision,
+    command,
+    cwd,
+  }
+}

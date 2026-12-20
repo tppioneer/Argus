@@ -139,3 +139,7 @@ Session 可带 queue（按入队顺序的 id、text 数组）和 queuePaused。�
 ### T15 · 核对修改范围
 
 工作台的 decideProposal 追加用户所见的 `files` 列表。Mock 将其与同一报告、基线和来源下的目标文件逐项核对。历史契约回放中未携带列表的旧输入沿用版本核对，新增的界面操作始终包含文件范围。生成修复轮后只能等待独立的命令请求。
+
+### T17 · 单次命令与决定回执
+
+界面发出的 decideCommand 额外带有 `command` 与 `cwd` 的原文，按原请求的 sessionId、turnId、requestId、revision 以及命令和目录核对。既有记录可只读恢复。新生成的方案与命令结果消息增加可选的 `decision`，包含原始请求和选择值，随消息保存在原 SQLite 事务中。回执不代表验证成功，测试状态以该修复轮的 verification 为准。

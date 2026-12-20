@@ -8,7 +8,13 @@ export function Receipt({ message }: { message: Message }) {
     <div className="answered" title={message.answer?.prompt}>
       <CircleCheck size={16} />
       {message.text}
-      <small>已确认</small>
+      <small>
+        {message.decision
+          ? { approve: '已批准', reject: '已拒绝', allowOnce: '仅本次', deny: '已拒绝' }[
+              message.decision.value
+            ]
+          : '已确认'}
+      </small>
     </div>
   )
 }

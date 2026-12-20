@@ -415,7 +415,13 @@ export function createMock(options: MockOptions = {}) {
             s.turnId = next('turn')
             append(s, 'system', '已批准报告 v' + p.reportVersion + '，在原线程模拟修复。')
           } else return fail('INVALID_INPUT', '无效的方案决定。')
+          s.messages.at(-1)!.decision = { request: structuredClone(p), value: c.decision }
         } else if (c.type === 'decideCommand' && p.kind === 'command') {
+          if (
+            (c.command !== undefined && c.command !== p.command) ||
+            (c.cwd !== undefined && c.cwd !== p.cwd)
+          )
+            return stale()
           if (c.decision === 'deny') {
             s.verification = {
               status: 'notRun',
@@ -432,6 +438,7 @@ export function createMock(options: MockOptions = {}) {
             }
             append(s, 'tool', p.command + ' · ' + s.verification.output)
           } else return fail('INVALID_INPUT', '无效的授权。')
+          s.messages.at(-1)!.decision = { request: structuredClone(p), value: c.decision }
           keepOutcome(s, 'completed')
           s.status = 'completed'
         } else return stale()

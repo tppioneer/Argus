@@ -325,7 +325,20 @@
           {
             "id": "message-12",
             "role": "system",
-            "text": "已批准报告 v1，在原线程模拟修复。"
+            "text": "已批准报告 v1，在原线程模拟修复。",
+            "decision": {
+              "request": {
+                "kind": "proposal",
+                "sessionId": "session-1",
+                "turnId": "turn-3",
+                "requestId": "request-9",
+                "revision": 1,
+                "reportId": "session-1-report-1",
+                "reportVersion": 1,
+                "baseRevision": "orbit-1"
+              },
+              "value": "approve"
+            }
           },
           {
             "id": "message-14",
@@ -335,7 +348,21 @@
           {
             "id": "message-16",
             "role": "tool",
-            "text": "pnpm test login · 2 项测试通过（模拟）。"
+            "text": "pnpm test login · 2 项测试通过（模拟）。",
+            "decision": {
+              "request": {
+                "kind": "command",
+                "sessionId": "session-1",
+                "turnId": "turn-11",
+                "requestId": "request-15",
+                "revision": 1,
+                "command": "pnpm test login",
+                "cwd": "D:\\Projects\\orbit-web",
+                "purpose": "验证同邮箱与取消登录场景",
+                "impact": "拟运行项目测试脚本，可能生成缓存。当前仅模拟。"
+              },
+              "value": "allowOnce"
+            }
           }
         ],
         "reports": [

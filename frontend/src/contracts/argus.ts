@@ -21,6 +21,10 @@ export interface Report {
   files: string[]
 }
 export interface Message {
+  decision?: {
+    request: Exclude<Pending, { kind: 'question' }>
+    value: 'allowOnce' | 'deny' | 'approve' | 'reject'
+  }
   guidance?: boolean
   answer?: RequestRef & { prompt: string; optionId: string }
   id: string
@@ -109,7 +113,12 @@ export type Command = { commandId: string } & (
   | ({ type: 'answer'; optionId: string; replyOnly?: boolean } & RequestRef)
   | ({ type: 'decideProposal'; files?: string[]; decision: 'approve' | 'reject' } & RequestRef &
       ProposalRef)
-  | ({ type: 'decideCommand'; decision: 'allowOnce' | 'deny' } & RequestRef)
+  | ({
+      type: 'decideCommand'
+      command?: string
+      cwd?: string
+      decision: 'allowOnce' | 'deny'
+    } & RequestRef)
   | { type: 'generateReport'; sessionId: string; previousTurnId: string }
   | { type: 'copyReportPath'; sessionId: string; reportId: string }
 )
