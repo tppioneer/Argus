@@ -60,17 +60,23 @@ public static class ArgusWindow {
             Rect w,c;
             if(!GetClientRect(window,out c) || !GetWindowRect(window,out w)) throw new Exception("Cannot measure");
             var area = info.work;
-            // Account for nonclient margins. Do not activate or change z-order.
+            // Wails v3.1.0 WM_NCCALCSIZE extends a decorated frameless client by one
+            // physical pixel and pads WebView2 by that pixel. Size the visible surface.
+            int padding = c.bottom - (w.bottom - w.top);
+            if (padding < 0 || padding > 1) throw new Exception("Unexpected Wails frame");
+
             bool supported = targetW <= area.right-area.left && targetH <= area.bottom-area.top;
             if(supported && !SetWindowPos(window, IntPtr.Zero,area.left,area.top,
-                targetW + w.right-w.left-c.right, targetH + w.bottom-w.top-c.bottom,0x14))
+                targetW + w.right-w.left-c.right, targetH + w.bottom-w.top-c.bottom + padding,0x14))
                 throw new Exception("Cannot resize workbench");
             if(!GetClientRect(window,out c) || !GetWindowRect(window,out w)) throw new Exception("Cannot remeasure");
             var layouts = new IntPtr[GetKeyboardLayoutList(0,null)];
             int count = GetKeyboardLayoutList(layouts.Length,layouts);
             return new {
                 supported, dpi = GetDpiForWindow(window),
-                physical = new[]{c.right,c.bottom},
+                win32Client = new[]{c.right,c.bottom},
+                paddingBottom = padding,
+                physical = new[]{c.right,c.bottom-padding},
                 window = w,
                 work = area,
                 fits = w.left >= area.left && w.top >= area.top && w.right <= area.right && w.bottom <= area.bottom,

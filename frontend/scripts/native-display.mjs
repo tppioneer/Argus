@@ -65,6 +65,10 @@ export async function nativeDisplay(run) {
           native.physical,
           [width, height].map((v) => Math.round(v * scale)),
         )
+        assert.deepEqual(native.win32Client, [
+          native.physical[0],
+          native.physical[1] + native.paddingBottom,
+        ])
         await page.waitForFunction(
           ([w, h, dpr]) => innerWidth === w && innerHeight === h && devicePixelRatio === dpr,
           [width, height, scale],

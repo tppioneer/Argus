@@ -19,3 +19,5 @@ Windows 工作流编译验收宿主后，通过 scripts/windows/desktop-journey.
 [eb042ee 的首次运行](https://github.com/tppioneer/Argus/actions/runs/50678595736)在 96 DPI 的 1024 × 720 工作区申请 1340 × 836 时，系统实际返回 1044 × 789。窗口超出了可用区域，验收按尺寸不符停止。系统版本 10.0.26100.0，WebView2 158.0.4370.61。只检测到一种加载的输入语言 0409。
 
 仅在 GitHub 托管的一次性 Windows 运行器上，包装脚本查询现有显示模式。如工作区过小，选择能够容纳目标窗口且通过 CDS_TEST 的系统支持模式，临时调整分辨率，结束时在 finally 恢复原分辨率。跳过自托管机器。全程不写注册表或更改 DPI。没有可用模式时按实际工作区记录支持项，未支持项单列。每个画面必须至少有一组原生测量。
+
+[第二次测量](https://github.com/tppioneer/Argus/actions/runs/50679038096)已将运行器的 1024 × 768 桌面临时调整至 1440 × 900，工作区 1440 × 852，结束后恢复。发现直接将 GetClientRect 等同于网页尺寸会造成 1 个物理像素的偏差。项目锁定的 Wails v3.1.0 在 webview_window_windows.go 的 WM_NCCALCSIZE 分支为防止无边框窗口闪烁，将原生客户区底边延伸 1 像素，同时设置 WebView 底边内距 1 像素。验收记录保存原始 win32Client、实测 paddingBottom 和扣除内距的 physical。分别核对原生窗口矩形、可见内容、WebView2 逻辑尺寸和截图物理尺寸，仍要求目标内容区精确匹配。
