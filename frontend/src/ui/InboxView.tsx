@@ -13,6 +13,9 @@ export function InboxView({ state, nav }: { state: Snapshot; nav: Navigation }) 
     const p = state.sessions.find((s) => s.pending)?.pending
     return p ? requestKey(p) : ''
   })
+  const list = useRef<HTMLElement>(null)
+  const returnList = useRef<HTMLButtonElement>(null)
+  const opened = useRef('')
   const back = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
     back.current?.focus({ preventScroll: true })
@@ -31,6 +34,23 @@ export function InboxView({ state, nav }: { state: Snapshot; nav: Navigation }) 
   useLayoutEffect(() => {
     if (current && current.key !== selected) select(current.key)
   }, [current?.key, selected])
+  useLayoutEffect(() => {
+    if (!opened.current) return
+    if (detail) {
+      if (!returnList.current?.getClientRects().length) return
+      if (current?.key !== opened.current) {
+        setDetail(false)
+        return
+      }
+      returnList.current.focus()
+      return
+    }
+    opened.current = ''
+    const target =
+      list.current?.querySelector<HTMLButtonElement>('.inbox-row[aria-pressed=true]') ??
+      list.current?.querySelector<HTMLButtonElement>('.switch [aria-pressed=true]')
+    target?.focus()
+  }, [detail, current?.key])
   const session = current?.s
   const project = state.projects.find((p) => p.id === session?.projectId)
   const empty = (
@@ -49,7 +69,7 @@ export function InboxView({ state, nav }: { state: Snapshot; nav: Navigation }) 
         </button>
       </header>
       <div className="inbox-body">
-        <section className="inbox-list">
+        <section className="inbox-list" ref={list}>
           <div className="switch">
             <button
               aria-pressed={!done}
@@ -77,6 +97,7 @@ export function InboxView({ state, nav }: { state: Snapshot; nav: Navigation }) 
               key={row.key}
               aria-pressed={row === current}
               onClick={() => {
+                opened.current = row.key
                 select(row.key)
                 setDetail(true)
               }}
@@ -102,7 +123,7 @@ export function InboxView({ state, nav }: { state: Snapshot; nav: Navigation }) 
           ))}
         </section>
         <section className="inbox-detail">
-          <button className="return-list" onClick={() => setDetail(false)}>
+          <button ref={returnList} className="return-list" onClick={() => setDetail(false)}>
             <ArrowLeft size={15} />
             返回列表
           </button>

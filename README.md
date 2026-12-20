@@ -1,6 +1,6 @@
 # Argus · Windows 客户端
 
-**V0.1.0-mock.2 · T01–T09**　Windows x64 工作台支持常驻输入、流式回复、停止重试、待处理单选、排队和立即引导。当前为模拟 Codex 登录分析演示。队列、会话和偏好由 SQLite 保存，重启后待发队列需主动继续，输入草稿仅保留在当前窗口。
+**V0.1.0-mock.2 · T01–T10**　Windows x64 工作台支持常驻输入、流式回复、停止重试、待处理单选、排队和立即引导。当前为模拟 Codex 登录分析演示。队列、会话和偏好由 SQLite 保存，重启后待发队列需主动继续，输入草稿仅保留在当前窗口。
 
 首版只围绕一个工作过程。用户选择本机 Codex 和项目，提出问题，回答追问，在原会话查看分析报告。用户决定是否修改，并单独决定是否运行验证命令。最后查看差异、代码和测试结果。界面偏好和本地记录采用 SQLite。Agent、仓库与命令使用模拟数据。
 
@@ -13,7 +13,7 @@
 ./build/windows/Argus.exe
 ```
 
-在 [Windows CI](https://github.com/tppioneer/Argus/actions/workflows/contracts.yml) 的成功运行中也可下载 Argus-Windows-x64，解压后启动 Argus.exe。便携程序未签名。界面开发可在 frontend 下执行 `npm.cmd ci` 和 `npm.cmd run dev`，浏览器使用独立模拟存储，原生窗控仅在 Windows 客户端可用。
+[下载 Windows x64 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip.sha256)。在 [Windows CI](https://github.com/tppioneer/Argus/actions/workflows/contracts.yml) 的成功运行中也可下载 Argus-Windows-x64，解压后启动 Argus.exe。便携程序未签名。界面开发可在 frontend 下执行 `npm.cmd ci` 和 `npm.cmd run dev`，浏览器使用独立模拟存储，原生窗控仅在 Windows 客户端可用。
 
 ## 开发入口
 
@@ -31,6 +31,7 @@
 | [08 · Windows 工作台](docs/08-workbench.md) | T01–T02 实现范围和窗口验收 |
 | [09 · 项目与会话](docs/09-sessions.md) | T03–T06 交互、数据与 Windows 验收 |
 | [10 · 对话与待处理](docs/10-conversation.md) | T07–T09 常驻输入、排队、引导与原会话答题 |
+| [11 · Mock 验收](docs/11-mock-acceptance.md) | T10 键盘、窗口和待处理焦点，T11 SQLite 重启验收设计 |
 | [159 个原型的版本归属](docs/screen-map.md) | 首版参考 39 个画面的局部，其余功能按依赖分期 |
 | [接口类型](frontend/src/contracts/argus.ts) · [示例记录](frontend/examples/walkthrough.json) | 可直接联调用的命令、回执、事件与最终快照 |
 
