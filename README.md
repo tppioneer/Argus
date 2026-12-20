@@ -1,8 +1,19 @@
 # Argus · Windows 客户端
 
-**当前进度为 V0.1.0-mock.0，已完成开发设计、可执行的接口 Mock 和 Go + SQLite 存储服务。** 当前会话负责全部需求的实现和验证。桌面工作台从 T01 开始，尚未发布可安装程序。
+**V0.1.0-mock.1 开发中 · T01–T02**　Windows x64 工作台、Wails 窗控、设置和 SQLite 已接通。可连接模拟 Codex、选择模拟项目、切换外观和侧栏、保存最近位置。任务输入仅为草稿，首次发送和后续流程尚未开放。
 
 首版只围绕一个工作过程。用户选择本机 Codex 和项目，提出问题，回答追问，在原会话查看分析报告。用户决定是否修改，并单独决定是否运行验证命令。最后查看差异、代码和测试结果。界面偏好和本地记录采用 SQLite。Agent、仓库与命令使用模拟数据。
+
+## 运行工作台
+
+在安装有 WebView2 的 Windows x64 上，使用 PowerShell 从仓库根目录构建。需要 Go 1.26+ 和 Node.js 22.14+。
+
+```powershell
+./scripts/windows/build.ps1
+./build/windows/Argus.exe
+```
+
+在 [Windows CI](https://github.com/tppioneer/Argus/actions/workflows/contracts.yml) 的成功运行中也可下载 Argus-Windows-x64，解压后启动 Argus.exe。便携程序未签名。界面开发可在 frontend 下执行 `npm.cmd ci` 和 `npm.cmd run dev`，浏览器使用独立模拟存储，原生窗控仅在 Windows 客户端可用。
 
 ## 开发入口
 
@@ -17,6 +28,7 @@
 | [05 · 接口契约](docs/05-contract.md) | 3 个方法、9 种命令、2 种事件、错误与恢复策略 |
 | [06 · 设计基线与分支](docs/06-baseline.md) | 固定提交与只读参考目录，开发和更新约定 |
 | [07 · SQLite 与本地目录](docs/07-storage.md) | 用户目录、8 张表、1 个待处理视图、4 个宿主方法和迁移 |
+| [08 · Windows 工作台](docs/08-workbench.md) | T01–T02 实现范围和窗口验收 |
 | [159 个原型的版本归属](docs/screen-map.md) | 首版参考 39 个画面的局部，其余功能按依赖分期 |
 | [接口类型](frontend/src/contracts/argus.ts) · [示例记录](frontend/examples/walkthrough.json) | 可直接联调用的命令、回执、事件与最终快照 |
 
@@ -27,13 +39,14 @@ Windows PowerShell，Node.js 22.14 以上和 Go 1.26 以上。在仓库根目录
 ```powershell
 go mod download
 go mod verify
-go test -mod=readonly -count=1 ./...
 cd frontend
 npm.cmd ci
 npm.cmd run verify
 npm.cmd run demo
+cd ..
+go test -mod=readonly -count=1 ./...
 ```
 
 `verify` 编译严格 TypeScript，运行内存服务和同步器用例，并与已存的 JSON 示例逐项比对。`demo` 在终端回放一条完整的模拟流程，无需 Codex、Go 或真实仓库。看到「2 项测试通过（模拟）」代表示例中的验证输出，工程自身的测试结果以 `verify` 为准。
 
-Windows 目标架构为 Go + Wails v3、WebView2、React 和 TypeScript。Go 服务默认使用 `%USERPROFILE%\.argus\db\argus.db` 和 `%USERPROFILE%\.argus\log\argus.log`，主流程测试使用临时用户目录。尚未挂载桌面宿主，未接入模型服务、真实凭据或 Git 执行。设计图保留在 [design-v0.0.1](https://github.com/tppioneer/Argus/tree/design-v0.0.1)，本分支不包含原型图和便携演示。
+Windows 目标架构为 Go + Wails v3、WebView2、React 和 TypeScript。Go 服务默认使用 `%USERPROFILE%\.argus\db\argus.db` 和 `%USERPROFILE%\.argus\log\argus.log`，主流程测试使用临时用户目录。桌面宿主仅绑定本地数据接口，未接入模型服务、真实凭据或 Git 执行。设计图保留在 [design-v0.0.1](https://github.com/tppioneer/Argus/tree/design-v0.0.1)，本分支不包含原型图和便携演示。

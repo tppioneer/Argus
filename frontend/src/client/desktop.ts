@@ -1,0 +1,32 @@
+import type { LocalData, Preferences } from '../contracts/local.js'
+
+interface Runtime {
+  Call: { ByName<T>(method: string, ...args: unknown[]): Promise<T> }
+  Window: { Minimise(): void; ToggleMaximise(): void; Close(): void }
+}
+
+declare global {
+  interface Window {
+    wails: Runtime
+  }
+}
+export async function desktop() {
+  if (import.meta.env.DEV) {
+    const { previewData } = await import('./preview.js')
+    return { local: previewData, controls: undefined }
+  }
+  // The bundled server provides the matching runtime. Never silently fall back
+  // to browser storage if a desktop binding is missing.
+  const runtime = '/wails/runtime.js'
+  await import(/* @vite-ignore */ runtime)
+  const { Call, Window } = window.wails
+  const call = <T>(method: keyof LocalData, ...args: unknown[]) =>
+    Call.ByName<T>('argus.local/desktop/internal/storage.LocalData.' + method, ...args)
+  const local: LocalData = {
+    LoadPreferences: () => call<Preferences>('LoadPreferences'),
+    SavePreferences: (value) => call<void>('SavePreferences', value),
+    LoadWorkspace: () => call<string>('LoadWorkspace'),
+    SaveWorkspace: (checkpoint) => call<void>('SaveWorkspace', checkpoint),
+  }
+  return { local, controls: Window }
+}

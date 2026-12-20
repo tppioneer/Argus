@@ -1,6 +1,6 @@
 # Windows 本地存储 · SQLite v1
 
-本期已实现 [Go 存储服务](../internal/storage/service.go)、[初始迁移](../internal/storage/migrations/001.sql)、[读写接口](../frontend/src/contracts/local.ts)和[前端装配](../frontend/src/client/workspace.ts)。本地配置和恢复记录使用真实 SQLite。记录中的 Codex 回复、项目变更、验证输出和报告路径仍为模拟数据。Wails 窗口挂载与实际绑定安排在 T01–T02。
+本期已实现 [Go 存储服务](../internal/storage/service.go)、[初始迁移](../internal/storage/migrations/001.sql)、[读写接口](../frontend/src/contracts/local.ts)和[前端装配](../frontend/src/client/workspace.ts)。本地配置和恢复记录使用真实 SQLite。记录中的 Codex 回复、项目变更、验证输出和报告路径仍为模拟数据。[Wails 窗口](../main_windows.go)通过[专用绑定](../internal/storage/bindings.go)提供四个本地数据方法。
 
 ## 文件归属
 
@@ -54,7 +54,7 @@ erDiagram
 | LoadWorkspace() | Promise&lt;string&gt;，新安装返回空字符串 | 读取同一事务状态的恢复记录，按契约重建 Mock |
 | SaveWorkspace(checkpoint) | 版本 1 的内部 JSON 字符串，返回 Promise&lt;void&gt; | 将状态、消息、审批与回执一起提交。界面无导入任意 JSON 的入口 |
 
-Go 宿主启动后调用 `storage.Open()`，只将以上四个方法接到前端。宿主负责在退出时调用 `Close()`。界面通过 `openWorkspace(local)` 取得 `port`、`preferences` 和 `savePreferences`。Mock 推进器只在装配层持有，不暴露给业务组件。实际 Wails 绑定完成前，TypeScript 与 Go 两端用同一组正常交互数据核对。
+Go 宿主启动后调用 `storage.Open()`，只将以上四个方法接到前端。宿主负责在退出时调用 `Close()`。界面通过 `openWorkspace(local)` 取得 `port`、`preferences` 和 `savePreferences`。Mock 推进器只在装配层持有，不暴露给业务组件。TypeScript 与 Go 两端用同一组正常交互数据核对。Windows CI 另行启动实际应用验证保存与重开。
 
 ## 提交顺序与规模限制
 

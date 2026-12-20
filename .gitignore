@@ -18,3 +18,5 @@ Thumbs.db
 *.db-wal
 *.db-shm
 *.db-journal
+
+/frontend/web/

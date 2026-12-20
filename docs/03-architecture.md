@@ -23,7 +23,7 @@ flowchart TB
   Core -.-> Win["Windows 项目选择与剪贴板"]
 ```
 
-本期交付 TypeScript 契约、客户端同步器、Mock 和 Go 本地存储服务。UI 开发保持 React + TypeScript，Windows 宿主沿用 Go + Wails v3 + WebView2。首个窗口装配时注入业务端口和本地数据接口，组件只依赖接口和读模型。不开放本地 HTTP 端口，不引入远端服务。Mock 返回的路径、差异、工具消息、测试结果都是示例，不读写仓库、系统剪贴板或原生 Agent 配置。
+本期交付 TypeScript 契约、客户端同步器、Mock 和 Go 本地存储服务。UI 开发保持 React + TypeScript，Windows 宿主沿用 Go + Wails v3 + WebView2。首个窗口已注入业务端口和本地数据接口，组件只依赖接口和读模型。不开放本地 HTTP 端口，不引入远端服务。Mock 返回的路径、差异、工具消息、测试结果都是示例，不读写仓库、系统剪贴板或原生 Agent 配置。
 
 | 层 | 职责与不变量 | 已有或规划位置 |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ flowchart TB
 | 同步层 | 先订阅再读快照，消费增量、合并刷新。断开保留最后视图，不自动提交 | [sync.ts](../frontend/src/client/sync.ts) |
 | 端口 | 三个方法，纯 JSON 数据。请求、命令、轮次各有独立标识 | [argus.ts](../frontend/src/contracts/argus.ts) |
 | 模拟服务 | 维护唯一会话事实、问题、报告版本、执行阶段、幂等记录。推进器只供测试或演示驱动 | [mock](../frontend/src/mock) |
-| 本地数据 | 界面偏好、项目索引、会话、报告和回执持久化 | [SQLite 服务](07-storage.md)，窗口接线安排在 T02 |
+| 本地数据 | 界面偏好、项目索引、会话、报告和回执持久化 | [SQLite 服务](07-storage.md)，[T02 窗口绑定](../internal/storage/bindings.go) |
 | 将来宿主 | 进程启停、目录身份和实际权限校验、文件输出、原生线程恢复。前端无法直接拼接终端指令 | 真实接入阶段另建 Go 适配器 |
 
 ## 2. 数据模型与身份

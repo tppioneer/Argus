@@ -2,7 +2,7 @@
 
 [权威类型](../frontend/src/contracts/argus.ts) · [内存实现](../frontend/src/mock/index.ts) · [客户端同步](../frontend/src/client/sync.ts) · [完整 JSON 交互记录](../frontend/examples/walkthrough.json)
 
-V1 是 Argus 内部的应用接口版本。业务端口不连接 Codex 或发 HTTP 请求。桌面装配通过独立的 [LocalData](07-storage.md) 访问应用自有 SQLite。后续 Wails 绑定和 Codex 协议各自由适配层翻译。下列字段不代表厂商 API 参数。
+V1 是 Argus 内部的应用接口版本。业务端口不连接 Codex 或发 HTTP 请求。桌面装配通过独立的 [LocalData](07-storage.md) 访问应用自有 SQLite。[Wails 本地绑定](../frontend/src/client/desktop.ts)与将来的 Codex 协议各自由适配层翻译。下列字段不代表厂商 API 参数。
 
 ## 装配与生命周期
 
