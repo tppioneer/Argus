@@ -1,10 +1,19 @@
 .quick-wheel {
+  /* Keep the closed hub inside the existing gutter beside the 658px message column.
+     On wide layouts preserve the design's center, 85px from the right edge. */
+  --hub-center: clamp(35px, calc(25cqw - 158px), 85px);
+  --hub-size: 40px;
   position: absolute;
-  width: 40px;
-  height: 40px;
-  bottom: 228px;
-  right: 65px;
+  width: var(--hub-size);
+  height: var(--hub-size);
+  bottom: calc(248px - var(--hub-size) / 2);
+  right: calc(var(--hub-center) - var(--hub-size) / 2);
   z-index: 2;
+}
+@container (max-width: 810px) {
+  .quick-wheel {
+    --hub-size: 34px;
+  }
 }
 .thread-split:has(.inspector) .quick-wheel {
   display: none;
@@ -12,8 +21,8 @@
 .wheel-hub {
   position: relative;
   z-index: 2;
-  width: 40px;
-  height: 40px;
+  width: var(--hub-size);
+  height: var(--hub-size);
   border-radius: 50%;
   color: white;
   background: radial-gradient(circle at 34% 21%, #71dcff, #177afa 52%, #5957d9);
@@ -28,6 +37,7 @@
   place-items: center;
 }
 .quick-wheel.expanded .wheel-hub {
+  left: calc(85px - var(--hub-center));
   outline: 4px solid var(--argus-history-surface);
 }
 .wheel-disc {

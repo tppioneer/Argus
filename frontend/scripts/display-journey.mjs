@@ -33,6 +33,7 @@ export async function displayJourney({ page, ready, click, step, snapshot, captu
         deviceScaleFactor,
       ])
       const boxes = await visibleControls(page, name, selectors, width, height)
+      if (name === 'conversation' || name === 'approval') await wheelBounds(page, width, height)
       const filename = name + '-' + width + 'x' + height + '-' + deviceScaleFactor * 100 + '.png'
       const image = Buffer.from(
         (await cdp.send('Page.captureScreenshot', { format: 'png' })).data,
@@ -184,4 +185,31 @@ export async function visibleControls(page, name, selectors, width, height) {
   }
 
   return boxes
+}
+
+export async function wheelBounds(page, width, height, capture) {
+  const hub = page.getByRole('button', { name: '会话操作' })
+  const center = (b) => [b.x + b.width / 2, b.y + b.height / 2]
+  const before = await hub.boundingBox()
+  const card = await page.locator('.conversation article .question').boundingBox()
+  const composer = await page.locator('.write-space .composer').boundingBox()
+  assert(before && card && composer)
+  assert(before.x >= card.x + card.width, 'Closed wheel overlaps the decision card')
+  assert(before.x + before.width <= width && before.y + before.height <= height)
+  await hub.hover()
+  const disc = page.locator('.wheel-disc')
+  await disc.waitFor()
+  const opened = await hub.boundingBox()
+  const menu = await disc.boundingBox()
+  assert(opened && menu)
+  assert.deepEqual(center(before), center(opened))
+  assert(
+    menu.x >= 0 && menu.y >= 0 && menu.x + menu.width <= width && menu.y + menu.height <= height,
+  )
+  assert.deepEqual(await page.locator('.write-space .composer').boundingBox(), composer)
+  assert.deepEqual(await page.locator('.conversation article .question').boundingBox(), card)
+  await capture?.('wheel-small', true)
+  await page.mouse.move(1, 1)
+  await disc.waitFor({ state: 'hidden' })
+  return { card, composer, before, opened, menu }
 }

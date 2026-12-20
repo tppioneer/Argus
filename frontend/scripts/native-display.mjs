@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
 import { checkpoint } from './desktop-journey.mjs'
-import { composeTwoLines, visibleControls } from './display-journey.mjs'
+import { composeTwoLines, visibleControls, wheelBounds } from './display-journey.mjs'
 
 // Each resize targets only this walkthrough's capture host. Never use a viewport override here.
 export async function nativeDisplay(run) {
@@ -92,6 +92,14 @@ export async function nativeDisplay(run) {
         save()
         assert.deepEqual(row.png, native.physical)
         row.boxes = await visibleControls(page, scene, selectors, width, height)
+        if (scene === 'conversation' || scene === 'approval') {
+          row.wheel = await wheelBounds(
+            page,
+            width,
+            height,
+            scene === 'conversation' && width === 1000 ? capture : undefined,
+          )
+        }
         save()
       }
       assert(record.measurements.length > start, 'No supported client size for ' + scene)
