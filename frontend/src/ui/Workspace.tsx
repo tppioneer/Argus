@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import type { Project, Session } from '../contracts/argus.js'
+import { ModelPicker } from './ModelPicker.js'
 import brand from './Argus.svg'
 import codex from '@lobehub/icons-static-svg/icons/openai.svg'
 
@@ -155,21 +156,13 @@ export function Draft({
         />
         <div>
           {connected ? (
-            <label>
-              <CodexIcon size={17} />
-              Codex
-              <select
-                aria-label="固定模型"
-                value={model}
-                onChange={(e) => select(e.target.value)}
-                disabled={busy || !models.length}
-              >
-                {!model && <option value="">选择模型</option>}
-                {models.map((m) => (
-                  <option key={m}>{m}</option>
-                ))}
-              </select>
-            </label>
+            <ModelPicker
+              icon={<CodexIcon size={17} />}
+              model={model}
+              models={models}
+              busy={busy}
+              select={select}
+            />
           ) : (
             <button className="link" onClick={agent}>
               接入 Agent

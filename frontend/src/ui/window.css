@@ -3,6 +3,7 @@
 @import './tokens.css';
 @import './art.css';
 :root {
+  color-scheme: light;
   font: 14px var(--argus-font-ui);
   letter-spacing: -0.1px;
   -webkit-font-smoothing: antialiased;
@@ -31,8 +32,7 @@ p {
   margin: 0;
 }
 button,
-textarea,
-select {
+textarea {
   color: inherit;
   background: none;
   font: inherit;
@@ -41,7 +41,6 @@ select {
   letter-spacing: inherit;
 }
 button,
-label,
 .titlebar,
 .brand,
 .crumbs,
@@ -61,11 +60,8 @@ dialog header,
   display: flex;
   align-items: center;
 }
-button,
-select {
-  cursor: pointer;
-}
 button {
+  cursor: pointer;
   border-radius: var(--argus-radius-sm);
   gap: 8px;
   justify-content: center;
@@ -538,7 +534,6 @@ dialog footer button {
 .context,
 .mode,
 .composer > div,
-.composer label,
 .draft footer {
   gap: 10px;
 }
@@ -550,8 +545,7 @@ dialog footer button {
   color: var(--argus-history-ink);
   margin-right: 10px;
 }
-.mode,
-.composer label {
+.mode {
   color: var(--accent);
   background: var(--argus-chat-tint);
   border-radius: 10px;
@@ -567,7 +561,7 @@ dialog footer button {
   border-radius: 21px;
   box-shadow: 0 4px 20px #23345b0e;
 }
-.composer:focus-within {
+.composer:has(textarea:focus) {
   border-color: var(--argus-field-focus);
   box-shadow: var(--argus-field-halo);
 }
@@ -582,10 +576,6 @@ textarea {
   padding: 3px;
   font-size: 15px;
   line-height: 1.65;
-}
-.composer select {
-  padding-left: 8px;
-  border-left: var(--rule);
 }
 .send {
   margin-left: auto;
@@ -647,5 +637,91 @@ article section {
 @media (prefers-reduced-motion: reduce) {
   button {
     transition: none;
+  }
+}
+
+.model-picker {
+  position: relative;
+}
+.model-trigger {
+  height: 35px;
+  padding: 0 12px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 480;
+  background: var(--argus-chat-surface);
+  color: var(--argus-chrome-text);
+}
+.model-trigger .divider {
+  height: 14px;
+  border-left: 1px solid var(--argus-field-border);
+  margin: 0 3px;
+}
+button.model-trigger[aria-expanded='true'] {
+  background: var(--argus-chat-tint);
+  color: var(--accent);
+}
+.model-trigger[aria-expanded='true'] .divider {
+  border-color: currentColor;
+  opacity: 0.24;
+}
+.model-trigger[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.model-name,
+.model-menu [role='option'] span {
+  max-width: 210px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.model-menu {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 62px);
+  left: -4px;
+  width: max(244px, 100%);
+  padding: 8px;
+  border-radius: var(--argus-radius-menu);
+  box-shadow: var(--argus-menu-shadow);
+  background: var(--argus-history-surface);
+  color: var(--argus-history-ink);
+  font-size: var(--argus-font-row);
+  font-weight: 480;
+}
+.model-heading {
+  margin: 3px 10px 7px;
+  color: var(--muted);
+  font-size: var(--argus-font-caption);
+}
+.model-menu [role='listbox'] {
+  overflow-y: auto;
+  max-height: min(188px, 22vh);
+  scrollbar-width: thin;
+}
+.model-menu [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px;
+  height: 37px;
+  cursor: pointer;
+  border-radius: var(--argus-radius-md);
+}
+.model-menu .highlighted {
+  background: var(--argus-chat-surface);
+}
+.model-menu [aria-selected='true'] {
+  background: var(--argus-chat-tint);
+  color: var(--accent);
+}
+.model-menu [aria-selected='true'] svg {
+  stroke-width: 2;
+}
+@media (max-height: 760px) {
+  .model-menu {
+    top: auto;
+    bottom: calc(100% + 8px);
   }
 }
