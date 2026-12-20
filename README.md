@@ -1,5 +1,7 @@
 # Argus · Windows 客户端
 
+[下载 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.2/Argus-Setup-Windows-x64.zip) · [便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+
 **M02 · Windows 交互预览**　文件版本 0.6.0.2。新增当前用户安装、覆盖升级和 SQLite 版本 1 迁移前备份。请先阅读[安装与恢复说明](docs/21-windows-release.md)。所有 Agent 行为仍由 Mock 驱动。
 
 **V1.0 交互预览 · M01**　Windows 文件版本 0.6.0.1。支持创建模拟项目、按显示名称管理项目、跨项目搜索、自建 Bot 和编辑输入示例。真实 Agent 与 MCP 均未接入。
@@ -57,6 +59,8 @@
 | [18 · 来源和交接](docs/18-history.md) | H01–H02 模拟历史、交接、归档和回收 |
 | [19 · 消息和会话操作](docs/19-messages.md) | 结构化示例、模拟打开与快捷提交 |
 | [20 · 工作台预览](docs/20-preview.md) | 搜索、模拟项目与自建 Bot |
+| [21 · Windows 安装和恢复](docs/21-windows-release.md) | 安装、覆盖升级、卸载保留及 SQLite 迁移备份 |
+| [22 · 模拟版交付记录](docs/22-mock-delivery.md) | 试用路径、提交、实拍和未完成范围 |
 | [独立进程 OpenSpec](openspec/changes/add-windows-codex-runtime/proposal.md) | 调研与设计参考，未启用真实进程 |
 | [159 个原型的版本归属](docs/screen-map.md) | 首版参考 39 个画面的局部，其余功能按依赖分期 |
 | [接口类型](frontend/src/contracts/argus.ts) · [示例记录](frontend/examples/walkthrough.json) | 可直接联调用的命令、回执、事件与最终快照 |

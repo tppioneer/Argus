@@ -1,0 +1,134 @@
+# Argus · Windows 模拟版交付记录
+
+当前覆盖 V1.0 规划中的交互预览。Windows 客户端可以安装和运行，数据保存在本机 SQLite。模拟执行者只演示预设的登录业务。没有接入真实 Agent、MCP 或用户仓库。不要将演示中的命令、报告路径、文件改动或测试结果当作实际操作。
+
+## 试用路径
+
+1. 连接模拟 Codex，打开 Orbit Web。新建会话，输入「检查登录超时后无法重新登录的问题，并补充回归测试。」在它回复时输入另一条消息，选排队或立即引导。待处理问题可以先选答案再确认。
+2. 在原会话生成分析报告。到「我的 Bot」选择「从会话添加」，再按行输入其他标题。核对每条的项目后分发。查进度、追加任务，分别回原会话决定是否修改。验证命令单独询问。
+3. 在「设置 → Agent 与模型」设置模型池，再在 Bot 输入区选择自动轮询。同项目三个标题可看到两个独立工作区运行、一个排队。待确认的任务释放名额。限流退避、真实工作树隔离和配额扣减未接入。
+4. 接入模拟 OpenCode，开启历史索引。历史默认收起，移入项目后可按来源筛选。从悬浮球交接到新会话或生成提交提示词。只有确认后的模拟提示词进入对话，程序不执行 Git。
+5. 在「我的 Bot」新建 Bot，选择宿主，在高级选项保存示例配置。首页修改示例，切换 Bot 后可找回窗口内草稿。重启保留配置与批次，未发草稿只在当前窗口内保留。
+
+## 版本记录
+
+各行指向当时的产品提交及其便携包。体验请使用最新版，旧程序不识别已升级的数据库。所有版本保持标准默认配置。
+
+| 阶段 | 可复现功能 | 提交 |
+| --- | --- | --- |
+| T10–T22 | [消息与待处理](11-mock-acceptance.md)、[报告与决定](12-decisions.md)、[代码与验证](13-results.md) | [66e5422](https://github.com/tppioneer/Argus/commit/66e5422) |
+| V0.2 预演 | [批量分发与收集](16-bot.md)，含批次关联持久化修复 | [b112ed4](https://github.com/tppioneer/Argus/commit/b112ed4) |
+| V0.3 预演 | [按活跃会话轮询模型](17-scheduling.md) | [a52e448](https://github.com/tppioneer/Argus/commit/a52e448) |
+| V0.4 预演 | [历史与交接、归档和回收](18-history.md) | [b19583a](https://github.com/tppioneer/Argus/commit/b19583a) · [beca2f1](https://github.com/tppioneer/Argus/commit/beca2f1) |
+| V0.5 预演 | [结构化消息、打开方式、快捷提交](19-messages.md) | [9753b22](https://github.com/tppioneer/Argus/commit/9753b22) |
+| V1.0 预演 | [项目和 Bot](20-preview.md) · [Windows 安装、升级和恢复](21-windows-release.md) | [78dc23a](https://github.com/tppioneer/Argus/commit/78dc23a) · [63f8fef](https://github.com/tppioneer/Argus/commit/63f8fef) |
+
+## 交付核验
+
+从 63f8fef 干净导出后，13 个前端主流程、13 个连续事件的契约回放、Go 模块校验、SQLite 两个主流程和 go vet 通过。重新构建的程序与两份声明均和便携包内文件逐字节一致。Chromium 独立预览和 Windows WebView2 各生成 79 张截图。原生工作台验收共 19 次启动，SQLite 在同一临时目录中连续恢复。安装版另用临时目录核对升级和卸载。
+
+## V0.0.1 与 Windows 实拍
+
+左列引用冻结原型，右列来自 [M02 原生 WebView2 验收](https://github.com/tppioneer/Argus/actions/runs/50660104033)。点开可看原图。原型包含展示外框，客户端只截取应用区域。当前对照用于检查信息和位置，主题、窗口、示例文字及数据量有差异，未做逐像素通过判定。
+
+### 接入 Agent · 模拟探测与连接
+
+| [原型 02](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/02-connect.png?raw=true) | [Windows 实拍](evidence/m02-windows/connect.png) |
+| --- | --- |
+| ![原型中的接入 Agent](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/02-connect.png?raw=true) | ![实拍中的接入 Agent](evidence/m02-windows/connect.png) |
+
+### 模型下拉框 · 浅色菜单与当前勾选
+
+| [原型 14](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/14-select.png?raw=true) | [Windows 实拍](evidence/m02-windows/model-light.png) |
+| --- | --- |
+| ![原型中的模型下拉框](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/14-select.png?raw=true) | ![实拍中的模型下拉框](evidence/m02-windows/model-light.png) |
+
+### 对话和追问 · 待确认时仍显示底部输入框
+
+| [原型 20](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/20-chat.png?raw=true) | [Windows 实拍](evidence/m02-windows/thread.png) |
+| --- | --- |
+| ![原型中的对话和追问](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/20-chat.png?raw=true) | ![实拍中的对话和追问](evidence/m02-windows/thread.png) |
+
+### 待处理 · 后台请求与原会话跳转
+
+| [原型 22](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/22-inbox.png?raw=true) | [Windows 实拍](evidence/m02-windows/inbox.png) |
+| --- | --- |
+| ![原型中的待处理](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/22-inbox.png?raw=true) | ![实拍中的待处理](evidence/m02-windows/inbox.png) |
+
+### 代码预览 · 只读 TSX、语法高亮和行号
+
+| [原型 C17](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/C17-source-tsx.png?raw=true) | [Windows 实拍](evidence/m02-windows/result-tsx.png) |
+| --- | --- |
+| ![原型中的代码预览](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/C17-source-tsx.png?raw=true) | ![实拍中的代码预览](evidence/m02-windows/result-tsx.png) |
+
+### 自动轮询 · 按当前负载预估模型
+
+| [原型 15](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/15-auto-preview.png?raw=true) | [Windows 实拍](evidence/m02-windows/pool-preview.png) |
+| --- | --- |
+| ![原型中的自动轮询](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/15-auto-preview.png?raw=true) | ![实拍中的自动轮询](evidence/m02-windows/pool-preview.png) |
+
+### 分发与排队 · 模拟工作区独立，两路运行一路排队
+
+| [原型 53A](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/53A-model-queue.png?raw=true) | [Windows 实拍](evidence/m02-windows/pool-parallel.png) |
+| --- | --- |
+| ![原型中的分发与排队](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/53A-model-queue.png?raw=true) | ![实拍中的分发与排队](evidence/m02-windows/pool-parallel.png) |
+
+### 项目历史 · 同项目两种执行者的合成历史
+
+| [原型 07A](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/07A-project.png?raw=true) | [Windows 实拍](evidence/m02-windows/history.png) |
+| --- | --- |
+| ![原型中的项目历史](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/07A-project.png?raw=true) | ![实拍中的项目历史](evidence/m02-windows/history.png) |
+
+### 归档恢复 · 只修改工作区记录
+
+| [原型 69](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/69-space-restore.png?raw=true) | [Windows 实拍](evidence/m02-windows/archive-restore.png) |
+| --- | --- |
+| ![原型中的归档恢复](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/69-space-restore.png?raw=true) | ![实拍中的归档恢复](evidence/m02-windows/archive-restore.png) |
+
+### 悬浮操作 · 悬停展开，不挤压聊天宽度
+
+| [原型 H01I](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/H01I-dark.png?raw=true) | [Windows 实拍](evidence/m02-windows/quick-wheel.png) |
+| --- | --- |
+| ![原型中的悬浮操作](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/H01I-dark.png?raw=true) | ![实拍中的悬浮操作](evidence/m02-windows/quick-wheel.png) |
+
+### 提交配置 · 只生成模拟提示词
+
+| [原型 H02K](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/H02K-dark.png?raw=true) | [Windows 实拍](evidence/m02-windows/quick-config.png) |
+| --- | --- |
+| ![原型中的提交配置](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/H02K-dark.png?raw=true) | ![实拍中的提交配置](evidence/m02-windows/quick-config.png) |
+
+### 搜索 · 按项目和执行者区分同名会话
+
+| [原型 11](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/11-search.png?raw=true) | [Windows 实拍](evidence/m02-windows/search.png) |
+| --- | --- |
+| ![原型中的搜索](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/11-search.png?raw=true) | ![实拍中的搜索](evidence/m02-windows/search.png) |
+
+### 创建 Bot · 选择宿主后展开高级选项
+
+| [原型 36](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/36-bot-lead.png?raw=true) | [Windows 实拍](evidence/m02-windows/create-bot.png) |
+| --- | --- |
+| ![原型中的创建 Bot](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/36-bot-lead.png?raw=true) | ![实拍中的创建 Bot](evidence/m02-windows/create-bot.png) |
+
+### 编辑示例 · 每个 Bot 单独保存示例
+
+| [原型 41](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/41-bot-card-editor.png?raw=true) | [Windows 实拍](evidence/m02-windows/bot-example.png) |
+| --- | --- |
+| ![原型中的编辑示例](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/41-bot-card-editor.png?raw=true) | ![实拍中的编辑示例](evidence/m02-windows/bot-example.png) |
+
+### 首页示例 · 点击只填入输入框
+
+| [原型 40](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/40-bot-cards.png?raw=true) | [Windows 实拍](evidence/m02-windows/custom-home.png) |
+| --- | --- |
+| ![原型中的首页示例](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/40-bot-cards.png?raw=true) | ![实拍中的首页示例](evidence/m02-windows/custom-home.png) |
+
+### 重开后切换 Bot · 读取同一临时用户的 SQLite 记录
+
+| [原型 38](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/38-bot-switch.png?raw=true) | [Windows 实拍](evidence/m02-windows/bots-restored.png) |
+| --- | --- |
+| ![原型中的重开后切换 Bot](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/38-bot-switch.png?raw=true) | ![实拍中的重开后切换 Bot](evidence/m02-windows/bots-restored.png) |
+
+## 正式发布尚缺的证据
+
+- [首版 31 条验收](15-acceptance.md)中，9 条已走通，14 条有部分证据，8 条仅静态核对。后续新增演练不自动改变这份历史结论。Windows 实体中文输入法和不同系统 DPI 仍需单列核对。
+- [独立进程方案](../openspec/changes/add-windows-codex-runtime/proposal.md)保留为设计参考。实际 Windows 握手、线程绑定、工具请求、恢复和写入授权都未验证。不能用 Mock 检查点当成真实执行回执。
+- [版本规划](02-roadmap.md)中的正式里程碑继续按依赖顺序推进。真实业务依赖包括项目权限、增量存储、隔离工作区、限流处理、外部程序、第二种实际 Agent。安装器仍为未签名预览。

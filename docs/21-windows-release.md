@@ -19,3 +19,15 @@
 - Go 主流程用临时目录生成含项目、会话、消息、偏好的 schema 1 库。核对迁移后的记录和独立备份，从备份恢复到另一临时目录后再读取。
 - Windows CI 用固定的 M01 便携包作为旧版程序，套用同一安装模板，在临时目录安装、启动、退出，再覆盖升级到当前编译的生产宿主。核对程序哈希和临时用户目录中的数据库，卸载后检查数据仍在。另用验收宿主演练 WebView2 工作台与持久化。只走正常流程。
 - 在 Windows 上使用 PowerShell 7 运行 scripts/windows/build.ps1，然后使用 Inno Setup 6 和 scripts/windows/installer.ps1 打包。标准安装向导为英文。输出在 build/installer，保留主程序及两份第三方声明。未做代码签名、应用商店分发和自动更新。
+
+## 交付文件
+
+[安装包 ZIP](../releases/0.6.0.2/Argus-Setup-Windows-x64.zip) 与 [SHA-256](../releases/0.6.0.2/Argus-Setup-Windows-x64.zip.sha256) 来自 [63f8fef 的 Windows 工作流](https://github.com/tppioneer/Argus/actions/runs/50660104033) 产物 Argus-Windows-Setup。解压后双击 Argus-Setup-Windows-x64.exe。启动安装向导的引导程序是标准 Inno Setup 32 位程序，安装的 Argus.exe 是 Windows x64 GUI 程序。可用 PowerShell 的 Get-FileHash 校验。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 安装 ZIP | `7c5a0c6fe7527f7941267bf0ef72087d89df722c4ef6960306363d9dbbd1b567` |
+| 压缩包内安装程序 | `74bdf093318331f4ac7c19118d1ea39ced4e9f7a113ad232a4965625939119e5` |
+| [便携 ZIP](https://github.com/tppioneer/Argus/raw/63f8fef2bec7793c96c19eb6f86d549440cab021/releases/Argus-Windows-x64.zip) | `48d69706320f10491dd28158bb8dc78ef46489fc8fdcf57ca4bcda01d20f3961` |
+
+安装验证使用 78dc23a 中的 M01 便携版原程序和当前安装模板。用临时用户目录正常安装旧程序、启动和退出，升级到 M02 后再启动和退出，最后卸载。对比了两版程序及声明文件的哈希，并在覆盖升级和卸载前后分别比对同一临时数据库的哈希。SQLite 版本 1 到 2 的迁移与备份还原使用独立的 Go 主流程验证。
