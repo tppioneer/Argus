@@ -1,7 +1,7 @@
 import { AgentIcon } from './Agent.js'
 import { agentName } from '../client/agents.js'
 import { agentFor, secondModel } from '../client/agents.js'
-import { availableModel, auto, occupancy } from '../client/pool.js'
+import { auto, inspectPool, modelUsage, waitingFor } from '../client/pool.js'
 import { enterToSend } from './enterToSend.js'
 import {
   ArrowUp,
@@ -141,6 +141,7 @@ export function Draft({
   nav: Navigation
 }) {
   const { model, connected, session, select, text, edit, busy, agent, send, canSend, blocked } = nav
+  const estimate = inspectPool(state)
   return (
     <div className="draft">
       <img className="hero" width={60} height={60} src={brand} alt="" />
@@ -213,16 +214,12 @@ export function Draft({
                 {
                   value: auto,
                   label: '自动轮询',
-                  description: availableModel(state)
-                    ? '预计使用 ' + availableModel(state)
-                    : '满载时排队',
+                  description: estimate.model ? '预计使用 ' + estimate.model : '满载时排队',
                 },
                 ...state.codex.models.map((value) => ({
                   value,
                   label: value,
-                  description: occupancy(state, value)
-                    ? occupancy(state, value) + ' 个会话'
-                    : '空闲',
+                  description: modelUsage(state, value),
                 })),
               ]}
               select={select}
@@ -249,11 +246,11 @@ export function Draft({
           <span role="status">{blocked}</span>
         ) : (
           <span>
-            {model === auto && !availableModel(state) ? (
-              '轮询池忙，发送后排队'
+            {model === auto && !estimate.model ? (
+              waitingFor(estimate.checks) + '，发送后排队'
             ) : (
               <>
-                预计使用 <b>{model === auto ? availableModel(state) : model}</b>
+                预计使用 <b>{model === auto ? estimate.model : model}</b>
               </>
             )}
           </span>

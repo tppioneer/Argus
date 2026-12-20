@@ -22,12 +22,24 @@ async function start() {
   const workspace = await openWorkspace(local)
   // Only the Mock driver advances a submitted analysis. Opening a view never sends a command.
   const clocks = new Map<string, number>()
+  let wake: number | undefined
   const sync = createSync(workspace.port, ({ transport, snapshot }) => {
     if (!snapshot) {
       if (transport === 'offline') unavailable()
       return
     }
+    window.clearTimeout(wake)
     if (transport === 'online') {
+      const next = Math.min(...Object.values(snapshot.pool?.retryAt ?? {}))
+      if (Number.isFinite(next)) {
+        const checkDeadline = () => {
+          const remaining = next - Date.now()
+          if (remaining > 0)
+            wake = window.setTimeout(checkDeadline, Math.min(remaining, 2_147_483_647))
+          else void workspace.expireLimits().catch(unavailable)
+        }
+        checkDeadline()
+      }
       for (const s of snapshot.sessions) {
         if (s.status !== 'running' || !s.turnId || clocks.has(s.turnId)) continue
         const turnId = s.turnId
@@ -56,6 +68,7 @@ async function start() {
   window.addEventListener(
     'pagehide',
     () => {
+      window.clearTimeout(wake)
       for (const timer of clocks.values()) clearTimeout(timer)
       sync.disconnect()
     },

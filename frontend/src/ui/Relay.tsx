@@ -1,3 +1,5 @@
+import { ScheduleLog } from './ScheduleLog.js'
+import { waitingFor } from '../client/pool.js'
 import { BotSelector } from './Catalog.js'
 import { currentBot } from '../client/bots.js'
 import { AgentIcon } from './Agent.js'
@@ -106,6 +108,7 @@ export function Relay({ nav }: { nav: Navigation }) {
       <header className="toolbar">
         <Mascot />
         <BotSelector nav={nav} />
+        <ScheduleLog state={state} botId={bot.id} />
         <button className="relay-back" onClick={() => nav.openBot(false)}>
           返回工作台
         </button>
@@ -148,7 +151,11 @@ export function Relay({ nav }: { nav: Navigation }) {
                           <strong title={task.source}>{session?.title || task.source}</strong>
                           <small>
                             {p?.name} · {agentName(session?.agentId ?? agentFor(task.modelId))} ·{' '}
-                            {task.modelId === 'auto' ? '待分配' : task.modelId}
+                            {task.modelId === 'auto'
+                              ? state.relay?.paused
+                                ? '等待手动继续'
+                                : waitingFor(task.schedule?.waiting)
+                              : task.modelId}
                             {session?.workspace && ' · ' + session.workspace.branch}
                             {session && ' · ' + session.id}
                             {report && ' · 方案 v' + report.version}

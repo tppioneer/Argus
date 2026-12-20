@@ -105,6 +105,7 @@ export async function openWorkspace(local: LocalData) {
         preferences = copy
       })
     },
+    expireLimits: () => commit(async (draft) => draft.expireLimits()),
     tick: (sessionId: string, turnId?: string) =>
       commit(async (draft) => draft.tick(sessionId, turnId)),
   }

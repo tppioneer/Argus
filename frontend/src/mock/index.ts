@@ -2,7 +2,7 @@ import { baseProfile, currentBot, profiles } from '../client/bots.js'
 import { actionKey, submission } from '../client/actions.js'
 import { archiveReason, cleanupReason } from '../client/space.js'
 import { agentFor, allModels, secondModel, agentName } from '../client/agents.js'
-import { auto, availableModel } from '../client/pool.js'
+import { auto, inspectPool } from '../client/pool.js'
 import { relayTasks, sourceFor, progress } from '../client/relay.js'
 import { reportFor } from '../client/review.js'
 import { performanceFiles, loginFiles } from './attachments.js'
@@ -323,12 +323,20 @@ export function createMock(options: MockOptions = {}) {
     })
     pool.last = model
   }
+  function allocate(target: Session | RelayTask) {
+    const now = Date.now()
+    const schedule = (target.schedule ??= { requestedAt: now })
+    const { model, checks } = inspectPool(state, now)
+    if (model) schedule.assigned = { at: now, checks }
+    else schedule.waiting = checks
+    return model
+  }
   function pump() {
     const waiting = state.sessions
       .filter((s) => s.assignment && !s.assignment.paused)
       .sort((a, b) => a.assignment!.order - b.assignment!.order)
     for (const s of waiting) {
-      const model = availableModel(state)
+      const model = allocate(s)
       if (!model) break
       const text = s.assignment!.text
       bind(s, model)
@@ -342,7 +350,7 @@ export function createMock(options: MockOptions = {}) {
       const automatic = task.modelId === auto
       if (!automatic && tasks.some((t) => t.sessionId && find(t.sessionId)?.status === 'running'))
         return
-      const model = automatic ? availableModel(state) : task.modelId
+      const model = automatic ? allocate(task) : task.modelId
       if (!model) return
       const project = state.projects.find((p) => p.id === task.projectId)
       if (!project || state.codex.status !== 'connected' || !allModels(state).includes(model)) {
@@ -610,6 +618,7 @@ export function createMock(options: MockOptions = {}) {
         return fail('INVALID_INPUT', '请先连接 Codex 并选择项目。')
       const s = makeSession(c.projectId, auto)
       s.title = c.text.trim().slice(0, 48)
+      s.schedule = { requestedAt: Date.now() }
       s.assignment = { text: c.text, paused: false, order: db.serial }
       changed(s)
       return ok({
@@ -664,7 +673,13 @@ export function createMock(options: MockOptions = {}) {
             sessionId: source.session.id,
             modelId: source.session.modelId,
           })
-        } else items.push({ source: row.source, projectId: row.projectId, modelId: c.modelId })
+        } else
+          items.push({
+            source: row.source,
+            projectId: row.projectId,
+            modelId: c.modelId,
+            ...(c.modelId === auto ? { schedule: { requestedAt: Date.now() } } : {}),
+          })
       }
       const relay = (state.relay ??= { batches: [], paused: false })
       const n = items.filter((t) => t.sessionId).length
@@ -937,6 +952,29 @@ export function createMock(options: MockOptions = {}) {
     },
     tick,
     dump: () => JSON.stringify({ ...db, commands: [...receipts] }),
+    // Provider feedback is a Mock driver event, never a user command.
+    deferModel(model: string, until: number) {
+      if (!state.codex.models.includes(model) || !Number.isFinite(until) || until <= Date.now())
+        return
+      const pool = (state.pool ??= {
+        enabled: [...state.codex.models],
+        limit: state.codex.models.length,
+      })
+      const retryAt = (pool.retryAt ??= {})
+      retryAt[model] = Math.max(retryAt[model] ?? 0, until)
+      pump()
+      changed()
+    },
+    expireLimits() {
+      const retryAt = state.pool?.retryAt
+      if (!retryAt) return
+      const now = Date.now()
+      const due = Object.keys(retryAt).filter((id) => retryAt[id]! <= now)
+      if (!due.length) return
+      for (const id of due) delete retryAt[id]
+      pump()
+      changed()
+    },
     setOnline(value: boolean) {
       online = value
     },

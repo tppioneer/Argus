@@ -171,3 +171,25 @@ Message 可带 `sources?: { path: string; text?: string }[]`，仅随模拟执�
 Session 的可选 reportInterrupted 只记录显式生成报告被中断。状态为 failed 或 stopped 时可从原会话用 generateReport 加 previousTurnId 重新生成，沿用已有答案。成功开始后清除标记，不能由重启或切换触发。原有 send 仍只用于分析。见[恢复交互](25-recovery.md)。
 
 [Q06 历史预览](29-history-preview.md)仅扩展 send。模拟历史的调用示例为 `{ "type": "send", "commandId": "continue", "sessionId": "s1", "previousTurnId": "t1", "text": "继续检查", "fromHistory": { "projectId": "orbit", "threadId": "thread-1", "agentId": "codex" } }`。标识取自已索引记录。普通会话原样发送，不填 fromHistory。成功后按回执定位同一会话，历史标记与本轮开始在同一份检查点写入。
+
+[Q07 自动分配](30-pool-trace.md)为可选字段扩展。沿用 startAuto、poolSave、relaySubmit、resumeAuto、relayResume。样例中只有两项可同时运行，第三个子任务等到有名额，随后按实际模型绑定。下列字段位于对应 RelayTask 上，时间示例使用 UTC 毫秒。
+
+```json
+{
+  "source": "登录失效后恢复页面",
+  "projectId": "orbit",
+  "sessionId": "session-16",
+  "analysisTurnId": "turn-18",
+  "modelId": "GPT-5.4",
+  "schedule": {
+    "requestedAt": 1790000000000,
+    "waiting": [{"kind":"capacity","limit":2}],
+    "assigned": {
+      "at": 1790000005000,
+      "checks": [{"kind":"assigned","model":"GPT-5.4"}]
+    }
+  }
+}
+```
+
+如有提供方通知，pool.retryAt 以模型为键存恢复时间，早于该时间的自动分配跳过此项。尚未分配的任务只存请求时间和已知的等待原因。旧快照不补造历史。调度记录从 SQLite 检查点投影，查看和返回都不发调度命令。

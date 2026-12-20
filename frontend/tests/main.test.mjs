@@ -280,6 +280,8 @@ test('自动轮询按空闲名额分配，独立工作区保留各自的报告',
   const first = await read()
   const jobs = first.relay.batches[0].items
   assert.equal(jobs[0].modelId, forecast)
+  assert.equal(jobs[0].schedule.assigned.checks.at(-1).model, forecast)
+  assert.deepEqual(jobs[2].schedule.waiting, [{ kind: 'capacity', limit: 2 }])
   assert.equal(new Set(first.sessions.map((s) => s.modelId)).size, 2)
   for (let i = 0; i < items.length; i++) {
     const row = (await read()).relay.batches[0].items[i]
@@ -288,6 +290,9 @@ test('自动轮询按空闲名额分配，独立工作区保留各自的报告',
   const final = await read()
   assert.equal(new Set(final.sessions.map((s) => s.workspace.path)).size, 3)
   assert.equal(final.relay.batches[0].items[2].modelId, forecast)
+  const log = final.relay.batches[0].items[2].schedule
+  assert.deepEqual(log.waiting, jobs[2].schedule.waiting)
+  assert.deepEqual(log.assigned.checks.at(-1), { kind: 'assigned', model: forecast })
   for (const s of final.sessions) assert.equal(s.reports[0].sessionId, s.id)
 })
 

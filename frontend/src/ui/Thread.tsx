@@ -1,3 +1,4 @@
+import { waitingFor } from '../client/pool.js'
 import { AgentIcon } from './Agent.js'
 import { agentName } from '../client/agents.js'
 import { RichReply } from './RichReply.js'
@@ -120,7 +121,7 @@ export function Thread({
                     任务已保留。
                     {session.assignment.paused
                       ? '选择继续后才会分配。'
-                      : '有可用名额后会自动开始。'}
+                      : waitingFor(session.schedule?.waiting) + '。有可用名额后会自动开始。'}
                   </p>
                   {session.assignment.paused && (
                     <button

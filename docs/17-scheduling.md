@@ -18,3 +18,7 @@
 本地 Chromium 在全新浏览器存储中完成 13 次打开，输出 57 张截图。pool-parallel 展示同一项目的两个工作区同时运行，第三项排队。pool-ready 表示三项各自待确认。pool-isolated 记录单次验证目录，同时核对项目基线未变。pool-preview 和 pool-restored 核对自动轮询的新会话与重开结果。前端 9 个主流程和 13 事件回放、Go 保存恢复、Windows GUI、可执行文件标识和 ZIP 校验通过。未模拟服务商限流、真实 worktree 或账户余额。
 
 [Windows WebView2 与 SQLite 验收](https://github.com/tppioneer/Argus/actions/runs/50658022716) 已通过。取回 57 张截图，包括[池设置](evidence/b02-windows/pool-settings.png)、[两路运行和等待](evidence/b02-windows/pool-parallel.png)、[独立验证目录](evidence/b02-windows/pool-isolated.png)、[新会话预测](evidence/b02-windows/pool-preview.png)。
+
+## Q07 后续
+
+[调度记录](30-pool-trace.md)增加模型受限时间、分配过程和等待后恢复。恢复时间来自隔离的模拟提供方样例，用户无需填写 QPS。不读取真实账号或额度。自动池当前仍限模拟 Codex。

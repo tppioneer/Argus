@@ -8,11 +8,16 @@ import { walkthrough } from './desktop-journey.mjs'
 import { continuity } from './continuity.mjs'
 import { checkMessageSources } from './source-journey.mjs'
 import { historyPreview } from './history-journey.mjs'
-const journeySuite = process.argv.includes('--history')
-  ? historyPreview
-  : process.argv.includes('--continuity')
-    ? continuity
-    : walkthrough
+import { scheduleJourney, providerDelay } from './schedule-journey.mjs'
+const journeySuite = process.argv.includes('--limits')
+  ? providerDelay
+  : process.argv.includes('--schedule')
+    ? scheduleJourney
+    : process.argv.includes('--history')
+      ? historyPreview
+      : process.argv.includes('--continuity')
+        ? continuity
+        : walkthrough
 
 const evidence = resolve('../build/preview-screens')
 mkdirSync(evidence, { recursive: true })
@@ -22,7 +27,13 @@ try {
   await site.listen()
   const address = site.httpServer.address()
   assert(address && typeof address === 'object')
-  browser = await chromium.launch({ executablePath: process.env.ARGUS_CHROMIUM || undefined })
+  browser = await chromium.launch(
+    process.env.ARGUS_CHROMIUM
+      ? { executablePath: process.env.ARGUS_CHROMIUM }
+      : process.platform === 'win32'
+        ? { channel: 'msedge' }
+        : {},
+  )
   const context = await browser.newContext({ viewport: { width: 1340, height: 836 } })
   const run = async (journey) => {
     const page = await context.newPage()

@@ -1,8 +1,9 @@
+import { ScheduleLog } from './ScheduleLog.js'
 import { OpenPreferences } from './Actions.js'
 import { OpenCodeSettings } from './Library.js'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Navigation } from './useNavigation.js'
-import { optionsFor, occupancy } from '../client/pool.js'
+import { optionsFor, modelUsage } from '../client/pool.js'
 import './pool.css'
 import {
   Check,
@@ -171,15 +172,16 @@ export function Appearance({
       <Dialog title="Agent 与模型" close={close} busy={busy}>
         <div className="pool-settings">
           <OpenCodeSettings nav={nav} />
-          <h3>Codex 轮询池</h3>
+          <div className="pool-heading">
+            <h3>Codex 轮询池</h3>
+            <ScheduleLog state={nav.state} />
+          </div>
           <p>自动选择空闲模型。固定会话计入当前占用。</p>
           <div className="pool-models">
             {nav.state.codex.models.map((id) => (
               <label key={id}>
                 <strong>{id}</strong>
-                <small>
-                  {occupancy(nav.state, id) ? occupancy(nav.state, id) + ' 个会话' : '空闲'}
-                </small>
+                <small>{modelUsage(nav.state, id)}</small>
                 <input
                   type="checkbox"
                   role="switch"

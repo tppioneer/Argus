@@ -76,7 +76,19 @@ export interface Outcome extends ProposalRef {
   changes: Change[]
   verification: Verification
 }
+export type PoolCheck =
+  | { kind: 'limited'; model: string; until: number }
+  | { kind: 'occupied'; model: string; count: number }
+  | { kind: 'assigned'; model: string }
+  | { kind: 'capacity'; limit: number }
+  | { kind: 'unavailable' }
+export type Schedule = {
+  requestedAt: number
+  waiting?: PoolCheck[]
+  assigned?: { at: number; checks: PoolCheck[] }
+}
 export interface Session {
+  schedule?: Schedule
   automatic?: boolean
   workspace?: Project
   assignment?: { text: string; paused: boolean; order: number }
@@ -108,6 +120,7 @@ export interface Session {
 }
 export type RelayInput = { source: string; projectId: string; reportId?: string }
 export type RelayTask = RelayInput & {
+  schedule?: Schedule
   modelId: string
   sessionId?: string
   analysisTurnId?: string
@@ -133,7 +146,7 @@ export interface Snapshot {
   openWith?: OpenWith
   submissions?: Record<string, CommitPlan>
   openCode?: { indexHistory: boolean }
-  pool?: { enabled: string[]; limit: number; last?: string }
+  pool?: { enabled: string[]; limit: number; last?: string; retryAt?: Record<string, number> }
   relay?: { paused: boolean; batches: RelayBatch[] }
   version: typeof contractVersion
   mode: 'mock' | 'live'
