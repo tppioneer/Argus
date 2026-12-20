@@ -10,7 +10,7 @@ import {
   ListChecks,
   ShieldCheck,
 } from 'lucide-react'
-import { agentFor, agentName } from '../client/agents.js'
+import { agentFor, agentName, isAutomatic } from '../client/agents.js'
 import { batchMarkdown } from '../client/batchResults.js'
 import { batchOverview } from '../client/overview.js'
 import { markdownPath } from '../client/relay.js'
@@ -85,7 +85,7 @@ export function BotBatch({
                     {project?.name} · {agentName(session?.agentId ?? agentFor(task.modelId))} ·{' '}
                     {held
                       ? '待决定项积压，暂缓轮询'
-                      : task.modelId === 'auto'
+                      : isAutomatic(task.modelId)
                         ? state.relay?.paused
                           ? '等待手动继续'
                           : waitingFor(task.schedule?.waiting)

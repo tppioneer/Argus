@@ -3,7 +3,7 @@ import { checkpoint } from './desktop-journey.mjs'
 
 const combo = (page, name) => page.getByRole('combobox', { name, exact: true })
 export async function scheduleJourney(run) {
-  let prior
+  let prior, both
   await run(async (page, click, capture) => {
     await page.setViewportSize({ width: 1340, height: 836 })
     if (!(await page.locator('.scan').isVisible())) await click('重新检测')
@@ -56,6 +56,77 @@ export async function scheduleJourney(run) {
     await click('返回设置')
     assert.equal(await page.locator('.pool-stepper strong').innerText(), '1')
     await page.keyboard.press('Escape')
+
+    const openSettings = async () => {
+      await click('设置')
+      await page.getByRole('button', { name: /Agent 与模型/ }).click()
+    }
+    await openSettings()
+    await click('接入 OpenCode')
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    await openSettings()
+    await click('OpenCode 轮询池')
+    await page.getByRole('switch', { name: 'Gemini 3.1 Pro' }).uncheck()
+    await click('减少名额')
+    await click('Codex 轮询池')
+    assert.equal(await page.locator('.pool-stepper strong').innerText(), '2')
+    await click('OpenCode 轮询池')
+    assert.equal(await page.locator('.pool-stepper strong').innerText(), '1')
+    await capture('opencode-pool')
+    await click('保存轮询池')
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    await click('我的 Bot')
+    await combo(page, '项目范围').click()
+    await page.getByRole('option', { name: /Orbit Web/ }).click()
+    await combo(page, '子 Agent').click()
+    await page.getByRole('option', { name: 'OpenCode' }).click()
+    await combo(page, '调度方式').click()
+    await page.getByRole('option', { name: /自动轮询/ }).click()
+    const box = page.getByRole('textbox', { name: '向小汐发送消息' })
+    await box.fill('登录回调超时\n清理过期令牌')
+    await box.press('Enter')
+    await click('确认分发 2 项')
+    const rows = page.locator('.relay-list').last().locator('.relay-row')
+    await rows.last().getByText('排队中', { exact: true }).waitFor()
+    assert.match(await rows.last().innerText(), /OpenCode.*并发名额已满/)
+    await capture('opencode-queued')
+    await rows.last().getByText('待确认', { exact: true }).waitFor({ timeout: 30000 })
+    await page.locator('.window[aria-busy=false]').waitFor()
+    both = await checkpoint(page)
+    const tasks = both.relay.batches.at(-1).items
+    assert.deepEqual(
+      tasks.map((t) => t.modelId),
+      ['DeepSeek V3.2', 'Claude Sonnet 4.6'],
+    )
+    assert.equal(both.openCode.pool.limit, 1)
+    assert.equal(both.pool.last, prior.pool.last)
+    const sessions = tasks.map((t) => both.sessions.find((s) => s.id === t.sessionId))
+    assert(sessions.every((s) => s.agentId === 'opencode' && s.pending.kind === 'proposal'))
+    assert.equal(new Set(sessions.map((s) => s.workspace.path)).size, 2)
+    await click('调度记录')
+    await page.locator('.schedule-list button').filter({ hasText: '清理过期令牌' }).click()
+    assert.match(await page.locator('.schedule-result').innerText(), /OpenCode\s+Claude Sonnet 4\.6/)
+    await capture('opencode-record')
+  })
+  await run(async (page, click, capture) => {
+    await page.setViewportSize({ width: 1000, height: 600 })
+    await click('我的 Bot')
+    await page.locator('.relay-list').last().getByText('清理过期令牌', { exact: true }).waitFor()
+    assert.deepEqual(await checkpoint(page), both)
+    await capture('opencode-pool-restored')
+    await click('新建会话')
+    await combo(page, '固定模型').click()
+    await page.getByRole('option', { name: /自动轮询.*OpenCode/ }).click()
+    await page.locator('.draft footer').getByText('DeepSeek V3.2', { exact: true }).waitFor()
+    await capture('opencode-prediction')
+    const box = page.getByRole('textbox', { name: '任务草稿' })
+    await box.fill('检查凭据刷新流程')
+    await box.press('Enter')
+    await page.locator('.thread-title .running').waitFor()
+    const session = (await checkpoint(page)).sessions[0]
+    assert.equal(session.agentId, 'opencode')
+    assert.equal(session.modelId, 'DeepSeek V3.2')
+    assert.equal(session.automatic, true)
   })
 }
 
@@ -66,7 +137,14 @@ export async function providerDelay(run) {
     const { createMock, projects } = await import('../dist/mock/index.js')
     const service = createMock({ agentStatus: 'connected' })
     await service.port.dispatch({ type: 'openProject', path: projects[0].path, commandId: 'open' })
+    await service.port.dispatch({
+      type: 'connectOpenCode',
+      indexHistory: false,
+      commandId: 'second-agent',
+    })
     const now = Date.now()
+    const { openCodeModels } = await import('../dist/client/agents.js')
+    for (const model of openCodeModels) service.deferModel(model, now + 180000)
     service.deferModel('GPT-5.4', now + 300000)
     service.deferModel('GPT-5.3-Codex', now + 60000)
     await page.evaluate(
@@ -86,7 +164,7 @@ export async function providerDelay(run) {
     await page.keyboard.press('Escape')
     await click('新建会话')
     await combo(page, '固定模型').click()
-    await page.getByRole('option', { name: /自动轮询/ }).click()
+    await page.getByRole('option', { name: /自动轮询.*Codex/ }).click()
     const box = page.getByRole('textbox', { name: '任务草稿' })
     await box.fill('登录失效后恢复页面')
     await box.press('Enter')
@@ -110,5 +188,34 @@ export async function providerDelay(run) {
     await click('调度记录')
     await page.locator('.schedule-detail .picked').waitFor()
     await capture('schedule-reassigned')
+    await click('返回设置')
+    await page.keyboard.press('Escape')
+    await click('我的 Bot')
+    await combo(page, '项目范围').click()
+    await page.getByRole('option', { name: /Orbit Web/ }).click()
+    await combo(page, '子 Agent').click()
+    await page.getByRole('option', { name: 'OpenCode' }).click()
+    await combo(page, '调度方式').click()
+    await page.getByRole('option', { name: /自动轮询/ }).click()
+    const input = page.getByRole('textbox', { name: '向小汐发送消息' })
+    await input.fill('登录验证码过期')
+    await input.press('Enter')
+    await click('确认分发 1 项')
+    await page
+      .locator('.relay-row')
+      .getByText(/模型受限/)
+      .waitFor()
+    await capture('opencode-limited')
+    await page.clock.fastForward(100000)
+    await page
+      .locator('.relay-row')
+      .getByText(/DeepSeek V3.2/)
+      .waitFor()
+    const state = await checkpoint(page)
+    const task = state.relay.batches[0].items[0]
+    assert.equal(state.sessions.find((s) => s.id === task.sessionId).agentId, 'opencode')
+    assert.equal(state.pool.retryAt['GPT-5.4'], now + 300000)
+    assert.equal(task.schedule.waiting.length, openCodeModels.length)
+    await capture('opencode-recovered')
   })
 }

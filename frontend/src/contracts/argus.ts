@@ -77,6 +77,8 @@ export interface Outcome extends ProposalRef {
   changes: Change[]
   verification: Verification
 }
+export type PoolSettings = { enabled: string[]; limit: number }
+export type ModelPool = PoolSettings & { last?: string; retryAt?: Record<string, number> }
 export type PoolCheck =
   | { kind: 'limited'; model: string; until: number }
   | { kind: 'occupied'; model: string; count: number }
@@ -148,8 +150,8 @@ export interface Snapshot {
   bots?: { active: string; profiles: BotProfile[] }
   openWith?: OpenWith
   submissions?: Record<string, CommitPlan>
-  openCode?: { indexHistory: boolean }
-  pool?: { enabled: string[]; limit: number; last?: string; retryAt?: Record<string, number> }
+  openCode?: { indexHistory: boolean; pool?: ModelPool }
+  pool?: ModelPool
   relay?: { unpacedBots?: string[]; paused: boolean; batches: RelayBatch[] }
   version: typeof contractVersion
   mode: 'mock' | 'live'
@@ -173,8 +175,8 @@ export type Command = { commandId: string } & (
       deferUnassigned?: boolean
     }
   | { type: 'relayProject'; botId: string; batchId: string; index: number; projectId: string }
-  | { type: 'poolSave'; enabled: string[]; limit: number }
-  | { type: 'startAuto'; projectId: string; text: string }
+  | ({ type: 'poolSave'; openCode?: PoolSettings } & PoolSettings)
+  | { type: 'startAuto'; projectId: string; text: string; agentId?: Session['agentId'] }
   | { type: 'resumeAuto'; sessionId: string }
   | { type: 'connectOpenCode'; indexHistory: boolean }
   | { type: 'organize'; ids: string[]; action: 'moveIn' | 'history' | 'pin' | 'unpin' }

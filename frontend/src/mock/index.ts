@@ -2,8 +2,17 @@ import { batchOverview } from '../client/overview.js'
 import { baseProfile, currentBot, profiles } from '../client/bots.js'
 import { actionKey, submission } from '../client/actions.js'
 import { archiveReason, cleanupReason } from '../client/space.js'
-import { agentFor, allModels, secondModel, agentName } from '../client/agents.js'
-import { auto, inspectPool } from '../client/pool.js'
+import {
+  agentFor,
+  allModels,
+  secondModel,
+  agentName,
+  modelsFor,
+  automaticModel,
+  isAutomatic,
+  type Agent,
+} from '../client/agents.js'
+import { inspectPool, poolFor } from '../client/pool.js'
 import { markdownPath, relayTasks, sourceFor, progress } from '../client/relay.js'
 import { reportFor } from '../client/review.js'
 import { performanceFiles, loginFiles } from './attachments.js'
@@ -14,6 +23,7 @@ import type {
   ArgusEvent,
   Command,
   FailureCode,
+  PoolSettings,
   Pending,
   Receipt,
   RelayTask,
@@ -347,19 +357,20 @@ export function createMock(options: MockOptions = {}) {
     }
   }
   // Arrival at a user decision frees the serial analysis slot. A render never calls pump.
+  function ensurePool(agent: Agent) {
+    const models = modelsFor(state, agent)
+    const owner = agent === 'codex' ? state : state.openCode!
+    return (owner.pool ??= { enabled: [...models], limit: models.length })
+  }
   function bind(s: Session, model: string) {
     s.automatic = true
     s.modelId = model
-    const pool = (state.pool ??= {
-      enabled: [...state.codex.models],
-      limit: state.codex.models.length,
-    })
-    pool.last = model
+    ensurePool(s.agentId).last = model
   }
   function allocate(target: Session | RelayTask) {
     const now = Date.now()
     const schedule = (target.schedule ??= { requestedAt: now })
-    const { model, checks } = inspectPool(state, now)
+    const { model, checks } = inspectPool(state, now, agentFor(target.modelId))
     if (model) schedule.assigned = { at: now, checks }
     else schedule.waiting = checks
     return model
@@ -370,7 +381,7 @@ export function createMock(options: MockOptions = {}) {
       .sort((a, b) => a.assignment!.order - b.assignment!.order)
     for (const s of waiting) {
       const model = allocate(s)
-      if (!model) break
+      if (!model) continue
       const text = s.assignment!.text
       bind(s, model)
       delete s.assignment
@@ -384,12 +395,12 @@ export function createMock(options: MockOptions = {}) {
       let active = overview.active
       for (const task of batch.items) {
         if (!task.projectId || task.sessionId) continue
-        if (active && overview.slowing && task.modelId === auto && !task.release) continue
-        const automatic = task.modelId === auto
+        if (active && overview.slowing && isAutomatic(task.modelId) && !task.release) continue
+        const automatic = isAutomatic(task.modelId)
         if (!automatic && tasks.some((t) => t.sessionId && find(t.sessionId)?.status === 'running'))
-          return
+          continue
         const model = automatic ? allocate(task) : task.modelId
-        if (!model) return
+        if (!model) continue
         const project = state.projects.find((p) => p.id === task.projectId)
         if (!project || state.codex.status !== 'connected' || !allModels(state).includes(model)) {
           state.relay.paused = true
@@ -411,7 +422,6 @@ export function createMock(options: MockOptions = {}) {
         active = true
         task.analysisTurnId = s.turnId!
         state.sessions.unshift(s)
-        if (!automatic) return
       }
     }
   }
@@ -563,7 +573,10 @@ export function createMock(options: MockOptions = {}) {
     }
     if (c.type === 'handoff' && find(c.sessionId)?.archived) return stale()
     if (c.type === 'connectOpenCode') {
-      state.openCode = { indexHistory: !!state.openCode?.indexHistory || c.indexHistory }
+      state.openCode = {
+        ...state.openCode,
+        indexHistory: !!state.openCode?.indexHistory || c.indexHistory,
+      }
       indexHistory()
       changed()
       return ok({})
@@ -637,15 +650,18 @@ export function createMock(options: MockOptions = {}) {
       return ok({ sessionId: s.id, projectId: s.projectId, turnId: s.turnId! })
     }
     if (c.type === 'poolSave') {
-      const enabled = state.codex.models.filter((id) => c.enabled.includes(id))
-      if (
-        !enabled.length ||
-        !Number.isSafeInteger(c.limit) ||
-        c.limit < 1 ||
-        c.limit > enabled.length
-      )
+      function checked(agent: Agent, data: PoolSettings) {
+        const enabled = modelsFor(state, agent).filter((id) => data.enabled.includes(id))
+        if (!Number.isSafeInteger(data.limit) || data.limit < 1 || data.limit > enabled.length)
+          return
+        return { ...poolFor(state, agent), enabled, limit: data.limit }
+      }
+      const codex = checked('codex', c)
+      const openCode = c.openCode && checked('opencode', c.openCode)
+      if (!codex || (c.openCode && !openCode))
         return fail('INVALID_INPUT', '请检查轮询池及并发数量。')
-      state.pool = { ...state.pool, enabled, limit: c.limit }
+      state.pool = codex
+      if (openCode && state.openCode) state.openCode.pool = openCode
       pump()
       changed()
       return ok({})
@@ -657,7 +673,9 @@ export function createMock(options: MockOptions = {}) {
         state.codex.status !== 'connected'
       )
         return fail('INVALID_INPUT', '请先连接 Codex 并选择项目。')
-      const s = makeSession(c.projectId, auto)
+      const agent = c.agentId ?? 'codex'
+      if (!modelsFor(state, agent).length) return fail('NOT_CONNECTED', '请先确认 Agent 与模型。')
+      const s = makeSession(c.projectId, automaticModel(agent))
       s.title = c.text.trim().slice(0, 48)
       s.schedule = { requestedAt: Date.now() }
       s.assignment = { text: c.text, paused: false, order: db.serial }
@@ -718,7 +736,7 @@ export function createMock(options: MockOptions = {}) {
       if (!state.projects.some((p) => p.id === c.projectId))
         return fail('PROJECT_UNAVAILABLE', '请选择已打开的项目。')
       task.projectId = c.projectId
-      if (task.modelId === auto) task.schedule = { requestedAt: Date.now() }
+      if (isAutomatic(task.modelId)) task.schedule = { requestedAt: Date.now() }
       pump()
       changed()
       return ok({})
@@ -728,9 +746,11 @@ export function createMock(options: MockOptions = {}) {
       if (currentBot(state).id !== botId) return stale()
       if (
         state.codex.status !== 'connected' ||
-        (c.modelId !== auto && !allModels(state).includes(c.modelId))
+        (isAutomatic(c.modelId)
+          ? !modelsFor(state, agentFor(c.modelId)).length
+          : !allModels(state).includes(c.modelId))
       )
-        return fail('NOT_CONNECTED', '请先确认模拟 Codex 与模型。')
+        return fail('NOT_CONNECTED', '请先确认模拟 Agent 与模型。')
       if (!c.text.trim()) return fail('INVALID_INPUT', '请输入任务或查询进度。')
       const items: RelayTask[] = []
       const known = new Set(
@@ -766,7 +786,9 @@ export function createMock(options: MockOptions = {}) {
             source: row.source,
             projectId: row.projectId,
             modelId: c.modelId,
-            ...(c.modelId === auto && !deferred ? { schedule: { requestedAt: Date.now() } } : {}),
+            ...(isAutomatic(c.modelId) && !deferred
+              ? { schedule: { requestedAt: Date.now() } }
+              : {}),
           })
       }
       const relay = (state.relay ??= { batches: [], paused: false })
@@ -1062,24 +1084,27 @@ export function createMock(options: MockOptions = {}) {
     dump: () => JSON.stringify({ ...db, commands: [...receipts] }),
     // Provider feedback is a Mock driver event, never a user command.
     deferModel(model: string, until: number) {
-      if (!state.codex.models.includes(model) || !Number.isFinite(until) || until <= Date.now())
+      if (!allModels(state).includes(model) || !Number.isFinite(until) || until <= Date.now())
         return
-      const pool = (state.pool ??= {
-        enabled: [...state.codex.models],
-        limit: state.codex.models.length,
-      })
+      const pool = ensurePool(agentFor(model))
       const retryAt = (pool.retryAt ??= {})
       retryAt[model] = Math.max(retryAt[model] ?? 0, until)
       pump()
       changed()
     },
     expireLimits() {
-      const retryAt = state.pool?.retryAt
-      if (!retryAt) return
       const now = Date.now()
-      const due = Object.keys(retryAt).filter((id) => retryAt[id]! <= now)
-      if (!due.length) return
-      for (const id of due) delete retryAt[id]
+      let expired = false
+      for (const pool of [state.pool, state.openCode?.pool]) {
+        const retryAt = pool?.retryAt
+        if (!retryAt) continue
+        for (const [model, until] of Object.entries(retryAt)) {
+          if (until > now) continue
+          delete retryAt[model]
+          expired = true
+        }
+      }
+      if (!expired) return
       pump()
       changed()
     },

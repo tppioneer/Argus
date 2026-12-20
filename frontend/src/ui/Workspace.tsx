@@ -1,7 +1,13 @@
 import { AgentIcon } from './Agent.js'
-import { agentName } from '../client/agents.js'
-import { agentFor, secondModel } from '../client/agents.js'
-import { auto, inspectPool, modelUsage, waitingFor } from '../client/pool.js'
+import {
+  agentName,
+  agentFor,
+  automaticModel,
+  isAutomatic,
+  modelsFor,
+  type Agent,
+} from '../client/agents.js'
+import { inspectPool, modelUsage, waitingFor } from '../client/pool.js'
 import { enterToSend } from './enterToSend.js'
 import {
   ArrowUp,
@@ -141,7 +147,24 @@ export function Draft({
   nav: Navigation
 }) {
   const { model, connected, session, select, text, edit, busy, agent, send, canSend, blocked } = nav
-  const estimate = inspectPool(state)
+  const now = Date.now()
+  const estimate = inspectPool(state, now, agentFor(model))
+  function choices(agent: Agent) {
+    const { model: candidate } = inspectPool(state, now, agent)
+    const prefix = state.openCode ? agentName(agent) + ' · ' : ''
+    return [
+      {
+        value: automaticModel(agent),
+        label: '自动轮询',
+        description: prefix + (candidate ? '预计使用 ' + candidate : '满载时排队'),
+      },
+      ...modelsFor(state, agent).map((value) => ({
+        value,
+        label: value,
+        description: prefix + modelUsage(state, value),
+      })),
+    ]
+  }
   return (
     <div className="draft">
       <img className="hero" width={60} height={60} src={brand} alt="" />
@@ -200,28 +223,7 @@ export function Draft({
               label="固定模型"
               heading={state.openCode ? 'Agent 与模型' : 'Codex 的模型'}
               value={model}
-              options={[
-                ...(state.openCode
-                  ? [
-                      {
-                        value: secondModel,
-                        label: secondModel,
-                        description: 'OpenCode',
-                        icon: <AgentIcon id="opencode" />,
-                      },
-                    ]
-                  : []),
-                {
-                  value: auto,
-                  label: '自动轮询',
-                  description: estimate.model ? '预计使用 ' + estimate.model : '满载时排队',
-                },
-                ...state.codex.models.map((value) => ({
-                  value,
-                  label: value,
-                  description: modelUsage(state, value),
-                })),
-              ]}
+              options={[...choices('codex'), ...(state.openCode ? choices('opencode') : [])]}
               select={select}
               busy={nav.disabled}
               placement="below"
@@ -246,11 +248,11 @@ export function Draft({
           <span role="status">{blocked}</span>
         ) : (
           <span>
-            {model === auto && !estimate.model ? (
+            {isAutomatic(model) && !estimate.model ? (
               waitingFor(estimate.checks) + '，发送后排队'
             ) : (
               <>
-                预计使用 <b>{model === auto ? estimate.model : model}</b>
+                预计使用 <b>{isAutomatic(model) ? estimate.model : model}</b>
               </>
             )}
           </span>

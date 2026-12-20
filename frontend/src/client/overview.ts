@@ -1,4 +1,5 @@
 import type { RelayBatch, RelayTask, Snapshot } from '../contracts/argus.js'
+import { isAutomatic } from './agents.js'
 import { relayResult } from './relay.js'
 
 export function paced(state: Snapshot, botId: string) {
@@ -65,7 +66,7 @@ export function batchOverview(state: Snapshot, batch: RelayBatch) {
   const rows = entries.map((entry, index) => {
     const { task } = entry
     const held =
-      active && slowing && entry.group === 'queued' && task.modelId === 'auto' && !task.release
+      active && slowing && entry.group === 'queued' && isAutomatic(task.modelId) && !task.release
     return { ...entry, index, batchId: batch.id, held, label: held ? '暂缓派发' : entry.label }
   })
   return { rows, active, slowing }

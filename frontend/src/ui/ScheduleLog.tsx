@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom'
 import { ArrowLeft, Check, Clock3, GitBranch, History, Timer } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { agentFor, agentName, type Agent } from '../client/agents.js'
 import { localTime, waitingFor } from '../client/pool.js'
 import type { PoolCheck, Schedule, Snapshot } from '../contracts/argus.js'
 import { Dialog } from './Controls.js'
@@ -9,6 +10,7 @@ import './schedule.css'
 
 type Entry = {
   key: string
+  agent: Agent
   title: string
   projectId: string
   schedule: Schedule
@@ -23,6 +25,7 @@ function records(state: Snapshot, botId?: string) {
       if (s.schedule)
         entries.push({
           key: s.id,
+          agent: s.agentId,
           sessionId: s.id,
           title: s.title,
           projectId: s.projectId,
@@ -37,6 +40,7 @@ function records(state: Snapshot, botId?: string) {
       if (task.schedule)
         entries.push({
           key: batch.id + '/' + index,
+          agent: agentFor(task.modelId),
           sessionId: task.sessionId,
           title: task.source,
           projectId: task.projectId,
@@ -86,8 +90,8 @@ function RecordDetail({ entry, state }: { entry: Entry; state: Snapshot }) {
       </div>
       <h3>{entry.title}</h3>
       <div className="schedule-result">
-        <AgentIcon id="codex" />
-        Codex <b>{result(entry)}</b>
+        <AgentIcon id={entry.agent} />
+        {agentName(entry.agent)} <b>{result(entry)}</b>
         {schedule.assigned ? (
           <span>{localTime(schedule.assigned.at)} 已分配</span>
         ) : (
@@ -119,7 +123,7 @@ function RecordDetail({ entry, state }: { entry: Entry; state: Snapshot }) {
             <li key={index} className={picked ? 'picked' : ''}>
               <i>{picked ? <Check size={13} /> : index + 1}</i>
               <div>
-                <b>{'model' in check ? check.model : 'Codex 轮询池'}</b>
+                <b>{'model' in check ? check.model : agentName(entry.agent) + ' 轮询池'}</b>
                 <span>
                   {picked
                     ? '已分配'
@@ -182,7 +186,7 @@ export function ScheduleLog({ state, botId }: { state: Snapshot; botId?: string 
                     <small>{localTime(entry.schedule.requestedAt)}</small>
                     <span>
                       {entry.schedule.assigned ? (
-                        <AgentIcon id="codex" size={14} />
+                        <AgentIcon id={entry.agent} size={14} />
                       ) : (
                         <Timer size={14} />
                       )}

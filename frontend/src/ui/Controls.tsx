@@ -4,7 +4,10 @@ import { OpenPreferences } from './Actions.js'
 import { OpenCodeSettings } from './Library.js'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Navigation } from './useNavigation.js'
-import { optionsFor, modelUsage } from '../client/pool.js'
+import { AgentIcon } from './Agent.js'
+import { agentName, modelsFor, type Agent } from '../client/agents.js'
+import type { PoolSettings } from '../contracts/argus.js'
+import { optionsFor, modelUsage, poolFor } from '../client/pool.js'
 import './pool.css'
 import {
   Check,
@@ -170,9 +173,31 @@ export function Appearance({
   const [selection, select] = useState(theme)
   const [tools, showTools] = useState(false)
   const [pool, showPool] = useState(false)
-  const [enabled, enable] = useState(() => optionsFor(nav.state))
-  const [limit, setLimit] = useState(() => nav.state.pool?.limit ?? enabled.length)
-  const count = Math.min(limit, enabled.length)
+  const [agent, selectAgent] = useState<Agent>('codex')
+  const [drafts, update] = useState<Partial<Record<Agent, PoolSettings>>>({})
+  function settingsFor(id: Agent) {
+    const enabled = optionsFor(nav.state, id)
+    return (
+      drafts[id] ?? {
+        enabled,
+        limit: Math.min(enabled.length, poolFor(nav.state, id)?.limit ?? enabled.length),
+      }
+    )
+  }
+  const codex = settingsFor('codex')
+  const openCode = nav.state.openCode ? settingsFor('opencode') : undefined
+  const { enabled, limit: count } = settingsFor(agent)
+  function adjust(next: string[], limit: number) {
+    update((old) => ({
+      ...old,
+      [agent]: { enabled: next, limit: Math.min(next.length, Math.max(1, limit)) },
+    }))
+  }
+  const invalid = !codex.enabled.length
+    ? 'Codex'
+    : openCode && !openCode.enabled.length
+      ? 'OpenCode'
+      : null
   if (tools) return <OpenPreferences nav={nav} />
   if (pool)
     return (
@@ -180,12 +205,23 @@ export function Appearance({
         <div className="pool-settings">
           <OpenCodeSettings nav={nav} />
           <div className="pool-heading">
-            <h3>Codex 轮询池</h3>
+            {openCode ? (
+              <div className="pool-agents" role="group" aria-label="轮询池">
+                {(['codex', 'opencode'] as const).map((id) => (
+                  <button key={id} aria-pressed={agent === id} onClick={() => selectAgent(id)}>
+                    <AgentIcon id={id} />
+                    {agentName(id)} 轮询池
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <h3>Codex 轮询池</h3>
+            )}
             <ScheduleLog state={nav.state} />
           </div>
           <p>自动选择空闲模型。固定会话计入当前占用。</p>
           <div className="pool-models">
-            {nav.state.codex.models.map((id) => (
+            {modelsFor(nav.state, agent).map((id) => (
               <label key={id}>
                 <strong>{id}</strong>
                 <small>{modelUsage(nav.state, id)}</small>
@@ -195,7 +231,10 @@ export function Appearance({
                   aria-label={id}
                   checked={enabled.includes(id)}
                   onChange={(e) =>
-                    enable(e.target.checked ? [...enabled, id] : enabled.filter((v) => v !== id))
+                    adjust(
+                      e.target.checked ? [...enabled, id] : enabled.filter((v) => v !== id),
+                      count,
+                    )
                   }
                 />
               </label>
@@ -203,19 +242,27 @@ export function Appearance({
           </div>
           <div className="pool-stepper">
             同时分配的任务数
-            <button aria-label="减少名额" disabled={count <= 1} onClick={() => setLimit(count - 1)}>
+            <button
+              aria-label="减少名额"
+              disabled={count <= 1}
+              onClick={() => adjust(enabled, count - 1)}
+            >
               −
             </button>
             <strong>{count}</strong>
             <button
               aria-label="增加名额"
               disabled={count >= enabled.length}
-              onClick={() => setLimit(count + 1)}
+              onClick={() => adjust(enabled, count + 1)}
             >
               +
             </button>
           </div>
-          <p>只影响后续分配。等待确认的任务不占用名额。</p>
+          <p>
+            {invalid
+              ? '请在 ' + invalid + ' 轮询池中至少选择一个模型。'
+              : '只影响后续分配。等待确认的任务不占用名额。'}
+          </p>
         </div>
         <footer>
           <button onClick={() => showPool(false)} disabled={busy}>
@@ -223,8 +270,8 @@ export function Appearance({
           </button>
           <button
             className="primary"
-            disabled={busy || !enabled.length}
-            onClick={() => nav.savePool(enabled, count)}
+            disabled={busy || !!invalid}
+            onClick={() => nav.savePool(codex, openCode)}
           >
             保存轮询池
           </button>

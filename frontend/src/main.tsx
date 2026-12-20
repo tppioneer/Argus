@@ -1,5 +1,6 @@
 import './ui/window.css'
 import { createRoot } from 'react-dom/client'
+import { nextRecovery } from './client/pool.js'
 import { desktop } from './client/desktop.js'
 import { openWorkspace } from './client/workspace.js'
 import { createSync } from './client/sync.js'
@@ -30,7 +31,7 @@ async function start() {
     }
     window.clearTimeout(wake)
     if (transport === 'online') {
-      const next = Math.min(...Object.values(snapshot.pool?.retryAt ?? {}))
+      const next = nextRecovery(snapshot)
       if (Number.isFinite(next)) {
         const checkDeadline = () => {
           const remaining = next - Date.now()

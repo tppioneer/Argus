@@ -1,28 +1,42 @@
 import type { PoolCheck, Snapshot } from '../contracts/argus.js'
-export const auto = 'auto'
-export const modelName = (id: string) => (id === auto ? '自动轮询' : id)
+import { agentFor, isAutomatic, modelsFor, type Agent } from './agents.js'
+export function poolFor(state: Snapshot, agent: Agent) {
+  return agent === 'codex' ? state.pool : state.openCode?.pool
+}
+export function nextRecovery(state: Snapshot) {
+  return Math.min(
+    ...Object.values(state.pool?.retryAt ?? {}),
+    ...Object.values(state.openCode?.pool?.retryAt ?? {}),
+  )
+}
+export const modelName = (id: string) => (isAutomatic(id) ? '自动轮询' : id)
 export function occupancy(state: Snapshot, id: string) {
   return state.sessions.filter((s) => s.modelId === id && s.status === 'running').length
 }
-export function optionsFor(state: Snapshot) {
-  const { models } = state.codex
-  const enabled = state.pool?.enabled ?? models
+export function optionsFor(state: Snapshot, agent: Agent = 'codex') {
+  const models = modelsFor(state, agent)
+  const enabled = poolFor(state, agent)?.enabled ?? models
   return models.filter((id) => enabled.includes(id))
 }
 export function inspectPool(
   state: Snapshot,
   now = Date.now(),
+  agent: Agent = 'codex',
 ): { model?: string; checks: PoolCheck[] } {
-  const pool = optionsFor(state)
-  const limit = state.pool?.limit ?? pool.length
+  const config = poolFor(state, agent)
+  const pool = optionsFor(state, agent)
+  const limit = config?.limit ?? pool.length
   if (state.codex.status !== 'connected' || !pool.length)
     return { checks: [{ kind: 'unavailable' }] }
-  if (state.sessions.filter((s) => s.automatic && s.status === 'running').length >= limit)
+  if (
+    state.sessions.filter((s) => s.agentId === agent && s.automatic && s.status === 'running')
+      .length >= limit
+  )
     return { checks: [{ kind: 'capacity', limit }] }
-  const offset = pool.indexOf(state.pool?.last ?? '') + 1
+  const offset = pool.indexOf(config?.last ?? '') + 1
   const checks: PoolCheck[] = []
   for (const model of [...pool.slice(offset), ...pool.slice(0, offset)]) {
-    const until = state.pool?.retryAt?.[model]
+    const until = config?.retryAt?.[model]
     if (until && until > now) {
       checks.push({ kind: 'limited', model, until })
       continue
@@ -52,7 +66,7 @@ export function waitingFor(checks?: PoolCheck[]) {
 }
 export function modelUsage(state: Snapshot, model: string) {
   const count = occupancy(state, model)
-  const until = state.pool?.retryAt?.[model]
+  const until = poolFor(state, agentFor(model))?.retryAt?.[model]
   if (until && until > Date.now())
     return (count ? count + ' 个会话 · ' : '') + '受限至 ' + localTime(until)
   return count ? count + ' 个会话' : '空闲'

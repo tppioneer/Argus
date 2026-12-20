@@ -35,3 +35,7 @@
 | ![调度记录原型](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/19-log.png?raw=true) | ![投递明细](evidence/q07-windows/schedule-record.png) |
 
 本版以双栏对话框呈现，保留原页面并沿用现有 Codex 模拟模型。原型的独立整页、多提供商模型和实际限流仍待后续实现。
+
+## Q19 后续
+
+[OpenCode 自动轮询](42-agent-pools.md)加入第二个模拟池。调度记录、分配详情和负载预估区分两个 Agent。模型限流的时间由隔离浏览器样例提供，没有接入外部服务。

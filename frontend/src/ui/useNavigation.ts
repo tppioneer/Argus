@@ -1,8 +1,14 @@
 import { useAttention } from './Focus.js'
 import { requestKey } from '../client/attention.js'
 import { currentBot } from '../client/bots.js'
-import { allModels, secondModel, type Agent } from '../client/agents.js'
-import { auto } from '../client/pool.js'
+import {
+  allModels,
+  secondModel,
+  agentFor,
+  automaticModel,
+  isAutomatic,
+  type Agent,
+} from '../client/agents.js'
 import {
   proposalCommand,
   permissionCommand,
@@ -13,6 +19,7 @@ import { useRef, useState } from 'react'
 import type { openWorkspace } from '../client/workspace.js'
 import type {
   Project,
+  PoolSettings,
   Session,
   Snapshot,
   Command,
@@ -89,7 +96,7 @@ export function useNavigation(
     ? '请先接入 Codex'
     : !models.length
       ? 'Codex 暂无可用模型'
-      : model !== auto && !models.includes(model)
+      : !isAutomatic(model) && !models.includes(model)
         ? '原模型不可用'
         : !online
           ? '等待连接恢复'
@@ -285,9 +292,10 @@ export function useNavigation(
     if (!canSend || !project) return
     void change(async () => {
       let id = session?.id
-      if (!id && model === auto) {
+      if (!id && isAutomatic(model)) {
         const created = await dispatch({
           type: 'startAuto',
+          agentId: agentFor(model),
           commandId: crypto.randomUUID(),
           projectId: project.id,
           text: text.trim(),
@@ -296,9 +304,9 @@ export function useNavigation(
         await save({
           lastProjectId: project.id,
           lastSessionId: created.sessionId,
-          lastModelId: auto,
+          lastModelId: model,
         })
-        setDrafts((old) => ({ ...old, [key]: { text: '', model: auto } }))
+        setDrafts((old) => ({ ...old, [key]: { text: '', model } }))
         setDrafting(false)
         expand(project.id)
         return
@@ -507,14 +515,13 @@ export function useNavigation(
     const original = botText.trim()
     const input = items.length ? items.map((row) => row.source).join('\n') : original
     if (!input || !models[0]) return
-    const modelId =
-      worker === 'opencode'
+    const modelId = automatic
+      ? automaticModel(worker)
+      : worker === 'opencode'
         ? secondModel
-        : automatic
-          ? auto
-          : state.codex.models.includes(prefs.lastModelId)
-            ? prefs.lastModelId
-            : models[0]
+        : state.codex.models.includes(prefs.lastModelId)
+          ? prefs.lastModelId
+          : models[0]
     void change(async () => {
       await dispatch({
         type: 'relaySubmit',
@@ -640,9 +647,14 @@ export function useNavigation(
       await dispatch({ type: 'resumeAuto', sessionId, commandId: crypto.randomUUID() })
     })
   }
-  function savePool(enabled: string[], limit: number) {
+  function savePool(codex: PoolSettings, openCode?: PoolSettings) {
     void change(async () => {
-      await dispatch({ type: 'poolSave', enabled, limit, commandId: crypto.randomUUID() })
+      await dispatch({
+        type: 'poolSave',
+        ...codex,
+        ...(openCode ? { openCode } : {}),
+        commandId: crypto.randomUUID(),
+      })
     })
   }
   function resumeBot() {

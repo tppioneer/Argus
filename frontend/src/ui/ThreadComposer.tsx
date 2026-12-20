@@ -1,5 +1,6 @@
 import { FocusSummary } from './Focus.js'
 import { AgentIcon } from './Agent.js'
+import { modelName } from '../client/pool.js'
 import { agentName } from '../client/agents.js'
 import { useLayoutEffect, useRef } from 'react'
 import {
@@ -147,7 +148,7 @@ export function ThreadComposer({
           <span className="fixed-agent">
             <AgentIcon id={session.agentId} size={18} />
             {agentName(session.agentId)} <i />
-            {session.modelId === 'auto' ? '自动轮询' : session.modelId}
+            {modelName(session.modelId)}
           </span>
           {running ? (
             <>

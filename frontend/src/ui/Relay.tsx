@@ -270,7 +270,7 @@ export function Relay({ nav }: { nav: Navigation }) {
               label="调度方式"
               heading="新分析任务"
               value={mode}
-              busy={disabled || worker !== 'codex'}
+              busy={disabled}
               options={[
                 { value: 'serial', label: '串行' },
                 { value: 'pool', label: '自动轮询', description: '空闲模型并行 · 独立工作区' },

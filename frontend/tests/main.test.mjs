@@ -658,3 +658,46 @@ test('Bot 按项目分步派发两个标题，在同一批次完成自动轮询'
   }
   assert((await batch()).items.every((item) => item.reportId))
 })
+
+test('两个 Agent 各自按轮询池派发，OpenCode 空位释放后接续下一项', async () => {
+  const { createMock, projects } = await import('../dist/mock/index.js')
+  const { openCodeModels, automaticModel } = await import('../dist/client/agents.js')
+  const service = createMock({ agentStatus: 'connected' })
+  const send = async (commandId, command) => {
+    const result = await service.port.dispatch({ commandId, ...command })
+    assert(result.ok)
+  }
+  const read = async () => (await service.port.snapshot()).value
+  await send('open', { type: 'openProject', path: projects[0].path })
+  await send('agent', { type: 'connectOpenCode', indexHistory: false })
+  await send('pools', {
+    type: 'poolSave',
+    enabled: (await read()).codex.models,
+    limit: 2,
+    openCode: { enabled: openCodeModels, limit: 1 },
+  })
+  for (const agent of ['opencode', 'codex']) {
+    const titles = agent === 'opencode' ? ['登录回调超时', '清理过期令牌'] : ['登录页样式']
+    await send(agent, {
+      type: 'relaySubmit',
+      text: titles.join('\n'),
+      modelId: automaticModel(agent),
+      items: titles.map((source) => ({ projectId: projects[0].id, source })),
+    })
+  }
+  const start = await read()
+  const [first, queued] = start.relay.batches[0].items
+  assert.equal(first.modelId, openCodeModels[0])
+  assert.equal(queued.schedule.waiting[0].kind, 'capacity')
+  assert.equal(start.relay.batches[1].items[0].modelId, start.codex.models[0])
+  assert.deepEqual(
+    start.sessions.map((s) => s.agentId),
+    ['codex', 'opencode'],
+  )
+  for (let step = 0; step < 4; step++) service.tick(first.sessionId, first.analysisTurnId)
+  const next = await read()
+  assert.equal(next.relay.batches[0].items[1].modelId, openCodeModels[1])
+  assert.equal(next.openCode.pool.last, openCodeModels[1])
+  assert.equal(next.pool.last, start.codex.models[0])
+  assert.equal(new Set(next.sessions.map((s) => s.workspace.path)).size, 3)
+})

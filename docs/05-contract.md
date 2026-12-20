@@ -241,3 +241,15 @@ Session 的可选 reportInterrupted 只记录显式生成报告被中断。状�
 ```json
 {"type":"relayProject","commandId":"project-18","botId":"default","batchId":"batch-18","index":0,"projectId":"nova"}
 ```
+
+## Q19 · 独立轮询池
+
+[设计与恢复](42-agent-pools.md)。旧命令只含 Codex 设置仍有效。poolSave.openCode 为可选配置，需先接入模拟 OpenCode。两组模型数与名额分别校验，同一快照写入，未传入的池保留原值。startAuto.agentId 缺省为 codex。新会话和 Bot 使用同一分配规则，auto 指 Codex，auto:opencode 指 OpenCode。未派发任务留在原 Agent 池。限流恢复时间由各池的 retryAt 记录，均为 UTC 毫秒。
+
+```json
+[
+  {"type":"poolSave","commandId":"p19","enabled":["GPT-5.4","GPT-5.3-Codex"],"limit":2,"openCode":{"enabled":["DeepSeek V3.2","Claude Sonnet 4.6"],"limit":1}},
+  {"type":"relaySubmit","commandId":"b19","text":"登录回调超时\n清理过期令牌","modelId":"auto:opencode","items":[{"projectId":"orbit","source":"登录回调超时"},{"projectId":"orbit","source":"清理过期令牌"}]},
+  {"type":"startAuto","commandId":"s19","projectId":"orbit","text":"检查凭据刷新流程","agentId":"opencode"}
+]
+```
