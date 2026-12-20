@@ -24,3 +24,16 @@ Chromium 用两个项目独立生成报告，再通过同一个批次关联。�
 - [单项展开](evidence/q16-browser/bot-results-detail.png)与[整批预览](evidence/q16-browser/bot-results-summary.png)核对了源报告、会话、修复轮次、实际路径和验证输出，草稿与快照保持不变。可以从第一项进入对应会话。
 - [1000 × 600 重开](evidence/q16-browser/bot-results-restored.png)时，汇总正文逐字一致，滚动到底部仍可见完成按钮。
 - 全新安装依赖后前端 18 项主流程、13 个连续契约事件回放、Go SQLite 主流程、静态检查和原型归属核对通过。Windows x64 便携包的 GUI 子系统、清单与图标核验通过，ZIP SHA-256 为 `c279165ef985cfbca21c3ca77746e1a9bf86d9a7fef2c0c2a8ce92d8fa1ba750`。
+
+## Windows 实拍与冻结原型
+
+[Windows 运行 50689004916](https://github.com/tppioneer/Argus/actions/runs/50689004916)通过。[WebView2 截图包](https://github.com/tppioneer/Argus/actions/runs/50689004916/artifacts/17391837311)共 137 张，下载后已核对摘要。下图比较批次结果的查看路径与布局。设计图以两个问题标题为起点，演练使用两份独立会话报告和模拟登录样例。应用只展示模拟结果，保留版本及修复轮次，并省略下载操作。
+
+| design-v0.0.1 | Windows 0.6.0.15 |
+| --- | --- |
+| ![60 修改结果](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/60-relay-results.png?raw=true) | ![实拍展开结果](evidence/q16-windows/bot-results-detail.png) |
+| ![61 汇总预览](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/61-export.png?raw=true) | ![实拍整批结果](evidence/q16-windows/bot-results-summary.png) |
+
+- [一项已回传，一项待确认](evidence/q16-windows/bot-results-partial.png)。前者列出对应修复的变更和测试，后者保留方案版本和待确认状态。
+- 全部回传后，逐项与 SQLite 工作区快照核对来源会话、修复轮次、文件路径及验证输出。打开报告、查看汇总、回到草稿未改变快照。打开会话回到所选项的来源。
+- [重开后核对汇总](evidence/q16-windows/bot-results-restored.png)。1000 × 600 演练视口中保留完整的只读正文，滚动后底部操作可见，汇总与关闭前一致。该项没有验证高 DPI 显示设备。
