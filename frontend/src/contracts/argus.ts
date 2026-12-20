@@ -1,0 +1,142 @@
+// Argus client port v1. Plain JSON data, without DOM, Wails or Codex protocol details.
+export const contractVersion = 1 as const
+export type AgentStatus = 'missing' | 'signedOut' | 'available' | 'connected'
+export interface Project {
+  id: string
+  name: string
+  path: string
+  branch: string
+  baseRevision: string
+}
+export interface Report {
+  id: string
+  projectId: string
+  sessionId: string
+  threadId: string
+  turnId: string
+  version: number
+  baseRevision: string
+  path: string
+  markdown: string
+  files: string[]
+}
+export interface Message {
+  id: string
+  role: 'user' | 'agent' | 'system' | 'tool'
+  text: string
+}
+export interface RequestRef {
+  sessionId: string
+  turnId: string
+  requestId: string
+  revision: number
+}
+export interface ProposalRef {
+  reportId: string
+  reportVersion: number
+  baseRevision: string
+}
+export type Pending = RequestRef &
+  (
+    | {
+        kind: 'question'
+        prompt: string
+        options: { id: string; label: string }[]
+        recommendedId?: string
+      }
+    | ({ kind: 'proposal' } & ProposalRef)
+    | { kind: 'command'; command: string; cwd: string; purpose: string; impact: string }
+  )
+export interface Change {
+  path: string
+  language: string
+  before: string
+  after: string
+}
+export type Verification = {
+  status: 'notRun' | 'passed' | 'failed'
+  output: string
+  command?: string
+}
+export type SessionStatus = 'idle' | 'running' | 'waiting' | 'completed' | 'stopped' | 'failed'
+export interface Outcome extends ProposalRef {
+  turnId: string
+  status: 'completed' | 'stopped' | 'failed'
+  changes: Change[]
+  verification: Verification
+}
+export interface Session {
+  id: string
+  projectId: string
+  threadId: string
+  agentId: 'codex'
+  modelId: string
+  title: string
+  status: SessionStatus
+  phase: 'analysis' | 'repair'
+  turnId: string | null
+  messages: Message[]
+  pending: Pending | null
+  reports: Report[]
+  outcomes: Outcome[]
+  changes: Change[]
+  verification: Verification
+}
+export interface Snapshot {
+  version: typeof contractVersion
+  mode: 'mock' | 'live'
+  seq: number
+  codex: { status: AgentStatus; models: string[] }
+  projects: Project[]
+  sessions: Session[]
+}
+export type Command = { commandId: string } & (
+  | { type: 'connect' }
+  | { type: 'openProject'; path: string }
+  | { type: 'createSession'; projectId: string; modelId: string }
+  | { type: 'send'; sessionId: string; text: string; previousTurnId: string | null }
+  | { type: 'stop'; sessionId: string; turnId: string }
+  | ({ type: 'answer'; optionId: string } & RequestRef)
+  | ({ type: 'decideProposal'; decision: 'approve' | 'reject' } & RequestRef & ProposalRef)
+  | ({ type: 'decideCommand'; decision: 'allowOnce' | 'deny' } & RequestRef)
+  | { type: 'copyReportPath'; sessionId: string; reportId: string }
+)
+export interface Receipt {
+  commandId: string
+  seq: number
+  projectId?: string
+  sessionId?: string
+  turnId?: string
+  path?: string
+}
+export type FailureCode =
+  | 'OFFLINE'
+  | 'NOT_CONNECTED'
+  | 'PROJECT_UNAVAILABLE'
+  | 'MODEL_UNAVAILABLE'
+  | 'NOT_FOUND'
+  | 'INVALID_INPUT'
+  | 'BUSY'
+  | 'STALE_REQUEST'
+  | 'STALE_TURN'
+  | 'STORAGE_UNAVAILABLE'
+  | 'PATH_UNAVAILABLE'
+  | 'BASE_CHANGED'
+  | 'ID_CONFLICT'
+export type Result<T> =
+  { ok: true; value: T } | { ok: false; error: { code: FailureCode; message: string } }
+export type ArgusEvent =
+  | { type: 'state.changed'; seq: number; sessionId?: string }
+  | {
+      type: 'text.delta'
+      seq: number
+      sessionId: string
+      turnId: string
+      messageId: string
+      text: string
+    }
+export interface ArgusPort {
+  snapshot(): Promise<Result<Snapshot>>
+  dispatch(command: Command): Promise<Result<Receipt>>
+  subscribe(listener: (event: ArgusEvent) => void): () => void
+}

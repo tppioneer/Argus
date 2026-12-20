@@ -1,0 +1,145 @@
+// Package storage owns Argus's per-user SQLite database. No CLI or repository access.
+package storage
+
+import (
+	"database/sql"
+	_ "embed"
+	"errors"
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+
+	_ "modernc.org/sqlite"
+)
+
+//go:embed migrations/001.sql
+var migration string
+
+type Service struct{ db *sql.DB }
+
+type Preferences struct {
+	Theme            string `json:"theme"`
+	SidebarCollapsed bool   `json:"sidebarCollapsed"`
+	LastProjectID    string `json:"lastProjectId"`
+	LastSessionID    string `json:"lastSessionId"`
+	LastModelID      string `json:"lastModelId"`
+}
+
+// Open is called by the desktop host, never with a directory supplied by the webview.
+func Open() (*Service, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, err
+	}
+	return openAt(filepath.Join(home, ".argus"))
+}
+
+func openAt(root string) (*Service, error) {
+	for _, sub := range []string{"db", "log"} {
+		if err := os.MkdirAll(filepath.Join(root, sub), 0700); err != nil {
+			return nil, err
+		}
+	}
+	db, err := sql.Open("sqlite", filepath.Join(root, "db", "argus.db")+"?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)")
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1)
+	if err = initialize(db); err != nil {
+		db.Close()
+		return nil, err
+	}
+	// Logging is best-effort. No paths, prompts, identifiers, SQL or user data.
+	if f, err := os.OpenFile(filepath.Join(root, "log", "argus.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600); err == nil {
+		log.New(f, "", log.LstdFlags|log.LUTC).Print("storage ready · schema 1")
+		f.Close()
+	}
+	return &Service{db: db}, nil
+}
+
+func initialize(db *sql.DB) error {
+	if _, err := db.Exec("PRAGMA journal_mode=WAL"); err != nil {
+		return err
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var version int
+	if err = tx.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
+		return err
+	}
+	switch version {
+	case 0:
+		if _, err = tx.Exec(migration); err != nil {
+			return fmt.Errorf("initialize Argus schema: %w", err)
+		}
+	case 1:
+	default:
+		return fmt.Errorf("unsupported Argus schema %d", version)
+	}
+	return tx.Commit()
+}
+
+func (s *Service) Close() error { return s.db.Close() }
+
+// LoadPreferences reads the settings shared by the main window.
+func (s *Service) LoadPreferences() (Preferences, error) {
+	var p Preferences
+	const query = `SELECT theme, sidebar_collapsed, last_project_id, last_session_id, last_model_id
+        FROM ui_settings WHERE id=1`
+	err := s.db.QueryRow(query).Scan(
+		&p.Theme, &p.SidebarCollapsed, &p.LastProjectID, &p.LastSessionID, &p.LastModelID,
+	)
+	return p, err
+}
+
+// SavePreferences updates the settings independently of the mock workspace.
+func (s *Service) SavePreferences(p Preferences) error {
+	const query = `UPDATE ui_settings SET theme=?, sidebar_collapsed=?, last_project_id=?,
+        last_session_id=?, last_model_id=?, updated_at=CURRENT_TIMESTAMP WHERE id=1`
+	_, err := s.db.Exec(query, p.Theme, p.SidebarCollapsed, p.LastProjectID, p.LastSessionID, p.LastModelID)
+	return err
+}
+
+//go:embed load.sql
+var readWorkspace string
+
+//go:embed save.sql
+var writeWorkspace string
+
+// LoadWorkspace returns an empty string before the first committed checkpoint.
+func (s *Service) LoadWorkspace() (string, error) {
+	var data string
+	err := s.db.QueryRow(readWorkspace).Scan(&data)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return data, err
+}
+
+// SaveWorkspace atomically replaces only mock data, never preferences.
+func (s *Service) SaveWorkspace(checkpoint string) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	const incoming = `CREATE TEMP TABLE IF NOT EXISTS incoming(
+        doc TEXT NOT NULL CHECK(json_valid(doc)
+            AND json_extract(doc,'$.snapshot.mode') IS 'mock'
+            AND json_extract(doc,'$.snapshot.version') IS 1)
+    ) STRICT`
+	if _, err = tx.Exec(incoming); err != nil {
+		return err
+	}
+	if _, err = tx.Exec("INSERT INTO incoming(doc) VALUES(?)", checkpoint); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(writeWorkspace); err != nil {
+		return fmt.Errorf("save Argus workspace: %w", err)
+	}
+	return tx.Commit()
+}

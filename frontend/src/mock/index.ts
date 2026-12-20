@@ -1,0 +1,397 @@
+import { contractVersion } from '../contracts/argus.js'
+import type {
+  ArgusPort,
+  ArgusEvent,
+  Command,
+  FailureCode,
+  Pending,
+  Receipt,
+  RequestRef,
+  Result,
+  Session,
+  Snapshot,
+  Verification,
+} from '../contracts/argus.js'
+import { diff, parts, plan, projects } from './fixture.js'
+export { projects } from './fixture.js'
+
+type Clock = { sent: number; answer?: string; base: string }
+type RecordEntry = { fingerprint: string; receipt: Receipt }
+interface Checkpoint {
+  snapshot: Snapshot
+  serial: number
+  clocks: Record<string, Clock>
+  commands: [string, RecordEntry][]
+}
+const ok = <T>(value: T): Result<T> => ({ ok: true, value })
+const fail = (code: FailureCode, message: string): Result<never> => ({
+  ok: false,
+  error: { code, message },
+})
+const offline = () => fail('OFFLINE', '连接中断，请重连并核对当前状态。')
+const blank = (): Verification => ({ status: 'notRun', output: '尚未请求验证。' })
+const stale = () => fail('STALE_REQUEST', '请求已更新或不属于当前会话，请刷新。')
+const matches = (p: Pending | null, c: RequestRef) =>
+  p &&
+  p.sessionId === c.sessionId &&
+  p.turnId === c.turnId &&
+  p.requestId === c.requestId &&
+  p.revision === c.revision
+const validPath = (path: string) =>
+  path.trim().replaceAll('/', '\\').replace(/\\+$/, '').toLowerCase()
+
+export interface MockOptions {
+  checkpoint?: string
+  agentStatus?: Snapshot['codex']['status']
+  models?: string[]
+  verification?: 'passed' | 'failed'
+}
+
+// Only expose .port to the UI. The other methods drive repeatable test scenarios.
+export function createMock(options: MockOptions = {}) {
+  const db: Checkpoint =
+    options.checkpoint !== undefined
+      ? JSON.parse(options.checkpoint)
+      : {
+          snapshot: {
+            version: contractVersion,
+            mode: 'mock',
+            seq: 0,
+            codex: {
+              status: options.agentStatus ?? 'available',
+              models: [...(options.models ?? ['GPT-5.4', 'GPT-5.3-Codex'])],
+            },
+            projects: [],
+            sessions: [],
+          },
+          serial: 0,
+          clocks: {},
+          commands: [],
+        }
+  const state = db.snapshot
+  if (state.version !== contractVersion || state.mode !== 'mock') throw Error('不支持的 Mock 快照')
+  const receipts = new Map(db.commands)
+  const listeners = new Set<(e: ArgusEvent) => void>()
+  let online = true
+  let pathAvailable = true
+  const next = (prefix: string) => prefix + '-' + ++db.serial
+  const find = (id: string) => state.sessions.find((s) => s.id === id)
+  const projectOf = (s: Session) => state.projects.find((p) => p.id === s.projectId)!
+  function append(s: Session, role: Session['messages'][number]['role'], text: string) {
+    const message = { id: next('message'), role, text }
+    s.messages.push(message)
+    return message
+  }
+  function emit(event: ArgusEvent) {
+    if (!online) return
+    for (const listener of listeners) {
+      queueMicrotask(() => {
+        if (online && listeners.has(listener)) listener(structuredClone(event))
+      })
+    }
+  }
+  function changed(s?: Session) {
+    if (s) state.sessions = [s, ...state.sessions.filter((other) => other.id !== s.id)]
+    emit({ type: 'state.changed', seq: ++state.seq, ...(s ? { sessionId: s.id } : {}) })
+  }
+  function keepOutcome(s: Session, status: 'completed' | 'stopped' | 'failed') {
+    const report = s.reports.at(-1)
+    if (s.phase !== 'repair' || !report || !s.turnId) return
+    s.outcomes.push(
+      structuredClone({
+        turnId: s.turnId,
+        reportId: report.id,
+        reportVersion: report.version,
+        baseRevision: report.baseRevision,
+        status,
+        changes: s.changes,
+        verification: s.verification,
+      }),
+    )
+  }
+  function abort(s: Session, message: string) {
+    keepOutcome(s, 'failed')
+    s.status = 'failed'
+    s.pending = null
+    append(s, 'system', message)
+    changed(s)
+  }
+  function ref(s: Session): RequestRef {
+    return { sessionId: s.id, turnId: s.turnId!, requestId: next('request'), revision: 1 }
+  }
+  function propose(s: Session) {
+    const clock = db.clocks[s.id]!
+    if (clock.base !== projectOf(s).baseRevision) return abort(s, '基线已变化，请重新分析。')
+    const report = plan(s, projectOf(s), clock.answer === 'split')
+    s.reports.push(report)
+    s.pending = {
+      kind: 'proposal',
+      ...ref(s),
+      revision: report.version,
+      reportId: report.id,
+      reportVersion: report.version,
+      baseRevision: report.baseRevision,
+    }
+    s.status = 'waiting'
+    append(s, 'system', '报告 v' + report.version + ' 已生成，请确认修改范围。')
+    changed(s)
+  }
+
+  // One deterministic step. A blocked, stopped or finished turn cannot emit content.
+  function tick(sessionId: string) {
+    const s = find(sessionId)
+    if (!s || s.status !== 'running' || !s.turnId) return
+    const clock = db.clocks[s.id]!
+    if (s.phase === 'analysis') {
+      if (clock.answer) return propose(s)
+      const text = parts[clock.sent]
+      if (text !== undefined) {
+        const message = s.messages.at(-1)!
+        message.text += text
+        clock.sent++
+        emit({
+          type: 'text.delta',
+          seq: ++state.seq,
+          sessionId: s.id,
+          turnId: s.turnId,
+          messageId: message.id,
+          text,
+        })
+        return
+      }
+      append(s, 'tool', '只读检查 src/auth.ts，发现同邮箱账号。')
+      s.pending = {
+        kind: 'question',
+        ...ref(s),
+        prompt: 'GitHub 登录遇到同邮箱账号，如何处理？',
+        options: [
+          { id: 'verify', label: '先验证邮箱，再关联账号' },
+          { id: 'split', label: '创建独立账号' },
+        ],
+        recommendedId: 'verify',
+      }
+    } else {
+      const report = s.reports.at(-1)!
+      const project = projectOf(s)
+      if (project.baseRevision !== report.baseRevision) return abort(s, '基线已变化，本轮未修改。')
+      s.changes = diff(report, clock.answer === 'split')
+      project.baseRevision = next('working')
+      append(s, 'tool', '已模拟修改 ' + s.changes.length + ' 个文件。')
+      s.pending = {
+        kind: 'command',
+        ...ref(s),
+        command: 'pnpm test login',
+        cwd: project.path,
+        purpose: '验证同邮箱与取消登录场景',
+        impact: '拟运行项目测试脚本，可能生成缓存。当前仅模拟。',
+      }
+    }
+    s.status = 'waiting'
+    changed(s)
+  }
+
+  type Effect = Result<Omit<Receipt, 'commandId' | 'seq'>>
+  function apply(c: Command): Effect {
+    if (c.type === 'connect') {
+      if (!['available', 'connected'].includes(state.codex.status))
+        return fail('NOT_CONNECTED', '请先安装并登录 Codex，再重新检测。')
+      state.codex.status = 'connected'
+      changed()
+      return ok({})
+    }
+    if (c.type === 'openProject') {
+      const entry = projects.find((p) => validPath(p.path) === validPath(c.path))
+      if (!entry) return fail('PROJECT_UNAVAILABLE', '模拟目录不可用，请重新选择。')
+      const project = state.projects.find((p) => p.id === entry.id) ?? structuredClone(entry)
+      state.projects = [project, ...state.projects.filter((p) => p.id !== entry.id)]
+      changed()
+      return ok({ projectId: entry.id })
+    }
+    if (c.type === 'createSession') {
+      if (!state.projects.some((p) => p.id === c.projectId))
+        return fail('PROJECT_UNAVAILABLE', '请选择已打开的项目。')
+      if (state.codex.status !== 'connected') return fail('NOT_CONNECTED', '请先连接 Codex。')
+      if (!state.codex.models.includes(c.modelId))
+        return fail('MODEL_UNAVAILABLE', '请选择已启用的模型。')
+      const s: Session = {
+        id: next('session'),
+        threadId: next('thread'),
+        projectId: c.projectId,
+        agentId: 'codex',
+        modelId: c.modelId,
+        title: '新会话',
+        phase: 'analysis',
+        status: 'idle',
+        turnId: null,
+        pending: null,
+        messages: [],
+        reports: [],
+        outcomes: [],
+        changes: [],
+        verification: blank(),
+      }
+      changed(s)
+      return ok({ projectId: s.projectId, sessionId: s.id })
+    }
+    const s = find(c.sessionId)
+    if (!s) return fail('NOT_FOUND', '找不到会话。')
+    if (c.type === 'copyReportPath') {
+      const report = s.reports.find((r) => r.id === c.reportId)
+      if (!report) return fail('NOT_FOUND', '找不到本会话的报告。')
+      if (!pathAvailable) return fail('PATH_UNAVAILABLE', '模拟路径不可用。')
+      return ok({ sessionId: s.id, path: report.path })
+    }
+    if (c.type === 'stop') {
+      if (!s.turnId || s.turnId !== c.turnId || !['running', 'waiting'].includes(s.status))
+        return fail('STALE_TURN', '该轮已结束。')
+      s.pending = null
+      keepOutcome(s, 'stopped')
+      s.status = 'stopped'
+      append(s, 'system', '已停止。已接收的内容和已有变更保留。')
+    } else {
+      if (state.codex.status !== 'connected') return fail('NOT_CONNECTED', '连接 Codex 后再试。')
+      if (!state.codex.models.includes(s.modelId))
+        return fail('MODEL_UNAVAILABLE', '原模型不可用，不会自动换模。')
+      if (c.type === 'send') {
+        if (!c.text.trim()) return fail('INVALID_INPUT', '请输入问题。')
+        if (c.previousTurnId !== s.turnId) return fail('STALE_TURN', '会话已有更新，请重新核对。')
+        if (['running', 'waiting'].includes(s.status)) return fail('BUSY', '请先处理当前轮次。')
+        if (!s.turnId) s.title = c.text.trim().slice(0, 48)
+        s.phase = 'analysis'
+        s.status = 'running'
+        s.turnId = next('turn')
+        s.changes = []
+        s.verification = blank()
+        db.clocks[s.id] = { sent: 0, base: projectOf(s).baseRevision }
+        append(s, 'user', c.text)
+        append(s, 'agent', '')
+      } else {
+        const p = s.pending
+        if (!p || s.status !== 'waiting' || !matches(p, c)) return stale()
+        if (c.type === 'answer' && p.kind === 'question') {
+          const selected = p.options.find((o) => o.id === c.optionId)
+          if (!selected) return fail('INVALID_INPUT', '请确认一个有效选项。')
+          db.clocks[s.id]!.answer = selected.id
+          append(s, 'user', selected.label)
+          s.status = 'running'
+        } else if (c.type === 'decideProposal' && p.kind === 'proposal') {
+          if (
+            c.reportId !== p.reportId ||
+            c.reportVersion !== p.reportVersion ||
+            c.baseRevision !== p.baseRevision
+          )
+            return stale()
+          if (c.decision === 'reject') {
+            s.status = 'idle'
+            append(s, 'system', '已拒绝方案，报告保留。')
+          } else if (c.decision === 'approve') {
+            if (projectOf(s).baseRevision !== p.baseRevision) {
+              abort(s, '工作区基线已变化，旧方案失效。')
+              return fail('BASE_CHANGED', '请重新分析并确认新版。')
+            }
+            if (
+              state.sessions.some(
+                (o) =>
+                  o.projectId === s.projectId &&
+                  o.phase === 'repair' &&
+                  ['running', 'waiting'].includes(o.status),
+              )
+            )
+              return fail('BUSY', '本项目已有修复在进行。')
+            s.status = 'running'
+            s.phase = 'repair'
+            s.turnId = next('turn')
+            append(s, 'system', '已批准报告 v' + p.reportVersion + '，在原线程模拟修复。')
+          } else return fail('INVALID_INPUT', '无效的方案决定。')
+        } else if (c.type === 'decideCommand' && p.kind === 'command') {
+          if (c.decision === 'deny') {
+            s.verification = {
+              status: 'notRun',
+              output: '用户拒绝，本次测试未运行。',
+              command: p.command,
+            }
+            append(s, 'system', s.verification.output)
+          } else if (c.decision === 'allowOnce') {
+            const status = options.verification ?? 'passed'
+            s.verification = {
+              status,
+              command: p.command,
+              output: status === 'passed' ? '2 项测试通过（模拟）。' : '取消登录用例失败（模拟）。',
+            }
+            append(s, 'tool', p.command + ' · ' + s.verification.output)
+          } else return fail('INVALID_INPUT', '无效的授权。')
+          keepOutcome(s, 'completed')
+          s.status = 'completed'
+        } else return stale()
+        s.pending = null
+      }
+    }
+    changed(s)
+    return ok({ sessionId: s.id, turnId: s.turnId! })
+  }
+
+  const port: ArgusPort = {
+    async snapshot() {
+      return online ? ok(structuredClone(state)) : offline()
+    },
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    async dispatch(command) {
+      if (!online) return offline()
+      if (!command.commandId.trim()) return fail('INVALID_INPUT', '缺少命令标识。')
+      // Commands are flat JSON objects. Field order is not part of the intent.
+      const fingerprint = JSON.stringify(command, Object.keys(command).sort())
+      const previous = receipts.get(command.commandId)
+      if (previous)
+        return previous.fingerprint === fingerprint
+          ? ok(structuredClone(previous.receipt))
+          : fail('ID_CONFLICT', '命令标识已用于其他参数。')
+      const result = apply(command)
+      if (!result.ok) return result
+      const receipt = { commandId: command.commandId, seq: state.seq, ...result.value }
+      receipts.set(command.commandId, { fingerprint, receipt })
+      return ok(structuredClone(receipt))
+    },
+  }
+  return {
+    port,
+    tick,
+    dump: () => JSON.stringify({ ...db, commands: [...receipts] }),
+    setOnline(value: boolean) {
+      online = value
+    },
+    setAgent(status: Snapshot['codex']['status'], models = state.codex.models) {
+      state.codex = { status, models: [...models] }
+      changed()
+    },
+    setPathAvailable(value: boolean) {
+      pathAvailable = value
+    },
+    changeBase(projectId: string) {
+      const p = state.projects.find((x) => x.id === projectId)
+      if (p) {
+        p.baseRevision = next('external')
+        changed()
+      }
+    },
+    reviseProposal(id: string) {
+      const s = find(id)
+      if (s?.pending?.kind === 'proposal') propose(s)
+    },
+    reviseCommand(id: string, cwd: string) {
+      const s = find(id)
+      if (s?.pending?.kind === 'command') {
+        s.pending = { ...s.pending, cwd, revision: s.pending.revision + 1 }
+        changed(s)
+      }
+    },
+    failRun(id: string, message = '模拟执行器中断。') {
+      const s = find(id)
+      if (s?.status === 'running') abort(s, message)
+    },
+  }
+}

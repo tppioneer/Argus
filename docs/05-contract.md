@@ -1,0 +1,121 @@
+# ArgusPort v1 · 前端与宿主接口契约
+
+[权威类型](../frontend/src/contracts/argus.ts) · [内存实现](../frontend/src/mock/index.ts) · [客户端同步](../frontend/src/client/sync.ts) · [完整 JSON 交互记录](../frontend/examples/walkthrough.json)
+
+V1 是 Argus 内部的应用接口版本。业务端口不连接 Codex 或发 HTTP 请求。桌面装配通过独立的 [LocalData](07-storage.md) 访问应用自有 SQLite。后续 Wails 绑定和 Codex 协议各自由适配层翻译。下列字段不代表厂商 API 参数。
+
+## 装配与生命周期
+
+```ts
+import { createMock } from './mock/index.js'
+import { createSync } from './client/sync.js'
+
+const fixture = createMock()
+const port = fixture.port
+const sync = createSync(port, ({transport, snapshot}) => {
+  // 向工作台发布状态。离线时保留最后一份快照。
+})
+await sync.connect()
+const connected = await port.dispatch({type:'connect', commandId:'user-intent-01'})
+// 退出工作台时调用 sync.disconnect()
+```
+
+`sync.connect()` 建立客户端订阅。业务命令 `connect` 表示用户选择接入本机 Codex。两者独立。单个窗口只持有一份同步器，同一条命令在待处理和会话中共享操作锁。
+
+| 方法 | 输入与返回 | 行为 |
+| --- | --- | --- |
+| `snapshot()` | `Promise<Result<Snapshot>>` | 一致性读取应用状态。初始、状态通知、事件缺口和断线恢复时调用。读取不占用会话 |
+| `dispatch(command)` | `Promise<Result<Receipt>>` | 一次用户意图。成功回执表示已接受，不表示修复或测试成功 |
+| `subscribe(listener)` | 接收 `ArgusEvent`，同步返回取消订阅函数 | 先订阅再取快照，先缓存读取期间的事件。订阅被释放后忽略旧连接的在途响应 |
+
+## 命令清单
+
+所有命令都是扁平 JSON 对象，必有 `type` 和非空 `commandId`。下表给出附加必填字段。首版要求先选项目，再建会话。
+
+| type | 附加字段 | 前置与效果 | 需求 |
+| --- | --- | --- | --- |
+| connect | 无 | 快照中 Codex 为 available 或 connected。missing、signedOut 保持原状并返回 NOT_CONNECTED | R01 |
+| openProject | path | 仅允许模拟列表里的目录。用完整路径关联 ID，按最近打开排序。取消选择不发命令 | R02 |
+| createSession | projectId、modelId | 项目已打开，Codex 已连接且模型在可选列表。返回空闲会话及项目 ID。确认首次发送时才创建 | R03、R04 |
+| send | sessionId、text、previousTurnId | 首次必须传 null，后续传当前轮次 ID。空消息、旧轮次、忙碌时拒绝。开始一轮分析，返回新 turnId | R05 |
+| stop | sessionId、turnId | 仅停止匹配的 running 或 waiting 轮次，保留已有内容，作废未决请求 | R05 |
+| answer | RequestRef、optionId | 仅对 question 有效。推荐项不自动提交。成功后原轮次继续 | R06 |
+| decideCommand | RequestRef、decision | 仅对 command 有效。allowOnce 只允许该次验证，deny 保留已有变更并标记未运行。稍后不发命令 | R07 |
+| copyReportPath | sessionId、reportId | 只查本会话报告。返回可选中的模拟路径，不更新 seq，不访问剪贴板 | R08 |
+| decideProposal | RequestRef、ProposalRef、decision | 仅对 proposal 有效。reject 保留报告并回到 idle。approve 复核基线和项目占用，在原线程开启新修改轮 | R09 |
+
+**RequestRef** 含 `sessionId`、`turnId`、`requestId` 和整数 `revision`。**ProposalRef** 含 `reportId`、整数 `reportVersion` 和 `baseRevision`。两组字段直接放在命令根级，取自用户看到的请求。UI 不提交可编辑命令、文件范围或自行推导的环境。取消、关闭、选中单选项、查看报告都不构成决定。
+
+## 快照、回执和顺序
+
+- `Snapshot.version = 1`，`mode = mock`，`seq` 从 0 开始，作用域为当前工作区及其恢复点。快照还含 `codex`、最近项目 `projects`、会话 `sessions`。工作台仅展示符合选中项目 ID 的记录。恢复已有会话只定位，不发起新任务。
+- `Session` 持有固定的 Agent、模型、线程、当前阶段、轮次、消息、未决请求和历次报告。变更由 `path + language + before + after` 提供。当前验证含 `status`、`output` 和可选的 `command`。历史修复按 `outcomes[].turnId` 查询，结果绑定当时的报告版本与基线。新分析清空当轮结果，保留历史。
+- 读取与派发使用同一返回结构。成功为 `{ok:true,value:...}`，失败为 `{ok:false,error:{code,message}}`。回执的 `commandId` 关联用户操作，`seq` 关联状态提交点，按命令附上目标 ID 或模拟路径。客户端不得直接把回执追加为聊天内容。
+- 影响状态的命令以及每步模拟事件推进游标。状态通知与回执的到达顺序都有效。客户端在快照覆盖回执序号后再释放操作锁。相同 ID 和相同参数的成功命令只返回第一次的回执，不重复触发事件。参数改变返回 ID_CONFLICT。失败不写入成功回执表。
+- 结果未知先重新订阅并核对快照，不自动重放写动作。若确需复查同一操作，保留原 ID 和全套原参数。用户主动重新分析属于新意图，使用新 ID 和当前轮次。
+- 每项方案绑定不可变的文件列表。更新内容或范围生成新版本。批准时按项目拒绝重叠的修改轮，模拟执行前再次核对基线。方案被拒或请求过期不生成变更。审批不授予独立命令权限。
+
+| 事件 | 必有字段 | 如何消费 |
+| --- | --- | --- |
+| state.changed | type、seq，可附 sessionId | 触发快照同步，合并同一时间到达的更新。后续状态包括待处理和工具记录 |
+| text.delta | type、seq、sessionId、turnId、messageId、text | 仅给下一连续序号、当前运行轮、已有 Agent 消息追加片段。缺口或不匹配则取快照 |
+
+已消费序号忽略。刷新期间先保留上一次状态并禁用决定按钮。最多连续读三次快照追平已知事件。仍落后则转离线，由用户重新连接。重连不会把较旧快照写回视图。客户端无权用当前选中的会话替换事件的归属。
+
+## 调用示例
+
+下例沿用[可回放的交互记录](../frontend/examples/walkthrough.json)。先有问题，明确选择后才送达 `answer`。批准基于同一分析轮生成的报告，后续验证将产生不同请求和新的修改轮次。
+
+```json
+{
+  "type": "decideProposal",
+  "commandId": "c7",
+  "sessionId": "session-1",
+  "turnId": "turn-3",
+  "requestId": "request-9",
+  "revision": 1,
+  "reportId": "session-1-report-1",
+  "reportVersion": 1,
+  "baseRevision": "orbit-1",
+  "decision": "approve"
+}
+```
+
+```json
+{"ok":true,"value":{"commandId":"c7","seq":11,"sessionId":"session-1","turnId":"turn-11"}}
+```
+
+```json
+{"ok":false,"error":{"code":"STALE_REQUEST","message":"请求已更新或不属于当前会话，请刷新。"}}
+```
+
+## 错误与恢复
+
+| code | 触发条件与处置 |
+| --- | --- |
+| STORAGE_UNAVAILABLE | 无法确认工作区已保存，暂停后续写入并重新打开工作台核对 |
+| OFFLINE | 连接中断，保留最后视图与草稿，恢复时先核实状态 |
+| NOT_CONNECTED、MODEL_UNAVAILABLE | 显示连接或固定模型不可用。不静默替换执行者 |
+| PROJECT_UNAVAILABLE、NOT_FOUND | 目录、会话或本会话的报告无效。保留原选择并重新定位 |
+| PATH_UNAVAILABLE | 模拟复制路径失败，仍可阅读报告 |
+| INVALID_INPUT、BUSY | 参数或选项无效、轮次尚未结束、同项目修复占用。保留输入并重新核对 |
+| STALE_TURN、STALE_REQUEST | 原轮次、请求、修订或报告引用已变化。移除旧操作，重读有效请求 |
+| BASE_CHANGED | 批准前工作区已变化，当前方案失效，重读后允许重新分析 |
+| ID_CONFLICT | 同一成功命令的 ID 与现有参数不符，停止发起新动作并排查调用方 |
+
+## 仅限演练驱动的 Mock 控制项
+
+控制项用于测试或装配演示，不在 ArgusPort 中，不进入业务按钮。样例固定为 GitHub 登录回调，输入任意问题都不会真的调用模型。目录只来自 `projects`。独立内存演示没有外部依赖或计时器，步骤可稳定重放。
+
+| 方法或参数 | 用途 |
+| --- | --- |
+| createMock({agentStatus, models, verification}) | 初始可用性、模型列表和验证通过或失败的固定样例 |
+| tick(sessionId) | 每次推进一步，三次文本分片后第四步提问。明确确认后下一步出报告。批准后下一步生成模拟变更并请求验证。等待和终态不推进 |
+| setAgent、setPathAvailable、failRun | 演练模型失效、路径错误、报告失败或执行中断 |
+| reviseProposal、changeBase、reviseCommand | 演练版本或目标范围变化、基线变化、命令请求修订 |
+| setOnline(false / true) | 仅模拟端口断连与恢复。配合客户端 disconnect / connect 使用，不修改业务请求 |
+| dump()、createMock({checkpoint}) | 用同一版本的恢复记录 JSON 恢复会话、工作进度、请求、游标和已接受命令。桌面由存储适配器交给 SQLite，用户界面不提供手动导入 |
+
+## 演进原则
+
+跨进程前由 Go 适配器检查字段类型、枚举、版本、权限与来源。新可选字段可向后兼容；更改必填字段、枚举语义或游标作用域时提升契约版本，同步迁移快照与契约用例。只有在真实协议的身份绑定、等待与恢复行为已核实后，才能将对应能力标记为可用。

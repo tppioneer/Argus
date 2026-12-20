@@ -1,0 +1,94 @@
+import type { ArgusEvent, ArgusPort, Command, Result, Receipt } from '../contracts/argus.js'
+import type { LocalData, Preferences } from '../contracts/local.js'
+import { createMock } from '../mock/index.js'
+
+// UI consumes only port, preferences and savePreferences. The scenario controller drives tick.
+// Stage each change privately and publish after the corresponding SQLite commit.
+export async function openWorkspace(local: LocalData) {
+  let preferences = await local.LoadPreferences()
+  const saved = await local.LoadWorkspace()
+  let needsReload = false
+  let current = createMock(saved ? { checkpoint: saved } : {})
+  let tail: Promise<void> = Promise.resolve()
+  const listeners = new Set<(event: ArgusEvent) => void>()
+  function enqueue<T>(work: () => Promise<T>): Promise<T> {
+    const result = tail.then(work)
+    tail = result.then(
+      () => {},
+      () => {},
+    )
+    return result
+  }
+  type Instance = ReturnType<typeof createMock>
+  function commit<T>(change: (draft: Instance) => Promise<T>): Promise<T> {
+    return enqueue(async () => {
+      if (needsReload) throw new Error('重新加载本地工作区后再继续。')
+      const before = current.dump()
+      const draft = createMock({ checkpoint: before })
+      const events: ArgusEvent[] = []
+      const detach = draft.port.subscribe((event) => events.push(event))
+      let result: T
+      try {
+        result = await change(draft)
+        await Promise.resolve()
+      } finally {
+        detach()
+      }
+      const after = draft.dump()
+      if (after !== before) {
+        try {
+          await local.SaveWorkspace(after)
+        } catch (cause) {
+          needsReload = true
+          throw cause
+        }
+        current = draft
+        for (const event of events) {
+          for (const listener of listeners) {
+            queueMicrotask(() => {
+              if (listeners.has(listener)) listener(structuredClone(event))
+            })
+          }
+        }
+      }
+      return result
+    })
+  }
+  const port: ArgusPort = {
+    snapshot: () => current.port.snapshot(),
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    async dispatch(command: Command): Promise<Result<Receipt>> {
+      const input = structuredClone(command)
+      try {
+        return await commit((draft) => draft.port.dispatch(input))
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'STORAGE_UNAVAILABLE',
+            message: '未能确认本地保存结果，请重新打开工作台核对。',
+          },
+        }
+      }
+    },
+  }
+  return {
+    port,
+    get preferences() {
+      return structuredClone(preferences)
+    },
+    savePreferences(value: Preferences) {
+      const copy = structuredClone(value)
+      return enqueue(async () => {
+        await local.SavePreferences(copy)
+        preferences = copy
+      })
+    },
+    tick: (sessionId: string) => commit(async (draft) => draft.tick(sessionId)),
+  }
+}
