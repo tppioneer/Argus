@@ -83,6 +83,8 @@ jobs:
         run: node scripts/windows-walkthrough.mjs --history
       - name: Review assignment history and restore it from SQLite
         run: node scripts/windows-walkthrough.mjs --schedule
+      - name: Resume a focused review and retain notification preferences
+        run: node scripts/windows-walkthrough.mjs --focus
       - name: Open Argus, save preferences and reopen in WebView2
         run: node scripts/windows-walkthrough.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

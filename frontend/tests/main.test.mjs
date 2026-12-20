@@ -249,6 +249,12 @@ test('小汐串行派发两项分析，按项目和原会话收集方案', async
   }
   const final = await snapshot()
   assert.equal(progress(final), '待确认 2 项')
+  const { blockedDecisions, backgroundDecisions, requestKey } = await import(
+    '../dist/client/attention.js'
+  )
+  const pending = backgroundDecisions(final)
+  assert.equal(pending.length, 2)
+  assert.deepEqual(blockedDecisions(final), new Set(pending.map(requestKey)))
   for (const row of final.relay.batches[0].items) {
     const session = final.sessions.find((s) => s.id === row.sessionId)
     assert.equal(session.pending.reportId, row.reportId)

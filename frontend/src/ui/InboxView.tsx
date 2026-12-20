@@ -21,7 +21,7 @@ export function InboxView({
   const [detail, setDetail] = useState(false)
   const [selected, select] = useState(() => {
     const p = state.sessions.find((s) => s.pending)?.pending
-    return p ? requestKey(p) : ''
+    return nav.inboxStart || (p ? requestKey(p) : '')
   })
   const list = useRef<HTMLElement>(null)
   const returnList = useRef<HTMLButtonElement>(null)

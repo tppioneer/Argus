@@ -1,6 +1,7 @@
 // The four methods map to the Go service. Only the host owns the storage location.
 export interface Preferences {
   theme: 'system' | 'light' | 'dark'
+  continuousSummary: boolean
   sidebarCollapsed: boolean
   lastProjectId: string
   lastSessionId: string

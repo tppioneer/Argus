@@ -144,6 +144,8 @@ export function Workbench({
   return (
     <div className="window" aria-busy={busy} data-host={controls ? 'windows' : 'preview'}>
       <Titlebar
+        reminder={prefs.continuousSummary}
+        setReminder={(continuousSummary) => configure({ continuousSummary })}
         controls={controls}
         page={inbox ? '待处理' : nav.bot ? '我的 Bot · ' + currentBot(state).name : page}
         project={inbox || nav.bot ? undefined : project?.name}
@@ -208,7 +210,7 @@ export function Workbench({
           theme={prefs.theme}
           busy={busy}
           close={close}
-          save={(theme) => configure({ theme })}
+          save={(theme, continuousSummary) => configure({ theme, continuousSummary })}
         />
       )}
       {panel === 'picker' && (

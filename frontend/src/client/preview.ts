@@ -3,6 +3,7 @@ import type { LocalData, Preferences } from '../contracts/local.js'
 // Vite development preview only. Never bundled into the Windows client.
 const defaults: Preferences = {
   theme: 'system',
+  continuousSummary: false,
   sidebarCollapsed: false,
   lastProjectId: '',
   lastSessionId: '',
@@ -11,7 +12,7 @@ const defaults: Preferences = {
 export const previewData: LocalData = {
   async LoadPreferences() {
     const value = localStorage.getItem('argus.preview.settings')
-    return value ? JSON.parse(value) : defaults
+    return value ? { ...defaults, ...JSON.parse(value) } : defaults
   },
   async SavePreferences(value) {
     localStorage.setItem('argus.preview.settings', JSON.stringify(value))

@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from 'react'
+import { ReviewButton, type FileReview } from './Focus.js'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Eye, FileCode2, X } from 'lucide-react'
 import { fileIn, lineDiff, lines, verificationText, type Repair } from '../client/results.js'
 import type { SourceReference } from '../contracts/argus.js'
@@ -36,7 +37,22 @@ export function highlight(text: string, language: string) {
   })
 }
 
+function LineNumber({ value, active, mark }: { value: number; active: boolean; mark: () => void }) {
+  return (
+    <span>
+      <button
+        className="line-mark"
+        aria-label={'标记第 ' + value + ' 行'}
+        aria-pressed={active}
+        onClick={mark}
+      >
+        {value}
+      </button>
+    </span>
+  )
+}
 function SourceLines({ text, language }: { text?: string; language: string }) {
+  const [marked, mark] = useState(0)
   return (
     <div className="source-viewport" tabIndex={0}>
       {text === undefined ? (
@@ -45,7 +61,11 @@ function SourceLines({ text, language }: { text?: string; language: string }) {
         <div className="source-table">
           {lines(text).map((line, i) => (
             <div className="source-row" key={i}>
-              <span>{i + 1}</span>
+              <LineNumber
+                value={i + 1}
+                active={marked === i + 1}
+                mark={() => mark(marked === i + 1 ? 0 : i + 1)}
+              />
               <code>{highlight(line, language)}</code>
             </div>
           ))}
@@ -57,7 +77,15 @@ function SourceLines({ text, language }: { text?: string; language: string }) {
   )
 }
 
-export function MessageInspector({ file, close }: { file: SourceReference; close: () => void }) {
+export function MessageInspector({
+  file,
+  close,
+  review,
+}: {
+  file: SourceReference
+  close: () => void
+  review: FileReview
+}) {
   const dismiss = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
     dismiss.current?.focus({ preventScroll: true })
@@ -93,22 +121,26 @@ export function MessageInspector({ file, close }: { file: SourceReference; close
         <small>{language}</small>
       </div>
       <SourceLines text={file.text} language={language} />
+      {file.text && <ReviewButton file={review} />}
     </section>
   )
 }
 
 export function Inspector({
+  review,
   result,
   view,
   onChange,
   close,
 }: {
+  review: FileReview
   result: Repair
   view: InspectorView
   onChange: (view: InspectorView) => void
   close: () => void
 }) {
   const { tab, path } = view
+  const [line, mark] = useState('')
   const { changes, verification, report } = result
   const change = fileIn(result, path)
   const diff = change ? lineDiff(change) : []
@@ -178,7 +210,17 @@ export function Inspector({
             {diff.map((row, i) => (
               <div className={'source-row ' + row.kind} key={i}>
                 <span>{row.old}</span>
-                <span>{row.next}</span>
+                {row.next ? (
+                  <LineNumber
+                    value={row.next}
+                    active={line === review.key + ':' + row.next}
+                    mark={() =>
+                      mark(line === review.key + ':' + row.next ? '' : review.key + ':' + row.next)
+                    }
+                  />
+                ) : (
+                  <span />
+                )}
                 <i>{row.kind === 'added' ? '+' : row.kind === 'removed' ? '−' : ''}</i>
                 <code>{highlight(row.text, change.language)}</code>
               </div>
@@ -191,6 +233,7 @@ export function Inspector({
       {tab === 'code' && change && (
         <SourceLines key={'code:' + path} text={source} language={change.language} />
       )}
+      {change && tab !== 'verification' && <ReviewButton file={review} />}
       {tab === 'verification' && (
         <div className="verify-log">
           <h3 className={'test-state ' + verification.status}>

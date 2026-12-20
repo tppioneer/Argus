@@ -20,11 +20,11 @@ Windows 启动时由 Go 的 `os.UserHomeDir()` 解析当前用户目录，首次
 
 ## 业务分界与表结构
 
-数据库使用 `modernc.org/sqlite`，无需 CGO。外键、WAL、单写连接、5 秒忙等待。首次启动在事务内执行 001.sql 及 [002.sql](../internal/storage/migrations/002.sql)，版本提升到 2。现有版本 1 数据库只追加 002，已有表与偏好保留。后续变更通过递增迁移处理。只允许一个宿主持有工作区写入权。
+数据库使用 `modernc.org/sqlite`，无需 CGO。外键、WAL、单写连接、5 秒忙等待。首次启动在事务内执行 001.sql、[002.sql](../internal/storage/migrations/002.sql) 及 [003.sql](../internal/storage/migrations/003.sql)，版本提升到 3。现有版本 1 或 2 的数据库先备份，再执行尚未应用的迁移。后续变更通过递增迁移处理。只允许一个宿主持有工作区写入权。
 
 | 表或视图 | 主键、主要列和关系 | 使用位置 |
 | --- | --- | --- |
-| ui_settings | 单行 id=1。theme、sidebar_collapsed、last_project_id、last_session_id、last_model_id、updated_at | 主题、侧栏和上次定位。默认跟随系统，侧栏展开。上次选择仅作提示，恢复时重新匹配可用对象 |
+| ui_settings | 单行 id=1。theme、sidebar_collapsed、continuous_summary、last_project_id、last_session_id、last_model_id、updated_at | 主题、侧栏和上次定位。默认跟随系统，侧栏展开。上次选择仅作提示，恢复时重新匹配可用对象 |
 | mock_runtime | 单行 id=1。seq、serial、codex、clocks、extensions、saved_at | 全局事件序号、标识生成、连接样例和各轮次的模拟进度 |
 | mock_projects | id，唯一 position，data | 最近项目排序和模拟工作区基线 |
 | mock_sessions | id，project_id 外键，thread_id 唯一，position，data | 项目索引按 project_id 和 position 取会话。data 存模型、阶段、请求和当前结果 |
@@ -49,7 +49,7 @@ erDiagram
 
 | TypeScript 调用 | 参数与结果 | 时机 |
 | --- | --- | --- |
-| LoadPreferences() | Promise&lt;Preferences&gt; | 进入应用读取主题、侧栏、最近项目、会话和模型 |
+| LoadPreferences() | Promise&lt;Preferences&gt; | 进入应用读取主题、侧栏、专注偏好、最近项目、会话和模型 |
 | SavePreferences(value) | 完整 Preferences，返回 Promise&lt;void&gt; | 明确应用偏好或变更定位后保存。不保存未提交的输入、焦点和临时选项 |
 | LoadWorkspace() | Promise&lt;string&gt;，新安装返回空字符串 | 读取同一事务状态的恢复记录，按契约重建 Mock |
 | SaveWorkspace(checkpoint) | 版本 1 的内部 JSON 字符串，返回 Promise&lt;void&gt; | 将状态、消息、审批与回执一起提交。界面无导入任意 JSON 的入口 |
@@ -80,4 +80,8 @@ go test -mod=readonly -count=1 ./...
 
 ## M02 · 升级前快照
 
-从版本 1 迁移时，在写事务开始前用 SQLite 自身生成独立快照，不直接复制正在使用的主库。快照命名和手动恢复步骤见 [Windows 安装与恢复](21-windows-release.md)。恢复时不会启动真实工作或重放批准动作。
+从版本 1 或 2 迁移时，在写事务开始前用 SQLite 自身生成独立快照，不直接复制正在使用的主库。快照命名和手动恢复步骤见 [Windows 安装与恢复](21-windows-release.md)。恢复时不会启动真实工作或重放批准动作。
+
+## Q08 · 数据库版本 3
+
+在 ui_settings 追加 continuous_summary 整数列。0 为工作间隙提示，1 为持续显示摘要。默认 0。Go 的 ContinuousSummary 和 TypeScript 的 continuousSummary 均为布尔值。所有偏好共用 LoadPreferences、SavePreferences，无新绑定。已查看文件和选中行、暂缓的提醒标识与草稿均不写入数据库。现有版本 1、2 分别备份为 argus-v1-*.db、argus-v2-*.db。升级前备份和正常恢复过程由 Go 主流程覆盖。

@@ -1,3 +1,5 @@
+import { useAttention } from './Focus.js'
+import { requestKey } from '../client/attention.js'
 import { currentBot } from '../client/bots.js'
 import { allModels, secondModel, type Agent } from '../client/agents.js'
 import { auto } from '../client/pool.js'
@@ -15,7 +17,6 @@ import type {
   Snapshot,
   Command,
   Pending,
-  RequestRef,
   RelayInput,
 } from '../contracts/argus.js'
 import type { Preferences } from '../contracts/local.js'
@@ -35,8 +36,7 @@ class Unverified extends Error {
     super('操作结果待核实，未自动重发。')
   }
 }
-export const requestKey = (p: RequestRef) =>
-  JSON.stringify([p.sessionId, p.turnId, p.requestId, p.revision])
+export { requestKey } from '../client/attention.js'
 
 export function useNavigation(
   workspace: Workspace,
@@ -103,7 +103,16 @@ export function useNavigation(
     !!project &&
     session?.status !== 'running' &&
     session?.status !== 'waiting'
-  const close = () => show(null)
+  const attention = useAttention(state, session?.id, prefs.continuousSummary)
+  const [inboxStart, startInbox] = useState('')
+  const close = () => {
+    startInbox('')
+    show(null)
+  }
+  function reviewInbox(key: string) {
+    startInbox(key)
+    show('inbox')
+  }
   const pick = () => {
     if (!disabled) show('picker')
   }
@@ -638,6 +647,9 @@ export function useNavigation(
     connectOpenCode,
     organize,
     historyDraft,
+    attention,
+    reviewInbox,
+    inboxStart,
     historyProject,
     showHistory,
     handoff,

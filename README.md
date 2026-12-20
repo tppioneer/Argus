@@ -1,6 +1,8 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.8 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.8/Argus-Setup-Windows-x64.zip) · [便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.9 Windows x64 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+
+**Q08 · 专注提醒**　0.6.0.9 便携版。选择工作间隙提示或持续摘要，在文件中标记已查看，从待处理返回原行与草稿。[演练记录](docs/31-focus.md)。**首次启动会备份旧数据库并升级到版本 3。升级后请勿用旧客户端打开。** [升级和恢复说明](docs/21-windows-release.md)
 
 **Q07 · 调度记录**　0.6.0.8 安装版和便携版。批量自动轮询时在 Bot 顶部查看分配过程，或从「设置 → Agent 与模型」查看全部记录。模型暂时受限时自动避开，名额已满则等待。[交互与验证](docs/30-pool-trace.md)
 
@@ -30,7 +32,7 @@
 
 **V0.2.0-mock.2 · B01**　我的 Bot → 小汐。先接入模拟 Codex 并打开项目，再按标题分发，或选取已有会话的待审批报告。可在等待期间询问进度和追加任务。所有分析仍使用登录样例。不会读取用户文件、访问模型或替你批准。真实 V0.1 和正式 V0.2 尚未发布。
 
-[T22 原生验收](https://github.com/tppioneer/Argus/actions/runs/50656279704) · 本版首次运行升级本地数据库到版本 2。请使用新包，旧程序无法打开升级后的数据库。
+[T22 原生验收](https://github.com/tppioneer/Argus/actions/runs/50656279704) · 当前版本升级前会自动备份已有版本 1、2 的数据库。
 
 **V0.1.0-mock.4 · T01–T22**　Windows x64 工作台支持常驻输入、流式回复、停止重试、待处理单选、排队和立即引导。只读问答后可生成版本化报告，核对并批准原会话模拟修复，再单独决定是否模拟运行验证。按修复轮次查看文件差异、只读代码和验证输出。队列、会话和偏好由 SQLite 保存，重启后待发队列需主动继续，输入草稿仅保留在当前窗口。
 
@@ -83,6 +85,7 @@
 | [28 · 交付复估](docs/28-mock-review.md) | 剩余实机验收、正式 V0.1 工程量与后续依赖 |
 | [29 · 历史续聊](docs/29-history-preview.md) | 右侧预览、发送后移入、原线程恢复 |
 | [30 · 调度记录](docs/30-pool-trace.md) | 分配依据、受限等待和恢复 |
+| [31 · 专注提醒](docs/31-focus.md) | 代码标记、工作间隙、待处理回跳 |
 | [独立进程 OpenSpec](openspec/changes/add-windows-codex-runtime/proposal.md) | 调研与[Windows 能力复核](openspec/changes/add-windows-codex-runtime/windows-evidence.md)，未启用真实进程 |
 | [159 个原型的版本归属](docs/screen-map.md) | 首版参考 39 个画面的局部，其余功能按依赖分期 |
 | [接口类型](frontend/src/contracts/argus.ts) · [示例记录](frontend/examples/walkthrough.json) | 可直接联调用的命令、回执、事件与最终快照 |

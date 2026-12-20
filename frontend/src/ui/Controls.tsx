@@ -1,3 +1,4 @@
+import { FocusPolicy } from './Focus.js'
 import { ScheduleLog } from './ScheduleLog.js'
 import { OpenPreferences } from './Actions.js'
 import { OpenCodeSettings } from './Library.js'
@@ -23,6 +24,8 @@ import brand from './Argus.svg'
 
 export type Controls = Awaited<ReturnType<typeof desktop>>['controls']
 type HeaderProps = {
+  reminder: boolean
+  setReminder: (value: boolean) => void
   controls: Controls
   collapsed: boolean
   busy: boolean
@@ -34,6 +37,8 @@ type HeaderProps = {
   setup: boolean
 }
 export function Titlebar({
+  reminder,
+  setReminder,
   controls,
   collapsed,
   busy,
@@ -75,6 +80,7 @@ export function Titlebar({
           <b>{page}</b>
         </div>
       )}
+      {!setup && <FocusPolicy continuous={reminder} change={setReminder} busy={busy} compact />}
       <span className="mock">Mock · 模拟数据</span>
       <div className="caption">
         <button disabled={!controls} aria-label="最小化" onClick={() => controls?.Minimise()}>
@@ -156,10 +162,11 @@ export function Appearance({
 }: {
   nav: Navigation
   theme: Theme
-  save: (t: Theme) => void
+  save: (t: Theme, continuous: boolean) => void
   close: () => void
   busy: boolean
 }) {
+  const [continuous, setContinuous] = useState(nav.prefs.continuousSummary)
   const [selection, select] = useState(theme)
   const [tools, showTools] = useState(false)
   const [pool, showPool] = useState(false)
@@ -234,6 +241,11 @@ export function Appearance({
         默认打开方式<span>网页和 Markdown</span>
         <ChevronRight size={15} />
       </button>
+      <div className="focus-setting">
+        <h3>通知与专注</h3>
+        <FocusPolicy continuous={continuous} change={setContinuous} busy={busy} />
+      </div>
+      <p className="focus-note">只在应用内提示。整批任务都在等待时，提前提醒一次。</p>
       <h3>外观</h3>
       <div className="themes">
         {themes.map(([id, label, Icon]) => (
@@ -248,7 +260,7 @@ export function Appearance({
         <button onClick={close} disabled={busy}>
           取消
         </button>
-        <button className="primary" disabled={busy} onClick={() => save(selection)}>
+        <button className="primary" disabled={busy} onClick={() => save(selection, continuous)}>
           应用
         </button>
       </footer>

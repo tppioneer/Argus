@@ -1,3 +1,4 @@
+import { FocusSummary } from './Focus.js'
 import { AgentIcon } from './Agent.js'
 import { agentName } from '../client/agents.js'
 import { useLayoutEffect, useRef } from 'react'
@@ -122,6 +123,7 @@ export function ThreadComposer({
           </div>
         </section>
       )}
+      <FocusSummary nav={nav} restore={() => input.current?.focus({ preventScroll: true })} />
       <section className="composer">
         <textarea
           ref={input}

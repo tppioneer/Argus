@@ -258,10 +258,24 @@ export function Thread({
         )}
       </div>
       {source && attachment && (
-        <MessageInspector key={JSON.stringify(attachment)} file={source} close={closeResult} />
+        <MessageInspector
+          key={JSON.stringify(attachment)}
+          review={{
+            key: JSON.stringify([id, attachment.messageId, attachment.index]),
+            attention: nav.attention,
+          }}
+          file={source}
+          close={closeResult}
+        />
       )}
       {view && result && (
-        <Inspector result={result} view={view} onChange={setView} close={closeResult} />
+        <Inspector
+          review={{ key: JSON.stringify([id, view.turnId, view.path]), attention: nav.attention }}
+          result={result}
+          view={view}
+          onChange={setView}
+          close={closeResult}
+        />
       )}
     </div>
   )

@@ -19,14 +19,18 @@ var migration string
 //go:embed migrations/002.sql
 var extendSnapshot string
 
+//go:embed migrations/003.sql
+var addSummaryPreference string
+
 type Service struct{ db *sql.DB }
 
 type Preferences struct {
-	Theme            string `json:"theme"`
-	SidebarCollapsed bool   `json:"sidebarCollapsed"`
-	LastProjectID    string `json:"lastProjectId"`
-	LastSessionID    string `json:"lastSessionId"`
-	LastModelID      string `json:"lastModelId"`
+	ContinuousSummary bool   `json:"continuousSummary"`
+	Theme             string `json:"theme"`
+	SidebarCollapsed  bool   `json:"sidebarCollapsed"`
+	LastProjectID     string `json:"lastProjectId"`
+	LastSessionID     string `json:"lastSessionId"`
+	LastModelID       string `json:"lastModelId"`
 }
 
 // Open is called by the desktop host, never with a directory supplied by the webview.
@@ -55,7 +59,7 @@ func openAt(root string) (*Service, error) {
 	}
 	// Logging is best-effort. No paths, prompts, identifiers, SQL or user data.
 	if f, err := os.OpenFile(filepath.Join(root, "log", "argus.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600); err == nil {
-		log.New(f, "", log.LstdFlags|log.LUTC).Print("storage ready · schema 2")
+		log.New(f, "", log.LstdFlags|log.LUTC).Print("storage ready · schema 3")
 		f.Close()
 	}
 	return &Service{db: db}, nil
@@ -70,8 +74,8 @@ func initialize(db *sql.DB, dir string) error {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&previous); err != nil {
 		return err
 	}
-	if previous == 1 {
-		if err := snapshotV1(db, dir); err != nil {
+	if previous == 1 || previous == 2 {
+		if err := snapshotProfile(db, dir, previous); err != nil {
 			return fmt.Errorf("back up Argus before migration: %w", err)
 		}
 	}
@@ -94,15 +98,20 @@ func initialize(db *sql.DB, dir string) error {
 		if _, err = tx.Exec(extendSnapshot); err != nil {
 			return fmt.Errorf("migrate Argus workspace sections: %w", err)
 		}
+		fallthrough
 	case 2:
+		if _, err = tx.Exec(addSummaryPreference); err != nil {
+			return fmt.Errorf("migrate Argus reminder settings: %w", err)
+		}
+	case 3:
 	default:
 		return fmt.Errorf("unsupported Argus schema %d", version)
 	}
 	return tx.Commit()
 }
 
-func snapshotV1(db *sql.DB, dir string) error {
-	f, err := os.CreateTemp(dir, "argus-v1-*.db.partial")
+func snapshotProfile(db *sql.DB, dir string, previous int) error {
+	f, err := os.CreateTemp(dir, fmt.Sprintf("argus-v%d-*.db.partial", previous))
 	if err != nil {
 		return err
 	}
@@ -122,19 +131,19 @@ func (s *Service) Close() error { return s.db.Close() }
 // LoadPreferences reads the settings shared by the main window.
 func (s *Service) LoadPreferences() (Preferences, error) {
 	var p Preferences
-	const query = `SELECT theme, sidebar_collapsed, last_project_id, last_session_id, last_model_id
+	const query = `SELECT continuous_summary, theme, sidebar_collapsed, last_project_id, last_session_id, last_model_id
         FROM ui_settings WHERE id=1`
 	err := s.db.QueryRow(query).Scan(
-		&p.Theme, &p.SidebarCollapsed, &p.LastProjectID, &p.LastSessionID, &p.LastModelID,
+		&p.ContinuousSummary, &p.Theme, &p.SidebarCollapsed, &p.LastProjectID, &p.LastSessionID, &p.LastModelID,
 	)
 	return p, err
 }
 
 // SavePreferences updates the settings independently of the mock workspace.
 func (s *Service) SavePreferences(p Preferences) error {
-	const query = `UPDATE ui_settings SET theme=?, sidebar_collapsed=?, last_project_id=?,
+	const query = `UPDATE ui_settings SET continuous_summary=?, theme=?, sidebar_collapsed=?, last_project_id=?,
         last_session_id=?, last_model_id=?, updated_at=CURRENT_TIMESTAMP WHERE id=1`
-	_, err := s.db.Exec(query, p.Theme, p.SidebarCollapsed, p.LastProjectID, p.LastSessionID, p.LastModelID)
+	_, err := s.db.Exec(query, p.ContinuousSummary, p.Theme, p.SidebarCollapsed, p.LastProjectID, p.LastSessionID, p.LastModelID)
 	return err
 }
 

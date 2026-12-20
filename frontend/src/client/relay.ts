@@ -33,17 +33,17 @@ export function relayResult(state: Snapshot, task: RelayTask) {
       o.reportVersion === report.version &&
       o.baseRevision === report.baseRevision,
   )
+  const decision =
+    report &&
+    session?.messages.find(
+      (m) => m.decision?.request.kind === 'proposal' && m.decision.request.reportId === report.id,
+    )?.decision
   const status = (() => {
     if (!session) return '排队中'
     if (result) {
       if (result.status === 'completed') return verificationText[result.verification.status]
       return result.status === 'failed' ? '修复失败' : '已停止'
     }
-    const decision =
-      report &&
-      session.messages.find(
-        (m) => m.decision?.request.kind === 'proposal' && m.decision.request.reportId === report.id,
-      )?.decision
     if (decision?.value === 'reject') return '方案已拒绝'
     if (session.status === 'stopped') return '已停止'
     if (session.status === 'failed') return '需重试'
@@ -53,7 +53,7 @@ export function relayResult(state: Snapshot, task: RelayTask) {
     if (session.status === 'running') return session.phase === 'repair' ? '修复中' : '分析中'
     return session.pending ? '待回答' : '查看原会话'
   })()
-  return { session, report, result, status }
+  return { session, report, result, status, decision }
 }
 export function progress(state: Snapshot, botId?: string) {
   const counts = new Map<string, number>()

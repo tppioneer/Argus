@@ -3,6 +3,7 @@ import { Check, ChevronDown } from 'lucide-react'
 
 export type Option = { value: string; label: string; description?: string; icon?: ReactNode }
 type Props = {
+  triggerLabel?: string
   label: string
   heading: string
   prefix?: ReactNode
@@ -14,6 +15,7 @@ type Props = {
 }
 
 export function Dropdown({
+  triggerLabel,
   label,
   heading,
   prefix,
@@ -105,7 +107,9 @@ export function Dropdown({
           </>
         )}
         {current?.icon}
-        <span className="dropdown-name">{current?.label ?? (value || '暂无选项')}</span>
+        <span className="dropdown-name">
+          {triggerLabel ?? current?.label ?? (value || '暂无选项')}
+        </span>
         <ChevronDown size={15} aria-hidden="true" />
       </button>
       {open && (

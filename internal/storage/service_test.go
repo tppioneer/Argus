@@ -3,6 +3,7 @@ package storage
 import (
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -37,7 +38,7 @@ func TestSaveAndReopenWorkspace(t *testing.T) {
 	check(err)
 	store, err := Open()
 	check(err)
-	pref := Preferences{Theme: "dark", SidebarCollapsed: true, LastProjectID: "orbit", LastSessionID: "session-1", LastModelID: "GPT-5.4"}
+	pref := Preferences{ContinuousSummary: true, Theme: "dark", SidebarCollapsed: true, LastProjectID: "orbit", LastSessionID: "session-1", LastModelID: "GPT-5.4"}
 	check(store.SavePreferences(pref))
 	check(store.SaveWorkspace(string(checkpoint)))
 	check(store.Close())
@@ -64,6 +65,11 @@ func TestSaveAndReopenWorkspace(t *testing.T) {
 
 // Normal upgrade of an existing desktop profile, followed by restoring its backup.
 func TestUpgradeAndRestoreProfile(t *testing.T) {
+	t.Run("from-v1", func(t *testing.T) { upgradeProfile(t, 1) })
+	t.Run("from-v2", func(t *testing.T) { upgradeProfile(t, 2) })
+}
+
+func upgradeProfile(t *testing.T, from int) {
 	check := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -77,6 +83,10 @@ func TestUpgradeAndRestoreProfile(t *testing.T) {
 	check(err)
 	_, err = legacy.Exec(migration)
 	check(err)
+	if from == 2 {
+		_, err = legacy.Exec(extendSnapshot)
+		check(err)
+	}
 	_, err = legacy.Exec(`
 	UPDATE ui_settings SET theme='dark',last_project_id='orbit',last_session_id='s1';
 	INSERT INTO mock_runtime(id,seq,serial,codex,clocks) VALUES(1,4,2,'{"status":"connected"}','{}');
@@ -98,12 +108,12 @@ func TestUpgradeAndRestoreProfile(t *testing.T) {
 		check(s.db.QueryRow("PRAGMA user_version").Scan(&schema))
 		var msg string
 		check(s.db.QueryRow("SELECT json_extract(?, '$.snapshot.sessions[0].messages[0].text')", body).Scan(&msg))
-		if schema != 2 || p.Theme != "dark" || p.LastProjectID != "orbit" || p.LastSessionID != "s1" || msg != "分析登录" {
+		if schema != 3 || p.ContinuousSummary || p.Theme != "dark" || p.LastProjectID != "orbit" || p.LastSessionID != "s1" || msg != "分析登录" {
 			t.Fatal("upgraded profile differs from the saved session")
 		}
 	}
 	verify(root)
-	files, err := filepath.Glob(filepath.Join(dir, "argus-v1-*.db"))
+	files, err := filepath.Glob(filepath.Join(dir, fmt.Sprintf("argus-v%d-*.db", from)))
 	check(err)
 	if len(files) != 1 {
 		t.Fatal("expected a migration snapshot")
