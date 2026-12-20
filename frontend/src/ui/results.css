@@ -1,0 +1,51 @@
+.repair-summary {
+  margin-top: 14px;
+  padding: 15px 17px;
+  border-radius: 16px;
+  border: 1px solid var(--argus-chat-line);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.repair-heading,
+.repair-files,
+.repair-files span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.repair-heading strong {
+  font-size: 14px;
+}
+.repair-heading > span,
+.repair-origin {
+  color: var(--argus-chat-secondary);
+}
+.repair-heading .test-state {
+  margin-left: auto;
+  font-weight: 550;
+}
+.test-state.passed {
+  color: var(--argus-success);
+}
+.test-state.failed {
+  color: var(--argus-danger);
+}
+.test-state.notRun {
+  color: var(--argus-warning);
+}
+.repair-origin {
+  font-size: 12.5px;
+  margin: 5px 0 11px;
+}
+.repair-files span {
+  font: 12px/1.55 var(--argus-font-code);
+  background: var(--argus-chat-tint);
+  color: var(--accent);
+  padding: 4px 7px;
+  border-radius: 6px;
+}
+.repair-output {
+  margin: 11px 0 0;
+  color: var(--argus-chat-secondary);
+}

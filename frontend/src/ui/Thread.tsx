@@ -1,3 +1,5 @@
+import { repairs } from '../client/results.js'
+import { ResultSummary } from './Results.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   ChevronRight,
@@ -142,15 +144,7 @@ export function Thread({
                 {session.reports.length ? '重新生成报告' : '生成分析报告'}
               </button>
             )}
-          {session.outcomes.map((r) => (
-            <details key={r.turnId}>
-              <summary>
-                修改结果 · {r.changes.length} 个文件 · <Status status={r.status} />
-              </summary>
-              {r.changes.map((c) => c.path).join('\n')}
-              <p>{r.verification.output}</p>
-            </details>
-          ))}
+          <ResultSummary history={repairs(session, project)} />
           {pending && <Question pending={pending} nav={nav} />}
           {(status === 'stopped' || status === 'failed') && session.phase === 'analysis' && (
             <button className="retry" disabled={nav.disabled || !!nav.blocked} onClick={nav.retry}>

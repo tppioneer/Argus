@@ -187,3 +187,13 @@ test('命令许可绑定本次修复，验证记录保存原始请求', async ()
   assert.deepEqual(finished.messages.at(-1).decision.request, request)
   assert.equal(finished.outcomes[0].turnId, request.turnId)
 })
+
+test('按原报告与修复轮次读取首个文件及验证记录', async () => {
+  const { repairs, fileIn } = await import('../dist/client/results.js')
+  const { projects, sessions } = example.snapshot
+  const [result] = repairs(sessions[0], projects[0])
+  assert.equal(result.turnId, sessions[0].turnId)
+  assert.equal(result.report.id, sessions[0].reports[0].id)
+  assert.deepEqual(fileIn(result, result.changes[0].path), sessions[0].changes[0])
+  assert.equal(result.verification.status, 'passed')
+})
