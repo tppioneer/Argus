@@ -95,6 +95,19 @@ async function checkComposer(page) {
   assert(box && box.y > 0 && box.y + box.height <= size.height && box.x + box.width <= size.width)
   console.log('Composer visible', size, box)
 }
+// Inspect the same read-only checkpoint consumed at startup. Preview runs
+// use their own storage and never count as native SQLite evidence.
+const checkpoint = (page) =>
+  page.evaluate(async () => {
+    const raw = window.wails
+      ? await window.wails.Call.ByName(
+          'argus.local/desktop/internal/storage.LocalData.LoadWorkspace',
+        )
+      : localStorage.getItem('argus.preview.snapshot')
+    return JSON.parse(raw).snapshot
+  })
+let previous
+const queuedAfterRestart = '整理恢复登录的测试建议。'
 const orbit = 'D:\\Projects\\orbit-web'
 const nova = 'D:\\Projects\\nova-api'
 const title = '检查登录超时后无法重新登录的问题，并补充回归测试。'
@@ -257,6 +270,8 @@ await run(async (page, click, capture) => {
   await capture('appearance')
   await click('应用')
   await page.locator('html[data-theme=dark]').waitFor({ state: 'attached' })
+  previous = await checkpoint(page)
+  assert.equal(previous.sessions.filter((s) => s.pending).length, 1)
   await click('收起项目栏')
   await page.getByRole('button', { name: '展开项目栏' }).waitFor()
 })
@@ -269,12 +284,64 @@ await run(async (page, click, capture) => {
   assert.equal(await page.locator('article h3 small').innerText(), model)
   assert.equal(await page.locator('.user-message').count(), 1)
   await page.getByRole('textbox', { name: '消息草稿' }).waitFor()
+  const composer = page.getByRole('textbox', { name: '消息草稿' })
+  assert.equal(await composer.inputValue(), '')
+  assert.equal(await page.getByRole('radio', { checked: true }).count(), 0)
+  assert.deepEqual(await checkpoint(page), previous)
   await capture('reopened')
   await page.setViewportSize(size)
   await click('展开项目栏')
   await settled(page)
   assert.equal(await page.locator('nav b').innerText(), '1')
   await capture('dark')
+  const original = previous.sessions.find((s) => s.pending)
+  const source = original.pending
+  await page.getByRole('radio').last().press('Space')
+  await activate(page, '确认选择')
+  await page.locator('.thread-title .completed').waitFor()
+  const current = await checkpoint(page)
+  const restored = current.sessions.find((s) => s.id === original.id)
+  const answers = restored.messages.filter((m) => m.answer)
+  assert.equal(answers.length, 1)
+  assert.equal(restored.threadId, original.threadId)
+  for (const key of ['sessionId', 'turnId', 'requestId', 'revision'])
+    assert.equal(answers[0].answer[key], source[key])
+  assert.equal(current.sessions.filter((s) => s.pending).length, 0)
+  assert.deepEqual(
+    current.sessions.filter((s) => s.id !== restored.id),
+    previous.sessions.filter((s) => s.id !== original.id),
+  )
+  await capture('restored-answer')
+  await composer.fill('检查授权超时后的状态。')
+  await composer.press('Enter')
+  await page.locator('.thread-title .running').waitFor()
+  await settled(page)
+  await composer.fill(queuedAfterRestart)
+  await composer.press('Enter')
+  await page.locator('.queued').waitFor()
+  await settled(page)
+  await activate(page, '停止')
+  await page.locator('.thread-title .stopped').waitFor()
+  await settled(page)
+  previous = await checkpoint(page)
+  await capture('queue-paused')
+})
+await run(async (page, click, capture) => {
+  await page.setViewportSize(size)
+  await page.locator('.thread-title .stopped').waitFor()
+  await page.getByRole('button', { name: '继续队列' }).waitFor()
+  assert.deepEqual(await checkpoint(page), previous)
+  await checkComposer(page)
+  await capture('restored-queue')
+  await activate(page, '继续队列')
+  await page.locator('.thread-title .completed').waitFor()
+  assert.equal(
+    await page.locator('.user-message').filter({ hasText: queuedAfterRestart }).count(),
+    1,
+  )
+  assert.equal(await page.locator('article .answered').count(), 1)
+  assert.equal(await page.locator('.queued').count(), 0)
+  await capture('queue-complete')
   await click('新建会话')
   await settled(page)
   const picker = combo(page, '固定模型')

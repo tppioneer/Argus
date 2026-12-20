@@ -16,3 +16,9 @@
 ### T10 · 0.1.0.5 记录
 
 本地 Chromium 主流程通过，进入窄窗口详情时焦点落到「返回列表」，退回时定位原行，关闭后输入框选区仍为 3–7。工作台 1340 × 836 时输入框底边为 796 px，1080 × 720 时为 680 px。输入两行后高度从 92 px 增至 107 px，底边不变。前端、契约回放、Go SQLite、Windows PE 和压缩包校验通过。原生 WebView2 运行和 compact-question、compact-inbox 等截图见 [Windows 验收工作流](https://github.com/tppioneer/Argus/actions/workflows/contracts.yml) 中本提交的记录。
+
+### T11 · 0.1.0.6 记录
+
+[验收脚本](../frontend/scripts/windows-walkthrough.mjs) 通过 LocalData 读取 SQLite 检查点，对比关闭前与重开后的完整快照。确认后逐项核对原始会话、轮次、请求和修订号，其他会话应保持不变。第二次重开恢复暂停队列。新增截图为 restored-answer、queue-paused、restored-queue、queue-complete。
+
+Chromium 预览在独立浏览器存储中跑完三次打开，两次重开后快照一致。继续队列后，队首仅显示一次，剩余队列为空，先前问题保留一份回执。Go SQLite 读写主流程、前端主流程、契约、Windows 构建和 ZIP 校验通过。Windows 原生记录以本提交的 Actions 结果为准。未自动操作系统输入法或物理显示器。
