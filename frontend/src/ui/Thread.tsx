@@ -143,9 +143,18 @@ export function Thread({
                     {m.text}
                   </p>
                 )
-              if (m.role === 'tool')
+              if (m.role === 'tool') {
+                const toolKey = JSON.stringify([id, m.id])
                 return (
-                  <details className="tool" key={m.id}>
+                  <details
+                    className="tool"
+                    key={m.id}
+                    open={nav.expandedTools.has(toolKey)}
+                    onToggle={(e) => {
+                      if (e.currentTarget.open) nav.expandedTools.add(toolKey)
+                      else nav.expandedTools.delete(toolKey)
+                    }}
+                  >
                     <summary>
                       <FileSearch size={16} />
                       工具调用 · {m.text.split('，')[0]}
@@ -154,6 +163,7 @@ export function Thread({
                     <p>{m.text}</p>
                   </details>
                 )
+              }
               if (m.role === 'system')
                 return (
                   <p className="activity" key={m.id}>

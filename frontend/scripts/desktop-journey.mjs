@@ -1,4 +1,15 @@
 import assert from 'node:assert/strict'
+// Inspect the same read-only checkpoint consumed at startup. Preview runs
+// use their own storage and never count as native SQLite evidence.
+export const checkpoint = (page) =>
+  page.evaluate(async () => {
+    const raw = window.wails
+      ? await window.wails.Call.ByName(
+          'argus.local/desktop/internal/storage.LocalData.LoadWorkspace',
+        )
+      : localStorage.getItem('argus.preview.snapshot')
+    return JSON.parse(raw).snapshot
+  })
 async function checkSource(panel) {
   const code = panel.locator('.source-viewport:visible')
   const numbers = await code.locator('.source-row > span:first-child').allInnerTexts()
@@ -19,17 +30,6 @@ export async function walkthrough(run) {
     assert(box && box.y > 0 && box.y + box.height <= size.height && box.x + box.width <= size.width)
     console.log('Composer visible', size, box)
   }
-  // Inspect the same read-only checkpoint consumed at startup. Preview runs
-  // use their own storage and never count as native SQLite evidence.
-  const checkpoint = (page) =>
-    page.evaluate(async () => {
-      const raw = window.wails
-        ? await window.wails.Call.ByName(
-            'argus.local/desktop/internal/storage.LocalData.LoadWorkspace',
-          )
-        : localStorage.getItem('argus.preview.snapshot')
-      return JSON.parse(raw).snapshot
-    })
   let previous
   const queuedAfterRestart = '整理恢复登录的测试建议。'
   const orbit = 'D:\\Projects\\orbit-web'

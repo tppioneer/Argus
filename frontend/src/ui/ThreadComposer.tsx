@@ -57,6 +57,25 @@ export function ThreadComposer({
     el.style.height = '31px'
     el.style.height = Math.min(110, Math.max(31, el.scrollHeight)) + 'px'
   }, [text])
+  const { selections } = nav
+  useLayoutEffect(() => {
+    const el = input.current!
+    const saved = selections.get(session.id)
+    if (saved && el.value) {
+      el.setSelectionRange(saved.start, saved.end, saved.direction)
+      el.scrollTop = saved.scrollTop
+    }
+    selections.delete(session.id)
+    return () => {
+      if (!el.value) return
+      selections.set(session.id, {
+        start: el.selectionStart,
+        end: el.selectionEnd,
+        direction: el.selectionDirection,
+        scrollTop: el.scrollTop,
+      })
+    }
+  }, [selections, session.id])
   return (
     <div className="write-space">
       {below && (

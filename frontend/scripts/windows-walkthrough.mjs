@@ -1,5 +1,7 @@
 // One ordinary desktop journey on a fresh Windows runner. Never attach to a user's browser.
 import { walkthrough } from './desktop-journey.mjs'
+import { continuity } from './continuity.mjs'
+const journeySuite = process.argv.includes('--continuity') ? continuity : walkthrough
 import { chromium } from 'playwright'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
@@ -87,6 +89,6 @@ async function run(journey) {
   }
 }
 
-await walkthrough(run)
+await journeySuite(run)
 assert(statSync(join(home, '.argus/db/argus.db')).size > 0)
 console.log('Windows desktop journey completed with SQLite persistence.')

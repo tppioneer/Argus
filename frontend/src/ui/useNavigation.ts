@@ -22,6 +22,12 @@ import type { Preferences } from '../contracts/local.js'
 
 type Workspace = Awaited<ReturnType<typeof openWorkspace>>
 type Draft = { text: string; model: string }
+type DraftSelection = {
+  start: number
+  end: number
+  direction: HTMLTextAreaElement['selectionDirection']
+  scrollTop: number
+}
 type Panel = 'settings' | 'picker' | 'inbox' | 'space' | 'search' | 'projectName' | 'rename' | null
 class Rejected extends Error {}
 class Unverified extends Error {
@@ -42,6 +48,9 @@ export function useNavigation(
   const [setup, setSetup] = useState(
     () => state.codex.status !== 'connected' && !state.projects.length,
   )
+  // Ephemeral editing state stays in this window alongside drafts.
+  const [selections] = useState(() => new Map<string, DraftSelection>())
+  const [expandedTools] = useState(() => new Set<string>())
   const [bot, openBot] = useState(false)
   const botId = currentBot(state).id
   const [botDrafts, setBotDrafts] = useState<Record<string, string>>({})
@@ -614,6 +623,8 @@ export function useNavigation(
     stopping,
     retry,
     choices,
+    selections,
+    expandedTools,
     chooseOption,
     answer,
     queueAction,
