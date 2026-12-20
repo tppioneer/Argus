@@ -1,7 +1,0 @@
-/* Preserve order across the shared Bot and recovery entries. */
-@import '../../styles/multi.css';
-@import './botSpace.css';
-@import './taskTypes.css';
-@import './botFlow.css';
-@import './botExamples.css';
-@import './relay.css';
