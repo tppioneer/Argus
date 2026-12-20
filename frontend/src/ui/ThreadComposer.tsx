@@ -39,15 +39,12 @@ export function ThreadComposer({
     submitAddition,
   } = nav
   const running = session.status === 'running'
+  const preparing = session.phase === 'repair' || session.preparingReport
   const waiting = session.status === 'waiting'
   const input = useRef<HTMLTextAreaElement>(null)
   const queue = session.queue ?? []
   const canAdd =
-    !session.preparingReport &&
-    !!text.trim() &&
-    !disabled &&
-    !blocked &&
-    session.phase === 'analysis'
+    !preparing && !!text.trim() && !disabled && !blocked && session.phase === 'analysis'
   const submit = () => {
     if (running) {
       if (canAdd) submitAddition('enqueue')
@@ -109,13 +106,15 @@ export function ThreadComposer({
           ref={input}
           aria-label="消息草稿"
           placeholder={
-            session.preparingReport
-              ? '正在生成报告，可先保留草稿…'
-              : waiting
-                ? '可先写下想法，处理上方请求后再发送…'
-                : running
-                  ? '补充要求，按 Enter 排队或立即引导当前任务…'
-                  : '给 Codex 发送消息…'
+            running && session.phase === 'repair'
+              ? '正在模拟修复，可先保留草稿…'
+              : session.preparingReport
+                ? '正在生成报告，可先保留草稿…'
+                : waiting
+                  ? '可先写下想法，处理上方请求后再发送…'
+                  : running
+                    ? '补充要求，按 Enter 排队或立即引导当前任务…'
+                    : '给 Codex 发送消息…'
           }
           value={text}
           onChange={(e) => edit(e.target.value)}
@@ -129,25 +128,29 @@ export function ThreadComposer({
           </span>
           {running ? (
             <>
-              <button
-                className="add-next"
-                disabled={!canAdd}
-                title="本轮结束后按顺序执行"
-                onClick={submit}
-              >
-                <ListPlus size={15} />
-                排队
-                <CornerDownLeft size={12} />
-              </button>
-              <button
-                className="guide"
-                disabled={!canAdd}
-                title="把补充要求交给当前轮次"
-                onClick={() => submitAddition('steer')}
-              >
-                <Zap size={14} />
-                立即引导
-              </button>
+              {!preparing && (
+                <>
+                  <button
+                    className="add-next"
+                    disabled={!canAdd}
+                    title="本轮结束后按顺序执行"
+                    onClick={submit}
+                  >
+                    <ListPlus size={15} />
+                    排队
+                    <CornerDownLeft size={12} />
+                  </button>
+                  <button
+                    className="guide"
+                    disabled={!canAdd}
+                    title="把补充要求交给当前轮次"
+                    onClick={() => submitAddition('steer')}
+                  >
+                    <Zap size={14} />
+                    立即引导
+                  </button>
+                </>
+              )}
               <button
                 disabled={disabled}
                 className="send stop"

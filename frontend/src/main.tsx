@@ -29,8 +29,7 @@ async function start() {
     }
     if (transport === 'online') {
       for (const s of snapshot.sessions) {
-        if (s.status !== 'running' || s.phase !== 'analysis' || !s.turnId || clocks.has(s.turnId))
-          continue
+        if (s.status !== 'running' || !s.turnId || clocks.has(s.turnId)) continue
         const turnId = s.turnId
         const timer = window.setTimeout(() => {
           clocks.delete(turnId)

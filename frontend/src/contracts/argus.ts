@@ -107,7 +107,8 @@ export type Command = { commandId: string } & (
   | ({ type: 'resumeQueue' } & TurnRef)
   | { type: 'stop'; sessionId: string; turnId: string }
   | ({ type: 'answer'; optionId: string; replyOnly?: boolean } & RequestRef)
-  | ({ type: 'decideProposal'; decision: 'approve' | 'reject' } & RequestRef & ProposalRef)
+  | ({ type: 'decideProposal'; files?: string[]; decision: 'approve' | 'reject' } & RequestRef &
+      ProposalRef)
   | ({ type: 'decideCommand'; decision: 'allowOnce' | 'deny' } & RequestRef)
   | { type: 'generateReport'; sessionId: string; previousTurnId: string }
   | { type: 'copyReportPath'; sessionId: string; reportId: string }
@@ -135,7 +136,8 @@ export type FailureCode =
   | 'BASE_CHANGED'
   | 'ID_CONFLICT'
 export type Result<T> =
-  { ok: true; value: T } | { ok: false; error: { code: FailureCode; message: string } }
+  | { ok: true; value: T }
+  | { ok: false; error: { code: FailureCode; message: string } }
 export type ArgusEvent =
   | { type: 'state.changed'; seq: number; sessionId?: string }
   | {

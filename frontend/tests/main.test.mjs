@@ -135,3 +135,32 @@ test('只读问答后在原线程生成报告并取得模拟路径', async () =>
   assert.equal(path.value.path, report.path)
   assert.equal(state.changes.length, 0)
 })
+
+test('核对当前报告并从原分析轮进入单独的模拟修复轮', async () => {
+  const { createMock } = await import('../dist/mock/index.js')
+  const { proposalCommand } = await import('../dist/client/review.js')
+  const app = createMock()
+  const commands = example.log.filter((e) => e.command).map((e) => e.command)
+  for (const command of commands.slice(0, 4)) await app.port.dispatch(command)
+  const { sessionId } = commands[3]
+  for (let i = 0; i < 4; i++) app.tick(sessionId)
+  await app.port.dispatch(commands[4])
+  app.tick(sessionId)
+  const snapshot = (await app.port.snapshot()).value
+  const source = snapshot.sessions[0]
+  const command = proposalCommand(
+    source,
+    snapshot.projects[0],
+    source.pending,
+    'approve',
+    'approve-ui',
+  )
+  assert.deepEqual(command.files, source.reports[0].files)
+  const receipt = await app.port.dispatch(command)
+  app.tick(sessionId, receipt.value.turnId)
+  const repair = (await app.port.snapshot()).value.sessions[0]
+  assert.equal(repair.threadId, source.threadId)
+  assert.notEqual(repair.turnId, source.turnId)
+  assert.equal(repair.pending.kind, 'command')
+  assert.equal(repair.verification.status, 'notRun')
+})

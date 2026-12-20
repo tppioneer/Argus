@@ -1,3 +1,4 @@
+import { proposalCommand, type Proposal } from '../client/review.js'
 import { useRef, useState } from 'react'
 import type { openWorkspace } from '../client/workspace.js'
 import type {
@@ -261,6 +262,16 @@ export function useNavigation(
       clearSent(sessionId)
     })
   }
+  function decideProposal(p: Proposal, decision: 'approve' | 'reject') {
+    const source = state.sessions.find((s) => s.id === p.sessionId)
+    const project = state.projects.find((project) => project.id === source?.projectId)
+    void change(async () => {
+      const command =
+        source && project && proposalCommand(source, project, p, decision, crypto.randomUUID())
+      if (!command) throw new Rejected('当前方案信息已变化，请重新核对。')
+      await dispatch(command)
+    }, true)
+  }
   function generateReport() {
     if (!session?.turnId || blocked) return
     const { id: sessionId, turnId: previousTurnId } = session
@@ -380,6 +391,8 @@ export function useNavigation(
     }, true)
   }
   return {
+    decideProposal,
+    state,
     generateReport,
     copyReportPath,
     unverified,

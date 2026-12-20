@@ -135,3 +135,7 @@ Session 可带 queue（按入队顺序的 id、text 数组）和 queuePaused。�
 ### T13 · 显式报告动作
 
 `generateReport` 使用新的 commandId、sessionId 和 previousTurnId，由模拟服务核对上一轮及原会话的已确认选项。返回新分析轮的回执，报告准备完成时发布 state.changed。普通问答沿用 replyOnly。老示例直接进入报告的读写格式保持兼容。copyReportPath 仅返回指定报告的模拟路径，不能赋予文件访问能力。
+
+### T15 · 核对修改范围
+
+工作台的 decideProposal 追加用户所见的 `files` 列表。Mock 将其与同一报告、基线和来源下的目标文件逐项核对。历史契约回放中未携带列表的旧输入沿用版本核对，新增的界面操作始终包含文件范围。生成修复轮后只能等待独立的命令请求。

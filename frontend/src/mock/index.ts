@@ -1,3 +1,4 @@
+import { reportFor } from '../client/review.js'
 import { summary, followup, guidance } from './replies.js'
 import { contractVersion } from '../contracts/argus.js'
 import type {
@@ -383,7 +384,10 @@ export function createMock(options: MockOptions = {}) {
           } else append(s, 'user', selected.label)
           s.status = 'running'
         } else if (c.type === 'decideProposal' && p.kind === 'proposal') {
+          const report = reportFor(s, p)
           if (
+            !report ||
+            (c.files && JSON.stringify(c.files) !== JSON.stringify(report.files)) ||
             c.reportId !== p.reportId ||
             c.reportVersion !== p.reportVersion ||
             c.baseRevision !== p.baseRevision
@@ -451,7 +455,7 @@ export function createMock(options: MockOptions = {}) {
     async dispatch(command) {
       if (!online) return offline()
       if (!command.commandId.trim()) return fail('INVALID_INPUT', '缺少命令标识。')
-      // Commands are flat JSON objects. Field order is not part of the intent.
+      // Sort the top-level keys. File lists remain ordered string arrays.
       const fingerprint = fingerprintOf(command)
       const previous = receipts.get(command.commandId)
       if (previous)
