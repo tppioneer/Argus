@@ -1,0 +1,52 @@
+.review-caption {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 540;
+  color: var(--argus-warning);
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.review-meta {
+  color: var(--argus-chat-secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.review dl {
+  border-radius: 12px;
+  background: var(--argus-chat-surface);
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 14px;
+  font-size: 13px;
+  padding: 14px;
+  margin: 13px 0;
+}
+.review dt {
+  font-weight: 550;
+}
+.review dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.review dd code {
+  font: 12px/1.8 var(--argus-font-code);
+  padding: 2px 5px;
+  margin-right: 6px;
+  background: var(--argus-chat-tint);
+  border-radius: 5px;
+}
+.review .reject {
+  color: var(--argus-danger);
+}
+.review footer {
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.review footer button {
+  font-size: 13px;
+}
+.review [role='status'] {
+  color: var(--argus-warning);
+  font-size: 13px;
+}

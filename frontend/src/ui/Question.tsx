@@ -1,3 +1,4 @@
+import { ProposalCard } from './Decision.js'
 import { CircleCheck, MessageCircleQuestion } from 'lucide-react'
 import type { Message, Pending } from '../contracts/argus.js'
 import { requestKey, type Navigation } from './useNavigation.js'
@@ -21,12 +22,12 @@ export function Question({
   nav: Navigation
   inbox?: boolean
 }) {
-  if (p.kind !== 'question')
+  if (p.kind === 'proposal')
+    return <ProposalCard key={requestKey(p)} request={p} nav={nav} inbox={inbox} />
+  if (p.kind === 'command')
     return (
       <section className="question">
-        <strong>
-          {p.kind === 'command' ? '命令许可 · ' + p.command : '方案审批 · v' + p.reportVersion}
-        </strong>
+        <strong>命令许可 · {p.command}</strong>
         <footer>等待单独确认 · 当前仅供查看</footer>
       </section>
     )

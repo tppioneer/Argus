@@ -374,3 +374,34 @@ await run(async (page, click, capture) => {
   await click('完成')
   await modal.waitFor({ state: 'hidden' })
 })
+await run(async (page, click, capture) => {
+  await page.setViewportSize(size)
+  await page.locator('.review').waitFor()
+  const before = await checkpoint(page)
+  const original = before.sessions.find((s) => s.pending?.kind === 'proposal')
+  await capture('approve-v1')
+  await click('拒绝方案')
+  await page.locator('.thread-title .idle').waitFor()
+  assert.equal(
+    (await checkpoint(page)).sessions.find((s) => s.id === original.id).changes.length,
+    0,
+  )
+  await click('重新生成报告')
+  await page.locator('.review-caption').filter({ hasText: 'v2' }).waitFor()
+  await page.locator('nav button').filter({ hasText: '待处理' }).click()
+  await page.locator('.inbox-view .review').waitFor()
+  await capture('approve-v2-inbox')
+  await click('批准在原会话修复')
+  await page.keyboard.press('Escape')
+  await page.locator('.thread-title .waiting').waitFor()
+  const after = (await checkpoint(page)).sessions.find((s) => s.id === original.id)
+  assert.equal(after.threadId, original.threadId)
+  assert.equal(after.pending.kind, 'command')
+  assert.equal(after.verification.status, 'notRun')
+  assert.equal(after.reports.length, 2)
+  assert.deepEqual(
+    after.changes.map((c) => c.path),
+    after.reports[1].files,
+  )
+  await capture('repair-authorization')
+})
