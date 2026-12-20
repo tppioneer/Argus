@@ -1,17 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react'
+import { enterToSend } from '../../components/chat/enterToSend'
+import { useState, useEffect, useRef } from 'react'
 import {
-  ArrowLeft,
   ArrowRight,
   ArrowUp,
   ArrowUpRight,
   Bot,
-  Boxes,
   Check,
   ChevronDown,
   ChevronRight,
   ChevronsUpDown,
   CircleCheck,
-  Ellipsis,
   GitBranch,
   History,
   Inbox,
@@ -21,17 +19,24 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Settings,
   ShieldCheck,
   SquarePen,
   Star,
-  Unplug,
   X,
 } from 'lucide-react'
-import openai from '@lobehub/icons-static-svg/icons/openai.svg'
-import zai from '@lobehub/icons-static-svg/icons/zai.svg'
-import deepseek from '@lobehub/icons-static-svg/icons/deepseek-color.svg'
-import claude from '@lobehub/icons-static-svg/icons/claude-color.svg'
+import { ProfileName, SettingsGear } from '../../components/shell/SettingsGear'
+import { openAgentSettings } from '../settings/center'
+import {
+  directAgents,
+  catalogById,
+  standard,
+  preset,
+  demoProfile,
+  readProfile,
+  saveProfile,
+  defaultRoute,
+} from '../settings/agentProfile'
+
 import { Brand, Frame } from './SetupShell'
 import { WinBar, Projects, ArchiveLink } from '../../components/shell/Windows'
 import { projects } from '../history/model.ts'
@@ -48,17 +53,9 @@ import {
   type SessionPool,
 } from './sessionPool'
 import { guardrailsEnabled } from '../guardrails/config'
-import {
-  assignments as enterpriseRoutes,
-  managed,
-  routeFor,
-  source,
-  sources,
-  workspaces,
-} from '../guardrails/catalog'
+import { managed, routeFor, source, sources, workspaces } from '../guardrails/catalog'
 import { evaluate } from '../guardrails/policy'
 import { Rules } from '../guardrails/Rules'
-import enterprise from './enterprise.svg'
 import {
   ScopeBadge,
   Attachment,
@@ -81,6 +78,8 @@ import type {
   Profile,
 } from './types'
 
+export { directAgents, catalogById }
+
 type SetupProps = {
   open: OpenPage
   botShell?: boolean
@@ -93,131 +92,37 @@ type SetupProps = {
   sampleAgents?: Agent[]
   activity?: Activity
 }
-type AgentControls = {
+type SelectProps = {
   catalog: Agent[]
   prefs: Profile['prefs']
   logged: boolean
-  login: (setup: boolean) => void
+  login: () => void
   edit: (agent: Agent) => void
   busy: string
   rescan: () => void
   showScope: () => void
-}
-type SelectProps = AgentControls & {
   active: string[]
   setActive: (ids: string[]) => void
   done: () => void
-  returning: boolean
   skip: () => void
   historyScope: HistoryScope
 }
-type CenterProps = AgentControls & {
-  agents: Agent[]
-  defaultId: string | null
-  makeDefault: (id: string) => void
-  add: (id: string) => void
-  remove: (id: string) => void
-  setMain: (agent: Agent, model: string) => void
-}
 type WorkspaceProps = {
-  page: string
-  go: OpenPage
   agents: Agent[]
-  defaultId: string | null
-  prefs: Profile['prefs']
-  choose: () => void
+  profile: Profile
+  route: ReturnType<typeof defaultRoute>
   notice: string
   ask: (message: string) => void
-  children: React.ReactNode
   open: OpenPage
   botShell: boolean
   waiting: number
   initialMode: Mode
   initialTask: string
-  autoExample: boolean
   sessions: Activity[0]
   setSessions: Activity[1]
 }
-const enterpriseAgent: Agent = {
-  id: 'enterprise',
-  name: '企业 Agent',
-  vendor: '内部平台',
-  icon: enterprise,
-  tint: '#edf5ff',
-  models: enterpriseRoutes.map((r) => r.name),
-}
-export const directAgents: Agent[] = [
-  ...(guardrailsEnabled ? [enterpriseAgent] : []),
-  {
-    id: 'codex',
-    name: 'Codex',
-    vendor: 'OpenAI',
-    icon: openai,
-    tint: '#f0f2f6',
-    models: ['GPT-5.4', 'GPT-5.3-Codex', 'GPT-5.4 mini'],
-  },
-  {
-    id: 'zcode',
-    name: 'ZCode',
-    vendor: 'Z.ai',
-    icon: zai,
-    tint: '#f0f2f6',
-    models: ['GLM-5.1', 'GLM-5', 'GLM-4.7', 'GLM-4.5-Air'],
-  },
-  {
-    id: 'deepseek',
-    name: 'DeepSeek Harness',
-    vendor: 'DeepSeek',
-    icon: deepseek,
-    tint: '#eaf1ff',
-    models: ['DeepSeek V4 Pro', 'DeepSeek V4 Flash'],
-  },
-  {
-    id: 'claude',
-    name: 'Claude Code',
-    vendor: 'Anthropic',
-    icon: claude,
-    tint: '#fff0e9',
-    models: ['Claude Sonnet 4.6', 'Claude Opus 4.6', 'Claude Haiku 4.5'],
-  },
-]
-const key = 'argus.direct.selection.focus-example.v2'
-export const catalogById = Object.fromEntries(directAgents.map((a) => [a.id, a]))
-const preset = (a: Agent) => ({ models: a.models, main: a.models[0] })
-const standard = (agents = directAgents) => Object.fromEntries(agents.map((a) => [a.id, preset(a)]))
 const sampleTask = '检查登录超时后无法重新登录的问题，并补充回归测试。'
-function demoProfile() {
-  const prefs = standard()
-  prefs.zcode = { models: catalogById.zcode.models.slice(0, 3), main: 'GLM-5' }
-  const connected = ['codex', 'zcode', 'deepseek']
-  if (guardrailsEnabled) connected.unshift(enterpriseAgent.id)
-  return { connected, defaultId: connected[0], logged: false, prefs }
-}
 const empty: Profile = { connected: [], defaultId: null, logged: false, prefs: standard() }
-function read(): Profile | null {
-  try {
-    const data: Profile | null = JSON.parse(localStorage.getItem(key) ?? 'null')
-    if (!data || !Array.isArray(data.connected)) return null
-    // Existing profiles predate this optional connection. Retain unrelated selections
-    // when switching deployments without silently connecting a new Agent.
-    if (guardrailsEnabled) data.prefs.enterprise ??= preset(enterpriseAgent)
-    else if (data.connected.includes(enterpriseAgent.id)) {
-      data.connected = data.connected.filter((id) => id !== enterpriseAgent.id)
-      if (data.defaultId === enterpriseAgent.id) data.defaultId = data.connected[0] ?? null
-    }
-    if (data.connected.some((id) => !Object.hasOwn(catalogById, id))) return null
-    if (data.connected.length && (!data.defaultId || !data.connected.includes(data.defaultId)))
-      return null
-    for (const a of directAgents) {
-      const pref = data.prefs[a.id]
-      if (!pref.models.includes(pref.main) || pref.models.some((m) => !a.models.includes(m)))
-        return null
-    }
-    return data
-  } catch {
-    return null
-  }
-}
 function Mark({ agent: a, size = 19 }: { agent: Agent; size?: number }) {
   return <img alt="" width={size} height={size} src={a.icon} />
 }
@@ -491,7 +396,6 @@ function SelectAgents({
   done,
   busy,
   rescan,
-  returning,
   skip,
   historyScope,
   showScope,
@@ -502,7 +406,6 @@ function SelectAgents({
     <Frame
       phase="dr-first"
       skip={skip}
-      returning={returning}
       foot="沿用本机 Agent 的登录和模型配置，Argus 不会改写原设置。"
     >
       <main className="dr-choose">
@@ -536,7 +439,7 @@ function SelectAgents({
                 </button>
                 <div className="dr-card-bottom">
                   {needs ? (
-                    <button className="dr-login" disabled={!!busy} onClick={() => login(true)}>
+                    <button className="dr-login" disabled={!!busy} onClick={login}>
                       {busy === 'login' ? '正在登录…' : '前往登录'}
                       <ArrowUpRight size={15} />
                     </button>
@@ -570,11 +473,7 @@ function SelectAgents({
           )}
         </div>
         <button className="primary fr-cta" onClick={done} disabled={!active.length || !!busy}>
-          {returning
-            ? '保存选择'
-            : active.length
-              ? '接入 ' + active.length + ' 个 Agent'
-              : '选择 Agent 后继续'}
+          {active.length ? '接入 ' + active.length + ' 个 Agent' : '选择 Agent 后继续'}
           <ArrowRight size={17} />
         </button>
         <button className="dr-scan" onClick={rescan} disabled={!!busy}>
@@ -585,210 +484,21 @@ function SelectAgents({
     </Frame>
   )
 }
-function AgentCenter({
-  catalog,
-  agents,
-  defaultId,
-  makeDefault,
-  prefs,
-  edit,
-  logged,
-  login,
-  add,
-  remove,
-  setMain,
-  busy,
-  rescan,
-  showScope,
-}: CenterProps) {
-  const [menu, show] = useState<string | null>(null)
-  const toggle = (id: string) => show((old) => (old === id ? null : id))
-  useEffect(() => {
-    const fn = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') show(null)
-    }
-    window.addEventListener('keydown', fn)
-    return () => window.removeEventListener('keydown', fn)
-  }, [])
-  const others = catalog.filter((a) => !agents.includes(a))
-  return (
-    <main className="dr-center">
-      {menu && (
-        <button className="dr-close-menu" aria-label="收起菜单" onClick={() => show(null)} />
-      )}
-      <div className="dr-center-title">
-        <h1>Agent 中心</h1>
-        <div className="push" />
-        <button className="dr-scan" onClick={rescan} disabled={!!busy}>
-          <RefreshCw size={15} className={busy === 'scan' ? 'dr-spin' : ''} />
-          {busy === 'scan' ? '正在检测…' : '重新检测'}
-        </button>
-      </div>
-      <div className="dr-group-label">
-        已接入 <span>{agents.length}</span>
-      </div>
-      <div className="dr-box">
-        {!agents.length && <div className="dr-empty">选择下方的 Agent 即可开始。</div>}
-        {agents.map((a) => (
-          <div key={a.id} className="dr-agent">
-            <Logo agent={a} size={29} />
-            <div className="dr-title">
-              <b>
-                {a.name}
-                {a.id === defaultId && <small>默认 Agent</small>}
-              </b>
-              <span>
-                <i />
-                {a.vendor} · {prefs[a.id].models.length} 个模型已启用
-              </span>
-            </div>
-            <div className="push" />
-            <div className="dr-relative">
-              <button className="dr-current" title="默认模型" onClick={() => toggle('main' + a.id)}>
-                {prefs[a.id].main}
-                <ChevronsUpDown size={15} />
-              </button>
-              {menu === 'main' + a.id && (
-                <div className="dr-menu">
-                  <span>默认模型</span>
-                  {prefs[a.id].models.map((m) => (
-                    <button
-                      key={m}
-                      onClick={() => {
-                        setMain(a, m)
-                        show(null)
-                      }}
-                    >
-                      {m}
-                      {m === prefs[a.id].main && <Check size={15} />}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <button
-              className="dr-config"
-              aria-label={'管理 ' + a.name + ' 的模型'}
-              onClick={() => edit(a)}
-            >
-              管理模型
-            </button>
-            <div className="dr-relative">
-              <button
-                className="dr-more"
-                aria-label={a.name + ' 更多操作'}
-                onClick={() => toggle('more' + a.id)}
-              >
-                <Ellipsis size={19} />
-              </button>
-              {menu === 'more' + a.id && (
-                <div className="dr-menu">
-                  {a.id !== defaultId && (
-                    <button
-                      onClick={() => {
-                        makeDefault(a.id)
-                        show(null)
-                      }}
-                    >
-                      设为默认 Agent
-                      <Star size={15} />
-                    </button>
-                  )}
-                  {a.id === 'codex' && (
-                    <button
-                      onClick={() => {
-                        showScope()
-                        show(null)
-                      }}
-                    >
-                      历史会话范围
-                      <History size={15} />
-                    </button>
-                  )}
-                  <button
-                    className="dr-red"
-                    onClick={() => {
-                      remove(a.id)
-                      show(null)
-                    }}
-                  >
-                    断开接入
-                    <Unplug size={15} />
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-      {!!others.length && (
-        <>
-          <div className="dr-group-label">
-            本机其他 Agent <span>{others.length}</span>
-          </div>
-          <div className="dr-box">
-            {others.map((a) => {
-              const needs = a.id === 'claude' && !logged
-              return (
-                <div key={a.id} className="dr-agent">
-                  <Logo agent={a} size={29} />
-                  <div className="dr-title">
-                    <b>{a.name}</b>
-                    <span>
-                      <i className={needs ? 'amber' : ''} />
-                      {a.vendor} · {needs ? '需要登录' : '可直接接入'}
-                    </span>
-                  </div>
-                  <div className="push" />
-                  <button
-                    className="dr-connect"
-                    disabled={!!busy}
-                    onClick={() => (needs ? login(false) : add(a.id))}
-                  >
-                    {needs ? (
-                      <>
-                        {busy === 'login' ? '正在登录…' : '前往登录'}
-                        <ArrowUpRight size={15} />
-                      </>
-                    ) : (
-                      <>
-                        接入
-                        <Plus size={15} />
-                      </>
-                    )}
-                  </button>
-                </div>
-              )
-            })}
-          </div>
-        </>
-      )}
-      <div className="dr-limit">
-        <ShieldCheck size={15} />
-        模型来自各 Agent 已有配置。更改默认模型只影响 Argus 的新会话。
-      </div>
-    </main>
-  )
-}
 function Workspace({
-  page,
-  go,
   agents,
-  defaultId,
-  prefs,
-  choose,
+  profile,
+  route,
   notice,
   ask,
-  children,
   open,
   botShell,
   waiting,
   initialMode,
   initialTask,
-  autoExample,
   sessions,
   setSessions,
 }: WorkspaceProps) {
+  const { defaultId, prefs } = profile
   const [sidebar, toggle] = useState(true)
   const projectNames = guardrailsEnabled ? workspaces.map((w) => w.name) : projects
   const [project, select] = useState(() => {
@@ -802,6 +512,7 @@ function Workspace({
   const projectName = projectNames[project] ?? '未识别项目'
   const nonGit = guardrailsEnabled && source(project).nonGit === true
   const [draft, set] = useState(initialTask)
+  const composer = useRef<HTMLTextAreaElement>(null)
   const [report, attach] = useState<Report | null>(null)
   const [origins, remember] = useState<number[]>([])
   const [rules, showRules] = useState(false)
@@ -828,15 +539,29 @@ function Workspace({
   }
   const [mode, changeMode] = useState(initialMode)
   const [active, pick] = useState<string | null>(null)
-  const [models, put] = useState<Record<string, string>>(() =>
-    autoExample && defaultId ? { [defaultId]: AUTO } : {},
-  )
+  // Only explicit choices belong to the draft. An untouched session follows settings.
+  const [models, put] = useState<Record<string, string>>({})
   const [inspected, inspect] = useState<Plan | null>(null)
   const [excluded, exclude] = useState<string[]>([])
   const [lead, setLead] = useState<string | null>(null)
   const [effort, setEffort] = useState('高')
   const [popup, pop] = useState<string | null>(null)
   const [hovered, hover] = useState<string | null>(null)
+  useEffect(() => {
+    // Do not resurrect a disconnected Agent or disabled selection on reconnect.
+    const valid = (id: string | null) => (id && profile.connected.includes(id) ? id : null)
+    pick(valid)
+    hover(valid)
+    setLead(valid)
+    exclude((prev) => prev.filter(valid))
+    put((prev) =>
+      Object.fromEntries(
+        Object.entries(prev).filter(
+          ([id, name]) => valid(id) && (name === AUTO || profile.prefs[id].models.includes(name)),
+        ),
+      ),
+    )
+  }, [profile])
   const current = agents.find((a) => a.id === active) || agents.find((a) => a.id === defaultId)
   const focused = agents.find((a) => a.id === hovered) || current
   const pools: Record<string, SessionPool> = Object.fromEntries(
@@ -845,7 +570,9 @@ function Workspace({
   const modelOf = (a: Agent) =>
     models[a.id] === AUTO || prefs[a.id].models.includes(models[a.id])
       ? models[a.id]
-      : prefs[a.id].main
+      : route === 'auto'
+        ? AUTO
+        : prefs[a.id].main
   const assign = (id: string, m: string) => put((old) => ({ ...old, [id]: m }))
   const selected = current && modelOf(current)
   const members =
@@ -898,6 +625,9 @@ function Workspace({
     close()
     ask('已切换到 ' + local.name + '（内部），请确认后发送。')
   }
+  function previewTask() {
+    if (launch) pop('preview')
+  }
   function simulate() {
     if (!launch) return
     if (guard && assignments.some((a) => !canAssign(a, guard))) {
@@ -920,24 +650,21 @@ function Workspace({
     changeMode(next)
     close()
   }
-  const home = () => {
-    go('session')
+  const manage = () => {
     close()
-  }
-  const center = () => {
-    go('center')
-    close()
+    // The management button disappears when the picker closes. Return to the draft instead.
+    composer.current?.focus({ preventScroll: true })
+    openAgentSettings()
   }
   const preview = () => ask('此原型可体验 Agent 接入和工作模式设置。')
   function resetSession() {
     clearDraft()
-    pick(current && selected === AUTO ? current.id : null)
-    put(Object.fromEntries(Object.entries(models).filter(([, m]) => m === AUTO)))
+    pick(null)
+    put({})
     exclude([])
     setLead(null)
     setEffort('高')
     switchMode('single')
-    home()
   }
   useEffect(() => {
     function escape(e: KeyboardEvent) {
@@ -963,10 +690,10 @@ function Workspace({
     <div className="desk fr-desk">
       <div className="app fr-home dr-shell">
         <WinBar
-          group={page === 'center' ? null : projectName}
+          group={projectName}
           project={projects[project] ? project : undefined}
           openGroup={projects[project] ? undefined : () => togglePopup('project')}
-          page={page === 'center' ? 'Agent 中心' : '新建会话'}
+          page="新建会话"
         />
         {sidebar && (
           <aside>
@@ -981,29 +708,19 @@ function Workspace({
             <div className="navlist">
               {(
                 [
-                  [SquarePen, '新建会话', 'session', 'N'],
-                  [Search, '搜索', 'search', 'K'],
+                  [SquarePen, '新建会话', 'session'],
+                  [Search, '搜索', 'search'],
                   [Inbox, '待处理', 'inbox'],
                   [Bot, '我的 Bot', 'bot'],
-                  [Boxes, 'Agent 中心', 'center'],
                 ] as const
-              ).map(([Icon, t, v, k]) => (
+              ).map(([Icon, t, v]) => (
                 <button
                   key={v}
-                  className={page === v ? 'active' : ''}
-                  onClick={() => {
-                    if (v === 'session') {
-                      page === 'center' ? home() : resetSession()
-                    } else if (v === 'center') {
-                      center()
-                    } else if (open && (['batch', 'inbox', 'bot'].includes(v) || v === 'search'))
-                      open(v)
-                    else preview()
-                  }}
+                  className={v === 'session' ? 'active' : ''}
+                  onClick={() => (v === 'session' ? resetSession() : open(v))}
                 >
                   <Icon />
                   {t}
-                  {k && <kbd>Ctrl {k}</kbd>}
                   {v === 'inbox' && botShell && waiting > 0 && <b className="count">{waiting}</b>}
                 </button>
               ))}
@@ -1029,10 +746,8 @@ function Workspace({
               <div className="userpic">
                 <i />
               </div>
-              <strong>Alex Chen</strong>
-              <button title="管理接入" aria-label="管理接入" onClick={choose}>
-                <Settings size={18} />
-              </button>
+              <ProfileName />
+              <SettingsGear />
             </div>
           </aside>
         )}
@@ -1047,259 +762,240 @@ function Workspace({
                 安全护栏
               </button>
             )}
-            {page === 'center' && (draft || mode !== 'single') && (
-              <button className="sm-back" onClick={home}>
-                <ArrowLeft size={15} />
-                返回会话
-              </button>
-            )}
-            {page === 'center' ? (
-              <button className="dr-action" onClick={choose}>
-                <Plus size={16} />
-                接入 Agent
-              </button>
-            ) : (
-              <button className="dr-action" onClick={center}>
-                <Boxes size={16} />
-                Agent 中心
-              </button>
-            )}
           </div>
-          {page === 'center' ? (
-            children
-          ) : (
-            <main className="dr-session" data-mode={mode} data-guarded={guard ? true : undefined}>
-              <section>
-                <Brand />
-                <h1>今天想完成什么？</h1>
-                <div className="dr-context">
-                  <div className="dr-relative">
-                    <button onClick={() => togglePopup('project')}>
-                      {projects[project] ? <ProjectIcon icon={project} /> : <Monitor size={16} />}
-                      {projectName}
-                      <ChevronDown size={14} />
-                    </button>
-                    {picker && (
-                      <>
-                        <div className="dr-menu">
-                          {projectNames.map((q, idx) => (
-                            <button
-                              key={q}
-                              onClick={() => {
-                                select(idx)
-                                close()
-                              }}
-                            >
-                              {q}
-                              {project === idx && <Check size={14} />}
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                  {!nonGit && project >= 0 && (
+          <main className="dr-session" data-mode={mode} data-guarded={guard ? true : undefined}>
+            <section>
+              <Brand />
+              <h1>今天想完成什么？</h1>
+              <div className="dr-context">
+                <div className="dr-relative">
+                  <button onClick={() => togglePopup('project')}>
+                    {projects[project] ? <ProjectIcon icon={project} /> : <Monitor size={16} />}
+                    {projectName}
+                    <ChevronDown size={14} />
+                  </button>
+                  {picker && (
                     <>
-                      <i />
-                      <span>
-                        <GitBranch size={15} />
-                        main
-                      </span>
+                      <div className="dr-menu">
+                        {projectNames.map((q, idx) => (
+                          <button
+                            key={q}
+                            onClick={() => {
+                              select(idx)
+                              close()
+                            }}
+                          >
+                            {q}
+                            {project === idx && <Check size={14} />}
+                          </button>
+                        ))}
+                      </div>
                     </>
                   )}
-                  {guard && (
-                    <ScopeBadge guard={guard} project={project} details={() => showRules(true)} />
-                  )}
                 </div>
-                <ModeTabs mode={mode} change={switchMode} />
-                {mode !== 'single' && (
-                  <Participants
-                    {...{
-                      mode,
-                      agents,
-                      members,
-                      pools,
-                      nonGit,
-                      modelOf,
-                      assign,
-                      toggle: toggleMember,
-                      leader: leader?.id,
-                      lead: setLead,
-                      manage: center,
-                    }}
-                  />
-                )}
-                <div className="dr-input">
-                  {report && <Attachment report={report} remove={() => attach(null)} />}
-                  <textarea
-                    value={draft}
-                    onChange={(e) => editDraft(e.target.value)}
-                    placeholder={
-                      mode === 'single'
-                        ? '描述你想完成的任务…'
-                        : mode === 'compare'
-                          ? '输入同一项任务，比较各个 Agent 的方案…'
-                          : '描述团队目标，由主控 Agent 分配任务…'
-                    }
-                    aria-label="任务"
-                  />
-                  <div className="dr-buttons">
-                    {guard ? (
-                      <ReportPicker
-                        visible={popup === 'report'}
-                        toggle={() => togglePopup('report')}
-                        select={(r) => {
-                          attach(r)
-                          close()
-                        }}
-                      />
-                    ) : (
-                      <button className="dr-plus" aria-label="添加附件" onClick={preview}>
-                        <Plus size={18} />
-                      </button>
-                    )}
-                    {mode !== 'single' ? (
-                      <div className="sm-members">
-                        <div className="sm-chips">
-                          {members.map((a) => (
-                            <span key={a.id}>
-                              <Mark agent={a} size={15} />
-                            </span>
-                          ))}
-                        </div>
-                        {mode === 'team' && leader
-                          ? leader.name + ' 主控'
-                          : '已选 ' + members.length + ' 个 Agent'}
-                      </div>
-                    ) : current && focused ? (
-                      <ModelPicker
-                        {...{
-                          agents,
-                          current,
-                          focused,
-                          focus: hover,
-                          currentModel: modelOf(current),
-                          menu,
-                          enabled: prefs[focused.id],
-                          pools,
-                          manage: center,
-                          toggle: () => {
-                            hover(current.id)
-                            togglePopup('models')
-                          },
-                          select: (value) => {
-                            pick(focused.id)
-                            assign(focused.id, value)
-                            close()
-                          },
-                        }}
-                      />
-                    ) : (
-                      <button className="dr-picked" onClick={choose}>
-                        接入 Agent
-                      </button>
-                    )}
-                    <div className="dr-relative sm-level">
-                      <button
-                        className="sm-effort"
-                        aria-label={'推理强度 ' + effort}
-                        aria-expanded={popup === 'effort'}
-                        onClick={() => togglePopup('effort')}
-                      >
-                        <ChartNoAxesColumn size={15} />
-                        <span>推理强度</span>
-                        {effort}
-                        <ChevronDown size={14} />
-                      </button>
-                      {popup === 'effort' && (
-                        <div className="dr-menu">
-                          <span>推理强度</span>
-                          {['低', '中', '高', '极高'].map((v) => (
-                            <button
-                              key={v}
-                              aria-pressed={v === effort}
-                              onClick={() => {
-                                setEffort(v)
-                                close()
-                              }}
-                            >
-                              {v}
-                              {v === effort && <Check size={15} />}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <div className="push" />
-                    <button
-                      aria-label={
-                        mode === 'single' ? '发送' : mode === 'compare' ? '开始并行' : '开始协作'
-                      }
-                      className={'dr-send' + (mode === 'single' ? '' : ' sm-send')}
-                      disabled={!launch}
-                      onClick={() => pop('preview')}
-                    >
-                      {mode === 'compare' ? '开始并行' : mode === 'team' ? '开始协作' : ''}
-                      <ArrowUp size={mode === 'single' ? 19 : 16} />
-                    </button>
-                  </div>
-                </div>
-                <div className="dr-details">
-                  <Monitor size={15} />
-                  本地环境
-                  <i />
-                  <ShieldCheck size={15} />
-                  默认权限
-                  {mode === 'single' && current && (selected === AUTO || guard) && (
-                    <span className="dr-estimate" aria-live="polite">
-                      {blocked ? (
-                        '尚未发送'
-                      ) : (
-                        <>
-                          预计使用 <b>{assignments[0]?.model || '等待空闲模型'}</b>
-                          {assignments[0]?.zone && (
-                            <b className={'dr-zone ' + assignments[0].zone}>
-                              {zoneLabel[assignments[0].zone]}
-                            </b>
-                          )}
-                        </>
-                      )}
+                {!nonGit && project >= 0 && (
+                  <>
+                    <i />
+                    <span>
+                      <GitBranch size={15} />
+                      main
                     </span>
-                  )}
-                  <span className="sm-meter" title="演示上下文用量">
-                    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                      <circle cx="10" cy="10" r="7.5" stroke="#dfe6ef" strokeWidth="2.8" />
-                      <circle
-                        cx="10"
-                        cy="10"
-                        r="7.5"
-                        stroke="currentColor"
-                        strokeWidth="2.8"
-                        strokeDasharray="16 48"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                    34% 上下文
-                  </span>
-                </div>
-                {blocked && (
-                  <Interception
-                    message={
-                      mode !== 'single'
-                        ? '请更换受限模型，或取消勾选相应的参与者。'
-                        : report && evaluate(source(report.p), managed) !== 'allowed'
-                          ? '附件来自 ' +
-                            workspaces[report.p].name +
-                            '，只能使用内部模型。草稿已保留。'
-                          : '当前选择没有符合策略的可用模型。草稿已保留。'
-                    }
-                    change={internalAgent ? useInternal : undefined}
-                    manage={mode === 'single' ? center : undefined}
-                  />
+                  </>
                 )}
-              </section>
-            </main>
-          )}
+                {guard && (
+                  <ScopeBadge guard={guard} project={project} details={() => showRules(true)} />
+                )}
+              </div>
+              <ModeTabs mode={mode} change={switchMode} />
+              {mode !== 'single' && (
+                <Participants
+                  {...{
+                    mode,
+                    agents,
+                    members,
+                    pools,
+                    nonGit,
+                    modelOf,
+                    assign,
+                    toggle: toggleMember,
+                    leader: leader?.id,
+                    lead: setLead,
+                    manage,
+                  }}
+                />
+              )}
+              <div className="dr-input">
+                {report && <Attachment report={report} remove={() => attach(null)} />}
+                <textarea
+                  onKeyDown={(event) => enterToSend(event, previewTask)}
+                  ref={composer}
+                  value={draft}
+                  onChange={(e) => editDraft(e.target.value)}
+                  placeholder={
+                    mode === 'single'
+                      ? '描述你想完成的任务…'
+                      : mode === 'compare'
+                        ? '输入同一项任务，比较各个 Agent 的方案…'
+                        : '描述团队目标，由主控 Agent 分配任务…'
+                  }
+                  aria-label="任务"
+                />
+                <div className="dr-buttons">
+                  {guard ? (
+                    <ReportPicker
+                      visible={popup === 'report'}
+                      toggle={() => togglePopup('report')}
+                      select={(r) => {
+                        attach(r)
+                        close()
+                      }}
+                    />
+                  ) : (
+                    <button className="dr-plus" aria-label="添加附件" onClick={preview}>
+                      <Plus size={18} />
+                    </button>
+                  )}
+                  {mode !== 'single' ? (
+                    <div className="sm-members">
+                      <div className="sm-chips">
+                        {members.map((a) => (
+                          <span key={a.id}>
+                            <Mark agent={a} size={15} />
+                          </span>
+                        ))}
+                      </div>
+                      {mode === 'team' && leader
+                        ? leader.name + ' 主控'
+                        : '已选 ' + members.length + ' 个 Agent'}
+                    </div>
+                  ) : current && focused ? (
+                    <ModelPicker
+                      {...{
+                        agents,
+                        current,
+                        focused,
+                        focus: hover,
+                        currentModel: modelOf(current),
+                        menu,
+                        enabled: prefs[focused.id],
+                        pools,
+                        manage,
+                        toggle: () => {
+                          hover(current.id)
+                          togglePopup('models')
+                        },
+                        select: (value) => {
+                          pick(focused.id)
+                          assign(focused.id, value)
+                          close()
+                        },
+                      }}
+                    />
+                  ) : (
+                    <button className="dr-picked" onClick={manage}>
+                      接入 Agent
+                    </button>
+                  )}
+                  <div className="dr-relative sm-level">
+                    <button
+                      className="sm-effort"
+                      aria-label={'推理强度 ' + effort}
+                      aria-expanded={popup === 'effort'}
+                      onClick={() => togglePopup('effort')}
+                    >
+                      <ChartNoAxesColumn size={15} />
+                      <span>推理强度</span>
+                      {effort}
+                      <ChevronDown size={14} />
+                    </button>
+                    {popup === 'effort' && (
+                      <div className="dr-menu">
+                        <span>推理强度</span>
+                        {['低', '中', '高', '极高'].map((v) => (
+                          <button
+                            key={v}
+                            aria-pressed={v === effort}
+                            onClick={() => {
+                              setEffort(v)
+                              close()
+                            }}
+                          >
+                            {v}
+                            {v === effort && <Check size={15} />}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="push" />
+                  <button
+                    aria-label={
+                      mode === 'single' ? '发送' : mode === 'compare' ? '开始并行' : '开始协作'
+                    }
+                    className={'dr-send' + (mode === 'single' ? '' : ' sm-send')}
+                    disabled={!launch}
+                    onClick={previewTask}
+                  >
+                    {mode === 'compare' ? '开始并行' : mode === 'team' ? '开始协作' : ''}
+                    <ArrowUp size={mode === 'single' ? 19 : 16} />
+                  </button>
+                </div>
+              </div>
+              <div className="dr-details">
+                <Monitor size={15} />
+                本地环境
+                <i />
+                <ShieldCheck size={15} />
+                默认权限
+                {mode === 'single' && current && (selected === AUTO || guard) && (
+                  <span className="dr-estimate" aria-live="polite">
+                    {blocked ? (
+                      '尚未发送'
+                    ) : (
+                      <>
+                        预计使用 <b>{assignments[0]?.model || '等待空闲模型'}</b>
+                        {assignments[0]?.zone && (
+                          <b className={'dr-zone ' + assignments[0].zone}>
+                            {zoneLabel[assignments[0].zone]}
+                          </b>
+                        )}
+                      </>
+                    )}
+                  </span>
+                )}
+                <span className="sm-meter" title="演示上下文用量">
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <circle cx="10" cy="10" r="7.5" stroke="#dfe6ef" strokeWidth="2.8" />
+                    <circle
+                      cx="10"
+                      cy="10"
+                      r="7.5"
+                      stroke="currentColor"
+                      strokeWidth="2.8"
+                      strokeDasharray="16 48"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  34% 上下文
+                </span>
+              </div>
+              {blocked && (
+                <Interception
+                  message={
+                    mode !== 'single'
+                      ? '请更换受限模型，或取消勾选相应的参与者。'
+                      : report && evaluate(source(report.p), managed) !== 'allowed'
+                        ? '附件来自 ' +
+                          workspaces[report.p].name +
+                          '，只能使用内部模型。草稿已保留。'
+                        : '当前选择没有符合策略的可用模型。草稿已保留。'
+                  }
+                  change={internalAgent ? useInternal : undefined}
+                  manage={mode === 'single' ? manage : undefined}
+                />
+              )}
+            </section>
+          </main>
         </div>
         {rules && guard && (
           <Rules
@@ -1308,7 +1004,7 @@ function Workspace({
             choose={(i) => {
               select(i)
               showRules(false)
-              home()
+              close()
             }}
           />
         )}
@@ -1347,26 +1043,28 @@ export default function DirectSetup({
   sampleAgents,
   activity,
 }: SetupProps) {
-  const catalog = sampleAgents || directAgents
-  const [initial] = useState<Profile | null>(() =>
-    sampleAgents
-      ? {
-          connected: catalog.map((a) => a.id),
-          defaultId: catalog[0].id,
-          logged: true,
-          prefs: standard(catalog),
-        }
-      : location.hash === '#onboard'
-        ? null
-        : read() || (startSession ? demoProfile() : null),
+  const [saved] = useState(() => (location.hash === '#onboard' ? null : readProfile()))
+  const [initial] = useState<Profile | null>(() => {
+    if (location.hash === '#onboard') return null
+    if (saved) return saved
+    if (sampleAgents)
+      return {
+        connected: sampleAgents.map((a) => a.id),
+        defaultId: sampleAgents[0].id,
+        logged: true,
+        prefs: standard(sampleAgents),
+      }
+    return startSession || initialCenter ? demoProfile() : null
+  })
+  // The illustrated compare/team entries may seed a sample until a real selection is saved.
+  const [catalog, setCatalog] = useState(() =>
+    sampleAgents && !saved ? sampleAgents : directAgents,
   )
+  const [route, setRoute] = useState(defaultRoute)
   const localActivity = useState<Plan[]>([])
   const [sessions, setSessions] = activity || localActivity
   const [profile, setProfile] = useState(initial || empty)
-  const [page, go] = useState(
-    initialCenter ? 'center' : initial ? 'session' : startSession ? 'choose' : 'scan',
-  )
-  const [returning, back] = useState(false)
+  const [page, go] = useState(initial ? 'session' : 'scan')
   const [selection, select] = useState(profile.connected)
   const [settings, set] = useState(profile.prefs)
   const [dialog, edit] = useState<Agent | null>(null)
@@ -1374,8 +1072,7 @@ export default function DirectSetup({
   const [scopeVisible, setScopeVisible] = useState(false)
   const showScope = () => setScopeVisible(true)
   const saveScope = (value: HistoryScope) => {
-    if (inSetup) setScope(value)
-    else sync({ historyScope: value })
+    setScope(value)
     setScopeVisible(false)
   }
   const [busy, wait] = useState('')
@@ -1385,7 +1082,6 @@ export default function DirectSetup({
     .map((id) => catalog.find((a) => a.id === id))
     .filter((a) => a !== undefined)
   const inSetup = page === 'choose'
-  const prefs = inSetup ? settings : profile.prefs
   const ask = (text: string) => {
     clearTimeout(timer.current)
     notify(text)
@@ -1397,63 +1093,53 @@ export default function DirectSetup({
     const scan = setTimeout(() => go('choose'), 1950)
     return () => clearTimeout(scan)
   }, [page])
-  function sync(diff: Partial<Profile>) {
-    const value = { ...profile, ...diff }
-    setProfile(value)
-    if (sampleAgents) return
-    try {
-      localStorage.setItem(key, JSON.stringify(value))
-    } catch {
-      ask('无法写入浏览器存储，偏好仅在当前页面有效。')
+  useEffect(() => {
+    if (page !== 'session') return
+    const refresh = () => {
+      const saved = readProfile()
+      if (saved) {
+        setCatalog(directAgents)
+        setProfile(saved)
+      }
+      setRoute(defaultRoute())
     }
-  }
+    window.addEventListener('argus:agents', refresh)
+    return () => window.removeEventListener('argus:agents', refresh)
+  }, [page])
+  useEffect(() => {
+    if (initialCenter) openAgentSettings()
+  }, [initialCenter])
   function update(id: string, pref: AgentPreference) {
-    const next = { ...prefs, [id]: pref }
-    if (inSetup) set(next)
-    else sync({ prefs: next })
+    set((prev) => ({ ...prev, [id]: pref }))
     edit(null)
   }
   function commit(ids: string[]) {
-    sync({
+    const selectedProfile: Profile = {
+      ...profile,
       connected: ids,
-      defaultId:
-        profile.defaultId && ids.includes(profile.defaultId) ? profile.defaultId : ids[0] || null,
+      defaultId: ids[0] ?? null,
       prefs: settings,
       historyScope: ids.includes('codex') ? historyScope : 'off',
-    })
-    go(ids.length ? 'center' : 'session')
+    }
+    setProfile(selectedProfile)
+    try {
+      saveProfile(selectedProfile)
+    } catch {
+      ask('无法写入浏览器存储，偏好仅在当前页面有效。')
+    }
+    go('session')
   }
-  function login(isSetup: boolean) {
+  function login() {
     wait('login')
     setTimeout(() => {
-      if (isSetup) {
-        setProfile((last) => ({ ...last, logged: true }))
-        select((ids) => [...new Set([...ids, 'claude'])])
-      } else sync({ logged: true })
+      setProfile((last) => ({ ...last, logged: true }))
+      select((ids) => [...new Set([...ids, 'claude'])])
       wait('')
     }, 520)
   }
   function rescan() {
     wait('scan')
-    setTimeout(() => {
-      wait('')
-      if (!inSetup) ask('检测完成，发现 ' + catalog.length + ' 个 Agent')
-    }, 620)
-  }
-  function choose() {
-    back(true)
-    set(profile.prefs)
-    setScope(profile.historyScope || 'projects')
-    select(profile.connected)
-    go('choose')
-  }
-  function remove(id: string) {
-    const connected = profile.connected.filter((k) => k !== id)
-    sync({
-      connected,
-      defaultId: profile.defaultId === id ? connected[0] || null : profile.defaultId,
-      ...(id === 'codex' ? { historyScope: 'off' } : {}),
-    })
+    setTimeout(() => wait(''), 620)
   }
   if (page === 'scan') return <FirstScan catalog={catalog} />
   return (
@@ -1462,7 +1148,7 @@ export default function DirectSetup({
         <SelectAgents
           {...{
             catalog,
-            prefs,
+            prefs: settings,
             historyScope,
             showScope,
             logged: profile.logged,
@@ -1473,19 +1159,15 @@ export default function DirectSetup({
             done: () => commit(selection),
             busy,
             rescan,
-            returning,
-            skip: () => (returning ? go('center') : commit([])),
+            skip: () => commit([]),
           }}
         />
       ) : (
         <Workspace
           {...{
-            page,
-            go,
             agents,
-            defaultId: profile.defaultId,
-            prefs,
-            choose,
+            profile,
+            route,
             notice,
             ask,
             open,
@@ -1493,43 +1175,18 @@ export default function DirectSetup({
             waiting,
             initialMode,
             initialTask,
-            autoExample: example,
             sessions,
             setSessions,
           }}
-        >
-          <AgentCenter
-            {...{
-              catalog,
-              agents,
-              showScope,
-              defaultId: profile.defaultId,
-              makeDefault: (id) => sync({ defaultId: id }),
-              prefs,
-              edit,
-              logged: profile.logged,
-              login,
-              add: (id) =>
-                sync({ connected: [...profile.connected, id], defaultId: profile.defaultId || id }),
-              remove,
-              setMain: (a, m) => update(a.id, { ...prefs[a.id], main: m }),
-              busy,
-              rescan,
-            }}
-          />
-        </Workspace>
+        />
       )}
       {scopeVisible && (
-        <HistoryDialog
-          scope={inSetup ? historyScope : profile.historyScope || 'projects'}
-          close={() => setScopeVisible(false)}
-          save={saveScope}
-        />
+        <HistoryDialog scope={historyScope} close={() => setScopeVisible(false)} save={saveScope} />
       )}
       {dialog && (
         <ModelDialog
           agent={dialog}
-          config={prefs[dialog.id]}
+          config={settings[dialog.id]}
           close={() => edit(null)}
           save={(v) => update(dialog.id, v)}
         />

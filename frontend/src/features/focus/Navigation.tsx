@@ -2,7 +2,6 @@ import {
   Activity,
   ArrowLeft,
   Bot,
-  Boxes,
   Check,
   ChevronDown,
   ChevronRight,
@@ -156,7 +155,7 @@ export function TitleBar({
               <RotateCcw size={16} />
               重置全部演示
             </button>
-            <p>用“标记已查看”进入工作间隙，按 Esc 回到原处。所有操作均使用示例数据。</p>
+            <p>点击「标记已查看」进入工作间隙。所有操作均使用示例数据。</p>
           </div>
         )}
       </div>
@@ -187,11 +186,11 @@ export function Sidebar({ home, queue, decisionCount, open, go, close, alert }: 
       <div className="navlist">
         <button onClick={() => location.assign('argus-modes.html#select')}>
           <SquarePen />
-          新建会话<kbd>Ctrl N</kbd>
+          新建会话
         </button>
         <button onClick={() => location.assign('argus-thread.html#search')}>
           <Search />
-          搜索<kbd>Ctrl K</kbd>
+          搜索
         </button>
         <button className={'inbox-link ' + (queue ? 'active' : '')} onClick={open}>
           <Inbox />
@@ -203,10 +202,6 @@ export function Sidebar({ home, queue, decisionCount, open, go, close, alert }: 
         <button className={'bot-link ' + (home && !queue ? 'active' : '')} onClick={go}>
           <Bot />
           我的 Bot
-        </button>
-        <button onClick={() => location.assign('argus-modes.html#center')}>
-          <Boxes />
-          Agent 中心
         </button>
       </div>
       <div className="tree">

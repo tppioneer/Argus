@@ -10,11 +10,11 @@ import {
   PanelLeft,
   Pin,
   Plus,
-  Settings,
   Square,
   SquarePen,
   X,
 } from 'lucide-react'
+import { ProfileName, SettingsGear } from './SettingsGear'
 import logo from '../../assets/brand/Argus.svg'
 import {
   agents,
@@ -336,10 +336,8 @@ export function Profile() {
       <ArchiveLink />
       <div className="profile">
         <div className="userpic" />
-        <strong>Alex Chen</strong>
-        <button type="button" onClick={() => link('thread.html#options')} title="应用设置">
-          <Settings size={17} />
-        </button>
+        <ProfileName />
+        <SettingsGear size={17} />
       </div>
     </>
   )

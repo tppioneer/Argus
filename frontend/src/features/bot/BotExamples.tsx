@@ -245,7 +245,7 @@ export default function BotExamples({ cards, choose, save }: ExampleProps) {
                 className="be-grip"
                 draggable
                 aria-label={'移动' + c.title}
-                title="拖动排序，或用上下方向键移动"
+                title="拖动排序"
                 onDragStart={(e) => {
                   dragged.current = i
                   e.dataTransfer.setData('text/plain', c.id)

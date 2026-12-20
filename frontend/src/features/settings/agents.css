@@ -1,0 +1,360 @@
+dialog.ag-prefs {
+  & .as-tabs,
+  & .as-range {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    border-radius: 10px;
+    padding: 3px;
+    background: var(--ap-soft);
+  }
+  & .as-tabs {
+    width: 100%;
+    margin-bottom: 19px;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    box-shadow:
+      0 -6px 0 6px var(--ap-pane),
+      0 7px 0 var(--ap-pane);
+  }
+  & .as-tabs > button,
+  & .as-range > button {
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    white-space: nowrap;
+    font-size: 13px;
+    line-height: 30px;
+    color: var(--ap-mute);
+    border-radius: 7px;
+    font-weight: 510;
+  }
+  & .as-tabs > button[aria-pressed='true'],
+  & .as-range > button[aria-checked='true'] {
+    background: var(--ap-pane);
+    font-weight: 600;
+    color: var(--ap-blue);
+    box-shadow:
+      0 1px 3px #182c5418,
+      0 0 0 1px #15244a06;
+  }
+  & .as-tabs > button:hover,
+  & .as-range > button:enabled:hover {
+    color: var(--ap-blue);
+  }
+  & .as-intro,
+  & .as-detail-head,
+  & .as-connection,
+  & .as-option,
+  & .as-defaults,
+  & .as-defaults > div,
+  & .as-option button,
+  & .as-link,
+  & .as-remove,
+  & .as-text {
+    display: flex;
+    align-items: center;
+  }
+  & .as-intro {
+    gap: 10px;
+    margin: 0 0 10px;
+  }
+  & .ap-body .as-intro h3 {
+    margin: 0;
+    white-space: nowrap;
+  }
+  & .as-intro span {
+    max-width: 55%;
+    font-size: 12px;
+    color: var(--ap-mute);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & .as-defaults {
+    padding: 13px 16px;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  & .as-defaults > div {
+    gap: 12px;
+    justify-content: space-between;
+    min-width: 0;
+    flex: 1;
+  }
+  & .as-defaults > div + div {
+    border-top: 0;
+    border-left: 1px solid var(--ap-line);
+    padding-left: 22px;
+  }
+  & .as-defaults b {
+    font-weight: 500;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+  & .as-defaults .ap-dropdown {
+    min-width: 0;
+    width: min(194px, 68%);
+    flex-shrink: 1;
+  }
+  & .as-defaults .ap-dropdown span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & .as-empty {
+    font-size: 13px;
+    background: var(--ap-soft);
+    padding: 15px;
+    border-radius: 10px;
+    color: var(--ap-mute);
+  }
+  & .as-text,
+  & .as-remove,
+  & .as-link {
+    gap: 6px;
+    color: var(--ap-blue);
+    font-size: 13px;
+    font-weight: 480;
+    white-space: nowrap;
+    margin-left: auto;
+  }
+  & .as-text:hover,
+  & .as-remove:hover {
+    text-decoration: underline;
+  }
+  & .as-text:disabled,
+  & .as-link:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  & .ap-body .as-access > .ap-note {
+    margin: 9px 0 0;
+  }
+  & .ap-body .as-access > h3,
+  & .ap-body .as-detail > h3 {
+    margin: 14px 0 9px;
+    font-size: 14px;
+  }
+  & .as-list {
+    display: grid;
+  }
+  & .as-list > .as-connection {
+    width: 100%;
+    text-align: left;
+    padding: 8px 16px;
+    gap: 14px;
+    min-height: 57px;
+    border-radius: 0;
+  }
+  & .as-list .as-connection + .as-connection {
+    border-top: 1px solid var(--ap-line);
+  }
+  & .as-connection .as-title {
+    flex: 1;
+    min-width: 0;
+  }
+  & .as-connection .as-title b {
+    font-size: 14px;
+    font-weight: 560;
+    display: inline;
+    line-height: 20px;
+  }
+  & .as-connection .as-title small {
+    display: block;
+    font-size: 12px;
+    color: var(--ap-mute);
+    margin-top: 1px;
+    line-height: 17px;
+  }
+  & .as-connection .as-model {
+    color: var(--ap-mute);
+    font-size: 13px;
+    line-height: 1.3;
+    text-align: right;
+  }
+  & .as-connection > svg {
+    color: var(--ap-mute);
+  }
+  & button.as-connection:hover {
+    background: var(--ap-soft);
+  }
+  & .as-link {
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: var(--ap-tint);
+  }
+  & .as-link:hover {
+    background: var(--ap-sel);
+  }
+  & .as-detail-head {
+    gap: 10px;
+    padding-bottom: 17px;
+    border-bottom: 1px solid var(--ap-line);
+  }
+  & .as-back {
+    display: grid;
+    place-items: center;
+    width: 31px;
+    height: 31px;
+    border-radius: 9px;
+    background: var(--ap-soft);
+    margin-right: 3px;
+  }
+  & .as-back:hover {
+    background: var(--ap-sel);
+  }
+  & .as-detail-head b {
+    font-size: 16px;
+    font-weight: 615;
+  }
+  & .as-detail-head .ap-default,
+  & .as-detail-head .as-text {
+    margin-left: 1px;
+  }
+  & .as-remove {
+    color: var(--argus-danger);
+  }
+  & .as-option {
+    min-height: 46px;
+    gap: 10px;
+    padding: 0 15px;
+  }
+  & .as-option > button:first-child {
+    flex: 1;
+    gap: 11px;
+    min-height: 45px;
+    font-size: 13.5px;
+    text-align: left;
+  }
+  & .as-option > button[aria-checked='false'] {
+    color: var(--ap-mute);
+  }
+  & .as-option > button:disabled {
+    opacity: 1;
+    cursor: default;
+  }
+  & .as-option > button i {
+    width: 17px;
+    height: 17px;
+    border-radius: 5px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--ap-border);
+    color: white;
+  }
+  & .as-option > button[aria-checked='true'] i {
+    border-color: #1078f5;
+    background: #1078f5;
+  }
+  & .as-option > button i svg {
+    stroke-width: 2.6;
+  }
+  & .as-option > button small {
+    color: var(--ap-mute);
+    font-size: 12px;
+  }
+  & .as-star {
+    gap: 6px;
+    min-height: 32px;
+    color: var(--ap-mute);
+    font-size: 12px;
+  }
+  & .as-star:hover,
+  & .as-star[aria-pressed='true'] {
+    color: var(--ap-blue);
+  }
+  & .as-history .ap-row {
+    min-height: 53px;
+    padding: 10px 15px;
+    font-size: 13.5px;
+  }
+  & .as-range > button {
+    padding: 0 12px;
+    font-size: 12px;
+    line-height: 26px;
+  }
+  & .as-range > button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  & .as-confirm {
+    border: none;
+    inset: 0;
+    margin: auto;
+    color: var(--ap-ink);
+    background: var(--ap-pane);
+    max-width: min(378px, 90vw);
+    padding: 23px;
+    border-radius: 14px;
+    box-shadow: var(--argus-menu-shadow);
+  }
+  & .as-confirm::backdrop {
+    background: #14223e42;
+  }
+  & .as-confirm h3 {
+    font-size: 16px;
+    margin: 0;
+  }
+  & .as-confirm p {
+    margin: 10px 0 22px;
+    color: var(--ap-mute);
+    font-size: 13.5px;
+    line-height: 1.7;
+  }
+  & .as-confirm > div {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  & .as-confirm .ap-btn:last-child {
+    background: #c63b40;
+    color: #fff;
+    border: none;
+    padding-inline: 14px;
+  }
+  & .as-error {
+    color: var(--argus-danger);
+    font-size: 12.5px;
+  }
+  & .as-spinning {
+    animation: as-spin 0.65s linear infinite;
+  }
+}
+@keyframes as-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 900px) {
+  dialog.ag-prefs {
+    & .as-defaults > div {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    & .as-defaults .ap-dropdown {
+      width: 100%;
+    }
+    & .as-connection .as-model {
+      max-width: 35%;
+    }
+    & .as-detail-head {
+      flex-wrap: wrap;
+    }
+    & .as-intro span {
+      white-space: normal;
+    }
+    & .as-defaults > div + div {
+      padding-left: 14px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.ag-prefs .as-spinning {
+    animation: none;
+  }
+}

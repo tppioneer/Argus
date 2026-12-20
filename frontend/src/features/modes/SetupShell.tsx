@@ -113,7 +113,7 @@ export function Frame({
           <ShieldCheck size={15} />
           {foot ||
             (phase === 'review'
-              ? '接入设置保存在本机，可随时在「Agent 中心」修改。'
+              ? '接入设置保存在本机，可随时在「设置 → Agent 与模型」修改。'
               : '仅检查本机安装路径，不读取项目文件或密钥。')}
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { enterToSend } from '../../components/chat/enterToSend'
 import {
   Activity,
   ArrowRight,
@@ -228,6 +229,11 @@ export function MergeReview() {
     [view, show] = useState(-1),
     [draft, edit] = useState(''),
     [query, ask] = useState('')
+  function send() {
+    if (!draft.trim()) return
+    ask(draft)
+    edit('')
+  }
   const items = [
     [
       1186,
@@ -361,6 +367,7 @@ export function MergeReview() {
         )}
         <div className="composer-a mr-composer">
           <textarea
+            onKeyDown={(event) => enterToSend(event, send)}
             value={draft}
             onChange={(e) => edit(e.target.value)}
             rows={2}
@@ -370,14 +377,7 @@ export function MergeReview() {
             <Paperclip size={16} />
             <Folder size={15} />
             项目　不限　{logo(opencode, 14)}子 Agent　OpenCode{pad}
-            <button
-              className="send"
-              disabled={!draft.trim()}
-              onClick={() => {
-                ask(draft)
-                edit('')
-              }}
-            >
+            <button className="send" disabled={!draft.trim()} onClick={send}>
               <ArrowUp size={16} />
             </button>
           </div>

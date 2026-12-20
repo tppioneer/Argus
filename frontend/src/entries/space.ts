@@ -1,3 +1,6 @@
 import './common'
 import '../features/bot/storage.css'
-import '../features/bot/Space'
+import { loadGuardrails } from '../features/guardrails/config'
+
+await loadGuardrails()
+await import('../features/bot/Space')

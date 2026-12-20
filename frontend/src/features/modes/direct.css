@@ -101,10 +101,6 @@
 .dr-card-bottom button,
 .dr-scan,
 .dr-action,
-.dr-connect,
-.dr-more,
-.dr-current,
-.dr-config,
 .dr-limit,
 .dr-caption button,
 .dr-buttons button,
@@ -123,16 +119,14 @@
   margin-top: 8px;
   letter-spacing: 0.1px;
 }
-.dr-ready i,
-.dr-title i {
+.dr-ready i {
   height: 6px;
   width: 6px;
   border-radius: 50%;
   display: inline-block;
   background: #17b779;
 }
-.dr-card.needs i,
-.dr-title i.amber {
+.dr-card.needs i {
   background: #f3a021;
 }
 .dr-card-bottom {
@@ -157,8 +151,6 @@
   color: #788ba6;
 }
 .dr-card-bottom button:hover,
-.dr-config:hover,
-.dr-more:hover,
 .dr-scan:hover,
 .dr-action:hover {
   background: #eaf3ff;
@@ -209,12 +201,7 @@
 .dr-footer,
 .dr-picks > div,
 .dr-picks button,
-.dr-center-title,
 .dr-top,
-.dr-group-label,
-.dr-agent,
-.dr-title b,
-.dr-title span,
 .dr-menu button,
 .dr-context,
 .dr-buttons,
@@ -255,8 +242,7 @@
   font-weight: 555;
   gap: 8px;
 }
-.dr-caption span,
-.dr-group-label span {
+.dr-caption span {
   font-size: 12px;
   background: #eef2f7;
   border-radius: 6px;
@@ -270,8 +256,7 @@
   font-weight: 460;
   gap: 5px;
 }
-.dr-picks,
-.dr-box {
+.dr-picks {
   border: 1px solid var(--line);
   border-radius: 16px;
   background: #fff;
@@ -282,8 +267,7 @@
 .dr-picks > div {
   height: 58px;
 }
-.dr-picks > div + div,
-.dr-agent + .dr-agent {
+.dr-picks > div + div {
   border-top: 1px solid #e9edf4;
 }
 .dr-picks .dr-select {
@@ -363,8 +347,7 @@
   background: #f1f4f8;
   color: #404b5c;
 }
-.dr-footer button:hover,
-.dr-connect:hover {
+.dr-footer button:hover {
   filter: brightness(0.97);
 }
 .dr-shell {
@@ -399,59 +382,17 @@
   font-size: 13.5px;
   font-weight: 480;
 }
-.dr-center,
 .dr-session {
   width: min(836px, 86%);
   margin: 0 auto;
   padding: 17px 0 42px;
 }
-.dr-center h1,
 .dr-session h1 {
   font-size: 29px;
   letter-spacing: -0.8px;
   font-weight: 635;
   line-height: 1.4;
 }
-.dr-center-title .dr-scan {
-  padding-right: 0;
-}
-.dr-group-label {
-  margin: 32px 0 14px;
-  gap: 9px;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.35px;
-}
-.dr-box {
-  padding: 0 21px;
-  border-radius: 19px;
-  box-shadow:
-    0 6px 21px -12px #21315812,
-    0 2px 4px #20345403;
-}
-.dr-agent {
-  height: 100px;
-  gap: 15px;
-  position: relative;
-}
-.dr-agent .dr-logo {
-  width: 51px;
-  height: 51px;
-  border-radius: 15px;
-}
-.dr-title b {
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.4px;
-  gap: 9px;
-}
-.dr-title span {
-  gap: 6px;
-  color: #73819a;
-  font-size: 12.8px;
-  margin-top: 6px;
-}
-.dr-title b small,
 .dr-target small {
   border-radius: 6px;
   background: #e9f3ff;
@@ -461,52 +402,8 @@
   line-height: 20px;
   padding: 0 7px;
 }
-.dr-current,
-.dr-config,
-.dr-more,
-.dr-connect {
-  height: 35px;
-  border-radius: 10px;
-  font-weight: 475;
-  font-size: 13.5px;
-}
-.dr-current {
-  min-width: 186px;
-  background: #f3f5f9;
-  justify-content: space-between;
-  padding: 0 12px;
-  color: #354256;
-  gap: 12px;
-}
-.dr-current:hover {
-  background: #edf0f5;
-}
-.dr-current svg {
-  color: #8693a7;
-}
-.dr-config {
-  padding: 0 10px;
-  color: #0072ee;
-}
-.dr-more {
-  color: #737f95;
-  width: 28px;
-}
-.dr-connect {
-  color: #0874ec;
-  background: #edf5ff;
-  gap: 6px;
-  padding: 0 15px;
-  border-radius: 20px;
-}
 .dr-relative {
   position: relative;
-}
-.dr-close-menu {
-  position: fixed;
-  inset: 0;
-  z-index: 6;
-  cursor: default;
 }
 .dr-menu {
   position: absolute;
@@ -539,22 +436,12 @@
   border-radius: 8px;
   font-size: 13.5px;
 }
-.dr-menu .dr-red {
-  color: #e25652;
-}
 .dr-menu button:hover,
 .dr-palette button:hover {
   background: #f0f5fb;
 }
 .dr-menu .lucide-check {
   color: var(--accent);
-}
-.dr-center .dr-limit {
-  margin-top: 21px;
-}
-.dr-empty {
-  padding: 28px;
-  color: #687691;
 }
 .dr-notice {
   position: absolute;
@@ -767,22 +654,6 @@
   .dr-pick strong {
     font-size: 16px;
   }
-  .dr-agent {
-    gap: 10px;
-  }
-  .dr-center {
-    width: 92%;
-  }
-  .dr-current {
-    min-width: 152px;
-    font-size: 12.5px;
-  }
-  .dr-title b {
-    font-size: 14.5px;
-  }
-  .dr-title span {
-    font-size: 11.5px;
-  }
 }
 @media (max-width: 995px) {
   .dr-shell > aside {
@@ -793,22 +664,6 @@
   }
   .dr-shell .tree time {
     display: none;
-  }
-  .dr-shell .dr-agent {
-    flex-wrap: wrap;
-    height: auto;
-    padding: 18px 0;
-  }
-  .dr-current {
-    min-width: 0;
-  }
-  .dr-agent .dr-logo {
-    height: 42px;
-    width: 42px;
-  }
-  .dr-agent .dr-logo img {
-    width: 24px;
-    height: 24px;
   }
   .dr-first .dr-card {
     padding: 0 8px;
@@ -863,21 +718,11 @@
   }
 }
 @media (max-width: 620px) {
-  .dr-center {
-    padding-top: 5px;
-  }
   .dr-session {
     width: 92%;
   }
-  .dr-center h1,
   .dr-session h1 {
     font-size: 24px;
-  }
-  .dr-center .dr-agent .dr-title {
-    flex: 1;
-  }
-  .dr-center .dr-agent > .push {
-    flex-basis: 100%;
   }
   .dr-palette {
     left: -50px;
@@ -950,24 +795,6 @@
   }
   .dr-pick {
     height: 153px;
-  }
-  .dr-center {
-    padding-top: 0;
-  }
-  .dr-group-label {
-    margin: 18px 0 11px;
-  }
-  .dr-agent {
-    height: 84px;
-  }
-}
-
-@media (max-width: 1160px) and (min-width: 851px) {
-  .dr-center {
-    min-width: 0;
-  }
-  .dr-agent .dr-title {
-    min-width: max-content;
   }
 }
 

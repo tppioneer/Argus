@@ -67,7 +67,6 @@ span,
 b {
   min-width: 0;
 }
-kbd,
 small,
 em,
 time {
@@ -225,11 +224,6 @@ aside {
 .nav svg {
   width: var(--argus-icon-base);
   height: var(--argus-icon-base);
-}
-kbd {
-  font-size: 11.5px;
-  color: #8a94a8;
-  margin-left: auto;
 }
 .projects {
   display: flex;

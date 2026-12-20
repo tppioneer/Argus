@@ -30,7 +30,7 @@ export default async function run({ page, open, shot }) {
   const reset = () => demo('重置全部演示')
   const ta = '.composer-a textarea',
     choice = '.pick button:first-child',
-    esc = () => page.keyboard.press('Escape')
+    returnToSession = () => click('.decisions .exit')
   const is = async (s) => assert.ok(await el(s).isVisible(), s + ' must be visible')
   const check = async (s, value) => assert.equal((await el(s).textContent()).trim(), value)
   const disabled = async (s) => assert.ok(await el(s).isDisabled(), s + ' must be disabled')
@@ -41,7 +41,7 @@ export default async function run({ page, open, shot }) {
   await shot('F04')
   await click('.focus-btn')
   await shot('F05')
-  await esc()
+  await page.keyboard.press('Escape')
   await click('.mark-read')
   await shot('F06')
   await click('.handle')
@@ -108,12 +108,17 @@ export default async function run({ page, open, shot }) {
   await click('.later')
   await click('.later')
   await check('.decCount', '2')
-  await esc()
+  await returnToSession()
   await el('.resume').waitFor()
   await el(ta + ':focus').waitFor()
   assert.equal(await el('.codebox').evaluate((n) => n.scrollTop), scroll)
   assert.deepEqual(
-    await el(ta).evaluate((n) => [n.selectionStart, n.selectionEnd, document.activeElement === n, n.value]),
+    await el(ta).evaluate((n) => [
+      n.selectionStart,
+      n.selectionEnd,
+      document.activeElement === n,
+      n.value,
+    ]),
     [4, 9, true, '保留我正在写的草稿，看看我选中了哪一段。'],
   )
   await check('.jump', 'invitation.ts · 44')
@@ -130,7 +135,7 @@ export default async function run({ page, open, shot }) {
   await el('.adjust-form textarea').fill('补一个并发重试的测试')
   await click('.adjust-form .mini')
   await check('.decCount', '1')
-  await esc()
+  await returnToSession()
   await reset()
   await click('.tabs-file button:nth-child(2)')
   await click('.mark-read')
@@ -140,7 +145,7 @@ export default async function run({ page, open, shot }) {
   await click('.later')
   await click('.reject')
   await check('.decCount', '1')
-  await esc()
+  await returnToSession()
   await el('.jump').waitFor()
   await check('.jump', 'invitation.test.ts · 29')
   await click('.send')

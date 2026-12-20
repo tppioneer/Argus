@@ -131,7 +131,7 @@ export function ModelPicker({
           </div>
           <button className="dr-shortcut" onClick={manage}>
             <SlidersHorizontal size={15} />
-            管理 Agent 和模型
+            设置 Agent 与模型
             <ChevronRight size={14} />
           </button>
         </div>

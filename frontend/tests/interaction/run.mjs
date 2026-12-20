@@ -27,12 +27,58 @@ async function setup({ page, open }) {
   await page.keyboard.press('Escape')
   assert.equal(await page.locator('.dr-edit').first().innerText(), 'GPT-5.4')
   await page.locator('.dr-choose .primary').click()
-  await page.getByRole('button', { name: 'Codex 更多操作' }).click()
-  await page.locator('.dr-menu .lucide-history').click()
+  await page.locator('.dr-session').waitFor()
+  await page.getByRole('button', { name: '设置', exact: true }).click()
+  await page.getByRole('button', { name: 'Agent 与模型', exact: true }).click()
+  await page.getByRole('button', { name: '管理 Codex', exact: true }).click()
   assert.equal(
     await page.getByRole('switch', { name: '在本机建立会话索引' }).getAttribute('aria-checked'),
     'false',
   )
+}
+
+async function composerKeys({ page, open }) {
+  const key = 'argus.settings.preview.v1'
+  await open('argus-workbench.html')
+  await page.evaluate((k) => {
+    localStorage.setItem(k, JSON.stringify({ send: 'Ctrl + Enter 发送', history: '默认展开' }))
+  }, key)
+  await open('argus-workbench.html')
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const dialog = page.getByRole('dialog', { name: '设置', exact: true })
+  await button('确认选择').click()
+  const input = page.locator('.composer textarea')
+  await input.fill('请补测')
+  await input.press('End')
+  await input.press('Shift+Enter')
+  assert.equal(await input.inputValue(), '请补测\n')
+  await page.keyboard.insertText('取消授权')
+  for (const event of [{ isComposing: true }, { keyCode: 229 }, { repeat: true }]) {
+    await input.dispatchEvent('keydown', { key: 'Enter', code: 'Enter', ...event })
+    assert.equal(await input.inputValue(), '请补测\n取消授权')
+  }
+  await input.press('Control+Enter')
+  assert.equal(await input.inputValue(), '请补测\n取消授权')
+  await input.press('Control+,')
+  assert.equal(await dialog.count(), 0)
+
+  await input.press('Enter')
+  assert.equal(await input.inputValue(), '')
+  assert.ok(await button('停止生成').isVisible())
+  await input.fill('下一条草稿')
+  await input.press('Enter')
+  await page.getByText('已补测取消授权的场景。').waitFor()
+  assert.equal(await input.inputValue(), '下一条草稿')
+  await page.locator('.composer .send').click()
+  await page.locator('.th-checkpoint').waitFor()
+  assert.equal(await input.inputValue(), '')
+
+  await button('设置').click()
+  assert.doesNotMatch(await dialog.innerText(), /快捷键|Ctrl/)
+  await button('完成').click()
+  const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key)
+  assert.equal(saved.history, '默认展开')
+  assert.ok(!Object.hasOwn(saved, 'send'))
 }
 
 async function modes({ page, open }) {
@@ -65,7 +111,7 @@ async function modes({ page, open }) {
   await page.locator('.dr-target .dr-auto').click()
   for (const model of ['GPT-5.3-Codex', 'GPT-5.4 mini', 'GPT-5.3-Codex', 'GPT-5.4 mini']) {
     await input.fill(draft)
-    await send.click()
+    await input.press('Enter')
     assert.equal(await assignments.locator('small').innerText(), model)
     await page.locator('.sm-assign').click()
   }
@@ -137,8 +183,8 @@ async function reclaim({ page, open }) {
 
 async function gallery({ page, open }) {
   await open('guide.html#07A')
-  assert.equal(await page.locator('nav a').count(), 102)
-  assert.equal(await page.locator('nav h2').count(), 11)
+  assert.equal(await page.locator('nav a').count(), 126)
+  assert.equal(await page.locator('nav h2').count(), 13)
   assert.equal(
     await page.locator('#screen').evaluate(async (img) => {
       await img.decode()
@@ -158,14 +204,25 @@ async function gallery({ page, open }) {
   const launch = page.locator('#launch')
   assert.equal(await launch.getAttribute('href'), './argus-guardrails.html#sensitive')
   await page.getByLabel('搜索原型').fill('安全护栏')
-  assert.equal(await page.locator('nav a').count(), 5)
+  assert.equal(await page.locator('nav a').count(), 6)
   await page.locator('a[href="#S05"]').click()
   await page.getByText('npm run visual -- --id S05', { exact: true }).waitFor()
   assert.equal(await launch.getAttribute('href'), './argus-guardrails.html#bot')
+  await page.keyboard.press('ArrowRight')
+  await page.locator('a[aria-current][href="#P01"]').waitFor()
+  assert.equal(await launch.getAttribute('href'), './argus-thread.html#options')
+  await page.locator('a[href="#P04"]').click()
+  await page.getByRole('heading', { name: '默认打开方式', exact: true }).waitFor()
+  await page.locator('a[href="#C13"]').click()
+  await page.getByText('npm run visual -- --id C13', { exact: true }).waitFor()
+  assert.equal(await launch.getAttribute('href'), './argus-thread.html#reply')
+  await page.locator('a[href="#C16"]').click()
+  await page.getByText('npm run visual -- --id C16', { exact: true }).waitFor()
   assert.ok(await page.locator('#next').isDisabled())
 }
 
 const checks = [
+  ['回车发送、换行、输入法与生成中保护、清理旧发送偏好', composerKeys],
   ['会话工作台拦截外部发送并保留草稿', guardedWorkbench],
   ['受限历史会话保持只读与原有归属', guardedHistory],
   ['Bot 分仓分配、阻止原外部会话续改和新建内部会话', guardedBot],

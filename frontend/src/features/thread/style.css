@@ -29,8 +29,7 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 }
-:root[data-theme='dark'] .openai,
-:root[data-theme='dark'] .mgr-brand img[src*='openai'] {
+:root[data-theme='dark'] .openai {
   filter: invert(1);
 }
 body {
@@ -223,17 +222,6 @@ p {
 .project:hover,
 .empty-row:hover {
   background: var(--hover);
-}
-kbd {
-  font:
-    500 12px -apple-system,
-    BlinkMacSystemFont,
-    'Helvetica Neue',
-    Arial,
-    sans-serif;
-  color: var(--muted);
-  margin-left: auto;
-  white-space: pre;
 }
 .projects-title {
   margin: 18px 17px 4px;
@@ -778,9 +766,6 @@ kbd {
   font-weight: 500;
   padding: 0 15px;
 }
-.confirm svg {
-  opacity: 0.85;
-}
 .decided,
 .decided span,
 .busy {
@@ -1281,6 +1266,18 @@ kbd {
 }
 .terminal input {
   flex: 1;
+  min-width: 0;
+}
+.terminal form button {
+  flex-shrink: 0;
+  border-radius: 6px;
+  padding: 1px 9px;
+  color: var(--deepblue);
+  background: var(--tint);
+  font: 500 12px var(--argus-font-ui);
+}
+.terminal form button:hover {
+  background: var(--hover);
 }
 @media (min-width: 1620px) {
   .panel-host {
@@ -1614,9 +1611,6 @@ kbd {
 }
 :root[data-theme='dark'] .changes-property {
   color: #fdb572;
-}
-:root[data-theme='dark'] .mgr-brand .openai-mark {
-  filter: invert(1);
 }
 :root[data-theme='dark'] .answer.selected i {
   background: white;

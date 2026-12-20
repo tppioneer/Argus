@@ -2,7 +2,6 @@ import { useState } from 'react'
 import {
   ArrowRight,
   ArrowLeft,
-  CornerDownLeft,
   ShieldCheck,
   Inbox,
   ChevronRight,
@@ -152,7 +151,6 @@ function Choice({ row, confirm, later }: ActionProps) {
         <button onClick={later}>稍后处理</button>
         <button className="btn primary" disabled={!selected} onClick={() => confirm(selected)}>
           确认并继续
-          <CornerDownLeft size={14} />
         </button>
       </div>
     </>
@@ -216,7 +214,7 @@ export default function ThreadInbox({ pending, resolutions, confirm, back, origi
         <div className="th-grow" />
         <button onClick={back} className="th-back">
           <ArrowLeft size={15} />
-          回到「{origin}」<kbd>Esc</kbd>
+          回到「{origin}」
         </button>
       </header>
       <div className="th-body">

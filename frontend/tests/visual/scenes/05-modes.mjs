@@ -51,8 +51,8 @@ export default async function run({ page, open, shot }) {
     await el(anchor).first().waitFor()
     const labels = await el('.navlist button').allTextContents()
     assert.deepEqual(
-      labels.map((s) => s.replace(/Ctrl.*|[0-9]+/g, '').trim()),
-      ['新建会话', '搜索', '待处理', '我的 Bot', 'Agent 中心'],
+      labels.map((s) => s.replace(/[0-9]+/g, '').trim()),
+      ['新建会话', '搜索', '待处理', '我的 Bot'],
     )
     assert.doesNotMatch(await el('body').innerText(), /批量任务|反代|QPS|Bot 配置/)
   }

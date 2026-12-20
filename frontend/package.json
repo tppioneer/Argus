@@ -16,7 +16,7 @@
     "test": "node scripts/unit.mjs",
     "browser:install": "playwright install chromium",
     "visual": "node tests/visual/run.mjs",
-    "test:ui": "node tests/interaction/run.mjs",
+    "test:ui": "node tests/interaction/run.mjs && node ../scripts/windows/open-contract.mjs",
     "check": "npm test && npm run build && npm run test:ui && npm run visual -- --smoke",
     "verify": "npm test && npm run build && npm run test:ui && npm run visual",
     "gallery": "node scripts/gallery.mjs",

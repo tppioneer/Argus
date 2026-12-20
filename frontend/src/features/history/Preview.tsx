@@ -1,3 +1,4 @@
+import { enterToSend } from '../../components/chat/enterToSend'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { ArrowUp, GitBranch, History, MessagesSquare, X } from 'lucide-react'
 import { initial, agents, projects, replies } from './model'
@@ -112,6 +113,7 @@ export function Preview({ controller: c }: { controller: HistoryController }) {
         )}
         <div className="composer">
           <textarea
+            onKeyDown={(event) => enterToSend(event, send)}
             ref={compose}
             aria-label="输入消息"
             readOnly={blocked}
@@ -120,12 +122,6 @@ export function Preview({ controller: c }: { controller: HistoryController }) {
             }
             value={draft}
             onChange={(e) => edit(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault()
-                send()
-              }
-            }}
           />
           <div>
             <Logo a={active?.a ?? agent} />

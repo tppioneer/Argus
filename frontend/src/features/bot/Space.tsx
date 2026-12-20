@@ -1,3 +1,5 @@
+import { enterToSend } from '../../components/chat/enterToSend'
+import { useFocusMode } from '../../components/shell/preferences'
 import {
   QuietContext,
   Quiet,
@@ -125,7 +127,7 @@ function Demo() {
   const [state, set] = useState(() => initialState(records, 'batch-space'))
   const [page, go] = useState(location.hash === '#open' ? 'batch-space' : 'batch')
   const [dialog, show] = useState(location.hash === '#history')
-  const quietState = useState(true)
+  const quietState = useFocusMode()
   const [active, activate] = useState('')
   const [drafts, write] = useState<Record<string, string>>({})
   const [log, save] = useState<Record<string, string>>({})
@@ -169,7 +171,6 @@ function Demo() {
                   bot: 'bot.html',
                   new: 'modes.html#select',
                   search: 'thread.html#search',
-                  agents: 'modes.html#center',
                   inbox: 'thread.html#inbox',
                 }[k],
               )
@@ -288,6 +289,7 @@ function Demo() {
                     </div>
                     <div className="bs-composer rl-compose">
                       <textarea
+                        onKeyDown={(event) => enterToSend(event, send)}
                         aria-label="在原会话中继续"
                         rows={2}
                         value={drafts[active] || ''}

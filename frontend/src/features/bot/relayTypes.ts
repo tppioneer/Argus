@@ -1,6 +1,6 @@
 import type { Action, Batch, Session } from './dispatch'
 
-export type MenuItem = 'new' | 'search' | 'inbox' | 'bot' | 'agents'
+export type MenuItem = 'new' | 'search' | 'inbox' | 'bot'
 export type BotView = MenuItem | 'session' | 'create'
 export type SessionLink = Pick<Session, 'phase' | 'sessionId' | 'projectId' | 'title' | 'worker'>
 export type SummaryThread = Pick<

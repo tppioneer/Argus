@@ -90,16 +90,16 @@ export async function scenarios({ page, open }) {
   await tap('.dr-plus')
   await el('.gr-project button').filter({ hasText: 'Nova API' }).click()
   assert.ok(await el('.dr-send').isDisabled())
-  await page.keyboard.press('Control+Enter')
-  assert.equal(await el('.gr-status').count(), 0)
   const draft = await el('textarea').inputValue()
+  await el('textarea').press('Enter')
+  assert.equal(await el('.gr-status').count(), 0)
   await tap('.gr-block .gr-primary')
   assert.equal(await el('textarea').inputValue(), draft)
   assert.match(await el('.gr-status').innerText(), /确认后发送/)
   await tap('.gr-attach button')
   assert.match(await el('.dr-estimate').innerText(), /内部/)
   await open('argus-guardrails.html#busy')
-  await tap('.dr-send')
+  await el('textarea').press('Enter')
   assert.match(await el('.gr-status').innerText(), /等待/)
   await tap('.gr-sim')
   assert.match(await el('.dr-estimate').innerText(), /内部/)
@@ -138,7 +138,7 @@ export async function guardedBot({ page, open }) {
   await choose('Nova API')
   await el('.rl-compose textarea').fill('登录超时异常')
   await choose('Orbit Web')
-  await tap('.rl-compose .bs-send')
+  await el('.rl-compose textarea').press('Enter')
   assert.equal(
     await item('Orbit Web').locator('.rl-route-zone').getAttribute('data-zone'),
     'internal',
@@ -180,8 +180,12 @@ export async function guardedHistory({ page, open }) {
   await open('argus-history.html#thread-19')
   assert.match(await el('.drawerTitle').innerText(), /历史会话预览/)
   await open('argus-history.html#thread-3')
-  await el('.drawer .composer textarea').fill('检查超时重试')
+  const field = el('.drawer .composer textarea')
+  await field.fill('检查超时重试')
   assert.ok(await el('.drawer .composer button').isEnabled())
+  await field.press('Enter')
+  assert.equal(await field.inputValue(), '')
+  assert.equal(await el('.drawer .conversation .user').last().innerText(), '检查超时重试')
 }
 
 export async function guardedWorkbench({ page, open }) {
@@ -203,4 +207,6 @@ export async function guardedWorkbench({ page, open }) {
   await el('.th-guard-switch').click()
   assert.equal(await field.inputValue(), msg)
   assert.ok(await el('.composer .send').isEnabled())
+  await field.press('Enter')
+  assert.equal(await field.inputValue(), '')
 }

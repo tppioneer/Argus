@@ -1,3 +1,4 @@
+import { useFocusMode } from '../../components/shell/preferences'
 import { guardrailsEnabled } from '../guardrails/config'
 import { managed, routeFor, source } from '../guardrails/catalog'
 import { eligible } from '../guardrails/policy'
@@ -5,6 +6,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import {
   acknowledgeSend,
   initial,
+  importingDisabled,
   isCodexImport,
   launch,
   matchingThreads,
@@ -34,6 +36,7 @@ const listView = (project: number, history: boolean): View => ({
 export function useHistory(hash: string) {
   const [start] = useState(() => launch(hash))
   const [data, setData] = useState(start.data)
+  const [hideImports, setHideImports] = useState(start.hideImports)
   const [view, setView] = useState({ ...listView(start.p, start.h), filter: start.agent })
   const { project, history, query, filter, reverse } = view
   const [expanded, setExpanded] = useState(() => projects.map((_, i) => i === project))
@@ -51,12 +54,28 @@ export function useHistory(hash: string) {
   const [undo, remember] = useState<Undo | null>(
     start.moved ? { threads: initial, view: listView(0, true) } : null,
   )
-  const [focus, setFocus] = useState(true)
+  const [focus, setFocus] = useFocusMode()
   const list = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    function syncScope() {
+      const hide = importingDisabled()
+      setHideImports(hide)
+      if (!hide) return
+      // An old selection must never move a now-hidden record, nor turn a
+      // hidden preview into a new session with a different owner.
+      const hidden = new Set(data.filter(isCodexImport).map((thread) => thread.id))
+      select((ids) => ids.filter((id) => !hidden.has(id)))
+      setDetail((id) => (hidden.has(id) ? -1 : id))
+      setMenu(null)
+    }
+    window.addEventListener('argus:agents', syncScope)
+    return () => window.removeEventListener('argus:agents', syncScope)
+  }, [data])
 
   // Filtering never mutates the backing array. In particular, a disabled
   // provider must not lose its records when another thread is edited.
-  const visible = start.hideImports ? data.filter((t) => !isCodexImport(t)) : data
+  const visible = hideImports ? data.filter((t) => !isCodexImport(t)) : data
   const projectThreads = visible.filter((t) => t.p === project)
   const pool = projectThreads.filter((t) => t.hist === history)
   const historyCount = projectThreads.filter((t) => t.hist).length
@@ -171,32 +190,19 @@ export function useHistory(hash: string) {
     save(initial)
     navigate(0)
     setExpanded(projects.map((_, k) => k === 0))
-    setFocus(true)
     notify('已重置本地演示')
   }
 
   useEffect(() => {
-    function key(e: KeyboardEvent) {
-      if (e.isComposing) return
-      if (e.key === 'Escape') {
-        if (menu) setMenu(null)
-        else if (detail !== -1) setDetail(-1)
-        else if (selection.length) select([])
-        else if (query) updateView({ query: '' })
-        else notify()
-      }
-      if (e.ctrlKey && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        go('thread.html#search')
-      }
-      if (e.ctrlKey && e.key.toLowerCase() === 'n') {
-        e.preventDefault()
-        newSession()
-      }
+    if (!menu && detail === -1) return
+    function dismiss(e: KeyboardEvent) {
+      if (e.key !== 'Escape' || e.isComposing || document.querySelector('dialog[open]')) return
+      if (menu) setMenu(null)
+      else setDetail(-1)
     }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  })
+    window.addEventListener('keydown', dismiss)
+    return () => window.removeEventListener('keydown', dismiss)
+  }, [menu, detail])
   useEffect(() => {
     list.current?.scrollTo(0, 0)
   }, [view])

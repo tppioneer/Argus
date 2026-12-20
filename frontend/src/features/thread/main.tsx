@@ -8,6 +8,8 @@ import {
   records,
   putRows,
 } from '../../components/shell/Windows'
+import { SettingsGear } from '../../components/shell/SettingsGear'
+import { openSettings, openAgentSettings } from '../settings/center'
 import { History as HistoryIcon } from 'lucide-react'
 import {
   type Thread,
@@ -24,9 +26,7 @@ import {
   PanelRight,
   Search,
   Bot,
-  Boxes,
   Archive,
-  Settings,
   Plus,
   ChevronRight,
   ChevronDown,
@@ -43,7 +43,6 @@ import {
   MessageCircle,
   Moon,
   Sun,
-  Laptop,
   X,
   ListFilter,
   CircleHelp,
@@ -61,12 +60,14 @@ import {
   defaultSessions,
   defaultBots,
   defaultModels,
+  readThreadModels,
+  readThreadBots,
+  repairBotDefaults,
   task,
   answerFor,
   stamp,
   uid,
 } from './store'
-import Manager from './Manager'
 import Chat from './Chat'
 import { guardrailsEnabled } from '../guardrails/config'
 import { boundProject, canSendThread, threadScope } from './guardedThread'
@@ -86,9 +87,12 @@ import './threadInbox.css'
 import { threadRoute } from './route'
 import { importedResults, linkedThread } from './search'
 import './thread.css'
+import './rich/replies.css'
+import { localReply } from './rich/localSamples'
+import { followUp } from './rich/samples'
 
 type Dialog =
-  | { type: 'projects' | 'archive' | 'settings' | 'search' | 'info' }
+  | { type: 'projects' | 'archive' | 'settings' | 'models' | 'search' | 'info' }
   | { type: 'project'; p?: Project }
   | { type: 'rename' | 'choose'; x: Session }
   | { type: 'confirm'; title: string; body: string; action: () => void }
@@ -107,12 +111,6 @@ type FindProps = Pick<ProjectDialogProps, 'projects' | 'activate' | 'close'> & {
   archive: boolean
   remove: (session: Session) => void
 }
-type ProfileProps = {
-  settings: Preferences
-  save: (settings: Preferences) => void
-  close: () => void
-}
-
 function ThreadResult({ r }: { r: Thread }) {
   return (
     <div>
@@ -155,14 +153,6 @@ function Find({ archive, sessions, projects, activate, close, remove }: FindProp
           placeholder="搜索项目、会话和消息"
           aria-label="搜索项目、会话和消息"
           value={q}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
-            if (rows[0]) activate(rows[0])
-            else {
-              const first = active[0] || past[0]
-              if (first) link('history.html#thread-' + first.id)
-            }
-          }}
           onChange={(e) => set(e.target.value)}
         />
       </div>
@@ -272,77 +262,6 @@ function Projects({
     </Modal>
   )
 }
-function Profile({ settings, save, close }: ProfileProps) {
-  const [name, setName] = useState(settings.name)
-  return (
-    <Modal title="设置" onClose={close}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          save({ ...settings, name: name.trim() || settings.name })
-          close()
-        }}
-      >
-        <label>
-          显示名称
-          <input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label>外观</label>
-        <div className="theme-options">
-          {(
-            [
-              ['light', '浅色', Sun],
-              ['dark', '深色', Moon],
-              ['auto', '跟随系统', Laptop],
-            ] as const
-          ).map(([id, n, I]) => (
-            <button
-              type="button"
-              key={id}
-              className={settings.theme === id ? 'active' : ''}
-              onClick={() => save({ ...settings, theme: id })}
-            >
-              <I size={16} />
-              {n}
-            </button>
-          ))}
-        </div>
-        <label>后台提醒</label>
-        <div className="theme-options th-options">
-          {(
-            [
-              [true, '在工作间隙提示', Moon],
-              [false, '随时显示摘要', Sun],
-            ] as const
-          ).map(([key, t, Icon]) => (
-            <button
-              type="button"
-              key={t}
-              className={(settings.focus !== false) === key ? 'active' : ''}
-              onClick={() => save({ ...settings, focus: key })}
-            >
-              <Icon size={15} />
-              {t}
-            </button>
-          ))}
-        </div>
-        <p className="th-help">
-          {settings.focus === false
-            ? '在输入框上方显示待处理摘要，按需收起。'
-            : '在发送消息或标记文件已查看后提示。整批任务受阻时，提前提醒一次。'}
-        </p>
-        <div className="about">
-          <strong>Argus · 本地演示</strong>
-          <p>仅用示例数据演示对话、权限请求和代码变更。不会执行命令或修改本地仓库。</p>
-        </div>
-        <div className="actions">
-          <button className="btn primary">完成</button>
-        </div>
-      </form>
-    </Modal>
-  )
-}
-
 function Grip() {
   const [width, resize] = usePersistedState('rightWidth', null)
   useEffect(() => {
@@ -367,9 +286,9 @@ function Grip() {
         if (e.currentTarget.hasPointerCapture(e.pointerId) && e.buttons === 1) adjust(e.clientX)
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') resize(null)
-        else if (['ArrowLeft', 'ArrowRight'].includes(e.key))
-          adjust(e.currentTarget.getBoundingClientRect().left + (e.key === 'ArrowLeft' ? -12 : 20))
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+        e.preventDefault()
+        adjust(e.currentTarget.getBoundingClientRect().left + (e.key === 'ArrowLeft' ? -12 : 20))
       }}
     />
   )
@@ -382,8 +301,7 @@ function App() {
     [models, setModels] = usePersistedState('models', defaultModels)
   const [current, select] = usePersistedState('current', 's0'),
     [settings, save] = usePersistedState('settings', { theme: 'light', name: 'Alex Chen' })
-  const [view, setView] = useState(start.view),
-    [dialog, setDialog] = useState<Dialog | null>(start.dialog),
+  const [dialog, setDialog] = useState<Dialog | null>(start.dialog),
     [notice, say] = useState('')
   const [mobile, narrow] = useState(innerWidth < 960),
     [side, sidebar] = useState(innerWidth >= 960)
@@ -430,12 +348,14 @@ function App() {
             projects.find((p) => p.id === target.pid),
           )
         : undefined
-    if (guardrailsEnabled) {
-      const selected = models.find((m) => m.id === target?.modelId)
-      if (!target || !scope || !selected || !canSendThread(scope, selected)) {
-        toast(target ? '请先在对应会话切换到内部模型，再回来确认' : '找不到原会话，无法确认')
-        return false
-      }
+    const selected = models.find((m) => m.id === target?.modelId)
+    if (!target || !selected?.enabled) {
+      toast(target ? '请在原会话选择可用模型后再确认' : '找不到原会话，无法确认')
+      return false
+    }
+    if (guardrailsEnabled && (!scope || !canSendThread(scope, selected))) {
+      toast('请先在对应会话切换到内部模型，再回来确认')
+      return false
     }
     resolved((old) => ({ ...old, [row.id]: answer }))
     setSessions((ss) =>
@@ -490,11 +410,12 @@ function App() {
   const s = actives.find((x) => x.id === current) || actives[0]
   const project = projects.find((p) => p.id === s?.pid) || projects[0]
   const bot = bots.find((b) => b.id === s?.botId) || bots[0]
-  const model =
-    models.find((m) => m.id === s?.modelId && m.enabled) ||
-    models.find((m) => m.id === bot.modelId && m.enabled) ||
-    models.find((m) => m.enabled) ||
-    models[0]
+  const model = models.find((m) => m.id === s?.modelId) ?? {
+    id: s?.modelId ?? '',
+    name: '请选择模型',
+    provider: '',
+    enabled: false,
+  }
   const updateById = (id: string, patch: Partial<Session>) =>
     setSessions((prev) => prev.map((x) => (x.id === id ? { ...x, ...patch } : x)))
   const update = (patch: Partial<Session>) => updateById(s.id, patch)
@@ -505,8 +426,11 @@ function App() {
       link('bot.html')
       return
     }
+    if (name === 'models') {
+      openAgentSettings('models')
+      return
+    }
     if (tray) back()
-    setView(name)
     close()
     terminal(false)
     if (mobile) sidebar(false)
@@ -522,6 +446,21 @@ function App() {
     focus(null)
     right(x.id === 's0' && innerWidth >= 1120)
   }
+  // Refresh only the original demo pair. Preserve follow-ups and user-authored drafts.
+  useEffect(() => {
+    const sample = actives.find((row) => row.id === 's1')
+    if (!sample) return
+    if (
+      sample.messages[0]?.text === '如何降低首页的首屏加载时间？' &&
+      sample.messages[1]?.text ===
+        '建议先看 LCP 对应的资源。首屏大图应按视口选择尺寸，并优先加载。折叠区域的组件可以按需加载。'
+    ) {
+      updateById(sample.id, {
+        messages: [...defaultSessions[1].messages, ...sample.messages.slice(2)],
+      })
+    }
+    if (window.location.hash === '#reply') activate(sample)
+  }, [])
   function newChat(pid = project.id, b = bots[0].id) {
     const id = uid(),
       x: Session = {
@@ -546,6 +485,10 @@ function App() {
     )
   }
   function send(text: string, files: string[]) {
+    if (!model.enabled) {
+      toast('原模型已停用或删除，请重新选择模型')
+      return false
+    }
     const scope = guardrailsEnabled ? threadScope(s, project, files.length > 0) : undefined
     if (scope && !canSendThread(scope, model)) {
       toast('请先切换到可用的内部模型')
@@ -569,12 +512,18 @@ function App() {
     setBusy((o) => ({ ...o, [id]: true }))
     timers.current[id] = window.setTimeout(() => {
       setBusy((o) => ({ ...o, [id]: false }))
+      const example =
+        !files.length && (s.id === 's1' || /首屏|lcp/i.test(text))
+          ? (localReply(text) ?? followUp(text))
+          : undefined
       const msg: Message = {
         role: 'a',
         bot: bot.name,
-        text: text
-          ? answerFor(text, bot, project)
-          : '已收到附件名称。演示模式无法读取文件内容，你可以将文字粘贴到输入框。',
+        ...(example ?? {
+          text: text
+            ? answerFor(text, bot, project)
+            : '已收到附件名称。演示模式无法读取文件内容，你可以将文字粘贴到输入框。',
+        }),
         time: stamp(),
       }
       setSessions((xs) =>
@@ -664,32 +613,57 @@ function App() {
       }
       if (innerWidth < 1120 && panel) right(false)
     }
-    const shortcuts = (e: KeyboardEvent) => {
-      if (document.querySelector('dialog[open]')) return
-      if (e.metaKey || e.ctrlKey) {
-        const k = e.key.toLowerCase()
-        if (!['k', 'n', 'b', 'j', ','].includes(k)) return
-        e.preventDefault()
-        if (k === 'k') setDialog({ type: 'search' })
-        if (k === 'n') link('modes.html#select')
-        if (k === 'b') sidebar(!side)
-        if (k === 'j' && s) right(!panel)
-        if (k === ',') setDialog({ type: 'settings' })
-      } else if (e.key === 'Escape' && !document.querySelector('.menu')) {
-        if (tray) back()
-        else if (term) terminal(false)
-        else if (mobile && side) sidebar(false)
-        else if (panel && innerWidth < 1120) right(false)
-      }
+    const dismissOverlay = (e: KeyboardEvent) => {
+      if (
+        e.key !== 'Escape' ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        document.querySelector('dialog[open], .menu')
+      )
+        return
+      if (tray) back()
+      else if (term) terminal(false)
+      else if (mobile && side) sidebar(false)
+      else if (panel && innerWidth < 1120) right(false)
     }
-    addEventListener('keydown', shortcuts)
+    addEventListener('keydown', dismissOverlay)
     addEventListener('resize', resize)
     return () => {
-      removeEventListener('keydown', shortcuts)
+      removeEventListener('keydown', dismissOverlay)
       removeEventListener('resize', resize)
     }
   })
   const type = dialog?.type
+  useEffect(() => {
+    if (type === 'settings' || type === 'models') {
+      setDialog(null)
+      if (type === 'models') openAgentSettings('models')
+      else openSettings()
+    }
+  }, [type])
+  useEffect(() => {
+    function reloadAgents() {
+      const next = readThreadModels()
+      setModels(next)
+      setBots(repairBotDefaults(readThreadBots(), next))
+      refresh(records())
+    }
+    window.addEventListener('argus:agents', reloadAgents)
+    return () => window.removeEventListener('argus:agents', reloadAgents)
+  }, [setModels, setBots])
+  useEffect(() => {
+    const sync = (e: Event) => {
+      const next = (e as CustomEvent<Preferences>).detail
+      if (!next) return
+      if ((next.focus !== false) !== (settings.focus !== false)) {
+        cue(null)
+        hush(false)
+      }
+      save(next)
+    }
+    window.addEventListener('argus:preferences', sync)
+    return () => window.removeEventListener('argus:preferences', sync)
+  }, [save, settings.focus])
   const p = dialog?.type === 'project' ? dialog.p : undefined
   function openProject(p: Project) {
     const id = historyProject(p.id)
@@ -701,7 +675,6 @@ function App() {
     if (id >= 0) link('modes.html?project=' + id + '#select')
     else newChat(p.id)
   }
-  const profile = () => setDialog({ type: 'settings' })
   const bItems = (branch: string): MenuItem[] =>
     ['main', 'develop', 'feature/auth'].map((n) => [
       n,
@@ -715,17 +688,9 @@ function App() {
   return (
     <div className="workbench">
       <WinBar
-        group={view === 'chat' && !tray ? project.name : null}
+        group={!tray ? project.name : null}
         openGroup={() => openProject(project)}
-        page={
-          tray
-            ? '待处理'
-            : view === 'models'
-              ? '模型管理'
-              : view === 'chat'
-                ? '项目会话'
-                : '我的 Bot'
-        }
+        page={tray ? '待处理' : '项目会话'}
       />
       {mobile && side && (
         <button className="backdrop" aria-label="关闭侧边栏" onClick={() => sidebar(false)} />
@@ -743,22 +708,16 @@ function App() {
           <div className="nav">
             {(
               [
-                [SquarePen, '新建会话', () => link('modes.html#select'), 'Ctrl N'],
-                [Search, '搜索', () => setDialog({ type: 'search' }), 'Ctrl K'],
-                [Inbox, '待处理', () => (tray ? back() : openTray()), '', 'inbox'],
-                [Bot, '我的 Bot', () => manage('bots'), '', 'bots'],
-                [Boxes, 'Agent 中心', () => manage('models'), '', 'models'],
+                [SquarePen, '新建会话', () => link('modes.html#select')],
+                [Search, '搜索', () => setDialog({ type: 'search' })],
+                [Inbox, '待处理', () => (tray ? back() : openTray()), true],
+                [Bot, '我的 Bot', () => manage('bots')],
               ] as const
-            ).map(([Icon, title, fn, key, v]) => (
-              <button
-                key={title}
-                className={v === (tray ? 'inbox' : view) ? 'current' : ''}
-                onClick={fn}
-              >
+            ).map(([Icon, title, fn, inbox]) => (
+              <button key={title} className={tray && inbox ? 'current' : ''} onClick={fn}>
                 <Icon size={18} />
                 {title}
-                {key && <kbd>{key}</kbd>}
-                {v === 'inbox' && !!paused.length && <b className="th-count">{paused.length}</b>}
+                {inbox && !!paused.length && <b className="th-count">{paused.length}</b>}
               </button>
             ))}
           </div>
@@ -817,9 +776,7 @@ function App() {
                   <div className="sessions">
                     {projectRows(p).map((row) => (
                       <div
-                        className={
-                          'row ' + (s?.id === row.id && !tray && view === 'chat' ? 'current' : '')
-                        }
+                        className={'row ' + (s?.id === row.id && !tray ? 'current' : '')}
                         key={row.id}
                         onContextMenu={(e) => {
                           e.preventDefault()
@@ -875,171 +832,154 @@ function App() {
               已归档
             </button>
             <div className="user-profile">
-              <button onClick={profile}>
+              <button onClick={openSettings}>
                 <span className="avatar" />
                 <strong className="ellipsis">{settings.name}</strong>
               </button>
-              <IBtn icon={Settings} title="设置" onClick={profile} size={18} />
+              <SettingsGear className="icon-btn" />
             </div>
           </div>
         </aside>
       )}
       <div className="th-work">
-        {view !== 'chat' ? (
-          <Manager
-            key={view}
-            {...{ bots, models, setBots, setModels, toast }}
-            onBack={() => manage('chat')}
-          />
-        ) : (
-          <div className="main">
-            <section className="talk">
-              <header className="topbar">
-                {!side && (
-                  <IBtn
-                    icon={PanelLeft}
-                    title="展开侧边栏"
-                    size={18}
-                    onClick={() => sidebar(true)}
-                  />
-                )}
-                {s ? (
-                  <>
-                    <Menu label="当前会话菜单" className="title" items={sessionItems(s)}>
-                      <span className="ellipsis">{s.title}</span>
-                      <ChevronDown size={14} />
-                    </Menu>
-                    <span className="header-split" />
-                    <Menu
-                      label="选择分支"
-                      className="branch"
-                      items={bItems(project.branch || 'main')}
-                      header={project.name}
-                    >
-                      <GitBranch size={15} />
-                      <span>{project.branch || 'main'}</span>
-                      <ChevronDown size={12} />
-                    </Menu>
-                    <div className="tools">
-                      <Menu
-                        label="后台提醒"
-                        align="right"
-                        className={'th-focus' + (settings.focus === false ? ' th-live' : '')}
-                        header="后台提醒"
-                        items={[
-                          ['在工作间隙提示', () => setPolicy(true), Moon, settings.focus !== false],
-                          ['随时显示摘要', () => setPolicy(false), Sun, settings.focus === false],
-                        ]}
-                      >
-                        {settings.focus === false ? (
-                          <>
-                            <Sun size={15} />
-                            随时查看
-                          </>
-                        ) : (
-                          <>
-                            <Moon size={15} />
-                            专注中
-                          </>
-                        )}
-                        <ChevronDown size={13} />
-                      </Menu>
-                      <IBtn
-                        icon={SquareTerminal}
-                        title="终端"
-                        className={term ? 'accent' : ''}
-                        size={18}
-                        onClick={() => terminal(!term)}
-                      />
-                      <IBtn
-                        icon={PanelRight}
-                        title={panel ? '隐藏变更' : '查看变更'}
-                        className={panel ? 'accent' : ''}
-                        size={18}
-                        onClick={() => right(!panel)}
-                      />
-                      <Menu
-                        label="更多操作"
-                        className="icon-btn"
-                        align="right"
-                        items={[
-                          ['新建会话', () => newChat(), SquarePen],
-                          ['查看会话信息', () => setDialog({ type: 'info' }), CircleHelp],
-                          null,
-                          ...sessionItems(s),
-                        ]}
-                      >
-                        <Ellipsis size={19} />
-                      </Menu>
-                    </div>
-                  </>
-                ) : (
-                  <strong>新建会话</strong>
-                )}
-              </header>
-              {s ? (
-                <Chat
-                  key={s.id}
-                  {...{
-                    s,
-                    bot,
-                    model,
-                    bots,
-                    models,
-                    project,
-                    update,
-                    send,
-                    stop,
-                    openFile,
-                    manage,
-                    setDialog,
-                    toast,
-                  }}
-                  chooseProject={() => setDialog({ type: 'choose', x: s })}
-                  checkpoint={
-                    !term &&
-                    paused.length > 0 &&
-                    !hushed &&
-                    (checkpoint === current || settings.focus === false) ? (
-                      <Checkpoint pending={paused} open={openTray} later={dismiss} />
-                    ) : null
-                  }
-                  busy={busy[s.id]}
-                />
-              ) : (
-                <div className="no-chat">
-                  <MessageCircle size={32} />
-                  <h2>开始新的会话</h2>
-                  <button className="btn primary" onClick={() => newChat()}>
-                    新建会话
-                  </button>
-                </div>
+        <div className="main">
+          <section className="talk">
+            <header className="topbar">
+              {!side && (
+                <IBtn icon={PanelLeft} title="展开侧边栏" size={18} onClick={() => sidebar(true)} />
               )}
-              {term && s && <TerminalPanel project={project} close={() => terminal(false)} />}
-            </section>
-            {panel && s && (
-              <>
-                <button
-                  className="changes-veil"
-                  aria-label="收起变更"
-                  onClick={() => right(false)}
-                />
-                <div className="panel-host">
-                  <Grip />
-                  <Changes
-                    key={s.id}
-                    session={s}
-                    focusFile={focusFile}
-                    signal={signal}
-                    toast={toast}
-                    onUpdate={update}
-                    onClose={() => right(false)}
-                  />
-                </div>
-              </>
+              {s ? (
+                <>
+                  <Menu label="当前会话菜单" className="title" items={sessionItems(s)}>
+                    <span className="ellipsis">{s.title}</span>
+                    <ChevronDown size={14} />
+                  </Menu>
+                  <span className="header-split" />
+                  <Menu
+                    label="选择分支"
+                    className="branch"
+                    items={bItems(project.branch || 'main')}
+                    header={project.name}
+                  >
+                    <GitBranch size={15} />
+                    <span>{project.branch || 'main'}</span>
+                    <ChevronDown size={12} />
+                  </Menu>
+                  <div className="tools">
+                    <Menu
+                      label="后台提醒"
+                      align="right"
+                      className={'th-focus' + (settings.focus === false ? ' th-live' : '')}
+                      header="后台提醒"
+                      items={[
+                        ['在工作间隙提示', () => setPolicy(true), Moon, settings.focus !== false],
+                        ['随时显示摘要', () => setPolicy(false), Sun, settings.focus === false],
+                      ]}
+                    >
+                      {settings.focus === false ? (
+                        <>
+                          <Sun size={15} />
+                          随时查看
+                        </>
+                      ) : (
+                        <>
+                          <Moon size={15} />
+                          专注中
+                        </>
+                      )}
+                      <ChevronDown size={13} />
+                    </Menu>
+                    <IBtn
+                      icon={SquareTerminal}
+                      title="终端"
+                      className={term ? 'accent' : ''}
+                      size={18}
+                      onClick={() => terminal(!term)}
+                    />
+                    <IBtn
+                      icon={PanelRight}
+                      title={panel ? '隐藏变更' : '查看变更'}
+                      className={panel ? 'accent' : ''}
+                      size={18}
+                      onClick={() => right(!panel)}
+                    />
+                    <Menu
+                      label="更多操作"
+                      className="icon-btn"
+                      align="right"
+                      items={[
+                        ['新建会话', () => newChat(), SquarePen],
+                        ['查看会话信息', () => setDialog({ type: 'info' }), CircleHelp],
+                        null,
+                        ...sessionItems(s),
+                      ]}
+                    >
+                      <Ellipsis size={19} />
+                    </Menu>
+                  </div>
+                </>
+              ) : (
+                <strong>新建会话</strong>
+              )}
+            </header>
+            {s ? (
+              <Chat
+                key={s.id}
+                {...{
+                  s,
+                  bot,
+                  model,
+                  bots,
+                  models,
+                  project,
+                  update,
+                  send,
+                  stop,
+                  openFile,
+                  manage,
+                  setDialog,
+                  toast,
+                }}
+                chooseProject={() => setDialog({ type: 'choose', x: s })}
+                checkpoint={
+                  !term &&
+                  paused.length > 0 &&
+                  !hushed &&
+                  (checkpoint === current || settings.focus === false) ? (
+                    <Checkpoint pending={paused} open={openTray} later={dismiss} />
+                  ) : null
+                }
+                busy={busy[s.id]}
+              />
+            ) : (
+              <div className="no-chat">
+                <MessageCircle size={32} />
+                <h2>开始新的会话</h2>
+                <button className="btn primary" onClick={() => newChat()}>
+                  新建会话
+                </button>
+              </div>
             )}
-          </div>
-        )}
+            {term && s && <TerminalPanel project={project} close={() => terminal(false)} />}
+          </section>
+          {panel && s && (
+            <>
+              <button className="changes-veil" aria-label="收起变更" onClick={() => right(false)} />
+              <div className="panel-host">
+                <Grip />
+                <Changes
+                  key={s.id}
+                  session={s}
+                  focusFile={focusFile}
+                  signal={signal}
+                  toast={toast}
+                  onUpdate={update}
+                  onClose={() => right(false)}
+                />
+              </div>
+            </>
+          )}
+        </div>
         {tray && (
           <ThreadInbox
             pending={paused}
@@ -1115,7 +1055,6 @@ function App() {
           </div>
         </Modal>
       )}
-      {type === 'settings' && <Profile {...{ settings, save, close }} />}
       {dialog?.type === 'confirm' && (
         <Modal title={dialog.title} onClose={close}>
           <p className="copy-body">{dialog.body}</p>
@@ -1203,6 +1142,9 @@ function TerminalPanel({ project, close }: { project: Project; close: () => void
         >
           <span>{prompt}</span>
           <input name="command" aria-label="模拟命令" autoComplete="off" autoFocus />
+          <button type="submit" aria-label="执行模拟命令">
+            执行
+          </button>
         </form>
       </div>
     </div>

@@ -1,11 +1,11 @@
+import { useFocusMode } from '../../components/shell/preferences'
 import { useState, useEffect, useRef } from 'react'
 import { Moon, Sun, ChevronDown, Check } from 'lucide-react'
 import './scopeFocus.css'
 
-let current = true
 export default function ScopeFocus() {
   const [shown, toggle] = useState(false),
-    [focused, set] = useState(current)
+    [focused, set] = useFocusMode()
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     function close(e: KeyboardEvent | PointerEvent) {
@@ -47,7 +47,6 @@ export default function ScopeFocus() {
             <button
               key={name}
               onClick={() => {
-                current = v
                 set(v)
                 toggle(false)
               }}

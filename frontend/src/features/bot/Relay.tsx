@@ -1,3 +1,5 @@
+import { enterToSend } from '../../components/chat/enterToSend'
+import { useFocusMode } from '../../components/shell/preferences'
 import { WinBar, link } from '../../components/shell/Windows'
 import React, { useState, useRef, useEffect } from 'react'
 import type { Batch, Choice, DispatchState, Session as Report, Upload } from './dispatch'
@@ -20,7 +22,6 @@ import {
   ShieldCheck,
   FolderOpen,
 } from 'lucide-react'
-import { agents } from './taskTypeConfig'
 import { BotSwitch, TaskChoices, CreateBot, firstSelection } from './BotFlow'
 import BotExamples from './BotExamples'
 import { projects } from './hostPlan'
@@ -96,7 +97,7 @@ function initialProfiles(): BotProfile[] {
 const listTitle = (batch: Batch, sessions: Report[]) =>
   batch.note || rowsOf(batch, sessions)[0]?.title || '问题分析'
 export default function Relay() {
-  const quietState = useState(true)
+  const quietState = useFocusMode()
   const [data, setData] = useState<DispatchState>(() =>
     seed(guardrailsEnabled ? managed : undefined),
   )
@@ -188,7 +189,6 @@ export default function Relay() {
     note('')
   }
   const navigate = (k: MenuItem) => {
-    if (k === 'agents') return link('modes.html#center')
     if (k === 'new') {
       newOne()
       return
@@ -291,9 +291,10 @@ export default function Relay() {
     if (parsed.note || parsed.titles.length)
       edit([parsed.note, ...parsed.titles].filter(Boolean).join('\n'))
   }
+  const canSubmit = !!text.trim() || (!isNew && (uploads.length > 0 || paths.length > 0))
   function submit() {
+    if (!canSubmit) return
     if (isNew) {
-      if (!text.trim()) return
       const next = independent(data, text.trim(), choice, draftScope)
       setData(next)
       clear()
@@ -361,26 +362,6 @@ export default function Relay() {
       )
   }
   useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('dialog[open],.rl-quiet-panel,.qb-sheet')) {
-        if (view === 'inbox' || view === 'search') page('bot')
-        if (view === 'session') group ? goBatch(group) : page('bot')
-      }
-      if ((e.ctrlKey || e.metaKey) && !document.querySelector('dialog[open]')) {
-        if (e.key === 'k') {
-          e.preventDefault()
-          navigate('search')
-        }
-        if (e.key === 'n') {
-          e.preventDefault()
-          newOne()
-        }
-      }
-    }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  })
-  useEffect(() => {
     if (scroll.current) scroll.current.scrollTop = 0
   }, [active, view])
   const composer = (
@@ -400,6 +381,7 @@ export default function Relay() {
       }}
     >
       <textarea
+        onKeyDown={(event) => enterToSend(event, submit)}
         rows={2}
         value={text}
         aria-label="任务输入"
@@ -409,12 +391,6 @@ export default function Relay() {
           note('')
         }}
         onPaste={paste}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.nativeEvent.isComposing && !e.shiftKey) {
-            e.preventDefault()
-            submit()
-          }
-        }}
         placeholder={
           isNew
             ? '输入要分析的问题标题…'
@@ -487,12 +463,7 @@ export default function Relay() {
             从会话添加
           </button>
         )}
-        <button
-          aria-label="发送"
-          className="bs-send"
-          onClick={submit}
-          disabled={!text.trim() && !uploads.length && !paths.length}
-        >
+        <button aria-label="发送" className="bs-send" onClick={submit} disabled={!canSubmit}>
           <ArrowUp size={19} />
         </button>
       </div>
@@ -646,7 +617,6 @@ export default function Relay() {
                 new: '新建会话',
                 search: '搜索',
                 inbox: '待处理',
-                agents: 'Agent 中心',
                 create: '创建 Bot',
               }[view] || '小汐'
             }
@@ -681,24 +651,6 @@ export default function Relay() {
                 back={() => page('bot')}
                 search={view === 'search'}
               />
-            ) : view === 'agents' ? (
-              <>
-                <div className="topbar bs-top">
-                  <strong>Agent 中心</strong>
-                  <span className="bs-demo">离线演示</span>
-                </div>
-                <div className="rl-list">
-                  {agents.map((a) => (
-                    <div className="rl-item" key={a.name}>
-                      {logo(a.name, 22)}
-                      <div className="rl-desc">
-                        <b>{a.name}</b>
-                      </div>
-                      <span>可用</span>
-                    </div>
-                  ))}
-                </div>
-              </>
             ) : view === 'create' ? (
               <CreateBot
                 profiles={profiles}

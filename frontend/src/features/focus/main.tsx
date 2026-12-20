@@ -1,4 +1,5 @@
-import { ArrowUpRight, Bookmark, Check, CheckCircle2, CornerDownLeft, Inbox, X } from 'lucide-react'
+import { useFocusMode } from '../../components/shell/preferences'
+import { ArrowUpRight, Bookmark, Check, CheckCircle2, Inbox, X } from 'lucide-react'
 import { useState, useRef, useEffect, type SyntheticEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { WinBar } from '../../components/shell/Windows'
@@ -47,7 +48,7 @@ function Demo({ reset }: { reset: () => void }) {
     [seen, markSeen] = useState<number[]>([]),
     [file, setFile] = useState(0),
     [lines, place] = useState([42, 29]),
-    [policy, setPolicy] = useState(true),
+    [policy, setPolicy] = useFocusMode(),
     [pause, stop] = useState(false),
     [dismissed, hush] = useState(false),
     [draft, setDraft] = useState(original),
@@ -255,15 +256,12 @@ function Demo({ reset }: { reset: () => void }) {
     updateAndNext(tasks, '稍后处理 1 个决定', true)
   }
   useEffect(() => {
+    if (!menu) return
     const click = (e: PointerEvent) => {
       if (e.target instanceof Element && !e.target.closest('.popover')) toggle('')
     }
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (menu) toggle('')
-        else if (panel || home) back()
-        else hush(true)
-      }
+      if (e.key === 'Escape' && !e.isComposing) toggle('')
     }
     window.addEventListener('pointerdown', click)
     window.addEventListener('keydown', key)
@@ -271,7 +269,7 @@ function Demo({ reset }: { reset: () => void }) {
       window.removeEventListener('pointerdown', click)
       window.removeEventListener('keydown', key)
     }
-  })
+  }, [menu])
   return (
     <div className="desk focus-desk">
       <div className="app">
@@ -426,7 +424,7 @@ function Demo({ reset }: { reset: () => void }) {
                           {mem.current?.draft ? '，继续编辑草稿' : ' 继续审查'}。
                         </p>
                         <button className="primary return-btn" onClick={back}>
-                          回到原来的位置 <CornerDownLeft size={15} />
+                          回到原来的位置
                         </button>
                         <button className="more-detail" onClick={go}>
                           看全部后台任务
@@ -439,9 +437,7 @@ function Demo({ reset }: { reset: () => void }) {
                         <Bookmark size={13} />
                         <span>{point}</span>
                         {pad}
-                        <button onClick={back}>
-                          回到审查 <kbd>Esc</kbd>
-                        </button>
+                        <button onClick={back}>回到审查</button>
                       </div>
                     )}
                   </div>

@@ -201,10 +201,12 @@ export function Participants({
             : nonGit
               ? '每个 Agent 使用独立的工作目录'
               : '从同一分支出发，每个 Agent 使用独立的 Git worktree'}
-        <button onClick={manage}>
-          <SlidersHorizontal size={14} />
-          管理 Agent
-        </button>
+        {agents.length >= 2 && (
+          <button onClick={manage}>
+            <SlidersHorizontal size={14} />
+            设置 Agent 与模型
+          </button>
+        )}
       </div>
     </div>
   )

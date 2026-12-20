@@ -279,13 +279,6 @@
   color: #78879c;
   margin-top: 18px;
 }
-.sm-back {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #0875ef;
-  font-size: 13px;
-}
 @media (max-width: 1240px) {
   .sm-grid:has(> article:nth-child(4)) {
     grid-template-columns: 1fr 1fr;

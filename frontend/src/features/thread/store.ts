@@ -1,4 +1,10 @@
+import type { ServiceDemo } from './rich/localSamples'
 import { useState, useEffect } from 'react'
+import {
+  summary as performanceSummary,
+  request as performanceRequest,
+  type Report,
+} from './rich/samples'
 import type { Scope } from '../guardrails/policy'
 export type Project = {
   id: string
@@ -23,6 +29,8 @@ export type Message = {
   files?: string[]
   time?: string
   bot?: string
+  report?: Report
+  service?: ServiceDemo
 }
 export type Session = {
   id: string
@@ -65,18 +73,20 @@ type State = {
   'thread-answers': Record<string, string>
 }
 
+function readPersisted<K extends keyof State>(key: K, initial: State[K]): State[K] {
+  try {
+    const raw = localStorage.getItem('argus-v2-focus-' + key)
+    if (!raw) return initial
+    const value: unknown = JSON.parse(raw)
+    return compatible(key, value, initial) ? value : initial
+  } catch {
+    return initial
+  }
+}
+
 /** Local demo state only. Keys match the signed-off Windows preview. */
 export function usePersistedState<K extends keyof State>(key: K, initial: State[K]) {
-  const [state, set] = useState<State[K]>(() => {
-    try {
-      const raw = localStorage.getItem('argus-v2-focus-' + key)
-      if (!raw) return initial
-      const value: unknown = JSON.parse(raw)
-      return compatible(key, value, initial) ? value : initial
-    } catch {
-      return initial
-    }
-  })
+  const [state, set] = useState<State[K]>(() => readPersisted(key, initial))
   useEffect(() => {
     try {
       localStorage.setItem('argus-v2-focus-' + key, JSON.stringify(state))
@@ -154,6 +164,38 @@ export const defaultBots: Agent[] = [
     icon: 'search',
   },
 ]
+// Shared by the in-place settings dialog and the chat workbench. Only Bot defaults
+// are repaired on commit. Existing sessions must never inherit a replacement route.
+export const readThreadModels = () => readPersisted('models', defaultModels)
+export const readThreadBots = () => readPersisted('bots', defaultBots)
+
+export function repairBotDefaults(bots: Agent[], models: Model[]) {
+  const first = models.find((m) => m.enabled)
+  if (!first) return bots
+  return bots.map((b) =>
+    models.some((m) => m.enabled && m.id === b.modelId) ? b : { ...b, modelId: first.id },
+  )
+}
+
+export function saveThreadModels(models: Model[]) {
+  if (!models.some((m) => m.enabled)) return
+  const bots = readThreadBots()
+  const repaired = repairBotDefaults(bots, models)
+  const key = 'argus-v2-focus-models'
+  const previous = localStorage.getItem(key)
+  localStorage.setItem(key, JSON.stringify(models))
+  try {
+    if (repaired.some((b, i) => b !== bots[i])) {
+      localStorage.setItem('argus-v2-focus-bots', JSON.stringify(repaired))
+    }
+  } catch (error) {
+    // Keep the catalog and Bot defaults aligned if storage ran out mid-commit.
+    if (previous === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, previous)
+    throw error
+  }
+}
+
 export const defaultProjects: Project[] = [
   { id: 'web', name: 'Orbit Web', icon: 0, path: 'D:\\Projects\\orbit-web' },
   { id: 'api', name: 'Nova API', icon: 1, path: 'D:\\Projects\\nova-api', closed: true },
@@ -169,13 +211,7 @@ export const intro = '我先检查一下现有的登录流程，复用 Google �
 export const summary = 'GitHub 登录已接入，类型检查通过。还有一个账号关联规则需要你确认。'
 export const defaultSessions: Session[] = [
   ['web', '接入 GitHub 登录', '刚刚', '', ''],
-  [
-    'web',
-    '优化首页加载性能',
-    '32 分钟',
-    '如何降低首页的首屏加载时间？',
-    '建议先看 LCP 对应的资源。首屏大图应按视口选择尺寸，并优先加载。折叠区域的组件可以按需加载。',
-  ],
+  ['web', '优化首页加载性能', '32 分钟', performanceRequest, performanceSummary],
   [
     'web',
     '重构侧边栏组件',
@@ -237,7 +273,12 @@ export const defaultSessions: Session[] = [
   messages: u
     ? [
         { role: 'u', text: u },
-        { role: 'a', text: a, bot: 'Codex' },
+        {
+          role: 'a',
+          text: a,
+          bot: i === 1 ? 'Claude Code' : 'Codex',
+          ...(i === 1 ? { report: 'overview' as const, time: '13:06' } : {}),
+        },
       ]
     : [],
 }))
@@ -261,6 +302,17 @@ export function answerFor(
     )
   if (/(情况|进度|现状|改了什么|总结|概括)/.test(text) && project.id === 'web')
     return 'Orbit Web 的示例任务是接入 GitHub 登录，涉及登录按钮、OAuth 配置和环境变量三个部分。建议补充同邮箱关联和用户取消授权两种场景的测试。'
+  if (/代码|示例|实现/.test(text) && /登录|github|oauth/i.test(text)) {
+    return [
+      '让两个按钮共用一个登录函数，用 `provider` 区分登录方式。',
+      '```tsx',
+      'const login = (provider: "google" | "github") => () => signIn(provider)',
+      '',
+      '<Button onClick={login("github")}>使用 GitHub 登录</Button>',
+      '```',
+      '原来的 Google 登录按钮也可以复用同一个函数。',
+    ].join('\n')
+  }
   if (/登录|github|oauth/i.test(text))
     return '建议把第三方登录统一收口到同一个回调里。检查首次登录、身份冲突、取消授权这三种状态，并给出可重试的错误提示。'
   if (/测试|test/i.test(text))

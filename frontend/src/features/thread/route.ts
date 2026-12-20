@@ -1,6 +1,6 @@
 // The outer desktop preview forwards its URL fragment to the thread entry.
 // Resolve it before first paint, without synthesizing clicks on a particular layout.
-type Dialog = { type: 'projects' | 'project' | 'search' | 'settings' }
+type Dialog = { type: 'projects' | 'project' | 'search' | 'settings' | 'models' }
 export function threadRoute(hash: string) {
   let dialog: Dialog | null = null
   switch (hash) {
@@ -13,9 +13,12 @@ export function threadRoute(hash: string) {
     case '#search':
       dialog = { type: 'search' }
       break
+    case '#models':
+      dialog = { type: 'models' }
+      break
     case '#options':
       dialog = { type: 'settings' }
       break
   }
-  return { dialog, view: hash === '#models' ? 'models' : 'chat', tray: hash === '#inbox' } as const
+  return { dialog, tray: hash === '#inbox' } as const
 }

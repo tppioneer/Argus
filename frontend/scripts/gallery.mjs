@@ -8,13 +8,27 @@ const { pages, toc } = JSON.parse(read('../design/screens.json'))
 const rows = read('../design/SCREENS.md')
   .split('\n')
   .filter((l) => l.includes('](screenshots/'))
-assert.equal(pages.length, 102)
-assert.equal(toc.length, 11)
+assert.equal(pages.length, 126)
+assert.equal(toc.length, 13)
 assert.equal(rows.length, pages.length)
+assert.equal(new Set(pages.map((p) => p.file)).size, pages.length)
+assert.deepEqual(
+  toc.flatMap((group, k) => {
+    const items = pages.slice(group.start - 1, group.end)
+    for (const item of items) {
+      assert.equal(item.k, k)
+      assert.equal(item.group, group.name)
+    }
+    return items.map((item) => item.no)
+  }),
+  pages.map((p) => p.no),
+)
 const manifest = []
 const gallery = pages.map((p, i) => {
-  const [, anchor, item, step] = rows[i].split('|').map((x) => x.trim())
-  assert(anchor.includes('[' + p.no + ' ·') && anchor.includes('screenshots/' + p.file + ')'), p.no)
+  const [, anchor, item, step, note] = rows[i].split('|').map((x) => x.trim())
+  assert.equal(p.n, i + 1)
+  assert.equal(anchor, '[' + p.no + ' · ' + p.title + '](screenshots/' + p.file + ')', p.no)
+  assert.equal(note, p.note, p.no)
   const route = item.slice(1, -1)
   assert(
     /^\/argus-[\w-]+\.html(#[\w-]+)?$/.test(route) && existsSync(at(route.slice(1).split('#')[0])),

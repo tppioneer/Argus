@@ -1,3 +1,4 @@
+import { enterToSend } from '../../components/chat/enterToSend'
 import {
   ArrowRight,
   ArrowUp,
@@ -263,6 +264,7 @@ export function Conversation({
         )}
         <div className="composer-a">
           <textarea
+            onKeyDown={(event) => enterToSend(event, send)}
             rows={2}
             ref={input}
             onSelect={remember}

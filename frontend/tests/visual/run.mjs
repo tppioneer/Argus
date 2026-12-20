@@ -19,12 +19,12 @@ const scenes = await Promise.all(
     .map(async (name) => ({ name, ...(await import('./scenes/' + name)) })),
 )
 const ids = pages.map((p) => p.no)
-assert.equal(new Set(ids).size, 102)
+assert.equal(new Set(ids).size, 126)
 assert.deepEqual(scenes.flatMap((s) => s.ids).sort(), [...ids].sort(), '场景与设计清单不一致')
 const picked = options.id
   ? options.id.toUpperCase().split(',')
   : options.smoke
-    ? ['01', '06', '07A', '20', '28', '09', '35', '44', '57', 'F01', '63']
+    ? ['01', '06', '07A', '20', '28', '09', '35', '44', '57', 'F01', '63', 'P04', 'C01', 'C13']
     : ids
 for (const id of picked) assert(ids.includes(id), '未知编号 ' + id)
 const dest = new URL('../../test-results/visual/', import.meta.url)
@@ -68,11 +68,12 @@ async function worker(runtime) {
     const { page, context, open, errors } = await createScene(runtime)
     try {
       const seen = new Set()
-      const shot = async (id) => {
+      const shot = async (id, { hover = false } = {}) => {
         assert(scene.ids.includes(id) && !seen.has(id), '重复或未登记的画面 ' + id)
         seen.add(id)
         if (!picked.includes(id)) return
-        await page.mouse.move(2, 2)
+        // C13 records the visible application name and path under the pointer.
+        if (!hover) await page.mouse.move(2, 2)
         for (const frame of page.frames())
           await frame.evaluate(async () => {
             await document.fonts.ready

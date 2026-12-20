@@ -192,15 +192,6 @@ html body {
   color: var(--wblue);
   background: var(--wactive);
 }
-#root .navlist kbd,
-#root .sidebar kbd {
-  font:
-    450 11.5px 'Inter Variable',
-    'Segoe UI',
-    sans-serif;
-  color: var(--wmuted);
-  opacity: 0.78;
-}
 #root .app > aside .tree,
 #root .sidebar > .tree {
   min-height: 0;

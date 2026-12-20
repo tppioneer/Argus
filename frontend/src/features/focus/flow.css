@@ -34,8 +34,7 @@ img {
 button:focus-visible {
   outline: 2px solid #1b8af6;
 }
-code,
-kbd {
+code {
   font-family: 'DejaVu Sans Mono', monospace;
 }
 .focus-desk {
@@ -798,13 +797,6 @@ kbd {
 .returnline button {
   color: #546e97;
 }
-.returnline kbd {
-  font-size: 10px;
-  color: #8193af;
-  border: 1px solid #d6deeb;
-  border-radius: 4px;
-  padding: 2px 4px;
-}
 .pl-meta {
   margin: 9px 0 17px;
 }
@@ -1224,9 +1216,6 @@ kbd {
   }
   .code-line {
     width: max(100%, 435px);
-  }
-  .focus-desk .navlist kbd {
-    display: none;
   }
   .decision-body,
   .convo-inner {

@@ -1,3 +1,4 @@
+import { enterToSend } from '../../components/chat/enterToSend'
 import { useState } from 'react'
 import {
   ArrowUp,
@@ -68,8 +69,9 @@ export function Batch({ policy, details }: { policy: Policy; details: () => void
     }
   })
   const running = rows.filter((r) => r.model).length
+  const canSubmit = !!draft.trim() && host?.zone === 'internal'
   function submit() {
-    if (!draft.trim() || !host || host.zone !== 'internal') return
+    if (!canSubmit) return
     append([...notes, draft.trim()])
     edit('')
   }
@@ -187,6 +189,7 @@ export function Batch({ policy, details }: { policy: Policy; details: () => void
       </main>
       <div className="gr-bcompose dr-input">
         <textarea
+          onKeyDown={(event) => enterToSend(event, submit)}
           aria-label="追加要求"
           value={draft}
           onChange={(e) => edit(e.target.value)}
@@ -203,7 +206,7 @@ export function Batch({ policy, details }: { policy: Policy; details: () => void
             <LockKeyhole size={14} />
             仅内部汇总
           </button>
-          <button className="dr-send" aria-label="追加" onClick={submit} disabled={!draft.trim()}>
+          <button className="dr-send" aria-label="追加" onClick={submit} disabled={!canSubmit}>
             <ArrowUp size={18} />
           </button>
         </div>

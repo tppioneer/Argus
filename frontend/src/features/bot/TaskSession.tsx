@@ -1,3 +1,4 @@
+import { enterToSend } from '../../components/chat/enterToSend'
 import { useState } from 'react'
 import type { Batch, Session as Report } from './dispatch'
 import type { OpenSession, PreviewFile, Respond, Dispatch } from './relayTypes'
@@ -39,8 +40,9 @@ export function Session({
   const restricted = row.scope && row.phase !== 'project' && !mayContinue(row)
   const busy = ['analysis', 'fix'].includes(row.phase)
   const past = row.phase === 'done' || row.phase === 'fix'
+  const canSend = !!feedback.trim() && !restricted && ['review', 'ready'].includes(row.phase)
   const send = () => {
-    if (!feedback.trim() || restricted) return
+    if (!canSend) return
     dispatch({ type: 'revise', content: feedback })
     write('')
   }
@@ -185,26 +187,26 @@ export function Session({
           ) : (
             <div className="rl-feedback">
               <textarea
+                onKeyDown={(event) => enterToSend(event, send)}
                 aria-label="补充分析要求"
                 disabled={row.phase === 'project'}
                 placeholder={
                   row.phase === 'project'
                     ? '请先选择项目'
                     : !row.files?.length
-                      ? '补充目标文件，如 src/upload.ts，按回车更新方案…'
+                      ? '补充目标文件，例如 src/upload.ts…'
                       : '补充分析要求，或让 ' + row.worker + ' 调整方案…'
                 }
                 rows={1}
                 value={feedback}
                 onChange={(e) => write(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                    e.preventDefault()
-                    send()
-                  }
-                }}
               />
-              <button className="bs-send" disabled={!feedback.trim()} onClick={send}>
+              <button
+                aria-label="发送补充要求"
+                className="bs-send"
+                disabled={!canSend}
+                onClick={send}
+              >
                 <ArrowUp size={19} />
               </button>
             </div>
@@ -237,7 +239,7 @@ export function SessionList({
   return (
     <>
       <div className="topbar bs-top">
-        <button onClick={back}>
+        <button aria-label="返回 Bot" onClick={back}>
           <ArrowLeft size={17} />
         </button>
         <strong>{heading}</strong>

@@ -47,14 +47,14 @@ test('same-title imports remain independently searchable after a promotion and s
   )
 })
 test('thread links launch directly into the requested panel or dialog', () => {
-  assert.equal(threadRoute('#models').view, 'models')
   assert.equal(threadRoute('#inbox').tray, true)
   for (const [key, type] of Object.entries({
     projects: 'projects',
     search: 'search',
     create: 'project',
     options: 'settings',
+    models: 'models',
   }))
     assert.equal(threadRoute('#' + key).dialog?.type, type)
-  assert.deepEqual(threadRoute('#unknown'), { dialog: null, view: 'chat', tray: false })
+  assert.deepEqual(threadRoute('#unknown'), { dialog: null, tray: false })
 })

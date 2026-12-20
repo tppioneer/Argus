@@ -61,10 +61,8 @@ function show() {
   link('original').href = image.src
   const launch = link('launch')
   if (offline) {
-    // The original portable prototype predates the optional enterprise samples.
-    const guardrails = row.route.startsWith('/argus-guardrails.html#')
-    launch.href = guardrails ? '../docs/GUARDRAILS.md' : 'prototypes/Argus-Windows.html'
-    launch.textContent = guardrails ? '查看护栏演练说明 ↗' : '打开交互原型'
+    launch.href = 'prototypes/Argus-Windows.html#' + row.route
+    launch.textContent = '打开交互原型'
   } else {
     launch.href = '.' + row.route
     launch.textContent = '进入演练 ↗'

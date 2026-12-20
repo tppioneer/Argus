@@ -40,7 +40,7 @@ export default async function run({ page, open, shot }) {
   await click('.his')
   await click('.row .summary')
   await page.fill('textarea', '按上次的方案继续分析')
-  await page.keyboard.press('Enter')
+  await click('.drawer .composer button')
   assert.equal(await page.locator('.user').count(), 2)
   assert.ok((await page.locator('.conversation').innerText()).includes('对比度不足'))
   await page.keyboard.press('Escape')

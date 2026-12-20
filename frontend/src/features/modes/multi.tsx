@@ -1,11 +1,10 @@
 import { WinBar, Projects, Profile } from '../../components/shell/Windows'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowUpRight,
   Search,
   SquarePen,
-  Boxes,
   Bot,
   ChevronRight,
   ChevronDown,
@@ -42,11 +41,13 @@ import ScopeFocus from './ScopeFocus'
 import Compare, { CompareHeader } from './Parallel'
 import ExampleSetup from './CompareSetup'
 import DirectSetup from './DirectSetup'
-import Batch, { type PoolSettings } from './ModelPool'
+import ModelPoolLog from './ModelPool'
+import { openAgentSettings } from '../settings/center'
+import './batch.css'
 
 import type { OpenPage, Plan } from './types'
 import type { LucideIcon } from 'lucide-react'
-type NavItem = [icon: LucideIcon, title: string, route: string, shortcut?: string]
+type NavItem = [icon: LucideIcon, title: string, route: string]
 type PendingItem = [
   agent: number,
   project: string,
@@ -98,14 +99,12 @@ function Sidebar({
       : page === 'compare-live' && unfinished
         ? 1
         : 0
-  const main: NavItem[] = [
-    [SquarePen, '新建会话', 'select', 'N'],
-    [Search, '搜索', 'search', 'K'],
+  const navigation: NavItem[] = [
+    [SquarePen, '新建会话', 'select'],
+    [Search, '搜索', 'search'],
+    [Inbox, '待处理', 'inbox'],
+    [Bot, '我的 Bot', 'bot'],
   ]
-  const pendingNav: NavItem = [Inbox, '待处理', 'inbox'],
-    center: NavItem = [Boxes, 'Agent 中心', 'agents'],
-    bots: NavItem = [Bot, '我的 Bot', 'bot']
-  const navigation = [...main, pendingNav, bots, center]
   return (
     <aside>
       <div className="windowbar">
@@ -117,22 +116,14 @@ function Sidebar({
         <PanelLeft size={18} />
       </div>
       <div className="navlist">
-        {navigation.map(([I, t, v, k]) => (
+        {navigation.map(([I, t, v]) => (
           <button
             key={v}
             onClick={() => setPage(v)}
-            className={
-              page === v ||
-              (v === 'batch' && page.startsWith('batch-') && page !== 'batch-pool') ||
-              (v === 'agents' && page === 'batch-pool') ||
-              (v === 'bot' && page === 'batch-log')
-                ? 'active'
-                : ''
-            }
+            className={page === v || (v === 'bot' && page === 'batch-log') ? 'active' : ''}
           >
             <I />
             {t}
-            {k && <kbd>Ctrl {k}</kbd>}
             {v === 'inbox' && count > 0 && (
               <b className={'count' + (page === 'compare-live' ? ' muted-mode-count' : '')}>
                 {count}
@@ -149,13 +140,7 @@ function Sidebar({
 function Heading({ page }: { page: string }) {
   return (
     <div className="topbar">
-      <strong>
-        {
-          { team: '接入 GitHub 登录', select: '新建会话', agents: 'Agent 中心', inbox: '待处理' }[
-            page
-          ]
-        }
-      </strong>
+      <strong>{{ team: '接入 GitHub 登录', select: '新建会话', inbox: '待处理' }[page]}</strong>
       {page === 'inbox' && (
         <>
           <span className="badge">3</span>
@@ -186,15 +171,6 @@ function Heading({ page }: { page: string }) {
           <div className="push" />
           <SquareTerminal size={18} />
           <PanelRight size={18} />
-        </>
-      )}
-      {page === 'agents' && (
-        <>
-          <div className="push" />
-          <button className="primary">
-            <Plus size={16} />
-            添加 Agent
-          </button>
         </>
       )}
     </div>
@@ -633,15 +609,15 @@ function App() {
         location.href = './' + dest
         return
       }
-      if (next === 'agents') {
-        setPage('center')
+      if (next === 'agents' || next === 'center') {
+        openAgentSettings()
         return
       }
-      if (next.startsWith('batch') && !['batch-pool', 'batch-log'].includes(next)) {
-        if (page === 'batch-pool') {
-          setPage('center')
-          return
-        }
+      if (next === 'batch-pool') {
+        openAgentSettings('pool')
+        return
+      }
+      if (next.startsWith('batch') && next !== 'batch-log') {
         location.href = './argus-bot.html'
         return
       }
@@ -649,18 +625,21 @@ function App() {
     setPage(next)
   }
   const activity = useState<Plan[]>([])
-  const poolSettings = useState<PoolSettings | null>(null)
+  const initialCenter = page === 'center' || page === 'agents'
+  useEffect(() => {
+    if (page === 'batch-pool') openAgentSettings('pool')
+  }, [page])
 
   const waiting = 0
   if (page === 'compare-new' || page === 'team-new')
     return (
       <ExampleSetup activity={activity} mode={page === 'team-new' ? 'team' : 'compare'} open={go} />
     )
-  if (page === 'select' || page === 'center')
+  if (page === 'select' || initialCenter || page === 'batch-pool')
     return (
       <DirectSetup
         key={page}
-        initialCenter={page === 'center'}
+        initialCenter={initialCenter}
         startSession
         waiting={waiting}
         botShell={botShell}
@@ -679,21 +658,19 @@ function App() {
           page={
             page === 'team'
               ? '团队协作'
-              : page === 'batch-pool'
-                ? '模型池'
-                : page === 'batch-log'
-                  ? '分配记录'
-                  : parallel
-                    ? '并行对比'
-                    : page === 'inbox'
-                      ? '待处理'
-                      : '新建会话'
+              : page === 'batch-log'
+                ? '分配记录'
+                : parallel
+                  ? '并行对比'
+                  : page === 'inbox'
+                    ? '待处理'
+                    : '新建会话'
           }
         />
         <Sidebar page={page} setPage={go} waiting={waiting} unfinished={unfinished} />
         <div className="workspace">
           {page.startsWith('batch') ? (
-            <Batch page={page} setPage={go} settings={poolSettings} />
+            <ModelPoolLog back={() => go('bot')} />
           ) : (
             <>
               {parallel ? (

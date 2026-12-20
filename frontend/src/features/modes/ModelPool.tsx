@@ -13,7 +13,7 @@ import {
   TimerReset,
   Check,
   Info,
-  Boxes,
+  X,
   Minus,
 } from 'lucide-react'
 import opencode from '@lobehub/icons-static-svg/icons/opencode.svg'
@@ -24,7 +24,9 @@ import gemini from '@lobehub/icons-static-svg/icons/gemini-color.svg'
 import deepseek from '@lobehub/icons-static-svg/icons/deepseek-color.svg'
 import qwen from '@lobehub/icons-static-svg/icons/qwen-color.svg'
 
-import type { Dispatch, SetStateAction } from 'react'
+import { Toggle } from '../../components/ui/Controls'
+import type { PoolSettings } from './poolPreferences'
+export type { PoolSettings } from './poolPreferences'
 import {
   templates,
   stamp,
@@ -36,40 +38,15 @@ import {
   type Snapshot,
 } from './replay'
 import { pickModel } from './poolScheduler'
-import './batch.css'
-import { agent } from '../bot/taskTypeConfig'
+import './poolPreview.css'
 const icons = { openai, claude, gemini, deepseek, qwen }
-export type PoolSettings = { config: Model[]; limit: number }
-type PoolProps = {
-  page: string
-  setPage: (next: 'bot' | 'center') => void
-  settings: [PoolSettings | null, Dispatch<SetStateAction<PoolSettings | null>>]
-}
-type SettingsProps = PoolSettings & {
-  snap: Snapshot
-  save: (config: Model[], limit: number) => void
-  back: () => void
-  worker?: { icon: string; name: string }
-}
-export default function ModelPool({ page, setPage: go, settings }: PoolProps) {
-  const [saved, setSaved] = settings
-  const { config, limit } = saved || { config: templates, limit: 4 }
+
+export default function ModelPoolLog({ back }: { back: () => void }) {
   const [snap] = useState(recentRun)
   const [focus, highlight] = useState('B01-05')
-  if (page === 'batch-log')
-    return <DecisionLog snap={snap} focus={focus} highlight={highlight} back={() => go('bot')} />
-  const back = () => go('center')
-  return (
-    <SettingsPage
-      {...{ config, limit, snap, back }}
-      worker={agent('OpenCode')}
-      save={(config, limit) => {
-        setSaved({ config, limit })
-        back()
-      }}
-    />
-  )
+  return <DecisionLog snap={snap} focus={focus} highlight={highlight} back={back} />
 }
+
 const mark = (src: string, size = 17) => <img width={size} height={size} src={src} alt="" />
 function ModelStatus({ model: m, next }: { model: Occupancy; next: boolean }) {
   const state = !m.enabled
@@ -84,7 +61,7 @@ function ModelStatus({ model: m, next }: { model: Occupancy; next: boolean }) {
             ? 'next'
             : 'free'
   return (
-    <span className={'b-health b-' + state}>
+    <span className={'ap-pool-health ap-pool-' + state}>
       {state === 'wait' ? (
         <TimerReset size={13} />
       ) : state === 'next' ? (
@@ -117,7 +94,7 @@ function Stepper({
   label: string
 }) {
   return (
-    <div className="b-step">
+    <div className="ap-pool-step">
       <button onClick={() => change(value - 1)} disabled={value < 2} aria-label={'减少' + label}>
         <Minus size={13} />
       </button>
@@ -139,134 +116,109 @@ function withOccupancy(config: Model[], models: Occupancy[]): Occupancy[] {
     ...m,
   }))
 }
-function SettingsPage({ config, limit, snap, save, back, worker }: SettingsProps) {
-  const [draft, edit] = useState(config)
-  const [workers, setWorkers] = useState(limit)
-  const [adding, open] = useState(false)
-  const options = [...templates, ...extras].filter((item) => !config.some((m) => m.id === item.id))
-  const pool = withOccupancy(draft, snap.models)
-  const { index } = pickModel(pool, snap.cursor, (snap.now ?? 138) * 1000)
-  const enabled = draft.filter((m) => m.enabled).length
-  function toggle(id: string) {
-    edit(draft.map((m) => (id === m.id ? { ...m, enabled: !m.enabled } : m)))
+
+type PoolEditorProps = { value: PoolSettings; onChange: (value: PoolSettings) => void }
+export function PoolEditor({ value, onChange }: PoolEditorProps) {
+  const { config, limit } = value
+  const [snap] = useState(recentRun)
+  const [adding, setAdding] = useState(false)
+  const options = [...templates, ...extras].filter(
+    (candidate) => !config.some((m) => m.id === candidate.id),
+  )
+  const pool = withOccupancy(config, snap.models)
+  const { index } = pickModel(pool, snap.cursor, snap.now * 1000)
+  const enabled = config.filter((m) => m.enabled).length
+  function toggle(id: string, checked: boolean) {
+    const next = config.map((m) => (m.id === id ? { ...m, enabled: checked } : m))
+    if (next.some((m) => m.enabled)) onChange({ ...value, config: next })
+  }
+  function add(item: Model) {
+    onChange({ ...value, config: [...config, { ...item }] })
+    setAdding(false)
   }
   return (
-    <>
-      <div className="topbar b-top">
-        <button onClick={back}>Agent 中心</button>
-        <ChevronRight size={14} />
-        {worker && mark(worker.icon, 19)}
-        <strong>{worker?.name || '多个子 Agent'}</strong>
-        <ChevronRight size={14} />
-        <strong>模型池</strong>
-        <div className="push" />
-        <button className="b-sub" onClick={back}>
-          取消
-        </button>
-        <button disabled={!enabled} className="primary" onClick={() => save(draft, workers)}>
-          保存设置
-        </button>
-      </div>
-      <main className="b-settings">
-        <header className="b-pool-head">
-          <span>
-            <Repeat2 size={26} />
-          </span>
-          <div>
-            <h1>自动轮询</h1>
-            <p>优先使用占用会话最少的模型，会话数相同时轮流分配。</p>
+    <div
+      className="ap-pool b-settings"
+      onKeyDown={(e) => {
+        if (adding && e.key === 'Escape') {
+          e.preventDefault()
+          e.stopPropagation()
+          setAdding(false)
+        }
+      }}
+    >
+      <div className="ap-pool-heading">
+        <div>
+          <div className="ap-pool-title">
+            {mark(opencode, 19)}
+            <strong>OpenCode 子 Agent</strong>
+            <span>
+              已启用 {enabled} / {pool.length}
+            </span>
           </div>
-        </header>
-        <div className="b-setting-heading">
-          <h2>参与轮询的模型</h2>
-          <em>{enabled}</em>
-          <div className="push" />
-          {!!options.length && (
-            <div
-              className="b-picker"
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') open(false)
-              }}
-            >
-              <button aria-expanded={adding} onClick={() => open(!adding)}>
-                <Plus size={16} />
-                添加模型
-              </button>
-              {adding && (
-                <>
-                  <div className="b-dismiss" onClick={() => open(false)} />
-                  <div className="b-options">
-                    {options.map((m) => {
-                      const found = draft.some((item) => item.id === m.id)
-                      return (
-                        <button
-                          key={m.id}
-                          aria-pressed={found}
-                          onClick={() =>
-                            edit(found ? draft.filter((item) => item.id !== m.id) : [...draft, m])
-                          }
-                        >
-                          {mark(icons[m.icon], 19)}
-                          {m.name}
-                          <div className="push" />
-                          {found && <Check size={15} />}
-                        </button>
-                      )
-                    })}
-                    <button className="b-finish" onClick={() => open(false)}>
-                      完成
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
+          <p>优先使用会话数最少的模型，数量相同时轮流分配。</p>
         </div>
-        <div className="b-set-card">
-          {pool.map((m, i) => (
-            <div key={m.id} className={'b-entry' + (!m.enabled ? ' muted' : '')}>
-              <div className="b-model-label">
-                <div className={'b-tile tile-' + m.id}>{mark(icons[m.icon], 23)}</div>
-                <div>
-                  <strong>{m.name}</strong>
-                  <small>{m.vendor}</small>
-                </div>
-              </div>
-              <span className="b-occupied">{m.active} 个会话</span>
-              <ModelStatus model={m} next={i === index} />
-              <button
-                className={'b-toggle ' + (m.enabled ? 'on' : '')}
-                onClick={() => toggle(m.id)}
-                aria-label={m.name}
-                role="switch"
-                aria-checked={m.enabled}
-              >
-                <i />
-              </button>
-            </div>
+        {options.length > 0 && (
+          <button className="ap-pool-add" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+            {adding ? <X size={16} /> : <Plus size={16} />}
+            {adding ? '收起' : '添加模型'}
+          </button>
+        )}
+      </div>
+      {adding && (
+        <div className="ap-pool-options" role="group" aria-label="添加到模型池">
+          {options.map((m) => (
+            <button key={m.id} onClick={() => add(m)}>
+              {mark(icons[m.icon], 16)}
+              {m.name}
+              <Plus size={14} />
+            </button>
           ))}
         </div>
-        <div className="b-set-foot" aria-live="polite">
-          <Info size={15} />
-          {!enabled
-            ? '请至少启用一个模型。'
-            : index < 0
-              ? '暂时没有可用模型，新任务将自动排队。'
-              : '自动跳过已满或限流的模型，分配结果以任务启动时为准。'}
-        </div>
-        <div className="b-set-card b-rule">
-          <span className="b-rule-icon">
-            <Boxes size={19} />
-          </span>
-          <div>
-            <strong>同时处理的任务数</strong>
-            <small>超出的任务自动排队，正在运行的任务不受影响。</small>
+      )}
+      <div className="ap-lines">
+        {pool.map((m, i) => (
+          <div key={m.id} className="ap-pool-model">
+            <div className="ap-pool-ident">
+              {mark(icons[m.icon], 23)}
+              <div>
+                <b>{m.name}</b>
+                <small>{m.vendor}</small>
+              </div>
+            </div>
+            <span className="ap-pool-count">{m.active} 个会话</span>
+            <ModelStatus model={m} next={i === index} />
+            <Toggle
+              label={m.name}
+              checked={m.enabled}
+              disabled={enabled === 1 && m.enabled}
+              onChange={(on) => toggle(m.id, on)}
+            />
           </div>
-          <div className="push" />
-          <Stepper label="并发 Agent 数量" value={workers} change={setWorkers} max={8} />
+        ))}
+      </div>
+      <p className="ap-note" aria-live="polite">
+        <Info size={15} />
+        {enabled === 1 ? '请至少保留一个启用的模型。' : ''}
+        {index < 0
+          ? '暂时没有可用模型，新任务将自动排队。'
+          : '自动跳过已满或限流的模型，实际分配以任务启动时的负载为准。'}
+      </p>
+      <div className="ap-lines ap-pool-limit">
+        <div className="ap-row">
+          <div>
+            <b>同时处理的任务数</b>
+            <p>超出上限的任务自动排队，正在运行的任务不受影响。</p>
+          </div>
+          <Stepper
+            label="并发 Agent 数量"
+            value={limit}
+            change={(next) => onChange({ ...value, limit: next })}
+            max={8}
+          />
         </div>
-      </main>
-    </>
+      </div>
+    </div>
   )
 }
 function Attempt({

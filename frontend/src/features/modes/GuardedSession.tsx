@@ -119,7 +119,7 @@ export function Interception({
         ) : (
           manage && (
             <button className="gr-primary" onClick={manage}>
-              管理 Agent
+              设置 Agent 与模型
             </button>
           )
         )}

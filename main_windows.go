@@ -1,7 +1,7 @@
 //go:build windows
 
-// Argus V0.0 hosts the design fixtures in WebView2. No project, shell, agent
-// or credential service is bound to this window.
+// Argus V0.0 hosts the design fixtures in WebView2. Only the external
+// browser and editor handoff is bound to the window.
 package main
 
 import (
@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"log"
 
+	"argus.local/desktop/internal/openwith"
 	"argus.local/desktop/internal/webui"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -27,6 +28,7 @@ func main() {
 	app := application.New(application.Options{
 		Name:        "Argus",
 		Description: "Argus Windows UI · V0.0",
+		Services:    []application.Service{application.NewService(&openwith.Service{})},
 		Assets: application.AssetOptions{
 			Handler: webui.Handler(assets, application.BundledAssetFileServer(assets)),
 		},

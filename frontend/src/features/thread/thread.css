@@ -59,32 +59,6 @@ body {
 .changes-file + .changes-file {
   margin-top: 8px;
 }
-.mgr-top h1 span {
-  font-weight: 490;
-  color: var(--secondary);
-}
-.mgr-top h1 svg {
-  margin: 0 8px;
-  color: #98a4b7;
-}
-.mgr-content {
-  padding: 39px 0 20px;
-  width: min(786px, 90%);
-}
-.mgr-row {
-  padding-block: 1px;
-}
-.mgr-row .mgr-edit {
-  min-height: 78px;
-  padding-block: 11px;
-}
-.mgr-row .mgr-label {
-  line-height: 1.35;
-}
-.mgr-edit img {
-  width: 23px;
-  height: 23px;
-}
 .talk:has(.terminal) .conversation {
   padding-block: 17px 4px;
 }

@@ -3,13 +3,13 @@ import {
   useRef,
   useState,
   type ChangeEvent,
-  type Dispatch,
   type FormEvent,
   type ReactNode,
-  type SetStateAction,
 } from 'react'
-import { Boxes, ChevronLeft, ChevronRight, Plus, Search, Trash2, X } from 'lucide-react'
-import type { Agent, Model } from './store'
+import { Boxes, ChevronRight, Info, Plus, Search, Trash2, X } from 'lucide-react'
+import { readThreadBots, repairBotDefaults, uid, type Model } from './store'
+import { Toggle } from '../../components/ui'
+import { guardrailsEnabled } from '../guardrails/config'
 import zai from '@lobehub/icons-static-svg/icons/zai.svg'
 import openai from '@lobehub/icons-static-svg/icons/openai.svg'
 import claude from '@lobehub/icons-static-svg/icons/claude-color.svg'
@@ -27,12 +27,8 @@ type EditorProps = {
   onDelete: () => void
 }
 type ManagerProps = {
-  bots: Agent[]
   models: Model[]
-  setBots: Dispatch<SetStateAction<Agent[]>>
-  setModels: Dispatch<SetStateAction<Model[]>>
-  toast: (message: string) => void
-  onBack: () => void
+  onChange: (models: Model[]) => void
 }
 type Confirmation = { title: string; detail: string; verb: string; apply: () => void }
 
@@ -72,7 +68,11 @@ function Sheet({ title, onClose, children, compact }: SheetProps) {
       ref={ref}
       className={'mgr-sheet' + (compact ? ' mgr-alert' : '')}
       aria-label={title}
-      onCancel={onClose}
+      onCancel={(e) => {
+        e.stopPropagation()
+        e.preventDefault()
+        onClose()
+      }}
       onClick={(e) => {
         if (e.target === ref.current) onClose()
       }}
@@ -125,7 +125,7 @@ function Editor({ item, list, onSave, onClose, onDelete }: EditorProps) {
           服务商
           <input {...field('provider')} placeholder="例如 OpenAI" maxLength={48} required />
         </label>
-        <p className="mgr-note">模型信息仅保存在本地，演示模式不会连接服务商。</p>
+        <p className="mgr-note">点击设置中心的「完成」后保存到本机。演示模式不会连接服务商。</p>
         {error && (
           <p className="mgr-error" role="alert">
             {error}
@@ -138,154 +138,141 @@ function Editor({ item, list, onSave, onClose, onDelete }: EditorProps) {
               删除
             </button>
           )}
-          <button type="button" className="mgr-btn" onClick={onClose}>
+          <button type="button" className="ap-btn" onClick={onClose}>
             取消
           </button>
-          <button className="mgr-btn mgr-primary">{item.id ? '保存' : '添加'}</button>
+          <button className="ap-btn ap-primary">{item.id ? '保存' : '添加'}</button>
         </div>
       </form>
     </Sheet>
   )
 }
 
-export default function Manager({ bots, models, setBots, setModels, toast, onBack }: ManagerProps) {
+export default function Manager({ models, onChange }: ManagerProps) {
   const [editing, setEditing] = useState<Model | null>(null)
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const [search, setSearch] = useState('')
+  const [error, setError] = useState('')
   const enabled = models.filter((m) => m.enabled)
-  const create = () => setEditing({ id: '', name: '', provider: '', enabled: true })
-  const save = (entry: Model) => {
-    if (entry.id) setModels((prev) => prev.map((x) => (x.id === entry.id ? entry : x)))
-    else setModels((prev) => [...prev, { ...entry, id: 'models-' + Date.now() }])
-    setSearch('')
+  function edit(item: Model) {
+    setError('')
+    setEditing(item)
+  }
+  function save(entry: Model) {
+    onChange(
+      entry.id
+        ? models.map((m) => (m.id === entry.id ? entry : m))
+        : [...models, { ...entry, id: 'models-' + uid() }],
+    )
     setEditing(null)
-    toast(entry.id ? '已保存更改' : '已添加 ' + entry.name)
+    setSearch('')
   }
-  const toggle = (item: Model) => {
-    setModels((prev) => prev.map((m) => (m.id === item.id ? { ...m, enabled: !m.enabled } : m)))
-    toast((item.enabled ? '已停用 ' : '已启用 ') + item.name)
-  }
-  const change = (item: Model, remove: boolean) => {
-    if (!remove && !item.enabled) return toggle(item)
+  function change(item: Model, remove = false) {
+    setError('')
+    const apply = () => {
+      onChange(
+        remove
+          ? models.filter((m) => m.id !== item.id)
+          : models.map((m) => (m.id === item.id ? { ...m, enabled: !m.enabled } : m)),
+      )
+      setEditing(null)
+      setConfirmation(null)
+    }
+    if (!remove && !item.enabled) return apply()
     const fallback = enabled.find((m) => m.id !== item.id)
-    const affected = bots.filter((b) => b.modelId === item.id)
-    if (!fallback) return toast('请先启用其他模型，至少需要一个可用模型')
-    if (!remove && !affected.length) return toggle(item)
+    if (!fallback) {
+      setEditing(null)
+      setError('请先启用其他模型，至少需要一个可用模型。')
+      return
+    }
+    const affected = repairBotDefaults(readThreadBots(), models).filter(
+      (bot) => bot.modelId === item.id,
+    )
+    if (!remove && !affected.length) return apply()
     const verb = remove ? '删除' : '停用'
+    const note = affected.length
+      ? '保存后，' + affected.length + ' 个 Bot 的默认模型将改为「' + fallback.name + '」。'
+      : ''
     setConfirmation({
       title: verb + '「' + item.name + '」？',
-      detail: affected.length
-        ? '使用此模型的 ' + affected.length + ' 个 Bot 将改用 ' + fallback.name + '。'
-        : '这项操作无法撤销。',
+      detail: note + '原会话会保留记录，继续对话前需要手动选择可用模型。',
       verb,
-      apply: () => {
-        if (affected.length)
-          setBots((prev) =>
-            prev.map((b) => (b.modelId === item.id ? { ...b, modelId: fallback.id } : b)),
-          )
-        if (remove) {
-          setModels((prev) => prev.filter((x) => x.id !== item.id))
-          toast('已删除 ' + item.name)
-        } else toggle(item)
-        setConfirmation(null)
-        setEditing(null)
-      },
+      apply,
     })
   }
-  const results = models.filter((x) =>
-    [x.name, x.provider]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase()
-      .includes(search.trim().toLowerCase()),
+  const results = models.filter((m) =>
+    (m.name + ' ' + m.provider).toLowerCase().includes(search.trim().toLowerCase()),
   )
   const cancel = () => setConfirmation(null)
   return (
-    <section className="mgr">
-      <div className="mgr-top">
-        <button className="mgr-icon-btn" onClick={onBack} aria-label="返回对话" title="返回对话">
-          <ChevronLeft size={20} />
-        </button>
-        <h1>
-          <span>Agent 中心</span>
-          <ChevronRight size={14} />
-          模型管理
-        </h1>
-        <button className="mgr-btn mgr-primary" onClick={create}>
+    <section className="mgr" aria-label="对话工作台模型目录">
+      <div className="mgr-toolbar">
+        <label className="ap-filter">
+          <Search size={15} />
+          <input
+            aria-label="搜索模型"
+            placeholder="搜索模型或服务商"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setError('')
+            }}
+          />
+          {search && (
+            <button aria-label="清除搜索" onClick={() => setSearch('')}>
+              <X size={14} />
+            </button>
+          )}
+        </label>
+        <button
+          className="ap-btn mgr-add"
+          onClick={() => edit({ id: '', name: '', provider: '', enabled: true })}
+        >
           <Plus size={16} />
           添加模型
         </button>
       </div>
-      <div className="mgr-scroll">
-        <div className="mgr-content">
-          <div className="mgr-toolbar">
-            <strong>
-              所有模型
-              <span>{models.length}</span>
-            </strong>
-            <div className="mgr-search">
-              <Search size={15} />
-              <input
-                aria-label="搜索模型"
-                placeholder="搜索模型或服务商"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              {search && (
-                <button aria-label="清除搜索" onClick={() => setSearch('')}>
-                  <X size={14} />
-                </button>
-              )}
-            </div>
+      {error && (
+        <p className="mgr-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="ap-lines mgr-list">
+        {results.map((item) => (
+          <div className="mgr-row" key={item.id}>
+            <button
+              className="mgr-edit"
+              onClick={() => edit(item)}
+              aria-label={'编辑 ' + item.name}
+              title={item.name + ' · ' + item.provider}
+            >
+              <Brand provider={item.provider} />
+              <b>{item.name}</b>
+              <span>{item.provider}</span>
+            </button>
+            <Toggle label={item.name} checked={item.enabled} onChange={() => change(item)} />
+            <button
+              className="mgr-detail"
+              aria-label={item.name + ' 详情'}
+              onClick={() => edit(item)}
+            >
+              <ChevronRight size={16} />
+            </button>
           </div>
-          <div className="mgr-list">
-            {results.map((item) => (
-              <div className="mgr-row" key={item.id}>
-                <button
-                  className="mgr-edit"
-                  onClick={() => setEditing(item)}
-                  aria-label={'编辑 ' + item.name}
-                >
-                  <Brand provider={item.provider} />
-                  <div className="mgr-label">
-                    <div>
-                      <b>{item.name}</b>
-                    </div>
-                    <p>{item.provider}</p>
-                  </div>
-                </button>
-                <button
-                  className="mgr-toggle"
-                  aria-label={item.name}
-                  role="switch"
-                  aria-checked={item.enabled}
-                  onClick={() => change(item, false)}
-                >
-                  <span />
-                </button>
-                <button
-                  className="mgr-detail"
-                  aria-label={item.name + ' 详情'}
-                  onClick={() => setEditing(item)}
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-            ))}
-            {!results.length && (
-              <div className="mgr-empty">
-                <Search size={24} />
-                <p>没有找到相符的模型</p>
-                {search && <button onClick={() => setSearch('')}>清除搜索</button>}
-              </div>
-            )}
+        ))}
+        {!results.length && (
+          <div className="mgr-empty">
+            没有找到相符的模型<button onClick={() => setSearch('')}>清除搜索</button>
           </div>
-
-          <p className="mgr-note">
-            已启用 {enabled.length} 个模型。仅启用的模型会显示在对话的模型选择器中。
-          </p>
-        </div>
+        )}
       </div>
+      <p className="ap-note">
+        <Info size={14} />
+        对话工作台已启用 {enabled.length} 个模型。
+        {guardrailsEnabled
+          ? '发送时仍需核验模型归属和仓库权限。'
+          : '仅启用的模型会显示在对话的模型选择器中。'}
+      </p>
       {editing && (
         <Editor
           item={editing}
@@ -299,10 +286,10 @@ export default function Manager({ bots, models, setBots, setModels, toast, onBac
         <Sheet title={confirmation.title} onClose={cancel} compact>
           <p className="mgr-note">{confirmation.detail}</p>
           <div className="mgr-actions">
-            <button className="mgr-btn" onClick={cancel}>
+            <button className="ap-btn" onClick={cancel}>
               取消
             </button>
-            <button className="mgr-btn mgr-danger" onClick={confirmation.apply}>
+            <button className="ap-btn mgr-danger" onClick={confirmation.apply}>
               {confirmation.verb}
             </button>
           </div>

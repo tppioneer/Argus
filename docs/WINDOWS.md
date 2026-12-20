@@ -1,6 +1,6 @@
 # Argus V0.0 · Windows 桌面开发
 
-桌面入口在 `main_windows.go`。Wails v3.1.0 用 WebView2 打开随应用编译的前端。窗口拖动、缩放、最小化、最大化和关闭由宿主管理。业务交互使用前端样例数据。Go 侧没有注册项目读写、执行命令、访问凭证、连接 Agent 或清理 worktree 的服务。
+桌面入口在 `main_windows.go`。Wails v3.1.0 用 WebView2 打开随应用编译的前端。窗口拖动、缩放、最小化、最大化和关闭由宿主管理。Agent 和项目信息使用前端样例数据。程序可根据用户明确点击，将网址和支持的文件交给外部应用。Go 侧没有注册项目读写、执行命令、访问凭证、连接 Agent 或清理 worktree 的服务。
 
 [仓库安全护栏](GUARDRAILS.md) 默认关闭。更改 `frontend/public/argus.config.json` 或企业构建选项后，需要重新构建前端并编译桌面程序。
 
@@ -38,6 +38,7 @@ npm.cmd --version
 | `frontend/dist` | 构建后由 Go 的 `embed` 整体嵌入。入口为 `index.html`。仅放可发布的静态资源，避免放入私有文件、密钥和开发环境配置 |
 | `internal/webui` | 对每个 HTML 页面在字面量 `<head>` 之后插入宿主标记和 `/wails/runtime.js`，再执行前端模块。静态资源由内嵌服务器提供 |
 | `frontend/src/services/window.ts` | 通过 `document.documentElement.dataset.host === 'wails'` 识别桌面环境。只从这个适配层调用 `Minimise`、`ToggleMaximise`、`Close` |
+| `frontend/src/services/openWith.ts` 与 `internal/openwith` | 浏览器只模拟打开应用。Windows 宿主校验实际链接和工具，默认关联走 ShellExecute，指定应用通过独立参数传入目标。没有通用命令接口 |
 | 自绘标题栏 | 可拖动区使用 `--wails-draggable: drag`，按钮、输入框和可点击区域使用 `--wails-draggable: no-drag`。浏览器模式不调用原生窗口 |
 | `scripts/windows/app.manifest` | 普通用户启动，声明 PerMonitorV2 DPI 感知、公共控件和长路径支持 |
 | `scripts/windows/resources` | 用 `design/assets/brand/Argus.ico`、应用清单和版本信息生成临时 `.syso`，编译后回读 EXE 校验架构、GUI 子系统、清单和图标。脚本结束时移除自己生成的临时文件 |
@@ -73,6 +74,8 @@ try {
 }
 node scripts/windows/window-contract.mjs
 if ($LASTEXITCODE -ne 0) { throw 'Window contract failed' }
+node scripts/windows/open-contract.mjs
+if ($LASTEXITCODE -ne 0) { throw 'External application contract failed' }
 go test -mod=readonly -count=1 ./...
 if ($LASTEXITCODE -ne 0) { throw 'Go tests failed' }
 .\scripts\windows\build.ps1 -UseExistingFrontend
@@ -104,3 +107,12 @@ Windows CI 覆盖浏览器交互、编译和资源校验。标题栏测试在 Ch
 | 模拟并发与历史会话 | 切换页面后可继续操作。局部等待不会抢焦点，历史会话按项目和 Agent 呈现。关闭按钮及 Alt + F4 能正常退出 |
 
 遇到白屏时先检查 WebView2 运行时和首个 HTML 入口，重新完整构建，再排查字体、脚本与资源 URL。不要用网页截图替代 Windows WebView2 验收记录。首次外发前另行安排代码签名、安装升级流程、依赖许可审查和真实业务接口的权限设计。
+
+
+### 对话链接的 Windows 验收
+
+在「设置 → 常规 → 默认打开方式」核对网页与 Markdown 两项。默认跟随 Windows。在 Program Files、Program Files (x86) 和当前用户 LocalAppData 常见安装目录检测 Google Chrome 和 Visual Studio Code。便携安装或自定义目录可能无法列出，仍可跟随 Windows 已有的默认关联。未找到应用时禁用相应选项，已存选择仍可改回跟随 Windows。
+
+1. 在普通会话中，单独发出一个允许访问的测试网址，再单独发送一个本机已存在、无空格的 .md 文件绝对路径。仅发送、悬停或复制时应用不应启动。点开自己的消息时检查默认浏览器和默认 Markdown 应用是否分别打开了正确的目标。
+2. 分别选择 Google Chrome、Visual Studio Code，点击完成，重启后用同一条消息重复验证。原有会话、草稿、系统默认关联不改变。演示回复中的虚构 IP 与临时路径只提示目标应用，不触发真实调用。
+3. 用测试脚本路径检查仅交给 VS Code 的行为。应用缺失、文件已删除时提示错误，不重试其他应用。额外检查含空格和中文的 Markdown 目标、取消设置与重置。文件检查限本机磁盘，不跟随链接、重解析点和映射网络盘。

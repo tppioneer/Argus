@@ -1,7 +1,6 @@
 import {
   Archive,
   Bot,
-  Boxes,
   ChevronDown,
   ChevronRight,
   ChevronsUpDown,
@@ -12,9 +11,9 @@ import {
   Plus,
   RotateCcw,
   Search,
-  Settings,
   SquarePen,
 } from 'lucide-react'
+import { ProfileName, SettingsGear } from '../../components/shell/SettingsGear'
 import { ProjectBadge } from '../../components/ui'
 import { agents, projects, byRecency } from './model'
 import { Logo, ThreadActions, type RowProps } from './ThreadActions'
@@ -138,11 +137,11 @@ export function ProjectTree({ controller: c }: { controller: HistoryController }
       <div className="nav">
         <button onClick={() => c.newSession()}>
           <SquarePen />
-          新建会话<kbd>Ctrl N</kbd>
+          新建会话
         </button>
         <button onClick={() => go('thread.html#search')}>
           <Search />
-          搜索<kbd>Ctrl K</kbd>
+          搜索
         </button>
         <button onClick={() => go('thread.html#inbox')}>
           <Inbox />
@@ -151,10 +150,6 @@ export function ProjectTree({ controller: c }: { controller: HistoryController }
         <button onClick={() => go('bot.html')}>
           <Bot />
           我的 Bot
-        </button>
-        <button onClick={() => go('modes.html#center')}>
-          <Boxes />
-          Agent 中心
         </button>
       </div>
       <div className="projects">
@@ -179,13 +174,12 @@ export function ProjectTree({ controller: c }: { controller: HistoryController }
         已归档
       </button>
       <footer>
-        <div className="avatar"></div>Alex Chen
+        <div className="avatar"></div>
+        <ProfileName as="span" />
         <button title="重置演示" className="reset" onClick={c.reset}>
           <RotateCcw />
         </button>
-        <button title="设置" onClick={() => go('thread.html#options')}>
-          <Settings />
-        </button>
+        <SettingsGear size={24} />
       </footer>
     </aside>
   )

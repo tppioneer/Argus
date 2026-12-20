@@ -22,9 +22,7 @@ import {
   Monitor,
   Copy,
   Check,
-  CornerDownLeft,
   X,
-  LoaderCircle,
   SlidersHorizontal,
   Lock,
   Eye,
@@ -33,6 +31,10 @@ import {
   Paperclip,
   ArrowDown,
 } from 'lucide-react'
+import { enterToSend } from '../../components/chat/enterToSend'
+import { LinkProvider, LocalResults, PastedText } from './rich/LocalLinks'
+import { Artifacts } from './rich/Artifacts'
+import { ActivityTrace, MessageBody } from './rich/MessageBody'
 import { type MenuItem, Menu, IBtn, BIcon } from '../../components/shell/kit'
 import {
   type Session,
@@ -96,7 +98,7 @@ function Assistant({ name = 'Codex', time, children, copy, toast }: AssistantPro
   return (
     <article className="assistant">
       <div className="sender">
-        <BIcon name={name} size={23} />
+        <BIcon name={name} provider={name === 'Claude Code' ? 'Anthropic' : undefined} size={23} />
         <strong>{name}</strong>
         <time>{time}</time>
         {copy && (
@@ -132,17 +134,7 @@ function Question({ s, update, answer }: QuestionProps) {
     if (value) answer(value)
   }
   return (
-    <section
-      className="question"
-      onKeyDown={(e) => {
-        if (
-          e.key === 'Enter' &&
-          !e.nativeEvent.isComposing &&
-          !(e.target instanceof HTMLButtonElement)
-        )
-          confirm()
-      }}
-    >
+    <section className="question">
       <div className="question-title">
         <span>如果 GitHub 邮箱与已有账号相同，如何处理？</span>
       </div>
@@ -191,7 +183,7 @@ function Question({ s, update, answer }: QuestionProps) {
           等待你的选择
         </span>
         <button className="btn primary confirm" disabled={!value} onClick={confirm}>
-          确认选择 <CornerDownLeft size={14} />
+          确认选择
         </button>
       </div>
     </section>
@@ -205,6 +197,12 @@ function Seed({ s, update, openFile, answer, toast, undoAnswer }: SeedProps) {
         <p>{task}</p>
       </div>
       <Assistant time="14:32" toast={toast} copy={intro + '\n' + summary}>
+        <ActivityTrace
+          withTools={false}
+          toast={toast}
+          duration="5 秒"
+          thought="沿用现有的 Google 登录组件和认证回调，可以减少两套登录方式的行为差异。同邮箱账号是否允许关联需要先确认。"
+        />
         <p>{intro}</p>
         <div className="steps">
           <Activity icon={FolderSearch} title="已查阅 4 个文件">
@@ -302,11 +300,15 @@ export default function Chat({
   const [text, setText] = useState(s.draft || ''),
     [attachments, add] = useState<string[]>([]),
     [down, jump] = useState(false)
+  const readingEarlier = useRef(false)
   const [toBottom, trigger] = useState(0)
   const pending = s.id === 's0' && !s.answer && !s.discarded
   const canSend = !!text.trim() || attachments.length
   const scope = guardrailsEnabled ? threadScope(s, project, attachments.length > 0) : undefined
-  const blocked = !!scope && !canSendThread(scope, model)
+  const blocked = !model.enabled || (!!scope && !canSendThread(scope, model))
+  const blockedReason = !model.enabled
+    ? '原模型已停用或删除，请重新选择模型'
+    : '请先切换到可用的内部模型'
   const available = models.filter((m) => m.enabled && (!scope || canSendThread(scope, m)))
   const internal = blocked ? available.find((m) => threadRoute(m).zone === 'internal') : undefined
   function resize() {
@@ -319,7 +321,10 @@ export default function Chat({
   useLayoutEffect(() => {
     const el = scroll.current
     if (!el) return
-    if (s.messages.length || s.answer || toBottom) {
+    if (readingEarlier.current && !busy && s.messages.at(-1)?.role === 'a') return
+    if (s.messages.length === 2 && s.messages[1]?.report === 'overview' && !toBottom) {
+      el.scrollTop = 0
+    } else if (s.messages.length || s.answer || toBottom) {
       el.scrollTop = el.scrollHeight
     } else {
       el.scrollTop = 0
@@ -328,12 +333,21 @@ export default function Chat({
   useEffect(() => {
     if (!s.messages.length && s.id !== 's0') area.current?.focus()
   }, [])
+  useLayoutEffect(() => {
+    const el = scroll.current
+    if (!el) return
+    const measure = () => jump(el.scrollHeight - el.clientHeight - el.scrollTop > 120)
+    const resizeObserver = new ResizeObserver(measure)
+    resizeObserver.observe(el)
+    if (el.firstElementChild) resizeObserver.observe(el.firstElementChild)
+    return () => resizeObserver.disconnect()
+  }, [])
   function handleInput(t: string) {
     setText(t)
     update({ draft: t, ...(scope && { draftScope: t ? scope : undefined }) })
   }
   function answer(value: string) {
-    if (blocked) return toast('请先切换到可用的内部模型')
+    if (blocked) return toast(blockedReason)
     update({
       answer: value,
       answeredAt: '14:33',
@@ -347,7 +361,7 @@ export default function Chat({
       stop()
       return
     }
-    if (blocked) return toast('请先切换到可用的内部模型')
+    if (blocked) return toast(blockedReason)
     if (!canSend) {
       area.current?.focus()
       return
@@ -362,6 +376,7 @@ export default function Chat({
       return
     }
     if (!send(text.trim(), attachments)) return
+    readingEarlier.current = false
     setText('')
     add([])
   }
@@ -378,7 +393,8 @@ export default function Chat({
         className="chat-scroll"
         onScroll={(e) => {
           const x = e.currentTarget
-          jump(x.scrollHeight - x.clientHeight - x.scrollTop > 120)
+          readingEarlier.current = x.scrollHeight - x.clientHeight - x.scrollTop > 120
+          jump(readingEarlier.current)
         }}
       >
         <div className="conversation">
@@ -423,28 +439,33 @@ export default function Chat({
               </div>
             </div>
           )}
-          {s.messages.map((m, i) =>
-            m.role === 'u' ? (
-              <div key={i} className="user">
-                <p>
-                  {m.text}
-                  {m.files?.map((f) => (
-                    <span className="attachment" key={f}>
-                      <File size={14} />
-                      {f}
-                    </span>
-                  ))}
-                </p>
-              </div>
-            ) : (
-              <Assistant key={i} toast={toast} time={m.time} name={m.bot} copy={m.text}>
-                <p>{m.text}</p>
-              </Assistant>
-            ),
-          )}
+          <LinkProvider toast={toast}>
+            {s.messages.map((m, i) =>
+              m.role === 'u' ? (
+                <div key={i} className="user">
+                  <p>
+                    <PastedText text={m.text} />
+                    {m.files?.map((f) => (
+                      <span className="attachment" key={f}>
+                        <File size={14} />
+                        {f}
+                      </span>
+                    ))}
+                  </p>
+                </div>
+              ) : (
+                <Assistant key={i} toast={toast} time={m.time} name={m.bot} copy={m.text}>
+                  {m.report === 'overview' && <ActivityTrace toast={toast} />}
+                  <MessageBody text={m.text} toast={toast} service={m.service} />
+                  {m.service && <LocalResults service={m.service} />}
+                  {m.report && <Artifacts report={m.report} toast={toast} />}
+                </Assistant>
+              ),
+            )}
+          </LinkProvider>
           {busy && (
-            <div className="busy">
-              <LoaderCircle size={16} />
+            <div className="busy rr-busy" role="status">
+              <i />
               {bot.name} 正在思考…
             </div>
           )}
@@ -455,18 +476,29 @@ export default function Chat({
           <IBtn
             title="回到底部"
             icon={ArrowDown}
-            onClick={() => trigger((i) => i + 1)}
+            onClick={() => {
+              readingEarlier.current = false
+              trigger((i) => i + 1)
+            }}
             className="down"
           />
         )}
         {checkpoint}
+        {!model.enabled && !scope && (
+          <div className="th-guard" role="status">
+            <span>{blockedReason}</span>
+            <button onClick={() => manage('models')}>模型目录</button>
+          </div>
+        )}
         {scope && (
           <div className="th-guard" role="status">
             <ShieldCheck size={15} />
             <span>
-              {blocked && !threadRoute(model).available
-                ? '无法核验当前模型，已暂停发送'
-                : description(scope, managed)}
+              {!model.enabled
+                ? blockedReason
+                : blocked && !threadRoute(model).available
+                  ? '无法核验当前模型，已暂停发送'
+                  : description(scope, managed)}
             </span>
             {blocked &&
               (internal ? (
@@ -510,12 +542,12 @@ export default function Chat({
             }
             rows={1}
             onChange={(e) => handleInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault()
-                if (!busy) handleSend()
-              }
-            }}
+            onKeyDown={(event) =>
+              enterToSend(event, () => {
+                if (!busy && canSend) handleSend()
+              })
+            }
+            aria-description="Enter 发送，Shift + Enter 换行"
           />
           <div className="compose-bar">
             <IBtn
@@ -536,8 +568,7 @@ export default function Chat({
                   () =>
                     update({
                       botId: b.id,
-                      modelId:
-                        !scope || available.some((m) => m.id === b.modelId) ? b.modelId : model.id,
+                      modelId: available.some((m) => m.id === b.modelId) ? b.modelId : model.id,
                     }),
                   <BIcon name={b.name} size={16} />,
                   b.id === bot.id,
@@ -564,15 +595,18 @@ export default function Chat({
                   m.id === model.id,
                 ]),
                 null,
-                ['模型管理', () => manage('models'), SlidersHorizontal],
+                ['管理模型', () => manage('models'), SlidersHorizontal],
               ]}
             >
               <span>{model.name}</span>
               <ChevronDown size={13} />
             </Menu>
+            {text.trim() && !busy && (
+              <span className="rr-compose-hint">Enter 发送 · Shift + Enter 换行</span>
+            )}
             <button
               className={'send ' + (canSend || busy ? 'lit' : '')}
-              title={busy ? '停止生成' : '发送消息'}
+              title={busy ? '停止生成' : '发送消息 (Enter)'}
               aria-label={busy ? '停止生成' : '发送消息'}
               disabled={blocked && !busy}
               onClick={handleSend}

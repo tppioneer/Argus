@@ -1,6 +1,6 @@
-# Argus Windows · 102 个界面状态
+# Argus Windows · 126 个界面状态
 
-按原型顺序编排。点首列打开原始 PNG，核对关键操作后的画面。编号含前导零、字母或前缀 F、S，与 [screens.json](screens.json) 的 `no` 一致。界面行为和反例见 [交互与验收](INTERACTIONS.md)。
+按原型顺序编排。点首列打开原始 PNG，核对关键操作后的画面。编号含前导零、字母或前缀 F、S、P、C，与 [screens.json](screens.json) 的 `no` 一致。界面行为和反例见 [交互与验收](INTERACTIONS.md)。
 
 在 `frontend` 中运行 `npm run dev`，将表中路径附在 Vite 输出的本地地址后。入口是演练起点，未必直达目标画面。相邻编号可以共用入口，也可以是不同批次或独立预设。按顺序走查时，在同一流程内保留上一步状态。
 
@@ -17,8 +17,8 @@
 | [02 · 选择接入对象](screenshots/02-connect.png) | `/argus-modes.html#onboard` | 等检测结束，勾选三张可用卡片 | 勾选 Codex、ZCode 和 DeepSeek Harness。需要登录的 Claude Code 可稍后再接入。 |
 | [02A · 选择历史会话范围](screenshots/02A-import-history.png) | `/argus-modes.html#onboard` | 打开 Codex 的「选择范围」 | 只索引已添加项目的会话，预览时再读取内容。原始记录由各 Agent 保留。 |
 | [03 · 选择可用模型](screenshots/03-model-default.png) | `/argus-modes.html#onboard` | 保存范围，设置 ZCode 的模型，勾选 GLM-4.5-Air，点 GLM-5 的默认标记 | 为 ZCode 勾选三个已有模型，将 GLM-5 设为默认。偏好只保存在 Argus。 |
-| [04 · Agent 中心](screenshots/04-center.png) | `/argus-modes.html#center` | 保存并接入三个 Agent，查看 Agent 中心 | 查看已接入和待登录的 Agent，重新检测本机工具，或更换默认模型。 |
-| [05 · 更换默认 Agent](screenshots/05-agent-menu.png) | `/argus-modes.html#center` | 打开 ZCode 行的更多菜单，暂不执行命令 | 打开 ZCode 右侧的菜单，设为默认 Agent 或断开接入。 |
+| [04 · 设置中的 Agent 接入](screenshots/04-center.png) | `/argus-modes.html#center` | 完成接入后，从左下角进入「设置 → Agent 与模型 → Agent 接入」 | 在设置中心查看接入状态、重新检测本机工具，选择新会话默认使用的 Agent。 |
+| [05 · 管理 ZCode 与默认 Agent](screenshots/05-agent-menu.png) | `/argus-modes.html#center` | 在「Agent 接入」中点击 ZCode，打开详情 | 检查可用模型和默认模型，可设为默认 Agent 或断开接入。 |
 
 <a id="m02"></a>
 ## 02　项目会话 · 06–11
@@ -36,20 +36,20 @@
 | [08 · 新建项目](screenshots/08-new-project.png) | `/argus-thread.html#create` | 打开「新建项目」，填 Slate Desktop 和路径，停在保存前 | 给 Slate Desktop 选择图标，填写项目名称和本地路径。 |
 | [09 · 选择工作模式](screenshots/09-session.png) | `/argus-modes.html#select` | 点「新建会话」，检查模式选择区 | 确认项目、分支和权限。单个 Agent、并行对比、团队协作共用一个入口。 |
 | [10 · 整理会话](screenshots/10-sessions.png) | `/argus-thread.html` | 在登录会话标题旁点「当前会话菜单」 | 从会话菜单置顶、重命名、移动或归档当前会话。 |
-| [11 · 跨项目搜索](screenshots/11-search.png) | `/argus-thread.html#search` | 打开搜索，输入「登录」 | 按 Ctrl + K 搜索「登录」，找到 Orbit Web 和 Nova API 的相关会话。 |
+| [11 · 跨项目搜索](screenshots/11-search.png) | `/argus-thread.html#search` | 在侧栏打开「搜索」，输入「登录」 | 搜索结果按项目标出来源，可打开 Orbit Web 或 Nova API 中的相关会话。 |
 
 <a id="m03"></a>
 ## 03　模型调度 · 12–19
 
 | 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
 | --- | --- | --- | --- |
-| [12 · 管理模型目录](screenshots/12-models.png) | `/argus-thread.html#models` | 进入 Agent 中心的模型管理 | 按名称或提供商搜索，决定哪些模型在 Argus 中可用。 |
-| [13 · 添加模型](screenshots/13-models-add.png) | `/argus-thread.html#models` | 点「添加模型」，填 GLM-5.1 和 Z.ai，暂不提交 | 填写模型名称和提供商，补充模型目录。 |
+| [12 · 管理模型目录](screenshots/12-models.png) | `/argus-thread.html#models` | 从左下角进入「设置 → Agent 与模型 → 模型目录」 | 按名称或提供商搜索，选择可用模型。修改接入设置前可先核对所属 Agent。 |
+| [13 · 添加模型](screenshots/13-models-add.png) | `/argus-thread.html#models` | 点「添加模型」，填入 GLM-5.1 和 Z.ai，暂不提交 | 核对模型名称与服务商。取消后回到原来的模型目录。 |
 | [14 · 固定模型或自动轮询](screenshots/14-select.png) | `/argus-modes.html#select` | 在单个 Agent 模式打开模型选择器 | 优先分给占用会话最少的可用模型。占用相同时轮流分配，用户无需手填速率。 |
 | [15 · 预览本次分配](screenshots/15-auto-preview.png) | `/argus-modes.html#select` | 选择「自动轮询」，发送任务，停在分配预览 | GPT-5.3-Codex 当前空闲。预览阶段还没有占用模型。 |
 | [16 · 下一项任务如何分配](screenshots/16-auto-next.png) | `/argus-modes.html#select` | 确认分配，输入下一条注册验证码任务，重开选择器 | 上一项任务开始运行后，模型占用随之更新。下一次轮到 GPT-5.4 mini。 |
 | [17 · 结束会话，释放占用](screenshots/17-release.png) | `/argus-modes.html#select` | 从左侧打开刚启动的会话，检查结束入口 | 从左侧打开运行中的会话，查看它占用的模型。结束后，模型可供其他任务使用。 |
-| [18 · 设置模型池](screenshots/18-pool.png) | `/argus-modes.html#batch-pool` | 打开模型池，核对启用项和并发设置 | 选择参与轮询的模型和并发上限。遇到满载或限流时，跳过暂不可用的模型。 |
+| [18 · 配置轮询池](screenshots/18-pool.png) | `/argus-modes.html#batch-pool` | 进入「设置 → Agent 与模型 → 轮询池」 | 选择参与轮询的模型和并发上限。按会话占用自动分配，跳过已满或受限的模型。 |
 | [19 · 查看调度记录](screenshots/19-log.png) | `/argus-modes.html#batch-log` | 打开调度记录，定位 ORB-245 | 跟踪 ORB-245 的实际分配过程，了解前两个模型被跳过的原因。 |
 
 <a id="m04"></a>
@@ -65,8 +65,8 @@
 | [24 · 会话内终端](screenshots/24-terminal.png) | `/argus-thread.html` | 返回登录会话，打开终端并输入 `git branch` | 在聊天区下方检查当前目录和 Git 分支，右侧保留文件变更。 |
 | [25 · 逐文件审查差异](screenshots/25-diff.png) | `/argus-thread.html` | 关闭终端，在变更区点「放大查看」 | 放大代码变更，查看增删并标记已读。标记只记录阅读进度，不会批准修改或提交。 |
 | [26 · 核对提交范围](screenshots/26-commit.png) | `/argus-thread.html` | 退出放大，标记首个文件已查看，点「稍后再看」和「提交更改」 | 把文件的增删和阅读进度放在一起，确认提交范围和说明后再提交。 |
-| [27 · 选择提醒时机和外观](screenshots/27-settings.png) | `/argus-thread.html#options` | 打开设置，核对提醒策略与主题 | 在工作间隙提示，或随时显示摘要。可在同一处调整名称和深浅主题。 |
-| [28 · 深色模式](screenshots/28-dark.png) | `/argus-thread.html` | 选深色并完成设置，回到对话 | 回到登录会话，后台提醒沿用相同策略，当前提问和文件差异继续保留。 |
+| [27 · 设置中心与常规偏好](screenshots/27-settings.png) | `/argus-thread.html#options` | 点击左下角「设置」，进入「常规」 | 调整外观、打开方式和启动行为。网页与 Markdown 初始跟随 Windows，点击「完成」保存。 |
+| [28 · 深色模式](screenshots/28-dark.png) | `/argus-thread.html#options` | 在「常规」里选深色并点击「完成」 | 回到登录会话，保留待回答的问题、未发送的草稿和代码差异。 |
 
 <a id="m05"></a>
 ## 05　多 Agent · 29–34A
@@ -177,3 +177,39 @@
 | [S03 · 查询仓库白名单](screenshots/S03-guardrails.png) | `/argus-guardrails.html#policy` | 打开「安全护栏」，比较本机项目与已在白名单的仓库 | 组织统一管理白名单。Nova API 未列入，Pixel Kit 的 Git 仓库身份无法核验，两者都仅允许内部模型。 |
 | [S04 · 拦截含敏感附件的外部请求](screenshots/S04-guardrails.png) | `/argus-guardrails.html#blocked` | 在 Orbit Web 选用 GPT-5.4，再添加来自 Nova API 的分析文档 | 发送按钮停用，草稿和附件保留。切换到内部模型后仍需要用户确认发送。 |
 | [S05 · Bot 跨仓分发与排队](screenshots/S05-guardrails.png) | `/argus-guardrails.html#bot` | 在小汐的任务列表中核对三个独立子会话 | 主控使用内部模型分发和汇总。第三项虽属于 Orbit Web，却含有 Nova API 的附件。内部模型满载时仅该项排队。 |
+
+<a id="m12"></a>
+## 12　设置中心 · P01–P08
+
+| 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
+| --- | --- | --- | --- |
+| [P01 · 通知与专注](screenshots/P01-notifications.png) | `/argus-thread.html#options` | 打开「通知与专注」 | 预览提醒出现的时机。可合并同一批次的提醒，选择是否显示已完成的任务。 |
+| [P02 · Codex 接入与历史索引](screenshots/P02-codex.png) | `/argus-thread.html#options` | 进入「Agent 与模型 → Agent 接入」，点击 Codex | 检查登录状态、默认模型和历史索引范围。关闭索引后范围选择不可用。 |
+| [P03 · 项目与会话偏好](screenshots/P03-projects.png) | `/argus-thread.html#options` | 打开「项目与会话」 | 查看默认工作模式、导入历史的折叠方式和并发任务的独立工作树偏好。 |
+| [P04 · 默认打开方式](screenshots/P04-open-with.png) | `/argus-thread.html#options` | 在「常规」分别选择 Google Chrome 和 Visual Studio Code | 网页链接与 Markdown 文档分开设置。选择只在 Argus 生效，不更改 Windows 默认关联。 |
+| [P05 · 深色外观与打开方式](screenshots/P05-dark.png) | `/argus-thread.html#options` | 沿用 P04，在「外观」中选择深色 | 预览深色设置中心。点「取消」放弃本次更改，点「完成」保存。 |
+| [P06 · 关于 Argus](screenshots/P06-about.png) | `/argus-thread.html#options` | 打开「关于 Argus」 | 查看 Windows 版本标识与本地演示范围。 |
+| [P07 · 编辑个人资料](screenshots/P07-profile.png) | `/argus-thread.html#options` | 点击设置左下角的用户信息 | 修改显示名称，保存后工作台侧栏同步显示。 |
+| [P08 · 企业安全护栏](screenshots/P08-policy.png) | `/argus-guardrails.html#sensitive` | 在企业演练中打开左下角「设置 → 安全护栏」 | 只读查看仓库和允许使用的模型范围。普通部署默认不显示此页。 |
+
+<a id="m13"></a>
+## 13　聊天窗口 · C01–C16
+
+| 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
+| --- | --- | --- | --- |
+| [C01 · 对话主窗口与多行输入](screenshots/C01-reply.png) | `/argus-thread.html#reply` | 进入「优化首页加载性能」，用 Shift + Enter 输入两行草稿 | Enter 发送，Shift + Enter 换行。中文输入法选词时不发送。下方保留执行 Agent 和模型。 |
+| [C02 · 思考摘要](screenshots/C02-summary.png) | `/argus-thread.html#reply` | 清空草稿后展开「思考摘要」 | 展示 Agent 提供的简短工作摘要与耗时，正文与结果仍在同一条回复中。 |
+| [C03 · 工具调用与输出](screenshots/C03-tools.png) | `/argus-thread.html#reply` | 展开「调用工具」，点击运行 pnpm test:perf 的记录 | 核对命令、耗时和测试输出，可单独复制调用参数。 |
+| [C04 · 语法高亮代码](screenshots/C04-code.png) | `/argus-thread.html#reply` | 收起工具记录并点击「代码」 | 保留缩进和行号，可切换换行、复制代码或在对话中放大。 |
+| [C05 · 图表与数据表](screenshots/C05-data.png) | `/argus-thread.html#reply` | 切回「图表」，点击「查看数据表」 | 用同一批数据查看 7 次测量结果，可切回折线图或下载 CSV。 |
+| [C06 · 消息内图片](screenshots/C06-image.png) | `/argus-thread.html#reply` | 切换到「图片」 | 对话内保留原图比例、文件名和尺寸。 |
+| [C07 · 放大消息内图片](screenshots/C07-zoom.png) | `/argus-thread.html#reply` | 点击消息中的图片 | 查看图片细节，可缩放、滚动或保存。关闭后回到原消息。 |
+| [C08 · 流程图](screenshots/C08-flow.png) | `/argus-thread.html#reply` | 关闭图片后切换到「流程图」 | 展示不同屏幕尺寸下选择封面图和优先加载的步骤。 |
+| [C09 · Mermaid 源码](screenshots/C09-mermaid.png) | `/argus-thread.html#reply` | 在流程图上点击「查看 Mermaid 源码」 | 源码可复制和下载，也可直接切回图形。 |
+| [C10 · 正文、列表与引用](screenshots/C10-prose.png) | `/argus-thread.html#reply` | 发送「用文字解释一下，为什么这次优化有效？」 | 标题、加粗、行内代码、有序列表和引用分层显示。 |
+| [C11 · 行内网址与文件链接](screenshots/C11-inline.png) | `/argus-thread.html#reply` | 继续发送「只发链接就好。」 | IP 加端口、Markdown 文档和临时脚本可点击。脚本只交给编辑器，不触发脚本运行。 |
+| [C12 · 网站缩略图与访问地址](screenshots/C12-website.png) | `/argus-thread.html#reply` | 发送「复测脚本和报告放在哪？把本机和局域网的访问地址也发我。」并保存 P04 的两项选择 | 聊天中保留网页缩略图。本机和局域网地址可分别复制，点击后交给指定浏览器。示例链接只提示目标应用。 |
+| [C13 · 悬停查看文件打开方式](screenshots/C13-markdown.png) | `/argus-thread.html#reply` | 在 C12 保留草稿，鼠标悬停「首屏复测.md」 | 显示完整路径、复制按钮和 Visual Studio Code。点击实际链接时由外部应用打开，不新增 Argus 标签页。 |
+| [C14 · 服务停止与临时文件清理](screenshots/C14-expired.png) | `/argus-thread.html#reply` | 发送「演示失效后的链接」 | 停止的服务置灰。已清理的临时文件仍可复制原路径。 |
+| [C15 · 深色模式下的图表](screenshots/C15-chart-dark.png) | `/argus-thread.html#reply` | 在新演练中选择深色外观并保存，查看初始回复的「图表」 | 对照七次优化前后的测量值与目标线。 |
+| [C16 · 深色模式下的代码](screenshots/C16-code-dark.png) | `/argus-thread.html#reply` | 在深色对话中切换到「代码」 | 核对关键字、字符串、属性与行号的可读性。 |

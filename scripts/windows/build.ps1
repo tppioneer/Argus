@@ -50,7 +50,7 @@ try {
     $env:GOOS = $null
     $env:GOARCH = $null
     $env:CGO_ENABLED = '0'
-    Invoke-ArgusBuildStep 'go' @('test', '-mod=readonly', '-count=1', '-v', './internal/webui')
+    Invoke-ArgusBuildStep 'go' @('test', '-mod=readonly', '-count=1', '-v', './internal/webui', './internal/openwith')
     $removeGeneratedObject = $true
     Invoke-ArgusBuildStep 'go' @('run', '-mod=readonly', './scripts/windows/resources', '-arch', $Arch)
 

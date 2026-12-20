@@ -6,7 +6,6 @@ import {
   Moon,
   Sun,
   Bot,
-  Boxes,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -169,7 +168,6 @@ export function Menu<T extends SessionLink>({
     ['search', '搜索', Search],
     ['inbox', '待处理', Inbox],
     ['bot', '我的 Bot', Bot],
-    ['agents', 'Agent 中心', Boxes],
   ] as const
   const pending = sessions.filter(todo).length
   const [fold, toggle] = useState<string[]>([])
@@ -188,11 +186,7 @@ export function Menu<T extends SessionLink>({
           <button key={key} className={view === key ? 'active' : ''} onClick={() => nav(key)}>
             <Icon />
             {label}
-            {key === 'inbox' && pending > 0 ? (
-              <b className="count">{pending}</b>
-            ) : ['new', 'search'].includes(key) ? (
-              <kbd>Ctrl {key === 'new' ? 'N' : 'K'}</kbd>
-            ) : null}
+            {key === 'inbox' && pending > 0 && <b className="count">{pending}</b>}
           </button>
         ))}
       </div>

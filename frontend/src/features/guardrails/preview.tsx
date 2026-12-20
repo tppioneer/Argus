@@ -1,10 +1,10 @@
+import { enterToSend } from '../../components/chat/enterToSend'
 import { useEffect, useState, type MouseEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Folder,
   ArrowUp,
   Bot,
-  Boxes,
   ChartNoAxesColumn,
   Check,
   ChevronDown,
@@ -17,12 +17,12 @@ import {
   Plus,
   Repeat2,
   Search,
-  Settings,
   ShieldCheck,
   ShieldHalf,
   SquarePen,
   X,
 } from 'lucide-react'
+import { ProfileName, SettingsGear } from '../../components/shell/SettingsGear'
 import { WinBar, Projects, ArchiveLink, link } from '../../components/shell/Windows'
 import { ProjectIcon } from '../../components/shell/kit'
 import '../../styles/multi.css'
@@ -54,11 +54,10 @@ import './guardrails.css'
 
 type Popup = 'models' | 'project' | 'report' | 'effort' | null
 const nav = [
-  [SquarePen, '新建会话', 'N'],
-  [Search, '搜索', 'K'],
+  [SquarePen, '新建会话'],
+  [Search, '搜索'],
   [Inbox, '待处理'],
   [Bot, '我的 Bot'],
-  [Boxes, 'Agent 中心'],
 ] as const
 const example = '检查登录超时后无法重新登录的问题，并补充回归测试。'
 const sceneIds = [
@@ -169,16 +168,12 @@ function Prototype({ start }: { start: string }) {
     editDraft(next)
     notify('')
   }
+  const candidates = mode === 'single' ? [chosen] : participants.map((a) => a.model).filter(Boolean)
+  const canSend = !blocked && !!draft.trim() && (mode === 'single' || candidates.length >= 2)
   function send() {
+    if (!canSend) return
     open(null)
     // Fresh preflight for the preview. This does not call an actual Agent.
-    if (!draft.trim() || blocked) return
-    const candidates =
-      mode === 'single' ? [chosen] : participants.map((a) => a.model).filter(Boolean)
-    if (mode !== 'single' && candidates.length < 2) {
-      notify('可用 Agent 不足 2 个，无法启动。')
-      return
-    }
     if (candidates.some((r) => !r || !r.available || !eligible(scope, policy, r))) {
       notify('正在等待符合策略的模型，不会切换到受限模型。')
       return
@@ -190,16 +185,13 @@ function Prototype({ start }: { start: string }) {
     )
   }
   useEffect(() => {
-    const keyboard = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        open(null)
-        notify('')
-      }
-      if (event.ctrlKey && event.key === 'Enter' && !bot && !rules) send()
+    if (!popup) return
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.isComposing) open(null)
     }
-    document.addEventListener('keydown', keyboard)
-    return () => document.removeEventListener('keydown', keyboard)
-  })
+    document.addEventListener('keydown', dismiss)
+    return () => document.removeEventListener('keydown', dismiss)
+  }, [popup])
   function outside(event: MouseEvent) {
     if (!(event.target instanceof Element)) return
     const target = event.target
@@ -246,8 +238,7 @@ function Prototype({ start }: { start: string }) {
     } else if (n === 0) {
       if (bot) toggleBot(false)
       else newSession(project)
-    } else
-      link(n === 4 ? 'modes.html#center' : n === 1 ? 'thread.html#search' : 'thread.html#inbox')
+    } else link(n === 1 ? 'thread.html#search' : 'thread.html#inbox')
   }
   return (
     <div className="desk fr-desk gr-root" onClickCapture={outside}>
@@ -255,7 +246,7 @@ function Prototype({ start }: { start: string }) {
         <WinBar group={bot ? '我的 Bot' : repos[project].name} page={bot ? '小汐' : '新建会话'} />
         <aside>
           <div className="navlist">
-            {nav.map(([Icon, label, shortcut], i) => (
+            {nav.map(([Icon, label], i) => (
               <button
                 key={i}
                 className={i === (bot ? 3 : 0) ? 'active' : ''}
@@ -263,7 +254,6 @@ function Prototype({ start }: { start: string }) {
               >
                 <Icon />
                 {label}
-                {shortcut && <kbd>Ctrl {shortcut}</kbd>}
               </button>
             ))}
           </div>
@@ -273,10 +263,8 @@ function Prototype({ start }: { start: string }) {
             <div className="userpic">
               <i />
             </div>
-            <strong>Alex Chen</strong>
-            <button title="设置 · 安全护栏" onClick={details}>
-              <Settings size={18} />
-            </button>
+            <ProfileName />
+            <SettingsGear />
           </div>
         </aside>
         <div className="workspace">
@@ -377,6 +365,7 @@ function Prototype({ start }: { start: string }) {
                       </div>
                     )}
                     <textarea
+                      onKeyDown={(event) => enterToSend(event, send)}
                       aria-label="任务"
                       value={draft}
                       placeholder="描述你想完成的任务…"
@@ -463,11 +452,7 @@ function Prototype({ start }: { start: string }) {
                       <button
                         className="dr-send"
                         aria-label="发送"
-                        disabled={
-                          blocked ||
-                          !draft.trim() ||
-                          (mode !== 'single' && participants.filter((p) => p.model).length < 2)
-                        }
+                        disabled={!canSend}
                         onClick={send}
                       >
                         <ArrowUp size={19} />
