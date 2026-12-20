@@ -1,2 +1,5 @@
 import './common'
-import '../features/focus/main'
+import { loadGuardrails } from '../features/guardrails/config'
+
+await loadGuardrails()
+await import('../features/focus/main')

@@ -21,8 +21,16 @@ export type BotPreferences = {
 export type BotProfile = { id: string; name: string; prefs: BotPreferences }
 
 const storageKey = 'argus.bot.preferences.v1'
-const agents = ['Codex', 'Claude Code', 'OpenCode', 'ZCode', 'DeepSeek Harness']
-const models = ['GPT-5.4', 'Claude Sonnet 4.6', 'Gemini 3.1 Pro']
+const agents = ['企业 Agent', 'Codex', 'Claude Code', 'OpenCode', 'ZCode', 'DeepSeek Harness']
+const models = [
+  'Qwen3-Coder',
+  'DeepSeek V3.2',
+  'GLM-5',
+  'DeepSeek V4 Pro',
+  'GPT-5.4',
+  'Claude Sonnet 4.6',
+  'Gemini 3.1 Pro',
+]
 const icons = ['dts', 'mr', 'query', 'inbox', 'issue', 'spark', 'doc']
 export const promptVariables = {
   lead: ['request', 'tools'],

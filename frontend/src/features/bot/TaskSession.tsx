@@ -13,8 +13,9 @@ import {
   FastForward,
 } from 'lucide-react'
 import { names, projectName } from './relayLogic'
-import { nameOf, logo, Project, Flag, revision, Quiet } from './RelayFrame'
-import { FilePane, Summary, Result, ProjectQuestion, Approve } from './Reports'
+import { mayContinue } from './guardedRoutes'
+import { nameOf, logo, Project, Flag, RouteBadge, revision, Quiet } from './RelayFrame'
+import { FilePane, Summary, Result, ProjectQuestion, Approve, InternalRestart } from './Reports'
 
 export function Session({
   row,
@@ -35,10 +36,11 @@ export function Session({
 }) {
   const [feedback, write] = useState('')
 
+  const restricted = row.scope && row.phase !== 'project' && !mayContinue(row)
   const busy = ['analysis', 'fix'].includes(row.phase)
   const past = row.phase === 'done' || row.phase === 'fix'
   const send = () => {
-    if (!feedback.trim()) return
+    if (!feedback.trim() || restricted) return
     dispatch({ type: 'revise', content: feedback })
     write('')
   }
@@ -72,19 +74,28 @@ export function Session({
               </span>
               <div className="push" />
               {row.phase === 'review' && <span>方案 {revision(row)}</span>}
+              <RouteBadge row={row} />
               <Flag row={row} />
             </div>
             <div className="bs-user">
-              {row.kind === 'external'
-                ? '请读取本地文档「' + row.path + '」，先核对方案。'
-                : '分析「' + row.title + '」，把方案写进本地 Markdown，先不要改代码。'}
+              {row.origin?.path
+                ? '在内部会话中重新分析「' +
+                  row.title +
+                  '」，仅参考 ' +
+                  nameOf(row.origin.path) +
+                  '。'
+                : row.kind === 'external'
+                  ? '请读取本地文档「' + row.path + '」，先核对方案。'
+                  : '分析「' + row.title + '」，把方案写进本地 Markdown，先不要改代码。'}
             </div>
             <div className="rl-speaker">
               {logo(row.worker, 22)}
               <strong>{row.worker}</strong>
               <span>{row.model}</span>
             </div>
-            {row.phase === 'project' ? (
+            {row.phase === 'blocked' ? (
+              <InternalRestart action={dispatch} />
+            ) : row.phase === 'project' ? (
               <ProjectQuestion action={dispatch} />
             ) : row.phase === 'analysis' ? (
               <p className="rl-process">
@@ -147,7 +158,9 @@ export function Session({
               <Approve row={row} action={dispatch} disabled={!!feedback.trim()} />
             </div>
           )}
-          {busy ? (
+          {row.phase === 'blocked' ? null : restricted ? (
+            <p className="rl-warn">此会话的原模型已受限。可将报告交给 Bot，在新内部会话中分析。</p>
+          ) : busy ? (
             <div className="rl-approval">
               <span>{row.phase === 'analysis' ? '只读分析' : '方案已确认'}</span>
               <div className="push" />
@@ -319,7 +332,13 @@ export function ReviewInbox({
               <strong>{s.title}</strong>
               <div>
                 <span>{projectName(s.projectId) || '待选项目'}</span>
-                <em>{past ? names[s.phase] : s.phase === 'project' ? '选择项目' : '确认方案'}</em>
+                <em>
+                  {past || s.phase === 'blocked'
+                    ? names[s.phase]
+                    : s.phase === 'project'
+                      ? '选择项目'
+                      : '确认方案'}
+                </em>
               </div>
             </button>
           ))}
@@ -353,9 +372,11 @@ export function ReviewInbox({
               <p>
                 {past
                   ? '方案已确认，修改和验证由原会话执行。'
-                  : row.phase === 'project'
-                    ? '确认所属项目，交给这个会话只读分析。'
-                    : '只读分析已完成。授权只对这份方案和列出的文件生效。'}
+                  : row.phase === 'blocked'
+                    ? '原会话不会继续向外部模型发出请求。'
+                    : row.phase === 'project'
+                      ? '确认所属项目，交给这个会话只读分析。'
+                      : '只读分析已完成。授权只对这份方案和列出的文件生效。'}
               </p>
               {past ? (
                 <div className="block">
@@ -365,6 +386,8 @@ export function ReviewInbox({
                     <p>已在 {row.sessionId} 中继续修改。</p>
                   )}
                 </div>
+              ) : row.phase === 'blocked' ? (
+                <InternalRestart action={(a) => dispatch([row.sessionId], a)} />
               ) : row.phase === 'project' ? (
                 <div className="block">
                   <h2>{row.title}</h2>

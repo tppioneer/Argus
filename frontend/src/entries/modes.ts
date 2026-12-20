@@ -1,2 +1,5 @@
 import './common'
-import '../features/modes/multi'
+import { loadGuardrails } from '../features/guardrails/config'
+
+await loadGuardrails()
+await import('../features/modes/multi')

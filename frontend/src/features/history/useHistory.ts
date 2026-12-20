@@ -1,3 +1,6 @@
+import { guardrailsEnabled } from '../guardrails/config'
+import { managed, routeFor, source } from '../guardrails/catalog'
+import { eligible } from '../guardrails/policy'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import {
   acknowledgeSend,
@@ -122,7 +125,24 @@ export function useHistory(hash: string) {
     notify('已撤销')
   }
 
+  function canSend(agent: number) {
+    if (!guardrailsEnabled) return true
+    // Indexed conversations keep their original endpoint. Do not replace it
+    // or promote a history row merely because an attempted send was blocked.
+    const connection = (
+      [
+        ['codex', 'GPT-5.4'],
+        ['claude', 'Claude Sonnet 4.6'],
+        ['gemini', 'Gemini 3.1 Pro'],
+      ] as const
+    )[active?.a ?? agent]
+    if (!connection) return false
+    const route = routeFor(connection[0], connection[1])
+    return route.available && eligible(source(active?.p ?? project), managed, route)
+  }
+
   function send(draft: string, agent: number) {
+    if (!canSend(agent)) return
     const reply = acknowledgeSend(data, active, project, agent, draft)
     if (!reply) return
     save([...data.filter((t) => t.id !== reply.id), reply])
@@ -205,6 +225,7 @@ export function useHistory(hash: string) {
     detail,
     preview,
     closePreview: () => setDetail(-1),
+    canSend,
     send,
     selection,
     pick,

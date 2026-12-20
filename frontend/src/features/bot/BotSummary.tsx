@@ -14,8 +14,8 @@ import {
   FileCheck2,
 } from 'lucide-react'
 import { todo, projectName, sourceLabel } from './relayLogic'
-import { nameOf, logo, avatar, Project, Flag, revision } from './RelayFrame'
-import { Summary, Result, ProjectQuestion, Approve } from './Reports'
+import { nameOf, logo, avatar, Project, Flag, RouteBadge, revision } from './RelayFrame'
+import { Summary, Result, ProjectQuestion, Approve, InternalRestart } from './Reports'
 
 function Collect({
   rows,
@@ -25,8 +25,9 @@ function Collect({
   preview,
 }: SummaryProps & { batch: SummaryThread }) {
   const [expanded, setExpanded] = useState(
-    rows.find((r) => r.phase === 'project')?.sessionId || null,
+    rows.find((r) => r.phase === 'project' || r.phase === 'blocked')?.sessionId || null,
   )
+  const blocked = rows.filter((r) => r.phase === 'blocked')
   const done = rows.filter((r) => r.phase === 'done')
   const ready = rows.filter((r) => r.phase === 'review')
   const analyzing = rows.filter((r) => r.phase === 'analysis')
@@ -35,25 +36,31 @@ function Collect({
   const allDone = done.length === rows.length
   const linked = rows.filter((r) => r.kind === 'report').length
   const fresh = rows.filter((r) => r.kind === 'external').length
-  const needs = ready.length + awaiting.length
+  const needs = ready.length + awaiting.length + blocked.length
   const running = analyzing.length + fixing.length
   const headline = allDone ? '修改结果' : needs ? '待你决定' : '后台执行'
   const verb = allDone
     ? '已收齐 ' + rows.length + ' 个会话的结果，可以一起核对文件和测试。'
-    : awaiting.length
-      ? '请先为 ' + awaiting.length + ' 项选择项目。' + (running ? '其余任务继续执行。' : '')
-      : fresh && ready.length
-        ? '外部文档已交给新会话。仅凭同名文件无法续接原会话。'
-        : linked && ready.length === rows.length
-          ? '已关联 ' + linked + ' 个原会话，分别核对方案后再修改。'
-          : ready.length && running
-            ? '有 ' + ready.length + ' 份方案等你确认，另有 ' + running + ' 项在后台继续。'
-            : ready.length
-              ? '已收到 ' + ready.length + ' 份方案，确认哪一项就由对应会话继续修改。'
-              : analyzing.length === rows.length
-                ? '已派发 ' + analyzing.length + ' 项只读分析。你可以继续追加任务，方案会集中回传。'
-                : '已授权的会话会继续执行，结果会集中回传。'
-  const ordered = [...awaiting, ...ready, ...rows.filter((r) => !todo(r))]
+    : blocked.length
+      ? blocked.length +
+        ' 项已暂停，需改用内部模型。' +
+        (rows.length > blocked.length ? '其他任务不受影响。' : '')
+      : awaiting.length
+        ? '请先为 ' + awaiting.length + ' 项选择项目。' + (running ? '其余任务继续执行。' : '')
+        : fresh && ready.length
+          ? '外部文档已交给新会话。仅凭同名文件无法续接原会话。'
+          : linked && ready.length === rows.length
+            ? '已关联 ' + linked + ' 个原会话，分别核对方案后再修改。'
+            : ready.length && running
+              ? '有 ' + ready.length + ' 份方案等你确认，另有 ' + running + ' 项在后台继续。'
+              : ready.length
+                ? '已收到 ' + ready.length + ' 份方案，确认哪一项就由对应会话继续修改。'
+                : analyzing.length === rows.length
+                  ? '已派发 ' +
+                    analyzing.length +
+                    ' 项只读分析。你可以继续追加任务，方案会集中回传。'
+                  : '已授权的会话会继续执行，结果会集中回传。'
+  const ordered = [...awaiting, ...blocked, ...ready, ...rows.filter((r) => !todo(r))]
   return (
     <div className="rl-collect">
       <p className="rl-reply">{verb}</p>
@@ -98,21 +105,26 @@ function Collect({
                     )}
                   </div>
                 </div>
+                <RouteBadge row={s} />
                 <Flag row={s} />
                 <span className="rl-action">
-                  {s.phase === 'review'
-                    ? '查看方案'
-                    : s.phase === 'project'
-                      ? '选择项目'
-                      : s.phase === 'done'
-                        ? '查看结果'
-                        : '查看进度'}
+                  {s.phase === 'blocked'
+                    ? '查看限制'
+                    : s.phase === 'review'
+                      ? '查看方案'
+                      : s.phase === 'project'
+                        ? '选择项目'
+                        : s.phase === 'done'
+                          ? '查看结果'
+                          : '查看进度'}
                   <ChevronDown size={14} />
                 </span>
               </button>
               {isOpen && (
                 <div className="rl-more">
-                  {s.phase === 'project' ? (
+                  {s.phase === 'blocked' ? (
+                    <InternalRestart action={action} />
+                  ) : s.phase === 'project' ? (
                     <ProjectQuestion action={action} />
                   ) : s.phase === 'analysis' ? (
                     <p>正在只读分析，等待方案回传。</p>

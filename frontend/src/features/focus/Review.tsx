@@ -150,6 +150,7 @@ type ConversationProps = {
   setDraft: (text: string) => void
   input: RefObject<HTMLTextAreaElement | null>
   remember: (event: SyntheticEvent<HTMLTextAreaElement>) => void
+  allowed: boolean
   send: () => void
   sent: string
   jump: () => void
@@ -169,6 +170,7 @@ export function Conversation({
   input,
   remember,
   send,
+  allowed,
   sent,
   jump,
 }: ConversationProps) {
@@ -274,8 +276,13 @@ export function Conversation({
             <Paperclip size={16} />
             <span>当前会话</span>
             {pad}
-            <span>{draft ? '未发送草稿' : ''}</span>
-            <button disabled={!draft.trim()} className="send" onClick={send} title="模拟发送">
+            <span>{!allowed ? '当前外部模型受限，已保留草稿' : draft ? '未发送草稿' : ''}</span>
+            <button
+              disabled={!allowed || !draft.trim()}
+              className="send"
+              onClick={send}
+              title="模拟发送"
+            >
               <ArrowUp size={18} />
             </button>
           </div>

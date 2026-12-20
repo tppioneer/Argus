@@ -28,6 +28,8 @@ export type Plan = {
   mode: Mode
   leader?: string
   assignments: AssignedAgent[]
+  attachment?: string
+  nonGit?: boolean
 }
 export type Activity = [Plan[], Dispatch<SetStateAction<Plan[]>>]
 export type OpenPage = (route: string) => void

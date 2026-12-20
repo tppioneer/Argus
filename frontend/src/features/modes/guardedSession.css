@@ -1,0 +1,95 @@
+/* Local to the optional enterprise controls, including the larger Agent catalog. */
+@media (min-width: 1040px) {
+  .dr-first .dr-choose .dr-cards:has(> :nth-child(5)) {
+    width: min(1180px, 96%);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+.dr-session[data-guarded] .dr-context {
+  margin: 12px auto 21px;
+  flex-wrap: wrap;
+}
+#root .dr-session[data-guarded][data-mode='single'] {
+  padding-top: clamp(4px, calc(100vh - 881px), 110px);
+}
+.dr-session[data-guarded][data-mode='single'] .fr-brand {
+  width: 55px;
+  height: 55px;
+  margin-bottom: 12px;
+}
+.dr-session[data-guarded] .dr-palette {
+  grid-template-columns: 206px 370px;
+  max-height: 290px;
+  top: calc(100% + 58px);
+}
+.dr-session[data-guarded] .dr-palette button {
+  height: 35px;
+}
+.dr-session[data-guarded] .dr-palette button:disabled,
+.dr-session[data-guarded] .sm-name:disabled,
+.dr-session[data-guarded] .sm-locked {
+  color: #8792a6;
+  cursor: default;
+  background: none;
+}
+.dr-session[data-guarded] .dr-palette button:disabled img {
+  opacity: 0.45;
+  filter: grayscale(100%);
+}
+.dr-session[data-guarded] .dr-palette .dr-option:disabled em {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.dr-session[data-guarded] .dr-zone,
+.dr-session[data-guarded] .dr-details .dr-zone {
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 19px;
+  border-radius: 5px;
+  background: #ecf4ff;
+  color: #366bb5;
+}
+.dr-session[data-guarded] .dr-zone.external {
+  background: #f2effe;
+  color: #7653b5;
+}
+.dr-session[data-guarded] .dr-option:disabled .dr-zone {
+  background: #f2f4f7;
+  color: #8691a3;
+}
+.dr-session .gr-root .dr-report-menu {
+  bottom: calc(100% + 10px);
+  top: auto;
+}
+.dr-session[data-guarded] .dr-input:has(.gr-attach) .dr-palette {
+  bottom: calc(100% + 10px);
+  top: auto;
+}
+@media (max-height: 884px) {
+  .dr-session[data-guarded] .dr-palette {
+    top: auto;
+    bottom: calc(100% + 10px);
+  }
+}
+@media (max-width: 1100px) {
+  .dr-session[data-guarded] .dr-palette {
+    left: -50px;
+    grid-template-columns: 203px 335px;
+  }
+  .dr-session[data-guarded] .dr-source button {
+    gap: 6px;
+  }
+}
+@media (max-width: 870px) {
+  .dr-session[data-guarded] .dr-palette {
+    left: 0;
+    width: min(540px, 100%);
+    grid-template-columns: 1fr;
+  }
+  .dr-session[data-guarded] .dr-shortcut {
+    grid-column: 1;
+  }
+}

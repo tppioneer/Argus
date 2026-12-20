@@ -45,6 +45,9 @@ import {
   variants,
 } from './store'
 import { files } from './Changes'
+import { guardrailsEnabled } from '../guardrails/config'
+import { description, managed, zone } from '../guardrails/catalog'
+import { canSendThread, threadRoute, threadScope } from './guardedThread'
 
 type ActivityProps = { icon: LucideIcon; title: ReactNode; children: ReactNode; done?: boolean }
 type AssistantProps = {
@@ -62,7 +65,7 @@ type ChatProps = {
   bot: Agent
   model: Model
   update: (patch: Partial<Session>) => void
-  send: (text: string, attachments: string[]) => void
+  send: (text: string, attachments: string[]) => boolean
   busy?: boolean
   stop: () => void
   toast: AssistantProps['toast']
@@ -302,6 +305,10 @@ export default function Chat({
   const [toBottom, trigger] = useState(0)
   const pending = s.id === 's0' && !s.answer && !s.discarded
   const canSend = !!text.trim() || attachments.length
+  const scope = guardrailsEnabled ? threadScope(s, project, attachments.length > 0) : undefined
+  const blocked = !!scope && !canSendThread(scope, model)
+  const available = models.filter((m) => m.enabled && (!scope || canSendThread(scope, m)))
+  const internal = blocked ? available.find((m) => threadRoute(m).zone === 'internal') : undefined
   function resize() {
     const box = area.current
     if (!box) return
@@ -323,10 +330,16 @@ export default function Chat({
   }, [])
   function handleInput(t: string) {
     setText(t)
-    update({ draft: t })
+    update({ draft: t, ...(scope && { draftScope: t ? scope : undefined }) })
   }
   function answer(value: string) {
-    update({ answer: value, answeredAt: '14:33', time: '刚刚' })
+    if (blocked) return toast('请先切换到可用的内部模型')
+    update({
+      answer: value,
+      answeredAt: '14:33',
+      time: '刚刚',
+      ...(scope && { historyScope: scope }),
+    })
     trigger((x) => x + 1)
   }
   function handleSend() {
@@ -334,6 +347,7 @@ export default function Chat({
       stop()
       return
     }
+    if (blocked) return toast('请先切换到可用的内部模型')
     if (!canSend) {
       area.current?.focus()
       return
@@ -347,7 +361,7 @@ export default function Chat({
       handleInput('')
       return
     }
-    send(text.trim(), attachments)
+    if (!send(text.trim(), attachments)) return
     setText('')
     add([])
   }
@@ -446,6 +460,29 @@ export default function Chat({
           />
         )}
         {checkpoint}
+        {scope && (
+          <div className="th-guard" role="status">
+            <ShieldCheck size={15} />
+            <span>
+              {blocked && !threadRoute(model).available
+                ? '无法核验当前模型，已暂停发送'
+                : description(scope, managed)}
+            </span>
+            {blocked &&
+              (internal ? (
+                <button
+                  className="th-guard-switch"
+                  onClick={() => update({ modelId: internal.id })}
+                >
+                  切换到内部模型
+                </button>
+              ) : (
+                <button className="th-guard-manage" onClick={() => manage('models')}>
+                  启用内部模型
+                </button>
+              ))}
+          </div>
+        )}
         <div className="composer">
           <input type="file" multiple hidden ref={attach} onChange={addFiles} />
           {!!attachments.length && (
@@ -496,7 +533,12 @@ export default function Chat({
               items={[
                 ...bots.map<MenuItem>((b) => [
                   b.name,
-                  () => update({ botId: b.id, modelId: b.modelId }),
+                  () =>
+                    update({
+                      botId: b.id,
+                      modelId:
+                        !scope || available.some((m) => m.id === b.modelId) ? b.modelId : model.id,
+                    }),
                   <BIcon name={b.name} size={16} />,
                   b.id === bot.id,
                 ]),
@@ -515,14 +557,12 @@ export default function Chat({
               up
               header="模型"
               items={[
-                ...models
-                  .filter((m) => m.enabled)
-                  .map<MenuItem>((m) => [
-                    m.name,
-                    () => update({ modelId: m.id }),
-                    <BIcon provider={m.provider} size={16} />,
-                    m.id === model.id,
-                  ]),
+                ...available.map<MenuItem>((m) => [
+                  scope ? m.name + ' · ' + zone(threadRoute(m)) : m.name,
+                  () => update({ modelId: m.id }),
+                  <BIcon provider={m.provider} size={16} />,
+                  m.id === model.id,
+                ]),
                 null,
                 ['模型管理', () => manage('models'), SlidersHorizontal],
               ]}
@@ -534,6 +574,7 @@ export default function Chat({
               className={'send ' + (canSend || busy ? 'lit' : '')}
               title={busy ? '停止生成' : '发送消息'}
               aria-label={busy ? '停止生成' : '发送消息'}
+              disabled={blocked && !busy}
               onClick={handleSend}
             >
               {busy ? <Square size={13} fill="white" /> : <ArrowUp size={20} strokeWidth={2.4} />}

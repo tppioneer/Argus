@@ -37,6 +37,8 @@ import {
 } from './botPreferences'
 import type { Choice } from './dispatch'
 import { toolCatalog } from './botTools'
+import { guardrailsEnabled } from '../guardrails/config'
+import { enterprise, hostModel } from './guardedRoutes'
 
 type AdvanceProps = {
   config: BotPreferences
@@ -73,7 +75,10 @@ type OptionProps = {
 type ChoiceProps = { value: Choice; change: (choice: Choice) => void }
 
 const key = 'argus.bot.profiles.v2'
-export const firstSelection = (): Choice => ({ projectId: null, worker: defaultPrefs.worker })
+export const firstSelection = (): Choice => ({
+  projectId: null,
+  worker: guardrailsEnabled ? enterprise : defaultPrefs.worker,
+})
 export function restoreBots() {
   let profiles: BotProfile[] = [],
     current: string | null = null
@@ -271,25 +276,40 @@ export function CreateBot({ profiles, cancel, create, defaults = defaultPrefs }:
             }}
           />
           <div className="qb-label qb-lead">
-            宿主 Agent <small>负责派发任务和收集结果</small>
+            宿主 Agent{' '}
+            <small>
+              {guardrailsEnabled ? '分发和汇总仅使用内部模型' : '负责派发任务和收集结果'}
+            </small>
           </div>
-          <div className="qb-hosts" aria-label="宿主 Agent" role="group">
-            {agents.map((a) => (
-              <button
-                type="button"
-                key={a.name}
-                aria-pressed={config.lead === a.name}
-                onClick={() => patch({ lead: a.name })}
-              >
-                <img src={a.icon} alt="" width={28} height={28} />
-                <span>{a.name}</span>
-                {config.lead === a.name && (
-                  <i>
-                    <Check size={11} />
-                  </i>
-                )}
-              </button>
-            ))}
+          <div
+            className="qb-hosts"
+            aria-label="宿主 Agent"
+            role="group"
+            data-guarded={guardrailsEnabled || undefined}
+          >
+            {agents
+              .filter((a) => !guardrailsEnabled || hostModel(a.name))
+              .map((a) => (
+                <button
+                  type="button"
+                  key={a.name}
+                  aria-pressed={config.lead === a.name}
+                  onClick={() =>
+                    patch({
+                      lead: a.name,
+                      ...(guardrailsEnabled && { leadModel: hostModel(a.name) }),
+                    })
+                  }
+                >
+                  <img src={a.icon} alt="" width={28} height={28} />
+                  <span>{a.name}</span>
+                  {config.lead === a.name && (
+                    <i>
+                      <Check size={11} />
+                    </i>
+                  )}
+                </button>
+              ))}
           </div>
           <button
             type="button"

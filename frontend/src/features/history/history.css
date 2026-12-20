@@ -1227,3 +1227,19 @@ footer button svg {
   background: var(--argus-danger);
   color: white;
 }
+.history-guard {
+  padding: 12px 16px;
+  background: #edf5ff;
+  color: #2d537f;
+  border-radius: var(--argus-radius-md);
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.history-guard button {
+  margin-top: 6px;
+  font-weight: 530;
+  color: var(--blue);
+}
+.history-guard + .composer button:disabled {
+  background: #c1ccda;
+}

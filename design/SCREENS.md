@@ -1,6 +1,6 @@
-# Argus Windows · 97 个界面状态
+# Argus Windows · 102 个界面状态
 
-按原型顺序编排。点首列打开原始 PNG，核对关键操作后的画面。编号含前导零、字母或前缀 F，与 [screens.json](screens.json) 的 `no` 一致。界面行为和反例见 [交互与验收](INTERACTIONS.md)。
+按原型顺序编排。点首列打开原始 PNG，核对关键操作后的画面。编号含前导零、字母或前缀 F、S，与 [screens.json](screens.json) 的 `no` 一致。界面行为和反例见 [交互与验收](INTERACTIONS.md)。
 
 在 `frontend` 中运行 `npm run dev`，将表中路径附在 Vite 输出的本地地址后。入口是演练起点，未必直达目标画面。相邻编号可以共用入口，也可以是不同批次或独立预设。按顺序走查时，在同一流程内保留上一步状态。
 
@@ -164,3 +164,16 @@
 | [68 · 找回已归档会话](screenshots/68-space-archive.png) | `/argus-space.html#open` | 从完成提示查看「已归档」 | 查看原对话、改动记录和提交信息。清理工作目录后，会话历史仍然可查。 |
 | [69 · 恢复原会话和工作区](screenshots/69-space-restore.png) | `/argus-space.html#open` | 选择 S-1042，执行恢复 | 从归档中恢复 S-1042，原会话重新回到项目列表。可检查原提交并继续对话。 |
 | [69A · 回到归档前的工作](screenshots/69A-space-resumed.png) | `/argus-space.html#open` | 打开恢复后的原会话，检查上下文 | 原会话的提交、验证记录和上下文仍然可查，可直接续写新的要求。 |
+
+<a id="m11"></a>
+## 11　安全护栏 · S01–S05
+
+安全护栏默认关闭。本章入口单独演示开启后的行为，不会修改应用配置。可另开 `/argus-guardrails.html#plain` 核对已确认的非 Git 普通目录。该目录本身不受仓库白名单限制，添加敏感来源后仍需按全部来源判断。
+
+| 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
+| --- | --- | --- | --- |
+| [S01 · 敏感仓库仅用内部模型](screenshots/S01-guardrails.png) | `/argus-guardrails.html#sensitive` | 在 Nova API 中展开企业 Agent 的模型列表 | Nova API 未列入白名单。固定选择和自动轮询都限于内部模型。仅接入外部模型的 Agent 也会锁定。 |
+| [S02 · 白名单仓库可选外部模型](screenshots/S02-guardrails.png) | `/argus-guardrails.html#allowed` | 切换到 Orbit Web，检查同一个企业 Agent | 内部和外部模型都可用。自动轮询优先分配占用会话数最少的可用模型，本次预计使用 GPT-5.4。 |
+| [S03 · 查询仓库白名单](screenshots/S03-guardrails.png) | `/argus-guardrails.html#policy` | 打开「安全护栏」，比较本机项目与已在白名单的仓库 | 组织统一管理白名单。Nova API 未列入，Pixel Kit 的 Git 仓库身份无法核验，两者都仅允许内部模型。 |
+| [S04 · 拦截含敏感附件的外部请求](screenshots/S04-guardrails.png) | `/argus-guardrails.html#blocked` | 在 Orbit Web 选用 GPT-5.4，再添加来自 Nova API 的分析文档 | 发送按钮停用，草稿和附件保留。切换到内部模型后仍需要用户确认发送。 |
+| [S05 · Bot 跨仓分发与排队](screenshots/S05-guardrails.png) | `/argus-guardrails.html#bot` | 在小汐的任务列表中核对三个独立子会话 | 主控使用内部模型分发和汇总。第三项虽属于 Orbit Web，却含有 Nova API 的附件。内部模型满载时仅该项排队。 |

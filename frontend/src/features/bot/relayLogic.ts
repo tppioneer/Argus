@@ -11,6 +11,16 @@ import { analyses, markdownFor } from './analysisFixtures'
 import { parseInput, parseMarkdown } from './localIntake'
 import { defaultPrefs } from './botPreferences'
 import { projects } from './hostPlan'
+import { scopeForProject, managed } from '../guardrails/catalog'
+import { combine, type Policy, type Scope } from '../guardrails/policy'
+import {
+  assignedRoute,
+  chooseModel,
+  mayContinue,
+  taskScope,
+  enterprise,
+  hostModel,
+} from './guardedRoutes'
 export const localPrefs = {
   ...defaultPrefs,
   tools: Object.fromEntries(
@@ -45,6 +55,7 @@ export const localPrefs = {
   ],
 }
 export const names = {
+  blocked: '已限制',
   ready: '已分析',
   project: '待选项目',
   analysis: '分析中',
@@ -57,12 +68,13 @@ export const projectName = (id: string | null | undefined) =>
 export const titleExample =
   '按标题分析以下问题，先给方案\n1. ' + analyses[3].title + '\n2. ' + analyses[4].title
 export const reportExample = analyses.flatMap((r) => (r.path ? [r.path] : []))
-export function seed(): DispatchState {
+export function seed(policy?: Policy): DispatchState {
   const existing: Session[] = analyses.flatMap((r) =>
     r.path && r.sessionId && r.model && r.worker
       ? [
           {
             ...r,
+            ...(policy && { scope: scopeForProject(r.projectId) }),
             phase: 'ready',
             kind: 'report',
             submitted: false,
@@ -73,7 +85,7 @@ export function seed(): DispatchState {
         ]
       : [],
   )
-  return { sessions: existing, batches: [], serial: 1050 }
+  return { sessions: existing, batches: [], serial: 1050, ...(policy && { policy }) }
 }
 const modelNames = ['GPT-5.4', 'Claude Sonnet 4.6', 'Gemini 3.1 Pro']
 function allocate(sessions: Session[]) {
@@ -89,7 +101,8 @@ export const byId = (id: string | null | undefined, sessions: Session[]) =>
   sessions.find((s) => s.sessionId === id)
 export const rowsOf = (batch: Batch | null | undefined, sessions: Session[]) =>
   batch?.ids.map((id) => byId(id, sessions)).filter((s) => s !== undefined) || []
-export const todo = (s: Pick<Session, 'phase'>) => s.phase === 'review' || s.phase === 'project'
+export const todo = (s: Pick<Session, 'phase'>) =>
+  s.phase === 'review' || s.phase === 'project' || s.phase === 'blocked'
 export const tag = (s: Pick<Session, 'kind'>) =>
   s.kind === 'report' ? '原会话' : s.kind === 'external' ? '本地文档' : '按标题分析'
 export const sourceLabel = (s: Pick<Session, 'kind'>) =>
@@ -135,7 +148,9 @@ function makeSession(
     path,
     body,
     standalone,
-  }: { title: string; path?: string; body?: string; standalone?: boolean },
+    draftScope,
+  }: { title: string; path?: string; body?: string; standalone?: boolean; draftScope?: Scope },
+  policy?: Policy,
 ): Session {
   const sample = body ? null : analyses.find((r) => r.title === title)
   const parsed = body ? parseMarkdown(body) : null
@@ -152,6 +167,16 @@ function makeSession(
   while (items.some((s) => s.sessionId === 'S-' + id)) id = Math.max(1055, id + 1)
   const sessionId = 'S-' + id
   const prepared = !!parsed?.plan
+  // Inferring a project from a keyword or a Markdown title can suggest a
+  // destination, but cannot establish the origin of the supplied content.
+  const scope =
+    policy &&
+    combine(
+      scopeForProject(projectId),
+      scopeForProject(body ? null : (sample?.projectId ?? choice.projectId)),
+      ...(draftScope ? [draftScope] : []),
+    )
+  const model = scope && policy ? chooseModel(choice.worker, scope, policy, items) : allocate(items)
   return {
     ...(sample || {}),
     ...parsed,
@@ -162,20 +187,33 @@ function makeSession(
     path: path || null,
     body: body || '',
     worker: choice.worker,
-    model: allocate(items),
+    model,
+    ...(scope && { scope }),
     history: [],
     revision: 0,
     submitted: !standalone,
     kind: body ? 'external' : 'title',
-    phase: !projectId ? 'project' : prepared ? 'review' : 'analysis',
+    phase: !projectId ? 'project' : !model ? 'blocked' : prepared ? 'review' : 'analysis',
     simulated: !sample,
   }
 }
-export function independent(state: DispatchState, title: string, choice: Choice): DispatchState {
-  const row = makeSession(state.sessions, state.serial, choice, {
-    title,
-    standalone: true,
-  })
+export function independent(
+  state: DispatchState,
+  title: string,
+  choice: Choice,
+  draftScope?: Scope,
+): DispatchState {
+  const row = makeSession(
+    state.sessions,
+    state.serial,
+    choice,
+    {
+      title,
+      standalone: true,
+      draftScope,
+    },
+    state.policy,
+  )
   return {
     ...state,
     sessions: [...state.sessions, row],
@@ -184,16 +222,38 @@ export function independent(state: DispatchState, title: string, choice: Choice)
 }
 export function route(
   state: DispatchState,
-  { paths = [], uploads = [], titles = [], note = '', choice, botId, appendTo }: DispatchInput,
+  {
+    paths = [],
+    uploads = [],
+    titles = [],
+    note = '',
+    choice,
+    botId,
+    appendTo,
+    host: requested,
+    draftScope,
+  }: DispatchInput,
 ): DispatchResult {
   let sessions = state.sessions.slice(),
     serial = state.serial
   const old = state.batches.find((b) => b.id === appendTo && b.botId === botId)
+  const host = state.policy
+    ? (old?.host ?? requested ?? { worker: enterprise, model: hostModel(enterprise) ?? '' })
+    : undefined
+  if (host) {
+    const route = assignedRoute(host)
+    if (!route.available || route.zone !== 'internal')
+      return { state, added: [], skipped: ['主控需要内部模型，请选择支持内部模型的 Bot。'] }
+  }
   const ids = old ? [...old.ids] : [],
     skipped: string[] = [],
     added: string[] = []
   const include = (r: Session) => {
-    if (ids.includes(r.sessionId)) return
+    if (
+      ids.includes(r.sessionId) ||
+      ids.some((id) => byId(id, sessions)?.origin?.sessionId === r.sessionId)
+    )
+      return
     ids.push(r.sessionId)
     added.push(r.sessionId)
     const active: Session = {
@@ -201,6 +261,17 @@ export function route(
       kind: !r.submitted && r.phase === 'ready' ? 'report' : r.kind,
       submitted: true,
       phase: r.phase === 'ready' ? 'review' : r.phase,
+    }
+    // A submitted historical report keeps its original endpoint. A prohibited
+    // endpoint cannot be silently rebound to a different model.
+    if (state.policy) {
+      active.scope = taskScope(r)
+      if (
+        active.phase !== 'project' &&
+        active.phase !== 'done' &&
+        !mayContinue(active, state.policy)
+      )
+        active.phase = 'blocked'
     }
     if (sessions.includes(r)) sessions[sessions.indexOf(r)] = active
     else sessions.push(active)
@@ -239,11 +310,17 @@ export function route(
       include(existing)
       continue
     }
-    const row = makeSession(sessions, serial++, choice, {
-      title: file.name.replace(/\.m(arkdown|d)$/i, ''),
-      body: file.body,
-      path: file.name,
-    })
+    const row = makeSession(
+      sessions,
+      serial++,
+      choice,
+      {
+        title: file.name.replace(/\.m(arkdown|d)$/i, ''),
+        body: file.body,
+        path: file.name,
+      },
+      state.policy,
+    )
     include(row)
   }
   for (const title of new Set(titles.map(cleanTitle).filter(Boolean))) {
@@ -253,7 +330,7 @@ export function route(
       skipped.push('「' + title + '」属于 ' + projectName(sample.projectId) + '，未派发。')
       continue
     }
-    include(makeSession(sessions, serial++, choice, { title }))
+    include(makeSession(sessions, serial++, choice, { title, draftScope }, state.policy))
   }
   if (!added.length) return { state, skipped, added, batch: old }
   const batch: Batch = old
@@ -265,6 +342,7 @@ export function route(
       }
     : {
         botId,
+        ...(state.policy && { host }),
         id: 'group-' + (state.batches.length + 1),
         ids,
         skipped,
@@ -275,6 +353,7 @@ export function route(
       }
   return {
     state: {
+      ...state,
       sessions,
       serial,
       batches: [batch, ...state.batches.filter((b) => b.id !== batch.id)],
@@ -284,16 +363,26 @@ export function route(
     batch,
   }
 }
-export function transition(item: Session, action: Action): Session {
+export function transition(
+  item: Session,
+  action: Action,
+  policy: Policy | undefined = item?.scope ? managed : undefined,
+): Session {
   const s = item
   if (!s) return s
   if (action.type === 'assign' && s.phase === 'project' && projectName(action.projectId)) {
-    return {
+    const assigned: Session = {
       ...s,
       projectId: action.projectId,
       phase: s.body && s.plan ? 'review' : 'analysis',
     }
+    if (policy) {
+      assigned.scope = taskScope(assigned)
+      if (!mayContinue(assigned, policy)) assigned.phase = 'blocked'
+    }
+    return assigned
   }
+  if (policy && !mayContinue(s, policy)) return s
   if (action.type === 'returned' && s.phase === 'analysis') {
     const record: Session = {
       ...s,
@@ -362,9 +451,50 @@ export function transition(item: Session, action: Action): Session {
   }
   return s
 }
-export function act(state: DispatchState, ids: string[], action: Action): DispatchState {
+// A restricted report can be reanalysed only in a new, internal session.
+// An untouched original remains available under its own identity and path.
+function restartInternal(state: DispatchState, id: string): DispatchState {
+  const item = byId(id, state.sessions)
+  if (!state.policy || !item || item.phase !== 'blocked' || !item.projectId) return state
+  const scope = taskScope(item)
+  const model = chooseModel(enterprise, scope, state.policy, state.sessions, true)
+  if (!model) return state
+  let serial = state.serial
+  while (byId('S-' + serial, state.sessions)) serial++
+  const sessionId = 'S-' + serial
+  const next: Session = {
+    ...item,
+    scope,
+    sessionId,
+    id: sessionId,
+    worker: enterprise,
+    model,
+    phase: 'analysis',
+    origin: { sessionId: item.sessionId, path: item.path },
+    kind: item.kind === 'external' ? 'external' : 'title',
+    path: null,
+    history: [],
+    revision: 0,
+    approved: undefined,
+  }
+  const sessions = state.sessions.filter((s) => s !== item)
+  if (item.path) sessions.push({ ...item, phase: 'ready', submitted: false })
+  sessions.push(next)
   return {
     ...state,
-    sessions: state.sessions.map((s) => (ids.includes(s.sessionId) ? transition(s, action) : s)),
+    serial: serial + 1,
+    sessions,
+    batches: state.batches.map((b) =>
+      b.ids.includes(id) ? { ...b, ids: b.ids.map((n) => (n === id ? sessionId : n)) } : b,
+    ),
+  }
+}
+export function act(state: DispatchState, ids: string[], action: Action): DispatchState {
+  if (action.type === 'internal') return ids.length === 1 ? restartInternal(state, ids[0]) : state
+  return {
+    ...state,
+    sessions: state.sessions.map((s) =>
+      ids.includes(s.sessionId) ? transition(s, action, state.policy) : s,
+    ),
   }
 }

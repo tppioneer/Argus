@@ -19,7 +19,7 @@ const scenes = await Promise.all(
     .map(async (name) => ({ name, ...(await import('./scenes/' + name)) })),
 )
 const ids = pages.map((p) => p.no)
-assert.equal(new Set(ids).size, 97)
+assert.equal(new Set(ids).size, 102)
 assert.deepEqual(scenes.flatMap((s) => s.ids).sort(), [...ids].sort(), '场景与设计清单不一致')
 const picked = options.id
   ? options.id.toUpperCase().split(',')

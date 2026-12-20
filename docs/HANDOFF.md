@@ -6,7 +6,7 @@
 
 ## 模块地图
 
-代码列均相对 `frontend/src`。10 个章节复用 5 个业务目录。测试文件在 `frontend/tests/visual/scenes/`，以操作链组织，因此部分画面的测试顺序与展示顺序不同。
+代码列均相对 `frontend/src`。11 个章节复用 6 个业务目录。测试文件在 `frontend/tests/visual/scenes/`，以操作链组织，因此部分画面的测试顺序与展示顺序不同。
 
 | 原型章节 | 从哪里打开 | 主要实现 | 验收重点 |
 | --- | --- | --- | --- |
@@ -20,6 +20,7 @@
 | 52–62A 任务分发 | `/argus-bot.html`、`/argus-focus.html#mr` | `features/bot/Relay.tsx`、`dispatch.ts`、`relayLogic.ts`、`BotSummary.tsx` | 按标题分析、补问、追加、旧版审批失效、原会话续改、汇总 |
 | F01–F13 专注调度 | `/argus-focus.html#overview` | `features/focus/queue.ts`、`Decisions.tsx`、`Overview.tsx`、`Review.tsx` | 按决定聚合、静默返回、范围授权、恢复第 42 行与草稿 |
 | 63–69A 空间回收 | `/argus-space.html#history` | `features/bot/Space.tsx`、`Reclaim.tsx`、`reclaimRules.ts` | 预检、仅归档、清理、跳过保护项和恢复 |
+| [S01–S05 安全护栏](GUARDRAILS.md) | `/argus-guardrails.html#sensitive` | `features/guardrails`、`features/modes/sessionPool.ts`、`features/bot/guardedRoutes.ts` | 标准配置关闭、受限外发、普通目录、附件和跨仓汇总 |
 
 ## 现阶段数据在哪里
 

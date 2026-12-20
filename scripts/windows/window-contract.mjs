@@ -11,6 +11,7 @@ const pages = [
   'argus-bot.html',
   'argus-space.html',
   'argus-focus.html',
+  'argus-guardrails.html#sensitive',
 ]
 
 await withBrowser(async ({ browser, baseURL }) => {

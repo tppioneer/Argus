@@ -26,6 +26,18 @@ import {
 import '../../styles/multi.css'
 import './flow.css'
 
+import { guardrailsEnabled } from '../guardrails/config'
+import { managed, routeFor, scopeForProject } from '../guardrails/catalog'
+import { eligible } from '../guardrails/policy'
+
+// The foreground conversation on this fixed review scene belongs to Atlas Docs.
+// Tasks surfaced in the attention panel never enter its context.
+function canSendReview() {
+  if (!guardrailsEnabled) return true
+  const route = routeFor('codex', 'GPT-5.4')
+  return route.available && eligible(scopeForProject('atlas'), managed, route)
+}
+
 function Demo({ reset }: { reset: () => void }) {
   const [tasks, setTasks] = useState(seed),
     [home, setHome] = useState<Home>(
@@ -230,7 +242,7 @@ function Demo({ reset }: { reset: () => void }) {
     })
   }
   function send() {
-    if (draft.trim()) {
+    if (canSendReview() && draft.trim()) {
       sendMsg(draft)
       setDraft('')
       returnHint(null)
@@ -355,6 +367,7 @@ function Demo({ reset }: { reset: () => void }) {
                       input,
                       remember,
                       send,
+                      allowed: canSendReview(),
                       sent,
                       jump,
                     }}

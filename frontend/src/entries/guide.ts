@@ -59,8 +59,16 @@ function show() {
   image.src = (offline ? 'screenshots/' : './reference/') + row.file
   image.alt = row.no + ' ' + row.title
   link('original').href = image.src
-  link('launch').href = offline ? 'prototypes/Argus-Windows.html' : '.' + row.route
-  if (!offline) node('launch').textContent = '进入演练 ↗'
+  const launch = link('launch')
+  if (offline) {
+    // The original portable prototype predates the optional enterprise samples.
+    const guardrails = row.route.startsWith('/argus-guardrails.html#')
+    launch.href = guardrails ? '../docs/GUARDRAILS.md' : 'prototypes/Argus-Windows.html'
+    launch.textContent = guardrails ? '查看护栏演练说明 ↗' : '打开交互原型'
+  } else {
+    launch.href = '.' + row.route
+    launch.textContent = '进入演练 ↗'
+  }
   node('back').toggleAttribute('disabled', current === 0)
   node('next').toggleAttribute('disabled', current === rows.length - 1)
   filter()

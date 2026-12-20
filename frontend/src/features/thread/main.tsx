@@ -68,6 +68,8 @@ import {
 } from './store'
 import Manager from './Manager'
 import Chat from './Chat'
+import { guardrailsEnabled } from '../guardrails/config'
+import { boundProject, canSendThread, threadScope } from './guardedThread'
 import Changes from './Changes'
 import {
   type MenuItem,
@@ -420,6 +422,21 @@ function App() {
       })
   }
   function confirm(row: (typeof examples)[number], answer: string) {
+    const target = sessions.find((session) => session.id === row.session)
+    const scope =
+      guardrailsEnabled && target
+        ? threadScope(
+            target,
+            projects.find((p) => p.id === target.pid),
+          )
+        : undefined
+    if (guardrailsEnabled) {
+      const selected = models.find((m) => m.id === target?.modelId)
+      if (!target || !scope || !selected || !canSendThread(scope, selected)) {
+        toast(target ? '请先在对应会话切换到内部模型，再回来确认' : '找不到原会话，无法确认')
+        return false
+      }
+    }
     resolved((old) => ({ ...old, [row.id]: answer }))
     setSessions((ss) =>
       ss.map((rowSession) =>
@@ -427,6 +444,7 @@ function App() {
           ? rowSession
           : {
               ...rowSession,
+              ...(scope && { historyScope: scope }),
               messages: [
                 ...rowSession.messages,
                 { role: 'a', text: row.question, bot: row.name },
@@ -435,6 +453,7 @@ function App() {
             },
       ),
     )
+    return true
   }
   function signal() {
     cue(current)
@@ -527,12 +546,24 @@ function App() {
     )
   }
   function send(text: string, files: string[]) {
+    const scope = guardrailsEnabled ? threadScope(s, project, files.length > 0) : undefined
+    if (scope && !canSendThread(scope, model)) {
+      toast('请先切换到可用的内部模型')
+      return false
+    }
     signal()
     const id = s.id,
       title = s.title === '新会话' ? (text || files[0]).slice(0, 22) : s.title
     const u: Message = { text, role: 'u', files, time: stamp() }
     setSessions((xs) => [
-      { ...s, title, messages: [...s.messages, u], draft: '', time: '刚刚' },
+      {
+        ...s,
+        title,
+        messages: [...s.messages, u],
+        draft: '',
+        time: '刚刚',
+        ...(scope && { historyScope: scope, draftScope: undefined }),
+      },
       ...xs.filter((x) => x.id !== id),
     ])
     setBusy((o) => ({ ...o, [id]: true }))
@@ -550,6 +581,7 @@ function App() {
         xs.map((x) => (x.id === id ? { ...x, messages: [...x.messages, msg] } : x)),
       )
     }, 1100)
+    return true
   }
   function stop() {
     clearTimeout(timers.current[s.id])
@@ -665,7 +697,7 @@ function App() {
     else setDialog({ type: 'project', p })
   }
   function createSession(p: Project) {
-    const id = historyProject(p.id)
+    const id = guardrailsEnabled ? boundProject(p) : historyProject(p.id)
     if (id >= 0) link('modes.html?project=' + id + '#select')
     else newChat(p.id)
   }

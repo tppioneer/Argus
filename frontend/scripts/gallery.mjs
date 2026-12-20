@@ -8,8 +8,8 @@ const { pages, toc } = JSON.parse(read('../design/screens.json'))
 const rows = read('../design/SCREENS.md')
   .split('\n')
   .filter((l) => l.includes('](screenshots/'))
-assert.equal(pages.length, 97)
-assert.equal(toc.length, 10)
+assert.equal(pages.length, 102)
+assert.equal(toc.length, 11)
 assert.equal(rows.length, pages.length)
 const manifest = []
 const gallery = pages.map((p, i) => {

@@ -1154,3 +1154,49 @@ button.rl-item:hover,
   font-size: 13px;
   color: #75869b;
 }
+/* Optional enterprise routing for the existing Bot workflow. */
+.rl-desktop .qb-hosts[data-guarded] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rl-desktop .bs-top .rl-guard-link {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--argus-blue);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.rl-desktop .rl-route-zone {
+  white-space: nowrap;
+  background: #edf4ff;
+  color: #315f9d;
+  font-size: 11.5px;
+  padding: 4px 7px;
+  border-radius: 6px;
+}
+.rl-desktop .rl-route-zone[data-zone='external'] {
+  background: #f2edff;
+  color: #6747aa;
+}
+.rl-desktop .rl-route-zone[data-zone='blocked'] {
+  background: #fff3dd;
+  color: #946116;
+}
+.rl-desktop .rl-flag.rl-blocked {
+  color: #946116;
+}
+.rl-desktop .rl-guard-block {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px;
+  margin: 8px 0;
+  background: #fff9ef;
+  color: #87520b;
+  font-size: 13px;
+  line-height: 1.6;
+  border-radius: 10px;
+}
+.rl-guard-block .rl-guard-resume {
+  margin-left: auto;
+}

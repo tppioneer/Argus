@@ -1,2 +1,5 @@
 import './common'
-import '../features/history/history'
+import { loadGuardrails } from '../features/guardrails/config'
+
+await loadGuardrails()
+await import('../features/history/history')

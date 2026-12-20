@@ -1722,3 +1722,27 @@ kbd {
     display: none;
   }
 }
+
+.write-space .th-guard {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 4px 9px;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.th-guard svg,
+.th-guard button {
+  flex-shrink: 0;
+}
+.th-guard button {
+  color: var(--blue);
+  margin-left: auto;
+}
+.th-guard button:hover {
+  text-decoration: underline;
+}
+.composer .send:disabled {
+  background: var(--muted);
+  cursor: not-allowed;
+}

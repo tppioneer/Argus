@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import type { Scope } from '../guardrails/policy'
 export type Project = {
   id: string
   name: string
@@ -35,6 +36,8 @@ export type Session = {
   mode: string
   messages: Message[]
   draft?: string
+  draftScope?: Scope
+  historyScope?: Scope
   selection?: number
   custom?: string
   answer?: string | null

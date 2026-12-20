@@ -44,7 +44,7 @@ type CheckpointProps = {
 type InboxProps = {
   pending: PendingItem[]
   resolutions: Partial<Record<string, string>>
-  confirm: (row: PendingItem, answer: string) => void
+  confirm: (row: PendingItem, answer: string) => boolean
   back: () => void
   origin: string
 }
@@ -206,8 +206,7 @@ export default function ThreadInbox({ pending, resolutions, confirm, back, origi
     else back()
   }
   const reply = (answer: string) => {
-    confirm(rr, answer)
-    goNext()
+    if (confirm(rr, answer)) goNext()
   }
   const args = { row: rr, confirm: reply, later: goNext }
   return (

@@ -1,6 +1,7 @@
 import type { Agent, OpenPage, Activity } from './types'
 import gemini from '@lobehub/icons-static-svg/icons/gemini-color.svg'
 import DirectSetup, { catalogById } from './DirectSetup'
+import { guardrailsEnabled } from '../guardrails/config'
 
 const participants: Agent[] = [
   catalogById.codex,
@@ -32,7 +33,8 @@ export default function ExampleSetup({
   return (
     <DirectSetup
       activity={activity}
-      sampleAgents={participants}
+      startSession={guardrailsEnabled}
+      sampleAgents={guardrailsEnabled ? undefined : participants}
       initialTask={tasks[mode]}
       initialMode={mode}
       open={open}

@@ -17,6 +17,7 @@ import {
   Network,
   Paperclip,
   SquarePen,
+  ShieldCheck,
   FolderOpen,
 } from 'lucide-react'
 import { agents } from './taskTypeConfig'
@@ -54,13 +55,39 @@ import { Download, ReportPicker, Result, Attachment } from './Reports'
 import { Session, SessionList, ReviewInbox } from './TaskSession'
 import { BotSummary } from './BotSummary'
 import { isBotProfile } from './botPreferences'
+import { guardrailsEnabled } from '../guardrails/config'
+import { managed, scopeForProject } from '../guardrails/catalog'
+import { combine, type Scope } from '../guardrails/policy'
+import { enterprise, hostModel, assignedRoute } from './guardedRoutes'
 
-const storageKey = 'argus.reports.profiles.v2'
-const defaultBot = { name: '小汐', id: 'default', prefs: localPrefs }
+// Keep sample preferences separate. Enabling the enterprise fixture does not
+// rewrite the user's saved hosts or grant access through a cached selection.
+const storageKey = guardrailsEnabled
+  ? 'argus.reports.profiles.guarded.v1'
+  : 'argus.reports.profiles.v2'
+const defaultBot = {
+  name: '小汐',
+  id: 'default',
+  prefs: guardrailsEnabled
+    ? {
+        ...localPrefs,
+        lead: enterprise,
+        worker: enterprise,
+        leadModel: hostModel(enterprise) ?? '',
+      }
+    : localPrefs,
+}
 function initialProfiles(): BotProfile[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(storageKey) || 'null')
-    if (Array.isArray(saved) && saved.length && saved.every(isBotProfile)) return saved
+    if (Array.isArray(saved) && saved.length && saved.every(isBotProfile)) {
+      if (!guardrailsEnabled) return saved
+      const internal = saved.filter(({ prefs }) => {
+        const route = assignedRoute({ worker: prefs.lead, model: prefs.leadModel })
+        return route.zone === 'internal' && route.available
+      })
+      if (internal.length) return internal
+    }
   } catch {
     /* Keep the offline profile available when storage is disabled. */
   }
@@ -70,7 +97,9 @@ const listTitle = (batch: Batch, sessions: Report[]) =>
   batch.note || rowsOf(batch, sessions)[0]?.title || '问题分析'
 export default function Relay() {
   const quietState = useState(true)
-  const [data, setData] = useState<DispatchState>(seed)
+  const [data, setData] = useState<DispatchState>(() =>
+    seed(guardrailsEnabled ? managed : undefined),
+  )
   const { sessions, batches } = data
   const [profiles, saveProfiles] = useState(initialProfiles)
   const [currentId, current] = useState(profiles[0].id)
@@ -82,10 +111,20 @@ export default function Relay() {
         ? (sessions.find((s) => s.projectId === projects[0].id)?.sessionId ?? null)
         : null,
     )
-  const [text, edit] = useState(''),
+  const [text, setText] = useState(''),
     [paths, attach] = useState<string[]>([]),
     [uploads, importFiles] = useState<Upload[]>([])
   const [choice, select] = useState<Choice>(firstSelection)
+  const [draftScope, remember] = useState<Scope>()
+  // Carry typed text across project changes. Only replacing the entire draft
+  // with a fixture or clearing it starts a new provenance record.
+  function edit(value: string, sample = false) {
+    setText(value)
+    if (!data.policy) return
+    if (!value.trim() || sample) return remember(undefined)
+    const source = scopeForProject(choice.projectId)
+    remember((previous) => (previous ? combine(previous, source) : source))
+  }
   const [dialog, pop] = useState(location.hash === '#history' ? 'history' : ''),
     [preview, inspect] = useState<PreviewDocument | null>(null),
     [message, note] = useState('')
@@ -111,12 +150,21 @@ export default function Relay() {
     !uploads.length &&
     paths.every((p) => !!byPath(p, sessions)) &&
     !readInput(text).titles.length
-  const dispatch: Dispatch = (ids, event) =>
+  const dispatch: Dispatch = (ids, event) => {
+    if (event.type === 'internal') {
+      const next = act(data, ids, event)
+      if (next !== data) {
+        setData(next)
+        if (view === 'session') see(next.sessions[next.sessions.length - 1].sessionId)
+      }
+      return
+    }
     setData((old) => {
       if (event.type === 'approve' && (ids.length !== 1 || !reviewable(byId(ids[0], old.sessions))))
         return old
       return act(old, ids, event)
     })
+  }
   const clear = () => {
     edit('')
     attach([])
@@ -200,7 +248,8 @@ export default function Relay() {
       )
       if (available.length) addPaths(available.map((r) => r.path))
       else pop('artifacts')
-    } else edit(text === localPrefs.cards[1].text ? titleExample : text)
+    } else if (text === localPrefs.cards[1].text) edit(titleExample, true)
+    else edit(text)
     requestAnimationFrame(() => input.current?.focus())
   }
   async function read(files: FileList | null) {
@@ -245,7 +294,7 @@ export default function Relay() {
   function submit() {
     if (isNew) {
       if (!text.trim()) return
-      const next = independent(data, text.trim(), choice)
+      const next = independent(data, text.trim(), choice, draftScope)
       setData(next)
       clear()
       open(next.sessions[next.sessions.length - 1])
@@ -288,11 +337,13 @@ export default function Relay() {
     }
     const result = route(data, {
       paths: documents,
+      draftScope,
       uploads,
       titles: parsed.titles,
       note: parsed.note,
       choice: matched ? { ...choice, projectId: null } : choice,
       botId: bot.id,
+      host: { worker: bot.prefs.lead, model: bot.prefs.leadModel },
       appendTo: thread?.id,
     })
     if (!result.batch || !result.added.length) {
@@ -473,6 +524,16 @@ export default function Relay() {
             </span>
           </>
         )}
+        {guardrailsEnabled && (
+          <button
+            className="rl-guard-link"
+            title="查看安全护栏演示"
+            onClick={() => link('guardrails.html#bot')}
+          >
+            <ShieldCheck size={15} />
+            {isNew ? '安全护栏' : '主控仅内部'}
+          </button>
+        )}
         <div className="push" />
         <Quiet />
         {!isNew && (
@@ -521,7 +582,7 @@ export default function Relay() {
                   <button
                     key={r.id}
                     onClick={() => {
-                      edit(r.title)
+                      edit(r.title, true)
                       select({ ...choice, projectId: r.projectId })
                     }}
                   >
@@ -641,7 +702,7 @@ export default function Relay() {
             ) : view === 'create' ? (
               <CreateBot
                 profiles={profiles}
-                defaults={localPrefs}
+                defaults={defaultBot.prefs}
                 cancel={() => page('bot')}
                 create={(p: BotProfile) => {
                   save([...profiles, p])

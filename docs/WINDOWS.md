@@ -2,6 +2,8 @@
 
 桌面入口在 `main_windows.go`。Wails v3.1.0 用 WebView2 打开随应用编译的前端。窗口拖动、缩放、最小化、最大化和关闭由宿主管理。业务交互使用前端样例数据。Go 侧没有注册项目读写、执行命令、访问凭证、连接 Agent 或清理 worktree 的服务。
 
+[仓库安全护栏](GUARDRAILS.md) 默认关闭。更改 `frontend/public/argus.config.json` 或企业构建选项后，需要重新构建前端并编译桌面程序。
+
 ## 1. 从源码运行
 
 在 Windows 11 普通用户权限下打开 PowerShell，进入带有 `go.mod` 的解压目录。建议在本机磁盘操作，避免远程共享目录的执行限制。

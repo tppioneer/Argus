@@ -16,9 +16,11 @@ import {
 import './sessionModes.css'
 import { AUTO, type SessionPool } from './sessionPool'
 import type { Agent, Mode, Plan } from './types'
+import { zoneLabel } from './GuardedSession'
 
 type ParticipantsProps = {
   mode: Mode
+  nonGit: boolean
   agents: Agent[]
   members: Agent[]
   pools: Record<string, SessionPool>
@@ -83,6 +85,7 @@ export function ModeTabs({ mode, change }: { mode: Mode; change: (mode: Mode) =>
 
 export function Participants({
   mode,
+  nonGit,
   agents,
   members,
   pools,
@@ -103,6 +106,10 @@ export function Participants({
         {agents.map((a) => {
           const on = members.includes(a)
           const primary = leader === a.id
+          const pool = pools[a.id]
+          const locked = !pool.next
+          const blocked =
+            on && pool.models.some((m) => m.name === modelOf(a) && m.enabled === false)
           return (
             <article key={a.id} className={'sm-person ' + (on ? 'included' : '')}>
               <button
@@ -110,6 +117,7 @@ export function Participants({
                 role="checkbox"
                 aria-label={a.name}
                 aria-checked={on}
+                disabled={locked}
                 onClick={() => toggle(a.id)}
               >
                 <img width="22" height="22" alt="" src={a.icon} />
@@ -123,17 +131,35 @@ export function Participants({
                   value={modelOf(a)}
                   onChange={(e) => assign(a.id, e.target.value)}
                 >
-                  <option value={AUTO}>{AUTO}</option>
+                  <option value={AUTO} disabled={locked}>
+                    {AUTO}
+                  </option>
                   {pools[a.id].models.map((m) => (
-                    <option key={m.name} value={m.name} label={m.name}>
+                    <option
+                      key={m.name}
+                      value={m.name}
+                      label={m.zone ? m.name + ' · ' + zoneLabel[m.zone] : m.name}
+                      disabled={m.enabled === false}
+                    >
                       {m.name}
+                      {m.zone && ' · ' + zoneLabel[m.zone]}
                     </option>
                   ))}
                 </select>
                 <ChevronDown size={14} />
               </div>
-              {on && modelOf(a) === AUTO && (
-                <div className="sm-next">预计使用 {pools[a.id].next?.name}</div>
+              {locked || blocked ? (
+                <div className="sm-next sm-locked">
+                  {locked ? '没有可用模型' : '请更换受限模型'}
+                </div>
+              ) : (
+                on &&
+                modelOf(a) === AUTO && (
+                  <div className="sm-next">
+                    预计使用 {pool.next?.name}
+                    {pool.next?.zone && ' · ' + zoneLabel[pool.next.zone]}
+                  </div>
+                )
               )}
               {team ? (
                 <div className="sm-role">
@@ -152,8 +178,8 @@ export function Participants({
                 </div>
               ) : (
                 <div className="sm-role">
-                  <GitBranch size={14} />
-                  {on ? 'compare/' + a.id : '未参与'}
+                  {!nonGit && <GitBranch size={14} />}
+                  {on ? (nonGit ? '独立目录' : 'compare/' + a.id) : '未参与'}
                 </div>
               )}
             </article>
@@ -172,7 +198,9 @@ export function Participants({
           ? '请至少选择两个 Agent'
           : team
             ? '主控 Agent 负责任务拆分和结果汇总'
-            : '从同一分支出发，每个 Agent 使用独立的 Git worktree'}
+            : nonGit
+              ? '每个 Agent 使用独立的工作目录'
+              : '从同一分支出发，每个 Agent 使用独立的 Git worktree'}
         <button onClick={manage}>
           <SlidersHorizontal size={14} />
           管理 Agent
@@ -209,7 +237,8 @@ export function ModePreview({ plan, close, simulate, finish, example }: PreviewP
               {label} · {id ? (ended ? '已结束' : '运行中') : '任务预览'}
             </h2>
             <p>
-              {project}　/　main　·　推理强度 {effort}
+              {project}
+              {!plan.nonGit && '　/　main'}　·　推理强度 {effort}
             </p>
           </div>
           <div className="push" />
@@ -217,13 +246,19 @@ export function ModePreview({ plan, close, simulate, finish, example }: PreviewP
             <X size={16} />
           </button>
         </header>
-        <div className="sm-text">{draft}</div>
+        <div className="sm-text">
+          {draft}
+          {plan.attachment && <div>附件 · {plan.attachment}</div>}
+        </div>
         {assignments.map((a) => (
           <div key={a.id} className="sm-result">
             <img src={a.icon} alt="" width="21" height="21" />
             <div>
               {a.name}
-              <small>{a.model}</small>
+              <small>
+                {a.model}
+                {a.zone && ' · ' + zoneLabel[a.zone]}
+              </small>
             </div>
             {a.auto && <b>{AUTO}</b>}
             <span>
@@ -236,7 +271,9 @@ export function ModePreview({ plan, close, simulate, finish, example }: PreviewP
                     ? a.active + ' 个会话占用'
                     : '当前空闲'
                 : mode === 'compare'
-                  ? 'compare/' + a.id
+                  ? plan.nonGit
+                    ? '独立目录'
+                    : 'compare/' + a.id
                   : leader === a.id
                     ? '主控 Agent'
                     : '协作成员'}

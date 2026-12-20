@@ -1,3 +1,4 @@
+import { settings, scenarios, guardedBot, guardedHistory, guardedWorkbench } from './guardrails.mjs'
 import assert from 'node:assert/strict'
 import { createScene, withBrowser } from '../browser.mjs'
 import catalogSmoke from '../../src/catalog/smoke.mjs'
@@ -136,8 +137,8 @@ async function reclaim({ page, open }) {
 
 async function gallery({ page, open }) {
   await open('guide.html#07A')
-  assert.equal(await page.locator('nav a').count(), 97)
-  assert.equal(await page.locator('nav h2').count(), 10)
+  assert.equal(await page.locator('nav a').count(), 102)
+  assert.equal(await page.locator('nav h2').count(), 11)
   assert.equal(
     await page.locator('#screen').evaluate(async (img) => {
       await img.decode()
@@ -152,9 +153,24 @@ async function gallery({ page, open }) {
   assert.equal(await page.locator('nav a').count(), 1)
   await page.locator('nav a').click()
   await page.getByText('npm run visual -- --id 69A', { exact: true }).waitFor()
+  await page.keyboard.press('ArrowRight')
+  await page.locator('a[aria-current][href="#S01"]').waitFor()
+  const launch = page.locator('#launch')
+  assert.equal(await launch.getAttribute('href'), './argus-guardrails.html#sensitive')
+  await page.getByLabel('搜索原型').fill('安全护栏')
+  assert.equal(await page.locator('nav a').count(), 5)
+  await page.locator('a[href="#S05"]').click()
+  await page.getByText('npm run visual -- --id S05', { exact: true }).waitFor()
+  assert.equal(await launch.getAttribute('href'), './argus-guardrails.html#bot')
+  assert.ok(await page.locator('#next').isDisabled())
 }
 
 const checks = [
+  ['会话工作台拦截外部发送并保留草稿', guardedWorkbench],
+  ['受限历史会话保持只读与原有归属', guardedHistory],
+  ['Bot 分仓分配、阻止原外部会话续改和新建内部会话', guardedBot],
+  ['默认关闭、按部署开启、附件与多 Agent 校验', settings],
+  ['护栏演练、非 Git 目录和排队恢复', scenarios],
   ['设计索引、原图与演练入口', gallery],
   ['组件目录', catalogSmoke],
   ['接入范围与模型选择保护', setup],

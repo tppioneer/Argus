@@ -9,6 +9,7 @@ import {
   CornerDownRight,
   Download as DownloadIcon,
   Link2,
+  LockKeyhole,
   X,
   Eye,
 } from 'lucide-react'
@@ -200,6 +201,17 @@ export function Result({ row }: { row: Pick<Report, 'history' | 'tests' | 'files
           {row.tests} 项测试通过
         </span>
       )}
+    </div>
+  )
+}
+export function InternalRestart({ action }: { action: Respond }) {
+  return (
+    <div className="rl-guard-block">
+      <LockKeyhole size={16} />
+      <span>此任务仅可使用内部模型。新会话将重新分析，方案需再次确认。</span>
+      <button className="rl-soft rl-guard-resume" onClick={() => action({ type: 'internal' })}>
+        新建内部会话
+      </button>
     </div>
   )
 }

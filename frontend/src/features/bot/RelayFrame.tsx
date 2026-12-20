@@ -21,6 +21,7 @@ import {
   FileCheck2,
 } from 'lucide-react'
 import { agent } from './taskTypeConfig'
+import { assignedRoute, mayContinue } from './guardedRoutes'
 import { Dialog } from './TaskTypes'
 import { ProjectIcon } from '../../components/shell/kit'
 import { projects } from './hostPlan'
@@ -48,6 +49,16 @@ export const MD = ({ size = 18 }) => (
     <FileText size={size} />
   </span>
 )
+export function RouteBadge({ row }: { row: Report }) {
+  if (!row.scope || row.phase === 'project') return null
+  const zone = assignedRoute(row).zone
+  const blocked = row.phase === 'blocked' || !mayContinue(row)
+  return (
+    <span className="rl-route-zone" data-zone={blocked ? 'blocked' : zone}>
+      {blocked ? '仅内部模型' : (zone === 'external' ? '外部' : '内部') + ' · ' + row.model}
+    </span>
+  )
+}
 export const Flag = ({ row }: { row: Report }) => (
   <span className={'rl-flag rl-' + row.phase}>
     {['fix', 'analysis'].includes(row.phase) ? (
@@ -64,9 +75,13 @@ export const Flag = ({ row }: { row: Report }) => (
 )
 export const revision = (row: Report) => 'v' + ((row.revision || 0) + 1)
 export const reviewable = (row?: Report) =>
-  row?.projectId && row.plan && row.files?.length && row.phase === 'review'
+  row?.projectId &&
+  row.plan &&
+  row.files?.length &&
+  row.phase === 'review' &&
+  (!row.scope || mayContinue(row))
 export function stats(rows: Pick<Report, 'phase'>[]) {
-  const phases: Phase[] = ['done', 'fix', 'review', 'analysis', 'project', 'ready']
+  const phases: Phase[] = ['done', 'fix', 'review', 'analysis', 'project', 'blocked', 'ready']
   return phases
     .map((phase) => [phase, rows.filter((r) => r.phase === phase).length] as const)
     .filter(([, n]) => n)

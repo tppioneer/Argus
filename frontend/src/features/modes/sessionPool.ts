@@ -1,14 +1,26 @@
+import { eligible, type Policy, type Scope, type Route } from '../guardrails/policy'
 import { pickModel } from './poolScheduler'
 
 export const AUTO = '自动轮询'
 
 export type PoolAgent = { id: string; name?: string; icon?: string }
-export type AssignedAgent = PoolAgent & { model: string; auto: boolean; active: number }
+export type SessionGuard = {
+  scope: Scope
+  policy: Policy
+  routeFor: (agent: string, model: string) => Route
+}
+type RouteInfo = { routeId?: string; zone?: Route['zone'] }
+export type AssignedAgent = PoolAgent & RouteInfo & { model: string; auto: boolean; active: number }
 export type PoolSession = {
   ended?: boolean
   assignments: readonly Pick<AssignedAgent, 'id' | 'auto' | 'model'>[]
 }
-export type SessionModel = { name: string; active: number }
+export type SessionModel = RouteInfo & {
+  name: string
+  active: number
+  enabled?: boolean
+  restricted?: boolean
+}
 export type SessionPool = {
   models: readonly SessionModel[]
   next: SessionModel | undefined
@@ -30,8 +42,22 @@ export function sessionPool(
   agent: string,
   names: readonly string[],
   sessions: readonly PoolSession[],
+  guard?: SessionGuard,
 ): SessionPool {
-  const models = names.map((name) => ({ name, active: baseline[agent]?.[name] ?? 0 }))
+  // Retain blocked items for display, never as candidates for either assignment path.
+  const models: SessionModel[] = names.map((name) => {
+    if (!guard) return { name, active: baseline[agent]?.[name] ?? 0 }
+    const route = guard.routeFor(agent, name)
+    const restricted = !eligible(guard.scope, guard.policy, route)
+    return {
+      name,
+      active: route.active,
+      routeId: route.id,
+      zone: route.zone,
+      restricted,
+      enabled: !restricted && route.available === true,
+    }
+  })
   let cursor = 0,
     found = false
   for (const session of sessions) {
@@ -56,7 +82,7 @@ export function resolveAssignment(
 ): AssignedAgent | null {
   const auto = choice === AUTO
   const match = auto ? pool.next : pool.models.find((m) => m.name === choice)
-  if (!match) return null
+  if (!match || match.enabled === false) return null
   return {
     id: agent.id,
     name: agent.name,
@@ -64,5 +90,17 @@ export function resolveAssignment(
     auto,
     model: match.name,
     active: match.active,
+    ...(match.zone && { zone: match.zone, routeId: match.routeId }),
   }
+}
+
+// A preview is not an authorization. Resolve the exact route again before allocating.
+export function canAssign(assignment: AssignedAgent, guard: SessionGuard): boolean {
+  const route = guard.routeFor(assignment.id, assignment.model)
+  return (
+    route.id === assignment.routeId &&
+    route.zone === assignment.zone &&
+    route.available === true &&
+    eligible(guard.scope, guard.policy, route)
+  )
 }

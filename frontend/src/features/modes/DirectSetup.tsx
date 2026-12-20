@@ -39,7 +39,34 @@ import { ProjectIcon } from '../../components/shell/kit'
 import './firstRun.css'
 import './direct.css'
 import { ModeTabs, Participants, ModePreview } from './SessionModes'
-import { AUTO, sessionPool, resolveAssignment } from './sessionPool'
+import {
+  AUTO,
+  canAssign,
+  sessionPool,
+  resolveAssignment,
+  type SessionGuard,
+  type SessionPool,
+} from './sessionPool'
+import { guardrailsEnabled } from '../guardrails/config'
+import {
+  assignments as enterpriseRoutes,
+  managed,
+  routeFor,
+  source,
+  sources,
+  workspaces,
+} from '../guardrails/catalog'
+import { evaluate } from '../guardrails/policy'
+import { Rules } from '../guardrails/Rules'
+import enterprise from './enterprise.svg'
+import {
+  ScopeBadge,
+  Attachment,
+  ReportPicker,
+  Interception,
+  zoneLabel,
+  type Report,
+} from './GuardedSession'
 import { ModelPicker } from './ModelPicker'
 import ScopeFocus from './ScopeFocus'
 
@@ -111,7 +138,16 @@ type WorkspaceProps = {
   sessions: Activity[0]
   setSessions: Activity[1]
 }
+const enterpriseAgent: Agent = {
+  id: 'enterprise',
+  name: '企业 Agent',
+  vendor: '内部平台',
+  icon: enterprise,
+  tint: '#edf5ff',
+  models: enterpriseRoutes.map((r) => r.name),
+}
 export const directAgents: Agent[] = [
+  ...(guardrailsEnabled ? [enterpriseAgent] : []),
   {
     id: 'codex',
     name: 'Codex',
@@ -153,18 +189,23 @@ const sampleTask = '检查登录超时后无法重新登录的问题，并补充
 function demoProfile() {
   const prefs = standard()
   prefs.zcode = { models: catalogById.zcode.models.slice(0, 3), main: 'GLM-5' }
-  return { connected: ['codex', 'zcode', 'deepseek'], defaultId: 'codex', logged: false, prefs }
+  const connected = ['codex', 'zcode', 'deepseek']
+  if (guardrailsEnabled) connected.unshift(enterpriseAgent.id)
+  return { connected, defaultId: connected[0], logged: false, prefs }
 }
 const empty: Profile = { connected: [], defaultId: null, logged: false, prefs: standard() }
 function read(): Profile | null {
   try {
     const data: Profile | null = JSON.parse(localStorage.getItem(key) ?? 'null')
-    if (
-      !data ||
-      !Array.isArray(data.connected) ||
-      data.connected.some((id) => !Object.hasOwn(catalogById, id))
-    )
-      return null
+    if (!data || !Array.isArray(data.connected)) return null
+    // Existing profiles predate this optional connection. Retain unrelated selections
+    // when switching deployments without silently connecting a new Agent.
+    if (guardrailsEnabled) data.prefs.enterprise ??= preset(enterpriseAgent)
+    else if (data.connected.includes(enterpriseAgent.id)) {
+      data.connected = data.connected.filter((id) => id !== enterpriseAgent.id)
+      if (data.defaultId === enterpriseAgent.id) data.defaultId = data.connected[0] ?? null
+    }
+    if (data.connected.some((id) => !Object.hasOwn(catalogById, id))) return null
     if (data.connected.length && (!data.defaultId || !data.connected.includes(data.defaultId)))
       return null
     for (const a of directAgents) {
@@ -261,6 +302,7 @@ function ModelDialog({
                   <span>{active && <Check size={13} />}</span>
                   <Mark agent={a} size={20} />
                   <b>{m}</b>
+                  {guardrailsEnabled && <small>{zoneLabel[routeFor(a.id, m).zone]}</small>}
                 </button>
                 {active && (
                   <button
@@ -748,11 +790,42 @@ function Workspace({
   setSessions,
 }: WorkspaceProps) {
   const [sidebar, toggle] = useState(true)
+  const projectNames = guardrailsEnabled ? workspaces.map((w) => w.name) : projects
   const [project, select] = useState(() => {
-    const n = Number(new URLSearchParams(location.search).get('project'))
-    return projects[n] ? n : 0
+    const requested = new URLSearchParams(location.search).get('project')
+    if (guardrailsEnabled && requested !== null && !/^\d+$/.test(requested)) return -1
+    const n = Number(requested)
+    if (projectNames[n]) return n
+    // Never default an unrecognized requested workspace to a trusted repository.
+    return guardrailsEnabled ? -1 : 0
   })
+  const projectName = projectNames[project] ?? '未识别项目'
+  const nonGit = guardrailsEnabled && source(project).nonGit === true
   const [draft, set] = useState(initialTask)
+  const [report, attach] = useState<Report | null>(null)
+  const [origins, remember] = useState<number[]>([])
+  const [rules, showRules] = useState(false)
+  const guard: SessionGuard | undefined = guardrailsEnabled
+    ? {
+        scope: sources([...origins, project, ...(report ? [report.p] : [])]),
+        policy: managed,
+        routeFor,
+      }
+    : undefined
+  function editDraft(text: string) {
+    set(text)
+    // Keep origins of text composed in a restricted workspace even after a switch.
+    // The pre-filled task is a generic example rather than repository content.
+    if (guard)
+      remember((prev) =>
+        text ? [...new Set([...prev, project, ...(report ? [report.p] : [])])] : [],
+      )
+  }
+  function clearDraft() {
+    set('')
+    remember([])
+    attach(null)
+  }
   const [mode, changeMode] = useState(initialMode)
   const [active, pick] = useState<string | null>(null)
   const [models, put] = useState<Record<string, string>>(() =>
@@ -766,8 +839,8 @@ function Workspace({
   const [hovered, hover] = useState<string | null>(null)
   const current = agents.find((a) => a.id === active) || agents.find((a) => a.id === defaultId)
   const focused = agents.find((a) => a.id === hovered) || current
-  const pools = Object.fromEntries(
-    agents.map((a) => [a.id, sessionPool(a.id, prefs[a.id].models, sessions)]),
+  const pools: Record<string, SessionPool> = Object.fromEntries(
+    agents.map((a) => [a.id, sessionPool(a.id, prefs[a.id].models, sessions, guard)]),
   )
   const modelOf = (a: Agent) =>
     models[a.id] === AUTO || prefs[a.id].models.includes(models[a.id])
@@ -776,7 +849,11 @@ function Workspace({
   const assign = (id: string, m: string) => put((old) => ({ ...old, [id]: m }))
   const selected = current && modelOf(current)
   const members =
-    mode === 'single' ? (current ? [current] : []) : agents.filter((a) => !excluded.includes(a.id))
+    mode === 'single'
+      ? current
+        ? [current]
+        : []
+      : agents.filter((a) => !excluded.includes(a.id) && (!guard || pools[a.id].next))
   const leader =
     members.find((a) => a.id === lead) || members.find((a) => a === current) || members[0]
   const toggleMember = (id: string) =>
@@ -793,11 +870,43 @@ function Workspace({
     pop(null)
     inspect(null)
   }
-  const plan = { mode, project: projects[project], draft, assignments, leader: leader?.id, effort }
+  const plan = {
+    mode,
+    project: projectName,
+    draft,
+    assignments,
+    leader: leader?.id,
+    effort,
+    attachment: report?.name,
+    nonGit,
+  }
+  const blocked = !!guard && assignments.length < members.length
+  const internalAgent =
+    blocked && mode === 'single'
+      ? [current, ...agents].find(
+          (a) => a && pools[a.id].models.some((m) => m.enabled && m.zone === 'internal'),
+        )
+      : undefined
+  function useInternal() {
+    if (!internalAgent) return
+    const local = pools[internalAgent.id].models
+      .filter((m) => m.enabled && m.zone === 'internal')
+      .sort((a, b) => a.active - b.active)[0]
+    if (!local) return
+    pick(internalAgent.id)
+    assign(internalAgent.id, local.name)
+    close()
+    ask('已切换到 ' + local.name + '（内部），请确认后发送。')
+  }
   function simulate() {
     if (!launch) return
+    if (guard && assignments.some((a) => !canAssign(a, guard))) {
+      close()
+      ask('模型授权或可用性已变化，请重新选择。')
+      return
+    }
     setSessions((old) => [{ ...plan, id: old.length + 1 }, ...old])
-    set('')
+    clearDraft()
     close()
     ask('已模拟分配给 ' + assignments.map((a) => a.model).join('、'))
   }
@@ -821,7 +930,7 @@ function Workspace({
   }
   const preview = () => ask('此原型可体验 Agent 接入和工作模式设置。')
   function resetSession() {
-    set('')
+    clearDraft()
     pick(current && selected === AUTO ? current.id : null)
     put(Object.fromEntries(Object.entries(models).filter(([, m]) => m === AUTO)))
     exclude([])
@@ -854,8 +963,9 @@ function Workspace({
     <div className="desk fr-desk">
       <div className="app fr-home dr-shell">
         <WinBar
-          group={page === 'center' ? null : projects[project]}
-          project={project}
+          group={page === 'center' ? null : projectName}
+          project={projects[project] ? project : undefined}
+          openGroup={projects[project] ? undefined : () => togglePopup('project')}
           page={page === 'center' ? 'Agent 中心' : '新建会话'}
         />
         {sidebar && (
@@ -931,6 +1041,12 @@ function Workspace({
             {!sidebar && sideButton}
             <div className="push" />
             <ScopeFocus />
+            {guard && (
+              <button className="dr-action" onClick={() => showRules(true)}>
+                <ShieldCheck size={16} />
+                安全护栏
+              </button>
+            )}
             {page === 'center' && (draft || mode !== 'single') && (
               <button className="sm-back" onClick={home}>
                 <ArrowLeft size={15} />
@@ -952,21 +1068,21 @@ function Workspace({
           {page === 'center' ? (
             children
           ) : (
-            <main className="dr-session" data-mode={mode}>
+            <main className="dr-session" data-mode={mode} data-guarded={guard ? true : undefined}>
               <section>
                 <Brand />
                 <h1>今天想完成什么？</h1>
                 <div className="dr-context">
                   <div className="dr-relative">
                     <button onClick={() => togglePopup('project')}>
-                      <ProjectIcon icon={project} />
-                      {projects[project]}
+                      {projects[project] ? <ProjectIcon icon={project} /> : <Monitor size={16} />}
+                      {projectName}
                       <ChevronDown size={14} />
                     </button>
                     {picker && (
                       <>
                         <div className="dr-menu">
-                          {projects.map((q, idx) => (
+                          {projectNames.map((q, idx) => (
                             <button
                               key={q}
                               onClick={() => {
@@ -982,11 +1098,18 @@ function Workspace({
                       </>
                     )}
                   </div>
-                  <i />
-                  <span>
-                    <GitBranch size={15} />
-                    main
-                  </span>
+                  {!nonGit && project >= 0 && (
+                    <>
+                      <i />
+                      <span>
+                        <GitBranch size={15} />
+                        main
+                      </span>
+                    </>
+                  )}
+                  {guard && (
+                    <ScopeBadge guard={guard} project={project} details={() => showRules(true)} />
+                  )}
                 </div>
                 <ModeTabs mode={mode} change={switchMode} />
                 {mode !== 'single' && (
@@ -996,6 +1119,7 @@ function Workspace({
                       agents,
                       members,
                       pools,
+                      nonGit,
                       modelOf,
                       assign,
                       toggle: toggleMember,
@@ -1006,9 +1130,10 @@ function Workspace({
                   />
                 )}
                 <div className="dr-input">
+                  {report && <Attachment report={report} remove={() => attach(null)} />}
                   <textarea
                     value={draft}
-                    onChange={(e) => set(e.target.value)}
+                    onChange={(e) => editDraft(e.target.value)}
                     placeholder={
                       mode === 'single'
                         ? '描述你想完成的任务…'
@@ -1019,9 +1144,20 @@ function Workspace({
                     aria-label="任务"
                   />
                   <div className="dr-buttons">
-                    <button className="dr-plus" aria-label="添加附件" onClick={preview}>
-                      <Plus size={18} />
-                    </button>
+                    {guard ? (
+                      <ReportPicker
+                        visible={popup === 'report'}
+                        toggle={() => togglePopup('report')}
+                        select={(r) => {
+                          attach(r)
+                          close()
+                        }}
+                      />
+                    ) : (
+                      <button className="dr-plus" aria-label="添加附件" onClick={preview}>
+                        <Plus size={18} />
+                      </button>
+                    )}
                     {mode !== 'single' ? (
                       <div className="sm-members">
                         <div className="sm-chips">
@@ -1045,7 +1181,7 @@ function Workspace({
                           currentModel: modelOf(current),
                           menu,
                           enabled: prefs[focused.id],
-                          pool: pools[focused.id],
+                          pools,
                           manage: center,
                           toggle: () => {
                             hover(current.id)
@@ -1114,9 +1250,20 @@ function Workspace({
                   <i />
                   <ShieldCheck size={15} />
                   默认权限
-                  {mode === 'single' && current && selected === AUTO && (
+                  {mode === 'single' && current && (selected === AUTO || guard) && (
                     <span className="dr-estimate" aria-live="polite">
-                      预计使用 <b>{pools[current.id].next?.name || '等待空闲模型'}</b>
+                      {blocked ? (
+                        '尚未发送'
+                      ) : (
+                        <>
+                          预计使用 <b>{assignments[0]?.model || '等待空闲模型'}</b>
+                          {assignments[0]?.zone && (
+                            <b className={'dr-zone ' + assignments[0].zone}>
+                              {zoneLabel[assignments[0].zone]}
+                            </b>
+                          )}
+                        </>
+                      )}
                     </span>
                   )}
                   <span className="sm-meter" title="演示上下文用量">
@@ -1135,10 +1282,36 @@ function Workspace({
                     34% 上下文
                   </span>
                 </div>
+                {blocked && (
+                  <Interception
+                    message={
+                      mode !== 'single'
+                        ? '请更换受限模型，或取消勾选相应的参与者。'
+                        : report && evaluate(source(report.p), managed) !== 'allowed'
+                          ? '附件来自 ' +
+                            workspaces[report.p].name +
+                            '，只能使用内部模型。草稿已保留。'
+                          : '当前选择没有符合策略的可用模型。草稿已保留。'
+                    }
+                    change={internalAgent ? useInternal : undefined}
+                    manage={mode === 'single' ? center : undefined}
+                  />
+                )}
               </section>
             </main>
           )}
         </div>
+        {rules && guard && (
+          <Rules
+            policy={guard.policy}
+            close={() => showRules(false)}
+            choose={(i) => {
+              select(i)
+              showRules(false)
+              home()
+            }}
+          />
+        )}
         {popup === 'preview' && (
           <ModePreview
             plan={inspected || plan}
@@ -1146,7 +1319,7 @@ function Workspace({
             simulate={simulate}
             finish={finish}
             example={
-              !inspected && mode !== 'single'
+              !inspected && mode !== 'single' && !guard
                 ? () => open(mode === 'compare' ? 'compare-live' : 'team')
                 : null
             }

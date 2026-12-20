@@ -13,6 +13,7 @@ export function Preview({ controller: c }: { controller: HistoryController }) {
   const original = initial.find((t) => t.id === detail)
   const [draft, edit] = useState('')
   const [agent, choose] = useState(0)
+  const blocked = !c.canSend(agent)
   const compose = useRef<HTMLTextAreaElement>(null)
   const conversation = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -23,7 +24,7 @@ export function Preview({ controller: c }: { controller: HistoryController }) {
     if (detail === -2) compose.current?.focus()
   }, [detail])
   function send() {
-    if (!draft.trim()) return
+    if (blocked || !draft.trim()) return
     c.send(draft, agent)
     edit('')
   }
@@ -103,11 +104,20 @@ export function Preview({ controller: c }: { controller: HistoryController }) {
             ))}
           </div>
         )}
+        {blocked && (
+          <div className="history-guard" role="status">
+            该项目仅允许内部模型，原会话可以继续查看。
+            <button onClick={() => c.newSession(active?.p ?? project)}>新建内部模型会话</button>
+          </div>
+        )}
         <div className="composer">
           <textarea
             ref={compose}
             aria-label="输入消息"
-            placeholder={active ? '继续这条会话…' : '输入消息…'}
+            readOnly={blocked}
+            placeholder={
+              blocked ? '原会话的外部模型已被限制' : active ? '继续这条会话…' : '输入消息…'
+            }
             value={draft}
             onChange={(e) => edit(e.target.value)}
             onKeyDown={(e) => {
@@ -120,12 +130,14 @@ export function Preview({ controller: c }: { controller: HistoryController }) {
           <div>
             <Logo a={active?.a ?? agent} />
             {agents[active?.a ?? agent]}
-            <button disabled={!draft.trim()} aria-label="发送" onClick={send}>
+            <button disabled={blocked || !draft.trim()} aria-label="发送" onClick={send}>
               <ArrowUp />
             </button>
           </div>
         </div>
-        <div className="hint">{active?.hist ? '发送成功后自动移到项目列表。' : ''} 本地演示</div>
+        <div className="hint">
+          {active?.hist && !blocked ? '发送成功后自动移到项目列表。' : ''} 本地演示
+        </div>
       </div>
     </div>
   )

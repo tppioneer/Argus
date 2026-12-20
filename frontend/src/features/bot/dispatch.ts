@@ -1,8 +1,10 @@
 /** Data contracts for the offline task coordinator. Keep revisions scoped to one session. */
-export type Phase = 'ready' | 'project' | 'analysis' | 'review' | 'fix' | 'done'
+import type { Policy, Scope } from '../guardrails/policy'
+export type Phase = 'blocked' | 'ready' | 'project' | 'analysis' | 'review' | 'fix' | 'done'
 export type Choice = { projectId: string | null; worker: string }
 export type Upload = { name: string; body: string }
 export type Action =
+  | { type: 'internal' }
   | { type: 'assign'; projectId: string }
   | { type: 'returned' | 'finish' }
   | { type: 'revise'; content: string }
@@ -23,6 +25,8 @@ export interface Analysis {
   tests?: number
 }
 export interface Session extends Analysis {
+  scope?: Scope
+  origin?: Pick<Analysis, 'sessionId' | 'path'>
   kind: 'report' | 'title' | 'external'
   phase: Phase
   body: string
@@ -32,7 +36,9 @@ export interface Session extends Analysis {
   approved?: number
   history: { type: 'feedback' | 'approve' | 'result'; text: string }[]
 }
+export type Host = Pick<Session, 'worker' | 'model'>
 export interface Batch {
+  host?: Host
   id: string
   botId: string
   ids: string[]
@@ -44,11 +50,14 @@ export interface Batch {
   appended?: string[]
 }
 export interface DispatchState {
+  policy?: Policy
   sessions: Session[]
   batches: Batch[]
   serial: number
 }
 export interface DispatchInput {
+  draftScope?: Scope
+  host?: Host
   paths?: string[]
   uploads?: Upload[]
   titles?: string[]
