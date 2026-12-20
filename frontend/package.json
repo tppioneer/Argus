@@ -1,6 +1,6 @@
 {
   "name": "@argus/windows-client",
-  "version": "1.0.0-mock.1-m01",
+  "version": "1.0.0-mock.2-m02",
   "private": true,
   "type": "module",
   "engines": {

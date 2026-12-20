@@ -49,7 +49,7 @@ func openAt(root string) (*Service, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
-	if err = initialize(db); err != nil {
+	if err = initialize(db, filepath.Join(root, "db")); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -61,9 +61,19 @@ func openAt(root string) (*Service, error) {
 	return &Service{db: db}, nil
 }
 
-func initialize(db *sql.DB) error {
+func initialize(db *sql.DB, dir string) error {
 	if _, err := db.Exec("PRAGMA journal_mode=WAL"); err != nil {
 		return err
+	}
+	// Capture committed pages, including WAL contents, before migrating an existing profile.
+	var previous int
+	if err := db.QueryRow("PRAGMA user_version").Scan(&previous); err != nil {
+		return err
+	}
+	if previous == 1 {
+		if err := snapshotV1(db, dir); err != nil {
+			return fmt.Errorf("back up Argus before migration: %w", err)
+		}
 	}
 	tx, err := db.Begin()
 	if err != nil {
@@ -89,6 +99,22 @@ func initialize(db *sql.DB) error {
 		return fmt.Errorf("unsupported Argus schema %d", version)
 	}
 	return tx.Commit()
+}
+
+func snapshotV1(db *sql.DB, dir string) error {
+	f, err := os.CreateTemp(dir, "argus-v1-*.db.partial")
+	if err != nil {
+		return err
+	}
+	path := f.Name()
+	defer os.Remove(path)
+	if err = f.Close(); err != nil {
+		return err
+	}
+	if _, err = db.Exec("VACUUM INTO ?", path); err != nil {
+		return err
+	}
+	return os.Rename(path, path[:len(path)-len(".partial")])
 }
 
 func (s *Service) Close() error { return s.db.Close() }

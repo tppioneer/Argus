@@ -61,7 +61,10 @@ export async function walkthrough(run) {
     await capture('picker')
     await chooseProject(page, orbit)
     await capture('empty')
-    await page.locator('.project-page header button').click()
+    await page
+      .locator('.project-page header')
+      .getByRole('button', { name: '新建会话', exact: true })
+      .click()
     const input = page.getByRole('textbox', { name: '任务草稿' })
     await input.fill(title)
     await click('添加项目')

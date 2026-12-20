@@ -9,3 +9,5 @@
 新增 openWith 和 quickCommit。前者保存两个程序枚举，后者带 sessionId、previousTurnId 和可选配置，确认命令时再读取来源信息。两者沿用 SQLite 版本 2。只在用户主动请求时返回内置登录示例，界面绝不解析用户 HTML、执行脚本或向外发请求。主流程核对内容展示、首配、沿用、重配与草稿。
 
 C01 已通过本地 Chromium 的代码、表格、流程源码、放大图片、打开程序预览与快捷提交演练。两次提示词均发往当前模拟会话，Ctrl + 单击回到已保存的目标分支，未发送的草稿保留。12 项前端主流程、13 个原契约事件、Go SQLite 保存恢复及 Windows 压缩包检查通过。结构化内容仅演示固定数据，流程图对应内置三步骤样例，未解析任意 Mermaid 源码。
+
+[Windows 回归](https://github.com/tppioneer/Argus/actions/runs/50659229989)通过，生成 74 张截图。查看[代码](evidence/c01-windows/rich-code.png)、[流程](evidence/c01-windows/rich-flow.png)、[图片](evidence/c01-windows/rich-image.png)、[悬浮球](evidence/c01-windows/quick-wheel.png)、[提交设置](evidence/c01-windows/quick-config.png)及[提示词](evidence/c01-windows/quick-sent.png)。

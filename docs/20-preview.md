@@ -13,3 +13,5 @@ M01 覆盖 07、08、11、35–38、40、41。沿用已有 Windows 工作台和 
 ## 契约与验收
 
 新增 projectName、createBot、chooseBot、saveExamples。relaySubmit 携带可选 botId，旧批次默认属于小汐。保存的 settings、工作区与实体引用仍由同一 Go 服务管理。Bot 切换不启动新的 Agent，不消费草稿。验收包括跨项目回跳、模拟项目创建、自建 Bot、修改示例、切换返回和关闭重启。
+
+在 Chromium 独立演练中完成新项目、搜索、自建 Bot 和示例编辑。Windows 完整回归首次运行时项目页新增改名按钮，旧脚本无法唯一定位新建按钮。M02 改为按「新建会话」的可访问名称操作。后续以整套 Windows 运行记录为准。

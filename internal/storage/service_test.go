@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"database/sql"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -59,4 +60,58 @@ func TestSaveAndReopenWorkspace(t *testing.T) {
 	if !reflect.DeepEqual(restored, demo.Memory) {
 		t.Fatal("stored workspace does not match the client walkthrough")
 	}
+}
+
+// Normal upgrade of an existing desktop profile, followed by restoring its backup.
+func TestUpgradeAndRestoreProfile(t *testing.T) {
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	root := t.TempDir()
+	dir := filepath.Join(root, "db")
+	check(os.Mkdir(dir, 0700))
+	legacy, err := sql.Open("sqlite", filepath.Join(dir, "argus.db"))
+	check(err)
+	_, err = legacy.Exec(migration)
+	check(err)
+	_, err = legacy.Exec(`
+	UPDATE ui_settings SET theme='dark',last_project_id='orbit',last_session_id='s1';
+	INSERT INTO mock_runtime(id,seq,serial,codex,clocks) VALUES(1,4,2,'{"status":"connected"}','{}');
+	INSERT INTO mock_projects VALUES('orbit',0,'{"id":"orbit","name":"Orbit"}');
+	INSERT INTO mock_sessions VALUES('s1','orbit','t1',0,'{"id":"s1","projectId":"orbit","threadId":"t1"}');
+	INSERT INTO mock_messages VALUES('m1','s1',0,'{"id":"m1","text":"分析登录"}');`)
+	check(err)
+	check(legacy.Close())
+	verify := func(root string) {
+		t.Helper()
+		s, err := openAt(root)
+		check(err)
+		defer s.Close()
+		p, err := s.LoadPreferences()
+		check(err)
+		body, err := s.LoadWorkspace()
+		check(err)
+		var schema int
+		check(s.db.QueryRow("PRAGMA user_version").Scan(&schema))
+		var msg string
+		check(s.db.QueryRow("SELECT json_extract(?, '$.snapshot.sessions[0].messages[0].text')", body).Scan(&msg))
+		if schema != 2 || p.Theme != "dark" || p.LastProjectID != "orbit" || p.LastSessionID != "s1" || msg != "分析登录" {
+			t.Fatal("upgraded profile differs from the saved session")
+		}
+	}
+	verify(root)
+	files, err := filepath.Glob(filepath.Join(dir, "argus-v1-*.db"))
+	check(err)
+	if len(files) != 1 {
+		t.Fatal("expected a migration snapshot")
+	}
+	data, err := os.ReadFile(files[0])
+	check(err)
+	restored := t.TempDir()
+	check(os.Mkdir(filepath.Join(restored, "db"), 0700))
+	check(os.WriteFile(filepath.Join(restored, "db", "argus.db"), data, 0600))
+	verify(restored)
 }
