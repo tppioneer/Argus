@@ -24,7 +24,7 @@ try {
     $env:GOOS = $null
     $env:GOARCH = $null
     $env:CGO_ENABLED = '0'
-    Invoke-ArgusTool go @('run','-mod=readonly','./scripts/windows/resources')
+    Invoke-ArgusTool go @('run','-mod=readonly','-buildvcs=false','./scripts/windows/resources')
     $created = $true
     New-Item -ItemType Directory -Force 'build/windows' | Out-Null
     $env:GOOS = 'windows'
@@ -35,7 +35,7 @@ try {
     }
     # Keep notices for the modules actually linked into the Windows build.
     $format = '{{if .Module}}{{if not .Module.Main}}{{.Module.Path}}|{{.Module.Version}}|{{.Module.Dir}}{{end}}{{end}}'
-    $modules = Invoke-ArgusTool go @('list','-mod=readonly','-tags','production','-deps','-f',$format,'.')
+    $modules = Invoke-ArgusTool go @('list','-mod=readonly','-buildvcs=false','-tags','production','-deps','-f',$format,'.')
     $root = Invoke-ArgusTool go @('env','GOROOT')
     $notices = [Collections.Generic.List[string]]::new()
     $notices.Add('Go runtime')
@@ -51,7 +51,7 @@ try {
     $notices | Set-Content -Encoding UTF8 -LiteralPath 'build/windows/GO-NOTICES.txt'
     $env:GOOS = $null
     $env:GOARCH = $null
-    Invoke-ArgusTool go @('run','-mod=readonly','./scripts/windows/resources','-verify','build/windows/Argus.exe')
+    Invoke-ArgusTool go @('run','-mod=readonly','-buildvcs=false','./scripts/windows/resources','-verify','build/windows/Argus.exe')
     Copy-Item 'frontend/web/THIRD-PARTY-NOTICES.txt' 'build/windows/'
 } finally {
     $env:GOOS, $env:GOARCH, $env:CGO_ENABLED = $previous

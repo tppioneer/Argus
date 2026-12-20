@@ -6,7 +6,7 @@
 
 **测试约束**　单元测试仅覆盖主流程，禁止编写或执行边界场景单元测试。以下异常与交互分支用于产品行为说明和界面验收，不能据此扩充边界单测。
 
-T01–T09 已交付。[T10–T11 验收](11-mock-acceptance.md) 已进入 Windows 工作流。[I2 决定流程](12-decisions.md) 从 T12 开始。真实 Codex 暂缓。
+T01–T22 已提供模拟主流程和 [31 条逐项验收记录](15-acceptance.md)。[I1 窗口和恢复](11-mock-acceptance.md)、[I2 决定](12-decisions.md)、[结果](13-results.md)与[实拍](14-desktop-journey.md)可按步骤复现。尚未演练的条件保持开放。真实 Codex 暂缓。
 
 ## 节奏与范围
 

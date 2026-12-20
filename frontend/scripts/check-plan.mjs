@@ -19,6 +19,8 @@ assert.deepEqual(
 const checks = [...requirements.matchAll(/^- \[[ x]\] \*\*(R\d+-[A-Z])/gm)].map((m) => m[1])
 assert.equal(checks.length, 31)
 assert.equal(new Set(checks).size, checks.length)
+const evidence = [...read('15-acceptance.md').matchAll(/^\| (R\d+-[A-Z]) \|/gm)].map((m) => m[1])
+assert.deepEqual(evidence, checks, '每条验收需一份独立记录')
 for (const id of features)
   assert(
     checks.some((c) => c.startsWith(id + '-')),

@@ -22,3 +22,5 @@ T16–T19 首次 Windows 运行在判断待处理时读到了错误阶段。方�
 | [拒绝方案](evidence/mock4/proposal-declined.png) | [批准新版并单次允许验证](evidence/mock4/command-approved.png) |
 | [文件差异](evidence/mock4/result-diff.png) | [TSX 只读页](evidence/mock4/result-tsx.png) |
 | [拒绝验证](evidence/mock4/command-denied.png) | [重开查看未运行原因](evidence/mock4/restored-denial.png) |
+
+[Windows T20](https://github.com/tppioneer/Argus/actions/runs/50655603811) 和 [Windows T21](https://github.com/tppioneer/Argus/actions/runs/50655861211) 的原生 WebView2 验收及截图上传均通过。T22 抽取共用操作到 [desktop-journey.mjs](../frontend/scripts/desktop-journey.mjs)，保留 Windows 临时用户目录与 SQLite 断言，并单列本地 Chromium 运行入口。
