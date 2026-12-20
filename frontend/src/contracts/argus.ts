@@ -120,6 +120,8 @@ export interface Session {
 }
 export type RelayInput = { source: string; projectId: string; reportId?: string }
 export type RelayTask = RelayInput & {
+  activity?: { seq: number; at: number; label: string }[]
+  release?: boolean
   schedule?: Schedule
   modelId: string
   sessionId?: string
@@ -147,7 +149,7 @@ export interface Snapshot {
   submissions?: Record<string, CommitPlan>
   openCode?: { indexHistory: boolean }
   pool?: { enabled: string[]; limit: number; last?: string; retryAt?: Record<string, number> }
-  relay?: { paused: boolean; batches: RelayBatch[] }
+  relay?: { unpacedBots?: string[]; paused: boolean; batches: RelayBatch[] }
   version: typeof contractVersion
   mode: 'mock' | 'live'
   seq: number
@@ -176,6 +178,8 @@ export type Command = { commandId: string } & (
     }
   | { type: 'openWith'; apps: OpenWith }
   | { type: 'quickCommit'; sessionId: string; previousTurnId: string; plan?: CommitPlan }
+  | { type: 'relayPace'; botId: string; enabled: boolean }
+  | { type: 'relayRelease'; botId: string; batchId: string; index: number }
   | { type: 'relayResume' }
   | { type: 'connect' }
   | { type: 'openProject'; path: string }

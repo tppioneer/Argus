@@ -32,6 +32,9 @@ Chromium 预览在独立存储中完成两次打开。[1000 × 600 选择](evide
 | F07 冻结原型 | Windows 0.6.0.10 |
 | --- | --- |
 | ![待处理分组](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/F07-scope.png?raw=true) | ![派发前选择](evidence/q09-windows/scope-picked.png) |
+
+| Windows 派发与结果 | Windows 草稿与重开 |
+| --- | --- |
 | ![小窗口勾选两项](evidence/q09-windows/scope-small.png) | ![第一批派发后的剩余草稿](evidence/q09-windows/scope-draft.png) |
 | ![第二批发往 Nova API](evidence/q09-windows/scope-routed.png) | ![重开后项目与待审状态](evidence/q09-windows/scope-restored.png) |
 

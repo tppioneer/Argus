@@ -6,17 +6,20 @@ import { historyPreview } from './history-journey.mjs'
 import { scheduleJourney } from './schedule-journey.mjs'
 import { focusJourney } from './focus-journey.mjs'
 import { scopeJourney } from './scope-journey.mjs'
-const journeySuite = process.argv.includes('--scope')
-  ? scopeJourney
-  : process.argv.includes('--focus')
-    ? focusJourney
-    : process.argv.includes('--schedule')
-      ? scheduleJourney
-      : process.argv.includes('--history')
-        ? historyPreview
-        : process.argv.includes('--continuity')
-          ? continuity
-          : walkthrough
+import { overviewJourney } from './overview-journey.mjs'
+const journeySuite = process.argv.includes('--overview')
+  ? overviewJourney
+  : process.argv.includes('--scope')
+    ? scopeJourney
+    : process.argv.includes('--focus')
+      ? focusJourney
+      : process.argv.includes('--schedule')
+        ? scheduleJourney
+        : process.argv.includes('--history')
+          ? historyPreview
+          : process.argv.includes('--continuity')
+            ? continuity
+            : walkthrough
 import { chromium } from 'playwright'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'

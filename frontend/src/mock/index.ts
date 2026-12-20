@@ -1,3 +1,4 @@
+import { batchOverview } from '../client/overview.js'
 import { baseProfile, currentBot, profiles } from '../client/bots.js'
 import { actionKey, submission } from '../client/actions.js'
 import { archiveReason, cleanupReason } from '../client/space.js'
@@ -82,8 +83,10 @@ export function createMock(options: MockOptions = {}) {
   const state = db.snapshot
   if (state.version !== contractVersion || state.mode !== 'mock') throw Error('不支持的 Mock 快照')
   if (options.pauseQueues) for (const s of state.sessions) if (s.queue?.length) s.queuePaused = true
-  if (options.pauseQueues && state.relay && relayTasks(state).some((t) => !t.sessionId))
+  if (options.pauseQueues && state.relay && relayTasks(state).some((t) => !t.sessionId)) {
     state.relay.paused = true
+    for (const task of relayTasks(state)) delete task.release
+  }
   if (options.pauseQueues)
     for (const s of state.sessions) if (s.assignment) s.assignment.paused = true
   const receipts = new Map(db.commands)
@@ -116,9 +119,26 @@ export function createMock(options: MockOptions = {}) {
       })
     }
   }
+  // Baseline old snapshots without inventing timestamps for pre-existing tasks.
+  const lastStage = new WeakMap<RelayTask, string>()
+  function captureStages(record: boolean) {
+    for (const batch of state.relay?.batches ?? []) {
+      for (const { task, label } of batchOverview(state, batch).rows) {
+        if (lastStage.get(task) === label) continue
+        lastStage.set(task, label)
+        if (record) {
+          const events = (task.activity ??= [])
+          events.push({ seq: state.seq + 1, at: Date.now(), label })
+          if (events.length > 12) events.shift()
+        }
+      }
+    }
+  }
+  captureStages(false)
   function changed(s?: Session) {
     if (s) state.sessions = [s, ...state.sessions.filter((other) => other.id !== s.id)]
     if (s && s.status !== 'running') pump()
+    captureStages(true)
     emit({ type: 'state.changed', seq: ++state.seq, ...(s ? { sessionId: s.id } : {}) })
   }
   function keepOutcome(s: Session, status: 'completed' | 'stopped' | 'failed') {
@@ -345,33 +365,41 @@ export function createMock(options: MockOptions = {}) {
     }
     if (!state.relay || state.relay.paused) return
     const tasks = relayTasks(state)
-    for (const task of tasks) {
-      if (task.sessionId) continue
-      const automatic = task.modelId === auto
-      if (!automatic && tasks.some((t) => t.sessionId && find(t.sessionId)?.status === 'running'))
-        return
-      const model = automatic ? allocate(task) : task.modelId
-      if (!model) return
-      const project = state.projects.find((p) => p.id === task.projectId)
-      if (!project || state.codex.status !== 'connected' || !allModels(state).includes(model)) {
-        state.relay.paused = true
-        return
-      }
-      const s = makeSession(task.projectId, model)
-      if (automatic) {
-        bind(s, model)
-        s.workspace = {
-          ...project,
-          branch: 'argus/' + s.id,
-          path: 'C:\\ArgusMock\\worktrees\\' + s.id,
+    for (const batch of state.relay.batches) {
+      if (!batch.items.some((t) => !t.sessionId)) continue
+      const overview = batchOverview(state, batch)
+      let active = overview.active
+      for (const task of batch.items) {
+        if (task.sessionId) continue
+        if (active && overview.slowing && task.modelId === auto && !task.release) continue
+        const automatic = task.modelId === auto
+        if (!automatic && tasks.some((t) => t.sessionId && find(t.sessionId)?.status === 'running'))
+          return
+        const model = automatic ? allocate(task) : task.modelId
+        if (!model) return
+        const project = state.projects.find((p) => p.id === task.projectId)
+        if (!project || state.codex.status !== 'connected' || !allModels(state).includes(model)) {
+          state.relay.paused = true
+          return
         }
+        const s = makeSession(task.projectId, model)
+        if (automatic) {
+          bind(s, model)
+          s.workspace = {
+            ...project,
+            branch: 'argus/' + s.id,
+            path: 'C:\\ArgusMock\\worktrees\\' + s.id,
+          }
+        }
+        begin(s, task.source)
+        task.modelId = model
+        task.sessionId = s.id
+        delete task.release
+        active = true
+        task.analysisTurnId = s.turnId!
+        state.sessions.unshift(s)
+        if (!automatic) return
       }
-      begin(s, task.source)
-      task.modelId = model
-      task.sessionId = s.id
-      task.analysisTurnId = s.turnId!
-      state.sessions.unshift(s)
-      if (!automatic) return
     }
   }
   function indexHistory() {
@@ -633,6 +661,26 @@ export function createMock(options: MockOptions = {}) {
       s.assignment.paused = false
       changed(s)
       return ok({ sessionId: s.id })
+    }
+    if (c.type === 'relayPace' || c.type === 'relayRelease') {
+      const relay = state.relay
+      if (!relay || currentBot(state).id !== c.botId) return stale()
+      if (c.type === 'relayPace') {
+        const disabled = new Set(relay.unpacedBots)
+        if (c.enabled) disabled.delete(c.botId)
+        else disabled.add(c.botId)
+        relay.unpacedBots = [...disabled]
+      } else {
+        const batch = relay.batches.find(
+          (b) => b.id === c.batchId && (b.botId ?? 'default') === c.botId,
+        )
+        const entry = batch && batchOverview(state, batch).rows[c.index]
+        if (!entry?.held) return stale()
+        entry.task.release = true
+      }
+      pump()
+      changed()
+      return ok({})
     }
     if (c.type === 'relayResume') {
       if (!state.relay?.paused) return stale()

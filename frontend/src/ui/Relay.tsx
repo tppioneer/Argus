@@ -1,3 +1,5 @@
+import { BotOverview } from './BotOverview.js'
+import { batchOverview } from '../client/overview.js'
 import { ScheduleLog } from './ScheduleLog.js'
 import { waitingFor } from '../client/pool.js'
 import { BotSelector } from './Catalog.js'
@@ -8,6 +10,7 @@ import { agentFor, type Agent } from '../client/agents.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowUp,
+  ListTodo,
   ArrowUpRight,
   CheckCircle2,
   FileText,
@@ -80,6 +83,33 @@ export function Relay({ nav }: { nav: Navigation }) {
   }))
   const blocked = disabled || !nav.online || !nav.connected || !state.codex.models.length
   const empty = !batches.length
+  const [dashboard, openDashboard] = useState(false)
+  const prior = useRef<{
+    top: number
+    start: number
+    end: number
+    direction: HTMLTextAreaElement['selectionDirection']
+  } | null>(null)
+  function openTasks() {
+    const el = input.current
+    if (el)
+      prior.current = {
+        top: reader.current?.scrollTop ?? 0,
+        start: el.selectionStart,
+        end: el.selectionEnd,
+        direction: el.selectionDirection,
+      }
+    openDashboard(true)
+  }
+  useLayoutEffect(() => {
+    const pos = prior.current
+    if (dashboard || !pos) return
+    if (reader.current) reader.current.scrollTop = pos.top
+    input.current?.focus({ preventScroll: true })
+    input.current?.setSelectionRange(pos.start, pos.end, pos.direction)
+    prior.current = null
+  }, [dashboard])
+
   useLayoutEffect(() => {
     const el = reader.current
     if (el && batches.length > 1) el.scrollTop = el.scrollHeight
@@ -126,11 +156,27 @@ export function Relay({ nav }: { nav: Navigation }) {
     Icon: [FileText, Layers3, ListChecks][i] ?? FileText,
     click: () => (e.input.trim() ? fill(e.input) : pick(true)),
   }))
+  if (dashboard) return <BotOverview nav={nav} back={() => openDashboard(false)} />
+  const heldTasks = new Set(
+    batches
+      .filter((batch) => batch.items.some((t) => !t.sessionId))
+      .flatMap((batch) =>
+        batchOverview(state, batch)
+          .rows.filter((row) => row.held)
+          .map((row) => row.task),
+      ),
+  )
   return (
     <div className={'relay ' + (empty ? 'relay-empty' : '')}>
       <header className="toolbar">
         <Mascot />
         <BotSelector nav={nav} />
+        {batches.some((b) => b.items.length > 0) && (
+          <button className="overview-link" onClick={openTasks}>
+            <ListTodo size={16} />
+            后台任务
+          </button>
+        )}
         <ScheduleLog state={state} botId={bot.id} />
         <button className="relay-back" onClick={() => nav.openBot(false)}>
           返回工作台
@@ -174,11 +220,13 @@ export function Relay({ nav }: { nav: Navigation }) {
                           <strong title={task.source}>{session?.title || task.source}</strong>
                           <small>
                             {p?.name} · {agentName(session?.agentId ?? agentFor(task.modelId))} ·{' '}
-                            {task.modelId === 'auto'
-                              ? state.relay?.paused
-                                ? '等待手动继续'
-                                : waitingFor(task.schedule?.waiting)
-                              : task.modelId}
+                            {heldTasks.has(task)
+                              ? '待决定项积压，暂缓轮询'
+                              : task.modelId === 'auto'
+                                ? state.relay?.paused
+                                  ? '等待手动继续'
+                                  : waitingFor(task.schedule?.waiting)
+                                : task.modelId}
                             {session?.workspace && ' · ' + session.workspace.branch}
                             {session && ' · ' + session.id}
                             {report && ' · 方案 v' + report.version}
@@ -198,7 +246,7 @@ export function Relay({ nav }: { nav: Navigation }) {
                                 : ''
                           }
                         >
-                          {status}
+                          {heldTasks.has(task) ? '暂缓派发' : status}
                         </span>
                         {session && (
                           <button disabled={disabled} onClick={() => nav.locate(session)}>

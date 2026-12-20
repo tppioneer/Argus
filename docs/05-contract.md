@@ -197,3 +197,17 @@ Session 的可选 reportInterrupted 只记录显式生成报告被中断。状�
 [Q08](31-focus.md) 只扩展 LocalData 偏好。示例为 `{"theme":"system","sidebarCollapsed":false,"continuousSummary":true,"lastProjectId":"orbit","lastSessionId":"s1","lastModelId":"GPT-5.4"}`。改主题或导航保存时保留其余字段。待处理摘要由现有会话投影，仅点击明确的业务决定才下发对应命令。
 
 [Q09](32-bot-scope.md) 复用 relaySubmit。核对时若三条标题只选第一、二条，text 只含前两条且以换行符分隔，items 只含对应两个 source 和 projectId，顺序与输入一致。独立分析不填 reportId。留在编辑器里的第三条不进入此次分发或 SQLite 快照，重启后也不自动发送。
+
+### Q10 · 后台任务
+
+[概览与调度](33-bot-overview.md)复用 relay，默认启用按批次放慢自动派发。以下为独立的命令示例，调用方从当前 Bot 和批次快照读取标识。index 是批次 items 的原始零基序号。批次内容只追加，显示排序不影响定位。
+
+```json
+{"type":"relayPace","commandId":"pace-1","botId":"default","enabled":true}
+```
+
+```json
+{"type":"relayRelease","commandId":"release-1","botId":"default","batchId":"batch-1","index":3}
+```
+
+两者均返回原 Receipt，命令按 commandId 去重。前者维护 relay.unpacedBots 列表，后者只在当前项暂缓时生效。单次放行不保证立刻分配模型。等待期间任务带 release，分配后清除，重启后未派发的放行也清除。SQLite 快照保留任务的 activity，例如 `[{"seq":8,"at":1790000000000,"label":"只读分析中"}]`。同一次变更可影响多个任务，活动使用批次、原序号与 seq 定位。label 仅用于展示，决定始终取自会话当前请求。

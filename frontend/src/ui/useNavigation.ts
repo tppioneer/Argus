@@ -459,6 +459,8 @@ export function useNavigation(
   }
   function botAction(
     c:
+      | Omit<Extract<Command, { type: 'relayPace' }>, 'commandId'>
+      | Omit<Extract<Command, { type: 'relayRelease' }>, 'commandId'>
       | Omit<Extract<Command, { type: 'createBot' }>, 'commandId'>
       | Omit<Extract<Command, { type: 'chooseBot' }>, 'commandId'>
       | Omit<Extract<Command, { type: 'saveExamples' }>, 'commandId'>,

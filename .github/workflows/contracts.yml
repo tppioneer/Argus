@@ -87,6 +87,8 @@ jobs:
         run: node scripts/windows-walkthrough.mjs --focus
       - name: Dispatch selected titles by project and reopen both batches
         run: node scripts/windows-walkthrough.mjs --scope
+      - name: Review Bot activity, pace parallel assignments and reopen the overview
+        run: node scripts/windows-walkthrough.mjs --overview
       - name: Open Argus, save preferences and reopen in WebView2
         run: node scripts/windows-walkthrough.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

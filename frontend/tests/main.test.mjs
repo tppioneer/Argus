@@ -473,3 +473,54 @@ test('从历史预览续聊后原线程和旧消息一起回到项目', async ()
     [text],
   )
 })
+
+test('Bot 积压时逐项释放，收齐结果后保留各项活动', async () => {
+  const { createMock, projects } = await import('../dist/mock/index.js')
+  const { botOverview } = await import('../dist/client/overview.js')
+  const app = createMock({ agentStatus: 'connected' })
+  const read = async () => (await app.port.snapshot()).value
+  const overview = async () => botOverview(await read(), 'default')
+  const items = ['登录回调', '取消登录', '邮箱验证', '重试提示', '切换租户'].map((source) => ({
+    source,
+    projectId: projects[0].id,
+  }))
+  await app.port.dispatch({ type: 'openProject', commandId: 'project', path: projects[0].path })
+  await app.port.dispatch({
+    type: 'relaySubmit',
+    commandId: 'dispatch',
+    modelId: 'auto',
+    items,
+    text: items.map((t) => t.source).join('\n'),
+  })
+  async function finish(index) {
+    const { task } = (await overview()).tasks[index]
+    for (let n = 0; n < 4; n++) app.tick(task.sessionId, task.analysisTurnId)
+  }
+  await finish(0)
+  await finish(1)
+  const paused = await overview()
+  assert.equal(paused.waiting.length, 2)
+  assert.deepEqual(
+    paused.held.map((row) => row.index),
+    [3, 4],
+  )
+  const { batchId, index } = paused.held[0]
+  const released = await app.port.dispatch({
+    type: 'relayRelease',
+    commandId: 'go',
+    botId: 'default',
+    batchId,
+    index,
+  })
+  assert(released.ok)
+  assert.equal((await overview()).tasks[3].group, 'running')
+  await finish(2)
+  await finish(3)
+  assert.equal((await overview()).tasks[4].group, 'running')
+  await finish(4)
+  const done = await overview()
+  assert.equal(done.waiting.length, 5)
+  assert.equal(done.recent[0].event.label, '方案 v1 待确认')
+  const reopened = createMock({ checkpoint: app.dump(), pauseQueues: true })
+  assert.deepEqual(botOverview((await reopened.port.snapshot()).value, 'default'), done)
+})

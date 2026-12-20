@@ -1,6 +1,8 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.10 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.10/Argus-Setup-Windows-x64.zip) · [0.6.0.10 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.10 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.10/Argus-Setup-Windows-x64.zip) · [0.6.0.11 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+
+**Q10 · Bot 后台任务**　0.6.0.11 便携版。在 Bot 对话顶部打开「后台任务」，查看当前 Bot 的决定、清单与活动。默认在同一批积压至少两个决定时放慢新任务的自动派发。[设计与验收](docs/33-bot-overview.md)
 
 **Q09 · 按项目分组派发**　0.6.0.10 安装版和便携版。Bot 核对时可以为多条标题一起指定项目，没勾选的任务留在当前窗口草稿中。[交互与 Windows 原型对照](docs/32-bot-scope.md)
 

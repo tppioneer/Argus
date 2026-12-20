@@ -1,0 +1,327 @@
+.relay .toolbar .overview-link {
+  margin-left: auto;
+  color: var(--accent);
+  flex: none;
+}
+.relay .overview-link + button {
+  margin-left: 0;
+}
+@media (max-width: 1150px) {
+  .relay .toolbar:has(.overview-link) {
+    gap: 5px;
+    padding: 0 12px;
+  }
+  .relay .toolbar:has(.overview-link) > button {
+    padding-inline: 5px;
+  }
+  .relay .toolbar:has(.overview-link) .dropdown-trigger {
+    max-width: 108px;
+  }
+}
+.overview-scroll {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+}
+.overview-page {
+  width: min(760px, 91%);
+  margin: 0 auto;
+  padding: 34px 0;
+}
+.overview-page b,
+.overview-log p span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.overview-heading,
+.overview-summary,
+.overview-chart,
+.overview-stats,
+.overview-log p,
+.overview-log section > div,
+.overview-label,
+.overview-pace > div,
+.overview-stats small {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.overview-heading {
+  gap: 19px;
+  padding-left: 8px;
+}
+.overview-heading .relay-face {
+  font-size: 30px;
+}
+.overview-heading h1 {
+  font-size: 21px;
+  margin: 0 0 3px;
+}
+.overview-heading small,
+.overview-summary small,
+.overview-decision small,
+.overview-pace small,
+.overview-log p small {
+  display: block;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.overview-log {
+  margin-left: auto;
+  position: relative;
+}
+.overview-log > button,
+.bot-overview .toolbar button {
+  padding: 8px 13px;
+  border-radius: 22px;
+  background: var(--argus-chat-surface);
+  font-size: 13px;
+}
+.overview-log section {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: 365px;
+  max-height: min(420px, 55vh);
+  overflow: auto;
+  border: var(--rule);
+  border-radius: 16px;
+  padding: 12px 18px;
+  background: var(--argus-history-surface);
+  box-shadow: 0 12px 44px #152b5433;
+  z-index: 3;
+}
+.overview-log section > div {
+  justify-content: space-between;
+  font-weight: 600;
+  padding: 5px 0 11px;
+}
+.overview-log p {
+  font-size: 13px;
+  border-top: var(--rule);
+  margin: 0;
+  padding: 10px 0;
+}
+.overview-log time {
+  color: var(--muted);
+  font-size: 12px;
+  margin-left: auto;
+}
+.overview-log svg,
+.overview-pace svg {
+  flex: none;
+}
+.overview-summary {
+  margin: 28px 0 23px;
+  padding: 19px 21px;
+  justify-content: space-between;
+  background: color-mix(in srgb, var(--accent) 5%, var(--argus-chat-bg));
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, transparent);
+  border-radius: 15px;
+}
+.overview-summary b {
+  font-size: 16px;
+}
+.overview-summary .primary {
+  border-radius: 24px;
+  padding: 0 17px;
+  height: 37px;
+}
+.overview-chart {
+  gap: 4px;
+}
+.overview-chart i {
+  height: 8px;
+  border-radius: 6px;
+}
+.overview-page i.stage-waiting {
+  background: #ffac31;
+}
+.overview-page i.stage-running {
+  background: #5196fe;
+}
+.overview-page i.stage-queued {
+  background: #c2cee1;
+}
+.overview-page i.stage-ended {
+  background: #2db896;
+}
+.overview-stats {
+  margin: 10px 0 22px;
+  gap: 18px;
+}
+.overview-stats small {
+  gap: 6px;
+}
+.overview-stats i {
+  height: 7px;
+  width: 7px;
+  border-radius: 100%;
+}
+.overview-priority,
+.overview-pace {
+  border: var(--rule);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.overview-label {
+  background: var(--argus-chat-surface);
+  padding: 12px 18px;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.overview-label small {
+  font-weight: 400;
+}
+.overview-priority button {
+  width: 100%;
+  text-align: left;
+  border-radius: 0;
+  min-height: 42px;
+}
+.overview-priority > * + * {
+  border-top: var(--rule);
+}
+.overview-decision {
+  padding: 16px 17px;
+  font-size: 13px;
+  color: var(--accent);
+}
+.overview-decision > span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: #ffab291f;
+  color: #ca7800;
+  border-radius: 11px;
+}
+.overview-decision > div {
+  margin: 0 auto 0 6px;
+  max-width: 65%;
+  min-width: 0;
+  color: var(--argus-chat-ink);
+}
+.overview-decision b {
+  font-size: 14px;
+}
+.overview-expand {
+  font-size: 13px;
+  color: var(--muted);
+}
+.overview-item {
+  display: grid;
+  grid-template-columns: 24px 87px 1fr 105px 145px;
+  padding: 8px 18px;
+  font-size: 13px;
+}
+.overview-item:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.overview-item b {
+  font-weight: 520;
+}
+.overview-item > small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.overview-item > span:last-child {
+  text-align: right;
+  color: var(--muted);
+}
+.overview-item > span.stage-waiting:last-child {
+  color: #b76600;
+}
+[data-theme='dark'] .overview-item > span.stage-waiting:last-child {
+  color: #ffbd64;
+}
+.overview-item > span.stage-running:last-child {
+  color: var(--accent);
+}
+.overview-pace {
+  margin-top: 21px;
+  padding: 16px 20px;
+}
+.overview-pace > div:first-child > svg,
+.overview-pace div button {
+  color: var(--accent);
+}
+.overview-pace > small {
+  margin: 6px 0 0 28px;
+}
+.overview-pace div button {
+  flex: none;
+  margin-left: auto;
+  font-size: 13px;
+}
+.overview-pace div [role='switch'] {
+  justify-content: flex-start;
+  width: 38px;
+  height: 22px;
+  border-radius: 20px;
+  padding: 3px;
+  background: var(--muted);
+}
+.overview-pace [role='switch'] i {
+  display: grid;
+  place-items: center;
+  background: white;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+.overview-pace div [aria-checked='true'] {
+  justify-content: flex-end;
+  background: #05a87c;
+  color: #008561;
+}
+.overview-pace > div + small + div {
+  border-top: var(--rule);
+  margin-top: 14px;
+  padding-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.overview-pace div span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-height: 710px) {
+  .overview-page {
+    padding: 18px 0;
+  }
+  .overview-summary {
+    margin: 14px 0;
+    padding: 12px 16px;
+  }
+  .overview-stats {
+    margin-bottom: 12px;
+  }
+  .overview-decision {
+    padding-block: 9px;
+  }
+}
+
+.overview-log p small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.overview-log section > div {
+  position: sticky;
+  top: -12px;
+  padding-top: 12px;
+  background: var(--argus-history-surface);
+}
+.relay.bot-overview .overview-pace button[role='switch']:hover {
+  background: var(--muted);
+}
+.relay.bot-overview .overview-pace button[aria-checked='true']:hover {
+  background: #03966c;
+}
