@@ -213,7 +213,8 @@
   padding: 0 0 12px;
 }
 .relay-scroll article {
-  padding-top: 24px;
+  padding: 18px 0 8px;
+  line-height: 1.5;
 }
 .relay-user {
   margin: 0 0 20px auto;
@@ -237,7 +238,7 @@
 }
 .relay-list header,
 .relay-list footer {
-  padding: 10px 15px;
+  padding: 7px 15px;
   font-weight: 540;
 }
 .relay-list header {
@@ -249,10 +250,10 @@
   font-size: 12px;
 }
 .relay-row {
-  padding: 15px 18px;
+  padding: 12px 18px;
   gap: 13px;
 }
-.relay-row + .relay-row {
+.relay-item + .relay-item {
   border-top: var(--rule);
 }
 .relay-row div {
@@ -282,7 +283,7 @@
 [data-theme='dark'] .relay-row .attention {
   color: #ffbd64;
 }
-.relay-row .ok {
+.relay-item .ok {
   color: #069975;
 }
 .relay-review {
@@ -404,4 +405,50 @@ dialog[open]:has(> .relay-review) {
 }
 .relay-actions > .bot-read:first-child {
   margin-right: auto;
+}
+.batch-outcome {
+  padding: 0 18px 8px 56px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.batch-outcome section {
+  margin: 0;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: var(--argus-chat-surface);
+}
+.batch-outcome p,
+.batch-outcome ul,
+.batch-outcome > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.batch-outcome ul {
+  margin: 9px 0;
+  padding: 0;
+  list-style: none;
+  flex-wrap: wrap;
+}
+.batch-outcome li {
+  padding: 3px 6px;
+  border-radius: 5px;
+  color: var(--argus-chat-secondary);
+  background: var(--argus-chat-bg);
+  font-size: 12px;
+}
+.batch-outcome > div {
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.batch-outcome button {
+  color: var(--accent);
+  padding: 6px 4px;
+}
+.batch-outcome button:first-child {
+  color: var(--muted);
+}
+.relay-list footer .bot-read {
+  height: auto;
+  margin-left: auto;
 }

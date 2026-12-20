@@ -43,7 +43,7 @@ function describe(state: Snapshot, task: RelayTask) {
     return state.relay?.paused ? '等待手动继续' : '待派发'
   }
   const label = stageLabel()
-  return { task, session, pending, group, label }
+  return { task, session, report, result, status, pending, group, label }
 }
 
 // Scope pacing to the originating batch. A paused queue always requires manual resumption.

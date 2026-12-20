@@ -584,3 +584,33 @@ test('已关联的独立报告收到补充要求后，原任务按新版等待�
   assert.equal(task.sessionId, source.id)
   assert.equal(updated.changes.length, 0)
 })
+
+test('按批次汇总已完成的修复轮次、变更文件与测试记录', async () => {
+  const { batchOverview } = await import('../dist/client/overview.js')
+  const { batchMarkdown } = await import('../dist/client/batchResults.js')
+  const state = example.snapshot
+  const session = state.sessions[0]
+  const outcome = session.outcomes[0]
+  const batch = {
+    id: 'login',
+    text: session.title,
+    reply: '已关联原会话',
+    items: [
+      {
+        projectId: session.projectId,
+        sessionId: session.id,
+        modelId: session.modelId,
+        reportId: outcome.reportId,
+        source: session.reports[0].path,
+      },
+    ],
+  }
+  const text = batchMarkdown(state, batchOverview(state, batch).rows)
+  assert(text.includes(session.id))
+  assert(text.includes(outcome.turnId))
+  assert(text.includes(outcome.verification.output))
+  assert.deepEqual(
+    text.split('\n').filter((line) => line.startsWith('- ')),
+    outcome.changes.map((file) => '- ' + file.path),
+  )
+})

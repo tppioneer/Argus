@@ -1,6 +1,8 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.14 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.14/Argus-Setup-Windows-x64.zip) · [0.6.0.14 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.14 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.14/Argus-Setup-Windows-x64.zip) · [0.6.0.15 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+
+**Q16 · Bot 结果汇总**　0.6.0.15 便携版。在批次里展开单项变更与测试，点击「查看全部结果」可核对 results.md。只预览，不生成文件。[设计和验证](docs/39-bot-results.md)
 
 **Q15 · Bot 报告**　0.6.0.14 安装版和便携版。支持从不同来源会话勾选报告，派发前预览原文，也可以在任务进度里按批次翻页。审批仍在来源会话或待处理中进行。[设计与实拍](docs/38-bot-reports.md)
 

@@ -1,13 +1,11 @@
 import { BotReports, ReportPicker } from './BotReports.js'
 import { BotOverview } from './BotOverview.js'
-import { batchOverview } from '../client/overview.js'
+import { BotBatch } from './BotBatch.js'
 import { ScheduleLog } from './ScheduleLog.js'
-import { waitingFor } from '../client/pool.js'
 import { BotSelector } from './Catalog.js'
 import { currentBot } from '../client/bots.js'
 import { AgentIcon } from './Agent.js'
-import { agentName } from '../client/agents.js'
-import { agentFor, type Agent } from '../client/agents.js'
+import type { Agent } from '../client/agents.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowUp,
@@ -19,7 +17,6 @@ import {
   Layers3,
   ListChecks,
   MessagesSquare,
-  ShieldCheck,
 } from 'lucide-react'
 import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
@@ -27,7 +24,7 @@ import { ProjectIcon } from './Workspace.js'
 import { enterToSend } from './enterToSend.js'
 import type { Navigation } from './useNavigation.js'
 import type { RelayInput, Report } from '../contracts/argus.js'
-import { progress, relayResult, relaySources, relayTasks, sourceFor } from '../client/relay.js'
+import { progress, relaySources, relayTasks, sourceFor } from '../client/relay.js'
 import './relay.css'
 
 function Mascot() {
@@ -166,15 +163,6 @@ export function Relay({ nav }: { nav: Navigation }) {
     click: () => (e.input.trim() ? fill(e.input) : pick(true)),
   }))
   if (dashboard) return <BotOverview nav={nav} back={() => openDashboard(false)} />
-  const heldTasks = new Set(
-    batches
-      .filter((batch) => batch.items.some((t) => !t.sessionId))
-      .flatMap((batch) =>
-        batchOverview(state, batch)
-          .rows.filter((row) => row.held)
-          .map((row) => row.task),
-      ),
-  )
   return (
     <div className={'relay ' + (empty ? 'relay-empty' : '')}>
       <header className="toolbar">
@@ -199,90 +187,24 @@ export function Relay({ nav }: { nav: Navigation }) {
         </div>
       ) : (
         <div className="relay-scroll" ref={reader}>
-          {batches.map((batch) => {
-            const rows = batch.items.map((task) => ({ task, ...relayResult(state, task) }))
-            const files = rows.flatMap((row) => (row.report ? [row.report] : []))
-            return (
-              <article key={batch.id}>
-                <p className="relay-user">{batch.text}</p>
-                <div className="relay-response">
-                  <Mascot />
-                  <b>{bot.name}</b>
-                </div>
+          {batches.map((batch) => (
+            <article key={batch.id}>
+              <p className="relay-user">{batch.text}</p>
+              <div className="relay-response">
+                <Mascot />
+                <b>{bot.name}</b>
+              </div>
+              {batch.items.length ? (
+                <BotBatch batch={batch} nav={nav} read={read} />
+              ) : (
                 <p>
-                  {batch.items.length
-                    ? batch.reply
-                    : batch === batches.at(-1)
-                      ? '当前进度 · ' + progress(state, bot.id)
-                      : '查询时 · ' + batch.reply}
+                  {batch === batches.at(-1)
+                    ? '当前进度 · ' + progress(state, bot.id)
+                    : '查询时 · ' + batch.reply}
                 </p>
-                {batch.items.length > 0 && (
-                  <div className="relay-list">
-                    <header>
-                      <ListChecks size={17} />
-                      任务进度 <small>{batch.items.length} 项</small>
-                      {files.length > 0 && (
-                        <button className="bot-read" onClick={() => read(files)}>
-                          <FileText size={15} />
-                          查看报告 · {files.length}
-                        </button>
-                      )}
-                    </header>
-                    {rows.map(({ task, session, report, result, status }, i) => {
-                      const p = state.projects.find((p) => p.id === task.projectId)
-                      return (
-                        <div key={i} className="relay-row">
-                          <ProjectIcon id={task.projectId} />
-                          <div>
-                            <strong title={task.source}>{session?.title || task.source}</strong>
-                            <small>
-                              {p?.name} · {agentName(session?.agentId ?? agentFor(task.modelId))} ·{' '}
-                              {heldTasks.has(task)
-                                ? '待决定项积压，暂缓轮询'
-                                : task.modelId === 'auto'
-                                  ? state.relay?.paused
-                                    ? '等待手动继续'
-                                    : waitingFor(task.schedule?.waiting)
-                                  : task.modelId}
-                              {session?.workspace && ' · ' + session.workspace.branch}
-                              {session && ' · ' + session.id}
-                              {report && ' · 方案 v' + report.version}
-                            </small>
-                            {result && (
-                              <small>
-                                {result.changes.length} 个文件 · {result.verification.output}
-                              </small>
-                            )}
-                          </div>
-                          <span
-                            className={
-                              status.startsWith('待')
-                                ? 'attention'
-                                : result?.verification.status === 'passed'
-                                  ? 'ok'
-                                  : ''
-                            }
-                          >
-                            {heldTasks.has(task) ? '暂缓派发' : status}
-                          </span>
-                          {session && (
-                            <button disabled={disabled} onClick={() => nav.locate(session)}>
-                              {result ? '查看结果' : report ? '查看方案' : '打开会话'}
-                              <ArrowUpRight size={13} />
-                            </button>
-                          )}
-                        </div>
-                      )
-                    })}
-                    <footer>
-                      <ShieldCheck size={14} />
-                      未确认的任务保持只读，修改和验证分别授权。
-                    </footer>
-                  </div>
-                )}
-              </article>
-            )
-          })}
+              )}
+            </article>
+          ))}
         </div>
       )}
       <div className="relay-compose">
