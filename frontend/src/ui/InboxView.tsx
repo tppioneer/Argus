@@ -1,8 +1,10 @@
+import { AgentIcon } from './Agent.js'
+import { agentName } from '../client/agents.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight, Inbox } from 'lucide-react'
 import type { Snapshot } from '../contracts/argus.js'
 import { requestKey, type Navigation } from './useNavigation.js'
-import { CodexIcon, ProjectIcon } from './Workspace.js'
+import { ProjectIcon } from './Workspace.js'
 import { Question, Receipt } from './Question.js'
 import './inbox.css'
 
@@ -103,8 +105,7 @@ export function InboxView({ state, nav }: { state: Snapshot; nav: Navigation }) 
               }}
             >
               <span>
-                <CodexIcon size={17} />
-                Codex
+                <AgentIcon id={row.s.agentId} size={17} /> {agentName(row.s.agentId)}
               </span>
               <strong>{row.s.title}</strong>
               <span>
@@ -146,8 +147,7 @@ export function InboxView({ state, nav }: { state: Snapshot; nav: Navigation }) 
               </button>
               <div className="inbox-content" key={current.key}>
                 <h3>
-                  <CodexIcon size={23} />
-                  Codex
+                  <AgentIcon id={session.agentId} size={23} /> {agentName(session.agentId)}
                 </h3>
                 {'p' in current ? (
                   <>

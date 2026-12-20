@@ -1,3 +1,6 @@
+import { AgentIcon } from './Agent.js'
+import { agentName } from '../client/agents.js'
+import { Transfer } from './Library.js'
 import { Inspector, type InspectorView } from './Inspector.js'
 import { repairs } from '../client/results.js'
 import { ResultSummary } from './Results.js'
@@ -16,7 +19,7 @@ import type { Navigation } from './useNavigation.js'
 import { Status } from './Sessions.js'
 import { Question, Receipt } from './Question.js'
 import { ThreadComposer } from './ThreadComposer.js'
-import { CodexIcon } from './Workspace.js'
+
 import './thread.css'
 import { ReportCard } from './Report.js'
 
@@ -161,8 +164,8 @@ export function Thread({
               return (
                 <section className="reply" key={m.id}>
                   <h3>
-                    <CodexIcon size={23} />
-                    Codex <small>{session.modelId}</small>
+                    <AgentIcon id={session.agentId} size={23} />
+                    {agentName(session.agentId)} <small>{session.modelId}</small>
                   </h3>
                   <p className={active ? 'streaming' : ''}>{m.text || '正在分析…'}</p>
                 </section>
@@ -175,7 +178,7 @@ export function Thread({
               ['completed', 'idle'].includes(status) &&
               !pending &&
               !session.queue?.length &&
-              messages.some((m) => m.answer) && (
+              (messages.some((m) => m.answer) || !!session.handoff?.choice) && (
                 <button
                   className="retry"
                   disabled={nav.disabled || !!nav.blocked}
@@ -199,6 +202,7 @@ export function Thread({
             )}
           </article>
         </div>
+        <Transfer nav={nav} session={session} />
         <ThreadComposer session={session} nav={nav} below={below} jump={jump} />
       </div>
       {view && result && (

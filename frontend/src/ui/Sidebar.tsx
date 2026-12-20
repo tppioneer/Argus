@@ -1,3 +1,6 @@
+import { activeRows } from '../client/agents.js'
+import { AgentIcon } from './Agent.js'
+import { HistoryTree } from './Library.js'
 import { Bot, ChevronRight, FolderPlus, Inbox, Plus, Settings, SquarePen } from 'lucide-react'
 import type { Snapshot } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
@@ -106,7 +109,7 @@ export function Sidebar({
                 </button>
               </div>
               {expanded &&
-                state.sessions
+                activeRows(state.sessions)
                   .filter((s) => s.projectId === p.id)
                   .map((s) => (
                     <button
@@ -119,11 +122,20 @@ export function Sidebar({
                       title={s.title}
                       disabled={disabled}
                     >
-                      <CodexIcon size={16} />
-                      <span>{s.title}</span>
+                      <AgentIcon id={s.agentId} size={16} />
+                      <span>
+                        {s.pinned ? '↑ ' : ''}
+                        {s.title}
+                      </span>
                       {s.pending && <i aria-label="待处理" />}
                     </button>
                   ))}
+              {expanded && (
+                <HistoryTree
+                  nav={nav}
+                  sessions={state.sessions.filter((s) => s.projectId === p.id)}
+                />
+              )}
             </div>
           )
         })}
@@ -140,6 +152,13 @@ export function Sidebar({
             <small>接入</small>
           )}
         </button>
+        {state.openCode && (
+          <button className="agent" onClick={() => nav.show('settings')}>
+            <AgentIcon id="opencode" />
+            OpenCode
+            <i />
+          </button>
+        )}
       </div>
       <footer className="profile">
         <span className="userpic" />

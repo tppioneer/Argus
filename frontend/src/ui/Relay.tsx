@@ -1,3 +1,6 @@
+import { AgentIcon } from './Agent.js'
+import { agentName } from '../client/agents.js'
+import { agentFor, type Agent } from '../client/agents.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowUp,
@@ -36,6 +39,7 @@ export function Relay({ nav }: { nav: Navigation }) {
   const tasks = relayTasks(state)
   const reports = relaySources(state).filter((s) => !tasks.some((t) => t.reportId === s.report.id))
   const [choosing, pick] = useState(false)
+  const [worker, setWorker] = useState<Agent>('codex')
   const [mode, setMode] = useState('serial')
   const [scope, setScope] = useState('')
   const [review, setReview] = useState<RelayInput[]>([])
@@ -152,7 +156,8 @@ export function Relay({ nav }: { nav: Navigation }) {
                         <div>
                           <strong title={task.source}>{session?.title || task.source}</strong>
                           <small>
-                            {p?.name} · Codex · {task.modelId === 'auto' ? '待分配' : task.modelId}
+                            {p?.name} · {agentName(session?.agentId ?? agentFor(task.modelId))} ·{' '}
+                            {task.modelId === 'auto' ? '待分配' : task.modelId}
                             {session?.workspace && ' · ' + session.workspace.branch}
                             {session && ' · ' + session.id}
                             {report && ' · 方案 v' + report.version}
@@ -229,17 +234,23 @@ export function Relay({ nav }: { nav: Navigation }) {
             <Dropdown
               label="子 Agent"
               heading="已接入的 Agent"
-              prefix={<CodexIcon />}
-              value="codex"
-              options={[{ value: 'codex', label: 'Codex' }]}
+              prefix={<AgentIcon id={worker} />}
+              value={worker}
+              options={[
+                { value: 'codex', label: 'Codex' },
+                ...(state.openCode ? [{ value: 'opencode', label: 'OpenCode' }] : []),
+              ]}
               busy={disabled}
-              select={() => {}}
+              select={(v) => {
+                setWorker(v === 'opencode' ? 'opencode' : 'codex')
+                setMode('serial')
+              }}
             />
             <Dropdown
               label="调度方式"
               heading="新分析任务"
               value={mode}
-              busy={disabled}
+              busy={disabled || worker !== 'codex'}
               options={[
                 { value: 'serial', label: '串行' },
                 { value: 'pool', label: '自动轮询', description: '空闲模型并行 · 独立工作区' },
@@ -362,7 +373,7 @@ export function Relay({ nav }: { nav: Navigation }) {
             <button
               className="primary"
               disabled={blocked || review.some((r) => !r.projectId || problem(r))}
-              onClick={() => nav.postBot(review, done, mode === 'pool')}
+              onClick={() => nav.postBot(review, done, mode === 'pool', worker)}
             >
               确认分发 {review.length} 项
             </button>

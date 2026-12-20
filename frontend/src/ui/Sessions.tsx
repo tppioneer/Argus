@@ -1,8 +1,12 @@
+import { agentName, activeRows } from '../client/agents.js'
+import { AgentIcon } from './Agent.js'
+import { ArchivePreview, SessionPin } from './Library.js'
+import { Dropdown } from './Dropdown.js'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Folder, GitBranch, MessagesSquare, Plus, Search, ArrowDown } from 'lucide-react'
 import type { Project, SessionStatus } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
-import { CodexIcon, ProjectIcon } from './Workspace.js'
+import { ProjectIcon } from './Workspace.js'
 
 const statusText: Record<SessionStatus, string> = {
   idle: '空闲',
@@ -61,12 +65,21 @@ export function ProjectPage({
 }) {
   const { sessions, disabled, newDraft, locate } = nav
   const [query, search] = useState(() => queries.get(project.id) ?? '')
+  const [past, showPast] = useState(false)
+  const [filter, select] = useState('all')
+  const [selected, check] = useState<string[]>([])
+  const [preview, peek] = useState('')
+  const visible = sessions.find((s) => s.id === preview)
+  const history = sessions.filter((s) => s.history)
+  const current = activeRows(sessions)
   const term = query.trim().toLowerCase()
-  const rows = sessions.filter(
-    (s) =>
-      s.title.toLowerCase().includes(term) ||
-      s.messages.some((m) => m.text.toLowerCase().includes(term)),
-  )
+  const rows = (past ? history : current)
+    .filter((s) => filter === 'all' || s.agentId === filter)
+    .filter(
+      (s) =>
+        s.title.toLowerCase().includes(term) ||
+        s.messages.some((m) => m.text.toLowerCase().includes(term)),
+    )
   return (
     <section className="project-page">
       <header>
@@ -86,10 +99,37 @@ export function ProjectPage({
         </button>
       </header>
       <div className="filters">
-        <div>
-          <MessagesSquare size={16} />
-          项目会话<b>{sessions.length}</b>
+        <div className="category">
+          <button
+            aria-pressed={!past}
+            onClick={() => {
+              showPast(false)
+              check([])
+            }}
+          >
+            <MessagesSquare size={16} />
+            项目会话<b>{current.length}</b>
+          </button>
+          {nav.state.openCode?.indexHistory && (
+            <button aria-pressed={past} onClick={() => showPast(true)}>
+              历史会话<b>{history.length}</b>
+            </button>
+          )}
         </div>
+        {selected.length > 0 && (
+          <button
+            className="move-history"
+            disabled={disabled}
+            onClick={() =>
+              nav.organize(selected, 'moveIn', () => {
+                showPast(false)
+                check([])
+              })
+            }
+          >
+            移入项目 ({selected.length})
+          </button>
+        )}
         <label>
           <Search size={16} />
           <input
@@ -99,11 +139,39 @@ export function ProjectPage({
             value={query}
             onChange={(e) => {
               queries.set(project.id, e.target.value)
+              check([])
               search(e.target.value)
             }}
           />
         </label>
+        {nav.state.openCode && (
+          <Dropdown
+            label="筛选 Agent"
+            heading="按来源筛选"
+            busy={disabled}
+            options={[
+              { value: 'all', label: '全部 Agent' },
+              { value: 'codex', label: 'Codex' },
+              { value: 'opencode', label: 'OpenCode' },
+            ]}
+            value={filter}
+            select={(id) => {
+              select(id)
+              check([])
+            }}
+          />
+        )}
       </div>
+      {visible && (
+        <ArchivePreview
+          session={visible}
+          nav={nav}
+          close={() => {
+            peek('')
+            check([])
+          }}
+        />
+      )}
       <div className="columns">
         <span>会话</span>
         <span>Agent</span>
@@ -111,23 +179,51 @@ export function ProjectPage({
           最近对话 <ArrowDown size={14} />
         </span>
       </div>
-      <Reader positions={positions} id={project.id}>
+      <Reader positions={positions} id={project.id + (past ? '-history' : '-active')}>
         {rows.map((s) => (
-          <button className="session-row" key={s.id} disabled={disabled} onClick={() => locate(s)}>
-            <span>
-              <strong>{s.title}</strong>
-              <small>{s.messages.at(-1)?.text || '等待首次发送'}</small>
-            </span>
-            <span>
-              <CodexIcon size={18} />
-              Codex<small>{s.modelId}</small>
-            </span>
-            {s.assignment ? (
-              <span className="status waiting">待分配</span>
-            ) : (
-              <Status status={s.status} />
+          <div className="session-line" key={s.id}>
+            {past && (
+              <input
+                type="checkbox"
+                aria-label={'选择 ' + agentName(s.agentId) + ' ' + s.title}
+                checked={selected.includes(s.id)}
+                onChange={(e) =>
+                  check((old) =>
+                    e.target.checked ? [...old, s.id] : old.filter((id) => id !== s.id),
+                  )
+                }
+              />
             )}
-          </button>
+            <button
+              className="session-row"
+              disabled={disabled}
+              onClick={() => (past ? peek(s.id) : locate(s))}
+            >
+              <span>
+                <strong>{s.title}</strong>
+                <small>{s.messages.at(-1)?.text || '等待首次发送'}</small>
+              </span>
+              <span>
+                <AgentIcon id={s.agentId} size={18} /> {agentName(s.agentId)}
+                <small>{s.assignment ? '待分配' : s.modelId}</small>
+              </span>
+              {s.assignment ? (
+                <span className="status waiting">待分配</span>
+              ) : (
+                <Status status={s.status} />
+              )}
+            </button>
+            {!past && nav.state.openCode && <SessionPin session={s} nav={nav} />}
+            {!past && s.sourceKey && (
+              <button
+                className="move-history"
+                disabled={!!s.pending || s.status === 'running' || disabled}
+                onClick={() => nav.organize([s.id], 'history', () => {})}
+              >
+                移回历史
+              </button>
+            )}
+          </div>
         ))}
         {!rows.length && !offline && (
           <div className="empty">

@@ -290,3 +290,33 @@ test('自动轮询按空闲名额分配，独立工作区保留各自的报告',
   assert.equal(final.relay.batches[0].items[2].modelId, forecast)
   for (const s of final.sessions) assert.equal(s.reports[0].sessionId, s.id)
 })
+
+test('按来源移入 OpenCode 模拟历史，向 Codex 交接生成独立会话', async () => {
+  const { createMock } = await import('../dist/mock/index.js')
+  const { projects } = await import('../dist/mock/fixture.js')
+  const app = createMock()
+  const run = async (commandId, command) => {
+    const reply = await app.port.dispatch({ ...command, commandId })
+    assert(reply.ok)
+    return reply.value
+  }
+  await run('codex', { type: 'connect' })
+  await run('project', { type: 'openProject', path: projects[0].path })
+  await run('index', { type: 'connectOpenCode', indexHistory: true })
+  const history = (await app.port.snapshot()).value.sessions
+  const source = history.find((s) => s.agentId === 'opencode')
+  assert.equal(source.history, true)
+  await run('move', { type: 'organize', ids: [source.id], action: 'moveIn' })
+  const target = await run('new', {
+    type: 'handoff',
+    sessionId: source.id,
+    previousTurnId: source.turnId,
+    agentId: 'codex',
+  })
+  const sessions = (await app.port.snapshot()).value.sessions
+  const s = sessions.find((s) => s.id === target.sessionId)
+  assert.equal(s.handoff.from, source.id)
+  assert.equal(s.agentId, 'codex')
+  assert.notEqual(s.threadId, source.threadId)
+  assert.equal(s.projectId, source.projectId)
+})

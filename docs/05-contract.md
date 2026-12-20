@@ -53,6 +53,9 @@ const connected = await port.dispatch({type:'connect', commandId:'user-intent-01
 | poolSave | enabled、limit | 保存轮询模型 ID 与并发数，触发对已确认等待项的检查。保留已有模型绑定 | B02 |
 | startAuto | projectId、text | 新建并按提交时负载分配，满载时保存 assignment。回执含 sessionId，实际开始才有 turnId | B02 |
 | resumeAuto | sessionId | 恢复该条重启时暂停的自动轮询会话 | B02 |
+| connectOpenCode | indexHistory | 连接第二个模拟执行者。可选在已打开项目索引两种来源的样例历史 | H01 |
+| organize | ids、action | 同项目会话移入、移回历史或置顶。保持会话 ID 不变 | H01 |
+| handoff | sessionId、previousTurnId、agentId | 核对原线程和目标后在同项目开启新会话。返回新 ID，不复用原授权 | H01 |
 
 relaySubmit 的 modelId 传入 auto 表示新任务启用轮询，已关联的执行者不变。实际会话创建后 task.modelId 保存选中的模型，独立的 session.workspace 记录模拟目录和基线。[分配与恢复规则](17-scheduling.md)。
 

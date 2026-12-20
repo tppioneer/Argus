@@ -1,3 +1,4 @@
+import { OpenCodeSettings } from './Library.js'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Navigation } from './useNavigation.js'
 import { optionsFor, occupancy } from '../client/pool.js'
@@ -149,6 +150,7 @@ export function Appearance({
     return (
       <Dialog title="Agent 与模型" close={close} busy={busy}>
         <div className="pool-settings">
+          <OpenCodeSettings nav={nav} />
           <h3>Codex 轮询池</h3>
           <p>自动选择空闲模型。固定会话计入当前占用。</p>
           <div className="pool-models">

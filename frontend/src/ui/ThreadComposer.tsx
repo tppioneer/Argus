@@ -1,3 +1,5 @@
+import { AgentIcon } from './Agent.js'
+import { agentName } from '../client/agents.js'
 import { useLayoutEffect, useRef } from 'react'
 import {
   ArrowDown,
@@ -12,7 +14,7 @@ import {
 } from 'lucide-react'
 import type { Session } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
-import { CodexIcon } from './Workspace.js'
+
 import { enterToSend } from './enterToSend.js'
 
 export function ThreadComposer({
@@ -114,7 +116,7 @@ export function ThreadComposer({
                   ? '可先写下想法，处理上方请求后再发送…'
                   : running
                     ? '补充要求，按 Enter 排队或立即引导当前任务…'
-                    : '给 Codex 发送消息…'
+                    : '给 ' + agentName(session.agentId) + ' 发送消息…'
           }
           value={text}
           onChange={(e) => edit(e.target.value)}
@@ -122,8 +124,8 @@ export function ThreadComposer({
         />
         <div>
           <span className="fixed-agent">
-            <CodexIcon size={18} />
-            Codex <i />
+            <AgentIcon id={session.agentId} size={18} />
+            {agentName(session.agentId)} <i />
             {session.modelId === 'auto' ? '自动轮询' : session.modelId}
           </span>
           {running ? (

@@ -78,7 +78,11 @@ export interface Session {
   id: string
   projectId: string
   threadId: string
-  agentId: 'codex'
+  agentId: 'codex' | 'opencode'
+  history?: boolean
+  sourceKey?: string
+  pinned?: boolean
+  handoff?: { from: string; choice?: string; reportId?: string }
   modelId: string
   title: string
   status: SessionStatus
@@ -102,6 +106,7 @@ export type RelayTask = RelayInput & {
 }
 export type RelayBatch = { id: string; text: string; reply: string; items: RelayTask[] }
 export interface Snapshot {
+  openCode?: { indexHistory: boolean }
   pool?: { enabled: string[]; limit: number; last?: string }
   relay?: { paused: boolean; batches: RelayBatch[] }
   version: typeof contractVersion
@@ -117,6 +122,9 @@ export type Command = { commandId: string } & (
   | { type: 'poolSave'; enabled: string[]; limit: number }
   | { type: 'startAuto'; projectId: string; text: string }
   | { type: 'resumeAuto'; sessionId: string }
+  | { type: 'connectOpenCode'; indexHistory: boolean }
+  | { type: 'organize'; ids: string[]; action: 'moveIn' | 'history' | 'pin' | 'unpin' }
+  | { type: 'handoff'; sessionId: string; previousTurnId: string; agentId: Session['agentId'] }
   | { type: 'relayResume' }
   | { type: 'connect' }
   | { type: 'openProject'; path: string }

@@ -1,3 +1,4 @@
+import { agentName } from '../client/agents.js'
 import { useRef, useState } from 'react'
 import { Copy, FileText } from 'lucide-react'
 import type { Project, Report } from '../contracts/argus.js'
@@ -96,7 +97,10 @@ export function ReportCard({ report, project, nav }: Props) {
         >
           <div className="report-scroll" tabIndex={0}>
             <div className="report-origin">
-              {project.path} · {project.branch} · Codex
+              {project.path} · {project.branch} ·{' '}
+              {agentName(
+                nav.state.sessions.find((s) => s.id === report.sessionId)?.agentId ?? 'codex',
+              )}
             </div>
             <Markdown text={report.markdown} />
           </div>

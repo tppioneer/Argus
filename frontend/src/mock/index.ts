@@ -1,3 +1,4 @@
+import { agentFor, allModels, secondModel, agentName } from '../client/agents.js'
 import { auto, availableModel } from '../client/pool.js'
 import { relayTasks, sourceFor, progress } from '../client/relay.js'
 import { reportFor } from '../client/review.js'
@@ -175,7 +176,8 @@ export function createMock(options: MockOptions = {}) {
     s.verification = blank()
     db.clocks[s.id] = { sent: 0, base: projectOf(s).baseRevision }
     const prior = [...s.messages].reverse().find((m) => m.answer)?.answer
-    if (prior) db.clocks[s.id]!.reply = followup(text, prior.optionId)
+    const choice = prior?.optionId ?? s.handoff?.choice
+    if (choice) db.clocks[s.id]!.reply = followup(text, choice)
     append(s, 'user', text)
     append(s, 'agent', '')
   }
@@ -189,7 +191,7 @@ export function createMock(options: MockOptions = {}) {
   function startNext(s: Session) {
     const item = s.queue?.[0]
     if (!item || s.queuePaused) return
-    if (state.codex.status !== 'connected' || !state.codex.models.includes(s.modelId)) {
+    if (state.codex.status !== 'connected' || !allModels(state).includes(s.modelId)) {
       s.queuePaused = true
       return
     }
@@ -266,7 +268,7 @@ export function createMock(options: MockOptions = {}) {
       id: next('session'),
       threadId: next('thread'),
       projectId: projectId,
-      agentId: 'codex',
+      agentId: agentFor(modelId),
       modelId: modelId,
       title: '新会话',
       phase: 'analysis',
@@ -312,7 +314,7 @@ export function createMock(options: MockOptions = {}) {
       const model = automatic ? availableModel(state) : task.modelId
       if (!model) return
       const project = state.projects.find((p) => p.id === task.projectId)
-      if (!project || state.codex.status !== 'connected' || !state.codex.models.includes(model)) {
+      if (!project || state.codex.status !== 'connected' || !allModels(state).includes(model)) {
         state.relay.paused = true
         return
       }
@@ -333,8 +335,107 @@ export function createMock(options: MockOptions = {}) {
       if (!automatic) return
     }
   }
+  function indexHistory() {
+    if (!state.openCode?.indexHistory) return
+    for (const project of state.projects) {
+      for (const model of [state.codex.models[0], secondModel]) {
+        if (!model) continue
+        const sourceKey = agentFor(model) + '/' + project.id + '/login-history'
+        if (state.sessions.some((s) => s.sourceKey === sourceKey)) continue
+        const s = makeSession(project.id, model)
+        s.sourceKey = sourceKey
+        s.history = true
+        s.status = 'completed'
+        s.title = '修复登录过期问题'
+        s.turnId = next('turn')
+        append(s, 'user', '登录过期后如何恢复原来的页面？')
+        append(
+          s,
+          'agent',
+          s.agentId === 'codex'
+            ? '建议保存登录之前的页面位置，在身份确认后回到原页面。'
+            : '建议在身份过期时保留当前输入，重新登录后再恢复页面。',
+        )
+        state.sessions.push(s)
+      }
+    }
+  }
   type Effect = Result<Omit<Receipt, 'commandId' | 'seq'>>
   function apply(c: Command): Effect {
+    if (c.type === 'connectOpenCode') {
+      state.openCode = { indexHistory: !!state.openCode?.indexHistory || c.indexHistory }
+      indexHistory()
+      changed()
+      return ok({})
+    }
+    if (c.type === 'organize') {
+      const selected = c.ids.map((id) => find(id))
+      if (!selected.length || selected.some((s) => !s || s.projectId !== selected[0]?.projectId))
+        return stale()
+      if (
+        c.action === 'history' &&
+        selected.some(
+          (s) => !s?.sourceKey || s.pending || s.status === 'running' || s.queue?.length,
+        )
+      )
+        return fail('BUSY', '请先结束当前任务。')
+      for (const s of selected) {
+        if (!s) continue
+        if (c.action === 'moveIn' || c.action === 'history') {
+          s.history = c.action === 'history'
+          s.pinned = false
+        } else s.pinned = c.action === 'pin'
+      }
+      changed()
+      return ok({})
+    }
+    if (c.type === 'handoff') {
+      const origin = find(c.sessionId)
+      if (
+        !origin ||
+        origin.history ||
+        origin.turnId !== c.previousTurnId ||
+        origin.agentId === c.agentId ||
+        !state.openCode ||
+        !state.codex.models[0]
+      )
+        return stale()
+      const model = c.agentId === 'opencode' ? secondModel : state.codex.models[0]
+      const s = makeSession(origin.projectId, model)
+      const choice =
+        [...origin.messages].reverse().find((m) => m.answer)?.answer?.optionId ??
+        origin.handoff?.choice
+      const report = origin.reports.at(-1)
+      s.handoff = {
+        from: origin.id,
+        ...(choice ? { choice } : {}),
+        ...(report ? { reportId: report.id } : {}),
+      }
+      const summaryText = [...origin.messages]
+        .reverse()
+        .find((m) => m.role === 'agent' && m.text)?.text
+      append(
+        s,
+        'system',
+        '来自 ' +
+          agentName(origin.agentId) +
+          ' · ' +
+          origin.id +
+          '。仅交接任务背景，不继承权限。' +
+          (report ? '报告 ' + report.id : ''),
+      )
+      const prompt =
+        origin.messages.find((m) => m.role === 'user' && !m.guidance)?.text ?? origin.title
+      begin(
+        s,
+        prompt +
+          (summaryText ? '\n已有分析 · ' + summaryText : '') +
+          (choice ? '\n已选方案 · ' + summary(choice).join('') : ''),
+      )
+      s.title = origin.title
+      changed(s)
+      return ok({ sessionId: s.id, projectId: s.projectId, turnId: s.turnId! })
+    }
     if (c.type === 'poolSave') {
       const enabled = state.codex.models.filter((id) => c.enabled.includes(id))
       if (
@@ -383,7 +484,7 @@ export function createMock(options: MockOptions = {}) {
     if (c.type === 'relaySubmit') {
       if (
         state.codex.status !== 'connected' ||
-        (c.modelId !== auto && !state.codex.models.includes(c.modelId))
+        (c.modelId !== auto && !allModels(state).includes(c.modelId))
       )
         return fail('NOT_CONNECTED', '请先确认模拟 Codex 与模型。')
       if (!c.text.trim()) return fail('INVALID_INPUT', '请输入任务或查询进度。')
@@ -439,6 +540,7 @@ export function createMock(options: MockOptions = {}) {
       if (!entry) return fail('PROJECT_UNAVAILABLE', '模拟目录不可用，请重新选择。')
       const project = state.projects.find((p) => p.id === entry.id) ?? structuredClone(entry)
       state.projects = [project, ...state.projects.filter((p) => p.id !== entry.id)]
+      indexHistory()
       changed()
       return ok({ projectId: entry.id })
     }
@@ -446,7 +548,7 @@ export function createMock(options: MockOptions = {}) {
       if (!state.projects.some((p) => p.id === c.projectId))
         return fail('PROJECT_UNAVAILABLE', '请选择已打开的项目。')
       if (state.codex.status !== 'connected') return fail('NOT_CONNECTED', '请先连接 Codex。')
-      if (!state.codex.models.includes(c.modelId))
+      if (!allModels(state).includes(c.modelId))
         return fail('MODEL_UNAVAILABLE', '请选择已启用的模型。')
       const s = makeSession(c.projectId, c.modelId)
       changed(s)
@@ -474,10 +576,12 @@ export function createMock(options: MockOptions = {}) {
       append(s, 'system', '已停止。已接收的内容和已有变更保留。')
     } else {
       if (state.codex.status !== 'connected') return fail('NOT_CONNECTED', '连接 Codex 后再试。')
-      if (!state.codex.models.includes(s.modelId))
+      if (!allModels(state).includes(s.modelId))
         return fail('MODEL_UNAVAILABLE', '原模型不可用，不会自动换模。')
       if (c.type === 'generateReport') {
-        const answer = [...s.messages].reverse().find((m) => m.answer)?.answer
+        const answer =
+          [...s.messages].reverse().find((m) => m.answer)?.answer ??
+          (s.handoff?.choice ? { optionId: s.handoff.choice } : undefined)
         if (
           !answer ||
           c.previousTurnId !== s.turnId ||

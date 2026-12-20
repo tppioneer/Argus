@@ -1,3 +1,6 @@
+import { AgentIcon } from './Agent.js'
+import { agentName } from '../client/agents.js'
+import { agentFor, secondModel } from '../client/agents.js'
 import { availableModel, auto, occupancy } from '../client/pool.js'
 import { enterToSend } from './enterToSend.js'
 import {
@@ -189,15 +192,24 @@ export function Draft({
             </button>
           ) : session ? (
             <>
-              <CodexIcon />
-              Codex · {model}
+              <AgentIcon id={session.agentId} /> {agentName(session.agentId)} · {model}
             </>
           ) : (
             <Dropdown
               label="固定模型"
-              heading="Codex 的模型"
+              heading={state.openCode ? 'Agent 与模型' : 'Codex 的模型'}
               value={model}
               options={[
+                ...(state.openCode
+                  ? [
+                      {
+                        value: secondModel,
+                        label: secondModel,
+                        description: 'OpenCode',
+                        icon: <AgentIcon id="opencode" />,
+                      },
+                    ]
+                  : []),
                 {
                   value: auto,
                   label: '自动轮询',
@@ -218,8 +230,7 @@ export function Draft({
               placement="below"
               prefix={
                 <>
-                  <CodexIcon size={17} />
-                  Codex
+                  <AgentIcon id={agentFor(model)} /> {agentName(agentFor(model))}
                 </>
               }
             />

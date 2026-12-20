@@ -1,3 +1,4 @@
+import { allModels, secondModel, type Agent } from '../client/agents.js'
 import { auto } from '../client/pool.js'
 import {
   proposalCommand,
@@ -63,7 +64,8 @@ export function useNavigation(
     (s) => s.id === prefs.lastSessionId && s.projectId === prefs.lastProjectId,
   )
   const key = session?.id ?? project?.id ?? ''
-  const { models, status } = state.codex
+  const models = allModels(state)
+  const { status } = state.codex
   const connected = status === 'connected'
   const model = session?.modelId ?? drafts[key]?.model ?? (prefs.lastModelId || models[0] || '')
   const text = drafts[key]?.text ?? ''
@@ -429,14 +431,22 @@ export function useNavigation(
       })
     }, true)
   }
-  function postBot(items: RelayInput[], done: () => void, automatic = false) {
+  function postBot(
+    items: RelayInput[],
+    done: () => void,
+    automatic = false,
+    worker: Agent = 'codex',
+  ) {
     const input = botText.trim()
     if (!input || !models[0]) return
-    const modelId = automatic
-      ? auto
-      : models.includes(prefs.lastModelId)
-        ? prefs.lastModelId
-        : models[0]
+    const modelId =
+      worker === 'opencode'
+        ? secondModel
+        : automatic
+          ? auto
+          : state.codex.models.includes(prefs.lastModelId)
+            ? prefs.lastModelId
+            : models[0]
     void change(async () => {
       await dispatch({
         type: 'relaySubmit',
@@ -447,6 +457,42 @@ export function useNavigation(
       })
       editBot((old) => (old.trim() === input ? '' : old))
       done()
+    })
+  }
+  function connectOpenCode(indexHistory: boolean) {
+    void change(async () => {
+      await dispatch({ type: 'connectOpenCode', indexHistory, commandId: crypto.randomUUID() })
+    })
+  }
+  function organize(
+    ids: string[],
+    action: Extract<Command, { type: 'organize' }>['action'],
+    done: () => void,
+  ) {
+    void change(async () => {
+      await dispatch({ type: 'organize', ids, action, commandId: crypto.randomUUID() })
+      done()
+    })
+  }
+  function handoff(agentId: Agent) {
+    if (!session?.turnId) return
+    const previousTurnId = session.turnId
+    void change(async () => {
+      const target = await dispatch({
+        type: 'handoff',
+        sessionId: session.id,
+        previousTurnId,
+        agentId,
+        commandId: crypto.randomUUID(),
+      })
+      if (!target.sessionId || target.projectId !== session.projectId) throw new Error()
+      await save({
+        lastProjectId: session.projectId,
+        lastSessionId: target.sessionId,
+        lastModelId: agentId === 'opencode' ? secondModel : state.codex.models[0]!,
+      })
+      expand(session.projectId)
+      setDrafting(false)
     })
   }
   function resumeAuto(sessionId: string) {
@@ -469,6 +515,9 @@ export function useNavigation(
     botText,
     editBot,
     postBot,
+    connectOpenCode,
+    organize,
+    handoff,
     resumeBot,
     resumeAuto,
     savePool,
