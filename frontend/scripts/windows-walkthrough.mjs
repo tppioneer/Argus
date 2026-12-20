@@ -8,21 +8,18 @@ import { focusJourney } from './focus-journey.mjs'
 import { scopeJourney } from './scope-journey.mjs'
 import { overviewJourney } from './overview-journey.mjs'
 import { revisionJourney } from './revision-journey.mjs'
-const journeySuite = process.argv.includes('--revision')
-  ? revisionJourney
-  : process.argv.includes('--overview')
-    ? overviewJourney
-    : process.argv.includes('--scope')
-      ? scopeJourney
-      : process.argv.includes('--focus')
-        ? focusJourney
-        : process.argv.includes('--schedule')
-          ? scheduleJourney
-          : process.argv.includes('--history')
-            ? historyPreview
-            : process.argv.includes('--continuity')
-              ? continuity
-              : walkthrough
+import { nativeDisplay } from './native-display.mjs'
+const suites = new Map([
+  ['--native-display', nativeDisplay],
+  ['--revision', revisionJourney],
+  ['--overview', overviewJourney],
+  ['--scope', scopeJourney],
+  ['--focus', focusJourney],
+  ['--schedule', scheduleJourney],
+  ['--history', historyPreview],
+  ['--continuity', continuity],
+])
+const journeySuite = process.argv[2] ? suites.get(process.argv[2]) : walkthrough
 import { chromium } from 'playwright'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
@@ -34,8 +31,11 @@ import assert from 'node:assert/strict'
 
 if (process.platform !== 'win32' || process.env.GITHUB_ACTIONS !== 'true')
   throw Error('Requires the Windows CI runner')
+assert(journeySuite, 'Unknown Windows walkthrough')
 const home = mkdtempSync(join(process.env.RUNNER_TEMP, 'Argus-'))
-const evidence = resolve('../build/screens')
+const evidence = resolve(
+  journeySuite === nativeDisplay ? '../build/native-display' : '../build/screens',
+)
 mkdirSync(evidence, { recursive: true })
 
 async function run(journey) {
@@ -98,7 +98,7 @@ async function run(journey) {
       'Native client area',
       await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]),
     )
-    await journey(page, click, capture)
+    await journey(page, click, capture, { pid: app.pid, evidence, version: browser.version() })
     await page.locator('[aria-busy=false]').waitFor()
     const exited = once(app, 'exit', { signal: AbortSignal.timeout(15000) })
     // Closing the native window also disposes the connected WebView.

@@ -32,31 +32,7 @@ export async function displayJourney({ page, ready, click, step, snapshot, captu
         height,
         deviceScaleFactor,
       ])
-      const boxes = {}
-      for (const selector of ['.titlebar .mock', ...selectors]) {
-        const node = page.locator(selector).first()
-        await node.waitFor()
-        const box = await node.boundingBox()
-        assert(
-          box &&
-            box.width > 1 &&
-            box.height > 1 &&
-            box.x >= 0 &&
-            box.y >= 0 &&
-            box.x + box.width <= width + 0.5 &&
-            box.y + box.height <= height + 0.5,
-          name + ' ' + selector + ' ' + JSON.stringify(box),
-        )
-        assert(
-          await node.evaluate((el) => {
-            const { x, y, width, height } = el.getBoundingClientRect()
-            const top = document.elementFromPoint(x + width / 2, y + height / 2)
-            return el.contains(top)
-          }),
-          name + ' covered: ' + selector,
-        )
-        boxes[selector] = box
-      }
+      const boxes = await visibleControls(page, name, selectors, width, height)
       const filename = name + '-' + width + 'x' + height + '-' + deviceScaleFactor * 100 + '.png'
       const image = Buffer.from(
         (await cdp.send('Page.captureScreenshot', { format: 'png' })).data,
@@ -83,36 +59,7 @@ export async function displayJourney({ page, ready, click, step, snapshot, captu
   await choose('Orbit Web')
   await screens('project', ['.project-page header .primary', '.empty .link'])
   await page.locator('.project-page header .primary').click()
-  const draft = page.getByRole('textbox', { name: '任务草稿' })
-  await draft.focus()
-  await cdp.send('Input.imeSetComposition', { text: '登录', selectionStart: 2, selectionEnd: 2 })
-  await cdp.send('Input.dispatchKeyEvent', {
-    type: 'rawKeyDown',
-    key: 'Enter',
-    code: 'Enter',
-    windowsVirtualKeyCode: 229,
-  })
-  await cdp.send('Input.dispatchKeyEvent', {
-    type: 'keyUp',
-    key: 'Enter',
-    code: 'Enter',
-    windowsVirtualKeyCode: 229,
-  })
-  await cdp.send('Input.insertText', { text: '登录' })
-  assert.equal(await draft.inputValue(), '登录')
-  assert.equal((await snapshot()).snapshot.sessions.length, 0)
-  await page.keyboard.press('Shift+Enter')
-  await page.keyboard.insertText('检查账号关联')
-  await page.keyboard.down('Enter')
-  await page.keyboard.down('Enter')
-  await page.keyboard.up('Enter')
-  await page.locator('.thread-title .running').waitFor()
-  assert.deepEqual(
-    (await snapshot()).snapshot.sessions[0].messages
-      .filter((m) => m.role === 'user')
-      .map((m) => m.text),
-    ['登录\n检查账号关联'],
-  )
+  await composeTwoLines({ page, cdp, snapshot })
   await click('添加项目')
   await choose('Nova API')
   for (let i = 0; i < 4; i++) await step('advance')
@@ -162,4 +109,79 @@ export async function displayJourney({ page, ready, click, step, snapshot, captu
   await capture('forced-not-run')
   writeFileSync(join(output, 'display.json'), JSON.stringify(metrics, null, 2) + '\n')
   console.log('Completed', metrics.length, 'viewport checks with emulated input and display scale.')
+}
+
+// Shared WebView input protocol. This does not invoke a physical Windows IME.
+export async function composeTwoLines({ page, cdp, snapshot, capture }) {
+  const draft = page.getByRole('textbox', { name: '任务草稿' })
+  await draft.focus()
+  await cdp.send('Input.imeSetComposition', { text: '登录', selectionStart: 2, selectionEnd: 2 })
+  await cdp.send('Input.dispatchKeyEvent', {
+    type: 'rawKeyDown',
+    key: 'Enter',
+    code: 'Enter',
+    windowsVirtualKeyCode: 229,
+  })
+  await cdp.send('Input.dispatchKeyEvent', {
+    type: 'keyUp',
+    key: 'Enter',
+    code: 'Enter',
+    windowsVirtualKeyCode: 229,
+  })
+  await cdp.send('Input.insertText', { text: '登录' })
+  assert.equal(await draft.inputValue(), '登录')
+  const sessionsAfterComposition = (await snapshot()).snapshot.sessions.length
+  assert.equal(sessionsAfterComposition, 0)
+  await capture?.('ime-committed')
+  await page.keyboard.press('Shift+Enter')
+  await page.keyboard.insertText('检查账号关联')
+  await capture?.('ime-two-lines')
+  await page.keyboard.down('Enter')
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await page.locator('.thread-title .running').waitFor()
+  const sessions = (await snapshot()).snapshot.sessions
+  assert.equal(sessions.length, 1)
+  const messages = sessions[0].messages.filter((m) => m.role === 'user').map((m) => m.text)
+  assert.deepEqual(messages, ['登录\n检查账号关联'])
+  const queued = sessions[0].queue?.length ?? 0
+  assert.equal(queued, 0)
+  await capture?.('ime-sent')
+  return {
+    method: 'CDP composition and key events',
+    sessionsAfterComposition,
+    messages: messages.length,
+    lines: messages[0].split('\n').length,
+    queued,
+  }
+}
+
+export async function visibleControls(page, name, selectors, width, height) {
+  const boxes = {}
+  for (const selector of ['.titlebar .mock', ...selectors]) {
+    const node = page.locator(selector).first()
+    await node.waitFor()
+    const box = await node.boundingBox()
+    assert(
+      box &&
+        box.width > 1 &&
+        box.height > 1 &&
+        box.x >= 0 &&
+        box.y >= 0 &&
+        box.x + box.width <= width + 0.5 &&
+        box.y + box.height <= height + 0.5,
+      name + ' ' + selector + ' ' + JSON.stringify(box),
+    )
+    assert(
+      await node.evaluate((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect()
+        const top = document.elementFromPoint(x + width / 2, y + height / 2)
+        return el.contains(top)
+      }),
+      name + ' covered: ' + selector,
+    )
+    boxes[selector] = box
+  }
+
+  return boxes
 }

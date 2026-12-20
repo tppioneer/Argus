@@ -77,6 +77,14 @@ jobs:
           name: Argus-Windows-Setup
           path: build/installer/
           if-no-files-found: error
+      - name: Measure native client sizes, window DPI and WebView2 composition
+        run: node scripts/windows-walkthrough.mjs --native-display
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: Argus-Native-display
+          path: build/native-display/
+          if-no-files-found: warn
       - name: Restore two pending conversations and review their source references
         run: node scripts/windows-walkthrough.mjs --continuity
       - name: Continue a history thread from the drawer and reopen the same project
