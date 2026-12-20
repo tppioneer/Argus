@@ -408,6 +408,7 @@ h1 {
   color: var(--argus-warning);
 }
 .notice button {
+  flex: none;
   color: var(--accent);
 }
 dialog {
@@ -747,4 +748,12 @@ button.dropdown-trigger[aria-expanded='true'] {
 }
 .dropdown-trigger .project-icon svg {
   stroke-width: 1.8;
+}
+.notice span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.notice strong {
+  font-weight: 550;
+  color: var(--argus-chat-ink);
 }

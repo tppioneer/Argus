@@ -148,7 +148,7 @@ export function useNavigation(
         setReload(true)
         setError('未能确认本地保存结果，请重新加载工作区核对。')
       }
-      close()
+      if (!(keepPanel && panel === 'inbox')) close()
     } finally {
       lock.current = false
       setBusy(false)

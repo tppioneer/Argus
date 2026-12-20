@@ -30,6 +30,8 @@ jobs:
       - run: npm.cmd run verify
       - name: Review Mock recovery in an isolated Edge browser
         run: npm.cmd run verify:recovery
+      - name: Reconcile Mock approvals and permissions from the inbox
+        run: npm.cmd run verify:recovery -- --delivery
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Argus-Browser-recovery

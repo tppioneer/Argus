@@ -1,6 +1,6 @@
 import { AgentIcon } from './Agent.js'
 import { agentName } from '../client/agents.js'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ChevronRight, Inbox } from 'lucide-react'
 import type { Snapshot } from '../contracts/argus.js'
 import { requestKey, type Navigation } from './useNavigation.js'
@@ -8,7 +8,15 @@ import { ProjectIcon } from './Workspace.js'
 import { Question, Receipt } from './Question.js'
 import './inbox.css'
 
-export function InboxView({ state, nav }: { state: Snapshot; nav: Navigation }) {
+export function InboxView({
+  state,
+  nav,
+  notice,
+}: {
+  state: Snapshot
+  nav: Navigation
+  notice: ReactNode
+}) {
   const [done, setDone] = useState(false)
   const [detail, setDetail] = useState(false)
   const [selected, select] = useState(() => {
@@ -70,6 +78,7 @@ export function InboxView({ state, nav }: { state: Snapshot; nav: Navigation }) 
           回到「{nav.session?.title ?? nav.project?.name ?? '工作台'}」
         </button>
       </header>
+      {notice}
       <div className="inbox-body">
         <section className="inbox-list" ref={list}>
           <div className="switch">

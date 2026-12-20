@@ -2,6 +2,8 @@
 
 [下载 M02 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.2/Argus-Setup-Windows-x64.zip) · [便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
+**Q04 · 待处理核对**　便携版 0.6.0.6。决定的回执未送达时，待处理保留项目、会话和操作类型。重新连接后可核对原操作，不自动重发。[交互与验收](docs/26-reconciliation.md)
+
 **Q03 · 重试与恢复**　便携版 0.6.0.5。报告生成中断后可直接重试生成，保留原问题、原答案与会话。原有分析重试独立保留。[浏览器恢复演练](docs/25-recovery.md)
 
 **Q02 · 对话代码**　便携版 0.6.0.4。发送「这次涉及哪些代码文件？」点击 Hero.tsx 或 check-lcp.ps1，右侧显示含行号与高亮的只读正文。发送「查看登录代码文件」可看 Go 例子与仅路径提示。[设计和验收](docs/24-source-references.md)

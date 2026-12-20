@@ -92,7 +92,50 @@ export function Workbench({
   const pending = state.sessions.filter((s) => s.pending)
   const missing = prefs.lastSessionId && !session
   const page = !project ? '打开项目' : (session?.title ?? (nav.drafting ? '新建会话' : '项目会话'))
-  const overview = () => {
+  const action = nav.unverified
+  const source =
+    action && 'sessionId' in action
+      ? state.sessions.find((s) => s.id === action.sessionId)
+      : undefined
+  const owner = source && state.projects.find((p) => p.id === source.projectId)
+  const operation =
+    action?.type === 'decideProposal'
+      ? '方案审批'
+      : action?.type === 'decideCommand'
+        ? '命令许可'
+        : action?.type === 'answer'
+          ? '问题答复'
+          : '会话操作'
+  const notice = (error || offline || missing) && (
+    <div className="notice" role="alert">
+      <span>
+        {source && owner && (
+          <strong>
+            {owner.name} · {source.title} · {operation}　
+          </strong>
+        )}
+        {offline
+          ? nav.unverified
+            ? '连接中断，操作结果待核实。重连不会重发决定。'
+            : '工作区连接中断，当前显示上次的记录。'
+          : error || '会话已不可用。'}
+      </span>
+      {reload ? (
+        <button onClick={() => location.reload()}>重新加载</button>
+      ) : offline ? (
+        <button disabled={busy} onClick={reconnect}>
+          重新连接
+        </button>
+      ) : nav.unverified ? (
+        <button disabled={busy || !nav.online} onClick={nav.inspect}>
+          核对结果
+        </button>
+      ) : missing ? (
+        <button onClick={overview}>返回列表</button>
+      ) : null}
+    </div>
+  )
+  function overview() {
     if (project) nav.choose(project)
   }
   return (
@@ -121,22 +164,7 @@ export function Workbench({
                 focus.current = e.target
               }}
             >
-              {(error || offline || missing) && (
-                <div className="notice" role="alert">
-                  {error || (offline ? '工作区加载失败，当前显示上次的记录。' : '会话已不可用。')}
-                  {nav.unverified && !offline ? (
-                    <button disabled={busy} onClick={nav.inspect}>
-                      核对结果
-                    </button>
-                  ) : reload ? (
-                    <button onClick={() => location.reload()}>重新加载</button>
-                  ) : offline ? (
-                    <button onClick={reconnect}>重试</button>
-                  ) : missing ? (
-                    <button onClick={overview}>返回列表</button>
-                  ) : null}
-                </div>
-              )}
+              {!inbox && notice}
               {nav.bot ? (
                 <Relay key={currentBot(state).id} nav={nav} />
               ) : !project ? (
@@ -162,7 +190,7 @@ export function Workbench({
                 />
               )}
             </div>
-            {inbox && <InboxView nav={nav} state={state} />}
+            {inbox && <InboxView nav={nav} state={state} notice={notice} />}
           </main>
         </div>
       )}
