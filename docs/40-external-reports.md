@@ -22,3 +22,16 @@
 
 - 独立 Chromium 预览共两组。报告流程用两条带引号的原始路径和一条外来路径[一起核对](evidence/q17-browser/bot-external-source.png)，预览和派发已知报告后，草稿保留未勾选的完整路径。重开后重新粘贴，默认项目为 Nova API，外来报告仍需[自行选择项目](evidence/q17-browser/bot-external-project.png)。指定 Orbit Web 后产生[独立任务](evidence/q17-browser/bot-external-session.png)和新方案，原会话内容一致。另一组核对普通标题的批量分发和恢复。仅使用临时浏览器存储。
 - 全新安装依赖后通过 18 项前端主流程、13 个连续事件回放、Go SQLite 主流程、go vet 及冻结设计归属检查。Windows x64 便携包通过架构、GUI 子系统、图标、清单、压缩包完整性与 SHA-256 校验。摘要为 `38a02a5114253419c43fca7b925a9df2b7747522702a15ff3610bfa57ea5e155`。
+
+## Windows 实拍与冻结原型
+
+[Windows 运行 50691664135](https://github.com/tppioneer/Argus/actions/runs/50691664135)通过。[WebView2 截图包](https://github.com/tppioneer/Argus/actions/runs/50691664135/artifacts/17392783008)共 140 张，已下载核对摘要。原型中附件在消息内展示并由任务卡追问。当前 Mock 在分发前统一核对，显示用户输入的路径，不提供实际文件选择或读取。
+
+| design-v0.0.1 | Windows 0.6.0.16 |
+| --- | --- |
+| ![51 外部报告](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/51-relay-external.png?raw=true) | ![两份原报告和同名外来报告](evidence/q17-windows/bot-external-source.png) |
+| ![51A 选择项目](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/51A-report-project.png?raw=true) | ![指定 Orbit Web](evidence/q17-windows/bot-external-project.png) |
+
+- 1340 × 836 下两条原路径各自保留原项目，外来报告要求选择项目。暂不勾选后，原任务照常分发，未勾选的完整路径留在草稿。
+- 重开后再次粘贴外来路径，在 1000 × 600 下单独选择项目和确认分发。选项、说明和操作完整可见。[任务回传](evidence/q17-windows/bot-external-session.png)显示 Orbit Web 的独立会话，底部输入区仍保留默认项目 Nova API。
+- 通过 SQLite 快照核对新任务对应新分析轮次、新报告与待确认请求，没有修复结果，之前两个会话均保持原记录。该流程只验证路径线索和模拟调度。没有进行真实文件读取、输入法候选或多显示器验证。
