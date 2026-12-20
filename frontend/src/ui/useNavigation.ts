@@ -21,7 +21,7 @@ import type { Preferences } from '../contracts/local.js'
 
 type Workspace = Awaited<ReturnType<typeof openWorkspace>>
 type Draft = { text: string; model: string }
-type Panel = 'settings' | 'picker' | 'inbox' | null
+type Panel = 'settings' | 'picker' | 'inbox' | 'space' | null
 class Rejected extends Error {}
 class Unverified extends Error {
   constructor(readonly command: Command) {
@@ -459,6 +459,28 @@ export function useNavigation(
       done()
     })
   }
+  function manageSpace(
+    projectId: string,
+    ids: string[],
+    action: 'archive' | 'cleanup' | 'restore',
+    done: (text: string) => void,
+  ) {
+    void change(async () => {
+      const receipt = await dispatch({
+        type: 'manageSpace',
+        projectId,
+        ids,
+        action,
+        commandId: crypto.randomUUID(),
+      })
+      done(
+        (action === 'restore' ? '已恢复 ' : '已归档 ') +
+          receipt.affected +
+          ' 个会话' +
+          (action === 'cleanup' ? '，清理 ' + receipt.reclaimed + ' 个模拟工作区' : ''),
+      )
+    }, true)
+  }
   function connectOpenCode(indexHistory: boolean) {
     void change(async () => {
       await dispatch({ type: 'connectOpenCode', indexHistory, commandId: crypto.randomUUID() })
@@ -515,6 +537,7 @@ export function useNavigation(
     botText,
     editBot,
     postBot,
+    manageSpace,
     connectOpenCode,
     organize,
     handoff,

@@ -1,7 +1,16 @@
 import { activeRows } from '../client/agents.js'
 import { AgentIcon } from './Agent.js'
 import { HistoryTree } from './Library.js'
-import { Bot, ChevronRight, FolderPlus, Inbox, Plus, Settings, SquarePen } from 'lucide-react'
+import {
+  Archive,
+  Bot,
+  ChevronRight,
+  FolderPlus,
+  Inbox,
+  Plus,
+  Settings,
+  SquarePen,
+} from 'lucide-react'
 import type { Snapshot } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
 import { CodexIcon, ProjectIcon } from './Workspace.js'
@@ -160,6 +169,10 @@ export function Sidebar({
           </button>
         )}
       </div>
+      <button className="archive-trigger" disabled={disabled} onClick={() => show('space')}>
+        <Archive size={17} />
+        归档与回收
+      </button>
       <footer className="profile">
         <span className="userpic" />
         Alex Chen

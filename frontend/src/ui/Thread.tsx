@@ -174,7 +174,8 @@ export function Thread({
             {session.reports.map((r) => (
               <ReportCard key={r.id} report={r} project={project} nav={nav} />
             ))}
-            {session.phase === 'analysis' &&
+            {!session.archived &&
+              session.phase === 'analysis' &&
               ['completed', 'idle'].includes(status) &&
               !pending &&
               !session.queue?.length &&
@@ -190,20 +191,35 @@ export function Thread({
               )}
             <ResultSummary history={history} open={openResult} active={view?.turnId} />
             {pending && <Question pending={pending} nav={nav} />}
-            {(status === 'stopped' || status === 'failed') && session.phase === 'analysis' && (
-              <button
-                className="retry"
-                disabled={nav.disabled || !!nav.blocked}
-                onClick={nav.retry}
-              >
-                <RotateCcw size={14} />
-                重试分析
-              </button>
-            )}
+            {!session.archived &&
+              (status === 'stopped' || status === 'failed') &&
+              session.phase === 'analysis' && (
+                <button
+                  className="retry"
+                  disabled={nav.disabled || !!nav.blocked}
+                  onClick={nav.retry}
+                >
+                  <RotateCcw size={14} />
+                  重试分析
+                </button>
+              )}
           </article>
         </div>
-        <Transfer nav={nav} session={session} />
-        <ThreadComposer session={session} nav={nav} below={below} jump={jump} />
+        {!session.archived && <Transfer nav={nav} session={session} />}
+        {session.archived ? (
+          <div className="archive-note">
+            已归档 · {session.reclaimed ? '模拟工作区已清理' : '保留原工作区'}
+            <button
+              className="primary"
+              disabled={nav.disabled}
+              onClick={() => nav.manageSpace(project.id, [session.id], 'restore', () => {})}
+            >
+              恢复会话
+            </button>
+          </div>
+        ) : (
+          <ThreadComposer session={session} nav={nav} below={below} jump={jump} />
+        )}
       </div>
       {view && result && (
         <Inspector result={result} view={view} onChange={setView} close={closeResult} />

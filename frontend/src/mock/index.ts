@@ -1,3 +1,4 @@
+import { archiveReason, cleanupReason } from '../client/space.js'
 import { agentFor, allModels, secondModel, agentName } from '../client/agents.js'
 import { auto, availableModel } from '../client/pool.js'
 import { relayTasks, sourceFor, progress } from '../client/relay.js'
@@ -362,6 +363,40 @@ export function createMock(options: MockOptions = {}) {
   }
   type Effect = Result<Omit<Receipt, 'commandId' | 'seq'>>
   function apply(c: Command): Effect {
+    if (c.type === 'manageSpace') {
+      const project = state.projects.find((p) => p.id === c.projectId)
+      const sessions = state.sessions.filter(
+        (s) => s.projectId === c.projectId && !s.history && c.ids.includes(s.id),
+      )
+      const restore = c.action === 'restore'
+      if (
+        !project ||
+        !sessions.length ||
+        sessions.length !== c.ids.length ||
+        sessions.some((s) => !!s.archived !== restore || archiveReason(s))
+      )
+        return fail('BUSY', '任务状态已变化，请重新核对。')
+      let reclaimed = 0
+      for (const s of sessions) {
+        s.archived = !restore
+        if (restore && s.reclaimed) {
+          s.workspace = {
+            ...project,
+            branch: 'argus/' + s.id + '-restored',
+            path: 'C:\\ArgusMock\\worktrees\\' + s.id + '\\restored',
+          }
+          delete s.reclaimed
+          append(s, 'system', '已恢复会话，分配新的模拟工作区。已清理的文件未恢复。')
+        } else if (c.action === 'cleanup' && !cleanupReason(s, state)) {
+          delete s.workspace
+          s.reclaimed = true
+          reclaimed++
+        }
+      }
+      changed()
+      return ok({ affected: sessions.length, reclaimed })
+    }
+    if (c.type === 'handoff' && find(c.sessionId)?.archived) return stale()
     if (c.type === 'connectOpenCode') {
       state.openCode = { indexHistory: !!state.openCode?.indexHistory || c.indexHistory }
       indexHistory()
@@ -562,6 +597,7 @@ export function createMock(options: MockOptions = {}) {
       if (!pathAvailable) return fail('PATH_UNAVAILABLE', '模拟路径不可用。')
       return ok({ sessionId: s.id, path: report.path })
     }
+    if (s.archived || s.history) return fail('BUSY', '请先恢复会话或移入项目。')
     if (c.type === 'removeQueued') {
       if (!s.queue?.some((item) => item.id === c.itemId)) return stale()
       removeQueued(s, c.itemId)

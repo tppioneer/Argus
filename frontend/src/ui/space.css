@@ -1,0 +1,76 @@
+.archive-trigger {
+  margin: 4px 16px;
+  justify-content: flex-start;
+  height: 35px;
+  flex: none;
+  padding: 0 13px;
+  gap: 11px;
+}
+.archive-trigger:hover,
+.space-list label:hover {
+  background: var(--hover);
+}
+.space-tools,
+.space-summary,
+.space-list label,
+.select-all,
+.clean-option,
+.archive-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 15px 0;
+}
+.space-tools {
+  justify-content: space-between;
+}
+.space-tools > button,
+.space-outcome {
+  color: var(--accent);
+}
+.space-summary {
+  background: var(--argus-chat-tint);
+  border-radius: 13px;
+  padding: 16px;
+}
+.space-summary svg {
+  color: var(--accent);
+}
+.space-list {
+  max-height: min(30vh, 340px);
+  overflow: auto;
+  border-block: var(--rule);
+}
+.space-list label {
+  margin: 0;
+  padding: 12px 6px;
+  border-bottom: var(--rule);
+}
+.space-list span {
+  flex: 1;
+  min-width: 0;
+}
+.space-list strong {
+  font-size: 14px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: block;
+  font-weight: 530;
+}
+.space-list small,
+.space-summary small {
+  color: var(--muted);
+  display: block;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.select-all,
+.clean-option {
+  font-size: 13px;
+  padding-left: 6px;
+}
+.archive-note {
+  justify-content: center;
+  margin: 18px;
+}

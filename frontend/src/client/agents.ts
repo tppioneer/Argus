@@ -7,5 +7,7 @@ export function allModels(state: Snapshot) {
   return state.openCode ? [...state.codex.models, secondModel] : state.codex.models
 }
 export function activeRows(sessions: Session[]) {
-  return sessions.filter((s) => !s.history).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned))
+  return sessions
+    .filter((s) => !s.history && !s.archived)
+    .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned))
 }

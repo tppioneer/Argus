@@ -320,3 +320,24 @@ test('按来源移入 OpenCode 模拟历史，向 Codex 交接生成独立会话
   assert.notEqual(s.threadId, source.threadId)
   assert.equal(s.projectId, source.projectId)
 })
+
+test('仅归档并恢复完成的模拟会话，保留报告和结果', async () => {
+  const { createMock } = await import('../dist/mock/index.js')
+  const app = createMock({
+    checkpoint: JSON.stringify({ ...example.memory, snapshot: example.snapshot }),
+  })
+  const source = example.snapshot.sessions[0]
+  for (const action of ['archive', 'restore']) {
+    const receipt = await app.port.dispatch({
+      type: 'manageSpace',
+      commandId: 'space-' + action,
+      ids: [source.id],
+      projectId: source.projectId,
+      action,
+    })
+    assert.equal(receipt.value.affected, 1)
+    const session = (await app.port.snapshot()).value.sessions[0]
+    assert.equal(session.archived, action === 'archive')
+    assert.deepEqual(session.outcomes, source.outcomes)
+  }
+})

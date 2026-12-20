@@ -80,6 +80,8 @@ export interface Session {
   threadId: string
   agentId: 'codex' | 'opencode'
   history?: boolean
+  archived?: boolean
+  reclaimed?: boolean
   sourceKey?: string
   pinned?: boolean
   handoff?: { from: string; choice?: string; reportId?: string }
@@ -125,6 +127,12 @@ export type Command = { commandId: string } & (
   | { type: 'connectOpenCode'; indexHistory: boolean }
   | { type: 'organize'; ids: string[]; action: 'moveIn' | 'history' | 'pin' | 'unpin' }
   | { type: 'handoff'; sessionId: string; previousTurnId: string; agentId: Session['agentId'] }
+  | {
+      type: 'manageSpace'
+      projectId: string
+      ids: string[]
+      action: 'archive' | 'cleanup' | 'restore'
+    }
   | { type: 'relayResume' }
   | { type: 'connect' }
   | { type: 'openProject'; path: string }
@@ -148,6 +156,8 @@ export type Command = { commandId: string } & (
   | { type: 'copyReportPath'; sessionId: string; reportId: string }
 )
 export interface Receipt {
+  affected?: number
+  reclaimed?: number
   commandId: string
   seq: number
   projectId?: string

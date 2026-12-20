@@ -1,4 +1,5 @@
 import './sessions.css'
+import { Space } from './Space.js'
 import { Relay } from './Relay.js'
 import { useLayoutEffect, useState, useRef } from 'react'
 import { InboxView } from './InboxView.js'
@@ -163,6 +164,7 @@ export function Workbench({
           </main>
         </div>
       )}
+      {panel === 'space' && <Space nav={nav} />}
       {panel === 'settings' && (
         <Appearance
           nav={nav}
