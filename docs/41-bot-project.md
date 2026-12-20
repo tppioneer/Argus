@@ -22,3 +22,17 @@
 
 - Chromium 使用独立存储，共三次打开。第二次打开时[先分发一项](evidence/q18-browser/bot-scope-partial.png)，在另一项等待时[查看分析进展](evidence/q18-browser/bot-scope-question.png)。第三次打开后确认完整快照一致。[后台任务](evidence/q18-browser/bot-scope-overview.png)中的四个会话请求与一个待选项目分开说明。返回对话后[补选项目](evidence/q18-browser/bot-scope-reopened.png)，[两项都产生独立方案](evidence/q18-browser/bot-scope-selected.png)，先前派发的任务记录未变，输入框保留「接下来检查导出权限」。
 - 全新安装依赖后，前端 19 项主流程通过，包含分步指定项目与自动轮询。13 个连续契约事件回放、Go SQLite 主流程、go vet、基线静态核对、Windows GUI 资源及 ZIP 完整性检查均通过。便携包 SHA-256 为 `b177d489e9cc2711f434f3a1d5ad91da45213352f6c629ac814cdd2295323a8e`。
+
+## Windows 实拍与原型对照
+
+[Windows 运行 50694422364](https://github.com/tppioneer/Argus/actions/runs/50694422364)通过。已下载并核对 [145 张 WebView2 截图归档](https://github.com/tppioneer/Argus/actions/runs/50694422364/artifacts/17394032870)，本次对照其中五张。涉及项目、问题标题及 Agent 回复的数据均为 Mock，原生宿主使用临时 Windows 用户目录和 SQLite。
+
+| design-v0.0.1 | Windows 0.6.0.17 |
+| --- | --- |
+| ![54 只追问缺少的信息](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/54-bot-question.png?raw=true) | ![一项待选，另一项分析中](evidence/q18-windows/bot-scope-question.png) |
+
+原型的待选任务已有子会话和打开入口。当前实现先保存批次行，指定项目后才新建会话，避免产生没有归属的会话。样例使用模拟 Codex 与两个已打开项目。保留项目图标、行内按钮、待选状态与底部可继续输入的对话框。
+
+1. 1340 × 836 下[先派发已有项目的一项](evidence/q18-windows/bot-scope-partial.png)，第二个标题直接在 Orbit Web 分析，生成自己的待审方案。首项留在原位置。
+2. 重开后在 1000 × 600 下[查看后台任务](evidence/q18-windows/bot-scope-overview.png)。四个会话请求和一项待选项目分别展示。读回的完整快照与关闭前相同。
+3. [返回对话选择 Nova API](evidence/q18-windows/bot-scope-reopened.png)。[两项都在原批次等待确认](evidence/q18-windows/bot-scope-selected.png)，仅新增一个子会话。逐项核对报告标识，第二项记录保持不变。补选项目期间输入框草稿仍在。未进行真实业务分析、输入法候选或高 DPI 设备验证。

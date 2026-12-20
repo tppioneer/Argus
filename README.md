@@ -1,8 +1,8 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.16 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.16/Argus-Setup-Windows-x64.zip) · [0.6.0.17 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.17 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.17/Argus-Setup-Windows-x64.zip) · [0.6.0.17 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
-**Q18 · 分步派发**　0.6.0.17 便携版。问题标题缺少项目时，可以先派发其他项。待选标题保留在原批次，重开后可在对话或后台任务中补选项目。[设计与验收](docs/41-bot-project.md)
+**Q18 · 分步派发**　0.6.0.17 安装版和便携版。问题标题缺少项目时，可以先派发其他项。待选标题保留在原批次，重开后可在对话或后台任务中补选项目。[设计与验收](docs/41-bot-project.md)
 
 **Q17 · 外来报告**　0.6.0.16 安装版和便携版。Bot 支持 Windows 带引号的报告路径。同名外来报告需要单独指定项目，新建独立会话，修改前需确认新方案。Mock 仅读取工作台快照。[设计与核对记录](docs/40-external-reports.md)
 
