@@ -197,3 +197,24 @@ test('按原报告与修复轮次读取首个文件及验证记录', async () =>
   assert.deepEqual(fileIn(result, result.changes[0].path), sessions[0].changes[0])
   assert.equal(result.verification.status, 'passed')
 })
+
+test('按原始行号展示模拟修复中的替换行', async () => {
+  const { lineDiff } = await import('../dist/client/results.js')
+  const change = example.snapshot.sessions[0].changes[0]
+  const diff = lineDiff(change)
+  assert.equal(
+    diff
+      .filter((r) => r.kind !== 'added')
+      .map((r) => r.text)
+      .join('\n'),
+    change.before,
+  )
+  assert.equal(
+    diff
+      .filter((r) => r.kind !== 'removed')
+      .map((r) => r.text)
+      .join('\n'),
+    change.after,
+  )
+  assert.equal(diff.find((r) => r.kind === 'added').next, 9)
+})

@@ -26,24 +26,63 @@ export const projects: readonly Project[] = [
 ]
 export const parts = ['已定位登录回调。', '发现同邮箱账号冲突。', '需要先确定账号关联规则。']
 
+const auth = (action: string) =>
+  [
+    "import { link, verifyEmailThenLink } from './account'",
+    '',
+    'export async function signIn(account: Account) {',
+    '  if (!account.email) {',
+    "    throw new Error('缺少邮箱')",
+    '  }',
+    '',
+    '  // 处理同邮箱的 GitHub 身份',
+    '  return ' + action + '(account)',
+    '}',
+  ].join('\n')
+const form = (label: string) =>
+  [
+    "import { useState } from 'react'",
+    '',
+    'export function LoginForm() {',
+    '  const [busy, setBusy] = useState(false)',
+    '',
+    '  return (',
+    '    <section className="login">',
+    '      <h2>使用 GitHub 登录</h2>',
+    '      <button disabled={busy}',
+    '        onClick={() => setBusy(true)}>',
+    '        ' + label,
+    '      </button>',
+    '    </section>',
+    '  )',
+    '}',
+  ].join('\n')
 export const changes: Change[] = [
   {
     path: 'src/auth.ts',
     language: 'TypeScript',
-    before: 'return link(account)',
-    after: 'return verifyEmailThenLink(account)',
+    before: auth('link'),
+    after: auth('verifyEmailThenLink'),
   },
   {
     path: 'src/login-form.tsx',
     language: 'TSX',
-    before: '<button>关联</button>',
-    after: '<button>验证邮箱后关联</button>',
+    before: form('关联账号'),
+    after: form('验证邮箱后关联'),
   },
   {
     path: 'scripts/check-login.ps1',
     language: 'PowerShell',
     before: '',
-    after: 'Write-Output "检查登录回调"',
+    after: [
+      '# 输出只读检查项',
+      'param([string] $Provider = "GitHub")',
+      '',
+      '$Checks = @("同邮箱验证", "取消登录")',
+      'foreach ($Check in $Checks) {',
+      '  Write-Output "$Provider / $Check"',
+      '}',
+    ].join('\n'),
   },
 ]
 export function plan(session: Session, project: Project, split: boolean): Report {
@@ -85,8 +124,11 @@ export function plan(session: Session, project: Project, split: boolean): Report
 export function diff(report: Report, split: boolean) {
   const result = structuredClone(changes.filter((c) => report.files.includes(c.path)))
   if (split) {
-    result[0]!.after = 'return createSeparateAccount(account)'
-    result[1]!.after = '<button>创建独立账号</button>'
+    result[0]!.after = auth('createSeparateAccount').replace(
+      'link, verifyEmailThenLink',
+      'createSeparateAccount',
+    )
+    result[1]!.after = form('创建独立账号')
   }
   return result
 }

@@ -1,0 +1,208 @@
+.thread-split {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  container-type: inline-size;
+}
+.thread-split .conversation {
+  min-width: 0;
+}
+.inspector {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 0 0 46%;
+  color: var(--argus-chat-ink);
+  background: var(--argus-chat-bg);
+  border-left: 1px solid var(--argus-chat-line);
+  --keyword: #8231ab;
+  --literal: #08765e;
+  --name: #925208;
+  --symbol: #bc3574;
+}
+[data-theme='dark'] .inspector {
+  --keyword: #da97ff;
+  --literal: #85dbbd;
+  --name: #ffbb75;
+  --symbol: #ff9ac6;
+}
+.inspector header,
+.source-path,
+.inspector-context,
+.inspector-context span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.inspector header {
+  height: 59px;
+  flex: none;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--argus-chat-line);
+  gap: 3px;
+}
+.inspector header button {
+  height: 100%;
+  font-size: 13px;
+  min-width: 0;
+  padding: 0 7px;
+  border-radius: 0;
+  color: var(--argus-chat-secondary);
+  white-space: nowrap;
+}
+.inspector header button[aria-pressed='true'] {
+  color: var(--accent);
+  box-shadow: inset 0 -2px var(--accent);
+}
+.inspector header button span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.inspector .close-result {
+  margin-left: auto;
+}
+.source-path,
+.inspector-context {
+  justify-content: space-between;
+  min-height: 35px;
+  padding: 4px 14px;
+  background: var(--argus-chat-surface);
+  font-size: 12px;
+  color: var(--argus-chat-secondary);
+}
+.source-path {
+  border-bottom: 1px solid var(--argus-chat-line);
+  padding-top: 0;
+}
+.source-path small {
+  font-size: 12px;
+}
+.source-path .dropdown-name {
+  max-width: 220px;
+  font: 12px var(--argus-font-code);
+}
+.source-path .dropdown-trigger {
+  padding: 3px 4px;
+  max-width: 100%;
+}
+.source-viewport,
+.verify-log {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  user-select: text;
+  padding: 14px 0;
+  scrollbar-width: thin;
+}
+.source-viewport p,
+.verify-log {
+  padding: 15px 19px;
+  font-size: 14px;
+}
+.verify-log h3 {
+  font-size: 15px;
+}
+.verify-log p,
+.verify-log pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.verify-log pre {
+  padding: 12px;
+  background: var(--argus-chat-surface);
+  border-radius: 10px;
+  font: 13px var(--argus-font-code);
+}
+.source-table {
+  min-width: 100%;
+  width: max-content;
+}
+.source-row {
+  display: flex;
+  white-space: pre;
+  font: 13px/1.82 var(--argus-font-code);
+  min-height: 1.82em;
+}
+.source-row > span,
+.source-row > i {
+  flex: none;
+  user-select: none;
+  color: var(--argus-chat-muted);
+  text-align: right;
+  width: 31px;
+  font-style: normal;
+}
+.source-row > i {
+  width: 20px;
+}
+.source-row code {
+  padding: 0 16px 0 14px;
+  font: inherit;
+  tab-size: 2;
+}
+.source-row.added {
+  background: color-mix(in srgb, var(--argus-success) 12%, transparent);
+}
+.source-row.removed {
+  background: color-mix(in srgb, var(--argus-danger) 12%, transparent);
+}
+.source-row.added i {
+  color: var(--argus-success);
+}
+.source-row.removed i {
+  color: var(--argus-danger);
+}
+.syntax-keyword {
+  color: var(--keyword);
+}
+.syntax-string {
+  color: var(--literal);
+}
+.syntax-comment {
+  color: var(--argus-chat-muted);
+}
+.syntax-name,
+.syntax-number {
+  color: var(--name);
+}
+.syntax-symbol {
+  color: var(--symbol);
+}
+.repair-summary .repair-actions {
+  display: flex;
+  gap: 14px;
+  margin-top: 12px;
+}
+.repair-actions button {
+  font-size: 13px;
+  color: var(--accent);
+}
+.repair-files button:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+@container (min-width: 958px) {
+  .thread-split:has(.inspector) .conversation {
+    --compose-width: 94%;
+  }
+  .thread-split:has(.inspector) .conversation .reader article {
+    width: 94%;
+  }
+  .thread-split:has(.inspector) .write-space .composer small {
+    display: none;
+  }
+  .thread-split:has(.inspector) .thread-title {
+    padding: 0 15px;
+  }
+}
+@container (max-width: 957px) {
+  .inspector {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+  }
+  .conversation:has(+ .inspector) {
+    visibility: hidden;
+  }
+}

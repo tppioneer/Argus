@@ -1,3 +1,4 @@
+import type { InspectorView } from './Inspector.js'
 import { useState } from 'react'
 import { Files, FileCode2 } from 'lucide-react'
 import type { Repair } from '../client/results.js'
@@ -5,9 +6,17 @@ import { verificationText } from '../client/results.js'
 import { Dropdown } from './Dropdown.js'
 import './results.css'
 
-export function ResultSummary({ history }: { history: Repair[] }) {
+export function ResultSummary({
+  history,
+  open,
+  active,
+}: {
+  history: Repair[]
+  open: (v: InspectorView) => void
+  active?: string
+}) {
   const [selected, select] = useState('')
-  const result = history.find((item) => item.turnId === selected) ?? history[0]
+  const result = history.find((item) => item.turnId === (active ?? selected)) ?? history[0]
   if (!result) return null
   const { verification, report, turnId, changes, status } = result
   return (
@@ -26,7 +35,15 @@ export function ResultSummary({ history }: { history: Repair[] }) {
               description: verificationText[item.verification.status],
             }))}
             busy={false}
-            select={select}
+            select={(id) => {
+              select(id)
+              if (active)
+                open({
+                  turnId: id,
+                  tab: 'diff',
+                  path: history.find((item) => item.turnId === id)?.changes[0]?.path ?? '',
+                })
+            }}
           />
         ) : (
           <span>
@@ -51,15 +68,26 @@ export function ResultSummary({ history }: { history: Repair[] }) {
       {changes.length ? (
         <div className="repair-files">
           {changes.map((change) => (
-            <span key={change.path}>
+            <button
+              key={change.path}
+              onClick={() => open({ turnId, path: change.path, tab: 'code' })}
+            >
               <FileCode2 size={14} />
               {change.path}
-            </span>
+            </button>
           ))}
         </div>
       ) : (
         <p>暂无变更</p>
       )}
+      <div className="repair-actions">
+        <button onClick={() => open({ turnId, path: changes[0]?.path ?? '', tab: 'diff' })}>
+          查看差异
+        </button>
+        <button onClick={() => open({ turnId, path: changes[0]?.path ?? '', tab: 'verification' })}>
+          查看验证输出
+        </button>
+      </div>
       {verification.output && <p className="repair-output">{verification.output}</p>}
     </section>
   )

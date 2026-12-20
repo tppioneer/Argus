@@ -1,3 +1,4 @@
+import { Inspector, type InspectorView } from './Inspector.js'
 import { repairs } from '../client/results.js'
 import { ResultSummary } from './Results.js'
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -31,6 +32,18 @@ export function Thread({
   nav: Navigation
 }) {
   const { pending, status, id, messages } = session
+  const history = repairs(session, project)
+  const [view, setView] = useState<InspectorView | null>(null)
+  const result = history.find((r) => r.turnId === view?.turnId)
+  const origin = useRef<HTMLElement | null>(null)
+  function openResult(next: InspectorView) {
+    origin.current = document.activeElement as HTMLElement
+    setView(next)
+  }
+  function closeResult() {
+    setView(null)
+    requestAnimationFrame(() => origin.current?.focus({ preventScroll: true }))
+  }
   const reader = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   const [below, setBelow] = useState(false)
@@ -62,99 +75,108 @@ export function Thread({
   }, [id, positions])
   const running = status === 'running'
   return (
-    <div className="conversation">
-      <header className="toolbar thread-title">
-        <strong>{session.title}</strong>
-        <GitBranch size={15} />
-        {project.branch}
-        {running ? (
-          <span className="status running" role="status">
-            <LoaderCircle size={15} />
-            {nav.stopping
-              ? '停止中'
-              : session.preparingReport
-                ? '生成报告中'
-                : session.phase === 'analysis'
-                  ? '只读分析中'
-                  : '修复中'}
-          </span>
-        ) : (
-          <Status status={status} />
-        )}
-      </header>
-      <div className="reader" ref={reader} onScroll={track}>
-        <article>
-          {messages.map((m, index) => {
-            if (m.answer) return <Receipt key={m.id} message={m} />
-            if (m.role === 'user')
+    <div className="thread-split">
+      <div className="conversation">
+        <header className="toolbar thread-title">
+          <strong>{session.title}</strong>
+          <GitBranch size={15} />
+          {project.branch}
+          {running ? (
+            <span className="status running" role="status">
+              <LoaderCircle size={15} />
+              {nav.stopping
+                ? '停止中'
+                : session.preparingReport
+                  ? '生成报告中'
+                  : session.phase === 'analysis'
+                    ? '只读分析中'
+                    : '修复中'}
+            </span>
+          ) : (
+            <Status status={status} />
+          )}
+        </header>
+        <div className="reader" ref={reader} onScroll={track}>
+          <article>
+            {messages.map((m, index) => {
+              if (m.answer) return <Receipt key={m.id} message={m} />
+              if (m.role === 'user')
+                return (
+                  <p className="user-message" key={m.id}>
+                    {m.guidance && (
+                      <small>
+                        <Zap size={13} />
+                        立即引导
+                      </small>
+                    )}
+                    {m.text}
+                  </p>
+                )
+              if (m.role === 'tool')
+                return (
+                  <details className="tool" key={m.id}>
+                    <summary>
+                      <FileSearch size={16} />
+                      工具调用 · {m.text.split('，')[0]}
+                      <ChevronRight size={14} />
+                    </summary>
+                    <p>{m.text}</p>
+                  </details>
+                )
+              if (m.role === 'system')
+                return (
+                  <p className="activity" key={m.id}>
+                    {m.text}
+                  </p>
+                )
+              const active = running && index === messages.length - 1
+              if (!m.text && !active) return null
               return (
-                <p className="user-message" key={m.id}>
-                  {m.guidance && (
-                    <small>
-                      <Zap size={13} />
-                      立即引导
-                    </small>
-                  )}
-                  {m.text}
-                </p>
+                <section className="reply" key={m.id}>
+                  <h3>
+                    <CodexIcon size={23} />
+                    Codex <small>{session.modelId}</small>
+                  </h3>
+                  <p className={active ? 'streaming' : ''}>{m.text || '正在分析…'}</p>
+                </section>
               )
-            if (m.role === 'tool')
-              return (
-                <details className="tool" key={m.id}>
-                  <summary>
-                    <FileSearch size={16} />
-                    工具调用 · {m.text.split('，')[0]}
-                    <ChevronRight size={14} />
-                  </summary>
-                  <p>{m.text}</p>
-                </details>
-              )
-            if (m.role === 'system')
-              return (
-                <p className="activity" key={m.id}>
-                  {m.text}
-                </p>
-              )
-            const active = running && index === messages.length - 1
-            if (!m.text && !active) return null
-            return (
-              <section className="reply" key={m.id}>
-                <h3>
-                  <CodexIcon size={23} />
-                  Codex <small>{session.modelId}</small>
-                </h3>
-                <p className={active ? 'streaming' : ''}>{m.text || '正在分析…'}</p>
-              </section>
-            )
-          })}
-          {session.reports.map((r) => (
-            <ReportCard key={r.id} report={r} project={project} nav={nav} />
-          ))}
-          {session.phase === 'analysis' &&
-            ['completed', 'idle'].includes(status) &&
-            !pending &&
-            !session.queue?.length &&
-            messages.some((m) => m.answer) && (
+            })}
+            {session.reports.map((r) => (
+              <ReportCard key={r.id} report={r} project={project} nav={nav} />
+            ))}
+            {session.phase === 'analysis' &&
+              ['completed', 'idle'].includes(status) &&
+              !pending &&
+              !session.queue?.length &&
+              messages.some((m) => m.answer) && (
+                <button
+                  className="retry"
+                  disabled={nav.disabled || !!nav.blocked}
+                  onClick={nav.generateReport}
+                >
+                  <FileText size={15} />
+                  {session.reports.length ? '重新生成报告' : '生成分析报告'}
+                </button>
+              )}
+            <ResultSummary history={history} open={openResult} active={view?.turnId} />
+            {pending && <Question pending={pending} nav={nav} />}
+            {(status === 'stopped' || status === 'failed') && session.phase === 'analysis' && (
               <button
                 className="retry"
                 disabled={nav.disabled || !!nav.blocked}
-                onClick={nav.generateReport}
+                onClick={nav.retry}
               >
-                <FileText size={15} />
-                {session.reports.length ? '重新生成报告' : '生成分析报告'}
+                <RotateCcw size={14} />
+                重试分析
               </button>
             )}
-          <ResultSummary history={repairs(session, project)} />
-          {pending && <Question pending={pending} nav={nav} />}
-          {(status === 'stopped' || status === 'failed') && session.phase === 'analysis' && (
-            <button className="retry" disabled={nav.disabled || !!nav.blocked} onClick={nav.retry}>
-              <RotateCcw size={14} />
-              重试分析
-            </button>
-          )}
-        </article>
+          </article>
+        </div>
+        <ThreadComposer session={session} nav={nav} below={below} jump={jump} />
       </div>
-      <ThreadComposer session={session} nav={nav} below={below} jump={jump} />
+      {view && result && (
+        <Inspector result={result} view={view} onChange={setView} close={closeResult} />
+      )}
     </div>
   )
 }

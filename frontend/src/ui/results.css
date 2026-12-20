@@ -8,7 +8,7 @@
 }
 .repair-heading,
 .repair-files,
-.repair-files span {
+.repair-files button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -38,7 +38,7 @@
   font-size: 12.5px;
   margin: 5px 0 11px;
 }
-.repair-files span {
+.repair-files button {
   font: 12px/1.55 var(--argus-font-code);
   background: var(--argus-chat-tint);
   color: var(--accent);

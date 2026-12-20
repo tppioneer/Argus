@@ -430,3 +430,30 @@ await run(async (page, click, capture) => {
   assert.equal(current.outcomes.length, 1)
   await capture('command-approved')
 })
+await run(async (page, click, capture) => {
+  await page.setViewportSize(size)
+  const input = page.getByRole('textbox', { name: '消息草稿' })
+  await input.fill('保留未发送的核对意见。')
+  await click('查看差异')
+  const inspector = page.locator('.inspector')
+  await inspector.locator('.added').first().waitFor()
+  await capture('result-diff')
+  await click('src/login-form.tsx')
+  await inspector.getByText('TSX', { exact: true }).waitFor()
+  await inspector.locator('.source-viewport:visible .syntax-keyword').first().waitFor()
+  assert.equal(
+    await inspector
+      .locator('.source-viewport:visible .source-row')
+      .first()
+      .locator(':scope > span')
+      .innerText(),
+    '1',
+  )
+  await capture('result-tsx')
+  await click('关闭代码页')
+  await click('验证输出')
+  await inspector.locator('.test-state.passed').waitFor()
+  await capture('result-test')
+  await click('关闭修复详情')
+  assert.equal(await input.inputValue(), '保留未发送的核对意见。')
+})

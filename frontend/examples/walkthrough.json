@@ -394,20 +394,20 @@
               {
                 "path": "src/auth.ts",
                 "language": "TypeScript",
-                "before": "return link(account)",
-                "after": "return verifyEmailThenLink(account)"
+                "before": "import { link, verifyEmailThenLink } from './account'\n\nexport async function signIn(account: Account) {\n  if (!account.email) {\n    throw new Error('缺少邮箱')\n  }\n\n  // 处理同邮箱的 GitHub 身份\n  return link(account)\n}",
+                "after": "import { link, verifyEmailThenLink } from './account'\n\nexport async function signIn(account: Account) {\n  if (!account.email) {\n    throw new Error('缺少邮箱')\n  }\n\n  // 处理同邮箱的 GitHub 身份\n  return verifyEmailThenLink(account)\n}"
               },
               {
                 "path": "src/login-form.tsx",
                 "language": "TSX",
-                "before": "<button>关联</button>",
-                "after": "<button>验证邮箱后关联</button>"
+                "before": "import { useState } from 'react'\n\nexport function LoginForm() {\n  const [busy, setBusy] = useState(false)\n\n  return (\n    <section className=\"login\">\n      <h2>使用 GitHub 登录</h2>\n      <button disabled={busy}\n        onClick={() => setBusy(true)}>\n        关联账号\n      </button>\n    </section>\n  )\n}",
+                "after": "import { useState } from 'react'\n\nexport function LoginForm() {\n  const [busy, setBusy] = useState(false)\n\n  return (\n    <section className=\"login\">\n      <h2>使用 GitHub 登录</h2>\n      <button disabled={busy}\n        onClick={() => setBusy(true)}>\n        验证邮箱后关联\n      </button>\n    </section>\n  )\n}"
               },
               {
                 "path": "scripts/check-login.ps1",
                 "language": "PowerShell",
                 "before": "",
-                "after": "Write-Output \"检查登录回调\""
+                "after": "# 输出只读检查项\nparam([string] $Provider = \"GitHub\")\n\n$Checks = @(\"同邮箱验证\", \"取消登录\")\nforeach ($Check in $Checks) {\n  Write-Output \"$Provider / $Check\"\n}"
               }
             ],
             "verification": {
@@ -421,20 +421,20 @@
           {
             "path": "src/auth.ts",
             "language": "TypeScript",
-            "before": "return link(account)",
-            "after": "return verifyEmailThenLink(account)"
+            "before": "import { link, verifyEmailThenLink } from './account'\n\nexport async function signIn(account: Account) {\n  if (!account.email) {\n    throw new Error('缺少邮箱')\n  }\n\n  // 处理同邮箱的 GitHub 身份\n  return link(account)\n}",
+            "after": "import { link, verifyEmailThenLink } from './account'\n\nexport async function signIn(account: Account) {\n  if (!account.email) {\n    throw new Error('缺少邮箱')\n  }\n\n  // 处理同邮箱的 GitHub 身份\n  return verifyEmailThenLink(account)\n}"
           },
           {
             "path": "src/login-form.tsx",
             "language": "TSX",
-            "before": "<button>关联</button>",
-            "after": "<button>验证邮箱后关联</button>"
+            "before": "import { useState } from 'react'\n\nexport function LoginForm() {\n  const [busy, setBusy] = useState(false)\n\n  return (\n    <section className=\"login\">\n      <h2>使用 GitHub 登录</h2>\n      <button disabled={busy}\n        onClick={() => setBusy(true)}>\n        关联账号\n      </button>\n    </section>\n  )\n}",
+            "after": "import { useState } from 'react'\n\nexport function LoginForm() {\n  const [busy, setBusy] = useState(false)\n\n  return (\n    <section className=\"login\">\n      <h2>使用 GitHub 登录</h2>\n      <button disabled={busy}\n        onClick={() => setBusy(true)}>\n        验证邮箱后关联\n      </button>\n    </section>\n  )\n}"
           },
           {
             "path": "scripts/check-login.ps1",
             "language": "PowerShell",
             "before": "",
-            "after": "Write-Output \"检查登录回调\""
+            "after": "# 输出只读检查项\nparam([string] $Provider = \"GitHub\")\n\n$Checks = @(\"同邮箱验证\", \"取消登录\")\nforeach ($Check in $Checks) {\n  Write-Output \"$Provider / $Check\"\n}"
           }
         ],
         "verification": {

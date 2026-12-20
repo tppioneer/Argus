@@ -49,3 +49,30 @@ export function fileIn(result: Repair, path: string) {
   return matches.length === 1 ? matches[0] : undefined
 }
 export const verificationText = { passed: '测试通过', failed: '测试失败', notRun: '测试未运行' }
+
+export const lines = (text: string) => (text ? text.split(/\r?\n/) : [])
+type Edit = { kind: 'same' | 'added' | 'removed'; text: string; old?: number; next?: number }
+// Align the short Mock snippets on their longest common subsequence.
+export function lineDiff(change: Change): Edit[] {
+  const old = lines(change.before),
+    next = lines(change.after)
+  const cells = Array.from({ length: old.length + 1 }, () => new Uint32Array(next.length + 1))
+  for (let a = old.length - 1; a >= 0; a--) {
+    for (let b = next.length - 1; b >= 0; b--) {
+      cells[a]![b] =
+        old[a] === next[b]
+          ? cells[a + 1]![b + 1]! + 1
+          : Math.max(cells[a + 1]![b]!, cells[a]![b + 1]!)
+    }
+  }
+  const rows: Edit[] = []
+  let a = 0,
+    b = 0
+  while (a < old.length || b < next.length) {
+    if (old[a] === next[b]) rows.push({ kind: 'same', text: old[a]!, old: ++a, next: ++b })
+    else if (b === next.length || (a < old.length && cells[a + 1]![b]! >= cells[a]![b + 1]!))
+      rows.push({ kind: 'removed', text: old[a]!, old: ++a })
+    else rows.push({ kind: 'added', text: next[b]!, next: ++b })
+  }
+  return rows
+}
