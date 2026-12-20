@@ -49,11 +49,85 @@
   margin-top: 12px;
   font-size: 13px;
 }
-.report-card pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 .report-card summary {
   cursor: pointer;
   color: var(--accent);
+}
+.report-line .view-report {
+  background: var(--argus-chat-tint);
+  color: var(--accent);
+  padding: 9px 14px;
+  border-radius: 16px;
+}
+.report-card .report-file small {
+  font-size: 12px;
+  margin: 4px 0 0;
+  color: var(--argus-chat-secondary);
+}
+.report-card dialog[open] {
+  width: min(675px, calc(100vw - 60px));
+  max-height: calc(100vh - 86px);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  text-align: left;
+  color: var(--argus-chat-ink);
+  background: var(--argus-chat-bg);
+}
+.report-card dialog header {
+  flex: none;
+  padding: 0 22px;
+  height: 54px;
+  margin: 0;
+}
+.report-scroll {
+  padding: 8px 24px 20px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.report-origin {
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--argus-chat-muted);
+}
+.report-line .primary {
+  color: white;
+  border-radius: 18px;
+  padding: 0 18px;
+}
+.report-card dialog footer {
+  border-top: 1px solid var(--argus-chat-line);
+  min-height: 70px;
+  flex: none;
+  margin: 0;
+  padding: 10px 22px;
+}
+.report-text {
+  line-height: 1.7;
+  font-size: 14px;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.report-text h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 17px 0 9px;
+}
+.report-text h4 {
+  font-size: 14px;
+  margin: 15px 0 5px;
+}
+.report-text p,
+.report-text ul {
+  margin: 2px 0;
+}
+.report-text ul {
+  padding-left: 21px;
+}
+.report-text code {
+  font:
+    13px Consolas,
+    monospace;
 }

@@ -2,10 +2,43 @@ import { useRef, useState } from 'react'
 import { Copy, FileText } from 'lucide-react'
 import type { Project, Report } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
+import { Dialog } from './Controls.js'
 import './report.css'
 
 type Props = { report: Report; project: Project; nav: Navigation }
-export function ReportCard({ report, project, nav }: Props) {
+
+// The Mock report contract emits only headings, lists and paragraphs. All
+// content remains text; no HTML, image fetches, links or local file reads.
+function Markdown({ text }: { text: string }) {
+  const lines = text.split(/\r?\n/)
+  const nodes = []
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!
+    if (line.startsWith('## ')) nodes.push(<h4 key={i}>{line.slice(3)}</h4>)
+    else if (line.startsWith('# ')) nodes.push(<h3 key={i}>{line.slice(2)}</h3>)
+    else if (line.startsWith('- ')) {
+      const start = i
+      const files = []
+      while (lines[i]?.startsWith('- ')) {
+        files.push(
+          <li key={i}>
+            <code>{lines[i]!.slice(2)}</code>
+          </li>,
+        )
+        i++
+      }
+      nodes.push(<ul key={start}>{files}</ul>)
+      i--
+    } else if (line.trim()) nodes.push(<p key={i}>{line}</p>)
+  }
+  return <div className="report-text">{nodes}</div>
+}
+
+function PathControl({
+  report,
+  nav,
+  dialog = false,
+}: Omit<Props, 'project'> & { dialog?: boolean }) {
   const path = useRef<HTMLInputElement>(null)
   const [notice, show] = useState('')
   async function copy() {
@@ -18,30 +51,63 @@ export function ReportCard({ report, project, nav }: Props) {
     show('已选中模拟路径，系统剪贴板未更改。')
   }
   return (
+    <>
+      <div className="report-file">
+        <strong>{dialog ? '模拟报告路径' : report.path.split('\\').at(-1)}</strong>
+        <input
+          aria-label="模拟报告路径"
+          title={report.path}
+          ref={path}
+          value={report.path}
+          readOnly
+        />
+        {notice && <small role="status">{notice}</small>}
+      </div>
+      <button disabled={nav.disabled || !nav.online} onClick={copy}>
+        <Copy size={15} />
+        复制模拟路径
+      </button>
+    </>
+  )
+}
+export function ReportCard({ report, project, nav }: Props) {
+  const [preview, setPreview] = useState(false)
+  return (
     <section className="report-card" aria-label={'分析报告 v' + report.version}>
       <div className="report-line">
         <span className="report-icon">
           <FileText size={20} />
         </span>
-        <div className="report-file">
-          <strong>{report.path.split('\\').at(-1)}</strong>
-          <input aria-label="模拟报告路径" ref={path} value={report.path} readOnly />
-        </div>
-        <button disabled={nav.disabled || !nav.online} onClick={copy}>
-          <Copy size={15} />
-          复制模拟路径
+        <PathControl report={report} nav={nav} />
+        <button className="view-report" onClick={() => setPreview(true)}>
+          查看报告
         </button>
       </div>
-      {notice && <small role="status">{notice}</small>}
       <details>
         <summary>
           {project.name} · 分析报告 v{report.version} · 基线 {report.baseRevision}
         </summary>
-        <p>
-          会话 {report.sessionId} · 线程 {report.threadId} · 轮次 {report.turnId}
-        </p>
-        <pre>{report.markdown}</pre>
+        <Markdown text={report.markdown} />
       </details>
+      {preview && (
+        <Dialog
+          title={report.path.split('\\').at(-1) ?? '分析报告'}
+          close={() => setPreview(false)}
+        >
+          <div className="report-scroll" tabIndex={0}>
+            <div className="report-origin">
+              {project.path} · {project.branch} · Codex
+            </div>
+            <Markdown text={report.markdown} />
+          </div>
+          <footer className="report-line">
+            <PathControl report={report} nav={nav} dialog />
+            <button className="primary" onClick={() => setPreview(false)}>
+              完成
+            </button>
+          </footer>
+        </Dialog>
+      )}
     </section>
   )
 }
