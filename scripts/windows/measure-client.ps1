@@ -61,14 +61,15 @@ public static class ArgusWindow {
             if(!GetClientRect(window,out c) || !GetWindowRect(window,out w)) throw new Exception("Cannot measure");
             var area = info.work;
             // Account for nonclient margins. Do not activate or change z-order.
-            if(!SetWindowPos(window, IntPtr.Zero,area.left,area.top,
+            bool supported = targetW <= area.right-area.left && targetH <= area.bottom-area.top;
+            if(supported && !SetWindowPos(window, IntPtr.Zero,area.left,area.top,
                 targetW + w.right-w.left-c.right, targetH + w.bottom-w.top-c.bottom,0x14))
                 throw new Exception("Cannot resize workbench");
             if(!GetClientRect(window,out c) || !GetWindowRect(window,out w)) throw new Exception("Cannot remeasure");
             var layouts = new IntPtr[GetKeyboardLayoutList(0,null)];
             int count = GetKeyboardLayoutList(layouts.Length,layouts);
             return new {
-                dpi = GetDpiForWindow(window),
+                supported, dpi = GetDpiForWindow(window),
                 physical = new[]{c.right,c.bottom},
                 window = w,
                 work = area,

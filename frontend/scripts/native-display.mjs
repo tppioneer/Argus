@@ -10,7 +10,7 @@ export async function nativeDisplay(run) {
   await run(async (page, click, capture, { pid, evidence, version }) => {
     const cdp = await page.context().newCDPSession(page)
     const ready = () => page.locator('.window[aria-busy=false]').waitFor()
-    const record = { webView2: version, input: null, measurements: [] }
+    const record = { webView2: version, input: null, measurements: [], skipped: [] }
     const save = () =>
       writeFileSync(join(evidence, 'native.json'), JSON.stringify(record, null, 2) + '\n')
     const scale = await page.evaluate(() => devicePixelRatio)
@@ -24,6 +24,7 @@ export async function nativeDisplay(run) {
         : [[1340, 836]]
     async function screens(scene, selectors) {
       await ready()
+      const start = record.measurements.length
       for (const [width, height] of cases) {
         const native = JSON.parse(
           execFileSync(
@@ -45,8 +46,20 @@ export async function nativeDisplay(run) {
         )
         const row = { scene, width, height, native }
         console.log('Win32', JSON.stringify(row))
+        if (!native.supported) {
+          record.skipped.push({
+            scene,
+            width,
+            height,
+            work: native.work,
+            reason: 'Desktop work area too small',
+          })
+          save()
+          continue
+        }
         record.measurements.push(row)
         save()
+        assert(native.fits)
         assert.equal(native.dpi, scale * 96)
         assert.deepEqual(
           native.physical,
@@ -77,6 +90,7 @@ export async function nativeDisplay(run) {
         row.boxes = await visibleControls(page, scene, selectors, width, height)
         save()
       }
+      assert(record.measurements.length > start, 'No supported client size for ' + scene)
     }
     if (!(await page.locator('.scan').isVisible())) await click('重新检测')
     await page.locator('.agent-card').waitFor()
