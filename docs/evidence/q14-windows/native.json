@@ -1,0 +1,1021 @@
+{
+  "webView2": "158.0.4370.61",
+  "input": {
+    "method": "CDP composition and key events",
+    "sessionsAfterComposition": 0,
+    "messages": 1,
+    "lines": 2,
+    "queued": 0
+  },
+  "measurements": [
+    {
+      "scene": "project",
+      "width": 1340,
+      "height": 836,
+      "native": {
+        "supported": true,
+        "dpi": 96,
+        "win32Client": [
+          1340,
+          837
+        ],
+        "paddingBottom": 1,
+        "physical": [
+          1340,
+          836
+        ],
+        "window": {
+          "left": 0,
+          "top": 0,
+          "right": 1340,
+          "bottom": 836
+        },
+        "work": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 852
+        },
+        "fits": true,
+        "monitors": 1,
+        "languages": [
+          "0409"
+        ],
+        "os": "10.0.26100.0"
+      },
+      "webView": [
+        1340,
+        836,
+        1
+      ],
+      "filename": "project-1340x836-100.png",
+      "png": [
+        1340,
+        836
+      ],
+      "boxes": {
+        ".titlebar .mock": {
+          "x": 1074.21875,
+          "y": 10,
+          "width": 108.78125,
+          "height": 25
+        },
+        ".project-page header .primary": {
+          "x": 1186.921875,
+          "y": 89,
+          "width": 110.609375,
+          "height": 37
+        },
+        ".empty .link": {
+          "x": 775.1875,
+          "y": 370,
+          "width": 55.609375,
+          "height": 18
+        }
+      }
+    },
+    {
+      "scene": "project",
+      "width": 1280,
+      "height": 720,
+      "native": {
+        "supported": true,
+        "dpi": 96,
+        "win32Client": [
+          1280,
+          721
+        ],
+        "paddingBottom": 1,
+        "physical": [
+          1280,
+          720
+        ],
+        "window": {
+          "left": 0,
+          "top": 0,
+          "right": 1280,
+          "bottom": 720
+        },
+        "work": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 852
+        },
+        "fits": true,
+        "monitors": 1,
+        "languages": [
+          "0409"
+        ],
+        "os": "10.0.26100.0"
+      },
+      "webView": [
+        1280,
+        720,
+        1
+      ],
+      "filename": "project-1280x720-100.png",
+      "png": [
+        1280,
+        720
+      ],
+      "boxes": {
+        ".titlebar .mock": {
+          "x": 1014.21875,
+          "y": 10,
+          "width": 108.78125,
+          "height": 25
+        },
+        ".project-page header .primary": {
+          "x": 1128.828125,
+          "y": 89,
+          "width": 110.609375,
+          "height": 37
+        },
+        ".empty .link": {
+          "x": 745.1875,
+          "y": 370,
+          "width": 55.609375,
+          "height": 18
+        }
+      }
+    },
+    {
+      "scene": "project",
+      "width": 1000,
+      "height": 600,
+      "native": {
+        "supported": true,
+        "dpi": 96,
+        "win32Client": [
+          1000,
+          601
+        ],
+        "paddingBottom": 1,
+        "physical": [
+          1000,
+          600
+        ],
+        "window": {
+          "left": 0,
+          "top": 0,
+          "right": 1000,
+          "bottom": 600
+        },
+        "work": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 852
+        },
+        "fits": true,
+        "monitors": 1,
+        "languages": [
+          "0409"
+        ],
+        "os": "10.0.26100.0"
+      },
+      "webView": [
+        1000,
+        600,
+        1
+      ],
+      "filename": "project-1000x600-100.png",
+      "png": [
+        1000,
+        600
+      ],
+      "boxes": {
+        ".titlebar .mock": {
+          "x": 734.21875,
+          "y": 10,
+          "width": 108.78125,
+          "height": 25
+        },
+        ".project-page header .primary": {
+          "x": 866.390625,
+          "y": 89,
+          "width": 110.609375,
+          "height": 37
+        },
+        ".empty .link": {
+          "x": 594.6875,
+          "y": 370,
+          "width": 55.609375,
+          "height": 18
+        }
+      }
+    },
+    {
+      "scene": "conversation",
+      "width": 1340,
+      "height": 836,
+      "native": {
+        "supported": true,
+        "dpi": 96,
+        "win32Client": [
+          1340,
+          837
+        ],
+        "paddingBottom": 1,
+        "physical": [
+          1340,
+          836
+        ],
+        "window": {
+          "left": 0,
+          "top": 0,
+          "right": 1340,
+          "bottom": 836
+        },
+        "work": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 852
+        },
+        "fits": true,
+        "monitors": 1,
+        "languages": [
+          "0409"
+        ],
+        "os": "10.0.26100.0"
+      },
+      "webView": [
+        1340,
+        836,
+        1
+      ],
+      "filename": "conversation-1340x836-100.png",
+      "png": [
+        1340,
+        836
+      ],
+      "boxes": {
+        ".titlebar .mock": {
+          "x": 1074.21875,
+          "y": 10,
+          "width": 108.78125,
+          "height": 25
+        },
+        ".question .confirm": {
+          "x": 1060.90625,
+          "y": 473.9375,
+          "width": 83.609375,
+          "height": 34
+        },
+        ".write-space textarea": {
+          "x": 451.671875,
+          "y": 717,
+          "width": 702.640625,
+          "height": 31
+        }
+      },
+      "wheel": {
+        "card": {
+          "x": 444.484375,
+          "y": 337.546875,
+          "width": 717.03125,
+          "height": 183.390625
+        },
+        "composer": {
+          "x": 437.671875,
+          "y": 704,
+          "width": 730.640625,
+          "height": 92
+        },
+        "before": {
+          "x": 1235,
+          "y": 568,
+          "width": 40,
+          "height": 40
+        },
+        "opened": {
+          "x": 1235,
+          "y": 568,
+          "width": 40,
+          "height": 40
+        },
+        "menu": {
+          "x": 1182,
+          "y": 515,
+          "width": 146,
+          "height": 146
+        }
+      }
+    },
+    {
+      "scene": "conversation",
+      "width": 1280,
+      "height": 720,
+      "native": {
+        "supported": true,
+        "dpi": 96,
+        "win32Client": [
+          1280,
+          721
+        ],
+        "paddingBottom": 1,
+        "physical": [
+          1280,
+          720
+        ],
+        "window": {
+          "left": 0,
+          "top": 0,
+          "right": 1280,
+          "bottom": 720
+        },
+        "work": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 852
+        },
+        "fits": true,
+        "monitors": 1,
+        "languages": [
+          "0409"
+        ],
+        "os": "10.0.26100.0"
+      },
+      "webView": [
+        1280,
+        720,
+        1
+      ],
+      "filename": "conversation-1280x720-100.png",
+      "png": [
+        1280,
+        720
+      ],
+      "boxes": {
+        ".titlebar .mock": {
+          "x": 1014.21875,
+          "y": 10,
+          "width": 108.78125,
+          "height": 25
+        },
+        ".question .confirm": {
+          "x": 1010.484375,
+          "y": 473.9375,
+          "width": 83.609375,
+          "height": 34
+        },
+        ".write-space textarea": {
+          "x": 442.09375,
+          "y": 601,
+          "width": 661.8125,
+          "height": 31
+        }
+      },
+      "wheel": {
+        "card": {
+          "x": 434.890625,
+          "y": 337.546875,
+          "width": 676.203125,
+          "height": 183.390625
+        },
+        "composer": {
+          "x": 428.09375,
+          "y": 588,
+          "width": 689.8125,
+          "height": 92
+        },
+        "before": {
+          "x": 1175,
+          "y": 452,
+          "width": 40,
+          "height": 40
+        },
+        "opened": {
+          "x": 1175,
+          "y": 452,
+          "width": 40,
+          "height": 40
+        },
+        "menu": {
+          "x": 1122,
+          "y": 399,
+          "width": 146,
+          "height": 146
+        }
+      }
+    },
+    {
+      "scene": "conversation",
+      "width": 1000,
+      "height": 600,
+      "native": {
+        "supported": true,
+        "dpi": 96,
+        "win32Client": [
+          1000,
+          601
+        ],
+        "paddingBottom": 1,
+        "physical": [
+          1000,
+          600
+        ],
+        "window": {
+          "left": 0,
+          "top": 0,
+          "right": 1000,
+          "bottom": 600
+        },
+        "work": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 852
+        },
+        "fits": true,
+        "monitors": 1,
+        "languages": [
+          "0409"
+        ],
+        "os": "10.0.26100.0"
+      },
+      "webView": [
+        1000,
+        600,
+        1
+      ],
+      "filename": "conversation-1000x600-100.png",
+      "png": [
+        1000,
+        600
+      ],
+      "boxes": {
+        ".titlebar .mock": {
+          "x": 734.21875,
+          "y": 10,
+          "width": 108.78125,
+          "height": 25
+        },
+        ".question .confirm": {
+          "x": 840.390625,
+          "y": 395.9375,
+          "width": 83.609375,
+          "height": 34
+        },
+        ".write-space textarea": {
+          "x": 286,
+          "y": 481,
+          "width": 652,
+          "height": 31
+        }
+      },
+      "wheel": {
+        "card": {
+          "x": 283,
+          "y": 259.546875,
+          "width": 658,
+          "height": 183.390625
+        },
+        "composer": {
+          "x": 272,
+          "y": 468,
+          "width": 680,
+          "height": 92
+        },
+        "before": {
+          "x": 947,
+          "y": 335,
+          "width": 34,
+          "height": 34
+        },
+        "opened": {
+          "x": 947,
+          "y": 335,
+          "width": 34,
+          "height": 34
+        },
+        "menu": {
+          "x": 842,
+          "y": 279,
+          "width": 146,
+          "height": 146
+        }
+      }
+    },
+    {
+      "scene": "inbox",
+      "width": 1340,
+      "height": 836,
+      "native": {
+        "supported": true,
+        "dpi": 96,
+        "win32Client": [
+          1340,
+          837
+        ],
+        "paddingBottom": 1,
+        "physical": [
+          1340,
+          836
+        ],
+        "window": {
+          "left": 0,
+          "top": 0,
+          "right": 1340,
+          "bottom": 836
+        },
+        "work": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 852
+        },
+        "fits": true,
+        "monitors": 1,
+        "languages": [
+          "0409"
+        ],
+        "os": "10.0.26100.0"
+      },
+      "webView": [
+        1340,
+        836,
+        1
+      ],
+      "filename": "inbox-1340x836-100.png",
+      "png": [
+        1340,
+        836
+      ],
+      "boxes": {
+        ".titlebar .mock": {
+          "x": 1074.21875,
+          "y": 10,
+          "width": 108.78125,
+          "height": 25
+        },
+        ".inbox-content .confirm": {
+          "x": 1131.484375,
+          "y": 560.53125,
+          "width": 96.515625,
+          "height": 34
+        },
+        ".inbox-view header button": {
+          "x": 1127.3125,
+          "y": 62,
+          "width": 188.6875,
+          "height": 26
+        }
+      }
+    },
+    {
+      "scene": "inbox",
+      "width": 1280,
+      "height": 720,
+      "native": {
+        "supported": true,
+        "dpi": 96,
+        "win32Client": [
+          1280,
+          721
+        ],
+        "paddingBottom": 1,
+        "physical": [
+          1280,
+          720
+        ],
+        "window": {
+          "left": 0,
+          "top": 0,
+          "right": 1280,
+          "bottom": 720
+        },
+        "work": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 852
+        },
+        "fits": true,
+        "monitors": 1,
+        "languages": [
+          "0409"
+        ],
+        "os": "10.0.26100.0"
+      },
+      "webView": [
+        1280,
+        720,
+        1
+      ],
+      "filename": "inbox-1280x720-100.png",
+      "png": [
+        1280,
+        720
+      ],
+      "boxes": {
+        ".titlebar .mock": {
+          "x": 1014.21875,
+          "y": 10,
+          "width": 108.78125,
+          "height": 25
+        },
+        ".inbox-content .confirm": {
+          "x": 1101.484375,
+          "y": 550.671875,
+          "width": 96.515625,
+          "height": 34
+        },
+        ".inbox-view header button": {
+          "x": 1067.3125,
+          "y": 62,
+          "width": 188.6875,
+          "height": 26
+        }
+      }
+    },
+    {
+      "scene": "inbox",
+      "width": 1000,
+      "height": 600,
+      "native": {
+        "supported": true,
+        "dpi": 96,
+        "win32Client": [
+          1000,
+          601
+        ],
+        "paddingBottom": 1,
+        "physical": [
+          1000,
+          600
+        ],
+        "window": {
+          "left": 0,
+          "top": 0,
+          "right": 1000,
+          "bottom": 600
+        },
+        "work": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 852
+        },
+        "fits": true,
+        "monitors": 1,
+        "languages": [
+          "0409"
+        ],
+        "os": "10.0.26100.0"
+      },
+      "webView": [
+        1000,
+        600,
+        1
+      ],
+      "filename": "inbox-1000x600-100.png",
+      "png": [
+        1000,
+        600
+      ],
+      "boxes": {
+        ".titlebar .mock": {
+          "x": 734.21875,
+          "y": 10,
+          "width": 108.78125,
+          "height": 25
+        },
+        ".inbox-content .confirm": {
+          "x": 777.984375,
+          "y": 548.484375,
+          "width": 96.515625,
+          "height": 34
+        },
+        ".inbox-view header button": {
+          "x": 787.3125,
+          "y": 62,
+          "width": 188.6875,
+          "height": 26
+        }
+      }
+    },
+    {
+      "scene": "approval",
+      "width": 1340,
+      "height": 836,
+      "native": {
+        "supported": true,
+        "dpi": 96,
+        "win32Client": [
+          1340,
+          837
+        ],
+        "paddingBottom": 1,
+        "physical": [
+          1340,
+          836
+        ],
+        "window": {
+          "left": 0,
+          "top": 0,
+          "right": 1340,
+          "bottom": 836
+        },
+        "work": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 852
+        },
+        "fits": true,
+        "monitors": 1,
+        "languages": [
+          "0409"
+        ],
+        "os": "10.0.26100.0"
+      },
+      "webView": [
+        1340,
+        836,
+        1
+      ],
+      "filename": "approval-1340x836-100.png",
+      "png": [
+        1340,
+        836
+      ],
+      "boxes": {
+        ".titlebar .mock": {
+          "x": 1074.21875,
+          "y": 10,
+          "width": 108.78125,
+          "height": 25
+        },
+        ".review .confirm": {
+          "x": 986.3125,
+          "y": 632.4375,
+          "width": 158.203125,
+          "height": 34
+        },
+        ".review .reject": {
+          "x": 461.484375,
+          "y": 639.03125,
+          "width": 51.609375,
+          "height": 20.796875
+        },
+        ".write-space textarea": {
+          "x": 451.671875,
+          "y": 717,
+          "width": 702.640625,
+          "height": 31
+        }
+      },
+      "wheel": {
+        "card": {
+          "x": 444.484375,
+          "y": 293.90625,
+          "width": 717.03125,
+          "height": 385.53125
+        },
+        "composer": {
+          "x": 437.671875,
+          "y": 704,
+          "width": 730.640625,
+          "height": 92
+        },
+        "before": {
+          "x": 1235,
+          "y": 568,
+          "width": 40,
+          "height": 40
+        },
+        "opened": {
+          "x": 1235,
+          "y": 568,
+          "width": 40,
+          "height": 40
+        },
+        "menu": {
+          "x": 1182,
+          "y": 515,
+          "width": 146,
+          "height": 146
+        }
+      }
+    },
+    {
+      "scene": "approval",
+      "width": 1280,
+      "height": 720,
+      "native": {
+        "supported": true,
+        "dpi": 96,
+        "win32Client": [
+          1280,
+          721
+        ],
+        "paddingBottom": 1,
+        "physical": [
+          1280,
+          720
+        ],
+        "window": {
+          "left": 0,
+          "top": 0,
+          "right": 1280,
+          "bottom": 720
+        },
+        "work": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 852
+        },
+        "fits": true,
+        "monitors": 1,
+        "languages": [
+          "0409"
+        ],
+        "os": "10.0.26100.0"
+      },
+      "webView": [
+        1280,
+        720,
+        1
+      ],
+      "filename": "approval-1280x720-100.png",
+      "png": [
+        1280,
+        720
+      ],
+      "boxes": {
+        ".titlebar .mock": {
+          "x": 1014.21875,
+          "y": 10,
+          "width": 108.78125,
+          "height": 25
+        },
+        ".review .confirm": {
+          "x": 935.890625,
+          "y": 516.4375,
+          "width": 158.203125,
+          "height": 34
+        },
+        ".review .reject": {
+          "x": 451.890625,
+          "y": 523.03125,
+          "width": 51.609375,
+          "height": 20.796875
+        },
+        ".write-space textarea": {
+          "x": 442.09375,
+          "y": 601,
+          "width": 661.8125,
+          "height": 31
+        }
+      },
+      "wheel": {
+        "card": {
+          "x": 434.890625,
+          "y": 177.90625,
+          "width": 676.203125,
+          "height": 385.53125
+        },
+        "composer": {
+          "x": 428.09375,
+          "y": 588,
+          "width": 689.8125,
+          "height": 92
+        },
+        "before": {
+          "x": 1175,
+          "y": 452,
+          "width": 40,
+          "height": 40
+        },
+        "opened": {
+          "x": 1175,
+          "y": 452,
+          "width": 40,
+          "height": 40
+        },
+        "menu": {
+          "x": 1122,
+          "y": 399,
+          "width": 146,
+          "height": 146
+        }
+      }
+    },
+    {
+      "scene": "approval",
+      "width": 1000,
+      "height": 600,
+      "native": {
+        "supported": true,
+        "dpi": 96,
+        "win32Client": [
+          1000,
+          601
+        ],
+        "paddingBottom": 1,
+        "physical": [
+          1000,
+          600
+        ],
+        "window": {
+          "left": 0,
+          "top": 0,
+          "right": 1000,
+          "bottom": 600
+        },
+        "work": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 852
+        },
+        "fits": true,
+        "monitors": 1,
+        "languages": [
+          "0409"
+        ],
+        "os": "10.0.26100.0"
+      },
+      "webView": [
+        1000,
+        600,
+        1
+      ],
+      "filename": "approval-1000x600-100.png",
+      "png": [
+        1000,
+        600
+      ],
+      "boxes": {
+        ".titlebar .mock": {
+          "x": 734.21875,
+          "y": 10,
+          "width": 108.78125,
+          "height": 25
+        },
+        ".review .confirm": {
+          "x": 765.796875,
+          "y": 396.4375,
+          "width": 158.203125,
+          "height": 34
+        },
+        ".review .reject": {
+          "x": 300,
+          "y": 403.03125,
+          "width": 51.609375,
+          "height": 20.796875
+        },
+        ".write-space textarea": {
+          "x": 286,
+          "y": 481,
+          "width": 652,
+          "height": 31
+        }
+      },
+      "wheel": {
+        "card": {
+          "x": 283,
+          "y": 57.90625,
+          "width": 658,
+          "height": 385.53125
+        },
+        "composer": {
+          "x": 272,
+          "y": 468,
+          "width": 680,
+          "height": 92
+        },
+        "before": {
+          "x": 947,
+          "y": 335,
+          "width": 34,
+          "height": 34
+        },
+        "opened": {
+          "x": 947,
+          "y": 335,
+          "width": 34,
+          "height": 34
+        },
+        "menu": {
+          "x": 842,
+          "y": 279,
+          "width": 146,
+          "height": 146
+        }
+      }
+    }
+  ],
+  "skipped": [],
+  "storedInput": {
+    "sessions": 1,
+    "messages": 1,
+    "queued": 0,
+    "matchesTwoLines": true
+  }
+}
