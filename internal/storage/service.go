@@ -16,6 +16,9 @@ import (
 //go:embed migrations/001.sql
 var migration string
 
+//go:embed migrations/002.sql
+var extendSnapshot string
+
 type Service struct{ db *sql.DB }
 
 type Preferences struct {
@@ -52,7 +55,7 @@ func openAt(root string) (*Service, error) {
 	}
 	// Logging is best-effort. No paths, prompts, identifiers, SQL or user data.
 	if f, err := os.OpenFile(filepath.Join(root, "log", "argus.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600); err == nil {
-		log.New(f, "", log.LstdFlags|log.LUTC).Print("storage ready · schema 1")
+		log.New(f, "", log.LstdFlags|log.LUTC).Print("storage ready · schema 2")
 		f.Close()
 	}
 	return &Service{db: db}, nil
@@ -76,7 +79,12 @@ func initialize(db *sql.DB) error {
 		if _, err = tx.Exec(migration); err != nil {
 			return fmt.Errorf("initialize Argus schema: %w", err)
 		}
+		fallthrough
 	case 1:
+		if _, err = tx.Exec(extendSnapshot); err != nil {
+			return fmt.Errorf("migrate Argus workspace sections: %w", err)
+		}
+	case 2:
 	default:
 		return fmt.Errorf("unsupported Argus schema %d", version)
 	}

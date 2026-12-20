@@ -23,9 +23,14 @@ func TestSaveAndReopenWorkspace(t *testing.T) {
 	check(err)
 	var demo struct {
 		Memory   map[string]any `json:"memory"`
-		Snapshot any            `json:"snapshot"`
+		Snapshot map[string]any `json:"snapshot"`
 	}
 	check(json.Unmarshal(source, &demo))
+	demo.Snapshot["relay"] = map[string]any{
+		"paused": false, "batches": []any{map[string]any{
+			"id": "batch-1", "text": "查看进度", "reply": "还没有分发任务。", "items": []any{},
+		}},
+	}
 	demo.Memory["snapshot"] = demo.Snapshot
 	checkpoint, err := json.Marshal(demo.Memory)
 	check(err)

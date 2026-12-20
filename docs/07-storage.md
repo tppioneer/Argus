@@ -20,12 +20,12 @@ Windows 启动时由 Go 的 `os.UserHomeDir()` 解析当前用户目录，首次
 
 ## 业务分界与表结构
 
-数据库使用 `modernc.org/sqlite`，无需 CGO。外键、WAL、单写连接、5 秒忙等待。首次启动在事务内执行 001.sql，并设置 `PRAGMA user_version=1`。后续变更通过递增迁移处理。只允许一个宿主持有工作区写入权。
+数据库使用 `modernc.org/sqlite`，无需 CGO。外键、WAL、单写连接、5 秒忙等待。首次启动在事务内执行 001.sql 及 [002.sql](../internal/storage/migrations/002.sql)，版本提升到 2。现有版本 1 数据库只追加 002，已有表与偏好保留。后续变更通过递增迁移处理。只允许一个宿主持有工作区写入权。
 
 | 表或视图 | 主键、主要列和关系 | 使用位置 |
 | --- | --- | --- |
 | ui_settings | 单行 id=1。theme、sidebar_collapsed、last_project_id、last_session_id、last_model_id、updated_at | 主题、侧栏和上次定位。默认跟随系统，侧栏展开。上次选择仅作提示，恢复时重新匹配可用对象 |
-| mock_runtime | 单行 id=1。seq、serial、codex、clocks、saved_at | 全局事件序号、标识生成、连接样例和各轮次的模拟进度 |
+| mock_runtime | 单行 id=1。seq、serial、codex、clocks、extensions、saved_at | 全局事件序号、标识生成、连接样例和各轮次的模拟进度 |
 | mock_projects | id，唯一 position，data | 最近项目排序和模拟工作区基线 |
 | mock_sessions | id，project_id 外键，thread_id 唯一，position，data | 项目索引按 project_id 和 position 取会话。data 存模型、阶段、请求和当前结果 |
 | mock_messages | id，session_id 外键，position，data | 会话内按顺序恢复消息和工具记录 |
@@ -71,3 +71,9 @@ Go 宿主启动后调用 `storage.Open()`，只将以上四个方法接到前端
 go mod verify
 go test -mod=readonly -count=1 ./...
 ```
+
+## B01 · 扩展数据
+
+工作区保存时取出明确投影的字段，将其余顶层快照字段按 JSON 对象写入 mock_runtime.extensions。读取时从该对象开始，用索引表及运行记录重建受控字段，保留空数组、布尔量和子会话关联。与项目、会话和回执在同一事务提交。升级前已保存的项目、会话、报告、回执与偏好不改。升级后旧版不识别版本 2，禁止用旧程序回写。
+
+首次 B01 Windows 运行发现旧投影未存储 relay，页面可见但 SQLite 中没有批次。首包产生的历史子会话仍可从项目打开，缺失关联不按同名标题猜测。修正后通过 Go 主流程正常保存并重开，Windows 脚本另行核对三项来源和重启前后的检查点。
