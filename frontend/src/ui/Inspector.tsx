@@ -1,16 +1,18 @@
 import { useLayoutEffect, useRef } from 'react'
 import { Eye, FileCode2, X } from 'lucide-react'
 import { fileIn, lineDiff, lines, verificationText, type Repair } from '../client/results.js'
+import type { SourceReference } from '../contracts/argus.js'
+import { sourceLanguage } from '../client/sources.js'
 import { Dropdown } from './Dropdown.js'
 import './inspector.css'
 
 export type InspectorView = { turnId: string; path: string; tab: 'diff' | 'code' | 'verification' }
 const keyword =
-  /^(?:const|let|return|export|import|from|type|async|await|function|if|else|throw|new|false|true|interface|param|foreach|in|Write-Output)$/
+  /^(?:const|let|return|export|import|from|type|async|await|function|if|else|throw|new|false|true|interface|param|foreach|in|Write-Output|class|def|elif|except|finally|for|while|with|try|pass|True|False|None|and|not|or|func|package|struct|var|go|defer|range|switch|case|break|continue|public|static|private|protected|final|void|namespace|using|fn|use|impl|mut|pub|match|enum|null|nil|double|int|string|bool|number|val|fun)$/
 const tokens =
   /(\/\/.*|#.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\$?[\w]+(?:-Output)?|\d+|<\/?|\/>|=>|[{}()=])/g
 export function highlight(text: string, language: string) {
-  if (!['TypeScript', 'JavaScript', 'TSX', 'JSX', 'PowerShell'].includes(language)) return text
+  if (language === '纯文本') return text
   return text.split(tokens).map((token, i) => {
     if (!token || i % 2 === 0) return token
     const kind = /^(?:\/\/|#)/.test(token)
@@ -32,6 +34,67 @@ export function highlight(text: string, language: string) {
       </span>
     )
   })
+}
+
+function SourceLines({ text, language }: { text?: string; language: string }) {
+  return (
+    <div className="source-viewport" tabIndex={0}>
+      {text === undefined ? (
+        <p role="status">本条消息只提供了路径，没有可预览的代码。</p>
+      ) : text ? (
+        <div className="source-table">
+          {lines(text).map((line, i) => (
+            <div className="source-row" key={i}>
+              <span>{i + 1}</span>
+              <code>{highlight(line, language)}</code>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p>暂无可预览的代码</p>
+      )}
+    </div>
+  )
+}
+
+export function MessageInspector({ file, close }: { file: SourceReference; close: () => void }) {
+  const dismiss = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    dismiss.current?.focus({ preventScroll: true })
+  }, [])
+  const language = sourceLanguage(file.path)
+  const segments = file.path.split(/[\\/]/)
+  return (
+    <section
+      className="inspector message-inspector"
+      aria-label="会话代码"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && !e.defaultPrevented) {
+          e.preventDefault()
+          close()
+        }
+      }}
+    >
+      <header>
+        <strong>
+          <FileCode2 size={15} />
+          <span>{segments.at(-1)}</span>
+        </strong>
+        <button ref={dismiss} aria-label="关闭会话代码" onClick={close}>
+          <X size={14} />
+        </button>
+        <small>
+          <Eye size={14} />
+          只读
+        </small>
+      </header>
+      <div className="source-path">
+        <span title={file.path}>{segments.join('  ›  ')}</span>
+        <small>{language}</small>
+      </div>
+      <SourceLines text={file.text} language={language} />
+    </section>
+  )
 }
 
 export function Inspector({
@@ -125,21 +188,8 @@ export function Inspector({
           <p>暂无变更</p>
         )}
       </div>
-      {tab === 'code' && (
-        <div className="source-viewport" tabIndex={0}>
-          {change && source ? (
-            <div className="source-table">
-              {lines(source).map((line, i) => (
-                <div className="source-row" key={i}>
-                  <span>{i + 1}</span>
-                  <code>{highlight(line, change.language)}</code>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p>暂无可预览的代码</p>
-          )}
-        </div>
+      {tab === 'code' && change && (
+        <SourceLines key={'code:' + path} text={source} language={change.language} />
       )}
       {tab === 'verification' && (
         <div className="verify-log">

@@ -54,7 +54,7 @@ jobs:
           name: Argus-Windows-Setup
           path: build/installer/
           if-no-files-found: error
-      - name: Restore two pending conversations across three WebView2 starts
+      - name: Restore two pending conversations and review their source references
         run: node scripts/windows-walkthrough.mjs --continuity
       - name: Open Argus, save preferences and reopen in WebView2
         run: node scripts/windows-walkthrough.mjs

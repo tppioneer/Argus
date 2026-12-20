@@ -2,7 +2,7 @@ import { AgentIcon } from './Agent.js'
 import { agentName } from '../client/agents.js'
 import { RichReply } from './RichReply.js'
 import { Transfer } from './Library.js'
-import { Inspector, type InspectorView } from './Inspector.js'
+import { Inspector, MessageInspector, type InspectorView } from './Inspector.js'
 import { repairs } from '../client/results.js'
 import { ResultSummary } from './Results.js'
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -37,10 +37,15 @@ export function Thread({
 }) {
   const { pending, status, id, messages } = session
   const history = repairs(session, project)
-  const [view, setView] = useState<InspectorView | null>(null)
+  type Attachment = { messageId: string; index: number }
+  const [panel, setView] = useState<InspectorView | Attachment | null>(null)
+  const view = panel && 'turnId' in panel ? panel : null
+  const attachment = panel && 'messageId' in panel ? panel : null
+  const source =
+    attachment && messages.find((m) => m.id === attachment.messageId)?.sources?.[attachment.index]
   const result = history.find((r) => r.turnId === view?.turnId)
   const origin = useRef<HTMLElement | null>(null)
-  function openResult(next: InspectorView) {
+  function openResult(next: InspectorView | Attachment) {
     origin.current = document.activeElement as HTMLElement
     setView(next)
   }
@@ -180,6 +185,24 @@ export function Thread({
                   </h3>
                   <p className={active ? 'streaming' : ''}>{m.text || '正在分析…'}</p>
                   {m.rich && !active && <RichReply nav={nav} />}
+                  {!active && !!m.sources?.length && (
+                    <div className="message-files">
+                      {m.sources.map((file, index) => (
+                        <button
+                          key={index}
+                          title={file.path}
+                          aria-pressed={
+                            attachment?.messageId === m.id && attachment.index === index
+                          }
+                          onClick={() => openResult({ messageId: m.id, index })}
+                        >
+                          <FileText size={15} />
+                          {file.path.split(/[\\/]/).at(-1)}
+                          {file.text === undefined && <small>仅路径</small>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </section>
               )
             })}
@@ -233,6 +256,9 @@ export function Thread({
           <ThreadComposer session={session} nav={nav} below={below} jump={jump} />
         )}
       </div>
+      {source && attachment && (
+        <MessageInspector key={JSON.stringify(attachment)} file={source} close={closeResult} />
+      )}
       {view && result && (
         <Inspector result={result} view={view} onChange={setView} close={closeResult} />
       )}

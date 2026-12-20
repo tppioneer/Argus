@@ -2,7 +2,9 @@
 
 [下载 M02 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.2/Argus-Setup-Windows-x64.zip) · [便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
-**Q01 · 会话连续性**　便携版 0.6.0.3 保留同一窗口内的草稿选区、工具展开状态和阅读位置。新增两个项目同时等待时的重启验收。[验证设计与记录](docs/23-continuity.md)
+**Q02 · 对话代码**　便携版 0.6.0.4。发送「这次涉及哪些代码文件？」点击 Hero.tsx 或 check-lcp.ps1，右侧显示含行号与高亮的只读正文。发送「查看登录代码文件」可看 Go 例子与仅路径提示。[设计和验收](docs/24-source-references.md)
+
+**Q01 · 会话连续性**　0.6.0.3 起保留同一窗口内的草稿选区、工具展开状态和阅读位置。新增两个项目同时等待时的重启验收。[验证设计与记录](docs/23-continuity.md)
 
 **M02 · Windows 交互预览**　文件版本 0.6.0.2。新增当前用户安装、覆盖升级和 SQLite 版本 1 迁移前备份。请先阅读[安装与恢复说明](docs/21-windows-release.md)。所有 Agent 行为仍由 Mock 驱动。
 

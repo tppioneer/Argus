@@ -5,6 +5,7 @@ import { agentFor, allModels, secondModel, agentName } from '../client/agents.js
 import { auto, availableModel } from '../client/pool.js'
 import { relayTasks, sourceFor, progress } from '../client/relay.js'
 import { reportFor } from '../client/review.js'
+import { performanceFiles, loginFiles } from './attachments.js'
 import { summary, followup, guidance } from './replies.js'
 import { contractVersion } from '../contracts/argus.js'
 import type {
@@ -182,10 +183,27 @@ export function createMock(options: MockOptions = {}) {
     const choice = prior?.optionId ?? s.handoff?.choice
     if (choice) db.clocks[s.id]!.reply = followup(text, choice)
     append(s, 'user', text)
-    if (/流程图|图表|代码示例|富文本|图像示例/.test(text)) {
+    if (/代码文件|涉及哪些文件/.test(text)) {
+      const login = /登录/.test(text)
+      db.clocks[s.id]!.reply = login
+        ? ['登录回调包含以下引用。', '只有第一份附带了源代码。']
+        : ['首屏图片优先加载，其他图片继续懒加载。', '下面是组件和复测脚本的示例。']
+      s.messages.push({
+        id: next('message'),
+        role: 'agent',
+        text: '',
+        sources: structuredClone(login ? loginFiles : performanceFiles),
+      })
+    } else if (/流程图|图表|代码示例|富文本|图像示例/.test(text)) {
       db.clocks[s.id]!.reply = ['登录回调分为三步。', '先核对身份，再关联账号，最后恢复页面。']
       append(s, 'tool', '整理登录回调与测试结果，数据来自本地模拟样例。')
-      s.messages.push({ id: next('message'), role: 'agent', text: '', rich: 'login-example' })
+      s.messages.push({
+        id: next('message'),
+        role: 'agent',
+        text: '',
+        rich: 'login-example',
+        sources: structuredClone(loginFiles),
+      })
     } else append(s, 'agent', '')
   }
   function removeQueued(s: Session, id: string) {

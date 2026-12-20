@@ -400,8 +400,8 @@
               {
                 "path": "src/login-form.tsx",
                 "language": "TSX",
-                "before": "import { useState } from 'react'\n\nexport function LoginForm() {\n  const [busy, setBusy] = useState(false)\n\n  return (\n    <section className=\"login\">\n      <h2>使用 GitHub 登录</h2>\n      <button disabled={busy}\n        onClick={() => setBusy(true)}>\n        关联账号\n      </button>\n    </section>\n  )\n}",
-                "after": "import { useState } from 'react'\n\nexport function LoginForm() {\n  const [busy, setBusy] = useState(false)\n\n  return (\n    <section className=\"login\">\n      <h2>使用 GitHub 登录</h2>\n      <button disabled={busy}\n        onClick={() => setBusy(true)}>\n        验证邮箱后关联\n      </button>\n    </section>\n  )\n}"
+                "before": "import { useState } from 'react'\n\ntype Props = {\n  onLogin: () => Promise<void>\n}\n\nexport function LoginForm({ onLogin }: Props) {\n  const [busy, setBusy] = useState(false)\n\n  async function startLogin() {\n    setBusy(true)\n    try {\n      await onLogin()\n    } finally {\n      setBusy(false)\n    }\n  }\n\n  return (\n    <section className=\"login\">\n      <h2>使用 GitHub 登录</h2>\n      <button disabled={busy}\n        onClick={startLogin}>\n        关联账号\n      </button>\n    </section>\n  )\n}",
+                "after": "import { useState } from 'react'\n\ntype Props = {\n  onLogin: () => Promise<void>\n}\n\nexport function LoginForm({ onLogin }: Props) {\n  const [busy, setBusy] = useState(false)\n\n  async function startLogin() {\n    setBusy(true)\n    try {\n      await onLogin()\n    } finally {\n      setBusy(false)\n    }\n  }\n\n  return (\n    <section className=\"login\">\n      <h2>使用 GitHub 登录</h2>\n      <button disabled={busy}\n        onClick={startLogin}>\n        验证邮箱后关联\n      </button>\n    </section>\n  )\n}"
               },
               {
                 "path": "scripts/check-login.ps1",
@@ -427,8 +427,8 @@
           {
             "path": "src/login-form.tsx",
             "language": "TSX",
-            "before": "import { useState } from 'react'\n\nexport function LoginForm() {\n  const [busy, setBusy] = useState(false)\n\n  return (\n    <section className=\"login\">\n      <h2>使用 GitHub 登录</h2>\n      <button disabled={busy}\n        onClick={() => setBusy(true)}>\n        关联账号\n      </button>\n    </section>\n  )\n}",
-            "after": "import { useState } from 'react'\n\nexport function LoginForm() {\n  const [busy, setBusy] = useState(false)\n\n  return (\n    <section className=\"login\">\n      <h2>使用 GitHub 登录</h2>\n      <button disabled={busy}\n        onClick={() => setBusy(true)}>\n        验证邮箱后关联\n      </button>\n    </section>\n  )\n}"
+            "before": "import { useState } from 'react'\n\ntype Props = {\n  onLogin: () => Promise<void>\n}\n\nexport function LoginForm({ onLogin }: Props) {\n  const [busy, setBusy] = useState(false)\n\n  async function startLogin() {\n    setBusy(true)\n    try {\n      await onLogin()\n    } finally {\n      setBusy(false)\n    }\n  }\n\n  return (\n    <section className=\"login\">\n      <h2>使用 GitHub 登录</h2>\n      <button disabled={busy}\n        onClick={startLogin}>\n        关联账号\n      </button>\n    </section>\n  )\n}",
+            "after": "import { useState } from 'react'\n\ntype Props = {\n  onLogin: () => Promise<void>\n}\n\nexport function LoginForm({ onLogin }: Props) {\n  const [busy, setBusy] = useState(false)\n\n  async function startLogin() {\n    setBusy(true)\n    try {\n      await onLogin()\n    } finally {\n      setBusy(false)\n    }\n  }\n\n  return (\n    <section className=\"login\">\n      <h2>使用 GitHub 登录</h2>\n      <button disabled={busy}\n        onClick={startLogin}>\n        验证邮箱后关联\n      </button>\n    </section>\n  )\n}"
           },
           {
             "path": "scripts/check-login.ps1",

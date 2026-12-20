@@ -161,3 +161,7 @@ Session 可带 queue（按入队顺序的 id、text 数组）和 queuePaused。�
 ### T17 · 单次命令与决定回执
 
 界面发出的 decideCommand 额外带有 `command` 与 `cwd` 的原文，按原请求的 sessionId、turnId、requestId、revision 以及命令和目录核对。既有记录可只读恢复。新生成的方案与命令结果消息增加可选的 `decision`，包含原始请求和选择值，随消息保存在原 SQLite 事务中。回执不代表验证成功，测试状态以该修复轮的 verification 为准。
+
+## Q02 · 只读消息附件
+
+Message 可带 `sources?: { path: string; text?: string }[]`，仅随模拟执行者的消息提供。path 是展示用字符串，不是系统打开请求。text 缺省表示没有源码正文。引用归属于当前会话的一条消息，界面禁止凭路径向其他记录补齐。见[代码引用](24-source-references.md)。

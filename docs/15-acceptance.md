@@ -61,3 +61,7 @@
 ### Windows T22
 
 [Windows 运行 50656279704](https://github.com/tppioneer/Argus/actions/runs/50656279704) 通过。下载的 46 张 WebView2 截图中抽查了[报告预览](evidence/t22-windows/report-preview.png)、[命令许可](evidence/t22-windows/repair-authorization.png)、[TSX 只读代码](evidence/t22-windows/result-tsx.png)与[重开后的拒绝记录](evidence/t22-windows/restored-denial.png)。仅在关闭报告对话框后编辑消息。
+
+## T22 后的补验
+
+保留上表作为 T22 的历史记录。[Q01](23-continuity.md) 补齐 R06-B 阅读位置与 R11-B 双请求重启。按相同标准累计 11 项走通、12 项部分、8 项静态。其他后续实拍按各自文档记录。

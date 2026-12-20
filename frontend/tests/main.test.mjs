@@ -398,3 +398,31 @@ test('自建 Bot 各自保存输入示例和任务进度', async () => {
   assert.equal(state.relay.batches[0].botId, bot.id)
   assert.equal(state.bots.profiles[1].examples[1].title, '登录回归')
 })
+
+test('从对话回复读取组件和复测脚本并恢复原消息', async () => {
+  const { createMock } = await import('../dist/mock/index.js')
+  const { sourceLanguage } = await import('../dist/client/sources.js')
+  const app = createMock({
+    checkpoint: JSON.stringify({ ...example.memory, snapshot: example.snapshot }),
+  })
+  const source = example.snapshot.sessions[0]
+  const receipt = await app.port.dispatch({
+    type: 'send',
+    commandId: 'show-files',
+    sessionId: source.id,
+    previousTurnId: source.turnId,
+    text: '这次涉及哪些代码文件？',
+  })
+  assert(receipt.ok)
+  for (let i = 0; i < 3; i++) app.tick(source.id, receipt.value.turnId)
+  const reopened = createMock({ checkpoint: app.dump() })
+  const session = (await reopened.port.snapshot()).value.sessions[0]
+  assert.equal(session.status, 'completed')
+  const files = session.messages.at(-1).sources
+  assert.deepEqual(
+    files.map((f) => sourceLanguage(f.path)),
+    ['TSX', 'PowerShell'],
+  )
+  assert.match(files[0].text, /export function Hero/)
+  assert.match(files[1].text, /function Get-Median/)
+})

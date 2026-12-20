@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
 import { walkthrough } from './desktop-journey.mjs'
 import { continuity } from './continuity.mjs'
+import { checkMessageSources } from './source-journey.mjs'
 const journeySuite = process.argv.includes('--continuity') ? continuity : walkthrough
 
 const evidence = resolve('../build/preview-screens')
@@ -18,7 +19,7 @@ try {
   assert(address && typeof address === 'object')
   browser = await chromium.launch({ executablePath: process.env.ARGUS_CHROMIUM || undefined })
   const context = await browser.newContext({ viewport: { width: 1340, height: 836 } })
-  await journeySuite(async (journey) => {
+  const run = async (journey) => {
     const page = await context.newPage()
     const errors = []
     page.setDefaultTimeout(15000)
@@ -37,7 +38,9 @@ try {
     await page.locator('[aria-busy=false]').waitFor()
     assert.deepEqual(errors, [])
     await page.close()
-  })
+  }
+  await journeySuite(run)
+  if (journeySuite === continuity) await checkMessageSources(run)
   console.log('Chromium preview completed with isolated browser storage.')
 } finally {
   await browser?.close()

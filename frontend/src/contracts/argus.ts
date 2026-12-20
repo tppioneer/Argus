@@ -22,7 +22,9 @@ export interface Report {
 }
 export type CommitPlan = { method: 'git push' | 'git mr'; branch: string; sync: boolean }
 export type OpenWith = { web: string; md: string }
+export type SourceReference = { path: string; text?: string }
 export interface Message {
+  sources?: SourceReference[]
   rich?: 'login-example'
   decision?: {
     request: Exclude<Pending, { kind: 'question' }>
