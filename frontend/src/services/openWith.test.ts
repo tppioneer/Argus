@@ -15,7 +15,7 @@ test('web and Markdown routes stay independent, scripts never use file associati
   assert.equal(toolFor({ kind: 'web', target: 'https://example.org/report.md' }, prefs), 'chrome')
   assert.equal(toolFor({ kind: 'file', target: 'C:/doc.MD' }, prefs), 'vscode')
   for (const option of [readOpenTools(), prefs]) {
-    assert.equal(toolFor({ kind: 'file', target: 'C:/run.ps1' }, option), 'vscode')
+    assert.equal(toolFor({ kind: 'file', target: 'C:/run.ps1' }, option), null)
     assert.equal(toolFor({ kind: 'file', target: 'C:/report.md.exe' }, option), null)
     assert.equal(toolFor({ kind: 'file', target: 'C:/run.lnk' }, option), null)
   }

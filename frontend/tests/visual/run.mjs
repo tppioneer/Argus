@@ -19,12 +19,30 @@ const scenes = await Promise.all(
     .map(async (name) => ({ name, ...(await import('./scenes/' + name)) })),
 )
 const ids = pages.map((p) => p.no)
-assert.equal(new Set(ids).size, 126)
+assert.equal(new Set(ids).size, 148)
 assert.deepEqual(scenes.flatMap((s) => s.ids).sort(), [...ids].sort(), '场景与设计清单不一致')
 const picked = options.id
   ? options.id.toUpperCase().split(',')
   : options.smoke
-    ? ['01', '06', '07A', '20', '28', '09', '35', '44', '57', 'F01', '63', 'P04', 'C01', 'C13']
+    ? [
+        '01',
+        '06',
+        '07A',
+        '20',
+        '28',
+        '09',
+        '35',
+        '44',
+        '57',
+        'F01',
+        '63',
+        'P04',
+        'C01',
+        'C13',
+        'C17',
+        'H01C',
+        'H02G',
+      ]
     : ids
 for (const id of picked) assert(ids.includes(id), '未知编号 ' + id)
 const dest = new URL('../../test-results/visual/', import.meta.url)

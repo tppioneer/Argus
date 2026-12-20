@@ -1,6 +1,6 @@
 # Argus · Windows V0.0
 
-以 Windows 最新确认稿为基础的设计工程。包含 13 个功能章节、126 个可复现界面状态、严格 TypeScript 源码、Windows 桌面宿主、组件库、视觉基准和验收脚本。
+以 Windows 最新确认稿为基础的设计工程。包含 14 个功能章节、148 个可复现界面状态、严格 TypeScript 源码、Windows 桌面宿主、组件库、视觉基准和验收脚本。
 
 **先解压整个文件夹。** 只需浏览设计时，双击 [design/index.html](design/index.html) 即可搜索编号和标题。图集支持方向键切换画面，点击图片打开 2 倍原图。右上角可打开随包保存的 [离线交互原型](design/prototypes/Argus-Windows.html)。这两份文件无需安装 Node 或 Go。
 
@@ -23,13 +23,15 @@ npm.cmd run dev
 | 路径 | 打开的内容 |
 | --- | --- |
 | `/` | 首次接入，从扫描已安装 Agent 的演示开始 |
-| `/guide.html` | 搜索 126 张确认图。点击「进入演练」打开相应操作起点 |
+| `/guide.html` | 搜索 148 张确认图。点击「进入演练」打开相应操作起点 |
 | `/catalog.html` | 11 个基础组件的明暗主题、键盘、授权与反馈示例 |
 | `/argus-history.html#project` | 07A 同项目跨 Agent 会话、历史筛选与移入项目列表 |
 | `/argus-modes.html#select` | 09 新建会话，选择工作模式与模型 |
-| `/argus-thread.html` | 20 当前会话等待选择，后台会话继续工作 |
+| `/argus-thread.html` | 20 回答当前会话的问题后，悬浮球与文件变更面板可共用提交配置（21、26） |
 | `/argus-thread.html#options` | 27 设置 → 常规，切换分类查看通知、Agent 与模型、项目与会话等 |
 | `/argus-thread.html#reply` | C01 从「优化首页加载性能」查看回复、切换结果和追问链接 |
+| `/argus-thread.html#handoff` | H01 独立演练。Codex 套餐额度用尽后，悬停右侧圆球，通过扇形菜单切换 Agent，或先保存提交配置 |
+| `/argus-thread.html#publish` | [H02 快捷提交](docs/CHAT.md#h02-快捷提交)。选择 git push 或企业 git mr、目标分支和可选的提交前同步。单击向当前会话发送提示词，Agent 预检并生成提交说明。Ctrl + 鼠标左键重新配置 |
 | `/argus-bot.html` | Bot 创建、已有报告交接、按标题分析与原会话续改 |
 | `/argus-focus.html#overview` | 并发概览和需要用户决定的事项 |
 | `/argus-space.html#history` | 从历史任务进入工作区回收 |
@@ -37,11 +39,15 @@ npm.cmd run dev
 
 **[设置中心](design/SCREENS.md#m12)**　从左下角齿轮进入。「Agent 与模型」统一管理接入与详情（04、05、P02）、模型目录（12、13）和轮询池（18）。「常规」下的「默认打开方式」可为网页和 Markdown 分别指定 Chrome 和 VS Code，初始都跟随 Windows（27、P04）。
 
-**[聊天窗口](design/SCREENS.md#m13)**　Enter 发送，Shift + Enter 换行。消息内可查看代码、图表、图片、流程图和网页缩略图。点击链接交给外部应用，保留当前会话与草稿。可在 C01 输入「只发链接就好」或「演示失效后的链接」。更多示例见 [对话主窗口](docs/CHAT.md)。
+**[聊天窗口](design/SCREENS.md#m13)**　Enter 发送，Shift + Enter 换行。消息内可查看代码、图表、图片、流程图和网页缩略图。点击会话内代码文件，在右侧只读查看带行号和语法高亮的源码。网页和 Markdown 仍由外部应用打开。可在 C01 输入「只发链接就好」或「演示失效后的链接」。更多示例见 [对话主窗口](docs/CHAT.md)。
+
+**[会话快捷操作](design/SCREENS.md#m14)**　在「接入 GitHub 登录」确认账号关联方式后，悬停右侧圆球。上半圆切换 Agent，下半圆提交代码。首次选择 git push 或企业 git mr、目标分支与可选的 rebase，之后单击即可向当前会话发送提示词。Ctrl + 鼠标左键点球心或下半圆重新配置。通过右上角「更多操作」可单独演练额度用尽与共享工作区提交，再返回原工作台。
+
+[会话代码预览](design/screenshots/C17-source-tsx.png) · [切换到已有会话](design/screenshots/H01C-existing.png) · [预览提交提示词](design/screenshots/H02E-prompt.png) · [共享工作区的回复](design/screenshots/H02G-request.png)
 
 **安全护栏默认关闭。** 在 [部署配置](frontend/public/argus.config.json) 中设置 `guardrails.enabled`。通过图集查看示例不改变产品配置。参阅 [启用方法、判定规则和接入边界](docs/GUARDRAILS.md)。
 
-编号表示交互过程中的画面，多个状态可以共用入口。完整路径见 [126 个界面状态](design/SCREENS.md)。运行中的界面由 React 组件渲染。原图只供设计查阅与测试，未打入桌面程序。
+编号表示交互过程中的画面，多个状态可以共用入口。完整路径见 [148 个界面状态](design/SCREENS.md)。运行中的界面由 React 组件渲染。原图只供设计查阅与测试，未打入桌面程序。
 
 ## 编译 Windows 桌面版
 
@@ -67,7 +73,7 @@ npm.cmd run visual -- --id 07A,07B --save
 ```
 
 - `npm run check` 依次执行单测、构建、交互检查和代表画面的比对。
-- `npm run verify` 比对全部 126 张基准图。单独运行 `npm run visual` 读取已有 `dist`，所以改源码后应先构建。
+- `npm run verify` 比对全部 148 张基准图。单独运行 `npm run visual` 读取已有 `dist`，所以改源码后应先构建。
 - 在 `frontend/test-results/visual/index.html` 查看结果。失败的页面自动保留实测图和差异图。使用 `--save` 可同时保留通过的页面。
 
 原图使用 Chromium 在固定渲染环境下截取。Windows 字体、缩放与 WebView2 版本会影响像素对比。验收条件与交付时的实测结果见 [验证记录](docs/VALIDATION.md)。
@@ -88,4 +94,4 @@ npm.cmd run visual -- --id 07A,07B --save
 
 现在可以操作界面、验证交互和编译桌面壳。Agent 探测与认证、模型调用、历史索引、MCP、终端、Git 和工作区清理使用示例状态。Bot 可读取用户在文件选择器中主动选择的 Markdown，粘贴路径只匹配演示报告。部分偏好保存在浏览器或 WebView2 的本机存储中。各演练模块之间尚未接入统一持久化服务。此版本不会启动真实 Agent、执行聊天中的命令或删除工作树。
 
-浏览器预览和预置示例链接只提示目标应用。Windows 桌面版中，用户主动点击受支持的真实链接可启动外部应用。脚本只交给 VS Code 编辑。打开方式仅对 Argus 生效，不更改 Windows 的默认应用。
+浏览器预览和预置示例链接只提示目标应用。Windows 桌面版中，用户主动点击受支持的真实链接可启动外部应用。脚本只显示当前会话提供的源码，不执行。打开方式仅对 Argus 生效，不更改 Windows 的默认应用。

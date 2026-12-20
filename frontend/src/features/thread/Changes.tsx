@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react'
 import type { Session } from './store'
+import { diffs, files, patches } from './changeData'
 import './changes.css'
 
 type ChangesProps = {
@@ -19,114 +20,18 @@ type ChangesProps = {
   onClose: () => void
   onUpdate: (patch: Partial<Session>) => void
   toast: (message: string) => void
+  onConfigure: () => void
   focusFile?: { index: number; t: number } | null
   signal?: () => void
 }
 type ModalProps = { children: ReactNode; label: string; onClose: () => void; large?: boolean }
-
-const diffs = [
-  {
-    name: 'login-form.tsx',
-    path: 'src/components',
-    start: 14,
-    patch: ` export function LoginForm() {
--  const go = () => signIn('google')
-+  type Provider =
-+    | 'google'
-+    | 'github'
-+  const login = (id: Provider) =>
-+    () => signIn(id)
-   return (
--    <Button onClick={go}>
--      <Google /> 使用 Google 登录
--    </Button>
-+    <div className="grid gap-3">
-+      <Button
-+        onClick={login('google')}
-+      >
-+        <Google /> 使用 Google 登录
-+      </Button>
-+
-+      <Button
-+        onClick={login('github')}
-+      >
-+        <GitHub /> 使用 GitHub 登录
-+      </Button>
-+    </div>
-   )
- }`,
-  },
-  {
-    name: 'auth.ts',
-    path: 'src/lib',
-    start: 2,
-    patch: ` import Google from
-   'next-auth/providers/google'
-+import GitHub from
-+  'next-auth/providers/github'
-+
-+const google = Google({
-+  clientId: process.env.GOOGLE_ID!,
-+  clientSecret:
-+    process.env.GOOGLE_SECRET!,
-+})
-+
-+const github = GitHub({
-+  clientId: process.env.GITHUB_ID!,
-+  clientSecret:
-+    process.env.GITHUB_SECRET!,
-+})
-\x20
- export const options = {
--  providers: [Google({
--    clientId: process.env.GOOGLE_ID!,
--    clientSecret: googleSecret,
--  })],
-+  providers: [google, github],
-+  pages: { signIn: '/login' },
- }`,
-  },
-  {
-    name: '.env.example',
-    path: '',
-    start: 5,
-    patch: ` GOOGLE_ID=
- GOOGLE_SECRET=
-+
-+# GitHub OAuth
-+# Register a new OAuth app in
-+# GitHub → Developer settings.
-+# Callback path
-+# /api/auth/callback/github
-+GITHUB_ID=
-+GITHUB_SECRET=`,
-  },
-]
-
-const patches = diffs.map(({ start, patch }) => {
-  let oldNo = start
-  let newNo = start
-  return patch.split('\n').map((line) => {
-    const sign = line[0]
-    const number = sign === '-' ? oldNo : newNo
-    if (sign !== '-') newNo++
-    if (sign !== '+') oldNo++
-    return { sign, number, code: line.slice(1) }
-  })
-})
-
-export const files = diffs.map(({ name }, i) => ({
-  name,
-  add: patches[i].filter((line) => line.sign === '+').length,
-  del: patches[i].filter((line) => line.sign === '-').length,
-}))
 
 const total = files.reduce((sum, x) => ({ add: sum.add + x.add, del: sum.del + x.del }), {
   add: 0,
   del: 0,
 })
 
-function LanguageIcon({ index }: { index: number }) {
+export function LanguageIcon({ index }: { index: number }) {
   if (index === 0)
     return (
       <svg
@@ -234,7 +139,15 @@ function Modal({ children, label, onClose, large }: ModalProps) {
   )
 }
 
-function Panel({ session, onClose, onUpdate, toast, focusFile, signal }: ChangesProps) {
+function Panel({
+  session,
+  onClose,
+  onUpdate,
+  toast,
+  focusFile,
+  signal,
+  onConfigure,
+}: ChangesProps) {
   const viewed = session.viewed || []
   function toggleViewed(i: number) {
     if (viewed.includes(i)) onUpdate({ viewed: viewed.filter((j) => j !== i) })
@@ -245,13 +158,15 @@ function Panel({ session, onClose, onUpdate, toast, focusFile, signal }: Changes
   }
   const [expanded, setExpanded] = useState([true, false, false])
   const [zoom, setZoom] = useState(false)
-  const [action, setAction] = useState<'commit' | 'discard' | null>(null)
-  const [message, setMessage] = useState('feat: 支持使用 GitHub 登录')
+  const [discarding, setDiscarding] = useState(false)
   const rows = useRef<(HTMLDivElement | null)[]>([])
   const scroller = useRef<HTMLDivElement>(null)
-  const isDemo = session.id === 's0'
+  const isDemo =
+    (session.id === 's0' && session.handoff?.stage !== 'sent') ||
+    session.handoff?.stage === 'active' ||
+    session.handoff?.stage === 'quota' ||
+    session.handoff?.stage === 'continued'
   const changes = isDemo && !session.committed && !session.discarded
-  const committing = action === 'commit'
 
   useEffect(() => {
     if (!changes || !focusFile) return
@@ -266,12 +181,11 @@ function Panel({ session, onClose, onUpdate, toast, focusFile, signal }: Changes
 
   const apply = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (committing && !message.trim()) return
-    onUpdate(committing ? { committed: true, commitMessage: message.trim() } : { discarded: true })
-    toast(committing ? '已在演示中提交 3 个文件' : '已撤销全部变更')
-    setAction(null)
+    onUpdate({ discarded: true })
+    toast('已撤销全部变更')
+    setDiscarding(false)
   }
-  const closeSheet = () => setAction(null)
+  const closeSheet = () => setDiscarding(false)
   const panel = (
     <div className="changes-shell">
       <div className="changes-top">
@@ -333,11 +247,18 @@ function Panel({ session, onClose, onUpdate, toast, focusFile, signal }: Changes
             ))}
           </div>
           <div className="changes-actions">
-            <button onClick={() => setAction('discard')}>
+            <button onClick={() => setDiscarding(true)}>
               <Undo2 size={15} />
               撤销全部
             </button>
-            <button className="changes-primary" onClick={() => setAction('commit')}>
+            <button
+              className="changes-primary"
+              disabled={!!session.handoff && session.mode === '只读模式'}
+              onClick={() => {
+                setZoom(false)
+                onConfigure()
+              }}
+            >
               <GitCommitHorizontal size={17} />
               提交更改
             </button>
@@ -374,50 +295,16 @@ function Panel({ session, onClose, onUpdate, toast, focusFile, signal }: Changes
       ) : (
         panel
       )}
-      {action && (
-        <Modal onClose={closeSheet} label={committing ? '提交更改' : '撤销全部变更'}>
+      {discarding && (
+        <Modal onClose={closeSheet} label="撤销全部变更">
           <form onSubmit={apply}>
-            <h2>{committing ? '提交更改' : '撤销全部变更？'}</h2>
-            <p>
-              {committing ? '此次提交仅在演示中生效。' : '将移除当前会话中 3 个文件的示例变更。'}
-            </p>
-            {committing && (
-              <div className="th-commit">
-                {files.map((f, i) => (
-                  <div key={i}>
-                    <span>{f.name}</span>
-                    <Summary stats={f} />
-                    <small>{viewed.includes(i) ? '已查看' : '未查看'}</small>
-                  </div>
-                ))}
-              </div>
-            )}
-            {committing && (
-              <textarea
-                value={message}
-                aria-label="提交说明"
-                required
-                placeholder="填写提交说明"
-                onChange={(e) => setMessage(e.target.value)}
-              />
-            )}
+            <h2>撤销全部变更？</h2>
+            <p>将移除当前会话中 {files.length} 个文件的示例变更。</p>
             <div className="changes-actions">
               <button type="button" onClick={closeSheet}>
                 取消
               </button>
-              <button
-                className={committing ? 'changes-primary' : 'changes-danger'}
-                disabled={committing && !message.trim()}
-              >
-                {committing ? (
-                  <>
-                    <Check size={15} />
-                    确认提交
-                  </>
-                ) : (
-                  '确认撤销'
-                )}
-              </button>
+              <button className="changes-danger">确认撤销</button>
             </div>
           </form>
         </Modal>

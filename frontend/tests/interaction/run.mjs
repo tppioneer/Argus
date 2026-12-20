@@ -1,3 +1,5 @@
+import { handoff } from './handoff.mjs'
+import { sourcePane } from './source-pane.mjs'
 import { settings, scenarios, guardedBot, guardedHistory, guardedWorkbench } from './guardrails.mjs'
 import assert from 'node:assert/strict'
 import { createScene, withBrowser } from '../browser.mjs'
@@ -183,8 +185,8 @@ async function reclaim({ page, open }) {
 
 async function gallery({ page, open }) {
   await open('guide.html#07A')
-  assert.equal(await page.locator('nav a').count(), 126)
-  assert.equal(await page.locator('nav h2').count(), 13)
+  assert.equal(await page.locator('nav a').count(), 148)
+  assert.equal(await page.locator('nav h2').count(), 14)
   assert.equal(
     await page.locator('#screen').evaluate(async (img) => {
       await img.decode()
@@ -218,10 +220,46 @@ async function gallery({ page, open }) {
   assert.equal(await launch.getAttribute('href'), './argus-thread.html#reply')
   await page.locator('a[href="#C16"]').click()
   await page.getByText('npm run visual -- --id C16', { exact: true }).waitFor()
+  for (const [id, route] of [
+    ['C17', '#reply'],
+    ['C20', ''],
+    ['H01C', '#handoff'],
+    ['H02G', '#publish'],
+    ['H02J', '#handoff'],
+  ]) {
+    await page.locator('a[href="#' + id + '"]').click()
+    await page.getByText('npm run visual -- --id ' + id, { exact: true }).waitFor()
+    assert.equal(await launch.getAttribute('href'), './argus-thread.html' + route)
+    await page.locator('#screen').evaluate((img) => img.decode())
+  }
   assert.ok(await page.locator('#next').isDisabled())
 }
 
+async function quickEntry({ page, open }) {
+  await open('argus-thread.html')
+  const frame = page.frameLocator('iframe')
+  const menu = async (name) => {
+    await frame.getByRole('button', { name: '更多操作', exact: true }).click()
+    await frame.getByRole('menuitem', { name, exact: true }).click()
+  }
+  const field = frame.locator('.composer textarea')
+  await field.fill('留在普通会话的草稿')
+  await menu('演练切换 Agent')
+  await frame.locator('.qa-quota').waitFor()
+  assert.equal(await field.inputValue(), '')
+  await menu('返回对话工作台')
+  await frame.getByRole('button', { name: '确认选择', exact: true }).waitFor()
+  assert.equal(await field.inputValue(), '留在普通会话的草稿')
+  await menu('演练快捷提交')
+  await frame.locator('.qa-fab').waitFor()
+  assert.equal(await frame.locator('.qa-quota').count(), 0)
+  assert.equal(await field.inputValue(), '')
+}
+
 const checks = [
+  ['工作台演练入口与原会话草稿隔离', quickEntry],
+  ['额度耗尽、跨 Agent 交接、提交配置与当前会话提示词', handoff],
+  ['会话代码只读预览、切换文件、行号与返回变更', sourcePane],
   ['回车发送、换行、输入法与生成中保护、清理旧发送偏好', composerKeys],
   ['会话工作台拦截外部发送并保留草稿', guardedWorkbench],
   ['受限历史会话保持只读与原有归属', guardedHistory],

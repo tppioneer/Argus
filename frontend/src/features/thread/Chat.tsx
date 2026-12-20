@@ -32,7 +32,7 @@ import {
   ArrowDown,
 } from 'lucide-react'
 import { enterToSend } from '../../components/chat/enterToSend'
-import { LinkProvider, LocalResults, PastedText } from './rich/LocalLinks'
+import { SourceName, LocalResults, PastedText } from './rich/LocalLinks'
 import { Artifacts } from './rich/Artifacts'
 import { ActivityTrace, MessageBody } from './rich/MessageBody'
 import { type MenuItem, Menu, IBtn, BIcon } from '../../components/shell/kit'
@@ -46,13 +46,17 @@ import {
   summary,
   variants,
 } from './store'
-import { files } from './Changes'
+import { files } from './changeData'
+import { AgentLogo, QuickActions, type Actions } from './handoff/Actions'
+import { PublishMessage, PublishReceipt } from './handoff/PublishMessage'
+import { Progress, Received } from './handoff/Progress'
 import { guardrailsEnabled } from '../guardrails/config'
 import { description, managed, zone } from '../guardrails/catalog'
 import { canSendThread, threadRoute, threadScope } from './guardedThread'
 
 type ActivityProps = { icon: LucideIcon; title: ReactNode; children: ReactNode; done?: boolean }
 type AssistantProps = {
+  agentId?: string
   name?: string
   time?: string
   children: ReactNode
@@ -76,6 +80,7 @@ type ChatProps = {
   setDialog: (dialog: { type: 'project'; p: Project } | { type: 'settings' }) => void
   chooseProject: () => void
   checkpoint?: ReactNode
+  actions?: Actions
 }
 type QuestionProps = Pick<ChatProps, 's' | 'update'> & { answer: (value: string) => void }
 type SeedProps = QuestionProps & Pick<ChatProps, 'openFile' | 'toast'> & { undoAnswer: () => void }
@@ -94,11 +99,19 @@ function Activity({ icon: Icon, title, children, done }: ActivityProps) {
     </div>
   )
 }
-function Assistant({ name = 'Codex', time, children, copy, toast }: AssistantProps) {
+function Assistant({ name = 'Codex', agentId, time, children, copy, toast }: AssistantProps) {
   return (
     <article className="assistant">
       <div className="sender">
-        <BIcon name={name} provider={name === 'Claude Code' ? 'Anthropic' : undefined} size={23} />
+        {agentId ? (
+          <AgentLogo id={agentId} size={23} />
+        ) : (
+          <BIcon
+            name={name}
+            provider={name === 'Claude Code' ? 'Anthropic' : undefined}
+            size={23}
+          />
+        )}
         <strong>{name}</strong>
         <time>{time}</time>
         {copy && (
@@ -207,11 +220,11 @@ function Seed({ s, update, openFile, answer, toast, undoAnswer }: SeedProps) {
         <div className="steps">
           <Activity icon={FolderSearch} title="已查阅 4 个文件">
             <code>
-              src/components/login-form.tsx
+              <SourceName target="src/components/login-form.tsx" />
               <br />
-              src/lib/auth.ts
+              <SourceName target="src/lib/auth.ts" />
               <br />
-              src/app/api/auth/[...nextauth]/route.ts
+              <SourceName target="src/app/api/auth/[...nextauth]/route.ts" />
               <br />
               .env.example
             </code>
@@ -226,10 +239,17 @@ function Seed({ s, update, openFile, answer, toast, undoAnswer }: SeedProps) {
             }
           >
             {files.map((f, i) => (
-              <button className="step-file" onClick={() => openFile(i)} key={f.name}>
-                {f.name}
-                <ChevronRight size={14} />
-              </button>
+              <div className="step-file" key={f.name}>
+                {i < 2 ? <SourceName target={f.name} /> : null}
+                <button
+                  onClick={() => openFile(i)}
+                  title={'查看变更 · ' + f.name}
+                  aria-label={'查看变更 · ' + f.name}
+                >
+                  {i < 2 ? null : f.name}
+                  <ChevronRight size={14} />
+                </button>
+              </div>
             ))}
           </Activity>
           <Activity
@@ -259,7 +279,7 @@ function Seed({ s, update, openFile, answer, toast, undoAnswer }: SeedProps) {
               <CircleCheck size={16} />
               {s.answer}
             </span>
-            <button onClick={undoAnswer}>重新选择</button>
+            {s.handoff?.stage !== 'sent' && <button onClick={undoAnswer}>重新选择</button>}
           </div>
         ))}
       {!s.discarded && ready && (
@@ -293,6 +313,7 @@ export default function Chat({
   setDialog,
   chooseProject,
   checkpoint,
+  actions,
 }: ChatProps) {
   const scroll = useRef<HTMLDivElement>(null),
     area = useRef<HTMLTextAreaElement>(null),
@@ -303,14 +324,16 @@ export default function Chat({
   const readingEarlier = useRef(false)
   const [toBottom, trigger] = useState(0)
   const pending = s.id === 's0' && !s.answer && !s.discarded
-  const canSend = !!text.trim() || attachments.length
+  const held = s.handoff?.stage === 'quota' || s.handoff?.stage === 'sent'
+  const canSend = !held && (!!text.trim() || attachments.length)
   const scope = guardrailsEnabled ? threadScope(s, project, attachments.length > 0) : undefined
   const blocked = !model.enabled || (!!scope && !canSendThread(scope, model))
   const blockedReason = !model.enabled
     ? '原模型已停用或删除，请重新选择模型'
     : '请先切换到可用的内部模型'
   const available = models.filter((m) => m.enabled && (!scope || canSendThread(scope, m)))
-  const internal = blocked ? available.find((m) => threadRoute(m).zone === 'internal') : undefined
+  const internal =
+    blocked && !s.handoff ? available.find((m) => threadRoute(m).zone === 'internal') : undefined
   function resize() {
     const box = area.current
     if (!box) return
@@ -439,34 +462,55 @@ export default function Chat({
               </div>
             </div>
           )}
-          <LinkProvider toast={toast}>
-            {s.messages.map((m, i) =>
-              m.role === 'u' ? (
-                <div key={i} className="user">
-                  <p>
-                    <PastedText text={m.text} />
-                    {m.files?.map((f) => (
-                      <span className="attachment" key={f}>
-                        <File size={14} />
-                        {f}
-                      </span>
-                    ))}
-                  </p>
-                </div>
-              ) : (
-                <Assistant key={i} toast={toast} time={m.time} name={m.bot} copy={m.text}>
-                  {m.report === 'overview' && <ActivityTrace toast={toast} />}
+          {s.messages.map((m, i) =>
+            m.role === 'u' && m.publish ? (
+              <PublishMessage key={i} text={m.text} settings={m.publish} />
+            ) : m.role === 'u' ? (
+              <div key={i} className="user">
+                <p>
+                  <PastedText text={m.text} />
+                  {m.files?.map((f) => (
+                    <span className="attachment" key={f}>
+                      <File size={14} />
+                      {f}
+                    </span>
+                  ))}
+                </p>
+              </div>
+            ) : m.step === 'received' && actions ? (
+              <Received key={i} s={s} request={m.text} visit={actions.visit} />
+            ) : (
+              <Assistant
+                key={i}
+                agentId={s.handoff?.agent}
+                toast={toast}
+                time={m.time}
+                name={m.bot}
+                copy={m.text}
+              >
+                {m.report === 'overview' && <ActivityTrace toast={toast} />}
+                {m.publish ? (
+                  <PublishReceipt text={m.text} />
+                ) : (
                   <MessageBody text={m.text} toast={toast} service={m.service} />
-                  {m.service && <LocalResults service={m.service} />}
-                  {m.report && <Artifacts report={m.report} toast={toast} />}
-                </Assistant>
-              ),
-            )}
-          </LinkProvider>
+                )}
+                {m.step === 'changes' && <Progress s={s} openFile={openFile} />}
+                {m.step === 'reviewed' && !s.discarded && s.handoff?.stage !== 'sent' && (
+                  <button type="button" className="qa-diff-link" onClick={() => openFile(0)}>
+                    <FilePenLine size={15} />
+                    {s.committed ? '查看本地提交' : '查看 3 个文件的变更'}
+                    <ChevronRight size={14} />
+                  </button>
+                )}
+                {m.service && <LocalResults service={m.service} />}
+                {m.report && <Artifacts report={m.report} toast={toast} />}
+              </Assistant>
+            ),
+          )}
           {busy && (
             <div className="busy rr-busy" role="status">
               <i />
-              {bot.name} 正在思考…
+              {bot.name} {s.messages.at(-1)?.step === 'received' ? '正在核对工作区…' : '正在思考…'}
             </div>
           )}
         </div>
@@ -484,6 +528,7 @@ export default function Chat({
           />
         )}
         {checkpoint}
+        {actions && <QuickActions project={project} models={models} {...actions} />}
         {!model.enabled && !scope && (
           <div className="th-guard" role="status">
             <span>{blockedReason}</span>
@@ -510,7 +555,7 @@ export default function Chat({
                 </button>
               ) : (
                 <button className="th-guard-manage" onClick={() => manage('models')}>
-                  启用内部模型
+                  {s.handoff ? '管理模型' : '启用内部模型'}
                 </button>
               ))}
           </div>
@@ -537,8 +582,15 @@ export default function Chat({
             ref={area}
             aria-label="输入消息"
             value={text}
+            readOnly={s.handoff?.stage === 'sent'}
             placeholder={
-              pending ? '补充你的想法，或选择上方选项…' : '给 ' + bot.name + ' 发送消息…'
+              s.handoff?.stage === 'sent'
+                ? '已转交，原会话保留为只读记录'
+                : held
+                  ? '会话已暂停，可先写下草稿…'
+                  : pending
+                    ? '补充你的想法，或选择上方选项…'
+                    : '给 ' + bot.name + ' 发送消息…'
             }
             rows={1}
             onChange={(e) => handleInput(e.target.value)}
@@ -550,65 +602,76 @@ export default function Chat({
             aria-description="Enter 发送，Shift + Enter 换行"
           />
           <div className="compose-bar">
-            <IBtn
-              className="plus"
-              size={20}
-              icon={Plus}
-              title="添加附件"
-              onClick={() => attach.current?.click()}
-            />
-            <Menu
-              label="选择 Agent"
-              className="selector"
-              up
-              header="Agent"
-              items={[
-                ...bots.map<MenuItem>((b) => [
-                  b.name,
-                  () =>
-                    update({
-                      botId: b.id,
-                      modelId: available.some((m) => m.id === b.modelId) ? b.modelId : model.id,
-                    }),
-                  <BIcon name={b.name} size={16} />,
-                  b.id === bot.id,
-                ]),
-                null,
-                ['我的 Bot', () => manage('bots'), Bot],
-              ]}
-            >
-              <BIcon name={bot.name} size={17} />
-              <span>{bot.name}</span>
-              <ChevronDown size={13} />
-            </Menu>
-            <i className="split" />
-            <Menu
-              label="选择模型"
-              className="selector"
-              up
-              header="模型"
-              items={[
-                ...available.map<MenuItem>((m) => [
-                  scope ? m.name + ' · ' + zone(threadRoute(m)) : m.name,
-                  () => update({ modelId: m.id }),
-                  <BIcon provider={m.provider} size={16} />,
-                  m.id === model.id,
-                ]),
-                null,
-                ['管理模型', () => manage('models'), SlidersHorizontal],
-              ]}
-            >
-              <span>{model.name}</span>
-              <ChevronDown size={13} />
-            </Menu>
-            {text.trim() && !busy && (
+            {s.handoff ? (
+              <div className="qa-identity">
+                <AgentLogo id={s.handoff.agent} size={17} />
+                {bot.name}
+                <i className="split" />
+                <span>{model.name}</span>
+              </div>
+            ) : (
+              <>
+                <IBtn
+                  className="plus"
+                  size={20}
+                  icon={Plus}
+                  title="添加附件"
+                  onClick={() => attach.current?.click()}
+                />
+                <Menu
+                  label="选择 Agent"
+                  className="selector"
+                  up
+                  header="Agent"
+                  items={[
+                    ...bots.map<MenuItem>((b) => [
+                      b.name,
+                      () =>
+                        update({
+                          botId: b.id,
+                          modelId: available.some((m) => m.id === b.modelId) ? b.modelId : model.id,
+                        }),
+                      <BIcon name={b.name} size={16} />,
+                      b.id === bot.id,
+                    ]),
+                    null,
+                    ['我的 Bot', () => manage('bots'), Bot],
+                  ]}
+                >
+                  <BIcon name={bot.name} size={17} />
+                  <span>{bot.name}</span>
+                  <ChevronDown size={13} />
+                </Menu>
+                <i className="split" />
+                <Menu
+                  label="选择模型"
+                  className="selector"
+                  up
+                  header="模型"
+                  items={[
+                    ...available.map<MenuItem>((m) => [
+                      scope ? m.name + ' · ' + zone(threadRoute(m)) : m.name,
+                      () => update({ modelId: m.id }),
+                      <BIcon provider={m.provider} size={16} />,
+                      m.id === model.id,
+                    ]),
+                    null,
+                    ['管理模型', () => manage('models'), SlidersHorizontal],
+                  ]}
+                >
+                  <span>{model.name}</span>
+                  <ChevronDown size={13} />
+                </Menu>
+              </>
+            )}
+            {text.trim() && !busy && !held && (
               <span className="rr-compose-hint">Enter 发送 · Shift + Enter 换行</span>
             )}
             <button
               className={'send ' + (canSend || busy ? 'lit' : '')}
               title={busy ? '停止生成' : '发送消息 (Enter)'}
               aria-label={busy ? '停止生成' : '发送消息'}
-              disabled={blocked && !busy}
+              disabled={(blocked || held) && !busy}
               onClick={handleSend}
             >
               {busy ? <Square size={13} fill="white" /> : <ArrowUp size={20} strokeWidth={2.4} />}

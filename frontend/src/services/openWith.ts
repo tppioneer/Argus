@@ -18,15 +18,13 @@ export function readOpenTools(value?: Partial<OpenPreferences> | null): OpenPref
   }
 }
 
-// Only these two associations are user preferences. Scripts never use the shell's
-// file association. Unknown file types remain copyable paths.
+// Code is resolved from the current chat. Only web and Markdown use external apps.
 export function toolFor(
   link: { kind: 'web' | 'file'; target: string },
   prefs: OpenPreferences,
 ): Tool | null {
   if (link.kind === 'web') return prefs.webTool
   if (/\.md$/i.test(link.target)) return prefs.mdTool
-  if (/\.(ps1|py|sh|cmd|bat|js)$/i.test(link.target)) return 'vscode'
   return null
 }
 

@@ -39,6 +39,9 @@ await withBrowser(async (env) => {
     await field.press('Enter')
     await btn('首屏复测.md').click()
     await btn('127.0.0.1:5173').click()
+    await btn('check-lcp.ps1').click()
+    await page.getByLabel('代码预览').getByText('PowerShell', { exact: true }).waitFor()
+    await btn('关闭代码预览').click()
     assert.deepEqual(await calls(), [])
     // A regular Agent response and pasted targets, persisted across sessions.
     await page.evaluate(
@@ -63,7 +66,9 @@ await withBrowser(async (env) => {
     assert.deepEqual(await calls(), [])
     await btn('文档').click()
     await btn(testURL).click()
+    // A bare path without a source snapshot cannot invoke the OS or read a file.
     await btn('check.ps1').click()
+    assert.equal(await page.getByLabel('代码预览').count(), 0)
     await btn('设置').click()
     await page.getByLabel('网页链接', { exact: true }).selectOption('chrome')
     await page.getByLabel('Markdown 文档', { exact: true }).selectOption('vscode')
@@ -78,7 +83,6 @@ await withBrowser(async (env) => {
       [
         [md, 'system'],
         [testURL, 'system'],
-        [ps, 'vscode'],
         [md, 'vscode'],
         [testURL, 'chrome'],
         ['http://localhost:3210', 'chrome'],

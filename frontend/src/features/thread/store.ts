@@ -1,3 +1,6 @@
+import type { PublishSettings } from './handoff/publish'
+import type { Handoff } from './handoff/state'
+import type { SourceFile } from './rich/sourceRefs'
 import type { ServiceDemo } from './rich/localSamples'
 import { useState, useEffect } from 'react'
 import {
@@ -25,14 +28,18 @@ export type Agent = {
 }
 export type Message = {
   role: 'u' | 'a'
+  publish?: PublishSettings
   text: string
   files?: string[]
   time?: string
   bot?: string
   report?: Report
   service?: ServiceDemo
+  sources?: SourceFile[]
+  step?: 'changes' | 'received' | 'reviewed'
 }
 export type Session = {
+  handoff?: Handoff
   id: string
   pid: string
   title: string
@@ -85,15 +92,20 @@ function readPersisted<K extends keyof State>(key: K, initial: State[K]): State[
 }
 
 /** Local demo state only. Keys match the signed-off Windows preview. */
-export function usePersistedState<K extends keyof State>(key: K, initial: State[K]) {
-  const [state, set] = useState<State[K]>(() => readPersisted(key, initial))
+export function usePersistedState<K extends keyof State>(
+  key: K,
+  initial: State[K],
+  isolated = false,
+) {
+  const [state, set] = useState<State[K]>(() => (isolated ? initial : readPersisted(key, initial)))
   useEffect(() => {
+    if (isolated) return
     try {
       localStorage.setItem('argus-v2-focus-' + key, JSON.stringify(state))
     } catch {
       /* WebView storage may be disabled. Keep the state in memory. */
     }
-  }, [key, state])
+  }, [key, state, isolated])
   return [state, set] as const
 }
 

@@ -20,8 +20,8 @@ var (
 	domain        = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$`)
 )
 
-// The UI recognizer is not a trust boundary. Reject unknown applications,
-// ambiguous Windows paths and scripts passed to the system shell.
+// Enforce the external handoff policy even for direct calls to the host.
+// Code and scripts remain read-only snapshots in the conversation.
 func validate(target, tool string) (string, error) {
 	if len(target) > 32767 || strings.IndexFunc(target, func(c rune) bool {
 		return unicode.IsControl(c) || unicode.Is(unicode.Bidi_Control, c)
@@ -41,15 +41,8 @@ func validate(target, tool string) (string, error) {
 			return "", invalidTarget
 		}
 	}
-	switch strings.ToLower(path.Ext(target)) {
-	case ".md":
-		if tool == "system" || tool == "vscode" {
-			return target, nil
-		}
-	case ".ps1", ".py", ".sh", ".bat", ".cmd", ".js":
-		if tool == "vscode" {
-			return target, nil
-		}
+	if strings.EqualFold(path.Ext(target), ".md") && (tool == "system" || tool == "vscode") {
+		return target, nil
 	}
 	return "", invalidTarget
 }

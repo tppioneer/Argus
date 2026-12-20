@@ -12,7 +12,7 @@ import {
   Copy,
 } from 'lucide-react'
 import { calls, reasoning } from './samples'
-import { InlineCode, linkText } from './LocalLinks'
+import { SourceName, InlineCode, linkText } from './LocalLinks'
 import type { ServiceDemo } from './localSamples'
 
 // Format a small, inert subset of Markdown. Agent content remains React text.
@@ -175,7 +175,9 @@ export function ActivityTrace({
                 <summary>
                   <Tool size={15} />
                   <b>{action}</b>
-                  <code>{target}</code>
+                  <code>
+                    <SourceName target={target} />
+                  </code>
                   <time>{elapsed}</time>
                   <Check aria-label="已完成" size={15} />
                   <ChevronDown size={13} />

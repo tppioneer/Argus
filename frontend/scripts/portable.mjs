@@ -83,6 +83,8 @@ const scenes = [
   ['22', '待处理', 'thread#inbox'],
   ['P01', '设置中心', 'thread#options'],
   ['C01', 'Agent 回复与链接', 'thread#reply'],
+  ['H01', '悬浮球 · 切换 Agent', 'thread#handoff'],
+  ['H02', '提交代码 · git push 与 git mr', 'thread#publish'],
   ['29', '团队协作', 'modes#team-new'],
   ['33', '并行对比', 'modes#parallel'],
   ['39', '我的 Bot', 'bot'],

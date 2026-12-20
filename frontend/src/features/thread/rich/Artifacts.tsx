@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { Chart, Flow } from './Figures'
 import { before, after, source, diagram, type Report, type View } from './samples'
+import { SourceName } from './LocalLinks'
 import { CopyButton, Code } from './MessageBody'
 import hero from './orbit-hero.svg'
 
@@ -184,7 +185,11 @@ export function Artifacts({ report, toast }: { report: Report; toast: (msg: stri
             <div className="rr-source">
               <div className="rr-path">
                 <FileCode2 size={15} />
-                {code ? 'src/home/Hero.tsx' : '首屏加载流程.mmd'}
+                {code ? (
+                  <SourceName target="src/home/Hero.tsx" beforeOpen={big ? close : undefined} />
+                ) : (
+                  '首屏加载流程.mmd'
+                )}
                 <span>{code ? 'TSX' : 'Mermaid'}</span>
               </div>
               <Code value={code ? source : diagram} wrap={code ? mode.code : true} />

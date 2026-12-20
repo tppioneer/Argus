@@ -26,6 +26,7 @@ export default async function run({ page, open, shot }) {
   await btn('关闭').click()
   await btn('确认选择').click()
   await f.getByText('重新选择', { exact: true }).waitFor()
+  await btn('快捷操作').waitFor()
   await shot('21')
   const field = f.locator('.composer textarea')
   const previous = await field.boundingBox()
@@ -60,6 +61,10 @@ export default async function run({ page, open, shot }) {
   await btn('标记已查看 login-form.tsx').click()
   await btn('稍后再看').click()
   await btn('提交更改').click()
+  const dialog = f.getByRole('dialog', { name: '提交代码', exact: true })
+  await dialog.waitFor()
+  assert.equal(await dialog.locator('textarea,.qa-review-files').count(), 0)
+  assert.equal(await dialog.getByRole('switch').isChecked(), false)
   await shot('26')
   await btn('取消').click()
 }

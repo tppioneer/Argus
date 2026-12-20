@@ -15,8 +15,6 @@ func TestRoutes(t *testing.T) {
 		{"HTTPS://docs.example.org/start?q=top%20ten", []string{"chrome", "system"}},
 		{`C:\Temp\首屏复测.MD`, []string{"vscode", "system"}},
 		{`D:/My Project (2)/a&b.md`, []string{"vscode", "system"}},
-		{`C:\Temp\check-lcp.ps1`, []string{"vscode"}},
-		{`C:\Temp\lint.BAT`, []string{"vscode"}},
 	} {
 		for _, tool := range tc.tools {
 			got, err := validate(tc.target, tool)
@@ -42,9 +40,14 @@ func TestRejectMismatchedTool(t *testing.T) {
 			t.Errorf("accepted %v", tc)
 		}
 	}
-	for _, ext := range []string{"ps1", "py", "sh", "bat", "cmd", "js"} {
-		if _, err := validate(`C:\Temp\test.`+ext, "system"); err != invalidTarget {
-			t.Errorf("allowed shell association for .%s", ext)
+}
+
+func TestRejectSourceFiles(t *testing.T) {
+	for _, ext := range []string{"ps1", "py", "sh", "BAT", "cmd", "js", "ts", "tsx", "go", "md.ps1"} {
+		for _, tool := range []string{"system", "chrome", "vscode"} {
+			if _, err := validate(`C:\Temp\test.`+ext, tool); err != invalidTarget {
+				t.Errorf("accepted .%s with %s", ext, tool)
+			}
 		}
 	}
 }

@@ -1,6 +1,6 @@
-# Argus Windows · 126 个界面状态
+# Argus Windows · 148 个界面状态
 
-按原型顺序编排。点首列打开原始 PNG，核对关键操作后的画面。编号含前导零、字母或前缀 F、S、P、C，与 [screens.json](screens.json) 的 `no` 一致。界面行为和反例见 [交互与验收](INTERACTIONS.md)。
+按原型顺序编排。点首列打开原始 PNG，核对关键操作后的画面。编号含前导零、字母或前缀 F、S、P、C、H，与 [screens.json](screens.json) 的 `no` 一致。界面行为和反例见 [交互与验收](INTERACTIONS.md)。
 
 在 `frontend` 中运行 `npm run dev`，将表中路径附在 Vite 输出的本地地址后。入口是演练起点，未必直达目标画面。相邻编号可以共用入口，也可以是不同批次或独立预设。按顺序走查时，在同一流程内保留上一步状态。
 
@@ -58,13 +58,13 @@
 | 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
 | --- | --- | --- | --- |
 | [20 · 就地回答当前问题](screenshots/20-chat.png) | `/argus-thread.html` | 打开登录会话，查看等待回答的问题 | GitHub 邮箱与已有账号相同。当前会话等待你选择，后台会话继续各自的工作。 |
-| [21 · 原会话继续执行](screenshots/21-answered.png) | `/argus-thread.html` | 选择验证邮箱后关联已有账号，点「确认选择」 | 确认后，已选答案收在对话里。要改变处理方式可重新选择，后台进度不占用消息区。 |
+| [21 · 原会话继续执行](screenshots/21-answered.png) | `/argus-thread.html` | 选择验证邮箱后关联已有账号，点「确认选择」 | 已选答案收入对话。右下角出现悬浮球，可切换 Agent 或提交代码。仍可重新选择账号关联方式。 |
 | [21A · 在工作间隙提醒](screenshots/21A-checkpoint.png) | `/argus-thread.html` | 发送「请一并验证用户取消授权的情况。」，等回复结束 | 补充验证要求后，两条后台请求合并成一条摘要。可以现在处理，也可继续对话。 |
 | [22 · 集中处理后台请求](screenshots/22-inbox.png) | `/argus-thread.html#inbox` | 从摘要点「现在处理」或直达「待处理」 | 从摘要进入待处理。回答登录凭证问题，或先选另一项。按 Esc 返回原会话，保留未发送的内容。 |
 | [23 · 单独授权构建命令](screenshots/23-permission.png) | `/argus-thread.html#inbox` | 在待处理中选构建命令的授权项 | 先看 pnpm build 的用途、目录和影响，再选择稍后、拒绝或仅允许本次。 |
 | [24 · 会话内终端](screenshots/24-terminal.png) | `/argus-thread.html` | 返回登录会话，打开终端并输入 `git branch` | 在聊天区下方检查当前目录和 Git 分支，右侧保留文件变更。 |
 | [25 · 逐文件审查差异](screenshots/25-diff.png) | `/argus-thread.html` | 关闭终端，在变更区点「放大查看」 | 放大代码变更，查看增删并标记已读。标记只记录阅读进度，不会批准修改或提交。 |
-| [26 · 核对提交范围](screenshots/26-commit.png) | `/argus-thread.html` | 退出放大，标记首个文件已查看，点「稍后再看」和「提交更改」 | 把文件的增删和阅读进度放在一起，确认提交范围和说明后再提交。 |
+| [26 · 配置快捷提交](screenshots/26-commit.png) | `/argus-thread.html` | 从 25 退出放大，标记首个文件已查看，点「稍后再看」和「提交更改」 | 与悬浮球共用提交窗口。核对方式、目标分支与同步开关，工作区只显示改动文件数，提交说明交给 Agent 生成。 |
 | [27 · 设置中心与常规偏好](screenshots/27-settings.png) | `/argus-thread.html#options` | 点击左下角「设置」，进入「常规」 | 调整外观、打开方式和启动行为。网页与 Markdown 初始跟随 Windows，点击「完成」保存。 |
 | [28 · 深色模式](screenshots/28-dark.png) | `/argus-thread.html#options` | 在「常规」里选深色并点击「完成」 | 回到登录会话，保留待回答的问题、未发送的草稿和代码差异。 |
 
@@ -193,23 +193,53 @@
 | [P08 · 企业安全护栏](screenshots/P08-policy.png) | `/argus-guardrails.html#sensitive` | 在企业演练中打开左下角「设置 → 安全护栏」 | 只读查看仓库和允许使用的模型范围。普通部署默认不显示此页。 |
 
 <a id="m13"></a>
-## 13　聊天窗口 · C01–C16
+## 13　聊天窗口 · C01–C20
 
 | 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
 | --- | --- | --- | --- |
 | [C01 · 对话主窗口与多行输入](screenshots/C01-reply.png) | `/argus-thread.html#reply` | 进入「优化首页加载性能」，用 Shift + Enter 输入两行草稿 | Enter 发送，Shift + Enter 换行。中文输入法选词时不发送。下方保留执行 Agent 和模型。 |
 | [C02 · 思考摘要](screenshots/C02-summary.png) | `/argus-thread.html#reply` | 清空草稿后展开「思考摘要」 | 展示 Agent 提供的简短工作摘要与耗时，正文与结果仍在同一条回复中。 |
-| [C03 · 工具调用与输出](screenshots/C03-tools.png) | `/argus-thread.html#reply` | 展开「调用工具」，点击运行 pnpm test:perf 的记录 | 核对命令、耗时和测试输出，可单独复制调用参数。 |
-| [C04 · 语法高亮代码](screenshots/C04-code.png) | `/argus-thread.html#reply` | 收起工具记录并点击「代码」 | 保留缩进和行号，可切换换行、复制代码或在对话中放大。 |
+| [C03 · 工具调用与输出](screenshots/C03-tools.png) | `/argus-thread.html#reply` | 展开「调用工具」，点击运行 pnpm test:perf 的记录 | 核对命令、耗时和测试输出，可复制调用参数。工具引用的会话代码可在右侧预览。 |
+| [C04 · 语法高亮代码](screenshots/C04-code.png) | `/argus-thread.html#reply` | 收起工具记录并点击「代码」 | 保留缩进和行号，可切换换行、复制代码或在对话中放大。点文件名打开只读代码标签。 |
 | [C05 · 图表与数据表](screenshots/C05-data.png) | `/argus-thread.html#reply` | 切回「图表」，点击「查看数据表」 | 用同一批数据查看 7 次测量结果，可切回折线图或下载 CSV。 |
 | [C06 · 消息内图片](screenshots/C06-image.png) | `/argus-thread.html#reply` | 切换到「图片」 | 对话内保留原图比例、文件名和尺寸。 |
 | [C07 · 放大消息内图片](screenshots/C07-zoom.png) | `/argus-thread.html#reply` | 点击消息中的图片 | 查看图片细节，可缩放、滚动或保存。关闭后回到原消息。 |
 | [C08 · 流程图](screenshots/C08-flow.png) | `/argus-thread.html#reply` | 关闭图片后切换到「流程图」 | 展示不同屏幕尺寸下选择封面图和优先加载的步骤。 |
 | [C09 · Mermaid 源码](screenshots/C09-mermaid.png) | `/argus-thread.html#reply` | 在流程图上点击「查看 Mermaid 源码」 | 源码可复制和下载，也可直接切回图形。 |
 | [C10 · 正文、列表与引用](screenshots/C10-prose.png) | `/argus-thread.html#reply` | 发送「用文字解释一下，为什么这次优化有效？」 | 标题、加粗、行内代码、有序列表和引用分层显示。 |
-| [C11 · 行内网址与文件链接](screenshots/C11-inline.png) | `/argus-thread.html#reply` | 继续发送「只发链接就好。」 | IP 加端口、Markdown 文档和临时脚本可点击。脚本只交给编辑器，不触发脚本运行。 |
+| [C11 · 行内网址与文件链接](screenshots/C11-inline.png) | `/argus-thread.html#reply` | 继续发送「只发链接就好。」 | 网页和 Markdown 文档按设置外部打开。复测脚本在右侧以只读方式显示，不执行。 |
 | [C12 · 网站缩略图与访问地址](screenshots/C12-website.png) | `/argus-thread.html#reply` | 发送「复测脚本和报告放在哪？把本机和局域网的访问地址也发我。」并保存 P04 的两项选择 | 聊天中保留网页缩略图。本机和局域网地址可分别复制，点击后交给指定浏览器。示例链接只提示目标应用。 |
 | [C13 · 悬停查看文件打开方式](screenshots/C13-markdown.png) | `/argus-thread.html#reply` | 在 C12 保留草稿，鼠标悬停「首屏复测.md」 | 显示完整路径、复制按钮和 Visual Studio Code。点击实际链接时由外部应用打开，不新增 Argus 标签页。 |
 | [C14 · 服务停止与临时文件清理](screenshots/C14-expired.png) | `/argus-thread.html#reply` | 发送「演示失效后的链接」 | 停止的服务置灰。已清理的临时文件仍可复制原路径。 |
 | [C15 · 深色模式下的图表](screenshots/C15-chart-dark.png) | `/argus-thread.html#reply` | 在新演练中选择深色外观并保存，查看初始回复的「图表」 | 对照七次优化前后的测量值与目标线。 |
 | [C16 · 深色模式下的代码](screenshots/C16-code-dark.png) | `/argus-thread.html#reply` | 在深色对话中切换到「代码」 | 核对关键字、字符串、属性与行号的可读性。 |
+| [C17 · 在右侧预览会话代码](screenshots/C17-source-tsx.png) | `/argus-thread.html#reply` | 发送「这次涉及哪些代码文件？」，收起后台提醒，点回复中的 Hero.tsx | 右侧只读标签显示 TSX、行号与语法高亮。左侧保留原对话和输入框。 |
+| [C18 · 切换到 PowerShell 脚本](screenshots/C18-source-script.png) | `/argus-thread.html#reply` | 在同一回复点 check-lcp.ps1 | 原标签更新为 PowerShell，行号从 1 开始。脚本仅显示文本，不执行。 |
+| [C19 · 深色代码预览](screenshots/C19-source-dark.png) | `/argus-thread.html#reply` | 保持 C18 的脚本打开，在设置中选深色，点「完成」 | 脚本位置保留。核对深色背景上的数字、注释、字符串与关键字。 |
+| [C20 · 从代码返回文件变更](screenshots/C20-source-review.png) | `/argus-thread.html` | 在 20 展开「已查阅 4 个文件」，点 src/lib/auth.ts | 右侧显示 TypeScript 源码，文件变更标签仍在。点「文件变更」或关闭代码即可回到差异。 |
+
+<a id="m14"></a>
+## 14　会话快捷操作 · H01–H02J
+
+普通登录会话确认选择后出现悬浮球（21）。从右上角「更多操作」或离线演示目录可单独进入 H01 和 H02。首次体验 H02 时使用无已存配置的演示环境，已配置时可按 Ctrl 并用鼠标左键点球心重新配置。
+
+| 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
+| --- | --- | --- | --- |
+| [H01 · Codex 额度用尽](screenshots/H01-quota.png) | `/argus-thread.html#handoff` | 查看「接入 GitHub 登录」会话 | 当前会话暂停发送。可查看改动、写草稿或从右侧悬浮球切换 Agent。 |
+| [H01A · 悬停展开快捷操作](screenshots/H01A-wheel.png) | `/argus-thread.html#handoff` | 悬停球心，移到上半圆「切换 Agent」 | 两个扇区叠加在原窗口上。对话和输入框不改变宽度，悬停不执行操作。 |
+| [H01B · 切换到新会话](screenshots/H01B-new.png) | `/argus-thread.html#handoff` | 点「切换 Agent」，保留「新会话」，选 DeepSeek Harness | 先核对项目、分支、工作进度与下一步，再选择是否填写交接备注。 |
+| [H01C · 交给已有会话](screenshots/H01C-existing.png) | `/argus-thread.html#handoff` | 选择「已有会话」里的「登录回调测试」，填写「先补取消授权和回调超时的测试，保留现有登录逻辑。」 | 只列同项目、工作区、分支与权限相符的空闲会话。未发送的草稿留在原会话。 |
+| [H01D · 接手并继续开发](screenshots/H01D-continued.png) | `/argus-thread.html#handoff` | 点「切换并继续」，等 DeepSeek Harness 回复 | 保留目标会话的原消息，交接卡记录来源、分支、进度和备注。可打开当前变更。 |
+| [H01E · 回看原会话](screenshots/H01E-original.png) | `/argus-thread.html#handoff` | 从接手卡点「原会话」 | 原会话只读，仍可回看消息与草稿。点「前往接手会话」回到正在工作的 Agent。 |
+| [H01F · 预览代码时切换 Agent](screenshots/H01F-source.png) | `/argus-thread.html#handoff` | 重新打开 H01，点 login-form.tsx，悬停球心并移到上半圆 | TSX 代码预览与扇形菜单同时可见。圆盘留在对话区，不占用新的分栏。 |
+| [H02 · 可提交的项目会话](screenshots/H02-ready.png) | `/argus-thread.html#publish` | 打开「接入 GitHub 登录」的正常额度示例 | 悬浮球收起，输入框上方显示源分支与工作区改动文件数。 |
+| [H02A · 首次使用快捷提交](screenshots/H02A-hint.png) | `/argus-thread.html#publish` | 悬停球心，移到下半圆「提交代码」 | 提示两种提交方式和 Ctrl + 鼠标左键重配。悬停不发送消息。 |
+| [H02B · 选择 git push](screenshots/H02B-push.png) | `/argus-thread.html#publish` | 首次点「提交代码」 | 默认推送到同名远端分支。同步默认关闭，只显示工作区改动文件数。 |
+| [H02C · 选择企业 PR 目标](screenshots/H02C-branches.png) | `/argus-thread.html#publish` | 切到 git mr，打开目标分支列表 | 可选择或输入目标分支。企业 PR 不允许与源分支同名。 |
+| [H02D · 提交前同步目标分支](screenshots/H02D-rebase.png) | `/argus-thread.html#publish` | 选择 develop，打开「提交前同步目标分支」 | 当前分支将基于最新的 origin/develop 执行 rebase，Agent 负责预检与生成提交说明。 |
+| [H02E · 预览提交提示词](screenshots/H02E-prompt.png) | `/argus-thread.html#publish` | 点「预览提示词」 | 核对预检、fetch、rebase 与 git mr 的顺序。提示词不携带工作区文件清单或指定文件数。 |
+| [H02F · 复用已保存的提交配置](screenshots/H02F-saved.png) | `/argus-thread.html#publish` | 点「仅保存配置」，悬停「提交代码」扇区 | 提示 git mr、develop 和 rebase。普通单击直接向当前会话发送，Ctrl + 鼠标左键重新配置。 |
+| [H02G · 当前会话接收提交请求](screenshots/H02G-request.png) | `/argus-thread.html#publish` | 单击已配置的「提交代码」 | 会话显示提示词与模拟回复。未纳入的改动保留在工作区，归属不清不单独弹窗。 |
+| [H02H · 重新配置推送分支](screenshots/H02H-edit.png) | `/argus-thread.html#publish` | Ctrl + 鼠标左键点球心，选 git push，输入 review/github-login，关闭同步 | 可仅保存或保存并发送。取消会保留之前的配置。 |
+| [H02I · 向指定分支发起推送](screenshots/H02I-sent.png) | `/argus-thread.html#publish` | 从 H02H 点「保存并发送」 | 当前会话收到指向 origin/review/github-login 的新提示词，已关闭的同步步骤不再下发。 |
+| [H02J · 额度不足时仅保存配置](screenshots/H02J-blocked.png) | `/argus-thread.html#handoff` | 保留 H02H 的配置，打开 H01，按 Ctrl 并用鼠标左键点球心 | 原配置仍可修改。额度不足时禁用发送，切换 Agent 本身不会触发提交。 |

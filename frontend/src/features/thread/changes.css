@@ -340,23 +340,6 @@
   line-height: 1.65;
   padding-top: 10px;
 }
-.changes-small textarea {
-  width: 100%;
-  height: 90px;
-  outline: none;
-  padding: 12px;
-  margin-top: 17px;
-  border-radius: 10px;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  resize: vertical;
-  font: inherit;
-}
-.changes-small textarea:focus {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 3px var(--tint);
-}
 .changes-small .changes-actions {
   justify-content: flex-end;
   padding: 22px 0 0;

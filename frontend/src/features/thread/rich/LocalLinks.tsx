@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import {
   FileText,
   FileTerminal,
+  FileCode2,
+  PanelRightOpen,
   Copy,
   Check,
   Globe2,
@@ -15,25 +17,52 @@ import { openExternal, toolFor, toolName, type OpenPreferences } from '../../../
 import { getValues } from '../../settings/preferences'
 import { loopback, lan, type ServiceDemo } from './localSamples'
 import { splitLinks, type LocalLink } from './links'
+import type { SourceIndex } from './sourceRefs'
 import hero from './orbit-hero.svg'
 import './localLinks.css'
 
-type Routing = { prefs: OpenPreferences; toast: (text: string) => void }
+type Routing = {
+  prefs: OpenPreferences
+  toast: (text: string) => void
+  sources: SourceIndex
+  active?: string
+  reveal: (path: string) => void
+}
 const Links = createContext<Routing | null>(null)
 export function LinkProvider({
-  toast,
   children,
-}: {
-  toast: Routing['toast']
-  children: ReactNode
-}) {
+  ...routing
+}: Omit<Routing, 'prefs'> & { children: ReactNode }) {
   const [prefs, set] = useState(getValues)
   useEffect(() => {
     const sync = () => set(getValues())
     window.addEventListener('argus:preferences', sync)
     return () => window.removeEventListener('argus:preferences', sync)
   }, [])
-  return <Links.Provider value={{ prefs, toast }}>{children}</Links.Provider>
+  return <Links.Provider value={{ prefs, ...routing }}>{children}</Links.Provider>
+}
+
+// Paths printed by tools and the code block use the same session lookup as prose.
+export function SourceName({ target, beforeOpen }: { target: string; beforeOpen?: () => void }) {
+  const { sources, reveal, active } = useContext(Links)!
+  const file = sources.resolve(target)
+  if (!file) return target
+  return (
+    <button
+      className="sp-link"
+      type="button"
+      title={'在右侧查看 · ' + file.path}
+      aria-current={active === file.path ? 'true' : undefined}
+      onClick={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        beforeOpen?.()
+        reveal(file.path)
+      }}
+    >
+      {target}
+    </button>
+  )
 }
 
 function CopyValue({ label, value }: { label: string; value: string }) {
@@ -61,15 +90,23 @@ function CopyValue({ label, value }: { label: string; value: string }) {
 }
 
 function Reference({ link, service }: { link: LocalLink; service?: ServiceDemo }) {
-  const { prefs, toast } = useContext(Links)!
+  const { prefs, toast, sources, reveal, active } = useContext(Links)!
   const { target, label } = link
   const web = link.kind === 'web'
   const expired = service === 'expired'
-  const tool = expired ? null : toolFor(link, prefs)
+  const file = !expired && !web ? sources.resolve(target) : undefined
+  const tool = expired || file ? null : toolFor(link, prefs)
+  const path = file?.path ?? target
   const name = label === target && !web ? target.split(/[\\/]/).pop() : label
-  const Icon = web ? Globe2 : /\.(ps1|bat|cmd|js|py|sh)$/i.test(target) ? FileTerminal : FileText
+  const Icon = web
+    ? Globe2
+    : file
+      ? FileCode2
+      : /\.(ps1|bat|cmd|js|py|sh)$/i.test(target)
+        ? FileTerminal
+        : FileText
   const copyLabel = web ? '复制网址' : '复制路径'
-  const action = tool ? '用 ' + toolName(tool, web) + ' 打开' : copyLabel
+  const action = file ? '在右侧查看代码' : tool ? '用 ' + toolName(tool, web) + ' 打开' : copyLabel
   const [hint, setHint] = useState<{ left: number; width: number; below: boolean } | null>(null)
   function describe(anchor: HTMLElement) {
     const parent = anchor.closest('.chat-scroll')!
@@ -81,6 +118,7 @@ function Reference({ link, service }: { link: LocalLink; service?: ServiceDemo }
   }
   async function activate() {
     setHint(null)
+    if (file) return reveal(file.path)
     if (!tool) {
       try {
         await navigator.clipboard.writeText(target)
@@ -96,7 +134,11 @@ function Reference({ link, service }: { link: LocalLink; service?: ServiceDemo }
   return (
     <span
       className="lr-anchor"
-      onMouseEnter={(e) => describe(e.currentTarget)}
+      // Reflow can move a different link under a stationary pointer.
+      // Don't cover the user's next target until the pointer actually moves.
+      onMouseMove={(e) => {
+        if (!hint) describe(e.currentTarget)
+      }}
       onMouseLeave={() => setHint(null)}
       onFocus={(e) => describe(e.currentTarget)}
       onBlur={(e) => {
@@ -112,12 +154,19 @@ function Reference({ link, service }: { link: LocalLink; service?: ServiceDemo }
       <button
         type="button"
         className={'lr-ref' + (web ? ' lr-url' : '') + (expired ? ' lr-gone' : '')}
-        aria-description={action + ' · ' + target}
+        aria-description={action + ' · ' + path}
+        aria-current={file && active === file.path ? 'true' : undefined}
         onClick={activate}
       >
         <Icon size={15} />
         <span>{name}</span>
-        {tool ? <ArrowUpRight size={13} /> : <Copy size={13} />}
+        {file ? (
+          <PanelRightOpen size={13} />
+        ) : tool ? (
+          <ArrowUpRight size={13} />
+        ) : (
+          <Copy size={13} />
+        )}
       </button>
       {hint && (
         <span
@@ -131,9 +180,9 @@ function Reference({ link, service }: { link: LocalLink; service?: ServiceDemo }
                 {expired ? (web ? '服务已停止' : '临时文件已清理') + ' · ' : ''}
                 {action}
               </span>
-              <span className="lr-path">{target}</span>
+              <span className="lr-path">{path}</span>
             </span>
-            {tool && <CopyValue label={copyLabel} value={target} />}
+            {(tool || file) && <CopyValue label={copyLabel} value={path} />}
           </span>
         </span>
       )}
@@ -143,6 +192,9 @@ function Reference({ link, service }: { link: LocalLink; service?: ServiceDemo }
 
 // A single target is actionable. Commands and code blocks remain untouched.
 export function InlineCode({ text, service }: { text: string; service?: ServiceDemo }) {
+  const { sources } = useContext(Links)!
+  if (sources.resolve(text))
+    return <Reference link={{ kind: 'file', label: text, target: text }} service={service} />
   const parts = splitLinks(text)
   return parts.length === 1 && typeof parts[0] !== 'string' && parts[0].label === text ? (
     <Reference link={parts[0]} service={service} />
@@ -152,17 +204,36 @@ export function InlineCode({ text, service }: { text: string; service?: ServiceD
 }
 
 export function PastedText({ text }: { text: string }) {
+  const { sources } = useContext(Links)!
+  if (sources.resolve(text)) return <Reference link={{ kind: 'file', label: text, target: text }} />
   const parts = splitLinks(text)
   return parts.length === 1 && typeof parts[0] !== 'string' && parts[0].label === text ? (
     <Reference link={parts[0]} />
   ) : (
-    text
+    <SourceText text={text} />
   )
+}
+
+function SourceText({ text, service }: { text: string; service?: ServiceDemo }) {
+  const { sources } = useContext(Links)!
+  return sources
+    .split(text)
+    .map((part, i) =>
+      typeof part === 'string' ? (
+        part
+      ) : (
+        <Reference key={i} link={{ kind: 'file', ...part }} service={service} />
+      ),
+    )
 }
 
 export function linkText(text: string, service?: ServiceDemo): ReactNode {
   return splitLinks(text).map((part, i) =>
-    typeof part === 'string' ? part : <Reference key={i} link={part} service={service} />,
+    typeof part === 'string' ? (
+      <SourceText key={i} text={part} service={service} />
+    ) : (
+      <Reference key={i} link={part} service={service} />
+    ),
   )
 }
 
@@ -171,7 +242,7 @@ export function LocalResults({ service }: { service: ServiceDemo }) {
     prefs: { webTool },
     toast,
   } = useContext(Links)!
-  if (service === 'inline') return null
+  if (service === 'inline' || service === 'sources') return null
   const stopped = service === 'expired'
   const app = toolName(webTool, true)
   const hint = '用 ' + app + ' 打开'
@@ -186,7 +257,7 @@ export function LocalResults({ service }: { service: ServiceDemo }) {
         <Clock3 size={14} />
         {stopped
           ? '两个临时文件均已清理，点击文件名可复制原路径。'
-          : '两个文件都在临时目录。点击脚本可在编辑器中查看。'}
+          : '两个文件都在临时目录。点击脚本可在右侧查看代码。'}
       </div>
       <div className={'lr-service' + (stopped ? ' lr-stopped' : '')}>
         <header>

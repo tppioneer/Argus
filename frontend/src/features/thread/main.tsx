@@ -17,7 +17,7 @@ import {
   logos as sessionLogos,
   projects as projectNames,
 } from '../history/model'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Inbox,
@@ -48,6 +48,7 @@ import {
   CircleHelp,
   FolderInput,
   FolderKanban,
+  ArrowRightLeft,
 } from 'lucide-react'
 import {
   type Message,
@@ -69,6 +70,9 @@ import {
   uid,
 } from './store'
 import Chat from './Chat'
+import { LinkProvider } from './rich/LocalLinks'
+import { sessionSources } from './rich/sessionSources'
+import SourcePane from './rich/SourcePane'
 import { guardrailsEnabled } from '../guardrails/config'
 import { boundProject, canSendThread, threadScope } from './guardedThread'
 import Changes from './Changes'
@@ -90,6 +94,16 @@ import './thread.css'
 import './rich/replies.css'
 import { localReply } from './rich/localSamples'
 import { followUp } from './rich/samples'
+import { publishPrompt, publishReceipt, type PublishSettings } from './handoff/publish'
+import {
+  actionSource,
+  demoProjects,
+  demoSessions,
+  publishSessions,
+  origin,
+  transfer,
+} from './handoff/state'
+import { AgentLogo, agentName, options, optionsForCurrent, type Actions } from './handoff/Actions'
 
 type Dialog =
   | { type: 'projects' | 'archive' | 'settings' | 'models' | 'search' | 'info' }
@@ -262,11 +276,14 @@ function Projects({
     </Modal>
   )
 }
-function Grip() {
+function Grip({ preview }: { preview: boolean }) {
   const [width, resize] = usePersistedState('rightWidth', null)
   useEffect(() => {
-    document.documentElement.style.setProperty('--panel-width', width ? width + 'px' : '29.8vw')
-  }, [width])
+    document.documentElement.style.setProperty(
+      '--panel-width',
+      width ? width + 'px' : preview ? '38vw' : '29.8vw',
+    )
+  }, [width, preview])
   function adjust(pos: number) {
     resize(Math.round(Math.min(Math.max(354, innerWidth - pos), Math.min(innerWidth * 0.39, 640))))
   }
@@ -276,7 +293,7 @@ function Grip() {
       role="separator"
       aria-orientation="vertical"
       tabIndex={0}
-      aria-label="拖动调整文件变更面板宽度，双击重置"
+      aria-label="拖动调整右侧面板宽度，双击重置"
       onDoubleClick={() => resize(null)}
       onPointerDown={(e) => {
         e.preventDefault()
@@ -295,11 +312,23 @@ function Grip() {
 }
 function App() {
   const [start] = useState(() => threadRoute(window.location.hash))
-  const [projects, setProjects] = usePersistedState('projects', defaultProjects),
-    [sessions, setSessions] = usePersistedState('chats', defaultSessions)
+  // The prototype route is deliberately isolated from the user's other sessions.
+  const publishDemo = window.location.hash === '#publish'
+  const pilot = publishDemo || window.location.hash === '#handoff'
+  const [configFor, configure] = useState<string | null>(null)
+  const [projects, setProjects] = usePersistedState(
+      'projects',
+      pilot ? demoProjects : defaultProjects,
+      pilot,
+    ),
+    [sessions, setSessions] = usePersistedState(
+      'chats',
+      publishDemo ? publishSessions : pilot ? demoSessions : defaultSessions,
+      pilot,
+    )
   const [bots, setBots] = usePersistedState('bots', defaultBots),
     [models, setModels] = usePersistedState('models', defaultModels)
-  const [current, select] = usePersistedState('current', 's0'),
+  const [current, select] = usePersistedState('current', pilot ? origin : 's0', pilot),
     [settings, save] = usePersistedState('settings', { theme: 'light', name: 'Alex Chen' })
   const [dialog, setDialog] = useState<Dialog | null>(start.dialog),
     [notice, say] = useState('')
@@ -408,8 +437,27 @@ function App() {
     toast('已移回历史会话')
   }
   const s = actives.find((x) => x.id === current) || actives[0]
-  const project = projects.find((p) => p.id === s?.pid) || projects[0]
-  const bot = bots.find((b) => b.id === s?.botId) || bots[0]
+  const selectedProject = projects.find((p) => p.id === s?.pid) || projects[0]
+  const project = selectedProject.branch ? selectedProject : { ...selectedProject, branch: 'main' }
+  const [preview, setPreview] = useState<{ session: string; path: string } | null>(null)
+  const sources = useMemo(
+    () =>
+      sessionSources(
+        { id: s?.id, messages: s?.messages ?? [], discarded: s?.discarded, handoff: s?.handoff },
+        project?.path || '',
+      ),
+    [s?.id, s?.messages, s?.discarded, s?.handoff, project?.path],
+  )
+  const file = preview && preview.session === s?.id ? sources.resolve(preview.path) : undefined
+  const showRight = panel || !!file
+  function closeRight() {
+    setPreview(null)
+    right(false)
+  }
+  const persona = bots.find((b) => b.id === s?.botId) || bots[0]
+  const bot = s?.handoff
+    ? { ...persona, name: agentName(s.handoff.agent), modelId: s.modelId }
+    : persona
   const model = models.find((m) => m.id === s?.modelId) ?? {
     id: s?.modelId ?? '',
     name: '请选择模型',
@@ -441,10 +489,11 @@ function App() {
       toast('已恢复会话')
     }
     patchProject(x.pid, { closed: false })
+    setPreview(null)
     select(x.id)
     manage('chat')
     focus(null)
-    right(x.id === 's0' && innerWidth >= 1120)
+    right(x.id === 's0' && x.handoff?.stage !== 'sent' && innerWidth >= 1120)
   }
   // Refresh only the original demo pair. Preserve follow-ups and user-authored drafts.
   useEffect(() => {
@@ -484,7 +533,102 @@ function App() {
         (order === 'recent' ? 0 : a.title.localeCompare(b.title, 'zh-Hans')),
     )
   }
-  function send(text: string, files: string[]) {
+  const active = s && actionSource(s, project, model)
+  const actions: Actions | undefined = active?.handoff
+    ? {
+        s: active,
+        busy,
+        sessions,
+        visit: (id) => {
+          const row = sessions.find((x) => x.id === id)
+          if (row) activate(row)
+          else toast('该会话已删除')
+        },
+        toast,
+        configOpen: configFor === s.id,
+        configure: (show) => configure(show ? s.id : null),
+        publish: (settings) => {
+          const h = active.handoff
+          if (
+            !h ||
+            !['active', 'continued'].includes(h.stage) ||
+            s.archived ||
+            s.committed ||
+            s.discarded ||
+            busy[s.id] ||
+            s.mode === '只读模式' ||
+            s.pid !== project.id ||
+            h.root !== project.path ||
+            h.branch !== project.branch
+          )
+            return false
+          const text = publishPrompt(settings, h.branch)
+          return !!text && send(text, [], settings)
+        },
+        switchTo: (agentId, targetId, note) => {
+          const dest = targetId ? sessions.find((x) => x.id === targetId) : undefined
+          if (!active.handoff || busy[s.id] || (targetId && (!dest || busy[targetId]))) return
+          const option = options(active, project, readThreadModels(), dest).find(
+            (r) => r.id === agentId,
+          )
+          const result =
+            option &&
+            transfer(
+              active,
+              project,
+              option,
+              targetId ?? uid(),
+              agentName(active.handoff.agent),
+              agentName(agentId),
+              dest,
+              note,
+            )
+          if (!result) {
+            toast('接手条件已变化，请重新选择')
+            return
+          }
+          const { original, resumed } = result
+          const id = resumed.id
+          setSessions((xs) => [
+            resumed,
+            original,
+            ...xs.filter((row) => row.id !== id && row.id !== s.id),
+          ])
+          activate(resumed)
+          setBusy((old) => ({ ...old, [id]: true }))
+          timers.current[id] = window.setTimeout(() => {
+            setBusy((old) => ({ ...old, [id]: false }))
+            const review: Message = {
+              role: 'a',
+              bot: agentName(agentId),
+              time: '14:29',
+              step: 'reviewed',
+              text:
+                resumed.mode === '只读模式'
+                  ? '我已接手，当前为只读模式。我会先检查回调测试范围。'
+                  : '我已核对工作区里的 3 个文件，登录逻辑不需要重写。接下来会用现有的 OAuth 模拟服务补齐回调测试。',
+            }
+            setSessions((xs) =>
+              xs.map((row) =>
+                row.id === id ? { ...row, messages: [...row.messages, review] } : row,
+              ),
+            )
+          }, 1350)
+        },
+      }
+    : undefined
+  function send(text: string, files: string[], publish?: PublishSettings) {
+    if (busy[s.id]) return false
+    const sender = publish ? active : s
+    if (!sender) return false
+    if (sender.handoff) {
+      if (sender.handoff.stage === 'sent' || sender.handoff.stage === 'quota') return false
+      const route = optionsForCurrent(sender, project, publish ? readThreadModels() : models)
+      if (!route || route.reason || route.model.id !== s.modelId) {
+        toast('当前 Agent 或模型不可用，请检查接入设置')
+        return false
+      }
+    }
     if (!model.enabled) {
       toast('原模型已停用或删除，请重新选择模型')
       return false
@@ -494,31 +638,33 @@ function App() {
       toast('请先切换到可用的内部模型')
       return false
     }
-    signal()
+    if (!sender.handoff) signal()
     const id = s.id,
       title = s.title === '新会话' ? (text || files[0]).slice(0, 22) : s.title
-    const u: Message = { text, role: 'u', files, time: stamp() }
+    const u: Message = { text, role: 'u', files, time: stamp(), publish }
     setSessions((xs) => [
       {
         ...s,
         title,
         messages: [...s.messages, u],
-        draft: '',
+        // A generated request is independent of the text the user is still drafting.
+        draft: publish ? s.draft : '',
         time: '刚刚',
-        ...(scope && { historyScope: scope, draftScope: undefined }),
+        ...(scope && { historyScope: scope, draftScope: publish ? s.draftScope : undefined }),
       },
       ...xs.filter((x) => x.id !== id),
     ])
     setBusy((o) => ({ ...o, [id]: true }))
     timers.current[id] = window.setTimeout(() => {
       setBusy((o) => ({ ...o, [id]: false }))
-      const example =
-        !files.length && (s.id === 's1' || /首屏|lcp/i.test(text))
+      const example = publish
+        ? { publish, text: publishReceipt(publish, publishDemo && s.id === origin) }
+        : !files.length && (s.id === 's1' || /首屏|lcp/i.test(text))
           ? (localReply(text) ?? followUp(text))
           : undefined
       const msg: Message = {
         role: 'a',
-        bot: bot.name,
+        bot: publish && sender.handoff ? agentName(sender.handoff.agent) : bot.name,
         ...(example ?? {
           text: text
             ? answerFor(text, bot, project)
@@ -538,6 +684,7 @@ function App() {
     toast('已停止生成')
   }
   function openFile(index: number) {
+    setPreview(null)
     focus({ index, t: Date.now() })
     right(true)
   }
@@ -556,7 +703,9 @@ function App() {
     ],
     ['重命名', () => setDialog({ type: 'rename', x }), Pencil],
     ...(modelFor(x) ? [['移回历史会话', () => moveHistory(x), HistoryIcon] as const] : []),
-    ['移至项目', () => setDialog({ type: 'choose', x }), FolderInput],
+    ...(!x.handoff
+      ? [['移至项目', () => setDialog({ type: 'choose', x }), FolderInput] as const]
+      : []),
     [
       '归档会话',
       () => {
@@ -622,6 +771,7 @@ function App() {
       )
         return
       if (tray) back()
+      else if (file) setPreview(null)
       else if (term) terminal(false)
       else if (mobile && side) sidebar(false)
       else if (panel && innerWidth < 1120) right(false)
@@ -787,6 +937,8 @@ function App() {
                           <span className="session-state">
                             {row.pinned ? (
                               <Pin size={12} />
+                            ) : row.handoff ? (
+                              <AgentLogo id={row.handoff.agent} size={16} />
                             ) : (
                               <BIcon
                                 provider={
@@ -799,6 +951,10 @@ function App() {
                             )}
                           </span>
                           <span className="ellipsis">{row.title}</span>
+                          {row.handoff?.stage === 'quota' && (
+                            <i className="qa-dot" title="额度已用尽" />
+                          )}
+                          {row.handoff?.stage === 'sent' && <span className="qa-sent">已交接</span>}
                         </button>
                         <Menu
                           className="icon-btn menu-key"
@@ -858,7 +1014,18 @@ function App() {
                   <Menu
                     label="选择分支"
                     className="branch"
-                    items={bItems(project.branch || 'main')}
+                    items={
+                      s.handoff
+                        ? [
+                            [
+                              s.handoff.branch,
+                              () => toast('交接演练沿用当前工作区'),
+                              GitBranch,
+                              true,
+                            ],
+                          ]
+                        : bItems(project.branch || 'main')
+                    }
                     header={project.name}
                   >
                     <GitBranch size={15} />
@@ -898,10 +1065,10 @@ function App() {
                     />
                     <IBtn
                       icon={PanelRight}
-                      title={panel ? '隐藏变更' : '查看变更'}
-                      className={panel ? 'accent' : ''}
+                      title={file ? '收起右侧面板' : panel ? '隐藏变更' : '查看变更'}
+                      className={showRight ? 'accent' : ''}
                       size={18}
-                      onClick={() => right(!panel)}
+                      onClick={() => (showRight ? closeRight() : right(true))}
                     />
                     <Menu
                       label="更多操作"
@@ -910,6 +1077,21 @@ function App() {
                       items={[
                         ['新建会话', () => newChat(), SquarePen],
                         ['查看会话信息', () => setDialog({ type: 'info' }), CircleHelp],
+                        null,
+                        ...(pilot
+                          ? [['返回对话工作台', () => link('thread.html'), MessageCircle] as const]
+                          : [
+                              [
+                                '演练切换 Agent',
+                                () => link('thread.html#handoff'),
+                                ArrowRightLeft,
+                              ] as const,
+                              [
+                                '演练快捷提交',
+                                () => link('thread.html#publish'),
+                                GitBranch,
+                              ] as const,
+                            ]),
                         null,
                         ...sessionItems(s),
                       ]}
@@ -923,34 +1105,43 @@ function App() {
               )}
             </header>
             {s ? (
-              <Chat
-                key={s.id}
-                {...{
-                  s,
-                  bot,
-                  model,
-                  bots,
-                  models,
-                  project,
-                  update,
-                  send,
-                  stop,
-                  openFile,
-                  manage,
-                  setDialog,
-                  toast,
-                }}
-                chooseProject={() => setDialog({ type: 'choose', x: s })}
-                checkpoint={
-                  !term &&
-                  paused.length > 0 &&
-                  !hushed &&
-                  (checkpoint === current || settings.focus === false) ? (
-                    <Checkpoint pending={paused} open={openTray} later={dismiss} />
-                  ) : null
-                }
-                busy={busy[s.id]}
-              />
+              <LinkProvider
+                toast={toast}
+                sources={sources}
+                active={file?.path}
+                reveal={(path) => setPreview({ session: s.id, path })}
+              >
+                <Chat
+                  key={s.id}
+                  {...{
+                    s,
+                    bot,
+                    model,
+                    bots,
+                    models,
+                    project,
+                    update,
+                    send,
+                    stop,
+                    openFile,
+                    manage,
+                    setDialog,
+                    toast,
+                  }}
+                  chooseProject={() => setDialog({ type: 'choose', x: s })}
+                  checkpoint={
+                    !s.handoff &&
+                    !term &&
+                    paused.length > 0 &&
+                    !hushed &&
+                    (checkpoint === current || settings.focus === false) ? (
+                      <Checkpoint pending={paused} open={openTray} later={dismiss} />
+                    ) : null
+                  }
+                  actions={actions}
+                  busy={busy[s.id]}
+                />
+              </LinkProvider>
             ) : (
               <div className="no-chat">
                 <MessageCircle size={32} />
@@ -962,20 +1153,35 @@ function App() {
             )}
             {term && s && <TerminalPanel project={project} close={() => terminal(false)} />}
           </section>
-          {panel && s && (
+          {showRight && s && (
             <>
-              <button className="changes-veil" aria-label="收起变更" onClick={() => right(false)} />
+              <button
+                className="changes-veil"
+                aria-label={file ? '收起代码预览' : '收起变更'}
+                onClick={closeRight}
+              />
               <div className="panel-host">
-                <Grip />
-                <Changes
-                  key={s.id}
-                  session={s}
-                  focusFile={focusFile}
-                  signal={signal}
-                  toast={toast}
-                  onUpdate={update}
-                  onClose={() => right(false)}
-                />
+                <Grip preview={!!file} />
+                {file && (
+                  <SourcePane file={file} showChanges={panel} close={() => setPreview(null)} />
+                )}
+                {panel && (
+                  <div className="changes-slot" hidden={!!file}>
+                    <Changes
+                      key={s.id}
+                      session={s}
+                      onConfigure={() => {
+                        if (actions) actions.configure(true)
+                        else toast('请先回答当前会话中的问题')
+                      }}
+                      focusFile={focusFile}
+                      signal={signal}
+                      toast={toast}
+                      onUpdate={update}
+                      onClose={() => right(false)}
+                    />
+                  </div>
+                )}
               </div>
             </>
           )}

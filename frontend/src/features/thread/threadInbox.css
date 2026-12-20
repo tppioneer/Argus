@@ -392,26 +392,3 @@
   color: white;
   border-color: var(--blue);
 }
-.th-commit {
-  font-size: 13px;
-  padding: 8px 15px;
-  margin: 16px 0;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-.th-commit > div {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-}
-.th-commit > div + div {
-  border-top: 1px solid var(--line);
-}
-.th-commit .changes-count {
-  margin-left: auto;
-}
-.th-commit small {
-  font-size: 12px;
-  color: var(--secondary);
-}
