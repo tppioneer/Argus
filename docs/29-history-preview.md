@@ -28,3 +28,7 @@
 - 从 Codex 发出一条消息，OpenCode 记录逐项不变。两个会话数量不变，原线程保留旧消息，新增一条用户消息。[重开后的待处理](evidence/q06-browser/history-resumed-reopened.png)和关闭前的完整快照一致。
 - 主流程单测初次把末尾的流式回复占位当作用户消息。改为比对所有新增用户消息后，15 项主流程通过，13 个事件回放保持一致。Go 存储、go vet、Windows GUI 和便携包 SHA-256 核对通过。
 - 桌面复验入口为 Windows 工作流中的 `node scripts/windows-walkthrough.mjs --history`，使用独立临时用户目录和 SQLite。当前只提供模拟历史，未接入第三方执行者。
+
+## Windows 验收启动顺序
+
+[3261e3c 的 Windows CI](https://github.com/tppioneer/Argus/actions/runs/50665321895) 完成 Edge、构建、安装升级与安装包上传。随后桌面验收的第一个窗口在 DevTools 列表中已出现，Playwright 初始读取仍为 about:blank，未进入实际操作。修订验收宿主的连接步骤，在同一临时用户、同一验收进程的既有连接上等待 Wails 页面完成导航，然后按原要求等待 Windows 标记。等待有明确时限，进程退出立即报错。该修订不改变产品代码或 0.6.0.7 二进制。

@@ -1,6 +1,6 @@
 # Windows x64 安装与恢复
 
-当前交互预览的文件版本为 0.6.0.6。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
+当前交互预览的文件版本为 0.6.0.7。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
 
 ## 安装和升级
 
@@ -19,6 +19,16 @@
 - Go 主流程用临时目录生成含项目、会话、消息、偏好的 schema 1 库。核对迁移后的记录和独立备份，从备份恢复到另一临时目录后再读取。
 - Windows CI 用固定的 M01 便携包作为旧版程序，套用同一安装模板，在临时目录安装、启动、退出，再覆盖升级到当前编译的生产宿主。核对程序哈希和临时用户目录中的数据库，卸载后检查数据仍在。另用验收宿主演练 WebView2 工作台与持久化。只走正常流程。
 - 在 Windows 上使用 PowerShell 7 运行 scripts/windows/build.ps1，然后使用 Inno Setup 6 和 scripts/windows/installer.ps1 打包。标准安装向导为英文。输出在 build/installer，保留主程序及两份第三方声明。未做代码签名、应用商店分发和自动更新。
+
+## Q06 · 0.6.0.7 交付文件
+
+[安装 ZIP](../releases/0.6.0.7/Argus-Setup-Windows-x64.zip) 与 [SHA-256](../releases/0.6.0.7/Argus-Setup-Windows-x64.zip.sha256) 来自 [3261e3c 的安装器产物](https://github.com/tppioneer/Argus/actions/runs/50665321895/artifacts/17382306001)。安装、覆盖升级和卸载保留已通过。首次运行在后续 WebView2 验收启动环节停止，详情见[桌面验收记录](29-history-preview.md)。安装 ZIP 与产物摘要相符，解压后复核了内部安装程序的 SHA-256。启动 Argus-Setup-Windows-x64.exe 即可安装。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 安装 ZIP | `ba94b19f68ce1359ee6d6f3cd4e45fb036f2cb4b81fc9cb5983471738a16cb5d` |
+| 压缩包内安装程序 | `cd1cc5633ad0344ca473e882f7881f5c133a56dd6ad296ef731d9de765a8c5db` |
+| [便携 ZIP](https://github.com/tppioneer/Argus/raw/3261e3c5fe2d513764a5a8cd1653852ace641027/releases/Argus-Windows-x64.zip) | `f29829955f45083e8a79a12909f6c95e4b49db42a87e92727924244b7a98128f` |
 
 ## Q04 · 0.6.0.6 交付文件
 

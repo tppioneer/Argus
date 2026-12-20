@@ -48,14 +48,24 @@ async function run(journey) {
       await delay(400)
     }
     browser = await chromium.connectOverCDP(url, { timeout: 15000 })
-    const pages = browser.contexts().flatMap((c) => c.pages())
-    console.log(
-      'WebView2',
-      browser.version(),
-      pages.map((p) => p.url()),
-    )
-    page = pages.find((p) => new URL(p.url()).hostname === 'wails.localhost')
-    assert(page, 'Argus WebView2 was not found')
+    // The first CDP frame snapshot may still be about:blank after the target
+    // list has announced wails.localhost. Wait on this process only.
+    const deadline = Date.now() + 15000
+    while (!page && Date.now() < deadline) {
+      if (app.exitCode !== null) throw Error('Argus exited during navigation: ' + app.exitCode)
+      page = browser
+        .contexts()
+        .flatMap((c) => c.pages())
+        .find(
+          (p) =>
+            !p.isClosed() &&
+            URL.canParse(p.url()) &&
+            new URL(p.url()).hostname === 'wails.localhost',
+        )
+      if (!page) await delay(100)
+    }
+    assert(page, 'Argus WebView2 did not navigate to wails.localhost')
+    console.log('WebView2', browser.version(), page.url())
     page.setDefaultTimeout(12000)
     page.on('pageerror', (e) => console.error(e.message))
     page.on('console', (m) => {
