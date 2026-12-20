@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { defaultProjects, defaultSessions } from '../thread/store'
+import { workspaceCatalog, sessionPath } from './workspaces'
 import {
   acknowledgeSend,
   decodeRecords,
@@ -9,6 +11,7 @@ import {
   matchingThreads,
   moveThreads,
   replies,
+  reconcileThreads,
   type Thread,
 } from './threads'
 
@@ -102,4 +105,33 @@ test('project and thread deep links locate the owning project or use default', (
   assert.equal(launch('#thread-19').h, true)
   assert.equal(launch('#thread-99999').detail, -1)
   assert.equal(launch('#p99').p, 0)
+})
+
+test('project identity survives reordering, identical icons and edits to the project label', () => {
+  const custom = { ...defaultProjects[0], name: 'Slate Desktop', id: 'custom-2' }
+  const catalog = workspaceCatalog([custom, defaultProjects[1], defaultProjects[0]])
+  assert.equal(catalog.index('web'), 0)
+  assert.equal(catalog.index('api'), 1)
+  assert.equal(catalog.visible(2), false)
+  assert.equal(catalog.index(custom.id), 4)
+  assert.equal(sessionPath(custom), sessionPath({ ...custom, name: '改名', icon: 3 }))
+  assert.notEqual(sessionPath(custom), sessionPath(defaultProjects[0]))
+})
+
+test('project index follows creation, moves, archive, restore and deletion without counting duplicates', () => {
+  const fresh = { ...defaultSessions[0], id: 'second-login' }
+  const chats = [fresh, ...defaultSessions]
+  const active = (rows: Thread[]) => inOrbit(rows.filter((t) => !t.inactive))
+  const created = reconcileThreads(initial, chats)
+  assert.equal(active(created).length, 6)
+  const added = created.find((t) => t.workbenchId === fresh.id)!
+  assert.equal(added.title, initial[0].title)
+  const moved = moveThreads(created, [added.id], true)
+  assert.equal(active(reconcileThreads(moved, chats)).length, 5)
+  const archived = reconcileThreads(created, [{ ...fresh, archived: true }, ...defaultSessions])
+  assert.equal(active(archived).length, 5)
+  const restored = reconcileThreads(archived, chats)
+  assert.equal(active(restored).length, 6)
+  assert.equal(restored.find((t) => t.workbenchId === fresh.id)?.id, added.id)
+  assert.equal(active(reconcileThreads(restored, defaultSessions)).length, 5)
 })

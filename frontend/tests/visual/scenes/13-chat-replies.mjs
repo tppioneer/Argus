@@ -23,6 +23,9 @@ export default async function run({ page, open, shot }) {
   }
 
   await el('.rr-plot').waitFor()
+  assert.equal(await button('选择 Agent').innerText(), 'Claude Code')
+  assert.equal(await button('选择模型').innerText(), 'Claude Sonnet 4.6')
+  assert.equal(await latest.locator('.sender strong').innerText(), 'Claude Code')
   await field.fill('请解释一下这次优化的原理。')
   await field.press('End')
   await field.press('Shift+Enter')
@@ -82,6 +85,7 @@ export default async function run({ page, open, shot }) {
 
   await ask('用文字解释一下，为什么这次优化有效？', '.rr-prose h3')
   assert.equal(await latest.locator('ol li').count(), 3)
+  assert.equal(await latest.locator('.sender strong').innerText(), 'Claude Code')
   await shot('C10')
   await ask('只发链接就好。', '.lr-url')
   assert.equal(await latest.locator('.lr-ref').count(), 3)

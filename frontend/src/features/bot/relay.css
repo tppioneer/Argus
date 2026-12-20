@@ -1200,3 +1200,8 @@ button.rl-item:hover,
 .rl-guard-block .rl-guard-resume {
   margin-left: auto;
 }
+
+.rl-desktop .rl-flag.rl-queued,
+.rl-desktop .rl-waiting {
+  color: #68788f;
+}

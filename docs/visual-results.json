@@ -6,6 +6,15 @@
     900
   ],
   "dpr": 2,
+  "profile": "standard",
+  "referenceOnly": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "P08"
+  ],
   "threshold": 0.1,
   "maxRatio": 0.005,
   "includeAA": false,
@@ -109,6 +118,13 @@
       "saved": false
     },
     {
+      "id": "07G",
+      "count": 0,
+      "ratio": 0,
+      "pass": true,
+      "saved": false
+    },
+    {
       "id": "08",
       "count": 0,
       "ratio": 0,
@@ -117,6 +133,13 @@
     },
     {
       "id": "09",
+      "count": 0,
+      "ratio": 0,
+      "pass": true,
+      "saved": false
+    },
+    {
+      "id": "09A",
       "count": 0,
       "ratio": 0,
       "pass": true,
@@ -271,6 +294,20 @@
     },
     {
       "id": "30",
+      "count": 0,
+      "ratio": 0,
+      "pass": true,
+      "saved": false
+    },
+    {
+      "id": "30A",
+      "count": 0,
+      "ratio": 0,
+      "pass": true,
+      "saved": false
+    },
+    {
+      "id": "30B",
       "count": 0,
       "ratio": 0,
       "pass": true,
@@ -445,6 +482,13 @@
       "saved": false
     },
     {
+      "id": "51A",
+      "count": 0,
+      "ratio": 0,
+      "pass": true,
+      "saved": false
+    },
+    {
       "id": "52",
       "count": 0,
       "ratio": 0,
@@ -453,6 +497,13 @@
     },
     {
       "id": "53",
+      "count": 0,
+      "ratio": 0,
+      "pass": true,
+      "saved": false
+    },
+    {
+      "id": "53A",
       "count": 0,
       "ratio": 0,
       "pass": true,
@@ -669,6 +720,13 @@
       "saved": false
     },
     {
+      "id": "67A",
+      "count": 0,
+      "ratio": 0,
+      "pass": true,
+      "saved": false
+    },
+    {
       "id": "68",
       "count": 0,
       "ratio": 0,
@@ -684,41 +742,6 @@
     },
     {
       "id": "69A",
-      "count": 0,
-      "ratio": 0,
-      "pass": true,
-      "saved": false
-    },
-    {
-      "id": "S01",
-      "count": 0,
-      "ratio": 0,
-      "pass": true,
-      "saved": false
-    },
-    {
-      "id": "S02",
-      "count": 0,
-      "ratio": 0,
-      "pass": true,
-      "saved": false
-    },
-    {
-      "id": "S03",
-      "count": 0,
-      "ratio": 0,
-      "pass": true,
-      "saved": false
-    },
-    {
-      "id": "S04",
-      "count": 0,
-      "ratio": 0,
-      "pass": true,
-      "saved": false
-    },
-    {
-      "id": "S05",
       "count": 0,
       "ratio": 0,
       "pass": true,
@@ -768,13 +791,6 @@
     },
     {
       "id": "P07",
-      "count": 0,
-      "ratio": 0,
-      "pass": true,
-      "saved": false
-    },
-    {
-      "id": "P08",
       "count": 0,
       "ratio": 0,
       "pass": true,
@@ -970,6 +986,27 @@
       "saved": false
     },
     {
+      "id": "H01G",
+      "count": 0,
+      "ratio": 0,
+      "pass": true,
+      "saved": false
+    },
+    {
+      "id": "H01H",
+      "count": 0,
+      "ratio": 0,
+      "pass": true,
+      "saved": false
+    },
+    {
+      "id": "H01I",
+      "count": 0,
+      "ratio": 0,
+      "pass": true,
+      "saved": false
+    },
+    {
       "id": "H02",
       "count": 0,
       "ratio": 0,
@@ -1041,6 +1078,13 @@
     },
     {
       "id": "H02J",
+      "count": 0,
+      "ratio": 0,
+      "pass": true,
+      "saved": false
+    },
+    {
+      "id": "H02K",
       "count": 0,
       "ratio": 0,
       "pass": true,

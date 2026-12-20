@@ -1,7 +1,8 @@
 /** Data contracts for the offline task coordinator. Keep revisions scoped to one session. */
 import type { Policy, Scope } from '../guardrails/policy'
-export type Phase = 'blocked' | 'ready' | 'project' | 'analysis' | 'review' | 'fix' | 'done'
-export type Choice = { projectId: string | null; worker: string }
+export type Phase =
+  'blocked' | 'queued' | 'ready' | 'project' | 'analysis' | 'review' | 'fix' | 'done'
+export type Choice = { projectId: string | null; worker: string; models?: string[] }
 export type Upload = { name: string; body: string }
 export type Action =
   | { type: 'internal' }
@@ -29,6 +30,9 @@ export interface Session extends Analysis {
   origin?: Pick<Analysis, 'sessionId' | 'path'>
   kind: 'report' | 'title' | 'external'
   phase: Phase
+  waitingFor?: 'analysis' | 'fix'
+  assignment?: number
+  models?: string[]
   body: string
   submitted: boolean
   simulated?: boolean

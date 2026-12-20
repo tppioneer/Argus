@@ -1,0 +1,1024 @@
+{
+  "version": "0.0.1",
+  "id": "25",
+  "title": "逐文件审查差异",
+  "section": "对话审查",
+  "baseline": "../screenshots/25-diff.png",
+  "sha256": "7491973824e16ae7b5cf3542884035893e3773cd71e7427909b62578bab41815",
+  "viewport": {
+    "unit": "CSS px",
+    "width": 1416,
+    "height": 900,
+    "deviceScaleFactor": 2,
+    "client": [
+      38,
+      32,
+      1340,
+      836
+    ]
+  },
+  "route": "/argus-thread.html",
+  "action": "关闭终端，在变更区点「放大查看」",
+  "expected": "放大代码变更，查看增删并标记已读。标记只记录阅读进度，不会批准修改或提交。",
+  "source": "../../frontend/src/features/thread/main.tsx",
+  "related": [
+    "../../frontend/src/features/thread/Chat.tsx",
+    "../../frontend/src/features/thread/thread.css",
+    "../../frontend/src/features/thread/store.ts",
+    "../../frontend/src/features/thread/Changes.tsx",
+    "../../frontend/src/features/thread/changes.css"
+  ],
+  "tokens": "../tokens.json",
+  "method": "computed-layout",
+  "theme": "light",
+  "scene": "../../frontend/tests/visual/scenes/03-thread.mjs",
+  "elements": [
+    {
+      "label": "快捷操作",
+      "selector": "button.qa-fab",
+      "box": [
+        866.69,
+        684.5,
+        38,
+        38
+      ],
+      "state": {
+        "expanded": "false"
+      },
+      "style": 0
+    },
+    {
+      "label": "文件变更",
+      "selector": "dialog.changes-modal.changes-large",
+      "box": [
+        328,
+        74.5,
+        760,
+        751
+      ],
+      "style": 1
+    },
+    {
+      "label": "消息输入区",
+      "selector": "div.composer",
+      "box": [
+        337.73,
+        736,
+        607.22,
+        92
+      ],
+      "style": 2
+    },
+    {
+      "label": "退出放大",
+      "selector": "button",
+      "box": [
+        1013,
+        90,
+        29,
+        29
+      ],
+      "state": {
+        "focus": true
+      },
+      "style": 3
+    },
+    {
+      "label": "文件变更",
+      "selector": "h2",
+      "box": [
+        348,
+        94,
+        60.02,
+        21
+      ],
+      "style": 4
+    },
+    {
+      "label": "侧栏",
+      "selector": "aside.sidebar",
+      "box": [
+        38,
+        78,
+        266,
+        790
+      ],
+      "style": 5
+    },
+    {
+      "label": "关闭文件变更",
+      "selector": "button",
+      "box": [
+        1046,
+        90,
+        29,
+        29
+      ],
+      "style": 3
+    },
+    {
+      "label": "src/components/login-form.tsx",
+      "selector": "button.changes-heading",
+      "box": [
+        342,
+        144.5,
+        657.5,
+        38
+      ],
+      "state": {
+        "expanded": "true"
+      },
+      "style": 6
+    },
+    {
+      "label": "标记已查看 login-form.tsx",
+      "selector": "button.th-seen",
+      "box": [
+        999.5,
+        151.5,
+        67.5,
+        24
+      ],
+      "state": {
+        "pressed": "false"
+      },
+      "style": 7
+    },
+    {
+      "label": "src/lib/auth.ts",
+      "selector": "button.changes-heading",
+      "box": [
+        342,
+        625.5,
+        732,
+        38
+      ],
+      "state": {
+        "expanded": "false"
+      },
+      "style": 6
+    },
+    {
+      "label": ".env.example",
+      "selector": "button.changes-heading",
+      "box": [
+        342,
+        673.5,
+        732,
+        38
+      ],
+      "state": {
+        "expanded": "false"
+      },
+      "style": 6
+    },
+    {
+      "label": "撤销全部",
+      "selector": "button",
+      "box": [
+        347,
+        774.5,
+        103.02,
+        35
+      ],
+      "style": 8
+    },
+    {
+      "label": "提交更改",
+      "selector": "button.changes-primary",
+      "box": [
+        963.98,
+        774.5,
+        105.02,
+        35
+      ],
+      "style": 9
+    },
+    {
+      "label": "文件变更 3 +42 −8 login-form.tsx src/com",
+      "selector": "div.changes-shell",
+      "box": [
+        329,
+        75.5,
+        758,
+        749
+      ],
+      "style": 10
+    },
+    {
+      "label": "文件变更 3 +42 −8",
+      "selector": "div.changes-top",
+      "box": [
+        329,
+        75.5,
+        758,
+        59
+      ],
+      "style": 11
+    },
+    {
+      "label": "login-form.tsx src/components +18 −4",
+      "selector": "div.changes-body",
+      "box": [
+        329,
+        134.5,
+        758,
+        624
+      ],
+      "style": 12
+    },
+    {
+      "label": "login-form.tsx src/components +18 −4",
+      "selector": "div.changes-file",
+      "box": [
+        341,
+        143.5,
+        734,
+        473
+      ],
+      "style": 13
+    },
+    {
+      "label": "login-form.tsx src/components +18 −4",
+      "selector": "div.th-file-name",
+      "box": [
+        342,
+        144.5,
+        732,
+        38
+      ],
+      "style": 14
+    },
+    {
+      "label": "14 export function LoginForm() { 15 ",
+      "selector": "div.changes-patch",
+      "box": [
+        342,
+        182.5,
+        732,
+        433
+      ],
+      "style": 15
+    },
+    {
+      "label": "14 export function LoginForm() {",
+      "selector": "div.changes-line",
+      "box": [
+        342,
+        191.5,
+        732,
+        16
+      ],
+      "style": 16
+    },
+    {
+      "label": "15 - const go = () => signIn('google",
+      "selector": "div.changes-line.changes-del",
+      "box": [
+        342,
+        207.5,
+        732,
+        16
+      ],
+      "style": 17
+    },
+    {
+      "label": "15 + type Provider =",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        223.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "16 + | 'google'",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        239.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "17 + | 'github'",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        255.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "18 + const login = (id: Provider) =>",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        271.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "19 + () => signIn(id)",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        287.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "20 return (",
+      "selector": "div.changes-line",
+      "box": [
+        342,
+        303.5,
+        732,
+        16
+      ],
+      "style": 16
+    },
+    {
+      "label": "17 - <Button onClick={go}>",
+      "selector": "div.changes-line.changes-del",
+      "box": [
+        342,
+        319.5,
+        732,
+        16
+      ],
+      "style": 17
+    },
+    {
+      "label": "18 - <Google /> 使用 Google 登录",
+      "selector": "div.changes-line.changes-del",
+      "box": [
+        342,
+        335.5,
+        732,
+        16
+      ],
+      "style": 17
+    },
+    {
+      "label": "19 - </Button>",
+      "selector": "div.changes-line.changes-del",
+      "box": [
+        342,
+        351.5,
+        732,
+        16
+      ],
+      "style": 17
+    },
+    {
+      "label": "21 + <div className=\"grid gap-3\">",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        367.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "22 + <Button",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        383.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "23 + onClick={login('google')}",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        399.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "24 + >",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        415.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "25 + <Google /> 使用 Google 登录",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        431.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "26 + </Button>",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        447.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "27 +",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        463.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "28 + <Button",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        479.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "29 + onClick={login('github')}",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        495.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "30 + >",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        511.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "31 + <GitHub /> 使用 GitHub 登录",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        527.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "32 + </Button>",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        543.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "33 + </div>",
+      "selector": "div.changes-line.changes-add",
+      "box": [
+        342,
+        559.5,
+        732,
+        16
+      ],
+      "style": 18
+    },
+    {
+      "label": "34 )",
+      "selector": "div.changes-line",
+      "box": [
+        342,
+        575.5,
+        732,
+        16
+      ],
+      "style": 16
+    },
+    {
+      "label": "35 }",
+      "selector": "div.changes-line",
+      "box": [
+        342,
+        591.5,
+        732,
+        16
+      ],
+      "style": 16
+    },
+    {
+      "label": "TS auth.ts src/lib +16 −4",
+      "selector": "div.changes-file",
+      "box": [
+        341,
+        624.5,
+        734,
+        40
+      ],
+      "style": 13
+    },
+    {
+      "label": "TS auth.ts src/lib +16 −4",
+      "selector": "div.th-file-name",
+      "box": [
+        342,
+        625.5,
+        732,
+        38
+      ],
+      "style": 10
+    },
+    {
+      "label": "# .env.example +8 −0",
+      "selector": "div.changes-file",
+      "box": [
+        341,
+        672.5,
+        734,
+        40
+      ],
+      "style": 13
+    },
+    {
+      "label": "# .env.example +8 −0",
+      "selector": "div.th-file-name",
+      "box": [
+        342,
+        673.5,
+        732,
+        38
+      ],
+      "style": 10
+    },
+    {
+      "label": "撤销全部 提交更改",
+      "selector": "div.changes-actions",
+      "box": [
+        329,
+        758.5,
+        758,
+        66
+      ],
+      "style": 19
+    },
+    {
+      "label": "工作台",
+      "selector": "div.workbench",
+      "box": [
+        38,
+        32,
+        1340,
+        836
+      ],
+      "style": 20
+    },
+    {
+      "label": "窗口标题栏",
+      "selector": "div.winBar",
+      "box": [
+        38,
+        32,
+        1340,
+        46
+      ],
+      "style": 21
+    },
+    {
+      "label": "导航",
+      "selector": "div.nav",
+      "box": [
+        38,
+        78,
+        265,
+        156
+      ],
+      "style": 22
+    },
+    {
+      "label": "会话条目",
+      "selector": "div.row.current",
+      "box": [
+        51,
+        330,
+        239,
+        33
+      ],
+      "style": 23
+    },
+    {
+      "label": "会话条目",
+      "selector": "div.row",
+      "box": [
+        51,
+        363,
+        239,
+        33
+      ],
+      "style": 24
+    },
+    {
+      "label": "会话条目",
+      "selector": "div.row",
+      "box": [
+        51,
+        396,
+        239,
+        33
+      ],
+      "style": 24
+    },
+    {
+      "label": "消息列表",
+      "selector": "div.chat-scroll",
+      "box": [
+        304,
+        137,
+        674.69,
+        540
+      ],
+      "style": 10
+    },
+    {
+      "label": "文件变更",
+      "selector": "section.changes",
+      "box": [
+        979.69,
+        78,
+        398.31,
+        790
+      ],
+      "style": 25
+    },
+    {
+      "label": "接入 GitHub 登录 main 专注中 帮我在登录页增加 GitHu",
+      "selector": "div.th-work",
+      "box": [
+        304,
+        78,
+        1074,
+        790
+      ],
+      "style": 10
+    },
+    {
+      "label": "文件变更 3 +42 −8 login-form.tsx src/com",
+      "selector": "div.panel-host",
+      "box": [
+        978.69,
+        78,
+        399.31,
+        790
+      ],
+      "style": 10
+    },
+    {
+      "label": "文件变更 3 +42 −8 login-form.tsx src/com",
+      "selector": "div.changes-slot",
+      "box": [
+        979.69,
+        78,
+        398.31,
+        790
+      ],
+      "style": 10
+    }
+  ],
+  "styles": [
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(8, 122, 255)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "50%",
+      "padding": "0px",
+      "gap": "normal",
+      "shadow": "rgba(23, 56, 158, 0.125) 0px 2px 14px 0px, rgb(223, 225, 229) 0px 0px 0px 1px inset",
+      "fill": "linear-gradient(155deg, rgb(255, 255, 255) 30%, rgb(230, 240, 255))"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "18px",
+      "padding": "0px",
+      "gap": "normal",
+      "border": "1px solid rgb(230, 231, 235)",
+      "shadow": "rgba(16, 25, 40, 0.15) 0px 24px 90px 0px, rgba(16, 25, 40, 0.063) 0px 1px 8px 0px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "19px",
+      "padding": "12px 13px 10px",
+      "gap": "normal",
+      "border": "1px solid rgb(223, 225, 229)",
+      "shadow": "rgba(31, 48, 83, 0.035) 0px 2px 6px 0px, rgba(18, 52, 89, 0.024) 0px 4px 18px 0px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "color(srgb 0.354824 0.363294 0.390353)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "8px",
+      "padding": "0px",
+      "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "15px",
+      "weight": "600",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal",
+      "fill": "linear-gradient(145deg, rgb(244, 248, 255), rgb(244, 245, 253) 54%, rgb(241, 244, 251))"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 13px 0px 10px",
+      "gap": "8px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "11.5px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(88, 91, 99)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "6px",
+      "padding": "4px 7px",
+      "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "500",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(246, 247, 249)",
+      "radius": "100px",
+      "padding": "0px 15px",
+      "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "500",
+      "line": "normal",
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(8, 122, 255)",
+      "radius": "100px",
+      "padding": "0px 15px",
+      "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 12px 0px 19px",
+      "gap": "4px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "9px 12px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "12px",
+      "padding": "0px",
+      "gap": "normal",
+      "border": "1px solid rgb(230, 231, 235)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "color(srgb 0.964706 0.968628 0.976471 / 0.65)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "Consolas, \"Cascadia Mono\", \"DejaVu Sans Mono\", monospace",
+      "size": "13px",
+      "weight": "400",
+      "line": "16px",
+      "color": "color(srgb 0.135686 0.183529 0.232941)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "8px 0px",
+      "gap": "normal",
+      "border": "1px solid rgb(230, 231, 235)"
+    },
+    {
+      "font": "Consolas, \"Cascadia Mono\", \"DejaVu Sans Mono\", monospace",
+      "size": "13px",
+      "weight": "400",
+      "line": "16px",
+      "color": "color(srgb 0.135686 0.183529 0.232941)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 7px 0px 0px",
+      "gap": "normal"
+    },
+    {
+      "font": "Consolas, \"Cascadia Mono\", \"DejaVu Sans Mono\", monospace",
+      "size": "13px",
+      "weight": "400",
+      "line": "16px",
+      "color": "color(srgb 0.135686 0.183529 0.232941)",
+      "background": "color(srgb 1 0.388235 0.364706 / 0.12)",
+      "radius": "0px",
+      "padding": "0px 7px 0px 0px",
+      "gap": "normal"
+    },
+    {
+      "font": "Consolas, \"Cascadia Mono\", \"DejaVu Sans Mono\", monospace",
+      "size": "13px",
+      "weight": "400",
+      "line": "16px",
+      "color": "color(srgb 0.135686 0.183529 0.232941)",
+      "background": "color(srgb 0.235294 0.8 0.470588 / 0.12)",
+      "radius": "0px",
+      "padding": "0px 7px 0px 0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "15px 18px",
+      "gap": "10px",
+      "border": "1px solid rgb(230, 231, 235)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "0px",
+      "padding": "46px 0px 0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgb(243, 246, 254)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "8px 17px 0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "500",
+      "line": "normal",
+      "color": "rgb(8, 105, 218)",
+      "background": "rgb(230, 240, 255)",
+      "radius": "8px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(88, 91, 99)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "8px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    }
+  ]
+}

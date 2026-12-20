@@ -1,0 +1,512 @@
+[
+  {
+    "id": "07A",
+    "address": "argus-history.html#project",
+    "file": "07A-1000x600-100.png",
+    "width": 1000,
+    "height": 600,
+    "dpr": 1,
+    "pixels": [
+      1000,
+      600
+    ],
+    "boxes": [
+      {
+        "selector": ".segments",
+        "box": [
+          268,
+          145,
+          244.98,
+          38
+        ]
+      },
+      {
+        "selector": ".search",
+        "box": [
+          694.92,
+          146,
+          135,
+          36
+        ]
+      },
+      {
+        "selector": ".row",
+        "box": [
+          268,
+          244,
+          709,
+          71
+        ]
+      },
+      {
+        "selector": ".row[data-id=\"7\"]",
+        "box": [
+          268,
+          528,
+          709,
+          71
+        ]
+      }
+    ],
+    "sha256": "ff22be2c7bc36e4e07683acb07b8be7f209b8264de66878ef23ccba64ea3bc05"
+  },
+  {
+    "id": "30",
+    "address": "argus-modes.html#team",
+    "file": "30-1000x600-100.png",
+    "width": 1000,
+    "height": 600,
+    "dpr": 1,
+    "pixels": [
+      1000,
+      600
+    ],
+    "boxes": [
+      {
+        "selector": ".team-workspace .topbar",
+        "box": [
+          224,
+          46,
+          419,
+          57
+        ]
+      },
+      {
+        "selector": ".team-workspace .composer",
+        "box": [
+          236.56,
+          456,
+          393.88,
+          107
+        ]
+      },
+      {
+        "selector": ".team-inspect",
+        "box": [
+          643,
+          46,
+          357,
+          554
+        ]
+      },
+      {
+        "selector": ".team-inspect button.primary",
+        "box": [
+          878.39,
+          550.5,
+          104.61,
+          35
+        ]
+      }
+    ],
+    "sha256": "ea8af15472a3e1362669f6e1d7726923fecfa6c99f317580f1358baa8a8d145d"
+  },
+  {
+    "id": "07A",
+    "address": "argus-history.html#project",
+    "file": "07A-1280x720-100.png",
+    "width": 1280,
+    "height": 720,
+    "dpr": 1,
+    "pixels": [
+      1280,
+      720
+    ],
+    "boxes": [
+      {
+        "selector": ".segments",
+        "box": [
+          306.56,
+          145,
+          272.95,
+          38
+        ]
+      },
+      {
+        "selector": ".search",
+        "box": [
+          871.94,
+          146,
+          216.42,
+          36
+        ]
+      },
+      {
+        "selector": ".row",
+        "box": [
+          306.56,
+          244,
+          932.88,
+          73.25
+        ]
+      },
+      {
+        "selector": ".row[data-id=\"7\"]",
+        "box": [
+          306.56,
+          537,
+          932.88,
+          73.25
+        ]
+      }
+    ],
+    "sha256": "d6bdf5f5a34d90930e84b87276eac15316d5a8460dd4380c98ef134866d90b8a"
+  },
+  {
+    "id": "30",
+    "address": "argus-modes.html#team",
+    "file": "30-1280x720-100.png",
+    "width": 1280,
+    "height": 720,
+    "dpr": 1,
+    "pixels": [
+      1280,
+      720
+    ],
+    "boxes": [
+      {
+        "selector": ".team-workspace .topbar",
+        "box": [
+          266,
+          46,
+          657,
+          57
+        ]
+      },
+      {
+        "selector": ".team-workspace .composer",
+        "box": [
+          298.84,
+          569,
+          591.31,
+          107
+        ]
+      },
+      {
+        "selector": ".team-inspect",
+        "box": [
+          923,
+          46,
+          357,
+          674
+        ]
+      },
+      {
+        "selector": ".team-inspect button.primary",
+        "box": [
+          1158.39,
+          670.5,
+          104.61,
+          35
+        ]
+      }
+    ],
+    "sha256": "d9e34cf96524158c65cc59afa21dc614a2bff8d787d7c89db71d06a5a61f8b23"
+  },
+  {
+    "id": "07A",
+    "address": "argus-history.html#project",
+    "file": "07A-1340x836-100.png",
+    "width": 1340,
+    "height": 836,
+    "dpr": 1,
+    "pixels": [
+      1340,
+      836
+    ],
+    "boxes": [
+      {
+        "selector": ".segments",
+        "box": [
+          308.47,
+          167,
+          272.95,
+          38
+        ]
+      },
+      {
+        "selector": ".search",
+        "box": [
+          919.89,
+          168,
+          226.56,
+          36
+        ]
+      },
+      {
+        "selector": ".row",
+        "box": [
+          308.47,
+          272,
+          989.06,
+          85.05
+        ]
+      },
+      {
+        "selector": ".row[data-id=\"7\"]",
+        "box": [
+          308.47,
+          612.19,
+          989.06,
+          85.05
+        ]
+      }
+    ],
+    "sha256": "f19c8d043d00b882f985ca2aba7c012eddc1c540f25235471aaabbed800522f9"
+  },
+  {
+    "id": "30",
+    "address": "argus-modes.html#team",
+    "file": "30-1340x836-100.png",
+    "width": 1340,
+    "height": 836,
+    "dpr": 1,
+    "pixels": [
+      1340,
+      836
+    ],
+    "boxes": [
+      {
+        "selector": ".team-workspace .topbar",
+        "box": [
+          266,
+          46,
+          717,
+          57
+        ]
+      },
+      {
+        "selector": ".team-workspace .composer",
+        "box": [
+          301.84,
+          685,
+          645.31,
+          107
+        ]
+      },
+      {
+        "selector": ".team-inspect",
+        "box": [
+          983,
+          46,
+          357,
+          790
+        ]
+      },
+      {
+        "selector": ".team-inspect button.primary",
+        "box": [
+          1218.39,
+          786.5,
+          104.61,
+          35
+        ]
+      }
+    ],
+    "sha256": "cac83ecb5aa2e8756813e48eb61c9e00f6273721b05fae8b7bc49a4dac4bd2bc"
+  },
+  {
+    "id": "07A",
+    "address": "argus-history.html#project",
+    "file": "07A-1340x836-125.png",
+    "width": 1340,
+    "height": 836,
+    "dpr": 1.25,
+    "pixels": [
+      1675,
+      1045
+    ],
+    "boxes": [
+      {
+        "selector": ".segments",
+        "box": [
+          308.47,
+          167,
+          272.95,
+          38
+        ]
+      },
+      {
+        "selector": ".search",
+        "box": [
+          919.89,
+          168,
+          226.56,
+          36
+        ]
+      },
+      {
+        "selector": ".row",
+        "box": [
+          308.47,
+          272,
+          989.06,
+          85.05
+        ]
+      },
+      {
+        "selector": ".row[data-id=\"7\"]",
+        "box": [
+          308.47,
+          612.19,
+          989.06,
+          85.05
+        ]
+      }
+    ],
+    "sha256": "2ef1334b3ee08940e313e0891e4e469e25adae06e530e1f6218c5789a0020d3e"
+  },
+  {
+    "id": "30",
+    "address": "argus-modes.html#team",
+    "file": "30-1340x836-125.png",
+    "width": 1340,
+    "height": 836,
+    "dpr": 1.25,
+    "pixels": [
+      1675,
+      1045
+    ],
+    "boxes": [
+      {
+        "selector": ".team-workspace .topbar",
+        "box": [
+          266,
+          46,
+          717,
+          57
+        ]
+      },
+      {
+        "selector": ".team-workspace .composer",
+        "box": [
+          301.84,
+          685,
+          645.31,
+          107
+        ]
+      },
+      {
+        "selector": ".team-inspect",
+        "box": [
+          983,
+          46,
+          357,
+          790
+        ]
+      },
+      {
+        "selector": ".team-inspect button.primary",
+        "box": [
+          1218.39,
+          786.5,
+          104.61,
+          35
+        ]
+      }
+    ],
+    "sha256": "69318b5c1afc7b818984f186c22e6d4a51988a64182abbbd12c2ae7a150b2de4"
+  },
+  {
+    "id": "07A",
+    "address": "argus-history.html#project",
+    "file": "07A-1340x836-150.png",
+    "width": 1340,
+    "height": 836,
+    "dpr": 1.5,
+    "pixels": [
+      2010,
+      1254
+    ],
+    "boxes": [
+      {
+        "selector": ".segments",
+        "box": [
+          308.47,
+          167,
+          272.95,
+          38
+        ]
+      },
+      {
+        "selector": ".search",
+        "box": [
+          919.89,
+          168,
+          226.56,
+          36
+        ]
+      },
+      {
+        "selector": ".row",
+        "box": [
+          308.47,
+          272,
+          989.06,
+          85.05
+        ]
+      },
+      {
+        "selector": ".row[data-id=\"7\"]",
+        "box": [
+          308.47,
+          612.19,
+          989.06,
+          85.05
+        ]
+      }
+    ],
+    "sha256": "fdbdd7e412a27d1af4dd76a445af1a88fe687e19f071489904cf3709c478aad0"
+  },
+  {
+    "id": "30",
+    "address": "argus-modes.html#team",
+    "file": "30-1340x836-150.png",
+    "width": 1340,
+    "height": 836,
+    "dpr": 1.5,
+    "pixels": [
+      2010,
+      1254
+    ],
+    "boxes": [
+      {
+        "selector": ".team-workspace .topbar",
+        "box": [
+          266,
+          46,
+          717,
+          57
+        ]
+      },
+      {
+        "selector": ".team-workspace .composer",
+        "box": [
+          301.84,
+          685,
+          645.31,
+          107
+        ]
+      },
+      {
+        "selector": ".team-inspect",
+        "box": [
+          983,
+          46,
+          357,
+          790
+        ]
+      },
+      {
+        "selector": ".team-inspect button.primary",
+        "box": [
+          1218.39,
+          786.5,
+          104.61,
+          35
+        ]
+      }
+    ],
+    "sha256": "58b56f53bf4b5bc9ba1af281f32e67c49e9b1216c235135703d7448b8497a6c3"
+  }
+]

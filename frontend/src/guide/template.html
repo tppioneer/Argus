@@ -11,7 +11,7 @@
 <header>
   <img width="32" height="32" src="BRAND_URL" alt="">
   <b>Argus</b><span class="divider"></span><span>Windows 设计索引</span>
-  <small>V0.0</small><div class="stretch"></div>
+  <small>V0.0.1</small><div class="stretch"></div>
   <a id="catalog" href="catalog.html" target="_blank">组件库 ↗</a>
   <a class="primary" id="launch" target="_blank" rel="noopener">打开交互原型</a>
 </header>
@@ -22,9 +22,15 @@
   </aside>
   <main>
     <div class="heading"><div><div id="trail"></div><h1 id="name"></h1></div>
-      <div class="stretch"></div><button title="上一张 (←)" id="back" aria-label="上一张">←</button><span id="count"></span><button id="next" title="下一张 (→)" aria-label="下一张">→</button>
+      <div class="stretch"></div><button id="measure" aria-pressed="false" aria-controls="dimensions">查看标注</button><button title="上一张 (←)" id="back" aria-label="上一张">←</button><span id="count"></span><button id="next" title="下一张 (→)" aria-label="下一张">→</button>
     </div>
-    <a class="picture" target="_blank" id="original" title="打开 2× PNG"><img id="screen" alt=""></a>
+    <a class="picture" target="_blank" id="original" title="打开 2× PNG"><img id="screen" alt=""><span id="mark" hidden></span></a>
+    <div class="step" id="dimensions" hidden>
+      <select aria-label="标注区域" id="element"></select>
+      <output id="bounds"></output>
+      <span class="stretch"></span>
+      <a download id="spec">下载完整标注 JSON</a>
+    </div>
     <p id="note"></p>
     <div class="step"><b>操作</b><span id="path"></span></div>
     <div class="step"><b>入口</b><code id="route"></code><span class="stretch"></span><code id="test"></code><button id="copy">复制命令</button></div>

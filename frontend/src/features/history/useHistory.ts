@@ -1,3 +1,5 @@
+import { expandHistory } from './launchPreferences'
+import { catalog, sessionPath } from './workspaces'
 import { useFocusMode } from '../../components/shell/preferences'
 import { guardrailsEnabled } from '../guardrails/config'
 import { managed, routeFor, source } from '../guardrails/catalog'
@@ -40,7 +42,12 @@ export function useHistory(hash: string) {
   const [view, setView] = useState({ ...listView(start.p, start.h), filter: start.agent })
   const { project, history, query, filter, reverse } = view
   const [expanded, setExpanded] = useState(() => projects.map((_, i) => i === project))
-  const [showPast, setShowPast] = useState(history)
+  const [showPast, setShowPast] = useState(() => history || expandHistory())
+  useEffect(() => {
+    const sync = () => setShowPast(history || expandHistory())
+    window.addEventListener('argus:preferences', sync)
+    return () => window.removeEventListener('argus:preferences', sync)
+  }, [history])
   const [selection, select] = useState(start.checked)
   const [menu, setMenu] = useState<Menu>(
     start.menu === -2
@@ -75,7 +82,7 @@ export function useHistory(hash: string) {
 
   // Filtering never mutates the backing array. In particular, a disabled
   // provider must not lose its records when another thread is edited.
-  const visible = hideImports ? data.filter((t) => !isCodexImport(t)) : data
+  const visible = data.filter((t) => !t.inactive && (!hideImports || !isCodexImport(t)))
   const projectThreads = visible.filter((t) => t.p === project)
   const pool = projectThreads.filter((t) => t.hist === history)
   const historyCount = projectThreads.filter((t) => t.hist).length
@@ -106,7 +113,7 @@ export function useHistory(hash: string) {
   function navigate(p = project, h = false) {
     clearSelection()
     setView(listView(p, h))
-    setShowPast(h)
+    setShowPast(h || expandHistory())
     setDetail(-1)
     setExpanded((states) => states.map((x, k) => k === p || x))
   }
@@ -119,7 +126,7 @@ export function useHistory(hash: string) {
   }
 
   function newSession(p = project) {
-    go('modes.html' + (p ? '?project=' + p : '') + '#select')
+    if (catalog.visible(p)) go(sessionPath(catalog.slots[p]))
   }
 
   function move(ids: number[], toHistory: boolean) {

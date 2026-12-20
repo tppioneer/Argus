@@ -1,8 +1,8 @@
-# Argus V0.0 · Windows 桌面开发
+# Argus V0.0.1 · Windows 桌面开发
 
 桌面入口在 `main_windows.go`。Wails v3.1.0 用 WebView2 打开随应用编译的前端。窗口拖动、缩放、最小化、最大化和关闭由宿主管理。Agent 和项目信息使用前端样例数据。程序可根据用户明确点击，将网址和支持的文件交给外部应用。Go 侧没有注册项目读写、执行命令、访问凭证、连接 Agent 或清理 worktree 的服务。
 
-[仓库安全护栏](GUARDRAILS.md) 默认关闭。更改 `frontend/public/argus.config.json` 或企业构建选项后，需要重新构建前端并编译桌面程序。
+[仓库安全护栏](GUARDRAILS.md) 默认关闭。部署配置固定在首次启动前。本版验证从首次启动起保持标准配置，不切换护栏或测试护栏场景。
 
 ## 1. 从源码运行
 
@@ -45,6 +45,8 @@ npm.cmd --version
 
 初始窗口目标尺寸为 **1340 × 836 逻辑像素**，居中显示，按主屏可用工作区限制宽高。最小尺寸为 1000 × 600，工作区更小时继续受其限制。窗口内使用自绘标题栏。样张中的桌面背景、外部留白和系统阴影不属于客户端内容。100% 缩放下 1 个逻辑像素对应 1 个物理像素，125% 下名义物理尺寸为 1675 × 1045。DWM 边界、系统阴影、取整和工作区限制都会影响屏幕截图尺寸。
 
+[客户区参考](../design/client/README.md) 收录 07A 和 30 在三个窗口尺寸、三种缩放组合下的 10 张模拟截图与控件坐标。在已构建的 `frontend` 目录运行 `npm.cmd run client:check` 可单独核对。
+
 ## 3. 自动验证与 CI
 
 只运行 Go 资源路由单测时，在根目录执行 `go test ./internal/webui`。未设置 `ARGUS_UI_DIST` 时，针对真实打包入口的测试会跳过。构建脚本会自动设置此路径，并逐页验证页面可以加载且宿主脚本只注入一次。
@@ -81,7 +83,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Go tests failed' }
 .\scripts\windows\build.ps1 -UseExistingFrontend
 ```
 
-Windows CI 覆盖浏览器交互、编译和资源校验。标题栏测试在 Chromium 中模拟宿主，逐页检查拖动区域、窗口按钮调用与窗口边距。像素对比在与基准一致的 Linux Chromium、字体和渲染环境下独立运行，跨系统比较时保留差异图供人工复核。多个架构请使用各自独立的工作目录。Linux 上也可用 PowerShell 7 交叉编译 Windows 程序，须另行完成 Windows 真机验收。
+Windows CI 覆盖浏览器交互、编译和资源校验。标题栏测试在 Chromium 中模拟宿主，对七个常规模块检查拖动区域、窗口按钮调用与窗口边距。像素对比在与基准一致的 Linux Chromium、字体和渲染环境下独立运行，跨系统比较时保留差异图供人工复核。多个架构请使用各自独立的工作目录。Linux 上也可用 PowerShell 7 交叉编译 Windows 程序，须另行完成 Windows 真机验收。
 
 ### Windows 真机冒烟
 

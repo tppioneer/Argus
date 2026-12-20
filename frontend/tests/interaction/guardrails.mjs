@@ -1,3 +1,5 @@
+// Archived reference only. Do not register these scenarios in any test runner.
+// Some historic sequences change deployment mid-session or probe policy boundaries.
 import assert from 'node:assert/strict'
 
 const configFile = '**/argus.config.json'
@@ -209,4 +211,25 @@ export async function guardedWorkbench({ page, open }) {
   assert.ok(await el('.composer .send').isEnabled())
   await field.press('Enter')
   assert.equal(await field.inputValue(), '')
+}
+
+// Historical gallery sequence, kept with the other inactive guardrail fixtures.
+export async function guardrailGallery({ page, open }) {
+  await open('guide.html#07A')
+  await page.getByLabel('搜索原型').fill('69A')
+  assert.equal(await page.locator('nav a').count(), 1)
+  await page.locator('nav a').click()
+  await page.getByText('npm run visual -- --id 69A', { exact: true }).waitFor()
+  await page.keyboard.press('ArrowRight')
+  await page.locator('a[aria-current][href="#S01"]').waitFor()
+  const launch = page.locator('#launch')
+  assert.equal(await launch.getAttribute('href'), './argus-guardrails.html#sensitive')
+  await page.getByLabel('搜索原型').fill('安全护栏')
+  assert.equal(await page.locator('nav a').count(), 6)
+  await page.locator('a[href="#S05"]').click()
+  await page.getByText('npm run visual -- --id S05', { exact: true }).waitFor()
+  assert.equal(await launch.getAttribute('href'), './argus-guardrails.html#bot')
+  await page.keyboard.press('ArrowRight')
+  await page.locator('a[aria-current][href="#P01"]').waitFor()
+  assert.equal(await launch.getAttribute('href'), './argus-thread.html#options')
 }

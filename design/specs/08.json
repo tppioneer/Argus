@@ -1,0 +1,608 @@
+{
+  "version": "0.0.1",
+  "id": "08",
+  "title": "新建项目",
+  "section": "项目会话",
+  "baseline": "../screenshots/08-new-project.png",
+  "sha256": "2ab47f472e0740c0f0cae285260838ac83962a1bf8f9d79c50103f1248b9b5fe",
+  "viewport": {
+    "unit": "CSS px",
+    "width": 1416,
+    "height": 900,
+    "deviceScaleFactor": 2,
+    "client": [
+      38,
+      32,
+      1340,
+      836
+    ]
+  },
+  "route": "/argus-thread.html#create",
+  "action": "打开「新建项目」，填 Slate Desktop 和路径，停在保存前",
+  "expected": "给 Slate Desktop 选择图标，填写项目名称和本地路径。",
+  "source": "../../frontend/src/features/thread/main.tsx",
+  "related": [
+    "../../frontend/src/features/thread/Manager.tsx",
+    "../../frontend/src/features/thread/manager.css",
+    "../../frontend/src/features/thread/style.css",
+    "../../frontend/src/features/thread/search.ts"
+  ],
+  "tokens": "../tokens.json",
+  "method": "computed-layout",
+  "theme": "light",
+  "scene": "../../frontend/tests/visual/scenes/03-thread.mjs",
+  "elements": [
+    {
+      "label": "新建项目",
+      "selector": "dialog.modal",
+      "box": [
+        504,
+        258.28,
+        408,
+        383.44
+      ],
+      "style": 0
+    },
+    {
+      "label": "消息输入区",
+      "selector": "div.composer",
+      "box": [
+        337.73,
+        736,
+        607.22,
+        92
+      ],
+      "style": 1
+    },
+    {
+      "label": "D:\\Projects\\my-app",
+      "selector": "input",
+      "box": [
+        527,
+        491.28,
+        362,
+        40
+      ],
+      "state": {
+        "focus": true
+      },
+      "style": 2
+    },
+    {
+      "label": "新建项目",
+      "selector": "h2",
+      "box": [
+        527,
+        279.78,
+        68,
+        25
+      ],
+      "style": 3
+    },
+    {
+      "label": "侧栏",
+      "selector": "aside.sidebar",
+      "box": [
+        38,
+        78,
+        266,
+        790
+      ],
+      "style": 4
+    },
+    {
+      "label": "关闭",
+      "selector": "button.icon-btn",
+      "box": [
+        863,
+        279.28,
+        26,
+        26
+      ],
+      "style": 5
+    },
+    {
+      "label": "图标 1",
+      "selector": "button",
+      "box": [
+        527,
+        325.28,
+        36,
+        38
+      ],
+      "state": {
+        "pressed": "false"
+      },
+      "style": 6
+    },
+    {
+      "label": "图标 2",
+      "selector": "button",
+      "box": [
+        570,
+        325.78,
+        36,
+        37
+      ],
+      "state": {
+        "pressed": "false"
+      },
+      "style": 6
+    },
+    {
+      "label": "图标 3",
+      "selector": "button",
+      "box": [
+        613,
+        326.03,
+        36,
+        36.5
+      ],
+      "state": {
+        "pressed": "false"
+      },
+      "style": 6
+    },
+    {
+      "label": "图标 4",
+      "selector": "button",
+      "box": [
+        656,
+        326.03,
+        36,
+        36.5
+      ],
+      "state": {
+        "pressed": "false"
+      },
+      "style": 6
+    },
+    {
+      "label": "图标 5",
+      "selector": "button.picked",
+      "box": [
+        699,
+        326.03,
+        36,
+        36.5
+      ],
+      "state": {
+        "pressed": "true"
+      },
+      "style": 7
+    },
+    {
+      "label": "图标 6",
+      "selector": "button",
+      "box": [
+        742,
+        326.03,
+        36,
+        36.5
+      ],
+      "state": {
+        "pressed": "false"
+      },
+      "style": 6
+    },
+    {
+      "label": "项目名称",
+      "selector": "input",
+      "box": [
+        527,
+        407.28,
+        362,
+        40
+      ],
+      "style": 8
+    },
+    {
+      "label": "取消",
+      "selector": "button.btn",
+      "box": [
+        763.97,
+        584.72,
+        58.02,
+        34
+      ],
+      "style": 9
+    },
+    {
+      "label": "创建",
+      "selector": "button.btn.primary",
+      "box": [
+        830.98,
+        584.72,
+        58.02,
+        34
+      ],
+      "style": 10
+    },
+    {
+      "label": "新建项目 名称 项目路径（选填） 路径用于本地演示，不会读取磁盘文件。 ",
+      "selector": "div.sheet",
+      "box": [
+        505,
+        259.28,
+        406,
+        381.44
+      ],
+      "style": 11
+    },
+    {
+      "label": "新建项目",
+      "selector": "div.sheetHead",
+      "box": [
+        527,
+        279.28,
+        362,
+        26
+      ],
+      "style": 12
+    },
+    {
+      "label": "名称 项目路径（选填） 路径用于本地演示，不会读取磁盘文件。 取消 创建",
+      "selector": "form",
+      "box": [
+        527,
+        325.28,
+        362,
+        293.44
+      ],
+      "style": 12
+    },
+    {
+      "label": "iconsList",
+      "selector": "div.iconsList",
+      "box": [
+        527,
+        325.28,
+        362,
+        38
+      ],
+      "style": 13
+    },
+    {
+      "label": "取消 创建",
+      "selector": "div.actions",
+      "box": [
+        527,
+        584.72,
+        362,
+        34
+      ],
+      "style": 14
+    },
+    {
+      "label": "工作台",
+      "selector": "div.workbench",
+      "box": [
+        38,
+        32,
+        1340,
+        836
+      ],
+      "style": 15
+    },
+    {
+      "label": "窗口标题栏",
+      "selector": "div.winBar",
+      "box": [
+        38,
+        32,
+        1340,
+        46
+      ],
+      "style": 16
+    },
+    {
+      "label": "导航",
+      "selector": "div.nav",
+      "box": [
+        38,
+        78,
+        265,
+        156
+      ],
+      "style": 17
+    },
+    {
+      "label": "会话条目",
+      "selector": "div.row.current",
+      "box": [
+        51,
+        330,
+        239,
+        33
+      ],
+      "style": 18
+    },
+    {
+      "label": "会话条目",
+      "selector": "div.row",
+      "box": [
+        51,
+        363,
+        239,
+        33
+      ],
+      "style": 19
+    },
+    {
+      "label": "会话条目",
+      "selector": "div.row",
+      "box": [
+        51,
+        396,
+        239,
+        33
+      ],
+      "style": 19
+    },
+    {
+      "label": "消息列表",
+      "selector": "div.chat-scroll",
+      "box": [
+        304,
+        137,
+        674.69,
+        592
+      ],
+      "style": 12
+    },
+    {
+      "label": "文件变更",
+      "selector": "section.changes",
+      "box": [
+        979.69,
+        78,
+        398.31,
+        790
+      ],
+      "style": 20
+    }
+  ],
+  "styles": [
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "20px",
+      "padding": "0px",
+      "gap": "normal",
+      "border": "1px solid rgb(230, 231, 235)",
+      "shadow": "rgba(0, 0, 0, 0.133) 0px 18px 80px 0px, rgba(0, 0, 0, 0.067) 0px 2px 8px 0px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "19px",
+      "padding": "12px 13px 10px",
+      "gap": "normal",
+      "border": "1px solid rgb(223, 225, 229)",
+      "shadow": "rgba(31, 48, 83, 0.035) 0px 2px 6px 0px, rgba(18, 52, 89, 0.024) 0px 4px 18px 0px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(246, 247, 249)",
+      "radius": "10px",
+      "padding": "0px 12px",
+      "gap": "normal",
+      "border": "1px solid rgb(8, 122, 255)",
+      "shadow": "rgba(0, 122, 255, 0.067) 0px 0px 0px 3px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "17px",
+      "weight": "600",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal",
+      "fill": "linear-gradient(145deg, rgb(244, 248, 255), rgb(244, 245, 253) 54%, rgb(241, 244, 251))"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(88, 91, 99)",
+      "background": "rgb(246, 247, 249)",
+      "radius": "50%",
+      "padding": "0px",
+      "gap": "7px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "10px",
+      "padding": "6px",
+      "gap": "normal",
+      "border": "1px solid rgba(0, 0, 0, 0)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(230, 240, 255)",
+      "radius": "10px",
+      "padding": "6px",
+      "gap": "normal",
+      "border": "1px solid rgb(8, 122, 255)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(246, 247, 249)",
+      "radius": "10px",
+      "padding": "0px 12px",
+      "gap": "normal",
+      "border": "1px solid rgb(230, 231, 235)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "500",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(235, 237, 240)",
+      "radius": "10px",
+      "padding": "0px 16px",
+      "gap": "7px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "500",
+      "line": "normal",
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(8, 122, 255)",
+      "radius": "10px",
+      "padding": "0px 16px",
+      "gap": "7px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "20px 22px 22px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "7px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "9px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "0px",
+      "padding": "46px 0px 0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgb(243, 246, 254)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "8px 17px 0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "500",
+      "line": "normal",
+      "color": "rgb(8, 105, 218)",
+      "background": "rgb(230, 240, 255)",
+      "radius": "8px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(88, 91, 99)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "8px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    }
+  ]
+}

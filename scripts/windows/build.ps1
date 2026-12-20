@@ -64,7 +64,7 @@ try {
     $env:GOOS = $null
     $env:GOARCH = $null
     Invoke-ArgusBuildStep 'go' @('run', '-mod=readonly', './scripts/windows/resources', '-arch', $Arch, '-verify', $output)
-    Write-Host "Argus V0.0 (windows/$Arch) $output"
+    Write-Host "Argus V0.0.1 (windows/$Arch) $output"
 } finally {
     $env:GOOS = $previous.GOOS
     $env:GOARCH = $previous.GOARCH

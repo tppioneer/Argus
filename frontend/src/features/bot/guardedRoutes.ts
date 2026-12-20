@@ -14,6 +14,10 @@ const connections = new Map([
   ['DeepSeek Harness', { id: 'deepseek', models: ['DeepSeek V4 Pro'] }],
 ])
 
+export function workerConnection(worker: string) {
+  return connections.get(worker)
+}
+
 export function assignedRoute({ worker, model }: Pick<Session, 'worker' | 'model'>) {
   return routeFor(connections.get(worker)?.id ?? '', model)
 }
@@ -34,7 +38,10 @@ export function taskScope(row: Pick<Session, 'projectId' | 'scope' | 'kind'>) {
   return combine(...inputs)
 }
 
-export function mayContinue(row: Session, policy: Policy = managed) {
+export function mayContinue(
+  row: Pick<Session, 'worker' | 'model' | 'scope' | 'projectId' | 'kind'>,
+  policy: Policy = managed,
+) {
   const route = assignedRoute(row)
   return route.available && eligible(taskScope(row), policy, route)
 }

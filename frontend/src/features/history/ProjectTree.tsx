@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { ProfileName, SettingsGear } from '../../components/shell/SettingsGear'
 import { ProjectBadge } from '../../components/ui'
+import { catalog } from './workspaces'
 import { agents, projects, byRecency } from './model'
 import { Logo, ThreadActions, type RowProps } from './ThreadActions'
 import { go, type HistoryController } from './useHistory'
@@ -76,7 +77,7 @@ function ProjectSection({
           {expanded[index] ? <ChevronDown /> : <ChevronRight />}
         </button>
         <button className="name" onClick={() => c.navigate(index)}>
-          <ProjectBadge p={index} />
+          <ProjectBadge p={catalog.slots[index].icon} />
           {name}
         </button>
         <button
@@ -165,9 +166,10 @@ export function ProjectTree({ controller: c }: { controller: HistoryController }
         </button>
       </div>
       <div className="tree">
-        {projects.map((name, index) => (
-          <ProjectSection key={name} index={index} controller={c} />
-        ))}
+        {projects.map(
+          (name, index) =>
+            catalog.visible(index) && <ProjectSection key={name} index={index} controller={c} />,
+        )}
       </div>
       <button className="archive" onClick={() => go('space.html#open')}>
         <Archive />

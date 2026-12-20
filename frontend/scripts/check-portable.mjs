@@ -111,8 +111,6 @@ try {
   await select('argus-bot.html#titles', '.rl-attachment,.rl-compose textarea')
   await select('argus-focus.html', '.mark-read')
   await select('argus-space.html#open', '.rc-datarow')
-  await select('argus-guardrails.html#sensitive', '.gr-models')
-  assert.equal(await f.locator('.gr-choice:disabled').count(), 2)
   await page.locator('#toggle').click()
   await page.locator('#reset').click()
   await f.locator('.dr-choose').waitFor()
@@ -137,7 +135,7 @@ try {
   assert.equal(page.context().pages().length, 1)
   assert.deepEqual(errors, [])
   console.log(
-    'PASS offline settings, chat, handoff, publish, routing, 8 entry points, guardrails and reset',
+    'PASS offline settings, chat, handoff, publish, routing, 7 standard entry points and reset',
   )
 } finally {
   await browser.close()

@@ -17,6 +17,7 @@ import {
   logos as sessionLogos,
   projects as projectNames,
 } from '../history/model'
+import { catalog, sessionPath } from '../history/workspaces'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -54,8 +55,9 @@ import {
   type Message,
   type Project,
   type Session,
+  sessionAgent,
+  sourceAgent,
   type Preferences,
-  historyProject,
   usePersistedState,
   defaultProjects,
   defaultSessions,
@@ -78,7 +80,6 @@ import { boundProject, canSendThread, threadScope } from './guardedThread'
 import Changes from './Changes'
 import {
   type MenuItem,
-  BIcon,
   Menu,
   Modal,
   IBtn,
@@ -116,7 +117,7 @@ type ProjectDialogProps = {
   actives: Session[]
   close: () => void
   setDialog: (dialog: Dialog) => void
-  newChat: (pid: string) => void
+  createSession: (project: Project) => void
   activate: (session: Session) => void
   remove: (project: Project) => void
 }
@@ -222,7 +223,7 @@ function Projects({
   actives,
   close,
   setDialog,
-  newChat,
+  createSession,
   activate,
   remove,
 }: ProjectDialogProps) {
@@ -231,14 +232,14 @@ function Projects({
     <Modal title="项目管理" onClose={close} styleName="manage-projects">
       <div className="project-overview">
         {projects.map((p) => {
-          const id = historyProject(p.id)
+          const id = catalog.index(p.id)
           const list = actives.filter((s) => s.pid === p.id)
           return (
             <div key={p.id}>
               <button
                 className="open-project"
                 title={'打开 ' + p.name}
-                onClick={() => (id >= 0 ? jump(id) : list[0] ? activate(list[0]) : newChat(p.id))}
+                onClick={() => (id >= 0 ? jump(id) : list[0] ? activate(list[0]) : createSession(p))}
               >
                 <ProjectIcon icon={p.icon} />
                 <span className="ellipsis">
@@ -340,7 +341,7 @@ function App() {
   const [term, terminal] = useState(false),
     [order, sort] = usePersistedState('order', 'recent')
   const [tray, showTray] = useState(start.tray)
-  const [resolutions, resolved] = usePersistedState('thread-answers', {})
+  const [resolutions, resolved] = usePersistedState('thread-answers', {}, pilot)
   const [checkpoint, cue] = useState<string | null>(null)
   const [hushed, hush] = useState(false)
   const paused = examples.filter((e) => !resolutions[e.id])
@@ -455,8 +456,8 @@ function App() {
     right(false)
   }
   const persona = bots.find((b) => b.id === s?.botId) || bots[0]
-  const bot = s?.handoff
-    ? { ...persona, name: agentName(s.handoff.agent), modelId: s.modelId }
+  const bot = s
+    ? { ...persona, name: agentName(sessionAgent(s)), modelId: s.modelId }
     : persona
   const model = models.find((m) => m.id === s?.modelId) ?? {
     id: s?.modelId ?? '',
@@ -510,21 +511,6 @@ function App() {
     }
     if (window.location.hash === '#reply') activate(sample)
   }, [])
-  function newChat(pid = project.id, b = bots[0].id) {
-    const id = uid(),
-      x: Session = {
-        id,
-        pid,
-        title: '新会话',
-        botId: b,
-        modelId: bots.find((it) => it.id === b)?.modelId ?? model.id,
-        time: '刚刚',
-        messages: [],
-        mode: '默认权限',
-      }
-    setSessions((xs) => [x, ...xs])
-    activate(x)
-  }
   function projectRows(p: Project) {
     const list = actives.filter((x) => x.pid === p.id)
     return list.sort(
@@ -533,7 +519,7 @@ function App() {
         (order === 'recent' ? 0 : a.title.localeCompare(b.title, 'zh-Hans')),
     )
   }
-  const active = s && actionSource(s, project, model)
+  const active = s && actionSource(s, project)
   const actions: Actions | undefined = active?.handoff
     ? {
         s: active,
@@ -601,10 +587,12 @@ function App() {
             const review: Message = {
               role: 'a',
               bot: agentName(agentId),
+              agentId,
               time: '14:29',
               step: 'reviewed',
-              text:
-                resumed.mode === '只读模式'
+              text: resumed.handoff?.review
+                ? `我已接手。已确认的同邮箱规则为「${resumed.handoff.review.rule}」。接下来会${resumed.handoff.review.next}`
+                : resumed.mode === '只读模式'
                   ? '我已接手，当前为只读模式。我会先检查回调测试范围。'
                   : '我已核对工作区里的 3 个文件，登录逻辑不需要重写。接下来会用现有的 OAuth 模拟服务补齐回调测试。',
             }
@@ -664,7 +652,8 @@ function App() {
           : undefined
       const msg: Message = {
         role: 'a',
-        bot: publish && sender.handoff ? agentName(sender.handoff.agent) : bot.name,
+        bot: bot.name,
+        agentId: sessionAgent(sender),
         ...(example ?? {
           text: text
             ? answerFor(text, bot, project)
@@ -729,7 +718,7 @@ function App() {
     )
   function projectItems(p: Project): MenuItem[] {
     return [
-      ['新建会话', () => newChat(p.id), SquarePen],
+      ['新建会话', () => createSession(p), SquarePen],
       ['编辑项目', () => setDialog({ type: 'project', p }), Pencil],
       [
         '归档项目会话',
@@ -816,15 +805,21 @@ function App() {
   }, [save, settings.focus])
   const p = dialog?.type === 'project' ? dialog.p : undefined
   function openProject(p: Project) {
-    const id = historyProject(p.id)
+    const id = catalog.index(p.id)
     if (id >= 0) jump(id)
     else setDialog({ type: 'project', p })
   }
   function createSession(p: Project) {
-    const id = guardrailsEnabled ? boundProject(p) : historyProject(p.id)
-    if (id >= 0) link('modes.html?project=' + id + '#select')
-    else newChat(p.id)
+    link(guardrailsEnabled ? 'modes.html?project=' + boundProject(p) + '#select' : sessionPath(p))
   }
+  // Navigate only after the project store has persisted the new stable ID.
+  const pendingProject = useRef<string | null>(null)
+  useEffect(() => {
+    if (!pendingProject.current) return
+    const created = projects.find((p) => p.id === pendingProject.current)
+    pendingProject.current = null
+    if (created) createSession(created)
+  }, [projects])
   const bItems = (branch: string): MenuItem[] =>
     ['main', 'develop', 'feature/auth'].map((n) => [
       n,
@@ -858,7 +853,7 @@ function App() {
           <div className="nav">
             {(
               [
-                [SquarePen, '新建会话', () => link('modes.html#select')],
+                [SquarePen, '新建会话', () => createSession(project)],
                 [Search, '搜索', () => setDialog({ type: 'search' })],
                 [Inbox, '待处理', () => (tray ? back() : openTray()), true],
                 [Bot, '我的 Bot', () => manage('bots')],
@@ -938,16 +933,9 @@ function App() {
                             {row.pinned ? (
                               <Pin size={12} />
                             ) : row.handoff ? (
-                              <AgentLogo id={row.handoff.agent} size={16} />
+                              <AgentLogo id={sourceAgent(row)} size={16} />
                             ) : (
-                              <BIcon
-                                provider={
-                                  { s1: 'Anthropic', s2: 'Google', s4: 'Anthropic', s5: 'Google' }[
-                                    row.id
-                                  ] || 'OpenAI'
-                                }
-                                size={15}
-                              />
+                              <AgentLogo id={sourceAgent(row)} size={15} />
                             )}
                           </span>
                           <span className="ellipsis">{row.title}</span>
@@ -966,13 +954,13 @@ function App() {
                       </div>
                     ))}
                     {imported
-                      .filter((i) => i.p === historyProject(p.id))
+                      .filter((i) => i.p === catalog.index(p.id))
                       .map((r) => (
                         <OneThread key={r.id} r={r} />
                       ))}
-                    <HistoryRow p={historyProject(p.id)} source={source} />
-                    {!projectRows(p).length && (
-                      <button className="empty-row" onClick={() => newChat(p.id)}>
+                    <HistoryRow p={catalog.index(p.id)} source={source} />
+                    {!projectRows(p).length && !imported.some((i) => i.p === catalog.index(p.id)) && (
+                      <button className="empty-row" onClick={() => createSession(p)}>
                         <Plus size={13} />
                         新建会话
                       </button>
@@ -1075,7 +1063,7 @@ function App() {
                       className="icon-btn"
                       align="right"
                       items={[
-                        ['新建会话', () => newChat(), SquarePen],
+                        ['新建会话', () => createSession(project), SquarePen],
                         ['查看会话信息', () => setDialog({ type: 'info' }), CircleHelp],
                         null,
                         ...(pilot
@@ -1146,7 +1134,7 @@ function App() {
               <div className="no-chat">
                 <MessageCircle size={32} />
                 <h2>开始新的会话</h2>
-                <button className="btn primary" onClick={() => newChat()}>
+                <button className="btn primary" onClick={() => createSession(project)}>
                   新建会话
                 </button>
               </div>
@@ -1205,7 +1193,7 @@ function App() {
       )}
       {type === 'projects' && (
         <Projects
-          {...{ projects, actives, close, setDialog, newChat, activate }}
+          {...{ projects, actives, close, setDialog, createSession, activate }}
           remove={deleteProject}
         />
       )}
@@ -1222,7 +1210,7 @@ function App() {
             else {
               const id = uid()
               setProjects((ps) => [{ ...value, id }, ...ps])
-              newChat(id)
+              pendingProject.current = id
             }
             close()
             toast(p ? '已保存项目' : '已创建项目')
@@ -1286,7 +1274,9 @@ function App() {
             ['项目', project.name],
             ['路径', project.path || '未指定'],
             ['分支', project.branch || 'main'],
-            ['Bot', bot.name],
+            ['来源 Agent', agentName(sourceAgent(s))],
+            ['当前 Agent', bot.name],
+            ['角色', persona.id === 'codex' ? '默认' : persona.name],
             ['模型', model.name],
             ['权限', s.mode],
           ].map(([k, v]) => (

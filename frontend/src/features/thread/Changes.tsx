@@ -161,8 +161,10 @@ function Panel({
   const [discarding, setDiscarding] = useState(false)
   const rows = useRef<(HTMLDivElement | null)[]>([])
   const scroller = useRef<HTMLDivElement>(null)
+  const snapshot = session.handoff?.stage === 'sent'
   const isDemo =
-    (session.id === 's0' && session.handoff?.stage !== 'sent') ||
+    snapshot ||
+    session.id === 's0' ||
     session.handoff?.stage === 'active' ||
     session.handoff?.stage === 'quota' ||
     session.handoff?.stage === 'continued'
@@ -189,7 +191,7 @@ function Panel({
   const panel = (
     <div className="changes-shell">
       <div className="changes-top">
-        <h2>文件变更</h2>
+        <h2>{snapshot ? '交接时的变更' : '文件变更'}</h2>
         <span className="changes-qty">{changes ? files.length : 0}</span>
         {changes && <Summary stats={total} />}
         <button
@@ -229,7 +231,7 @@ function Panel({
                     {diffs[i].path && <span className="changes-path">{diffs[i].path}</span>}
                     <Summary stats={file} />
                   </button>
-                  {(expanded[i] || viewed.includes(i)) && (
+                  {!snapshot && (expanded[i] || viewed.includes(i)) && (
                     <button
                       className="th-seen"
                       aria-label={
@@ -246,23 +248,27 @@ function Panel({
               </div>
             ))}
           </div>
-          <div className="changes-actions">
-            <button onClick={() => setDiscarding(true)}>
-              <Undo2 size={15} />
-              撤销全部
-            </button>
-            <button
-              className="changes-primary"
-              disabled={!!session.handoff && session.mode === '只读模式'}
-              onClick={() => {
-                setZoom(false)
-                onConfigure()
-              }}
-            >
-              <GitCommitHorizontal size={17} />
-              提交更改
-            </button>
-          </div>
+          {snapshot ? (
+            <p className="changes-snapshot">只读快照 · 后续改动请前往接手会话查看</p>
+          ) : (
+            <div className="changes-actions">
+              <button onClick={() => setDiscarding(true)}>
+                <Undo2 size={15} />
+                撤销全部
+              </button>
+              <button
+                className="changes-primary"
+                disabled={!!session.handoff && session.mode === '只读模式'}
+                onClick={() => {
+                  setZoom(false)
+                  onConfigure()
+                }}
+              >
+                <GitCommitHorizontal size={17} />
+                提交更改
+              </button>
+            </div>
+          )}
         </>
       ) : (
         <div className="changes-empty">
@@ -271,7 +277,7 @@ function Panel({
             {!isDemo ? '暂无文件变更' : session.committed ? '已提交 3 个文件' : '已撤销全部变更'}
           </strong>
           {isDemo && session.committed && <p>{session.commitMessage}</p>}
-          {isDemo && (
+          {isDemo && !snapshot && (
             <button
               onClick={() => {
                 onUpdate({ committed: false, discarded: false, commitMessage: '' })

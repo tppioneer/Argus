@@ -26,6 +26,45 @@ async function checkUnclipped(locator) {
   assert.ok(visible, '快捷操作不应被窗口或父容器裁切')
 }
 
+// The independent handoff and publish demos share no answers or approvals with
+// the regular workbench. A model picker must never silently select a new Agent.
+export async function regularThread({ page, open }) {
+  const btn = (name) => page.getByRole('button', { name, exact: true })
+  const pick = (name) => page.getByRole('menuitem', { name, exact: true }).click()
+  const count = page.locator('.th-count')
+  await open('argus-workbench.html')
+  assert.equal(await count.innerText(), '2')
+  for (const route of ['handoff', 'publish']) {
+    await open('argus-workbench.html#' + route)
+    assert.equal(await count.innerText(), '2')
+    await page
+      .locator('.nav')
+      .getByRole('button', { name: /^待处理/ })
+      .click()
+    await btn('确认并继续').click()
+    assert.equal(await count.innerText(), '1')
+    await open('argus-workbench.html')
+    assert.equal(await count.innerText(), '2')
+  }
+  await btn('确认选择').click()
+  await btn('选择模型').click()
+  assert.equal(await page.getByRole('menuitem', { name: 'GLM-5', exact: true }).count(), 0)
+  await pick('GPT-5.3-Codex')
+  assert.equal(await btn('选择 Agent').innerText(), 'Codex')
+  await btn('选择 Agent').click()
+  await pick('角色 · 代码审查员')
+  assert.equal(await btn('选择 Agent').innerText(), 'Codex')
+  assert.equal(await btn('选择模型').innerText(), 'GPT-5.3-Codex')
+  await btn('选择 Agent').click()
+  await pick('ZCode')
+  assert.equal(await btn('选择模型').innerText(), 'GLM-5')
+  assert.match(await page.locator('.th-executor-change').innerText(), /Codex.*ZCode/)
+  await btn('快捷操作').click()
+  await btn('切换 Agent').click()
+  assert.match(await page.locator('dialog .qa-label').first().innerText(), /ZCode/)
+  await btn('取消').click()
+}
+
 export async function handoff({ page, open }) {
   const btn = (name) => page.getByRole('button', { name, exact: true })
   const click = (name) => btn(name).click()

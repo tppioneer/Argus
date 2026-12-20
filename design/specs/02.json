@@ -1,0 +1,736 @@
+{
+  "version": "0.0.1",
+  "id": "02",
+  "title": "选择接入对象",
+  "section": "首次接入",
+  "baseline": "../screenshots/02-connect.png",
+  "sha256": "bff9018843ea24440f045763a881b4d95b6420b27bc6a908bcc0b5c4e1b33e0e",
+  "viewport": {
+    "unit": "CSS px",
+    "width": 1416,
+    "height": 900,
+    "deviceScaleFactor": 2,
+    "client": [
+      38,
+      32,
+      1340,
+      836
+    ]
+  },
+  "route": "/argus-modes.html#onboard",
+  "action": "等检测结束，勾选三张可用卡片",
+  "expected": "勾选 Codex、ZCode 和 DeepSeek Harness。需要登录的 Claude Code 可稍后再接入。",
+  "source": "../../frontend/src/features/modes/multi.tsx",
+  "related": [
+    "../../frontend/src/features/modes/DirectSetup.tsx",
+    "../../frontend/src/features/modes/direct.css",
+    "../../frontend/src/features/modes/firstRun.css"
+  ],
+  "tokens": "../tokens.json",
+  "method": "computed-layout",
+  "theme": "light",
+  "scene": "../../frontend/tests/visual/scenes/01-setup.mjs",
+  "elements": [
+    {
+      "label": "DeepSeek Harness",
+      "selector": "button.dr-pick",
+      "box": [
+        734,
+        354.75,
+        208,
+        163
+      ],
+      "role": "checkbox",
+      "state": {
+        "focus": true,
+        "checked": "true"
+      },
+      "style": 0
+    },
+    {
+      "label": "窗口",
+      "selector": "div.app.fr-window",
+      "box": [
+        38,
+        32,
+        1340,
+        836
+      ],
+      "style": 1
+    },
+    {
+      "label": "窗口标题栏",
+      "selector": "div.winBar",
+      "box": [
+        38,
+        32,
+        1340,
+        46
+      ],
+      "style": 2
+    },
+    {
+      "label": "接入本机 Agent",
+      "selector": "h1",
+      "box": [
+        609.13,
+        248.27,
+        197.73,
+        39.14
+      ],
+      "style": 3
+    },
+    {
+      "label": "标题栏",
+      "selector": "header.fr-bar",
+      "box": [
+        38,
+        78,
+        1340,
+        40
+      ],
+      "style": 4
+    },
+    {
+      "label": "主内容",
+      "selector": "main.dr-choose",
+      "box": [
+        38,
+        164.27,
+        1340,
+        602.48
+      ],
+      "style": 5
+    },
+    {
+      "label": "最大化或还原",
+      "selector": "button",
+      "box": [
+        1283,
+        32,
+        48,
+        45
+      ],
+      "style": 6
+    },
+    {
+      "label": "稍后设置",
+      "selector": "button",
+      "box": [
+        1278.39,
+        82,
+        73.61,
+        32
+      ],
+      "style": 7
+    },
+    {
+      "label": "Codex",
+      "selector": "button.dr-pick",
+      "box": [
+        214,
+        354.75,
+        208,
+        163
+      ],
+      "role": "checkbox",
+      "state": {
+        "checked": "true"
+      },
+      "style": 0
+    },
+    {
+      "label": "设置 Codex 的模型",
+      "selector": "button.dr-edit",
+      "box": [
+        214,
+        526.75,
+        208,
+        36
+      ],
+      "style": 8
+    },
+    {
+      "label": "ZCode",
+      "selector": "button.dr-pick",
+      "box": [
+        474,
+        354.75,
+        208,
+        163
+      ],
+      "role": "checkbox",
+      "state": {
+        "checked": "true"
+      },
+      "style": 0
+    },
+    {
+      "label": "设置 ZCode 的模型",
+      "selector": "button.dr-edit",
+      "box": [
+        474,
+        526.75,
+        208,
+        36
+      ],
+      "style": 8
+    },
+    {
+      "label": "设置 DeepSeek Harness 的模型",
+      "selector": "button.dr-edit",
+      "box": [
+        734,
+        526.75,
+        208,
+        36
+      ],
+      "style": 8
+    },
+    {
+      "label": "Claude Code",
+      "selector": "button.dr-pick",
+      "box": [
+        994,
+        354.75,
+        208,
+        163
+      ],
+      "role": "checkbox",
+      "state": {
+        "disabled": true,
+        "checked": "false"
+      },
+      "style": 0
+    },
+    {
+      "label": "前往登录",
+      "selector": "button.dr-login",
+      "box": [
+        994,
+        526.75,
+        208,
+        36
+      ],
+      "style": 9
+    },
+    {
+      "label": "选择 Codex 历史会话范围",
+      "selector": "button.dr-import",
+      "box": [
+        527.77,
+        586.75,
+        360.47,
+        43
+      ],
+      "style": 10
+    },
+    {
+      "label": "接入 3 个 Agent",
+      "selector": "button.primary.fr-cta",
+      "box": [
+        597,
+        661.75,
+        222,
+        43
+      ],
+      "style": 11
+    },
+    {
+      "label": "重新检测",
+      "selector": "button.dr-scan",
+      "box": [
+        660.69,
+        714.75,
+        94.61,
+        32
+      ],
+      "style": 12
+    },
+    {
+      "label": "Argus 稍后设置 接入本机 Agent 检测到 4 个 Agent，",
+      "selector": "div.desk.fr-desk",
+      "box": [
+        0,
+        0,
+        1416,
+        900
+      ],
+      "style": 13
+    },
+    {
+      "label": "Argus",
+      "selector": "div.winLogo",
+      "box": [
+        38,
+        42,
+        266,
+        25
+      ],
+      "style": 14
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        61,
+        42,
+        25,
+        25
+      ],
+      "style": 15
+    },
+    {
+      "label": "winBtns",
+      "selector": "div.winBtns",
+      "box": [
+        1236,
+        32,
+        142,
+        45
+      ],
+      "style": 6
+    },
+    {
+      "label": "fr-brand",
+      "selector": "div.fr-brand",
+      "box": [
+        676.5,
+        170.27,
+        63,
+        63
+      ],
+      "style": 16
+    },
+    {
+      "label": "Argus",
+      "selector": "img",
+      "box": [
+        676.5,
+        170.27,
+        63,
+        63
+      ],
+      "style": 16
+    },
+    {
+      "label": "Codex 3 个模型可用 GPT-5.4 ZCode 4 个模型可用 ",
+      "selector": "div.dr-cards",
+      "box": [
+        197,
+        353.75,
+        1022,
+        218
+      ],
+      "style": 17
+    },
+    {
+      "label": "Codex 3 个模型可用 GPT-5.4",
+      "selector": "section.dr-card.picked",
+      "box": [
+        197,
+        353.75,
+        242,
+        218
+      ],
+      "style": 18
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        299.5,
+        389.75,
+        37,
+        37
+      ],
+      "style": 16
+    },
+    {
+      "label": "GPT-5.4",
+      "selector": "div.dr-card-bottom",
+      "box": [
+        214,
+        517.75,
+        208,
+        53
+      ],
+      "style": 19
+    },
+    {
+      "label": "ZCode 4 个模型可用 GLM-5.1",
+      "selector": "section.dr-card.picked",
+      "box": [
+        457,
+        353.75,
+        242,
+        218
+      ],
+      "style": 18
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        559.5,
+        389.75,
+        37,
+        37
+      ],
+      "style": 16
+    },
+    {
+      "label": "GLM-5.1",
+      "selector": "div.dr-card-bottom",
+      "box": [
+        474,
+        517.75,
+        208,
+        53
+      ],
+      "style": 19
+    },
+    {
+      "label": "DeepSeek Harness 2 个模型可用 DeepSeek V4",
+      "selector": "section.dr-card.picked",
+      "box": [
+        717,
+        353.75,
+        242,
+        218
+      ],
+      "style": 18
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        819.5,
+        389.75,
+        37,
+        37
+      ],
+      "style": 16
+    },
+    {
+      "label": "DeepSeek V4 Pro",
+      "selector": "div.dr-card-bottom",
+      "box": [
+        734,
+        517.75,
+        208,
+        53
+      ],
+      "style": 19
+    },
+    {
+      "label": "Claude Code 需要登录 前往登录",
+      "selector": "section.dr-card.needs",
+      "box": [
+        977,
+        353.75,
+        242,
+        218
+      ],
+      "style": 20
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        1079.5,
+        389.75,
+        37,
+        37
+      ],
+      "style": 16
+    },
+    {
+      "label": "前往登录",
+      "selector": "div.dr-card-bottom",
+      "box": [
+        994,
+        517.75,
+        208,
+        53
+      ],
+      "style": 19
+    },
+    {
+      "label": "Codex 历史会话 仅已添加的项目 选择范围",
+      "selector": "div.dr-index-row",
+      "box": [
+        527.77,
+        586.75,
+        360.47,
+        53
+      ],
+      "style": 16
+    },
+    {
+      "label": "沿用本机 Agent 的登录和模型配置，Argus 不会改写原设置。",
+      "selector": "div.fr-privacy",
+      "box": [
+        524.69,
+        813,
+        366.63,
+        55
+      ],
+      "style": 21
+    }
+  ],
+  "styles": [
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(25, 32, 53)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "7px 0px 0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(25, 32, 53)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "11px",
+      "padding": "46px 0px 0px",
+      "gap": "normal",
+      "shadow": "rgba(27, 52, 105, 0.224) 0px 24px 66px 0px, rgba(52, 67, 119, 0.09) 0px 3px 10px 0px, rgba(33, 69, 137, 0.16) 0px 0px 0px 1px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgb(243, 246, 254)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "29px",
+      "weight": "655",
+      "line": "39.15px",
+      "color": "rgb(25, 32, 53)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(25, 32, 53)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 26px 0px 23px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(25, 32, 53)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "6px 0px 20px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "455",
+      "line": "normal",
+      "color": "rgb(107, 116, 131)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "9px",
+      "padding": "6px 10px",
+      "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "475",
+      "line": "normal",
+      "color": "rgb(51, 66, 94)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "10px",
+      "padding": "0px",
+      "gap": "9px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "475",
+      "line": "normal",
+      "color": "rgb(8, 116, 243)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "10px",
+      "padding": "0px",
+      "gap": "9px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(82, 100, 126)",
+      "background": "rgba(255, 255, 255, 0.76)",
+      "radius": "10px",
+      "padding": "0px 16px",
+      "gap": "9px",
+      "border": "1px solid rgb(224, 231, 243)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "15px",
+      "weight": "535",
+      "line": "normal",
+      "color": "rgb(255, 255, 255)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "9px",
+      "padding": "0px 27px",
+      "gap": "11px",
+      "shadow": "rgba(8, 122, 255, 0.11) 0px 4px 12px 0px, rgba(0, 72, 237, 0.13) 0px 1px 2px 0px",
+      "fill": "linear-gradient(rgb(18, 138, 255), rgb(0, 115, 246))"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(105, 121, 142)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "9px",
+      "padding": "6px 10px",
+      "gap": "7px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(27, 32, 48)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "32px 38px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "17px",
+      "weight": "680",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 18px 0px 23px",
+      "gap": "10px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "17px",
+      "weight": "680",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(25, 32, 53)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(25, 32, 53)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "18px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(25, 32, 53)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "15px",
+      "padding": "0px 16px",
+      "gap": "normal",
+      "border": "1px solid rgb(40, 137, 255)",
+      "shadow": "rgb(38, 134, 252) 0px 0px 0px 0.45px, rgba(22, 125, 255, 0.075) 0px 5px 12px -3px, rgba(56, 135, 251, 0.03) 0px 0px 0px 3px",
+      "fill": "linear-gradient(160deg, rgb(255, 255, 255) 4%, rgb(246, 250, 255) 97%)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(25, 32, 53)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "8px 0px",
+      "gap": "normal",
+      "border": "1px solid rgb(228, 234, 243)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(25, 32, 53)",
+      "background": "rgba(255, 255, 255, 0.92)",
+      "radius": "15px",
+      "padding": "0px 16px",
+      "gap": "normal",
+      "border": "1px solid rgb(223, 228, 238)",
+      "shadow": "rgba(24, 56, 101, 0.02) 0px 2px 3px 0px, rgba(22, 41, 98, 0.08) 0px 7px 18px -10px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "12.7px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(103, 117, 141)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 0px 5px",
+      "gap": "7px"
+    }
+  ]
+}

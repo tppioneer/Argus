@@ -1,4 +1,4 @@
-import { useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import {
   Archive,
   ChevronDown,
@@ -27,6 +27,8 @@ import {
   storedThreads,
   type Thread,
 } from '../../features/history/model'
+import { catalog, firstProject, sessionPath } from '../../features/history/workspaces'
+import { expandHistory } from '../../features/history/launchPreferences'
 import { isNativeWindow, windowAction } from '../../services/window'
 import { ProjectIcon } from './kit'
 import './win.css'
@@ -44,18 +46,14 @@ export function jump(project: number, extra = ''): void {
 /** Search, counts, and the project tree share the same opt-out rules. */
 export function records(): Thread[] {
   const rows = storedThreads()
-  return importingDisabled() ? rows.filter((row) => !isCodexImport(row)) : rows
+  const hide = importingDisabled()
+  return rows.filter((row) => !row.inactive && (!hide || !isCodexImport(row)))
 }
 
 /** A hidden history row is still owned by its source and must survive edits. */
 export function putRows(items: Thread[]): void {
-  if (!importingDisabled()) {
-    persist(items)
-    return
-  }
-
   const visibleIds = new Set(items.map((item) => item.id))
-  const retained = storedThreads().filter((row) => !visibleIds.has(row.id) && isCodexImport(row))
+  const retained = storedThreads().filter((row) => !visibleIds.has(row.id))
   persist([...items, ...retained])
 }
 
@@ -156,7 +154,12 @@ export function WinBar({ group, page, project, setup = false, openGroup }: WinBa
 type HistoryRowProps = { p: number; source?: readonly Thread[] }
 
 export function HistoryRow({ p, source = records() }: HistoryRowProps) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(expandHistory)
+  useEffect(() => {
+    const sync = () => setOpen(expandHistory())
+    window.addEventListener('argus:preferences', sync)
+    return () => window.removeEventListener('argus:preferences', sync)
+  }, [])
   const rows = source.filter((thread) => thread.p === p && thread.hist).sort(byRank)
   if (!rows.length) return null
 
@@ -229,7 +232,7 @@ export function Heading({
   openProject,
 }: HeadingProps) {
   const projectName = name || projects[index]
-  const path = 'modes.html' + (index ? '?project=' + index : '') + '#select'
+  const path = catalog.slots[index] ? sessionPath(catalog.slots[index]) : 'modes.html#select'
   return (
     <div className={'winProject ' + (active ? 'wSelected' : '')}>
       <button
@@ -263,8 +266,26 @@ export function Heading({
   )
 }
 
-export function Projects({ children, page = '' }: { children?: ReactNode; page?: string }) {
-  const [closed, setClosed] = useState<boolean[]>(() => projects.map((_, index) => index !== 0))
+type ProjectsProps = {
+  children?: ReactNode
+  page?: string
+  activeProject?: number
+  running?: (index: number) => ReactNode
+  runningIds?: (number | undefined)[]
+}
+export function Projects({
+  children,
+  page = '',
+  activeProject = firstProject,
+  running,
+  runningIds,
+}: ProjectsProps) {
+  const [closed, setClosed] = useState<boolean[]>(() =>
+    projects.map((_, index) => index !== activeProject),
+  )
+  useEffect(() => {
+    setClosed((previous) => previous.map((v, i) => (i === activeProject ? false : v)))
+  }, [activeProject])
   const compare = ['parallel', 'compare-code', 'compare-live'].includes(page)
   const source = records()
   function toggleAll() {
@@ -286,37 +307,41 @@ export function Projects({ children, page = '' }: { children?: ReactNode; page?:
           <ChevronsUpDown size={15} />
         </button>
       </div>
-      {projects.map((name, index) => (
-        <div key={name} className="winPart">
-          <Heading
-            index={index}
-            closed={closed[index]}
-            toggle={() => setClosed(closed.map((value, i) => (i === index ? !value : value)))}
-          />
-          {!closed[index] && (
-            <>
-              {index === 0 && children}
-              {index === 0 && compare && (
-                <button
-                  type="button"
-                  className="winThread wSelected"
-                  onClick={() => link('modes.html#parallel')}
-                >
-                  <Columns2 size={16} />
-                  API 用量卡片
-                </button>
+      {projects.map(
+        (name, index) =>
+          catalog.visible(index) && (
+            <div key={name} className="winPart">
+              <Heading
+                index={index}
+                closed={closed[index]}
+                toggle={() => setClosed(closed.map((value, i) => (i === index ? !value : value)))}
+              />
+              {!closed[index] && (
+                <>
+                  {running?.(index)}
+                  {index === 0 && children}
+                  {index === 0 && compare && (
+                    <button
+                      type="button"
+                      className="winThread wSelected"
+                      onClick={() => link('modes.html#parallel')}
+                    >
+                      <Columns2 size={16} />
+                      API 用量卡片
+                    </button>
+                  )}
+                  {source
+                    .filter((row) => row.p === index && !row.hist && !runningIds?.includes(row.id))
+                    .sort(byRank)
+                    .map((row) => (
+                      <OneThread key={row.id} r={row} selected={page === 'team' && row.id === 0} />
+                    ))}
+                  <HistoryRow p={index} source={source} />
+                </>
               )}
-              {source
-                .filter((row) => row.p === index && !row.hist)
-                .sort(byRank)
-                .map((row) => (
-                  <OneThread key={row.id} r={row} selected={page === 'team' && row.id === 0} />
-                ))}
-              <HistoryRow p={index} source={source} />
-            </>
-          )}
-        </div>
-      ))}
+            </div>
+          ),
+      )}
     </div>
   )
 }

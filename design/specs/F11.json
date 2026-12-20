@@ -1,0 +1,1869 @@
+{
+  "version": "0.0.1",
+  "id": "F11",
+  "title": "区分已授权与已完成",
+  "section": "专注调度",
+  "baseline": "../screenshots/F11-done.png",
+  "sha256": "7ce6c0832bca54c8b7667e091f29143c6574146775e5787d624656bb133ea3ef",
+  "viewport": {
+    "unit": "CSS px",
+    "width": 1416,
+    "height": 900,
+    "deviceScaleFactor": 2,
+    "client": [
+      38,
+      32,
+      1340,
+      836
+    ]
+  },
+  "route": "/argus-focus.html",
+  "action": "点「仅允许此项修改」，查看本轮决定",
+  "expected": "三项进入只读分析，一项按 v3 获得修改授权。这里只汇总本轮决定，执行结果稍后回传。",
+  "source": "../../frontend/src/features/focus/main.tsx",
+  "related": [
+    "../../frontend/src/features/focus/Overview.tsx",
+    "../../frontend/src/features/focus/Review.tsx",
+    "../../frontend/src/features/focus/Decisions.tsx",
+    "../../frontend/src/features/focus/flow.css"
+  ],
+  "tokens": "../tokens.json",
+  "method": "computed-layout",
+  "theme": "light",
+  "scene": "../../frontend/tests/visual/scenes/09-focus.mjs",
+  "elements": [
+    {
+      "label": "窗口",
+      "selector": "div.app",
+      "box": [
+        38,
+        32,
+        1340,
+        836
+      ],
+      "style": 0
+    },
+    {
+      "label": "窗口标题栏",
+      "selector": "div.winBar",
+      "box": [
+        38,
+        32,
+        1340,
+        46
+      ],
+      "style": 1
+    },
+    {
+      "label": "工作区",
+      "selector": "div.workspace",
+      "box": [
+        304,
+        78,
+        1074,
+        790
+      ],
+      "style": 2
+    },
+    {
+      "label": "需要你的决定都处理完了",
+      "selector": "h2",
+      "box": [
+        935.73,
+        332.27,
+        418.27,
+        30.44
+      ],
+      "style": 3
+    },
+    {
+      "label": "侧栏",
+      "selector": "aside",
+      "box": [
+        38,
+        78,
+        266,
+        790
+      ],
+      "style": 4
+    },
+    {
+      "label": "显示或隐藏项目栏",
+      "selector": "button",
+      "box": [
+        258,
+        40.5,
+        28,
+        28
+      ],
+      "style": 5
+    },
+    {
+      "label": "管理项目",
+      "selector": "button",
+      "box": [
+        328,
+        45,
+        25.81,
+        19
+      ],
+      "style": 6
+    },
+    {
+      "label": "Atlas Docs",
+      "selector": "button",
+      "box": [
+        387.81,
+        46.5,
+        64.86,
+        16
+      ],
+      "style": 6
+    },
+    {
+      "label": "最大化或还原",
+      "selector": "button",
+      "box": [
+        1283,
+        32,
+        48,
+        45
+      ],
+      "style": 7
+    },
+    {
+      "label": "新建会话",
+      "selector": "button",
+      "box": [
+        55,
+        86,
+        231,
+        37
+      ],
+      "style": 8
+    },
+    {
+      "label": "搜索",
+      "selector": "button",
+      "box": [
+        55,
+        123,
+        231,
+        37
+      ],
+      "style": 8
+    },
+    {
+      "label": "待处理",
+      "selector": "button.inbox-link.active",
+      "box": [
+        55,
+        160,
+        231,
+        37
+      ],
+      "style": 9
+    },
+    {
+      "label": "我的 Bot",
+      "selector": "button.bot-link",
+      "box": [
+        55,
+        197,
+        231,
+        37
+      ],
+      "style": 8
+    },
+    {
+      "label": "项目",
+      "selector": "button",
+      "box": [
+        65,
+        264,
+        26.02,
+        13
+      ],
+      "style": 10
+    },
+    {
+      "label": "button",
+      "selector": "button",
+      "box": [
+        265,
+        263,
+        15,
+        15
+      ],
+      "style": 10
+    },
+    {
+      "label": "折叠Atlas Docs",
+      "selector": "button.wExp",
+      "box": [
+        51,
+        293,
+        27,
+        34
+      ],
+      "state": {
+        "expanded": "true"
+      },
+      "style": 11
+    },
+    {
+      "label": "查看 Atlas Docs 的全部会话",
+      "selector": "button.wName",
+      "box": [
+        78,
+        293,
+        180,
+        34
+      ],
+      "style": 12
+    },
+    {
+      "label": "新建项目会话",
+      "selector": "button.wEdit",
+      "box": [
+        258,
+        293,
+        32,
+        34
+      ],
+      "style": 11
+    },
+    {
+      "label": "邀请链接过期判断",
+      "selector": "button.thread.active",
+      "box": [
+        51,
+        327,
+        239,
+        30
+      ],
+      "style": 13
+    },
+    {
+      "label": "整理成员权限说明",
+      "selector": "button.thread",
+      "box": [
+        51,
+        357,
+        239,
+        30
+      ],
+      "style": 14
+    },
+    {
+      "label": "折叠Orbit Web",
+      "selector": "button.wExp",
+      "box": [
+        51,
+        390,
+        27,
+        34
+      ],
+      "state": {
+        "expanded": "true"
+      },
+      "style": 11
+    },
+    {
+      "label": "查看 Orbit Web 的全部会话",
+      "selector": "button.wName",
+      "box": [
+        78,
+        390,
+        180,
+        34
+      ],
+      "style": 12
+    },
+    {
+      "label": "新建项目会话",
+      "selector": "button.wEdit",
+      "box": [
+        258,
+        390,
+        32,
+        34
+      ],
+      "style": 11
+    },
+    {
+      "label": "弱网下重复提交订单",
+      "selector": "button.thread",
+      "box": [
+        51,
+        424,
+        239,
+        30
+      ],
+      "style": 14
+    },
+    {
+      "label": "订单列表翻页后筛选丢失",
+      "selector": "button.thread",
+      "box": [
+        51,
+        454,
+        239,
+        30
+      ],
+      "style": 14
+    },
+    {
+      "label": "展开Orbit Web的历史会话",
+      "selector": "button",
+      "box": [
+        61,
+        484,
+        27,
+        29
+      ],
+      "state": {
+        "expanded": "false"
+      },
+      "style": 15
+    },
+    {
+      "label": "历史会话 12",
+      "selector": "button",
+      "box": [
+        88,
+        484,
+        202,
+        29
+      ],
+      "style": 16
+    },
+    {
+      "label": "折叠Nova API",
+      "selector": "button.wExp",
+      "box": [
+        51,
+        516,
+        27,
+        34
+      ],
+      "state": {
+        "expanded": "true"
+      },
+      "style": 11
+    },
+    {
+      "label": "查看 Nova API 的全部会话",
+      "selector": "button.wName",
+      "box": [
+        78,
+        516,
+        180,
+        34
+      ],
+      "style": 12
+    },
+    {
+      "label": "新建项目会话",
+      "selector": "button.wEdit",
+      "box": [
+        258,
+        516,
+        32,
+        34
+      ],
+      "style": 11
+    },
+    {
+      "label": "退出登录后无法返回首页",
+      "selector": "button.thread",
+      "box": [
+        51,
+        550,
+        239,
+        30
+      ],
+      "style": 14
+    },
+    {
+      "label": "批量上传中断",
+      "selector": "button.thread",
+      "box": [
+        51,
+        580,
+        239,
+        30
+      ],
+      "style": 14
+    },
+    {
+      "label": "展开Nova API的历史会话",
+      "selector": "button",
+      "box": [
+        61,
+        610,
+        27,
+        29
+      ],
+      "state": {
+        "expanded": "false"
+      },
+      "style": 15
+    },
+    {
+      "label": "历史会话 1",
+      "selector": "button",
+      "box": [
+        88,
+        610,
+        202,
+        29
+      ],
+      "style": 16
+    },
+    {
+      "label": "小汐 后台任务 · 8 项",
+      "selector": "button.side-summary",
+      "box": [
+        52,
+        718,
+        237,
+        53
+      ],
+      "style": 17
+    },
+    {
+      "label": "已归档",
+      "selector": "button.wArchive",
+      "box": [
+        51,
+        775,
+        239,
+        32
+      ],
+      "style": 18
+    },
+    {
+      "label": "设置",
+      "selector": "button",
+      "box": [
+        253,
+        827.5,
+        25,
+        25
+      ],
+      "style": 19
+    },
+    {
+      "label": "TS invitation.ts",
+      "selector": "button.sel",
+      "box": [
+        327,
+        195,
+        128.02,
+        37
+      ],
+      "style": 20
+    },
+    {
+      "label": "TS invitation.test.ts",
+      "selector": "button",
+      "box": [
+        471.02,
+        195,
+        132,
+        37
+      ],
+      "style": 21
+    },
+    {
+      "label": "第 42 行",
+      "selector": "button.anchor-link",
+      "box": [
+        822.48,
+        246.5,
+        65.25,
+        17
+      ],
+      "style": 22
+    },
+    {
+      "label": "定位第 34 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        320,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "定位第 35 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        345,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "定位第 36 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        370,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "定位第 37 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        395,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "定位第 38 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        420,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "定位第 39 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        445,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "定位第 40 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        470,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "定位第 41 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        495,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "定位第 − 行",
+      "selector": "button.code-line.minus",
+      "box": [
+        328,
+        520,
+        558.73,
+        25
+      ],
+      "state": {
+        "disabled": true
+      },
+      "style": 24
+    },
+    {
+      "label": "定位第 42 行",
+      "selector": "button.code-line.plus",
+      "box": [
+        328,
+        545,
+        558.73,
+        25
+      ],
+      "style": 25
+    },
+    {
+      "label": "定位第 43 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        570,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "定位第 44 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        595,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "定位第 45 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        620,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "定位第 46 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        645,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "定位第 47 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        670,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "定位第 48 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        695,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "定位第 49 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        720,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "定位第 50 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        745,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "定位第 51 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        770,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "定位第 55 行",
+      "selector": "button.code-line",
+      "box": [
+        328,
+        870,
+        558.73,
+        25
+      ],
+      "style": 23
+    },
+    {
+      "label": "查看另一个文件",
+      "selector": "button.mini.next-file",
+      "box": [
+        751.42,
+        816.5,
+        136.31,
+        33
+      ],
+      "state": {
+        "disabled": true
+      },
+      "style": 26
+    },
+    {
+      "label": "回到原会话",
+      "selector": "button.exit",
+      "box": [
+        1326,
+        150,
+        29,
+        29
+      ],
+      "style": 27
+    },
+    {
+      "label": "回到原来的位置",
+      "selector": "button.primary.return-btn",
+      "box": [
+        1084.7,
+        525.7,
+        120.31,
+        35
+      ],
+      "style": 28
+    },
+    {
+      "label": "看全部后台任务",
+      "selector": "button.more-detail",
+      "box": [
+        1089.7,
+        574.7,
+        110.31,
+        19
+      ],
+      "style": 29
+    },
+    {
+      "label": "Argus 项目 Atlas Docs 待处理 新建会话 搜索 待处理 ",
+      "selector": "div.desk.focus-desk",
+      "box": [
+        0,
+        0,
+        1416,
+        900
+      ],
+      "style": 30
+    },
+    {
+      "label": "Argus",
+      "selector": "div.winLogo",
+      "box": [
+        38,
+        40.5,
+        266,
+        28
+      ],
+      "style": 31
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        61,
+        42,
+        25,
+        25
+      ],
+      "style": 32
+    },
+    {
+      "label": "项目 Atlas Docs 待处理",
+      "selector": "div.winCaption",
+      "box": [
+        328,
+        45,
+        197.38,
+        19
+      ],
+      "style": 33
+    },
+    {
+      "label": "winBtns",
+      "selector": "div.winBtns",
+      "box": [
+        1236,
+        32,
+        142,
+        45
+      ],
+      "style": 34
+    },
+    {
+      "label": "新建会话 搜索 待处理 我的 Bot",
+      "selector": "div.navlist",
+      "box": [
+        38,
+        78,
+        265,
+        156
+      ],
+      "style": 35
+    },
+    {
+      "label": "项目 Atlas Docs 邀请链接过期判断 整理成员权限说明 Orbi",
+      "selector": "div.tree",
+      "box": [
+        38,
+        234,
+        265,
+        481
+      ],
+      "style": 36
+    },
+    {
+      "label": "项目",
+      "selector": "div.label",
+      "box": [
+        55,
+        247,
+        231,
+        46
+      ],
+      "style": 37
+    },
+    {
+      "label": "Atlas Docs 邀请链接过期判断 整理成员权限说明",
+      "selector": "div.project",
+      "box": [
+        51,
+        293,
+        239,
+        94
+      ],
+      "style": 38
+    },
+    {
+      "label": "Atlas Docs",
+      "selector": "div.winProject",
+      "box": [
+        51,
+        293,
+        239,
+        34
+      ],
+      "style": 39
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        82,
+        334,
+        16,
+        16
+      ],
+      "style": 40
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        82,
+        364,
+        16,
+        16
+      ],
+      "style": 41
+    },
+    {
+      "label": "Orbit Web 弱网下重复提交订单 订单列表翻页后筛选丢失 历史会话",
+      "selector": "div.project",
+      "box": [
+        51,
+        390,
+        239,
+        123
+      ],
+      "style": 38
+    },
+    {
+      "label": "Orbit Web",
+      "selector": "div.winProject",
+      "box": [
+        51,
+        390,
+        239,
+        34
+      ],
+      "style": 39
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        82,
+        431,
+        16,
+        16
+      ],
+      "style": 41
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        82,
+        461,
+        16,
+        16
+      ],
+      "style": 41
+    },
+    {
+      "label": "历史会话 12",
+      "selector": "div.wHistory",
+      "box": [
+        51,
+        484,
+        239,
+        29
+      ],
+      "style": 38
+    },
+    {
+      "label": "历史会话 12",
+      "selector": "div.wHistLink",
+      "box": [
+        61,
+        484,
+        229,
+        29
+      ],
+      "style": 42
+    },
+    {
+      "label": "Nova API 退出登录后无法返回首页 批量上传中断 历史会话 1",
+      "selector": "div.project",
+      "box": [
+        51,
+        516,
+        239,
+        123
+      ],
+      "style": 38
+    },
+    {
+      "label": "Nova API",
+      "selector": "div.winProject",
+      "box": [
+        51,
+        516,
+        239,
+        34
+      ],
+      "style": 39
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        82,
+        557,
+        16,
+        16
+      ],
+      "style": 41
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        82,
+        587,
+        16,
+        16
+      ],
+      "style": 41
+    },
+    {
+      "label": "历史会话 1",
+      "selector": "div.wHistory",
+      "box": [
+        51,
+        610,
+        239,
+        29
+      ],
+      "style": 38
+    },
+    {
+      "label": "历史会话 1",
+      "selector": "div.wHistLink",
+      "box": [
+        61,
+        610,
+        229,
+        29
+      ],
+      "style": 42
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        63,
+        730,
+        29,
+        29
+      ],
+      "style": 43
+    },
+    {
+      "label": "Alex Chen",
+      "selector": "div.profile",
+      "box": [
+        57,
+        811,
+        227,
+        57
+      ],
+      "style": 44
+    },
+    {
+      "label": "Atlas Docs 修复邀请链接过期判断 fix/invite-exp",
+      "selector": "div.topbar.main-top",
+      "box": [
+        304,
+        78,
+        1074,
+        57
+      ],
+      "style": 45
+    },
+    {
+      "label": "专注中",
+      "selector": "div.popover",
+      "box": [
+        1130.69,
+        89.5,
+        104.7,
+        33
+      ],
+      "style": 46
+    },
+    {
+      "label": "演示场景",
+      "selector": "div.popover",
+      "box": [
+        1245.39,
+        89.5,
+        109.61,
+        33
+      ],
+      "style": 46
+    },
+    {
+      "label": "文件变更 2 +7 −1 TS invitation.ts TS inv",
+      "selector": "div.stage",
+      "box": [
+        304,
+        135,
+        1074,
+        733
+      ],
+      "style": 2
+    },
+    {
+      "label": "文件变更 2 +7 −1 TS invitation.ts TS inv",
+      "selector": "div.review",
+      "box": [
+        304,
+        135,
+        606.73,
+        733
+      ],
+      "style": 47
+    },
+    {
+      "label": "文件变更 2 +7 −1",
+      "selector": "div.sec-head",
+      "box": [
+        327,
+        135,
+        560.73,
+        60
+      ],
+      "style": 48
+    },
+    {
+      "label": "TS invitation.ts TS invitation.test.",
+      "selector": "div.tabs-file",
+      "box": [
+        327,
+        195,
+        560.73,
+        38
+      ],
+      "style": 49
+    },
+    {
+      "label": "src access invitation.ts 第 42 行",
+      "selector": "div.file-path",
+      "box": [
+        327,
+        233,
+        560.73,
+        44
+      ],
+      "style": 50
+    },
+    {
+      "label": "@@ −34,22 +34,22 @@ 34 export functi",
+      "selector": "div.codebox",
+      "box": [
+        327,
+        277,
+        560.73,
+        521
+      ],
+      "style": 51
+    },
+    {
+      "label": "@@ −34,22 +34,22 @@",
+      "selector": "div.hunk",
+      "box": [
+        328,
+        278,
+        558.73,
+        34
+      ],
+      "style": 52
+    },
+    {
+      "label": "1 / 2 个文件已查看 查看另一个文件",
+      "selector": "div.file-footer",
+      "box": [
+        327,
+        798,
+        560.73,
+        70
+      ],
+      "style": 53
+    },
+    {
+      "label": "后台待处理 需要你的决定都处理完了 3 项开始只读分析 S-1042 已",
+      "selector": "div.tray",
+      "box": [
+        910.73,
+        135,
+        467.27,
+        733
+      ],
+      "style": 54
+    },
+    {
+      "label": "后台待处理 需要你的决定都处理完了 3 项开始只读分析 S-1042 已",
+      "selector": "div.decisions",
+      "box": [
+        911.73,
+        135,
+        466.27,
+        733
+      ],
+      "style": 2
+    },
+    {
+      "label": "后台待处理",
+      "selector": "div.sec-head",
+      "box": [
+        911.73,
+        135,
+        466.27,
+        60
+      ],
+      "style": 55
+    },
+    {
+      "label": "需要你的决定都处理完了 3 项开始只读分析 S-1042 已获准按 v3",
+      "selector": "div.finish",
+      "box": [
+        911.73,
+        195,
+        466.27,
+        418.7
+      ],
+      "style": 56
+    },
+    {
+      "label": "3 项开始只读分析 S-1042 已获准按 v3 修改",
+      "selector": "div.recap",
+      "box": [
+        992.36,
+        382.7,
+        305,
+        84
+      ],
+      "style": 57
+    }
+  ],
+  "styles": [
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 42, 64)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "11px",
+      "padding": "46px 0px 0px",
+      "gap": "normal",
+      "shadow": "rgba(27, 52, 105, 0.224) 0px 24px 66px 0px, rgba(52, 67, 119, 0.09) 0px 3px 10px 0px, rgba(33, 69, 137, 0.16) 0px 0px 0px 1px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgb(243, 246, 254)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 42, 64)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "21px",
+      "weight": "620",
+      "line": "30.45px",
+      "color": "rgb(24, 42, 67)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal",
+      "fill": "linear-gradient(145deg, rgb(244, 248, 255), rgb(244, 245, 253) 54%, rgb(241, 244, 251))"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "17px",
+      "weight": "680",
+      "line": "normal",
+      "color": "rgb(105, 118, 139)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "6px",
+      "padding": "0px",
+      "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "455",
+      "line": "normal",
+      "color": "rgb(105, 118, 139)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "490",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "7px",
+      "padding": "0px 12px",
+      "gap": "13px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "490",
+      "line": "normal",
+      "color": "rgb(9, 100, 216)",
+      "background": "rgb(226, 237, 255)",
+      "radius": "7px",
+      "padding": "0px 12px",
+      "gap": "13px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "480",
+      "line": "13px",
+      "color": "rgb(105, 118, 139)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(105, 118, 139)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "600",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "10px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "435",
+      "line": "normal",
+      "color": "rgb(7, 107, 224)",
+      "background": "rgb(222, 235, 255)",
+      "radius": "8px",
+      "padding": "0px 4px 0px 31px",
+      "gap": "10px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "435",
+      "line": "normal",
+      "color": "color(srgb 0.200196 0.247922 0.333529)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "8px",
+      "padding": "0px 4px 0px 31px",
+      "gap": "10px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(105, 118, 139)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "455",
+      "line": "normal",
+      "color": "rgb(105, 118, 139)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 13px 0px 0px",
+      "gap": "9px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(57, 73, 96)",
+      "background": "rgba(233, 237, 246, 0.5)",
+      "radius": "13px",
+      "padding": "7px 11px",
+      "gap": "9px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "475",
+      "line": "normal",
+      "color": "rgb(105, 118, 139)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "8px",
+      "padding": "0px 12px",
+      "gap": "13px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(105, 118, 139)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "4px",
+      "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "550",
+      "line": "normal",
+      "color": "rgb(8, 117, 230)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 7px",
+      "gap": "7px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "465",
+      "line": "normal",
+      "color": "rgb(101, 117, 140)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 7px",
+      "gap": "7px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "12px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(87, 129, 179)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(39, 56, 82)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "0px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(39, 56, 82)",
+      "background": "rgb(255, 239, 239)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "0px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(39, 56, 82)",
+      "background": "rgb(225, 248, 236)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "0px",
+      "shadow": "rgb(36, 125, 245) 3px 0px 0px 0px inset"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "490",
+      "line": "normal",
+      "color": "rgb(8, 111, 219)",
+      "background": "rgb(234, 244, 255)",
+      "radius": "18px",
+      "padding": "7px 12px",
+      "gap": "7px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "15px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(103, 123, 148)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "8px",
+      "padding": "6px",
+      "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "530",
+      "line": "normal",
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(0, 122, 255)",
+      "radius": "22px",
+      "padding": "0px 15px",
+      "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(87, 114, 150)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 42, 64)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "32px 38px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "17px",
+      "weight": "680",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 18px 0px 23px",
+      "gap": "10px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "17px",
+      "weight": "680",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "455",
+      "line": "normal",
+      "color": "rgb(105, 118, 139)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "10px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "8px 17px 0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 13px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "480",
+      "line": "13px",
+      "color": "rgb(105, 118, 139)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 6px 0px 10px",
+      "gap": "4px",
+      "border": "1px solid rgb(223, 229, 239)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "8px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "435",
+      "line": "normal",
+      "color": "rgb(7, 107, 224)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "435",
+      "line": "normal",
+      "color": "color(srgb 0.200196 0.247922 0.333529)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(105, 118, 139)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "7px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(57, 73, 96)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 6px",
+      "gap": "11px",
+      "border": "1px solid rgb(223, 229, 239)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(119, 131, 154)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 23px",
+      "gap": "10px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(119, 131, 154)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 42, 64)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 23px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "15px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 42, 64)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "9px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 42, 64)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "16px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "12.4px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(123, 136, 158)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "7px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 42, 64)",
+      "background": "rgb(252, 253, 255)",
+      "radius": "13px",
+      "padding": "0px 0px 20px",
+      "gap": "normal",
+      "border": "1px solid rgb(228, 234, 243)"
+    },
+    {
+      "font": "\"DejaVu Sans Mono\", monospace",
+      "size": "12px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(118, 145, 183)",
+      "background": "rgb(240, 245, 253)",
+      "radius": "0px",
+      "padding": "10px 18px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(113, 128, 154)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "7px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 42, 64)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "15px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 42, 64)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 23px",
+      "gap": "9px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 42, 64)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "65.2656px 24px 20px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 42, 64)",
+      "background": "rgb(246, 249, 253)",
+      "radius": "14px",
+      "padding": "9px 15px",
+      "gap": "normal"
+    }
+  ]
+}

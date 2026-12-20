@@ -1,0 +1,359 @@
+{
+  "version": "0.0.1",
+  "id": "01",
+  "title": "检测本机 Agent",
+  "section": "首次接入",
+  "baseline": "../screenshots/01-scan.png",
+  "sha256": "f8b5732268cceb7a541aaa59bef87d6dc2cf3e637f77523602744e0323b511e9",
+  "viewport": {
+    "unit": "CSS px",
+    "width": 1416,
+    "height": 900,
+    "deviceScaleFactor": 2,
+    "client": [
+      38,
+      32,
+      1340,
+      836
+    ]
+  },
+  "route": "/argus-modes.html#onboard",
+  "action": "首次启动，观察检测中的状态",
+  "expected": "首次启动时，检查 Windows 的 PATH 和常用安装目录，列出可用工具。此时不读取项目文件。",
+  "source": "../../frontend/src/features/modes/multi.tsx",
+  "related": [
+    "../../frontend/src/features/modes/DirectSetup.tsx",
+    "../../frontend/src/features/modes/direct.css",
+    "../../frontend/src/features/modes/firstRun.css"
+  ],
+  "tokens": "../tokens.json",
+  "method": "computed-layout",
+  "theme": "light",
+  "scene": "../../frontend/tests/visual/scenes/01-setup.mjs",
+  "elements": [
+    {
+      "label": "主内容",
+      "selector": "main.fr-radar",
+      "box": [
+        445,
+        212.86,
+        526,
+        505.3
+      ],
+      "role": "status",
+      "style": 0
+    },
+    {
+      "label": "窗口",
+      "selector": "div.app.fr-window",
+      "box": [
+        38,
+        32,
+        1340,
+        836
+      ],
+      "style": 1
+    },
+    {
+      "label": "窗口标题栏",
+      "selector": "div.winBar",
+      "box": [
+        38,
+        32,
+        1340,
+        46
+      ],
+      "style": 2
+    },
+    {
+      "label": "标题栏",
+      "selector": "header.fr-bar",
+      "box": [
+        38,
+        78,
+        1340,
+        40
+      ],
+      "style": 3
+    },
+    {
+      "label": "最大化或还原",
+      "selector": "button",
+      "box": [
+        1283,
+        32,
+        48,
+        45
+      ],
+      "style": 4
+    },
+    {
+      "label": "Argus 欢迎使用 Argus 正在检测本机已安装的 Agent… 仅",
+      "selector": "div.desk.fr-desk",
+      "box": [
+        0,
+        0,
+        1416,
+        900
+      ],
+      "style": 5
+    },
+    {
+      "label": "Argus",
+      "selector": "div.winLogo",
+      "box": [
+        38,
+        42,
+        266,
+        25
+      ],
+      "style": 6
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        61,
+        42,
+        25,
+        25
+      ],
+      "style": 7
+    },
+    {
+      "label": "winBtns",
+      "selector": "div.winBtns",
+      "box": [
+        1236,
+        32,
+        142,
+        45
+      ],
+      "style": 4
+    },
+    {
+      "label": "fr-scan",
+      "selector": "div.fr-scan",
+      "box": [
+        445,
+        212.86,
+        526,
+        318
+      ],
+      "style": 8
+    },
+    {
+      "label": "fr-brand",
+      "selector": "div.fr-brand",
+      "box": [
+        660.5,
+        324.36,
+        95,
+        95
+      ],
+      "style": 8
+    },
+    {
+      "label": "Argus",
+      "selector": "img",
+      "box": [
+        660.5,
+        324.36,
+        95,
+        95
+      ],
+      "style": 8
+    },
+    {
+      "label": "Codex",
+      "selector": "div.fr-orbit",
+      "box": [
+        544,
+        292.86,
+        60,
+        60
+      ],
+      "style": 9
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        557,
+        305.86,
+        34,
+        34
+      ],
+      "style": 8
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        850.5,
+        247.36,
+        31,
+        31
+      ],
+      "style": 8
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        802,
+        448.86,
+        30,
+        30
+      ],
+      "style": 8
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        545.5,
+        479.36,
+        27,
+        27
+      ],
+      "style": 8
+    },
+    {
+      "label": "仅检查本机安装路径，不读取项目文件或密钥。",
+      "selector": "div.fr-privacy",
+      "box": [
+        564.83,
+        813,
+        286.34,
+        55
+      ],
+      "style": 10
+    }
+  ],
+  "styles": [
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(25, 32, 53)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 0px 31px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(25, 32, 53)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "11px",
+      "padding": "46px 0px 0px",
+      "gap": "normal",
+      "shadow": "rgba(27, 52, 105, 0.224) 0px 24px 66px 0px, rgba(52, 67, 119, 0.09) 0px 3px 10px 0px, rgba(33, 69, 137, 0.16) 0px 0px 0px 1px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgb(243, 246, 254)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(25, 32, 53)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 26px 0px 23px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(27, 32, 48)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "32px 38px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "17px",
+      "weight": "680",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 18px 0px 23px",
+      "gap": "10px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "17px",
+      "weight": "680",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(25, 32, 53)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(25, 32, 53)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "28%",
+      "padding": "0px",
+      "gap": "normal",
+      "shadow": "rgba(41, 71, 118, 0.13) 0px 7px 22px -5px, rgba(40, 57, 98, 0.08) 0px 1px 3px 0px, rgb(227, 234, 248) 0px 0px 0px 0.8px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "12.7px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(103, 117, 141)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 0px 5px",
+      "gap": "7px"
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+{
+  "version": "0.0.1",
+  "id": "S05",
+  "title": "Bot 跨仓分发与排队",
+  "section": "安全护栏",
+  "baseline": "../screenshots/S05-guardrails.png",
+  "sha256": "78666d4f2fe43c616f190f44ad439a1322d08de7e3848d9fee75bcc20af3bc9b",
+  "viewport": {
+    "unit": "CSS px",
+    "width": 1416,
+    "height": 900,
+    "deviceScaleFactor": 2,
+    "client": [
+      38,
+      32,
+      1340,
+      836
+    ]
+  },
+  "route": "/argus-guardrails.html#bot",
+  "action": "在小汐的任务列表中核对三个独立子会话",
+  "expected": "主控使用内部模型分发和汇总。第三项虽属于 Orbit Web，却含有 Nova API 的附件。内部模型满载时仅该项排队。",
+  "source": "../../frontend/src/features/guardrails/preview.tsx",
+  "related": [
+    "../../frontend/src/features/guardrails/Picker.tsx",
+    "../../frontend/src/features/guardrails/Rules.tsx",
+    "../../frontend/src/features/guardrails/Batch.tsx",
+    "../../frontend/src/features/guardrails/guardrails.css"
+  ],
+  "tokens": "../tokens.json",
+  "method": "static-png",
+  "theme": "light",
+  "scene": null,
+  "elements": [
+    {
+      "label": "窗口",
+      "box": [
+        38,
+        32,
+        1340,
+        836
+      ],
+      "selector": ".app"
+    },
+    {
+      "label": "标题栏",
+      "box": [
+        38,
+        32,
+        1340,
+        46
+      ],
+      "selector": ".winBar"
+    },
+    {
+      "label": "项目侧栏",
+      "box": [
+        38,
+        78,
+        266,
+        790
+      ],
+      "selector": ".app > aside"
+    },
+    {
+      "label": "Bot 与主控 Agent 顶栏",
+      "box": [
+        304,
+        78,
+        1074,
+        58
+      ],
+      "selector": ".gr-btop"
+    },
+    {
+      "label": "用户请求",
+      "box": [
+        827,
+        166,
+        406,
+        51
+      ],
+      "selector": ".gr-outgoing"
+    },
+    {
+      "label": "任务分发卡片",
+      "box": [
+        491,
+        319,
+        742,
+        332
+      ],
+      "selector": ".gr-tasks"
+    },
+    {
+      "label": "分发标题栏",
+      "box": [
+        492,
+        320,
+        740,
+        47
+      ],
+      "selector": ".gr-tasks > header"
+    },
+    {
+      "label": "Orbit Web · 外部模型分析",
+      "box": [
+        492,
+        367,
+        740,
+        79
+      ],
+      "selector": ".gr-tasks > .gr-tline:nth-child(2)"
+    },
+    {
+      "label": "Nova API · 内部模型分析",
+      "box": [
+        492,
+        446,
+        740,
+        79
+      ],
+      "selector": ".gr-tasks > .gr-tline:nth-child(3)"
+    },
+    {
+      "label": "含附件任务 · 排队",
+      "box": [
+        492,
+        525,
+        740,
+        79
+      ],
+      "selector": ".gr-tasks > .gr-tline:nth-child(4)"
+    },
+    {
+      "label": "等待与重试说明",
+      "box": [
+        492,
+        604,
+        740,
+        46
+      ],
+      "selector": ".gr-wait"
+    },
+    {
+      "label": "演示恢复空闲",
+      "box": [
+        491,
+        663,
+        145,
+        25
+      ],
+      "selector": ".gr-sim"
+    },
+    {
+      "label": "Bot 对话输入区",
+      "box": [
+        446,
+        709,
+        790,
+        129
+      ],
+      "selector": ".gr-bcompose"
+    },
+    {
+      "label": "项目与子 Agent 操作区",
+      "box": [
+        463,
+        789,
+        756,
+        34
+      ],
+      "selector": ".gr-btools"
+    },
+    {
+      "label": "仅内部汇总",
+      "box": [
+        1081,
+        797,
+        86,
+        18
+      ]
+    },
+    {
+      "label": "发送",
+      "box": [
+        1185,
+        789,
+        34,
+        34
+      ],
+      "selector": ".gr-btools .dr-send"
+    }
+  ],
+  "styles": []
+}

@@ -11,6 +11,7 @@ import {
   FlaskConical,
   Info,
 } from 'lucide-react'
+import { BIcon } from '../../../components/shell/kit'
 import { Dialog } from '../../../components/ui'
 import { PublishDialog } from './PublishDialog'
 import { RadialMenu, type ActionKind } from './RadialMenu'
@@ -37,9 +38,10 @@ export type Actions = {
 }
 type Props = Actions & { project: Project; models: Model[] }
 export function agentName(id: string) {
-  return catalogById[id]?.name ?? id
+  return id === 'gemini' ? 'Gemini CLI' : (catalogById[id]?.name ?? id)
 }
 export function AgentLogo({ id, size = 20 }: { id: string; size?: number }) {
+  if (id === 'gemini') return <BIcon provider="Google" size={size} />
   const agent = catalogById[id]
   return agent ? (
     <img
@@ -96,6 +98,8 @@ function SwitchDialog({
   const [picked, pick] = useState<string>()
   const [note, writeNote] = useState('')
   const request = transferRequest(s)
+  const review = s.handoff?.review
+  const goal = review?.task ?? task
   const list = existing
     ? sessions
         .filter((x) => compatibleSession(s, x, project) && !busy[x.id])
@@ -185,18 +189,20 @@ function SwitchDialog({
         )}
       </div>
       <div className="qa-label">
-        交接内容 <small>{s.committed ? '沿用本地提交' : `沿用 ${files.length} 个未提交文件`}</small>
+        交接内容{review && ` · ${agentName(s.handoff!.agent)}`}{' '}
+        <small>{s.committed ? '沿用本地提交' : `沿用 ${files.length} 个未提交文件`}</small>
       </div>
       <div className="qa-summary">
-        <strong>{task}</strong>
-        {request !== task && <p>补充要求 · {request}</p>}
+        <strong>{goal}</strong>
+        {review && <p>已确认 · 同邮箱账号 · {review.rule}</p>}
+        {request !== goal && <p>补充要求 · {request}</p>}
         <div>
           <CircleCheck />
-          GitHub 登录已接入，类型检查通过
+          {review?.progress ?? 'GitHub 登录已接入，类型检查通过'}
         </div>
         <div>
           <FlaskConical />
-          待完成 · {next}
+          待完成 · {review?.next ?? next}
         </div>
       </div>
       <label className="qa-label" htmlFor="qa-note">

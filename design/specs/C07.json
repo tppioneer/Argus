@@ -1,0 +1,513 @@
+{
+  "version": "0.0.1",
+  "id": "C07",
+  "title": "放大消息内图片",
+  "section": "聊天窗口",
+  "baseline": "../screenshots/C07-zoom.png",
+  "sha256": "926f7d3811a43bc1e5e751e422b1749416abde421b262fac6e8b1156249903ae",
+  "viewport": {
+    "unit": "CSS px",
+    "width": 1416,
+    "height": 900,
+    "deviceScaleFactor": 2,
+    "client": [
+      38,
+      32,
+      1340,
+      836
+    ]
+  },
+  "route": "/argus-thread.html#reply",
+  "action": "点击消息中的图片",
+  "expected": "查看图片细节，可缩放、滚动或保存。关闭后回到原消息。",
+  "source": "../../frontend/src/features/thread/main.tsx",
+  "related": [
+    "../../frontend/src/features/thread/Chat.tsx",
+    "../../frontend/src/features/thread/thread.css",
+    "../../frontend/src/features/thread/store.ts",
+    "../../frontend/src/features/thread/rich/MessageBody.tsx",
+    "../../frontend/src/features/thread/rich/replies.css",
+    "../../frontend/src/features/thread/rich/Artifacts.tsx",
+    "../../frontend/src/features/thread/rich/Figures.tsx"
+  ],
+  "tokens": "../tokens.json",
+  "method": "computed-layout",
+  "theme": "light",
+  "scene": "../../frontend/tests/visual/scenes/13-chat-replies.mjs",
+  "elements": [
+    {
+      "label": "home.svg",
+      "selector": "dialog.rr-viewer",
+      "box": [
+        148,
+        156.06,
+        1120,
+        587.88
+      ],
+      "style": 0
+    },
+    {
+      "label": "home.svg",
+      "selector": "section.rr-art.rr-image-view",
+      "box": [
+        486.44,
+        366.09,
+        709.13,
+        343.44
+      ],
+      "style": 1
+    },
+    {
+      "label": "消息输入区",
+      "selector": "div.composer",
+      "box": [
+        475.69,
+        736,
+        730.63,
+        92
+      ],
+      "style": 2
+    },
+    {
+      "label": "缩小",
+      "selector": "button.rr-control",
+      "box": [
+        1076,
+        169.06,
+        29,
+        29
+      ],
+      "state": {
+        "focus": true
+      },
+      "style": 3
+    },
+    {
+      "label": "标题栏",
+      "selector": "header.rr-bar",
+      "box": [
+        149,
+        157.06,
+        1118,
+        54
+      ],
+      "style": 4
+    },
+    {
+      "label": "侧栏",
+      "selector": "aside.sidebar",
+      "box": [
+        38,
+        78,
+        266,
+        790
+      ],
+      "style": 5
+    },
+    {
+      "label": "适合窗口",
+      "selector": "button.rr-pct",
+      "box": [
+        1108,
+        175.56,
+        44,
+        16
+      ],
+      "style": 6
+    },
+    {
+      "label": "放大",
+      "selector": "button.rr-control",
+      "box": [
+        1155,
+        169.06,
+        29,
+        29
+      ],
+      "style": 3
+    },
+    {
+      "label": "下载图片",
+      "selector": "button.rr-control",
+      "box": [
+        1187,
+        169.06,
+        29,
+        29
+      ],
+      "style": 3
+    },
+    {
+      "label": "关闭预览",
+      "selector": "button.rr-control",
+      "box": [
+        1219,
+        169.06,
+        29,
+        29
+      ],
+      "style": 3
+    },
+    {
+      "label": "切换缩放比例",
+      "selector": "button.rr-image",
+      "box": [
+        149,
+        211.06,
+        1118,
+        496.88
+      ],
+      "style": 7
+    },
+    {
+      "label": "100%",
+      "selector": "div.rr-actions",
+      "box": [
+        1076,
+        169.06,
+        172,
+        29
+      ],
+      "style": 8
+    },
+    {
+      "label": "rr-stage",
+      "selector": "div.rr-stage",
+      "box": [
+        149,
+        211.06,
+        1118,
+        496.88
+      ],
+      "style": 7
+    },
+    {
+      "label": "rr-imgarea",
+      "selector": "div.rr-imgarea",
+      "box": [
+        149,
+        211.06,
+        1118,
+        496.88
+      ],
+      "style": 7
+    },
+    {
+      "label": "Orbit 首页，落日照亮湖面与层叠山峰，左侧是旅行标题和按钮",
+      "selector": "img",
+      "box": [
+        149,
+        211.06,
+        1118,
+        496.88
+      ],
+      "style": 7
+    },
+    {
+      "label": "底部操作",
+      "selector": "footer",
+      "box": [
+        149,
+        707.94,
+        1118,
+        35
+      ],
+      "style": 9
+    },
+    {
+      "label": "工作台",
+      "selector": "div.workbench",
+      "box": [
+        38,
+        32,
+        1340,
+        836
+      ],
+      "style": 10
+    },
+    {
+      "label": "窗口标题栏",
+      "selector": "div.winBar",
+      "box": [
+        38,
+        32,
+        1340,
+        46
+      ],
+      "style": 11
+    },
+    {
+      "label": "导航",
+      "selector": "div.nav",
+      "box": [
+        38,
+        78,
+        265,
+        156
+      ],
+      "style": 12
+    },
+    {
+      "label": "会话条目",
+      "selector": "div.row",
+      "box": [
+        51,
+        330,
+        239,
+        33
+      ],
+      "style": 13
+    },
+    {
+      "label": "会话条目",
+      "selector": "div.row.current",
+      "box": [
+        51,
+        363,
+        239,
+        33
+      ],
+      "style": 14
+    },
+    {
+      "label": "会话条目",
+      "selector": "div.row",
+      "box": [
+        51,
+        396,
+        239,
+        33
+      ],
+      "style": 13
+    },
+    {
+      "label": "消息列表",
+      "selector": "div.chat-scroll",
+      "box": [
+        304,
+        137,
+        1074,
+        592
+      ],
+      "style": 7
+    },
+    {
+      "label": "优化首页加载性能 main 专注中 首页打开有点慢，帮我优化首屏加载，对",
+      "selector": "div.th-work",
+      "box": [
+        304,
+        78,
+        1074,
+        790
+      ],
+      "style": 7
+    },
+    {
+      "label": "首页打开有点慢，帮我优化首屏加载，对比一下改动前后的效果。 Claude",
+      "selector": "div.chat-inner",
+      "box": [
+        304,
+        137,
+        1074,
+        731
+      ],
+      "style": 7
+    },
+    {
+      "label": "首页打开有点慢，帮我优化首屏加载，对比一下改动前后的效果。 Claude",
+      "selector": "div.conversation",
+      "box": [
+        422,
+        137,
+        838,
+        597.53
+      ],
+      "style": 15
+    }
+  ],
+  "styles": [
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "16px",
+      "padding": "0px",
+      "gap": "normal",
+      "shadow": "rgba(3, 11, 37, 0.25) 0px 20px 70px 0px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "14px",
+      "padding": "0px",
+      "gap": "normal",
+      "border": "1px solid rgb(223, 225, 229)",
+      "shadow": "rgba(41, 58, 84, 0.02) 0px 2px 5px 0px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "19px",
+      "padding": "12px 13px 10px",
+      "gap": "normal",
+      "border": "1px solid rgb(223, 225, 229)",
+      "shadow": "rgba(31, 48, 83, 0.035) 0px 2px 6px 0px, rgba(18, 52, 89, 0.024) 0px 4px 18px 0px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(88, 91, 99)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "6px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 19px",
+      "gap": "8px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal",
+      "fill": "linear-gradient(145deg, rgb(244, 248, 255), rgb(244, 245, 253) 54%, rgb(241, 244, 251))"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(88, 91, 99)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "3px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "12.5px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(88, 91, 99)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "7px 15px",
+      "gap": "12px",
+      "border": "1px solid rgb(230, 231, 235)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "0px",
+      "padding": "46px 0px 0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgb(243, 246, 254)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "8px 17px 0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(88, 91, 99)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "8px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "500",
+      "line": "normal",
+      "color": "rgb(8, 105, 218)",
+      "background": "rgb(230, 240, 255)",
+      "radius": "8px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "20px 64.44px 10px",
+      "gap": "normal"
+    }
+  ]
+}

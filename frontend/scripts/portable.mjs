@@ -216,6 +216,9 @@ function launcher(apps, fonts, scenes) {
 }
 
 const data = JSON.stringify([apps, [...fonts.keys()], scenes]).replaceAll('<', '\\u003c')
+const notices = read('public/THIRD-PARTY-NOTICES.txt')
+  .replaceAll('&', '&amp;')
+  .replaceAll('<', '&lt;')
 const html = `
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Argus · Windows 桌面交互原型</title><link rel="icon" href="${brand}">
 <style>
@@ -244,7 +247,9 @@ footer{border-top:1px solid #e1e6f0;padding-top:11px}
 <div id="launcher"><button id="back" title="返回上一演示" hidden>← 返回</button><button id="toggle" aria-expanded="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="6" height="6" rx="1.5"/><rect x="12" y="2" width="6" height="6" rx="1.5"/><rect x="2" y="12" width="6" height="6" rx="1.5"/><rect x="12" y="12" width="6" height="6" rx="1.5"/></svg>演示目录</button></div>
 <section id="dropdown"><header><img src="${brand}" width="29" height="29"/><strong>Argus · Windows</strong><button id="dismiss">关闭　×</button></header><div id="scenes"></div><footer><small>本地模拟数据，关闭后不保留设置。</small><button id="reset">重置演示</button></footer></section><script>
 (${launcher.toString()})(...${data})
-</script></body></html>
+</script>
+<template id="third-party-notices"><pre>${notices}</pre></template>
+</body></html>
 `.trimStart()
 if (process.argv.includes('--check'))
   assert(

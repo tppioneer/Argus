@@ -1,0 +1,187 @@
+/* Screen 30. Keep both action bars outside the independently scrolling content. */
+.team-workspace {
+  container: team / inline-size;
+}
+.team-workspace .topbar strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.team-workspace .topbar label,
+.team-workspace .composer-wrap,
+.team-inspect .diff-actions {
+  flex: none;
+}
+.team-workspace .collab,
+.team-workspace .chat,
+.team-inspect .diff {
+  min-height: 0;
+}
+.team-workspace .chat,
+.team-inspect .diff {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #d6ddeb transparent;
+  overscroll-behavior: contain;
+}
+.team-inspect .diff {
+  flex: 1;
+}
+.team-inspect .line {
+  min-width: max-content;
+}
+.team-inspect .diff-actions button:disabled,
+.team-workspace .buttons button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.team-workspace .composer textarea {
+  display: block;
+  width: 100%;
+  height: 43px;
+  resize: none;
+  padding: 0 5px;
+  margin: 0;
+  font: 14.5px/21px var(--argus-font-ui);
+  color: inherit;
+  background: transparent;
+  border: none;
+  outline: none;
+}
+.team-workspace .composer textarea::placeholder {
+  color: #838a9b;
+}
+.team-workspace .composer:focus-within {
+  border-color: #82b7ff;
+  box-shadow: 0 0 0 2px #2688ff14;
+}
+.team-workspace .send:disabled {
+  background: #b3bed2;
+}
+.team-notice,
+.team-blocked {
+  flex: none;
+  text-align: center;
+  font-size: 13px;
+  padding-top: 8px;
+  color: var(--dark);
+}
+.team-blocked {
+  color: #945907;
+}
+.team-turn {
+  margin: 22px 0 8px;
+  overflow-wrap: anywhere;
+}
+.team-turn .user {
+  display: flex;
+  justify-content: flex-end;
+}
+.team-turn .qa-receipt,
+.team-turn > p {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.78;
+}
+.team-turn .bubble,
+.team-turn .user {
+  margin-bottom: 18px;
+  white-space: pre-wrap;
+}
+
+/* PublishDialog and PublishMessage use the same chat tokens as the workbench. */
+.team-dialog,
+.team-turns {
+  --bg: var(--argus-chat-bg);
+  --ink: var(--argus-chat-ink);
+  --secondary: var(--argus-chat-secondary);
+  --line: var(--argus-chat-line);
+  --border: var(--argus-chat-border);
+  --blue: var(--argus-chat-blue);
+  --deepblue: var(--argus-chat-deepblue);
+  --surface: var(--argus-chat-surface);
+  --hover: var(--argus-chat-hover);
+  --bubble: var(--argus-chat-bubble);
+  --tint: var(--argus-chat-tint);
+  --red: var(--argus-chat-red);
+}
+.team-dialog .qa-publish {
+  width: min(526px, calc(100vw - 32px));
+}
+.team-dialog .qa-publish button {
+  justify-content: center;
+}
+.team-dialog .qa-publish :is(.qa-methods button, .qa-suggestions button, .au-toggle) {
+  justify-content: flex-start;
+}
+.team-dialog .qa-publish .qa-branch-edit input {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  outline: none;
+  color: inherit;
+  font: inherit;
+}
+.team-dialog
+  .qa-publish
+  svg:not(
+    .qa-methods svg,
+    .qa-sync-option svg,
+    .qa-change-row svg,
+    .qa-workspace svg,
+    .qa-remember svg
+  ) {
+  width: 16px;
+  height: 16px;
+}
+.team-dialog .qa-remember kbd {
+  font: 12px var(--argus-font-ui);
+  padding: 2px 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+@container team (max-width: 550px) {
+  #root .app .team-workspace .topbar {
+    padding-inline: 15px;
+    gap: 9px;
+  }
+  .team-workspace .topbar :is(.stack, .stack + i, .lucide-square-terminal),
+  .team-workspace .buttons .attach {
+    display: none;
+  }
+  .team-workspace .chat {
+    padding: 22px 4% 0;
+  }
+  .team-workspace .agent-node {
+    width: min(44%, 192px);
+    padding: 0 8px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .team-workspace .agent-node small {
+    font-size: 11.5px;
+  }
+  .team-workspace .agent-node img {
+    width: 19px;
+    height: 19px;
+  }
+  .team-workspace .under {
+    gap: 9px;
+  }
+}
+@container team (max-width: 440px) {
+  .team-workspace .composer-wrap {
+    padding: 9px 3%;
+  }
+  .team-workspace .buttons,
+  .team-workspace .buttons button {
+    gap: 3px;
+  }
+  .team-workspace .agent-node img {
+    display: none;
+  }
+  .team-workspace .under {
+    font-size: 11.5px;
+  }
+}

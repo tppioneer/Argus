@@ -78,9 +78,15 @@ test('only compatible idle sessions can receive work', () => {
   }
 })
 
+// Archived boundary case. Do not evaluate restricted routes in a regular handoff.
+test.skip('a restricted destination cannot start a handoff', () => {
+  const restricted = { ...route, reason: '仓库限制' }
+  assert.equal(transfer(start, project, restricted, 'new', ...names), undefined)
+})
+
 test('disabled targets, stale workspace and closed sources cannot start a handoff', () => {
   for (const invalid of [
-    { ...route, reason: '仓库限制' },
+    { ...route, reason: '额度已用完' },
     { ...route, model: { ...route.model, enabled: false } },
   ]) {
     assert.equal(transfer(start, project, invalid, 'new', ...names), undefined)

@@ -1,0 +1,195 @@
+{
+  "version": "0.0.1",
+  "id": "S02",
+  "title": "白名单仓库可选外部模型",
+  "section": "安全护栏",
+  "baseline": "../screenshots/S02-guardrails.png",
+  "sha256": "e8b75cff7a89908023a61a1d65b0134a0734f413e5f9632974e94f184cd5919f",
+  "viewport": {
+    "unit": "CSS px",
+    "width": 1416,
+    "height": 900,
+    "deviceScaleFactor": 2,
+    "client": [
+      38,
+      32,
+      1340,
+      836
+    ]
+  },
+  "route": "/argus-guardrails.html#allowed",
+  "action": "切换到 Orbit Web，检查同一个企业 Agent",
+  "expected": "内部和外部模型都可用。自动轮询优先分配占用会话数最少的可用模型，本次预计使用 GPT-5.4。",
+  "source": "../../frontend/src/features/guardrails/preview.tsx",
+  "related": [
+    "../../frontend/src/features/guardrails/Picker.tsx",
+    "../../frontend/src/features/guardrails/Rules.tsx",
+    "../../frontend/src/features/guardrails/Batch.tsx",
+    "../../frontend/src/features/guardrails/guardrails.css"
+  ],
+  "tokens": "../tokens.json",
+  "method": "static-png",
+  "theme": "light",
+  "scene": null,
+  "elements": [
+    {
+      "label": "窗口",
+      "box": [
+        38,
+        32,
+        1340,
+        836
+      ],
+      "selector": ".app"
+    },
+    {
+      "label": "标题栏",
+      "box": [
+        38,
+        32,
+        1340,
+        46
+      ],
+      "selector": ".winBar"
+    },
+    {
+      "label": "项目侧栏",
+      "box": [
+        38,
+        78,
+        266,
+        790
+      ],
+      "selector": ".app > aside"
+    },
+    {
+      "label": "安全护栏入口",
+      "box": [
+        1250,
+        90,
+        105,
+        34
+      ]
+    },
+    {
+      "label": "品牌标志",
+      "box": [
+        814,
+        154,
+        55,
+        55
+      ],
+      "selector": ".dr-session .fr-brand"
+    },
+    {
+      "label": "白名单仓库 · 可用外部模型",
+      "box": [
+        852,
+        274,
+        209,
+        29
+      ],
+      "selector": ".gr-scope.allowed"
+    },
+    {
+      "label": "工作模式",
+      "box": [
+        652,
+        324,
+        378,
+        43
+      ],
+      "selector": ".sm-tabs"
+    },
+    {
+      "label": "任务输入区",
+      "box": [
+        454,
+        389,
+        774,
+        138
+      ],
+      "selector": ".dr-input"
+    },
+    {
+      "label": "企业 Agent 与自动轮询",
+      "box": [
+        513,
+        477,
+        233,
+        35
+      ],
+      "selector": ".dr-picked"
+    },
+    {
+      "label": "发送",
+      "box": [
+        1177,
+        477,
+        34,
+        34
+      ],
+      "selector": ".dr-send"
+    },
+    {
+      "label": "模型选择浮层",
+      "box": [
+        507,
+        570,
+        568,
+        275
+      ],
+      "selector": ".gr-models"
+    },
+    {
+      "label": "已接入的 Agent",
+      "box": [
+        508,
+        571,
+        186,
+        230
+      ],
+      "selector": ".gr-models .gr-agents"
+    },
+    {
+      "label": "模型列表",
+      "box": [
+        694,
+        571,
+        380,
+        230
+      ],
+      "selector": ".gr-models .gr-choices"
+    },
+    {
+      "label": "自动轮询",
+      "box": [
+        703,
+        609,
+        362,
+        36
+      ],
+      "selector": ".gr-models .gr-auto"
+    },
+    {
+      "label": "预计使用 GPT-5.4",
+      "box": [
+        703,
+        720,
+        362,
+        36
+      ]
+    },
+    {
+      "label": "模型范围说明与规则",
+      "box": [
+        508,
+        801,
+        566,
+        43
+      ],
+      "selector": ".gr-models .gr-explain"
+    }
+  ],
+  "styles": []
+}

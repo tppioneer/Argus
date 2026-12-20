@@ -1,14 +1,16 @@
-# Argus · Windows V0.0
+# Argus · Windows V0.0.1
 
-以 Windows 最新确认稿为基础的设计工程。包含 14 个功能章节、148 个可复现界面状态、严格 TypeScript 源码、Windows 桌面宿主、组件库、视觉基准和验收脚本。
+以 Windows 最新确认稿为基础的设计工程。包含 14 个功能章节、159 个界面状态及同编号的前端标注、严格 TypeScript 源码、Windows 桌面宿主、组件库、视觉基准和验收脚本。
 
-**先解压整个文件夹。** 只需浏览设计时，双击 [design/index.html](design/index.html) 即可搜索编号和标题。图集支持方向键切换画面，点击图片打开 2 倍原图。右上角可打开随包保存的 [离线交互原型](design/prototypes/Argus-Windows.html)。这两份文件无需安装 Node 或 Go。
+**先解压整个文件夹。** 只需浏览设计时，双击 [design/index.html](design/index.html) 即可搜索编号和标题。图集支持方向键切换画面，点击图片打开 2 倍原图。点「查看标注」可以选中区域，读取位置和尺寸，下载该画面的 JSON。右上角可打开随包保存的 [离线交互原型](design/prototypes/Argus-Windows.html)。这两份文件无需安装 Node 或 Go。
 
 要交给 Codex 开发时，直接打开含本文件和 `go.mod` 的整个目录，保留隐藏文件。让 Codex 先读 [AGENTS.md](AGENTS.md) 和 [模块交接表](docs/HANDOFF.md)。后者附有一条可直接使用的下一轮任务示例。
 
-**代码预览、切换 Agent 与快捷提交**　[手机图册（3.8 MB）](design/reviews/9a65177/Argus-Viewshot-Mobile.pdf) · [高清图册（31 MB）](design/reviews/9a65177/Argus-Viewshot.pdf)
+**[V0.0.1 收口清单](docs/V0.0.1.md)**　[手机图册 · 11 张新增画面和 2 张小窗口](design/reviews/V0.0.1/Argus-V0.0.1-Mobile.pdf) · [159 个界面状态](design/SCREENS.md) · [标注格式](design/specs/README.md) · [10 张模拟客户区截图](design/client/README.md)
 
-两份 PDF 均收录版本 `9a65177` 新增和更新的 34 张原型图，可按书签跳转。完整的 148 张原图见 [界面清单](design/SCREENS.md)。
+首次交接可从 [30A 团队提交配置](design/index.html#30A) 开始。对照 [原图](design/screenshots/30A-team-publish.png) 和 [30A.json](design/specs/30A.json)，按其中的操作说明和源码入口定位组件，再看 30B 的主控回执。开发前先确定设计和验收条件，接入后端前使用前端 Mock。
+
+旧版 `9a65177` 的 34 张原型仅供追溯上轮改动，保留[手机图册](design/reviews/9a65177/Argus-Viewshot-Mobile.pdf)和[高清图册](design/reviews/9a65177/Argus-Viewshot.pdf)。
 
 [设计索引预览](docs/gallery.png) · [交付时的逐页回归结果](docs/visual-report.html)
 
@@ -27,7 +29,7 @@ npm.cmd run dev
 | 路径 | 打开的内容 |
 | --- | --- |
 | `/` | 首次接入，从扫描已安装 Agent 的演示开始 |
-| `/guide.html` | 搜索 148 张确认图。点击「进入演练」打开相应操作起点 |
+| `/guide.html` | 搜索 159 张参考图，查看标注和原图。常规画面可从「进入演练」打开相应操作起点 |
 | `/catalog.html` | 11 个基础组件的明暗主题、键盘、授权与反馈示例 |
 | `/argus-history.html#project` | 07A 同项目跨 Agent 会话、历史筛选与移入项目列表 |
 | `/argus-modes.html#select` | 09 新建会话，选择工作模式与模型 |
@@ -39,7 +41,7 @@ npm.cmd run dev
 | `/argus-bot.html` | Bot 创建、已有报告交接、按标题分析与原会话续改 |
 | `/argus-focus.html#overview` | 并发概览和需要用户决定的事项 |
 | `/argus-space.html#history` | 从历史任务进入工作区回收 |
-| `/argus-guardrails.html#sensitive` | 企业安全护栏独立演练，覆盖 S01–S05 |
+| `/argus-modes.html#team` | 30 团队协作，右侧提交更改进入 30A，主控接收请求见 30B |
 
 **[设置中心](design/SCREENS.md#m12)**　从左下角齿轮进入。「Agent 与模型」统一管理接入与详情（04、05、P02）、模型目录（12、13）和轮询池（18）。「常规」下的「默认打开方式」可为网页和 Markdown 分别指定 Chrome 和 VS Code，初始都跟随 Windows（27、P04）。
 
@@ -49,9 +51,9 @@ npm.cmd run dev
 
 [会话代码预览](design/screenshots/C17-source-tsx.png) · [切换到已有会话](design/screenshots/H01C-existing.png) · [预览提交提示词](design/screenshots/H02E-prompt.png) · [共享工作区的回复](design/screenshots/H02G-request.png)
 
-**安全护栏默认关闭。** 在 [部署配置](frontend/public/argus.config.json) 中设置 `guardrails.enabled`。通过图集查看示例不改变产品配置。参阅 [启用方法、判定规则和接入边界](docs/GUARDRAILS.md)。
+**安全护栏默认关闭。** 部署模式在首次启动前确定并保持不变。本版只在默认关闭版本上做常规验证，S01–S05、P08 沿用静态资料。参阅[部署与判定规则](docs/GUARDRAILS.md)。
 
-编号表示交互过程中的画面，多个状态可以共用入口。完整路径见 [148 个界面状态](design/SCREENS.md)。运行中的界面由 React 组件渲染。原图只供设计查阅与测试，未打入桌面程序。
+编号表示交互过程中的画面，多个状态可以共用入口。完整路径见 [159 个界面状态](design/SCREENS.md)。运行中的界面由 React 组件渲染。原图只供设计查阅与测试，未打入桌面程序。
 
 ## 编译 Windows 桌面版
 
@@ -77,7 +79,8 @@ npm.cmd run visual -- --id 07A,07B --save
 ```
 
 - `npm run check` 依次执行单测、构建、交互检查和代表画面的比对。
-- `npm run verify` 比对全部 148 张基准图。单独运行 `npm run visual` 读取已有 `dist`，所以改源码后应先构建。
+- `npm run verify` 比对 153 张常规基准图，另 6 张只校验文件。单独运行 `npm run visual` 读取已有 `dist`，所以改源码后应先构建。
+- `npm run client:check` 对比 07A、30 的 10 张模拟客户区截图与关键控件坐标。
 - 在 `frontend/test-results/visual/index.html` 查看结果。失败的页面自动保留实测图和差异图。使用 `--save` 可同时保留通过的页面。
 
 原图使用 Chromium 在固定渲染环境下截取。Windows 字体、缩放与 WebView2 版本会影响像素对比。验收条件与交付时的实测结果见 [验证记录](docs/VALIDATION.md)。
@@ -94,7 +97,7 @@ npm.cmd run visual -- --id 07A,07B --save
 | [main_windows.go](main_windows.go) · [internal/webui](internal/webui) · [internal/openwith](internal/openwith) | Wails v3 窗口、内嵌资源、运行时桥接与外部应用调用 |
 | [.github/workflows/windows.yml](.github/workflows/windows.yml) | Windows 上安装、构建、行为测试、桌面编译和资源校验的 CI 配置 |
 
-## V0.0 的边界
+## V0.0.1 的边界
 
 现在可以操作界面、验证交互和编译桌面壳。Agent 探测与认证、模型调用、历史索引、MCP、终端、Git 和工作区清理使用示例状态。Bot 可读取用户在文件选择器中主动选择的 Markdown，粘贴路径只匹配演示报告。部分偏好保存在浏览器或 WebView2 的本机存储中。各演练模块之间尚未接入统一持久化服务。此版本不会启动真实 Agent、执行聊天中的命令或删除工作树。
 

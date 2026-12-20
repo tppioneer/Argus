@@ -1,6 +1,6 @@
 //go:build windows
 
-// Argus V0.0 hosts the design fixtures in WebView2. Only the external
+// Argus V0.0.1 hosts the design fixtures in WebView2. Only the external
 // browser and editor handoff is bound to the window.
 package main
 
@@ -27,7 +27,7 @@ func main() {
 	}
 	app := application.New(application.Options{
 		Name:        "Argus",
-		Description: "Argus Windows UI · V0.0",
+		Description: "Argus Windows UI · V0.0.1",
 		Services:    []application.Service{application.NewService(&openwith.Service{})},
 		Assets: application.AssetOptions{
 			Handler: webui.Handler(assets, application.BundledAssetFileServer(assets)),

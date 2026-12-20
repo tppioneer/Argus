@@ -16,7 +16,7 @@ import { AgentLogo } from './Actions'
 import { next, task } from './state'
 
 export function Progress({ s, openFile }: { s: Session; openFile: (index: number) => void }) {
-  const done = s.committed || s.discarded || s.handoff?.stage === 'sent'
+  const done = s.committed || s.discarded
   return (
     <>
       <section className="qa-changes" aria-label="本次修改">
@@ -69,6 +69,7 @@ export function Received({
 }) {
   const h = s.handoff!
   const previous = h.from!
+  const goal = h.review?.task ?? task
   return (
     <section className="qa-received">
       <div className="qa-received-head">
@@ -80,15 +81,16 @@ export function Received({
           原会话 <ExternalLink size={13} />
         </button>
       </div>
-      <div className="qa-goal">{task}</div>
-      {request !== task && <p>补充要求 · {request}</p>}
+      <div className="qa-goal">{goal}</div>
+      {h.review && <p>已确认 · 同邮箱账号 · {h.review.rule}</p>}
+      {request !== goal && <p>补充要求 · {request}</p>}
       <div className="qa-line">
         <Check size={15} />
-        已接入 GitHub 登录，类型检查通过
+        {h.review?.progress ?? '已接入 GitHub 登录，类型检查通过'}
       </div>
       <div className="qa-line">
         <FlaskConical size={15} />
-        待完成 · 授权回调测试
+        待完成 · {h.review?.next ?? '授权回调测试'}
       </div>
       {h.note && <p className="qa-note">交接备注 · {h.note}</p>}
       <div className="qa-result">

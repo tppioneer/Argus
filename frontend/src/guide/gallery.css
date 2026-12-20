@@ -271,3 +271,52 @@ p {
     padding: 14px;
   }
 }
+.picture {
+  position: relative;
+}
+#mark {
+  position: absolute;
+  outline: 2px solid #0670ee;
+  background: #2888ff14;
+  box-shadow:
+    0 0 0 1px white inset,
+    0 0 0 100vw #1429451f;
+  pointer-events: none;
+}
+#dimensions[hidden] {
+  display: none;
+}
+#dimensions {
+  padding: 10px 0;
+}
+#element {
+  max-width: min(225px, 100%);
+  padding: 6px;
+  border: 1px solid #bfd1e6;
+  border-radius: 6px;
+  color: #21436c;
+  background: white;
+  font: inherit;
+}
+#measure[aria-pressed='true'] {
+  background: #e7f2ff;
+  color: #055fc8;
+  border-color: #95bbef;
+}
+#bounds {
+  font-variant-numeric: tabular-nums;
+  white-space: pre-wrap;
+  color: #224574;
+}
+@media (max-width: 680px) {
+  .heading {
+    flex-wrap: wrap;
+  }
+  #measure {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .heading > div:first-child {
+    width: 100%;
+  }
+}

@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util'
 import { PNG } from 'pngjs'
 import pixelmatch from 'pixelmatch'
 import assert from 'node:assert/strict'
+import { assertStandardBuild } from '../standard.mjs'
 import { withBrowser, createScene } from '../browser.mjs'
 
 const options = parseArgs({
@@ -19,8 +20,10 @@ const scenes = await Promise.all(
     .map(async (name) => ({ name, ...(await import('./scenes/' + name)) })),
 )
 const ids = pages.map((p) => p.no)
-assert.equal(new Set(ids).size, 148)
+assert.equal(new Set(ids).size, 159)
 assert.deepEqual(scenes.flatMap((s) => s.ids).sort(), [...ids].sort(), '场景与设计清单不一致')
+// Preserve the accepted enterprise screenshots as static design references.
+const archived = new Set(['S01', 'S02', 'S03', 'S04', 'S05', 'P08'])
 const picked = options.id
   ? options.id.toUpperCase().split(',')
   : options.smoke
@@ -43,8 +46,12 @@ const picked = options.id
         'H01C',
         'H02G',
       ]
-    : ids
-for (const id of picked) assert(ids.includes(id), '未知编号 ' + id)
+    : ids.filter((id) => !archived.has(id))
+for (const id of picked) {
+  assert(ids.includes(id), '未知编号 ' + id)
+  assert(!archived.has(id), id + ' 是存档参考图，不在标准版运行。请查看 design/screenshots。')
+}
+assertStandardBuild()
 const dest = new URL('../../test-results/visual/', import.meta.url)
 mkdirSync(dest, { recursive: true })
 const report = {
@@ -52,6 +59,8 @@ const report = {
   platform: process.platform,
   viewport: [1416, 900],
   dpr: 2,
+  profile: 'standard',
+  referenceOnly: [...archived],
   threshold: 0.1,
   maxRatio: 0.005,
   includeAA: false,
@@ -130,6 +139,7 @@ writeFileSync(
   new URL('index.html', dest),
   `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>${title}</title><style>body{font:15px/1.6 system-ui;margin:40px auto;max-width:900px;color:#1b2432}td,th{padding:8px 15px;text-align:left;border-bottom:1px solid #ddd}a{color:#06c}pre{white-space:pre-wrap}.fail{color:#b42318}</style><h1>${title}</h1>
 <p>Chromium ${report.browser} · ${report.platform} · 1416 × 900 @2x · 单页差异率 ≤ 0.5%</p>
+<p>标准版 · 安全护栏始终关闭。S01–S05、P08 沿用存档图，不计入本次实测。</p>
 <pre>${report.errors.map((e) => escape(e.scene + ' ' + e.errors.join('\n'))).join('\n')}</pre>
 <table><tr><th>编号</th><th>原型</th><th>差异像素</th><th>差异率</th><th>构建画面</th></tr>
 ${report.results.map(({ id, count, ratio, pass, saved }) => `<tr class="${pass ? '' : 'fail'}"><td>${id}</td><td><a href="../../../design/screenshots/${files.get(id)}">${escape(pages.find((p) => p.no === id).title)}</a></td><td>${count}</td><td>${(100 * ratio).toFixed(4)}%</td><td>${saved ? `<a href="${id}.png">实测</a> · <a href="${id}-diff.png">差异</a>` : '通过'}</td></tr>`).join('')}</table></html>`,

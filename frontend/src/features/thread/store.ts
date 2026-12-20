@@ -33,10 +33,11 @@ export type Message = {
   files?: string[]
   time?: string
   bot?: string
+  agentId?: string
   report?: Report
   service?: ServiceDemo
   sources?: SourceFile[]
-  step?: 'changes' | 'received' | 'reviewed'
+  step?: 'changes' | 'received' | 'reviewed' | 'switched'
 }
 export type Session = {
   handoff?: Handoff
@@ -46,7 +47,11 @@ export type Session = {
   time: string
   archived?: boolean
   pinned?: boolean
+  // A persona, the source of a session and the current executor are independent.
   botId: string
+  sourceAgentId?: string
+  agentId?: string
+  decisionAgentId?: string
   modelId: string
   mode: string
   messages: Message[]
@@ -80,12 +85,13 @@ type State = {
   'thread-answers': Record<string, string>
 }
 
-function readPersisted<K extends keyof State>(key: K, initial: State[K]): State[K] {
+export function readPersisted<K extends keyof State>(key: K, initial: State[K]): State[K] {
   try {
     const raw = localStorage.getItem('argus-v2-focus-' + key)
     if (!raw) return initial
     const value: unknown = JSON.parse(raw)
-    return compatible(key, value, initial) ? value : initial
+    if (!compatible(key, value, initial)) return initial
+    return key === 'chats' ? ((value as Session[]).map(withIdentity) as State[K]) : value
   } catch {
     return initial
   }
@@ -121,7 +127,9 @@ function compatible<K extends keyof State>(
     if (!value.length && key !== 'chats') return false
     if (!fallback.length) return true
     const required = Object.entries(fallback[0]).filter(
-      ([key]) => key !== 'archived' && fallback.every((sample) => key in sample),
+      ([key]) =>
+        !['archived', 'agentId', 'sourceAgentId'].includes(key) &&
+        fallback.every((sample) => key in sample),
     )
     return value.every(
       (entry) =>
@@ -221,6 +229,39 @@ export function historyProject(pid: string): number {
 export const task = '帮我在登录页增加 GitHub 登录，和现有的 Google 登录保持一致。'
 export const intro = '我先检查一下现有的登录流程，复用 Google 登录的组件和认证逻辑。'
 export const summary = 'GitHub 登录已接入，类型检查通过。还有一个账号关联规则需要你确认。'
+// Matches the ownership of the shared project-history rows. Do not infer an
+// existing conversation's owner from its mutable model, display name or role.
+const seededAgent: Record<string, string> = {
+  s1: 'claude',
+  s2: 'gemini',
+  s4: 'claude',
+  s5: 'gemini',
+}
+const seededModel: Record<string, string> = { claude: 'sonnet', gemini: 'pro' }
+const seededName: Record<string, string> = { claude: 'Claude Code', gemini: 'Gemini CLI' }
+
+export function sourceAgent(s: Session) {
+  return s.sourceAgentId ?? s.handoff?.agent ?? seededAgent[s.id] ?? s.agentId ?? 'codex'
+}
+
+export function sessionAgent(s: Session) {
+  return s.handoff?.agent ?? s.agentId ?? sourceAgent(s)
+}
+
+// Upgrade the previous fixture's all-Codex default without rewriting a single
+// historical reply, an explicit model preference or an existing handoff.
+function withIdentity(s: Session): Session {
+  if (s.sourceAgentId && s.agentId) return s
+  const owner = sourceAgent(s)
+  const oldDefault = !s.agentId && !s.handoff && s.modelId === 'gpt' && s.botId === 'codex'
+  return {
+    ...s,
+    sourceAgentId: owner,
+    agentId: sessionAgent(s),
+    modelId: oldDefault ? (seededModel[owner] ?? s.modelId) : s.modelId,
+  }
+}
+
 export const defaultSessions: Session[] = [
   ['web', '接入 GitHub 登录', '刚刚', '', ''],
   ['web', '优化首页加载性能', '32 分钟', performanceRequest, performanceSummary],
@@ -273,27 +314,34 @@ export const defaultSessions: Session[] = [
     '平板端的卡片要怎么排？',
     '试试用 Grid 设定最小列宽 280px。桌面端排三列，平板端两列，手机端自动变成一列。',
   ],
-].map<Session>(([pid, title, time, u, a], i) => ({
-  id: 's' + i,
-  pid,
-  title,
-  time,
-  archived: i === 8 || i === 6,
-  botId: 'codex',
-  modelId: 'gpt',
-  mode: '默认权限',
-  messages: u
-    ? [
-        { role: 'u', text: u },
-        {
-          role: 'a',
-          text: a,
-          bot: i === 1 ? 'Claude Code' : 'Codex',
-          ...(i === 1 ? { report: 'overview' as const, time: '13:06' } : {}),
-        },
-      ]
-    : [],
-}))
+].map<Session>(([pid, title, time, u, a], i) => {
+  const id = 's' + i
+  const agentId = seededAgent[id] ?? 'codex'
+  return {
+    id,
+    pid,
+    title,
+    time,
+    archived: i === 8 || i === 6,
+    botId: 'codex',
+    sourceAgentId: agentId,
+    agentId,
+    modelId: seededModel[agentId] ?? 'gpt',
+    mode: '默认权限',
+    messages: u
+      ? [
+          { role: 'u', text: u },
+          {
+            role: 'a',
+            text: a,
+            bot: seededName[agentId] ?? 'Codex',
+            agentId,
+            ...(i === 1 ? { report: 'overview' as const, time: '13:06' } : {}),
+          },
+        ]
+      : [],
+  }
+})
 export const variants = ['验证邮箱后关联已有账号', '创建独立账号', '提示用户通过原方式登录']
 export const stamp = () => '14:34'
 /** Fixed responses preserve the prototype's timing and never call an Agent. */

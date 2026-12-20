@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { names, projectName } from './relayLogic'
 import { mayContinue } from './guardedRoutes'
-import { nameOf, logo, Project, Flag, RouteBadge, revision, Quiet } from './RelayFrame'
+import { nameOf, logo, Project, Flag, RouteBadge, Waiting, revision, Quiet } from './RelayFrame'
 import { FilePane, Summary, Result, ProjectQuestion, Approve, InternalRestart } from './Reports'
 
 export function Session({
@@ -99,6 +99,8 @@ export function Session({
               <InternalRestart action={dispatch} />
             ) : row.phase === 'project' ? (
               <ProjectQuestion action={dispatch} />
+            ) : row.phase === 'queued' ? (
+              <Waiting row={row} />
             ) : row.phase === 'analysis' ? (
               <p className="rl-process">
                 <i className="spin" />
@@ -160,7 +162,7 @@ export function Session({
               <Approve row={row} action={dispatch} disabled={!!feedback.trim()} />
             </div>
           )}
-          {row.phase === 'blocked' ? null : restricted ? (
+          {row.phase === 'blocked' || row.phase === 'queued' ? null : restricted ? (
             <p className="rl-warn">此会话的原模型已受限。可将报告交给 Bot，在新内部会话中分析。</p>
           ) : busy ? (
             <div className="rl-approval">

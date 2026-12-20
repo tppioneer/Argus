@@ -39,7 +39,9 @@ import {
 
 import { Brand, Frame } from './SetupShell'
 import { WinBar, Projects, ArchiveLink } from '../../components/shell/Windows'
-import { projects } from '../history/model.ts'
+import { catalog as workspaceCatalog, firstProject, projects } from '../history/workspaces'
+import { preferredMode } from '../history/launchPreferences'
+import { recordAssignment } from '../history/threads'
 import { ProjectIcon } from '../../components/shell/kit'
 import './firstRun.css'
 import './direct.css'
@@ -502,12 +504,18 @@ function Workspace({
   const [sidebar, toggle] = useState(true)
   const projectNames = guardrailsEnabled ? workspaces.map((w) => w.name) : projects
   const [project, select] = useState(() => {
-    const requested = new URLSearchParams(location.search).get('project')
+    const params = new URLSearchParams(location.search)
+    const requested = params.get('project')
+    if (!guardrailsEnabled) {
+      const id = params.get('projectId')
+      const index = id !== null ? workspaceCatalog.index(id) : Number(requested ?? firstProject)
+      return workspaceCatalog.visible(index) ? index : -1
+    }
     if (guardrailsEnabled && requested !== null && !/^\d+$/.test(requested)) return -1
     const n = Number(requested)
     if (projectNames[n]) return n
     // Never default an unrecognized requested workspace to a trusted repository.
-    return guardrailsEnabled ? -1 : 0
+    return -1
   })
   const projectName = projectNames[project] ?? '未识别项目'
   const nonGit = guardrailsEnabled && source(project).nonGit === true
@@ -590,6 +598,7 @@ function Workspace({
   const candidates = members.map((a) => resolveAssignment(a, modelOf(a), pools[a.id]))
   const assignments = candidates.filter((a) => a !== null)
   const launch =
+    (guardrailsEnabled || project >= 0) &&
     assignments.length === members.length &&
     members.length >= (mode === 'single' ? 1 : 2) &&
     draft.trim().length > 0
@@ -635,7 +644,10 @@ function Workspace({
       ask('模型授权或可用性已变化，请重新选择。')
       return
     }
-    setSessions((old) => [{ ...plan, id: old.length + 1 }, ...old])
+    // Only an accepted task is visible in the project list. Menu previews
+    // and cancelled drafts must never allocate a session or a model.
+    const threadId = !guard && recordAssignment(project, plan)
+    setSessions((old) => [{ ...plan, threadId: threadId || undefined, id: old.length + 1 }, ...old])
     clearDraft()
     close()
     ask('已模拟分配给 ' + assignments.map((a) => a.model).join('、'))
@@ -664,7 +676,7 @@ function Workspace({
     exclude([])
     setLead(null)
     setEffort('高')
-    switchMode('single')
+    switchMode(preferredMode())
   }
   useEffect(() => {
     function escape(e: KeyboardEvent) {
@@ -725,22 +737,28 @@ function Workspace({
                 </button>
               ))}
             </div>
-            <Projects>
-              {sessions.map((s) => (
-                <button
-                  key={'run' + s.id}
-                  className="thread sm-running"
-                  onClick={() => {
-                    inspect(s)
-                    pop('preview')
-                  }}
-                  title={s.draft}
-                >
-                  <img src={s.assignments[0].icon} width="15" height="15" alt="" />
-                  <span>{s.draft}</span>
-                </button>
-              ))}
-            </Projects>
+            <Projects
+              activeProject={project}
+              runningIds={sessions.map((s) => s.threadId)}
+              running={(index) =>
+                sessions
+                  .filter((s) => s.project === projectNames[index])
+                  .map((s) => (
+                    <button
+                      key={'run' + s.id}
+                      className="thread sm-running"
+                      onClick={() => {
+                        inspect(s)
+                        pop('preview')
+                      }}
+                      title={s.draft}
+                    >
+                      <img src={s.assignments[0].icon} width="15" height="15" alt="" />
+                      <span>{s.draft}</span>
+                    </button>
+                  ))
+              }
+            />
             <ArchiveLink />
             <div className="profile">
               <div className="userpic">
@@ -770,25 +788,32 @@ function Workspace({
               <div className="dr-context">
                 <div className="dr-relative">
                   <button onClick={() => togglePopup('project')}>
-                    {projects[project] ? <ProjectIcon icon={project} /> : <Monitor size={16} />}
+                    {projects[project] ? (
+                      <ProjectIcon icon={workspaceCatalog.slots[project].icon} />
+                    ) : (
+                      <Monitor size={16} />
+                    )}
                     {projectName}
                     <ChevronDown size={14} />
                   </button>
                   {picker && (
                     <>
                       <div className="dr-menu">
-                        {projectNames.map((q, idx) => (
-                          <button
-                            key={q}
-                            onClick={() => {
-                              select(idx)
-                              close()
-                            }}
-                          >
-                            {q}
-                            {project === idx && <Check size={14} />}
-                          </button>
-                        ))}
+                        {projectNames.map(
+                          (q, idx) =>
+                            (guard || workspaceCatalog.visible(idx)) && (
+                              <button
+                                key={q}
+                                onClick={() => {
+                                  select(idx)
+                                  close()
+                                }}
+                              >
+                                {q}
+                                {project === idx && <Check size={14} />}
+                              </button>
+                            ),
+                        )}
                       </div>
                     </>
                   )}
@@ -1037,7 +1062,7 @@ export default function DirectSetup({
   waiting = 0,
   startSession = false,
   initialCenter = false,
-  initialMode = 'single',
+  initialMode = preferredMode(),
   example = false,
   initialTask = example ? sampleTask : '',
   sampleAgents,

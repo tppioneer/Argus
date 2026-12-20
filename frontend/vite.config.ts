@@ -7,6 +7,20 @@ const shots = fileURLToPath(new URL('../design/screenshots/', import.meta.url))
 /** Serve only approved PNGs to the local design index. Do not bundle them into WebView2. */
 function references(server: ViteDevServer | PreviewServer) {
   const files = new Set(readdirSync(shots).filter((file) => file.endsWith('.png')))
+  const specs = fileURLToPath(new URL('../design/specs/', import.meta.url))
+  const allowed = new Set(readdirSync(specs).filter((file) => file.endsWith('.json')))
+  server.middlewares.use('/specs/', (req, res) => {
+    const file = (req.url || '').split('?')[0].replace(/^\//, '')
+    if (!allowed.has(file)) {
+      res.statusCode = 404
+      res.end()
+      return
+    }
+    res.setHeader('Content-Type', 'application/json; charset=utf-8')
+    createReadStream(specs + file)
+      .on('error', () => res.destroy())
+      .pipe(res)
+  })
   server.middlewares.use('/reference/', (req, res) => {
     const id = (req.url || '').split('?')[0].replace(/^\//, '')
     if (!files.has(id)) {

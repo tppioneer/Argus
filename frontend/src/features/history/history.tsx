@@ -6,7 +6,7 @@ import { isNativeWindow, windowAction } from '../../services/window'
 import { Preview } from './Preview'
 import { ProjectTree } from './ProjectTree'
 import { SessionList } from './SessionList'
-import { useHistory } from './useHistory'
+import { go, useHistory } from './useHistory'
 import { projects } from './model'
 import './history.css'
 
@@ -92,6 +92,9 @@ function App({ hash }: { hash: string }) {
   )
 }
 const root = createRoot(document.getElementById('root')!)
-const render = () => root.render(<App key={location.hash} hash={location.hash} />)
+const render = () => {
+  if (location.hash === '#new-session') return go('modes.html#select')
+  root.render(<App key={location.hash} hash={location.hash} />)
+}
 render()
 window.addEventListener('hashchange', render)

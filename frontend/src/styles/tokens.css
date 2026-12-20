@@ -21,7 +21,7 @@
   --argus-space-5: 20px;
   --argus-space-6: 24px;
   --argus-space-8: 32px;
-  --argus-history-gutter: clamp(22px,3vw,52px);
+  --argus-history-gutter: clamp(22px,3.17cqw,52px);
   --argus-radius-xs: 5px;
   --argus-radius-sm: 6px;
   --argus-radius-row: 8px;

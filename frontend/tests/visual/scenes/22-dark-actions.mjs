@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict'
+export const ids = ['H01I', 'H02K']
+export default async function run({ page, open, shot }) {
+  await open('argus-thread.html#handoff')
+  const f = page.frameLocator('iframe')
+  const click = (name) => f.getByRole('button', { name, exact: true }).click()
+  await click('设置')
+  await click('深色')
+  await click('完成')
+  await f.locator('html[data-theme=dark]').waitFor()
+  await click('快捷操作')
+  await click('切换 Agent')
+  await click('交给 DeepSeek Harness 继续')
+  await f.locator('.qa-summary').waitFor()
+  await shot('H01I')
+  await open('argus-thread.html#publish')
+  await f.locator('html[data-theme=dark]').waitFor()
+  await click('快捷操作')
+  await click('提交代码')
+  await click('git mr')
+  await f.getByLabel('目标分支', { exact: true }).fill('develop')
+  await f.getByRole('switch', { name: '提交前同步目标分支' }).click()
+  await click('预览提示词')
+  assert.match(await f.getByRole('dialog', { name: '提交代码' }).innerText(), /rebase/i)
+  await shot('H02K')
+}

@@ -7,6 +7,8 @@ type RecordRow = {
   file: string
   route: string
   step: string
+  staticOnly: boolean
+  marks: [string, [number, number, number, number]][]
 }
 const node = (id: string) => document.getElementById(id)!
 const rows: RecordRow[] = JSON.parse(node('records').textContent!)
@@ -42,6 +44,40 @@ function filter() {
   }
   if (last < 0) list.textContent = '没有匹配的画面'
 }
+const measure = node('measure')
+const element = node('element') as HTMLSelectElement
+const screenImage = node('screen') as HTMLImageElement
+const mark = node('mark')
+function highlight() {
+  const row = rows[current]
+  const on = measure.getAttribute('aria-pressed') === 'true'
+  mark.hidden = node('dimensions').hidden = !on
+  measure.textContent = on ? '隐藏标注' : '查看标注'
+  if (!on) return
+  const [, [x, y, w, h]] = row.marks[element.selectedIndex]
+  const scale = Math.min(screenImage.clientWidth / 1416, screenImage.clientHeight / 900)
+  mark.style.left = (screenImage.clientWidth - 1416 * scale) / 2 + x * scale + 'px'
+  mark.style.top = (screenImage.clientHeight - 900 * scale) / 2 + y * scale + 'px'
+  mark.style.width = w * scale + 'px'
+  mark.style.height = h * scale + 'px'
+  node('bounds').textContent =
+    (row.staticOnly ? '静态估算' : '实测') +
+    ' · X ' +
+    x +
+    '   Y ' +
+    y +
+    '   ' +
+    w +
+    ' × ' +
+    h +
+    ' CSS px'
+}
+measure.onclick = () => {
+  measure.setAttribute('aria-pressed', String(measure.getAttribute('aria-pressed') !== 'true'))
+  highlight()
+}
+element.onchange = highlight
+new ResizeObserver(highlight).observe(screenImage)
 function show() {
   current = Math.max(
     0,
@@ -54,7 +90,14 @@ function show() {
   node('route').textContent = row.route
   node('path').textContent = row.step
   node('count').textContent = current + 1 + ' / ' + rows.length
-  node('test').textContent = 'npm run visual -- --id ' + row.no
+  element.replaceChildren(...row.marks.map(([name]) => new Option(name)))
+  link('spec').href = (offline ? 'specs/' : './specs/') + row.no + '.json'
+  element.selectedIndex = 0
+  highlight()
+  node('copy').hidden = row.staticOnly
+  node('test').textContent = row.staticOnly
+    ? '保留的静态参考图'
+    : 'npm run visual -- --id ' + row.no
   const image = node('screen') as HTMLImageElement
   image.src = (offline ? 'screenshots/' : './reference/') + row.file
   image.alt = row.no + ' ' + row.title
@@ -97,7 +140,7 @@ node('copy').onclick = async () => {
 query.oninput = filter
 addEventListener('hashchange', show)
 addEventListener('keydown', (e) => {
-  if (e.target === query || e.ctrlKey || e.altKey || e.metaKey) return
+  if (e.target === query || e.target === element || e.ctrlKey || e.altKey || e.metaKey) return
   if (e.key === 'ArrowLeft') move(-1)
   if (e.key === 'ArrowRight') move(1)
 })

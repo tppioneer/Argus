@@ -11,6 +11,7 @@ import { analyses, markdownFor } from './analysisFixtures'
 import { parseInput, parseMarkdown } from './localIntake'
 import { defaultPrefs } from './botPreferences'
 import { projects } from './hostPlan'
+import { schedule } from './workerPool'
 import { scopeForProject, managed } from '../guardrails/catalog'
 import { combine, type Policy, type Scope } from '../guardrails/policy'
 import {
@@ -56,6 +57,7 @@ export const localPrefs = {
 }
 export const names = {
   blocked: '已限制',
+  queued: '排队中',
   ready: '已分析',
   project: '待选项目',
   analysis: '分析中',
@@ -87,14 +89,10 @@ export function seed(policy?: Policy): DispatchState {
   )
   return { sessions: existing, batches: [], serial: 1050, ...(policy && { policy }) }
 }
-const modelNames = ['GPT-5.4', 'Claude Sonnet 4.6', 'Gemini 3.1 Pro']
-function allocate(sessions: Session[]) {
-  const load = (m: string) =>
-    sessions.filter((s) => ['analysis', 'fix'].includes(s.phase) && s.model === m).length
-  return [...modelNames].sort((a, b) => load(a) - load(b))[0]
-}
 export function byPath(path: string, sessions: Session[]) {
-  const matches = sessions.filter((s) => s.path === path)
+  // Only a complete, exact path from a session's own report can resume it.
+  if (!/^[a-z]:[\\/]/i.test(path)) return
+  const matches = sessions.filter((s) => s.kind !== 'external' && s.path === path)
   return matches.length === 1 ? matches[0] : undefined
 }
 export const byId = (id: string | null | undefined, sessions: Session[]) =>
@@ -154,7 +152,8 @@ function makeSession(
 ): Session {
   const sample = body ? null : analyses.find((r) => r.title === title)
   const parsed = body ? parseMarkdown(body) : null
-  const projectId = choice.projectId || sample?.projectId || inferProject(title)
+  // A selected local file never establishes a destination via its filename or contents.
+  const projectId = choice.projectId || (body ? null : sample?.projectId || inferProject(title))
   // Keep sample thread identities consistent with review and archive views.
   const canonical: Record<string, number> = {
     订单列表翻页后筛选条件丢失: 1050,
@@ -176,7 +175,7 @@ function makeSession(
       scopeForProject(body ? null : (sample?.projectId ?? choice.projectId)),
       ...(draftScope ? [draftScope] : []),
     )
-  const model = scope && policy ? chooseModel(choice.worker, scope, policy, items) : allocate(items)
+  const model = scope && policy ? chooseModel(choice.worker, scope, policy, items) : ''
   return {
     ...(sample || {}),
     ...parsed,
@@ -187,13 +186,14 @@ function makeSession(
     path: path || null,
     body: body || '',
     worker: choice.worker,
+    ...(!policy && choice.models && { models: choice.models }),
     model,
     ...(scope && { scope }),
     history: [],
     revision: 0,
     submitted: !standalone,
     kind: body ? 'external' : 'title',
-    phase: !projectId ? 'project' : !model ? 'blocked' : prepared ? 'review' : 'analysis',
+    phase: !projectId ? 'project' : policy && !model ? 'blocked' : prepared ? 'review' : 'analysis',
     simulated: !sample,
   }
 }
@@ -216,7 +216,7 @@ export function independent(
   )
   return {
     ...state,
-    sessions: [...state.sessions, row],
+    sessions: schedule(state.sessions, [...state.sessions, row]),
     serial: state.serial + 1,
   }
 }
@@ -281,7 +281,7 @@ export function route(
     if (!existing) {
       skipped.push(
         path +
-          (sessions.some((s) => s.path === path)
+          (sessions.filter((s) => s.path === path).length > 1
             ? ' 匹配多份文档，请选择具体文件。'
             : ' 未关联本地文档，请选择对应文件。'),
       )
@@ -301,6 +301,7 @@ export function route(
     // Imported file contents and names are never trusted as session credentials.
     const existing = sessions.find(
       (s) =>
+        ids.includes(s.sessionId) &&
         s.kind === 'external' &&
         s.body === file.body &&
         s.path === file.name &&
@@ -354,7 +355,7 @@ export function route(
   return {
     state: {
       ...state,
-      sessions,
+      sessions: schedule(state.sessions, sessions),
       serial,
       batches: [batch, ...state.batches.filter((b) => b.id !== batch.id)],
     },
@@ -493,8 +494,11 @@ export function act(state: DispatchState, ids: string[], action: Action): Dispat
   if (action.type === 'internal') return ids.length === 1 ? restartInternal(state, ids[0]) : state
   return {
     ...state,
-    sessions: state.sessions.map((s) =>
-      ids.includes(s.sessionId) ? transition(s, action, state.policy) : s,
+    sessions: schedule(
+      state.sessions,
+      state.sessions.map((s) =>
+        ids.includes(s.sessionId) ? transition(s, action, state.policy) : s,
+      ),
     ),
   }
 }

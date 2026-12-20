@@ -1,0 +1,198 @@
+{
+  "version": "0.0.1",
+  "id": "P08",
+  "title": "企业安全护栏",
+  "section": "设置中心",
+  "baseline": "../screenshots/P08-policy.png",
+  "sha256": "69ee7ed24ebcc60c59b24c0689914d3fe6015fb4de90c37dd956bb4eabbe5b58",
+  "viewport": {
+    "unit": "CSS px",
+    "width": 1416,
+    "height": 900,
+    "deviceScaleFactor": 2,
+    "client": [
+      38,
+      32,
+      1340,
+      836
+    ]
+  },
+  "route": "/argus-guardrails.html#sensitive",
+  "action": "在企业演练中打开左下角「设置 → 安全护栏」",
+  "expected": "只读查看仓库和允许使用的模型范围。普通部署默认不显示此页。",
+  "source": "../../frontend/src/features/guardrails/preview.tsx",
+  "related": [
+    "../../frontend/src/features/settings/center.tsx",
+    "../../frontend/src/features/settings/panes.tsx",
+    "../../frontend/src/features/settings/center.css",
+    "../../frontend/src/features/settings/sections.css",
+    "../../frontend/src/features/settings/preferences.ts"
+  ],
+  "tokens": "../tokens.json",
+  "method": "static-png",
+  "theme": "light",
+  "scene": null,
+  "elements": [
+    {
+      "label": "窗口",
+      "box": [
+        38,
+        32,
+        1340,
+        836
+      ],
+      "selector": ".app"
+    },
+    {
+      "label": "标题栏",
+      "box": [
+        38,
+        32,
+        1340,
+        46
+      ],
+      "selector": ".winBar"
+    },
+    {
+      "label": "项目侧栏",
+      "box": [
+        38,
+        78,
+        266,
+        790
+      ],
+      "selector": ".app > aside"
+    },
+    {
+      "label": "设置对话框",
+      "box": [
+        216,
+        108,
+        984,
+        684
+      ],
+      "selector": ".ag-prefs"
+    },
+    {
+      "label": "设置分类栏",
+      "box": [
+        217,
+        109,
+        230,
+        682
+      ],
+      "selector": ".ap-side"
+    },
+    {
+      "label": "搜索设置",
+      "box": [
+        236,
+        191,
+        191,
+        35
+      ],
+      "selector": ".ap-side > .ap-filter"
+    },
+    {
+      "label": "安全护栏选项",
+      "box": [
+        232,
+        426,
+        199,
+        41
+      ],
+      "selector": ".ap-nav[aria-current='page']"
+    },
+    {
+      "label": "设置标题栏",
+      "box": [
+        447,
+        109,
+        752,
+        82
+      ],
+      "selector": ".ap-header"
+    },
+    {
+      "label": "关闭",
+      "box": [
+        1145,
+        136,
+        30,
+        30
+      ],
+      "selector": ".ap-header button"
+    },
+    {
+      "label": "仓库白名单说明",
+      "box": [
+        483,
+        191,
+        680,
+        85
+      ],
+      "selector": ".ap-managed"
+    },
+    {
+      "label": "本机项目筛选",
+      "box": [
+        483,
+        300,
+        85,
+        33
+      ],
+      "selector": ".ap-scope > button[aria-pressed='true']"
+    },
+    {
+      "label": "搜索项目或仓库",
+      "box": [
+        961,
+        299,
+        202,
+        35
+      ],
+      "selector": ".ap-scope .ap-filter"
+    },
+    {
+      "label": "项目与仓库列表",
+      "box": [
+        483,
+        347,
+        680,
+        315
+      ],
+      "selector": ".ap-policy"
+    },
+    {
+      "label": "只读策略同步状态",
+      "box": [
+        485,
+        676,
+        675,
+        16
+      ],
+      "selector": ".ap-policy + .ap-note"
+    },
+    {
+      "label": "取消",
+      "box": [
+        993,
+        738,
+        80,
+        35
+      ],
+      "selector": ".ap-btn:not(.ap-primary)"
+    },
+    {
+      "label": "完成",
+      "box": [
+        1083,
+        738,
+        80,
+        35
+      ],
+      "selector": ".ap-primary"
+    }
+  ],
+  "styles": []
+}

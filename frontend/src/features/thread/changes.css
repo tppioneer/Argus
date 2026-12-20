@@ -376,3 +376,12 @@
     margin-top: 8px;
   }
 }
+
+.changes-snapshot {
+  padding: 14px 16px;
+  border-top: 1px solid var(--line);
+  color: var(--chg-txt);
+  background: var(--surface);
+  font-size: 12.5px;
+  text-align: center;
+}

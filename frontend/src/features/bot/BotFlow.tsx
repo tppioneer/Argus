@@ -22,7 +22,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import robot from '../../assets/brand/argusBot.svg'
-import { agent, agents } from './taskTypeConfig'
+import { agent, agents, workerModels } from './taskTypeConfig'
 import { ServerIcon } from './TaskTypes'
 import { projects } from './hostPlan'
 import { ProjectIcon } from '../../components/shell/kit'
@@ -480,6 +480,7 @@ export function BotSwitch({ profiles, current, switchTo, create }: SwitchProps) 
 export function TaskChoices({ value, change }: ChoiceProps) {
   const project = projects.find((p) => p.id === value.projectId)
   const worker = agent(value.worker) ?? agents[0]
+  const models = workerModels()
   const selectProject = (projectId: string | null) => change({ ...value, projectId })
   return (
     <div className="qb-choices">
@@ -532,15 +533,17 @@ export function TaskChoices({ value, change }: ChoiceProps) {
         }
       >
         <div className="qb-section-name">选择子 Agent</div>
-        {agents.map((a) => (
-          <Option
-            key={a.name}
-            icon={<img src={a.icon} width={18} alt="" />}
-            title={a.name}
-            selected={worker.name === a.name}
-            choose={() => change({ ...value, worker: a.name })}
-          />
-        ))}
+        {agents
+          .filter((a) => models.get(a.name)?.length !== 0)
+          .map((a) => (
+            <Option
+              key={a.name}
+              icon={<img src={a.icon} width={18} alt="" />}
+              title={a.name}
+              selected={worker.name === a.name}
+              choose={() => change({ ...value, worker: a.name })}
+            />
+          ))}
         <div className="qb-rule" />
         <p>仅用于接下来派发的新任务</p>
       </Chooser>

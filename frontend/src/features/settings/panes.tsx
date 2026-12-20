@@ -495,7 +495,7 @@ export function About() {
       <div className="ap-about">
         <img src={logo} alt="" />
         <strong>Argus</strong>
-        <p>Windows · V0.0</p>
+        <p>Windows · V0.0.1</p>
       </div>
       <div className="ap-lines ap-aboutrows">
         <Row title="本地演示" sub="使用示例数据演示对话、权限请求和代码变更。">

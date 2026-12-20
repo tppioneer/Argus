@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { defaultPool } from '../../src/features/modes/poolPreferences.ts'
+import { schedule } from '../../src/features/bot/workerPool.ts'
 import {
   act,
   byId,
@@ -69,7 +71,9 @@ test('仅对已确认的一条下发修改，重复确认和重复回传均不�
 test('标题示例只派发两个分析任务，按项目分配会话，分析中禁止修改', () => {
   const parsed = readInput(titleExample)
   assert.deepEqual(parsed.titles, ['订单列表翻页后筛选条件丢失', '批量上传在第十个文件处中断'])
-  const [first, second] = children(dispatch(seed(), parsed))
+  const models = ['GPT-5.4', 'GPT-5.3-Codex', 'GPT-5.4 mini']
+  const [first, second] = children(dispatch(seed(), { ...parsed, choice: { ...choice, models } }))
+  assert.ok(models.includes(first.model) && models.includes(second.model))
   assert.deepEqual([first.projectId, second.projectId], ['orbit', 'nova'])
   assert.notEqual(first.sessionId, second.sessionId)
   assert.notEqual(first.model, second.model)
@@ -231,4 +235,95 @@ test('两个上传文档同名而内容不同，单凭文件名不能选择任�
   assert.deepEqual(result.added, [])
   assert.equal(result.skipped.length, 1)
   assert.match(result.skipped[0], /匹配多份文档/)
+})
+
+test('外部报告即使文件名含项目关键词也先询问，另开批次时不能按文件名续接', () => {
+  const uploads = [{ name: 'API报告.md', body: '# 问题\n## 修改方案\n核对登录凭据' }]
+  const group = dispatch(seed(), { uploads })
+  const [first] = children(group)
+  assert.equal(first.projectId, null)
+  assert.equal(first.phase, 'project')
+  const state = act(group.state, [first.sessionId], { type: 'assign', projectId: 'orbit' })
+  assert.equal(byPath('API报告.md', state.sessions), undefined)
+  const bare = dispatch(state, { paths: ['API报告.md'] })
+  assert.deepEqual(bare.added, [])
+  assert.match(bare.skipped[0], /未关联/)
+  const [second] = children(dispatch(state, { uploads }))
+  assert.notEqual(second.sessionId, first.sessionId)
+  assert.equal(second.phase, 'project')
+  assert.equal(second.projectId, null)
+})
+
+test('按子 Agent 约束模型，同一模型可被多个会话占用', () => {
+  for (const [worker, model] of [
+    ['ZCode', 'GLM-5'],
+    ['DeepSeek Harness', 'DeepSeek V4 Pro'],
+    ['Claude Code', 'Claude Sonnet 4.6'],
+    ['Codex', 'GPT-5.4'],
+  ]) {
+    const result = dispatch(seed(), {
+      ...readInput(titleExample),
+      choice: { worker, projectId: null, models: [model] },
+    })
+    assert.deepEqual(
+      children(result).map((row) => row.model),
+      [model, model],
+    )
+  }
+})
+
+test('轮询只使用 OpenCode 已启用的模型，名额释放后按顺序调度，原会话仍用原模型', () => {
+  const dispatched = dispatch(seed(), {
+    ...readInput(titleExample),
+    choice: { worker: 'OpenCode', projectId: null },
+  })
+  const requests = children(dispatched).map(({ model, assignment, ...rest }) => ({
+    ...rest,
+    model: '',
+  }))
+  const pool = defaultPool()
+  pool.limit = 1
+  pool.config[0].enabled = false
+  const [first, waiting] = schedule([], requests, pool)
+  assert.equal(first.model, 'Claude Sonnet 4.6')
+  assert.equal(first.phase, 'analysis')
+  assert.equal(waiting.phase, 'queued')
+  assert.equal(waiting.model, '')
+  assert.equal(transition(waiting, returned), waiting)
+  const [review, second] = schedule([first, waiting], [transition(first, returned), waiting], pool)
+  assert.equal(second.phase, 'analysis')
+  assert.equal(second.model, 'Gemini 3.1 Pro')
+  const pending = schedule(
+    [review, second],
+    [transition(review, approve(review.revision)), second],
+    pool,
+  )
+  assert.equal(pending[0].phase, 'queued')
+  assert.equal(pending[0].waitingFor, 'fix')
+  const [resumed] = schedule(pending, [pending[0], transition(second, returned)], pool)
+  assert.equal(resumed.phase, 'fix')
+  assert.equal(resumed.model, first.model)
+})
+
+test('OpenCode 还未达到总并发数时仍须遵守单模型的容量', () => {
+  const pool = defaultPool()
+  pool.config = [pool.config[0]]
+  const result = dispatch(seed(), {
+    titles: ['前端筛选异常', '前端卡顿', '后端登录超时'],
+    choice: { worker: 'OpenCode', projectId: null },
+  })
+  const requests = children(result).map(({ model, assignment, ...rest }) => ({
+    ...rest,
+    model: '',
+  }))
+  const initial = schedule([], requests, pool)
+  assert.deepEqual(
+    initial.map((s) => s.phase),
+    ['analysis', 'analysis', 'queued'],
+  )
+  const next = schedule(initial, [transition(initial[0], returned), ...initial.slice(1)], pool)
+  assert.deepEqual(
+    next.map((s) => s.phase),
+    ['review', 'analysis', 'analysis'],
+  )
 })

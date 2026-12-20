@@ -57,6 +57,8 @@ import { Session, SessionList, ReviewInbox } from './TaskSession'
 import { BotSummary } from './BotSummary'
 import { isBotProfile } from './botPreferences'
 import { guardrailsEnabled } from '../guardrails/config'
+import { workerModels } from './taskTypeConfig'
+import { schedule } from './workerPool'
 import { managed, scopeForProject } from '../guardrails/catalog'
 import { combine, type Scope } from '../guardrails/policy'
 import { enterprise, hostModel, assignedRoute } from './guardedRoutes'
@@ -96,11 +98,38 @@ function initialProfiles(): BotProfile[] {
 }
 const listTitle = (batch: Batch, sessions: Report[]) =>
   batch.note || rowsOf(batch, sessions)[0]?.title || '问题分析'
+// Refresh idle selections before a project is confirmed or a slot opens.
+// Never reassign active sessions or reports attached by their original path.
+function refreshWorkers(state: DispatchState): DispatchState {
+  if (state.policy) return state
+  const models = workerModels()
+  const sessions = state.sessions.map((s) =>
+    s.kind !== 'report' &&
+    models.has(s.worker) &&
+    ['project', 'review', 'queued', 'ready'].includes(s.phase)
+      ? { ...s, models: models.get(s.worker) }
+      : s,
+  )
+  return { ...state, sessions }
+}
 export default function Relay() {
   const quietState = useFocusMode()
   const [data, setData] = useState<DispatchState>(() =>
     seed(guardrailsEnabled ? managed : undefined),
   )
+  useEffect(() => {
+    const resume = () =>
+      setData((previous) =>
+        previous.policy || !previous.sessions.some((s) => s.phase === 'queued')
+          ? previous
+          : {
+              ...previous,
+              sessions: schedule(previous.sessions, refreshWorkers(previous).sessions),
+            },
+      )
+    window.addEventListener('argus:preferences', resume)
+    return () => window.removeEventListener('argus:preferences', resume)
+  }, [])
   const { sessions, batches } = data
   const [profiles, saveProfiles] = useState(initialProfiles)
   const [currentId, current] = useState(profiles[0].id)
@@ -163,7 +192,7 @@ export default function Relay() {
     setData((old) => {
       if (event.type === 'approve' && (ids.length !== 1 || !reviewable(byId(ids[0], old.sessions))))
         return old
-      return act(old, ids, event)
+      return act(refreshWorkers(old), ids, event)
     })
   }
   const clear = () => {
@@ -274,10 +303,16 @@ export default function Relay() {
     }
     if (records.length) {
       importFiles((previous) => [...previous, ...records])
-      const names = records.map((f) => f.name)
-      attach((previous) =>
-        previous.filter((p) => !names.includes(nameOf(p)) || !!byPath(p, sessions)),
-      )
+      // A browser File exposes only the basename. Never clear multiple candidate paths.
+      const replaced = new Set<string>()
+      for (const name of new Set(records.map((f) => f.name))) {
+        const candidates = paths.filter((p) => nameOf(p) === name && !byPath(p, sessions))
+        if (!candidates.length) continue
+        if (candidates.length === 1 && records.filter((f) => f.name === name).length === 1)
+          replaced.add(candidates[0])
+        else errors.push(name + ' 对应多份文件，请核对已选文件，逐一移除未关联的路径。')
+      }
+      attach((previous) => previous.filter((p) => !replaced.has(p)))
       if (!text.trim()) edit('请收集这些报告里的修改方案，等我确认后再改。')
     }
     note(errors.join(' '))
@@ -294,8 +329,12 @@ export default function Relay() {
   const canSubmit = !!text.trim() || (!isNew && (uploads.length > 0 || paths.length > 0))
   function submit() {
     if (!canSubmit) return
+    const selected = { ...choice, models: workerModels().get(choice.worker) }
+    const disconnected = selected.models?.length === 0
+    const unavailable = choice.worker + ' 已断开，请选择其他子 Agent 或在设置中重新接入。'
     if (isNew) {
-      const next = independent(data, text.trim(), choice, draftScope)
+      if (disconnected) return note(unavailable)
+      const next = independent(refreshWorkers(data), text.trim(), selected, draftScope)
       setData(next)
       clear()
       open(next.sessions[next.sessions.length - 1])
@@ -336,13 +375,14 @@ export default function Relay() {
       }
       parsed.note = ''
     }
-    const result = route(data, {
+    if (disconnected && (uploads.length || parsed.titles.length)) return note(unavailable)
+    const result = route(refreshWorkers(data), {
       paths: documents,
       draftScope,
       uploads,
       titles: parsed.titles,
       note: parsed.note,
-      choice: matched ? { ...choice, projectId: null } : choice,
+      choice: matched ? { ...selected, projectId: null } : selected,
       botId: bot.id,
       host: { worker: bot.prefs.lead, model: bot.prefs.leadModel },
       appendTo: thread?.id,

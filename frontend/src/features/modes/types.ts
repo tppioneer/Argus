@@ -20,6 +20,7 @@ export type Profile = {
 }
 export type Mode = 'single' | 'compare' | 'team'
 export type Plan = {
+  threadId?: number
   id?: number
   ended?: boolean
   project: string

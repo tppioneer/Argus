@@ -1,12 +1,14 @@
-# Argus Windows · 148 个界面状态
+# Argus Windows · 159 个界面状态
 
 按原型顺序编排。点首列打开原始 PNG，核对关键操作后的画面。编号含前导零、字母或前缀 F、S、P、C、H，与 [screens.json](screens.json) 的 `no` 一致。界面行为和反例见 [交互与验收](INTERACTIONS.md)。
 
 在 `frontend` 中运行 `npm run dev`，将表中路径附在 Vite 输出的本地地址后。入口是演练起点，未必直达目标画面。相邻编号可以共用入口，也可以是不同批次或独立预设。按顺序走查时，在同一流程内保留上一步状态。
 
+每个编号对应一份 [尺寸与组件标注](specs/README.md)，在 [设计索引](index.html) 点「查看标注」即可对照。S01–S05 和 P08 是原样保留的静态资料，标准版不启动这些场景。
+
 **复现单图**　安装依赖和浏览器后，在 `frontend` 中先运行 `npm run build`，再运行 `npm run visual -- --id 07A`，把 `07A` 换为目标编号。追加 `--save` 可在 `frontend/test-results/visual/` 查看实际画面与差异图。每次改动源码后重新构建，测试使用 `dist` 内的产物。
 
-所有数据均为演示样例。表中检测、分配、写入、检视和回收描述界面表达的业务结果，V0.0 未连接实际系统。
+所有数据均为演示样例。表中检测、分配、写入、检视和回收描述界面表达的业务结果，V0.0.1 未连接实际系统。
 
 <a id="m01"></a>
 ## 01　首次接入 · 01–05
@@ -33,8 +35,10 @@
 | [07D · 返回项目列表，可撤销](screenshots/07D-moved.png) | `/argus-history.html#moved` | 点「移到项目列表」，保留撤销提示 | 项目会话从 5 个增至 7 个，历史会话从 12 个减至 10 个。保留最后对话时间和原始记录。 |
 | [07E · 按 Agent 筛选](screenshots/07E-filter.png) | `/argus-history.html#filter` | 在移出后的项目标题旁打开筛选菜单 | 7 个项目会话中，Codex 和 Claude Code 各有 3 个，Gemini CLI 有 1 个。筛选只影响当前项目的显示。 |
 | [07F · 置顶或移回历史会话](screenshots/07F-menu.png) | `/argus-history.html#menu` | 筛选 Claude Code，右键刚移出的同名会话 | 筛选 Claude Code 后，右键置顶常用会话，或把暂时不用的会话移回历史。此操作不会归档或清理工作区。 |
+| [07G · 按偏好展开历史会话](screenshots/07G-expanded.png) | `/argus-history.html#project` | 在设置的「项目与会话」中将导入的历史会话改为默认展开，点完成后重新进入 Orbit Web | 侧栏展开历史会话，项目列表仍保留原来的 5 条，12 条历史未被移入。 |
 | [08 · 新建项目](screenshots/08-new-project.png) | `/argus-thread.html#create` | 打开「新建项目」，填 Slate Desktop 和路径，停在保存前 | 给 Slate Desktop 选择图标，填写项目名称和本地路径。 |
-| [09 · 选择工作模式](screenshots/09-session.png) | `/argus-modes.html#select` | 点「新建会话」，检查模式选择区 | 确认项目、分支和权限。单个 Agent、并行对比、团队协作共用一个入口。 |
+| [09 · 选择工作模式](screenshots/09-session.png) | `/argus-modes.html#select` | 点「新建会话」，检查模式选择区 | 选择项目，核对只读的分支和权限。单个 Agent、并行对比、团队协作共用一个入口。 |
+| [09A · 未接入 Agent 时新建会话](screenshots/09A-no-agent.png) | `/argus-thread.html#options` | 依次断开全部 Agent 并保存，再从 Orbit Web 项目菜单选择「新建会话」，输入「帮我检查 GitHub 登录回调。」并按回车 | 统一进入工作模式选择页。保留项目，发送禁用，可重新接入 Agent。 |
 | [10 · 整理会话](screenshots/10-sessions.png) | `/argus-thread.html` | 在登录会话标题旁点「当前会话菜单」 | 从会话菜单置顶、重命名、移动或归档当前会话。 |
 | [11 · 跨项目搜索](screenshots/11-search.png) | `/argus-thread.html#search` | 在侧栏打开「搜索」，输入「登录」 | 搜索结果按项目标出来源，可打开 Orbit Web 或 Nova API 中的相关会话。 |
 
@@ -74,7 +78,9 @@
 | 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
 | --- | --- | --- | --- |
 | [29 · 配置团队协作](screenshots/29-team-start.png) | `/argus-modes.html#team-new` | 在新建会话中选「团队协作」 | 由 Codex 主控，Claude Code 与 Gemini CLI 参与，三个 Agent 共同完成登录功能。 |
-| [30 · 查看团队分工](screenshots/30-team.png) | `/argus-modes.html#team` | 打开已启动团队的进度视图 | Codex 负责认证，Claude Code 更新界面，Gemini CLI 验证登录流程。只在当前会话查看进度。 |
+| [30 · 查看团队分工](screenshots/30-team.png) | `/argus-modes.html#team` | 打开已启动团队的进度视图 | Codex 负责认证，Claude Code 更新界面，Gemini CLI 验证登录流程。可向主控追加要求或发起快捷提交。 |
+| [30A · 团队主控配置提交](screenshots/30A-team-publish.png) | `/argus-modes.html#team` | 在团队输入区保留草稿，点「提交更改」，选择 git mr，开启提交前同步目标分支 | 核对 Orbit Web、当前分支 main、目标 develop 和工作区 5 个文件改动。只给当前团队的 Codex 主控发送提示词。 |
+| [30B · 团队主控接收提交请求](screenshots/30B-team-receipt.png) | `/argus-modes.html#team` | 在 30A 预览提示词，点「保存并发送」 | 主控会话显示提交提示词和模拟回复。原草稿保留，文件变更未清空。 |
 | [31 · 发起并行对比](screenshots/31-compare-start.png) | `/argus-modes.html#compare-new` | 切到「并行对比」，查看 API 用量卡片的任务设置 | 三个 Agent 从同一分支创建各自的 Git worktree，独立完成同一个 API 用量卡片需求。 |
 | [32 · 聚焦需要回答的一路](screenshots/32-compare-live.png) | `/argus-modes.html#compare-live` | 打开进行中的对比，查看 Claude Code 的问题 | 三路任务独立运行。优先显示 Claude Code 的问题，另外两路的进度收在旁边。 |
 | [32A · 按需查看执行记录](screenshots/32A-compare-record.png) | `/argus-modes.html#compare-live` | 展开详细执行记录，不重复回答 | 打开详细执行记录核对各路进展。问题只需回答一次，其他会话无需等待。 |
@@ -99,7 +105,7 @@
 | [43 · 选择子 Agent](screenshots/43-bot-worker.png) | `/argus-bot.html` | 填入第二张示例，打开「选择子 Agent」 | 在输入框下方选择执行新任务的 Agent。已关联的会话沿用自己的 Agent。 |
 
 <a id="m07"></a>
-## 07　本地报告 · 44–51
+## 07　本地报告 · 44–51A
 
 | 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
 | --- | --- | --- | --- |
@@ -111,6 +117,7 @@
 | [49 · 只授权当前方案](screenshots/49-relay-plan.png) | `/argus-bot.html` | 关闭原文，展开首项方案，检查范围，暂不批准 | 核对 S-1042 的根因、改法、验证方式与文件范围。允许后仅这一项进入修改。 |
 | [50 · 回到来源会话修改](screenshots/50-relay-original.png) | `/argus-bot.html` | 仅批准首项并进入 S-1042 | 确认后仍由 Claude Code 在 S-1042 中修改，前面的分析和报告都保留。 |
 | [51 · 外部文件重新关联](screenshots/51-relay-external.png) | `/argus-bot.html` | 粘贴外部同名路径，补选文件后发送，指定项目 | 同名文件不能证明来源。创建独立会话，缺少写入范围时，先补充方案再批准。 |
+| [51A · 外来报告先确认项目](screenshots/51A-report-project.png) | `/argus-bot.html` | 不指定项目，选择含修改方案的 API报告.md 后发送 | 文件名不能决定所属项目。用户选定项目后在新会话处理，不沿用同名文件的授权。 |
 
 <a id="m08"></a>
 ## 08　任务分发 · 52–62A
@@ -119,6 +126,7 @@
 | --- | --- | --- | --- |
 | [52 · 按标题下发分析](screenshots/52-relay-titles.png) | `/argus-bot.html` | 在小汐首页点「按标题分析」，暂不发送 | 每行输入一个问题，要求先给方案。此时无需报告文件或线上问题单。 |
 | [53 · 按项目并发分析](screenshots/53-relay-analysis.png) | `/argus-bot.html` | 发送两条示例标题，检查独立子会话 | 两个问题分别进入 Orbit Web 与 Nova API。每项都有自己的子会话，主控仍可接收消息。 |
+| [53A · 轮询池满载时排队](screenshots/53A-model-queue.png) | `/argus-bot.html` | 在设置的轮询池将 OpenCode 并发设为 1，保存后发送按标题分析示例，展开 S-1051 | S-1050 只读分析，S-1051 等待空位。首项回传后自动分配下一项。 |
 | [54 · 只追问缺少的信息](screenshots/54-bot-question.png) | `/argus-bot.html` | 另开对话，发送导出 CSV 和小屏表头两条标题 | 另一批任务中，导出 CSV 的问题缺少项目归属。选择项目时，其他子会话照常分析。 |
 | [55 · 查看回传的修改方案](screenshots/55-relay-approval.png) | `/argus-bot.html` | 回到 53 的演示，模拟分析完成并展开 S-1050 | 回到订单列表问题，核对 S-1050 的原因、改法、验证方式和写入范围。 |
 | [56 · 在待处理里核对写入](screenshots/56-plan-inbox.png) | `/argus-bot.html` | 从「待处理」选择订单列表的写入请求 | 同一个方案在 Bot 和待处理中共用一个决定。每项写入独立授权，也可以回原会话调整。 |
@@ -161,6 +169,7 @@
 | [66 · 选择回收方式](screenshots/66-space-options.png) | `/argus-space.html#open` | 返回列表，展开「回收选项」 | 可以只归档会话，或同时清理符合条件的 Git worktree。清理前再核对一次对象。 |
 | [66A · 按项目核对一次](screenshots/66A-space-confirm.png) | `/argus-space.html#open` | 选择清理并归档，打开确认框，暂不执行 | Orbit Web 与 Nova API 分组列出分支、会话和预计释放量。3 个受保护工作区自动排除。 |
 | [67 · 查看回收结果](screenshots/67-space-done.png) | `/argus-space.html#open` | 确认回收五项，检查跳过项 | 示例释放 6.4 GB。未提交、未合并或仍在运行的 3 个工作区继续受保护。 |
+| [67A · 只归档，保留工作区](screenshots/67A-archive-only.png) | `/argus-space.html#open` | 从 64 展开回收选项，选「仅归档会话」，归档默认五项 | 归档 5 个会话，保留所有工作区和本地文件，不释放磁盘空间。 |
 | [68 · 找回已归档会话](screenshots/68-space-archive.png) | `/argus-space.html#open` | 从完成提示查看「已归档」 | 查看原对话、改动记录和提交信息。清理工作目录后，会话历史仍然可查。 |
 | [69 · 恢复原会话和工作区](screenshots/69-space-restore.png) | `/argus-space.html#open` | 选择 S-1042，执行恢复 | 从归档中恢复 S-1042，原会话重新回到项目列表。可检查原提交并继续对话。 |
 | [69A · 回到归档前的工作](screenshots/69A-space-resumed.png) | `/argus-space.html#open` | 打开恢复后的原会话，检查上下文 | 原会话的提交、验证记录和上下文仍然可查，可直接续写新的要求。 |
@@ -168,7 +177,7 @@
 <a id="m11"></a>
 ## 11　安全护栏 · S01–S05
 
-安全护栏默认关闭。本章入口单独演示开启后的行为，不会修改应用配置。可另开 `/argus-guardrails.html#plain` 核对已确认的非 Git 普通目录。该目录本身不受仓库白名单限制，添加敏感来源后仍需按全部来源判断。
+安全护栏默认关闭。本章与 P08 保留原始入口和操作描述，供对照既有图稿。本次仅做静态整理，标准版回归不进入这些场景。
 
 | 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
 | --- | --- | --- | --- |
@@ -197,7 +206,7 @@
 
 | 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
 | --- | --- | --- | --- |
-| [C01 · 对话主窗口与多行输入](screenshots/C01-reply.png) | `/argus-thread.html#reply` | 进入「优化首页加载性能」，用 Shift + Enter 输入两行草稿 | Enter 发送，Shift + Enter 换行。中文输入法选词时不发送。下方保留执行 Agent 和模型。 |
+| [C01 · 对话主窗口与多行输入](screenshots/C01-reply.png) | `/argus-thread.html#reply` | 进入「优化首页加载性能」，用 Shift + Enter 输入两行草稿 | Enter 发送，Shift + Enter 换行。中文输入法选词时不发送。执行者 Claude Code 与模型 Claude Sonnet 4.6 一致。 |
 | [C02 · 思考摘要](screenshots/C02-summary.png) | `/argus-thread.html#reply` | 清空草稿后展开「思考摘要」 | 展示 Agent 提供的简短工作摘要与耗时，正文与结果仍在同一条回复中。 |
 | [C03 · 工具调用与输出](screenshots/C03-tools.png) | `/argus-thread.html#reply` | 展开「调用工具」，点击运行 pnpm test:perf 的记录 | 核对命令、耗时和测试输出，可复制调用参数。工具引用的会话代码可在右侧预览。 |
 | [C04 · 语法高亮代码](screenshots/C04-code.png) | `/argus-thread.html#reply` | 收起工具记录并点击「代码」 | 保留缩进和行号，可切换换行、复制代码或在对话中放大。点文件名打开只读代码标签。 |
@@ -219,7 +228,7 @@
 | [C20 · 从代码返回文件变更](screenshots/C20-source-review.png) | `/argus-thread.html` | 在 20 展开「已查阅 4 个文件」，点 src/lib/auth.ts | 右侧显示 TypeScript 源码，文件变更标签仍在。点「文件变更」或关闭代码即可回到差异。 |
 
 <a id="m14"></a>
-## 14　会话快捷操作 · H01–H02J
+## 14　会话快捷操作 · H01–H02K
 
 普通登录会话确认选择后出现悬浮球（21）。从右上角「更多操作」或离线演示目录可单独进入 H01 和 H02。首次体验 H02 时使用无已存配置的演示环境，已配置时可按 Ctrl 并用鼠标左键点球心重新配置。
 
@@ -232,6 +241,9 @@
 | [H01D · 接手并继续开发](screenshots/H01D-continued.png) | `/argus-thread.html#handoff` | 点「切换并继续」，等 DeepSeek Harness 回复 | 保留目标会话的原消息，交接卡记录来源、分支、进度和备注。可打开当前变更。 |
 | [H01E · 回看原会话](screenshots/H01E-original.png) | `/argus-thread.html#handoff` | 从接手卡点「原会话」 | 原会话只读，仍可回看消息与草稿。点「前往接手会话」回到正在工作的 Agent。 |
 | [H01F · 预览代码时切换 Agent](screenshots/H01F-source.png) | `/argus-thread.html#handoff` | 重新打开 H01，点 login-form.tsx，悬停球心并移到上半圆 | TSX 代码预览与扇形菜单同时可见。圆盘留在对话区，不占用新的分栏。 |
+| [H01G · 确认业务选择后交接](screenshots/H01G-decision.png) | `/argus-thread.html` | 在 20 选「创建独立账号」并确认，从悬浮球切换 Agent，选择 DeepSeek Harness | 预览中保留已确认的同邮箱处理要求、当前进度与下一步，草稿和执行授权仍留在原会话。 |
+| [H01H · 回看交接时的变更](screenshots/H01H-snapshot.png) | `/argus-thread.html` | 从 H01G 切换并继续，回到原会话，展开「已修改 3 个文件」，点 login-form.tsx 的查看变更按钮 | 右侧显示交接时的只读快照。原记录保留三个文件，可切换查看，不提供提交或撤销。 |
+| [H01I · 深色模式下切换 Agent](screenshots/H01I-dark.png) | `/argus-thread.html#handoff` | 在设置中选深色并保存，从悬浮球点「切换 Agent」，选择 DeepSeek Harness | 核对接手对象、分支、已完成工作和备注框的对比度。 |
 | [H02 · 可提交的项目会话](screenshots/H02-ready.png) | `/argus-thread.html#publish` | 打开「接入 GitHub 登录」的正常额度示例 | 悬浮球收起，输入框上方显示源分支与工作区改动文件数。 |
 | [H02A · 首次使用快捷提交](screenshots/H02A-hint.png) | `/argus-thread.html#publish` | 悬停球心，移到下半圆「提交代码」 | 提示两种提交方式和 Ctrl + 鼠标左键重配。悬停不发送消息。 |
 | [H02B · 选择 git push](screenshots/H02B-push.png) | `/argus-thread.html#publish` | 首次点「提交代码」 | 默认推送到同名远端分支。同步默认关闭，只显示工作区改动文件数。 |
@@ -243,3 +255,4 @@
 | [H02H · 重新配置推送分支](screenshots/H02H-edit.png) | `/argus-thread.html#publish` | Ctrl + 鼠标左键点球心，选 git push，输入 review/github-login，关闭同步 | 可仅保存或保存并发送。取消会保留之前的配置。 |
 | [H02I · 向指定分支发起推送](screenshots/H02I-sent.png) | `/argus-thread.html#publish` | 从 H02H 点「保存并发送」 | 当前会话收到指向 origin/review/github-login 的新提示词，已关闭的同步步骤不再下发。 |
 | [H02J · 额度不足时仅保存配置](screenshots/H02J-blocked.png) | `/argus-thread.html#handoff` | 保留 H02H 的配置，打开 H01，按 Ctrl 并用鼠标左键点球心 | 原配置仍可修改。额度不足时禁用发送，切换 Agent 本身不会触发提交。 |
+| [H02K · 深色模式下预览提交提示词](screenshots/H02K-dark.png) | `/argus-thread.html#publish` | 切到深色模式，打开首次提交配置，选 git mr、develop，开启同步并预览提示词 | 核对深色弹窗中目标分支、同步开关、提示词和发送按钮的层次。 |

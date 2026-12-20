@@ -2,13 +2,14 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import ts from 'typescript'
+import { reviewSpec } from './specs.mjs'
 const at = (name) => new URL('../' + name, import.meta.url)
 const read = (name) => readFileSync(at(name), 'utf8').replaceAll('\r\n', '\n')
 const { pages, toc } = JSON.parse(read('../design/screens.json'))
 const rows = read('../design/SCREENS.md')
   .split('\n')
   .filter((l) => l.includes('](screenshots/'))
-assert.equal(pages.length, 148)
+assert.equal(pages.length, 159)
 assert.equal(toc.length, 14)
 assert.equal(rows.length, pages.length)
 assert.equal(new Set(pages.map((p) => p.file)).size, pages.length)
@@ -36,8 +37,10 @@ const gallery = pages.map((p, i) => {
   )
   const png = readFileSync(at('../design/screenshots/' + p.file))
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [2832, 1800])
-  manifest.push(createHash('sha256').update(png).digest('hex') + '  ' + p.file)
-  return { ...p, step, route }
+  const hash = createHash('sha256').update(png).digest('hex')
+  manifest.push(hash + '  ' + p.file)
+  const row = { ...p, step, route }
+  return { ...row, ...reviewSpec(row, hash) }
 })
 const check = process.argv.includes('--check')
 function output(name, text) {

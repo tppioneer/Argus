@@ -402,7 +402,7 @@ function Catalog() {
       <aside className="lab-sidebar">
         <div className="lab-brand">
           <img src={brand} alt="" />
-          Argus<span>V0.0</span>
+          Argus<span>V0.0.1</span>
         </div>
         <nav aria-label="组件分类">
           <div className="lab-hint">组件库</div>

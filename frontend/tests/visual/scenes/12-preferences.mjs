@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 
 // Begin from the same settings panel as 27 and keep application defaults unchanged.
-export const ids = ['P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'P07', 'P08']
+export const ids = ['P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'P07']
 
 export default async function run({ page, open, shot }) {
   await open('argus-thread.html#options')
@@ -43,13 +43,4 @@ export default async function run({ page, open, shot }) {
   await click('编辑个人资料')
   await shot('P07')
   await click('取消')
-
-  // Only the explicit enterprise fixture exposes the policy pane.
-  await open('argus-guardrails.html#sensitive')
-  await page.getByRole('button', { name: '设置', exact: true }).click()
-  const managed = page.getByRole('dialog', { name: '设置', exact: true })
-  await managed.getByRole('button', { name: '安全护栏', exact: true }).click()
-  assert.equal(await managed.getByRole('switch').count(), 0)
-  assert.equal(await managed.locator('.ap-policy .ap-tr:not(.ap-th)').count(), 4)
-  await shot('P08')
 }

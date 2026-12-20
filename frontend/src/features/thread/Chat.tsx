@@ -45,9 +45,12 @@ import {
   intro,
   summary,
   variants,
+  sessionAgent,
 } from './store'
 import { files } from './changeData'
-import { AgentLogo, QuickActions, type Actions } from './handoff/Actions'
+import { candidates } from './handoff/routes'
+import { demoProfile, readProfile } from '../settings/agentProfile'
+import { agentName, AgentLogo, QuickActions, type Actions } from './handoff/Actions'
 import { PublishMessage, PublishReceipt } from './handoff/PublishMessage'
 import { Progress, Received } from './handoff/Progress'
 import { guardrailsEnabled } from '../guardrails/config'
@@ -283,7 +286,12 @@ function Seed({ s, update, openFile, answer, toast, undoAnswer }: SeedProps) {
           </div>
         ))}
       {!s.discarded && ready && (
-        <Assistant toast={toast} time={s.answeredAt}>
+        <Assistant
+          toast={toast}
+          time={s.answeredAt}
+          agentId={s.decisionAgentId}
+          name={s.decisionAgentId ? agentName(s.decisionAgentId) : undefined}
+        >
           <p>
             {[
               '会先验证现有账号的归属，再关联 GitHub 身份。下次登录时，两种方式都可以进入同一个账号。',
@@ -332,6 +340,34 @@ export default function Chat({
     ? '原模型已停用或删除，请重新选择模型'
     : '请先切换到可用的内部模型'
   const available = models.filter((m) => m.enabled && (!scope || canSendThread(scope, m)))
+  const executor = sessionAgent(s)
+  const profile = readProfile() ?? demoProfile()
+  const choices = candidates(profile, available, []).filter((c) => !c.reason)
+  // Historical conversations keep their original executor even if it does
+  // not appear in the current project's list of newly connected Agents.
+  if (!choices.some((c) => c.id === executor)) choices.unshift({ id: executor, model })
+  const modelsForAgent = available.filter((m) => {
+    if (m.id === model.id) return true
+    const owner = threadRoute(m).id.split('/')[0]
+    if (!owner) return true
+    return owner === executor && (profile.prefs[owner]?.models.includes(m.name) ?? true)
+  })
+  function chooseAgent(id: string, modelId: string) {
+    if (id === executor) return
+    if (busy) return toast('请等待当前回复完成')
+    update({
+      agentId: id,
+      modelId,
+      messages: [
+        ...s.messages,
+        {
+          role: 'a',
+          step: 'switched',
+          text: `执行 Agent 已从 ${agentName(executor)} 切换到 ${agentName(id)}`,
+        },
+      ],
+    })
+  }
   const internal =
     blocked && !s.handoff ? available.find((m) => threadRoute(m).zone === 'internal') : undefined
   function resize() {
@@ -373,6 +409,7 @@ export default function Chat({
     if (blocked) return toast(blockedReason)
     update({
       answer: value,
+      decisionAgentId: executor,
       answeredAt: '14:33',
       time: '刚刚',
       ...(scope && { historyScope: scope }),
@@ -477,12 +514,19 @@ export default function Chat({
                   ))}
                 </p>
               </div>
+            ) : m.step === 'switched' ? (
+              <div className="th-executor-change" key={i}>
+                {m.text}
+              </div>
             ) : m.step === 'received' && actions ? (
               <Received key={i} s={s} request={m.text} visit={actions.visit} />
             ) : (
               <Assistant
                 key={i}
-                agentId={s.handoff?.agent}
+                agentId={
+                  m.agentId ??
+                  (s.handoff && m.bot === agentName(s.handoff.agent) ? s.handoff.agent : undefined)
+                }
                 toast={toast}
                 time={m.time}
                 name={m.bot}
@@ -495,7 +539,7 @@ export default function Chat({
                   <MessageBody text={m.text} toast={toast} service={m.service} />
                 )}
                 {m.step === 'changes' && <Progress s={s} openFile={openFile} />}
-                {m.step === 'reviewed' && !s.discarded && s.handoff?.stage !== 'sent' && (
+                {m.step === 'reviewed' && !s.discarded && (
                   <button type="button" className="qa-diff-link" onClick={() => openFile(0)}>
                     <FilePenLine size={15} />
                     {s.committed ? '查看本地提交' : '查看 3 个文件的变更'}
@@ -624,13 +668,16 @@ export default function Chat({
                   up
                   header="Agent"
                   items={[
+                    ...choices.map<MenuItem>((c) => [
+                      agentName(c.id),
+                      () => chooseAgent(c.id, c.model.id),
+                      <AgentLogo id={c.id} size={16} />,
+                      c.id === executor,
+                    ]),
+                    null,
                     ...bots.map<MenuItem>((b) => [
-                      b.name,
-                      () =>
-                        update({
-                          botId: b.id,
-                          modelId: available.some((m) => m.id === b.modelId) ? b.modelId : model.id,
-                        }),
+                      '角色 · ' + (b.id === 'codex' ? '默认' : b.name),
+                      () => update({ botId: b.id }),
                       <BIcon name={b.name} size={16} />,
                       b.id === bot.id,
                     ]),
@@ -638,7 +685,7 @@ export default function Chat({
                     ['我的 Bot', () => manage('bots'), Bot],
                   ]}
                 >
-                  <BIcon name={bot.name} size={17} />
+                  <AgentLogo id={executor} size={17} />
                   <span>{bot.name}</span>
                   <ChevronDown size={13} />
                 </Menu>
@@ -649,7 +696,7 @@ export default function Chat({
                   up
                   header="模型"
                   items={[
-                    ...available.map<MenuItem>((m) => [
+                    ...modelsForAgent.map<MenuItem>((m) => [
                       scope ? m.name + ' · ' + zone(threadRoute(m)) : m.name,
                       () => update({ modelId: m.id }),
                       <BIcon provider={m.provider} size={16} />,
@@ -687,25 +734,32 @@ export default function Chat({
             本地环境
             <ChevronDown size={12} />
           </button>
-          <Menu
-            label="模式与权限"
-            up
-            className="permissions"
-            header="模拟权限设置"
-            items={['默认权限', '只读模式', '完全访问'].map((name, i) => [
-              name,
-              () => {
-                update({ mode: name })
-                toast('会话权限已设为' + name)
-              },
-              [ShieldCheck, Eye, Lock][i],
-              s.mode === name,
-            ])}
-          >
-            <ShieldCheck size={14} />
-            {s.mode}
-            <ChevronDown size={12} />
-          </Menu>
+          {s.handoff?.stage === 'sent' ? (
+            <span className="th-readonly-mode">
+              <Eye size={14} />
+              只读记录
+            </span>
+          ) : (
+            <Menu
+              label="模式与权限"
+              up
+              className="permissions"
+              header="模拟权限设置"
+              items={['默认权限', '只读模式', '完全访问'].map((name, i) => [
+                name,
+                () => {
+                  update({ mode: name })
+                  toast('会话权限已设为' + name)
+                },
+                [ShieldCheck, Eye, Lock][i],
+                s.mode === name,
+              ])}
+            >
+              <ShieldCheck size={14} />
+              {s.mode}
+              <ChevronDown size={12} />
+            </Menu>
+          )}
           <button className="demo" title="运行模式" onClick={() => setDialog({ type: 'settings' })}>
             <i />
             本地演示

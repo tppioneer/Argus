@@ -24,6 +24,9 @@ export default async function run({ page, open, shot }) {
   const el = (selector) => page.locator(selector),
     click = (selector) => el(selector).click()
   await open('argus-modes.html#select')
+  const records = await page.evaluate(() =>
+    ['argus-win-history-v1', 'argus-v2-focus-chats'].map((k) => [k, localStorage.getItem(k)]),
+  )
   await el('.dr-input').waitFor()
   await shot('09')
   const before = await el('.dr-input').boundingBox()
@@ -45,6 +48,13 @@ export default async function run({ page, open, shot }) {
   await shot('17')
   await click('.sm-end')
   assert.equal(await el('.dr-estimate b').innerText(), 'GPT-5.3-Codex')
+  // 18 以后是独立的演练，不继承 16 中刚创建的项目记录。
+  await page.evaluate((items) => {
+    for (const [key, value] of items) {
+      if (value === null) localStorage.removeItem(key)
+      else localStorage.setItem(key, value)
+    }
+  }, records)
   // 用直接入口复现不同任务的初始状态。弹出的选择器不应推动编辑器。
   const route = async (name, anchor) => {
     await open('argus-modes.html#' + name)

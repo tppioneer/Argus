@@ -1,11 +1,36 @@
+import { catalog, projects, firstProject } from './workspaces'
+import type { Plan } from '../modes/types'
+import {
+  defaultModels,
+  defaultSessions,
+  readPersisted,
+  readThreadModels,
+  sourceAgent,
+  uid,
+  type Session,
+} from '../thread/store'
+
+export { projects, paths } from './workspaces'
+
 /**
  * Fixture repository for the Windows history flow.
  * p and a identify the project and agent, id identifies a thread even when
  * multiple agents return the same title. Only a successful send changes rank.
  */
-export const agents = ['Codex', 'Claude Code', 'Gemini CLI']
-export const projects = ['Orbit Web', 'Nova API', 'Atlas Docs', 'Pixel Kit']
-export const paths = projects.map((a) => 'D:\\Projects\\' + a.toLowerCase().replace(' ', '-'))
+export const agents = ['Codex', 'Claude Code', 'Gemini CLI', 'ZCode', 'DeepSeek Harness']
+const agentIds = ['codex', 'claude', 'gemini', 'zcode', 'deepseek']
+const providers = ['OpenAI', 'Anthropic', 'Google', 'Z.ai', 'DeepSeek']
+// The seeded workbench and project index historically used two ID schemes.
+export const shared: ReadonlyMap<string, number> = new Map([
+  ['s0', 0],
+  ['s1', 1],
+  ['s2', 2],
+  ['s3', 17],
+  ['s4', 18],
+  ['s5', 20],
+  ['s7', 21],
+])
+
 export type Thread = {
   id: number
   p: number
@@ -20,6 +45,9 @@ export type Thread = {
   msg: string
   replies?: string[]
   managed?: boolean
+  workbenchId?: string
+  projectId?: string
+  inactive?: boolean
 }
 type Seed = [
   project: number,
@@ -129,7 +157,8 @@ function validThread(value: unknown): value is Thread {
     typeof t.p === 'number' &&
     Number.isInteger(t.p) &&
     t.p >= 0 &&
-    t.p < projects.length &&
+    (t.p < projects.length || typeof t.projectId === 'string') &&
+    (t.workbenchId === undefined || typeof t.workbenchId === 'string') &&
     typeof t.a === 'number' &&
     Number.isInteger(t.a) &&
     t.a >= 0 &&
@@ -161,13 +190,108 @@ export function decodeRecords(raw: string | null): Thread[] {
   return initial
 }
 
+// Overlay the workbench by stable ID. Archived items retain their index slot so
+// that a restore or an undo cannot duplicate them. No matching by title or icon.
+export function reconcileThreads(items: Thread[], chats: Session[]): Thread[] {
+  const byId = new Map(chats.map((s) => [s.id, s]))
+  const known = new Set<string>()
+  const rows = items.map((row) => {
+    const id = row.workbenchId ?? seedIds.get(row.id)
+    if (!id) {
+      if (!row.projectId) return row
+      const p = catalog.index(row.projectId)
+      return p < 0 ? { ...row, inactive: true } : { ...row, p, inactive: false }
+    }
+    known.add(id)
+    const s = byId.get(id)
+    const p = s ? catalog.index(s.pid) : -1
+    if (!s || p < 0 || s.archived) return { ...row, inactive: true }
+    return { ...row, p, projectId: s.pid, title: s.title, inactive: false }
+  })
+  for (const s of [...chats].reverse()) {
+    if (known.has(s.id) || s.archived) continue
+    const p = catalog.index(s.pid)
+    const a = agentIds.indexOf(sourceAgent(s))
+    if (p < 0 || a < 0) continue
+    const msg = s.messages.find((m) => m.role === 'u')?.text ?? ''
+    rows.push({
+      id: nextId(rows),
+      workbenchId: s.id,
+      projectId: s.pid,
+      p,
+      a,
+      title: s.title,
+      msg,
+      line: s.messages.at(-1)?.text || '本地会话',
+      date: s.time,
+      branch: catalog.slots[p].branch || 'main',
+      hist: false,
+      pin: !!s.pinned,
+      rank: nextRank(rows),
+    })
+  }
+  return rows
+}
+
+const seedIds = new Map([...shared].map(([sessionId, index]) => [index, sessionId]))
+const nextId = (rows: Thread[]) => rows.reduce((id, row) => Math.max(id, row.id + 1), 0)
+const nextRank = (rows: Thread[]) => rows.reduce((rank, row) => Math.min(rank, row.rank), 0) - 1
+
 export function storedThreads(): Thread[] {
   try {
-    return decodeRecords(localStorage.getItem(storageKey))
+    const items = decodeRecords(localStorage.getItem(storageKey))
+    return reconcileThreads(items, readPersisted('chats', defaultSessions))
   } catch {
     return initial
   }
 }
+
+export function recordAssignment(p: number, plan: Plan): number | undefined {
+  const owner = plan.assignments.find((a) => a.id === plan.leader) ?? plan.assignments[0]
+  const a = owner ? agentIds.indexOf(owner.id) : -1
+  if (!owner || a < 0 || !catalog.visible(p)) return
+  const items = storedThreads()
+  const row = acknowledgeSend(items, undefined, p, a, plan.draft)
+  if (!row) return
+  row.projectId = catalog.slots[p].id
+  row.line = '已模拟分配给 ' + plan.assignments.map((item) => item.model).join('、')
+  // Some sample models belong only to the Agent picker. An assignment may
+  // continue in the workbench only with its own matching model, never a fallback.
+  const known = defaultModels.find((m) => m.provider === providers[a] && m.name === owner.model)
+  const model =
+    known &&
+    readThreadModels().find(
+      (m) =>
+        m.enabled && m.id === known.id && m.provider === known.provider && m.name === known.name,
+    )
+  if (model && plan.mode === 'single') {
+    const session: Session = {
+      id: uid(),
+      pid: row.projectId,
+      title: row.title,
+      botId: 'codex',
+      modelId: model.id,
+      sourceAgentId: owner.id,
+      agentId: owner.id,
+      time: row.date,
+      mode: '默认权限',
+      messages: [
+        { role: 'u', text: row.msg },
+        { role: 'a', text: row.line, bot: owner.name, agentId: owner.id },
+      ],
+    }
+    const chats = readPersisted('chats', defaultSessions)
+    try {
+      localStorage.setItem('argus-v2-focus-chats', JSON.stringify([session, ...chats]))
+      row.workbenchId = session.id
+    } catch {
+      // Keep the in-memory allocation visible if WebView storage is unavailable.
+    }
+  }
+  persist([...items, row])
+  return row.id
+}
+
 export function importingDisabled(): boolean {
   try {
     return JSON.parse(localStorage.getItem(agentSettingsKey) || 'null')?.historyScope === 'off'
@@ -197,10 +321,13 @@ export function launch(hash: string) {
   const hideImports = !sample && importingDisabled()
   const linked = route.match(/^thread-(\d+)$/)
   const row = linked
-    ? items.find((r) => r.id === Number(linked[1]) && !(hideImports && isCodexImport(r)))
+    ? items.find(
+        (r) => !r.inactive && r.id === Number(linked[1]) && !(hideImports && isCodexImport(r)),
+      )
     : undefined
-  const projectRoute = route.match(/^p([0-3])(-history)?$/)
-  const p = row?.p ?? Number(projectRoute?.[1] ?? 0)
+  const projectRoute = route.match(/^p(\d+)(-history)?$/)
+  const requested = row?.p ?? Number(projectRoute?.[1] ?? firstProject)
+  const p = catalog.visible(requested) ? requested : firstProject
   const h = selecting || route === 'preview' || !!row?.hist || !!projectRoute?.[2]
   const data = moved ? moveThreads(items, [3, 4], false) : items
   return {
@@ -210,7 +337,7 @@ export function launch(hash: string) {
     hideImports,
     menu: route === 'menu' ? 4 : route === 'filter' ? -2 : -1,
     agent: route === 'menu' ? 1 : -1,
-    detail: route === 'preview' ? 3 : route === 'new-session' ? -2 : (row?.id ?? -1),
+    detail: route === 'preview' ? 3 : (row?.id ?? -1),
     checked: selecting ? [3, 4] : [],
     moved: route === 'moved',
   }
@@ -255,7 +382,7 @@ export function acknowledgeSend(
   const msg = draft.trim()
   if (!msg) return null
   const seed = active ?? {
-    id: items.reduce((id, t) => Math.max(id, t.id + 1), 0),
+    id: nextId(items),
     a: agent,
     p: project,
     title: msg.slice(0, 28),
@@ -265,7 +392,7 @@ export function acknowledgeSend(
   return {
     ...seed,
     date: '刚刚',
-    rank: items.reduce((n, t) => Math.min(n, t.rank), 0) - 1,
+    rank: nextRank(items),
     msg,
     replies: [...replies(active), msg],
     line: '已收到消息，当前为本地演示。',

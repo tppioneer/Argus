@@ -1,8 +1,14 @@
-import type { Session, Project, Model, Message } from '../store'
-import { defaultSessions, defaultProjects } from '../store'
+import type { Session, Project, Message } from '../store'
+import {
+  defaultSessions,
+  defaultProjects,
+  sessionAgent,
+  task as loginTask,
+  variants,
+} from '../store'
 import { combine, type Scope } from '../../guardrails/policy'
 import { source } from '../../guardrails/catalog'
-import { threadRoute, threadScope } from '../guardedThread'
+import { threadScope } from '../guardedThread'
 import type { Candidate } from './routes'
 
 export const origin = 'auth-codex'
@@ -10,6 +16,23 @@ export const branch = 'feature/auth'
 export const task = '接入 GitHub 登录，保留 Google 登录，补齐授权回调测试。'
 export const progress = 'GitHub 登录已接入，原有的 Google 登录流程保持不变。'
 export const next = '验证授权成功、取消授权和回调超时三种情况。'
+// Only the login thread's confirmed business choice is transferable. The
+// answer to an approval, a draft and a previous publish request never qualify.
+type LoginReview = { task: string; rule: string; progress: string; next: string }
+function loginReview(rule: string): LoginReview {
+  return {
+    task: loginTask,
+    rule,
+    progress: 'GitHub 登录已接入，类型检查通过',
+    next:
+      [
+        '验证同邮箱账号仅在邮箱验证通过后关联。',
+        '验证同邮箱登录会创建独立账号，原账号数据保持独立。',
+        '验证用户须先用原方式登录，才能绑定 GitHub。',
+      ][variants.indexOf(rule)] ?? '按已确认的同邮箱规则验证登录流程。',
+  }
+}
+
 export type Handoff = {
   agent: string
   branch: string
@@ -19,6 +42,7 @@ export type Handoff = {
   from?: { id: string; name: string }
   to?: { id: string; name: string }
   note?: string
+  review?: LoginReview
 }
 const workspace = { branch, root: defaultProjects[0].path, exhausted: ['codex'] }
 const base = { pid: 'web', botId: 'codex', mode: '默认权限', historyScope: source(0) }
@@ -90,14 +114,14 @@ export const publishSessions: Session[] = demoSessions.map((s) =>
 // The regular review thread and the standalone scenarios share the same GitHub
 // login example. Bind the review session only for actions, leaving the ordinary
 // composer, model selector and saved chat records intact until an actual transfer.
-export function actionSource(s: Session, project: Project, model: Model): Session | undefined {
+export function actionSource(s: Session, project: Project): Session | undefined {
   if (s.handoff) return s
   if (s.id !== 's0' || !s.answer || s.discarded || s.committed) return
-  const agent = threadRoute(model).id.split('/')[0]
   return {
     ...s,
     handoff: {
-      agent: agent || model.provider,
+      agent: sessionAgent(s),
+      review: loginReview(s.answer),
       root: defaultProjects[0].path,
       branch: project.branch || 'main',
       stage: 'active',
@@ -133,7 +157,7 @@ export function transferRequest(s: Session) {
     const m = s.messages[i]
     if (m.step === 'received' || (m.role === 'u' && !m.publish && m.text)) return m.text
   }
-  return task
+  return s.handoff?.review?.task ?? task
 }
 
 export function transferScope(s: Session, project: Project, target?: Session): Scope {
@@ -185,7 +209,9 @@ export function transfer(
     id,
     pid: s.pid,
     title: dest?.title || '继续接入 GitHub 登录',
-    botId: s.botId,
+    botId: dest?.botId ?? s.botId,
+    agentId: route.id,
+    sourceAgentId: route.id,
     modelId: route.model.id,
     mode: dest?.mode ?? (s.mode === '只读模式' ? s.mode : '默认权限'),
     time: '刚刚',
@@ -199,6 +225,7 @@ export function transfer(
       stage: 'continued',
       from: { id: s.id, name: from },
       note: note.trim() || undefined,
+      review: h.review,
     },
     messages: [...(dest?.messages ?? []), data],
     committed: s.committed,

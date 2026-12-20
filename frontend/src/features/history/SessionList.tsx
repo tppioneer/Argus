@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { ProjectBadge, Button, CheckMark } from '../../components/ui'
+import { catalog } from './workspaces'
 import { agents, projects, paths } from './model'
 import { Logo, MoveLabel, ThreadActions, type RowProps } from './ThreadActions'
 import type { HistoryController } from './useHistory'
@@ -25,7 +26,10 @@ type Props = { controller: HistoryController }
 function AgentFilter({ controller: c }: Props) {
   const { filter } = c.view
   const open = c.menu === 'filter'
-  const options = [-1, ...agents.map((_, i) => i)]
+  const options = [
+    -1,
+    ...agents.map((_, i) => i).filter((i) => i < 3 || c.pool.some((t) => t.a === i)),
+  ]
   return (
     <div className="picker" onClick={(e) => e.stopPropagation()}>
       <button
@@ -108,7 +112,7 @@ export function SessionList({ controller: c }: Props) {
   return (
     <>
       <div className="hero">
-        <ProjectBadge p={project} hero />
+        <ProjectBadge p={catalog.slots[project].icon} hero />
         <div>
           <h1>{projects[project]}</h1>
           <span>

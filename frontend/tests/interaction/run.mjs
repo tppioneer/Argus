@@ -1,6 +1,10 @@
-import { handoff } from './handoff.mjs'
+import { projectFlow } from './project-flow.mjs'
+import { handoff, regularThread } from './handoff.mjs'
 import { sourcePane } from './source-pane.mjs'
-import { settings, scenarios, guardedBot, guardedHistory, guardedWorkbench } from './guardrails.mjs'
+import { teamWindow } from './team.mjs'
+import { historyLayout } from './history-layout.mjs'
+import { readFileSync } from 'node:fs'
+import { assertStandardBuild } from '../standard.mjs'
 import assert from 'node:assert/strict'
 import { createScene, withBrowser } from '../browser.mjs'
 import catalogSmoke from '../../src/catalog/smoke.mjs'
@@ -185,8 +189,11 @@ async function reclaim({ page, open }) {
 
 async function gallery({ page, open }) {
   await open('guide.html#07A')
-  assert.equal(await page.locator('nav a').count(), 148)
-  assert.equal(await page.locator('nav h2').count(), 14)
+  const { pages, toc } = JSON.parse(
+    readFileSync(new URL('../../../design/screens.json', import.meta.url), 'utf8'),
+  )
+  assert.equal(await page.locator('nav a').count(), pages.length)
+  assert.equal(await page.locator('nav h2').count(), toc.length)
   assert.equal(
     await page.locator('#screen').evaluate(async (img) => {
       await img.decode()
@@ -195,22 +202,23 @@ async function gallery({ page, open }) {
     2832,
   )
   assert.match(await page.locator('#launch').getAttribute('href'), /argus-history.html#project/)
+  const measure = page.locator('#measure')
+  await measure.click()
+  await page.locator('#mark').waitFor()
+  assert.match(await page.locator('#bounds').innerText(), /实测.*CSS px/)
+  const url = new URL(await page.locator('#spec').getAttribute('href'), page.url())
+  const response = await page.request.get(url.href)
+  assert.equal((await response.json()).id, '07A')
+  await measure.click()
   await page.keyboard.press('ArrowRight')
   await page.locator('a[aria-current][href="#07B"]').waitFor()
   await page.getByLabel('搜索原型').fill('69A')
   assert.equal(await page.locator('nav a').count(), 1)
   await page.locator('nav a').click()
   await page.getByText('npm run visual -- --id 69A', { exact: true }).waitFor()
-  await page.keyboard.press('ArrowRight')
-  await page.locator('a[aria-current][href="#S01"]').waitFor()
   const launch = page.locator('#launch')
-  assert.equal(await launch.getAttribute('href'), './argus-guardrails.html#sensitive')
-  await page.getByLabel('搜索原型').fill('安全护栏')
-  assert.equal(await page.locator('nav a').count(), 6)
-  await page.locator('a[href="#S05"]').click()
-  await page.getByText('npm run visual -- --id S05', { exact: true }).waitFor()
-  assert.equal(await launch.getAttribute('href'), './argus-guardrails.html#bot')
-  await page.keyboard.press('ArrowRight')
+  await page.getByLabel('搜索原型').clear()
+  await page.locator('a[href="#P01"]').click()
   await page.locator('a[aria-current][href="#P01"]').waitFor()
   assert.equal(await launch.getAttribute('href'), './argus-thread.html#options')
   await page.locator('a[href="#P04"]').click()
@@ -232,6 +240,9 @@ async function gallery({ page, open }) {
     assert.equal(await launch.getAttribute('href'), './argus-thread.html' + route)
     await page.locator('#screen').evaluate((img) => img.decode())
   }
+  const last = page.locator('a[href="#' + pages.at(-1).no + '"]')
+  await last.click()
+  await page.locator('a[aria-current][href="#' + pages.at(-1).no + '"]').waitFor()
   assert.ok(await page.locator('#next').isDisabled())
 }
 
@@ -256,16 +267,18 @@ async function quickEntry({ page, open }) {
   assert.equal(await field.inputValue(), '')
 }
 
+// The old guardrails.mjs examples are intentionally excluded. Keep a standard
+// build and a fresh browser context per flow for the entire run.
+assertStandardBuild()
 const checks = [
+  ['统一新建入口、项目计数、归档恢复与自建项目', projectFlow],
+  ['团队协作窗口尺寸与提交入口', teamWindow],
+  ['项目会话列表的客户端尺寸与位置', historyLayout],
   ['工作台演练入口与原会话草稿隔离', quickEntry],
+  ['演练不影响工作台审批，角色、模型与会话执行者独立', regularThread],
   ['额度耗尽、跨 Agent 交接、提交配置与当前会话提示词', handoff],
   ['会话代码只读预览、切换文件、行号与返回变更', sourcePane],
   ['回车发送、换行、输入法与生成中保护、清理旧发送偏好', composerKeys],
-  ['会话工作台拦截外部发送并保留草稿', guardedWorkbench],
-  ['受限历史会话保持只读与原有归属', guardedHistory],
-  ['Bot 分仓分配、阻止原外部会话续改和新建内部会话', guardedBot],
-  ['默认关闭、按部署开启、附件与多 Agent 校验', settings],
-  ['护栏演练、非 Git 目录和排队恢复', scenarios],
   ['设计索引、原图与演练入口', gallery],
   ['组件目录', catalogSmoke],
   ['接入范围与模型选择保护', setup],

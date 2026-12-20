@@ -80,7 +80,10 @@ em {
   width: var(--argus-icon-base);
   height: var(--argus-icon-base);
 }
+/* Measurements use the application content box. The browser's desktop margin
+   never contributes to the size of the history controls. */
 .desk {
+  container: history-window / size;
   width: 100%;
   height: 100dvh;
   min-height: 580px;
@@ -562,7 +565,7 @@ h1 {
 .search {
   margin-left: auto;
   color: #8791a4;
-  width: clamp(130px, 16vw, 265px);
+  width: clamp(130px, 16.908cqw, 265px);
 }
 .search input {
   width: 0;
@@ -699,7 +702,7 @@ h1 {
 }
 .row {
   position: relative;
-  height: clamp(71px, 9.45vh, 90px);
+  height: clamp(71px, 10.174cqh, 90px);
   isolation: auto;
   border-radius: 9px;
   border: 1px solid transparent;
@@ -869,7 +872,7 @@ time {
   flex-direction: column;
   gap: 16px;
   align-items: center;
-  padding-top: 9vh;
+  padding-top: 9.69cqh;
   color: var(--muted);
 }
 .none button {
@@ -982,16 +985,18 @@ textarea {
   padding: 9px;
   font-size: 13px;
 }
-@media (max-width: 1160px) {
-  :root {
-    --side: var(--argus-history-sidebar-narrow);
-    --space: 23px;
-  }
+@media (max-width: 1160px), (max-height: 815px) {
   .desk {
     padding: 0;
   }
   .win {
     border-radius: 0;
+  }
+}
+@container history-window (max-width: 1160px) {
+  .win {
+    --side: var(--argus-history-sidebar-narrow);
+    --space: 23px;
   }
   .segments button {
     font-size: 13px;
@@ -1019,13 +1024,7 @@ textarea {
     gap: 8px;
   }
 }
-@media (max-height: 815px) {
-  .desk {
-    padding: 0;
-  }
-  .win {
-    border-radius: 0;
-  }
+@container history-window (max-height: 815px) {
   .hero {
     margin: 23px 0;
   }
@@ -1046,7 +1045,7 @@ textarea {
   }
 }
 .dense .row {
-  height: clamp(68px, 7.8vh, 82px);
+  height: clamp(68px, 8.4cqh, 82px);
 }
 .toast {
   bottom: 13px;
@@ -1153,7 +1152,7 @@ footer button svg {
 .drawer .hint {
   flex: none;
 }
-@media (max-height: 719px) {
+@container history-window (max-height: 719px) {
   .drawer h2 {
     margin-top: 12px;
     max-height: 64px;

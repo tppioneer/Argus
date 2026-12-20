@@ -1,0 +1,194 @@
+{
+  "version": "0.0.1",
+  "id": "S04",
+  "title": "拦截含敏感附件的外部请求",
+  "section": "安全护栏",
+  "baseline": "../screenshots/S04-guardrails.png",
+  "sha256": "487159504af7a957509719ff905f44bca1b0dd071666be59234d155bb8cff7f8",
+  "viewport": {
+    "unit": "CSS px",
+    "width": 1416,
+    "height": 900,
+    "deviceScaleFactor": 2,
+    "client": [
+      38,
+      32,
+      1340,
+      836
+    ]
+  },
+  "route": "/argus-guardrails.html#blocked",
+  "action": "在 Orbit Web 选用 GPT-5.4，再添加来自 Nova API 的分析文档",
+  "expected": "发送按钮停用，草稿和附件保留。切换到内部模型后仍需要用户确认发送。",
+  "source": "../../frontend/src/features/guardrails/preview.tsx",
+  "related": [
+    "../../frontend/src/features/guardrails/Picker.tsx",
+    "../../frontend/src/features/guardrails/Rules.tsx",
+    "../../frontend/src/features/guardrails/Batch.tsx",
+    "../../frontend/src/features/guardrails/guardrails.css"
+  ],
+  "tokens": "../tokens.json",
+  "method": "static-png",
+  "theme": "light",
+  "scene": null,
+  "elements": [
+    {
+      "label": "窗口",
+      "box": [
+        38,
+        32,
+        1340,
+        836
+      ],
+      "selector": ".app"
+    },
+    {
+      "label": "标题栏",
+      "box": [
+        38,
+        32,
+        1340,
+        46
+      ],
+      "selector": ".winBar"
+    },
+    {
+      "label": "项目侧栏",
+      "box": [
+        38,
+        78,
+        266,
+        790
+      ],
+      "selector": ".app > aside"
+    },
+    {
+      "label": "安全护栏入口",
+      "box": [
+        1250,
+        90,
+        105,
+        34
+      ]
+    },
+    {
+      "label": "品牌标志",
+      "box": [
+        814,
+        154,
+        55,
+        55
+      ],
+      "selector": ".dr-session .fr-brand"
+    },
+    {
+      "label": "含敏感来源 · 仅内部模型",
+      "box": [
+        859,
+        274,
+        195,
+        29
+      ],
+      "selector": ".gr-scope"
+    },
+    {
+      "label": "工作模式",
+      "box": [
+        652,
+        324,
+        378,
+        43
+      ],
+      "selector": ".sm-tabs"
+    },
+    {
+      "label": "含附件的任务输入区",
+      "box": [
+        454,
+        389,
+        774,
+        182
+      ],
+      "selector": ".dr-input"
+    },
+    {
+      "label": "登录超时分析文档",
+      "box": [
+        473,
+        408,
+        234,
+        35
+      ],
+      "selector": ".gr-attach"
+    },
+    {
+      "label": "添加附件",
+      "box": [
+        471,
+        522,
+        33,
+        33
+      ]
+    },
+    {
+      "label": "已锁定的 GPT-5.4",
+      "box": [
+        513,
+        521,
+        229,
+        35
+      ],
+      "selector": ".dr-picked"
+    },
+    {
+      "label": "不可用的发送按钮",
+      "box": [
+        1177,
+        521,
+        34,
+        34
+      ],
+      "selector": ".dr-send:disabled"
+    },
+    {
+      "label": "尚未发送",
+      "box": [
+        1151,
+        586,
+        68,
+        17
+      ]
+    },
+    {
+      "label": "附件来源提示卡",
+      "box": [
+        454,
+        625,
+        774,
+        81
+      ],
+      "selector": ".gr-block"
+    },
+    {
+      "label": "锁定图标",
+      "box": [
+        473,
+        648,
+        34,
+        34
+      ],
+      "selector": ".gr-lockicon"
+    },
+    {
+      "label": "切换到内部模型",
+      "box": [
+        1087,
+        648,
+        122,
+        35
+      ],
+      "selector": ".gr-block .gr-primary"
+    }
+  ],
+  "styles": []
+}

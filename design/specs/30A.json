@@ -1,0 +1,748 @@
+{
+  "version": "0.0.1",
+  "id": "30A",
+  "title": "团队主控配置提交",
+  "section": "多 Agent",
+  "baseline": "../screenshots/30A-team-publish.png",
+  "sha256": "63e27d77016d38df544435ec196d73e39a19741a80f783f1d7e01754683c9f64",
+  "viewport": {
+    "unit": "CSS px",
+    "width": 1416,
+    "height": 900,
+    "deviceScaleFactor": 2,
+    "client": [
+      38,
+      32,
+      1340,
+      836
+    ]
+  },
+  "route": "/argus-modes.html#team",
+  "action": "在团队输入区保留草稿，点「提交更改」，选择 git mr，开启提交前同步目标分支",
+  "expected": "核对 Orbit Web、当前分支 main、目标 develop 和工作区 5 个文件改动。只给当前团队的 Codex 主控发送提示词。",
+  "source": "../../frontend/src/features/modes/multi.tsx",
+  "related": [
+    "../../frontend/src/features/modes/team.css",
+    "../../frontend/src/styles/multi.css",
+    "../../frontend/src/features/thread/handoff/PublishDialog.tsx",
+    "../../frontend/src/features/thread/handoff/PublishMessage.tsx",
+    "../../frontend/src/features/thread/handoff/publish.css",
+    "../../frontend/src/features/thread/handoff/publish.ts"
+  ],
+  "tokens": "../tokens.json",
+  "method": "computed-layout",
+  "theme": "light",
+  "scene": "../../frontend/tests/visual/scenes/21-team-fixes.mjs",
+  "elements": [
+    {
+      "label": "提交代码",
+      "selector": "dialog.au-dialog.qa-publish",
+      "box": [
+        445,
+        170.81,
+        526,
+        558.38
+      ],
+      "style": 0
+    },
+    {
+      "label": "消息输入区",
+      "selector": "div.composer",
+      "box": [
+        339.84,
+        717,
+        645.31,
+        107
+      ],
+      "style": 1
+    },
+    {
+      "label": "变更侧栏",
+      "selector": "div.inspect.team-inspect",
+      "box": [
+        1021,
+        78,
+        357,
+        790
+      ],
+      "style": 2
+    },
+    {
+      "label": "提交操作区",
+      "selector": "div.diff-actions",
+      "box": [
+        1022,
+        803,
+        356,
+        65
+      ],
+      "style": 3
+    },
+    {
+      "label": "提交前同步目标分支",
+      "selector": "button.au-toggle",
+      "box": [
+        907,
+        450.81,
+        39,
+        23
+      ],
+      "role": "switch",
+      "state": {
+        "focus": true,
+        "checked": "true"
+      },
+      "style": 4
+    },
+    {
+      "label": "关闭",
+      "selector": "button",
+      "box": [
+        920,
+        191.81,
+        27,
+        27
+      ],
+      "style": 5
+    },
+    {
+      "label": "git push",
+      "selector": "button",
+      "box": [
+        470,
+        265.31,
+        232,
+        69.75
+      ],
+      "state": {
+        "pressed": "false"
+      },
+      "style": 6
+    },
+    {
+      "label": "git mr",
+      "selector": "button",
+      "box": [
+        714,
+        265.31,
+        232,
+        69.75
+      ],
+      "state": {
+        "pressed": "true"
+      },
+      "style": 7
+    },
+    {
+      "label": "目标分支",
+      "selector": "input",
+      "box": [
+        696.39,
+        383.31,
+        215.61,
+        38
+      ],
+      "role": "combobox",
+      "state": {
+        "expanded": "false"
+      },
+      "style": 8
+    },
+    {
+      "label": "选择目标分支",
+      "selector": "button",
+      "box": [
+        912,
+        386.31,
+        31,
+        32
+      ],
+      "state": {
+        "expanded": "false"
+      },
+      "style": 9
+    },
+    {
+      "label": "预览提示词",
+      "selector": "button",
+      "box": [
+        843.48,
+        517.81,
+        102.52,
+        35
+      ],
+      "state": {
+        "expanded": "false"
+      },
+      "style": 10
+    },
+    {
+      "label": "仅保存配置",
+      "selector": "button.au-button",
+      "box": [
+        469,
+        677.19,
+        80,
+        36
+      ],
+      "style": 11
+    },
+    {
+      "label": "取消",
+      "selector": "button.au-button",
+      "box": [
+        752,
+        677.19,
+        80,
+        36
+      ],
+      "style": 12
+    },
+    {
+      "label": "保存并发送",
+      "selector": "button.au-button",
+      "box": [
+        844,
+        677.19,
+        103,
+        36
+      ],
+      "style": 13
+    },
+    {
+      "label": "提交代码",
+      "selector": "div.au-dialog-title",
+      "box": [
+        446,
+        171.81,
+        524,
+        47
+      ],
+      "style": 14
+    },
+    {
+      "label": "Orbit Web 发送到当前 Codex 主控 会话 git push",
+      "selector": "div.au-dialog-content",
+      "box": [
+        446,
+        218.81,
+        524,
+        442.38
+      ],
+      "style": 15
+    },
+    {
+      "label": "Orbit Web 发送到当前 Codex 主控 会话",
+      "selector": "div.qa-workspace",
+      "box": [
+        470,
+        225.81,
+        476,
+        19.5
+      ],
+      "style": 16
+    },
+    {
+      "label": "提交方式",
+      "selector": "div.qa-methods",
+      "box": [
+        470,
+        265.31,
+        476,
+        69.75
+      ],
+      "role": "group",
+      "style": 17
+    },
+    {
+      "label": "当前分支 main 目标分支",
+      "selector": "div.qa-branches",
+      "box": [
+        470,
+        355.06,
+        476,
+        67.25
+      ],
+      "style": 18
+    },
+    {
+      "label": "main",
+      "selector": "div.qa-source-branch",
+      "box": [
+        470,
+        382.31,
+        174.39,
+        40
+      ],
+      "style": 19
+    },
+    {
+      "label": "目标分支",
+      "selector": "div.qa-branch-field",
+      "box": [
+        684.39,
+        355.06,
+        261.61,
+        67.25
+      ],
+      "style": 20
+    },
+    {
+      "label": "qa-branch-edit",
+      "selector": "div.qa-branch-edit",
+      "box": [
+        684.39,
+        382.31,
+        261.61,
+        40
+      ],
+      "style": 21
+    },
+    {
+      "label": "工作区有 5 个文件改动 由当前 Agent 预检并生成提交说明 预览提",
+      "selector": "div.qa-prompt-preview",
+      "box": [
+        470,
+        499.31,
+        476,
+        72
+      ],
+      "style": 22
+    },
+    {
+      "label": "下次单击「提交代码」，按此配置直接发送提示词到当前会话。 Ctrl + ",
+      "selector": "div.qa-remember",
+      "box": [
+        470,
+        571.31,
+        476,
+        72.88
+      ],
+      "style": 23
+    },
+    {
+      "label": "仅保存配置 取消 保存并发送",
+      "selector": "div.au-dialog-actions",
+      "box": [
+        446,
+        661.19,
+        524,
+        67
+      ],
+      "style": 24
+    },
+    {
+      "label": "窗口",
+      "selector": "div.app",
+      "box": [
+        38,
+        32,
+        1340,
+        836
+      ],
+      "style": 25
+    },
+    {
+      "label": "窗口标题栏",
+      "selector": "div.winBar",
+      "box": [
+        38,
+        32,
+        1340,
+        46
+      ],
+      "style": 26
+    },
+    {
+      "label": "工作区",
+      "selector": "div.workspace.team-workspace",
+      "box": [
+        304,
+        78,
+        717,
+        790
+      ],
+      "style": 2
+    },
+    {
+      "label": "对话区",
+      "selector": "div.chat",
+      "box": [
+        304,
+        135,
+        717,
+        570
+      ],
+      "style": 27
+    },
+    {
+      "label": "输入区",
+      "selector": "div.composer-wrap",
+      "box": [
+        304,
+        705,
+        717,
+        163
+      ],
+      "style": 28
+    },
+    {
+      "label": "Argus 项目 Orbit Web 团队协作 新建会话 搜索 待处理 ",
+      "selector": "div.desk",
+      "box": [
+        0,
+        0,
+        1416,
+        900
+      ],
+      "style": 29
+    }
+  ],
+  "styles": [
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "18px",
+      "padding": "0px",
+      "gap": "normal",
+      "border": "1px solid rgb(230, 231, 235)",
+      "shadow": "rgba(23, 36, 74, 0.19) 0px 24px 72px 0px, rgba(23, 37, 74, 0.08) 0px 3px 12px 0px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(32, 35, 43)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "16px",
+      "padding": "16px 13px 12px",
+      "gap": "normal",
+      "border": "1px solid rgb(220, 224, 231)",
+      "shadow": "rgba(20, 45, 93, 0.07) 0px 4px 16px -4px, rgba(20, 45, 93, 0.03) 0px 1px 4px 0px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(32, 35, 43)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(32, 35, 43)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px 17px",
+      "gap": "normal",
+      "border": "1px solid rgb(230, 232, 237)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "21px",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(12, 114, 248)",
+      "radius": "20px",
+      "padding": "2px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "19px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(88, 91, 99)",
+      "background": "rgb(246, 247, 249)",
+      "radius": "50%",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "21px",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "12px",
+      "padding": "13px 14px",
+      "gap": "12px",
+      "border": "1px solid rgb(223, 225, 229)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "21px",
+      "color": "rgb(29, 30, 34)",
+      "background": "color(srgb 0.935294 0.961176 1)",
+      "radius": "12px",
+      "padding": "13px 14px",
+      "gap": "12px",
+      "border": "1px solid rgb(8, 122, 255)",
+      "shadow": "rgb(8, 122, 255) 0px 0px 0px 0.25px inset"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "465",
+      "line": "13.5px",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "465",
+      "line": "13.5px",
+      "color": "rgb(88, 91, 99)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "7px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "525",
+      "line": "19.5px",
+      "color": "rgb(8, 105, 218)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "5px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "450",
+      "line": "normal",
+      "color": "rgb(88, 91, 99)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "9px",
+      "padding": "0px 3px",
+      "gap": "7px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "520",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "9px",
+      "padding": "0px 18px",
+      "gap": "7px",
+      "shadow": "rgb(223, 225, 229) 0px 0px 0px 1px inset"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "520",
+      "line": "normal",
+      "color": "rgb(255, 255, 255)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "9px",
+      "padding": "0px 18px",
+      "gap": "7px",
+      "shadow": "rgba(0, 102, 226, 0.11) 0px 2px 4px 0px, rgba(6, 64, 179, 0.13) 0px 0px 0px 1px inset",
+      "fill": "linear-gradient(rgb(34, 130, 252), rgb(8, 105, 229))"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "19px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "20px 23px 0px",
+      "gap": "8px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "21px",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "7px 24px 17px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "19.5px",
+      "color": "rgb(88, 91, 99)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "7px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "21px",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "12px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "565",
+      "line": "20.25px",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "12px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "465",
+      "line": "13.5px",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(246, 247, 249)",
+      "radius": "9px",
+      "padding": "0px 11px",
+      "gap": "normal",
+      "border": "1px solid rgb(230, 231, 235)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "565",
+      "line": "20.25px",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "465",
+      "line": "13.5px",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "9px",
+      "padding": "0px 2px 0px 11px",
+      "gap": "normal",
+      "border": "1px solid rgb(223, 225, 229)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "21px",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "21.45px",
+      "color": "rgb(88, 91, 99)",
+      "background": "color(srgb 0.940196 0.964118 1)",
+      "radius": "11px",
+      "padding": "12px 13px",
+      "gap": "9px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "color(srgb 0.984118 0.985882 0.989412)",
+      "radius": "0px",
+      "padding": "15px 23px",
+      "gap": "12px",
+      "border": "1px solid rgb(230, 231, 235)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(32, 35, 43)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "11px",
+      "padding": "46px 0px 0px",
+      "gap": "normal",
+      "shadow": "rgba(27, 52, 105, 0.224) 0px 24px 66px 0px, rgba(52, 67, 119, 0.09) 0px 3px 10px 0px, rgba(33, 69, 137, 0.16) 0px 0px 0px 1px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(40, 52, 74)",
+      "background": "rgb(243, 246, 254)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(32, 35, 43)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "32px 44.4531px 0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(32, 35, 43)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "12px 35.8438px 15px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(32, 35, 43)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "32px 38px",
+      "gap": "normal"
+    }
+  ]
+}

@@ -64,7 +64,7 @@ export const Flag = ({ row }: { row: Report }) => (
       <span className="rl-pulse-dot" />
     ) : row.phase === 'done' ? (
       <CheckCircle2 size={14} />
-    ) : todo(row) ? (
+    ) : todo(row) || row.phase === 'queued' ? (
       <Clock3 size={14} />
     ) : (
       <FileCheck2 size={14} />
@@ -72,6 +72,24 @@ export const Flag = ({ row }: { row: Report }) => (
     {names[row.phase]}
   </span>
 )
+export function Waiting({ row }: { row: Report }) {
+  if (row.models && (!row.models.length || (row.model && !row.models.includes(row.model))))
+    return (
+      <p className="rl-waiting" role="status">
+        请在设置中恢复 {row.worker} {row.model} 的接入后继续。
+      </p>
+    )
+  return (
+    <p className="rl-waiting" role="status">
+      {row.model
+        ? '等待原模型 ' +
+          row.model +
+          ' 可用，再继续' +
+          (row.waitingFor === 'fix' ? '修改。' : '分析。')
+        : '等待 ' + row.worker + ' 的空闲名额。分配到模型后自动开始只读分析。'}
+    </p>
+  )
+}
 export const revision = (row: Report) => 'v' + ((row.revision || 0) + 1)
 export const reviewable = (row?: Report) =>
   row?.projectId &&
@@ -80,7 +98,16 @@ export const reviewable = (row?: Report) =>
   row.phase === 'review' &&
   (!row.scope || mayContinue(row))
 export function stats(rows: Pick<Report, 'phase'>[]) {
-  const phases: Phase[] = ['done', 'fix', 'review', 'analysis', 'project', 'blocked', 'ready']
+  const phases: Phase[] = [
+    'done',
+    'fix',
+    'review',
+    'analysis',
+    'queued',
+    'project',
+    'blocked',
+    'ready',
+  ]
   return phases
     .map((phase) => [phase, rows.filter((r) => r.phase === phase).length] as const)
     .filter(([, n]) => n)

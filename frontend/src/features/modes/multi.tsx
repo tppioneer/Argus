@@ -1,5 +1,5 @@
 import { WinBar, Projects, Profile } from '../../components/shell/Windows'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowUpRight,
@@ -27,7 +27,7 @@ import {
   ListFilter,
   CornerDownLeft,
   Copy,
-  Square,
+  ArrowUp,
   MessageCircleQuestion,
 } from 'lucide-react'
 import openai from '@lobehub/icons-static-svg/icons/openai.svg'
@@ -44,6 +44,25 @@ import DirectSetup from './DirectSetup'
 import ModelPoolLog from './ModelPool'
 import { openAgentSettings } from '../settings/center'
 import './batch.css'
+import { enterToSend } from '../../components/chat/enterToSend'
+import { demoProfile, readProfile } from '../settings/agentProfile'
+import { defaultProjects, readThreadModels } from '../thread/store'
+import { guardrailsEnabled } from '../guardrails/config'
+import { source } from '../guardrails/catalog'
+import { candidates } from '../thread/handoff/routes'
+import { LinkProvider } from '../thread/rich/LocalLinks'
+import { indexSources } from '../thread/rich/sourceRefs'
+import '../thread/handoff/actions.css'
+import { PublishDialog } from '../thread/handoff/PublishDialog'
+import { PublishMessage, PublishReceipt } from '../thread/handoff/PublishMessage'
+import {
+  publishPrompt,
+  publishReceipt,
+  readPublishSettings,
+  writePublishSettings,
+  type PublishSettings,
+} from '../thread/handoff/publish'
+import './team.css'
 
 import type { OpenPage, Plan } from './types'
 import type { LucideIcon } from 'lucide-react'
@@ -137,7 +156,15 @@ function Sidebar({
     </aside>
   )
 }
-function Heading({ page }: { page: string }) {
+function Heading({
+  page,
+  inspect,
+  toggle,
+}: {
+  page: string
+  inspect?: boolean
+  toggle?: () => void
+}) {
   return (
     <div className="topbar">
       <strong>{{ team: '接入 GitHub 登录', select: '新建会话', inbox: '待处理' }[page]}</strong>
@@ -163,7 +190,9 @@ function Heading({ page }: { page: string }) {
           <Group />
           <i />
           <SquareTerminal size={18} />
-          <PanelRight className="blue" size={18} />
+          <button aria-label="文件变更" aria-expanded={inspect} onClick={toggle}>
+            <PanelRight className={inspect ? 'blue' : ''} size={18} />
+          </button>
         </>
       )}
       {page === 'select' && (
@@ -176,13 +205,32 @@ function Heading({ page }: { page: string }) {
     </div>
   )
 }
-function TeamComposer({ setPage }: { setPage: OpenPage }) {
+function TeamComposer({
+  setPage,
+  send,
+  blocked,
+}: {
+  setPage: OpenPage
+  send: (text: string) => boolean
+  blocked: string
+}) {
+  const [draft, write] = useState('')
+  const submit = () => {
+    if (draft.trim() && send(draft.trim())) write('')
+  }
   return (
     <div className="composer-wrap">
       <div className="composer">
-        <div className="placeholder">给团队发消息，输入 @ 指定 Agent…</div>
+        <textarea
+          rows={2}
+          aria-label="给团队主控发消息"
+          placeholder="给团队主控发消息…"
+          value={draft}
+          onChange={(e) => write(e.target.value)}
+          onKeyDown={(e) => enterToSend(e, submit)}
+        />
         <div className="buttons">
-          <button className="attach">
+          <button className="attach" aria-label="演示会话不支持附件" disabled>
             <Plus size={18} />
           </button>
           <div className="agent-picker">
@@ -199,26 +247,37 @@ function TeamComposer({ setPage }: { setPage: OpenPage }) {
             <ChevronDown size={13} />
           </button>
           <div className="push" />
-          <button className="halt">
-            <Square size={13} fill="currentColor" />
+          <button
+            className="send"
+            aria-label="发送到团队主控"
+            disabled={!draft.trim() || !!blocked}
+            onClick={submit}
+          >
+            <ArrowUp size={18} />
           </button>
         </div>
       </div>
-      <div className="under">
-        <span>
-          <Monitor size={14} />
-          本地环境
-          <ChevronDown size={12} />
-        </span>
-        <span>
-          <ShieldCheck size={14} />
-          默认权限
-          <ChevronDown size={12} />
-        </span>
-        <span>
-          <i className="context" /> 34% 上下文
-        </span>
-      </div>
+      {blocked ? (
+        <div className="team-blocked" role="status">
+          {blocked}
+        </div>
+      ) : (
+        <div className="under">
+          <span>
+            <Monitor size={14} />
+            本地环境
+            <ChevronDown size={12} />
+          </span>
+          <span>
+            <ShieldCheck size={14} />
+            默认权限
+            <ChevronDown size={12} />
+          </span>
+          <span>
+            <i className="context" /> 34% 上下文
+          </span>
+        </div>
+      )}
     </div>
   )
 }
@@ -285,32 +344,160 @@ function Diagram() {
     </div>
   )
 }
+// The illustrated team owns one workspace. Only its current lead receives a turn.
+const teamProject = { ...defaultProjects[0], branch: 'main' }
+const teamSources = indexSources([], teamProject.path)
+const teamFiles = [
+  ['login-form.tsx', '⚛', 1],
+  ['auth.ts', 'TS', 0],
+  ['providers.ts', 'TS', 0],
+  ['auth.test.ts', '✓', 2],
+  ['.env.example', '#', 0],
+] as const
+type Turn = { text: string; settings?: PublishSettings }
+
+function teamBlockReason() {
+  const model = readThreadModels().filter((m) => m.name === agents[0].model)
+  const options = candidates(
+    readProfile() ?? demoProfile(),
+    model,
+    [],
+    guardrailsEnabled ? source(0) : undefined,
+  )
+  const lead = options.find((item) => item.id === 'codex')
+  return !lead || lead.reason ? '当前主控或模型不可用，请检查接入和仓库权限。' : ''
+}
+
 function Team({ setPage }: { setPage: OpenPage }) {
+  const [inspect, toggle] = useState(true)
+  const [configure, edit] = useState(false)
+  const [turns, append] = useState<Turn[]>([])
+  const [notice, notify] = useState('')
+  const chat = useRef<HTMLDivElement>(null)
+  const [blocked, block] = useState(teamBlockReason)
+  const { branch } = teamProject
+  const saved = readPublishSettings(teamProject, branch)
+  useEffect(() => {
+    const check = () => block(teamBlockReason())
+    window.addEventListener('argus:agents', check)
+    window.addEventListener('storage', check)
+    return () => {
+      window.removeEventListener('argus:agents', check)
+      window.removeEventListener('storage', check)
+    }
+  }, [])
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => notify(''), 3000)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+  useLayoutEffect(() => {
+    if (turns.length && chat.current) chat.current.scrollTop = chat.current.scrollHeight
+  }, [turns])
+  function send(text: string, settings?: PublishSettings) {
+    const reason = teamBlockReason()
+    block(reason)
+    if (!text || reason) return false
+    notify('')
+    append((items) => [...items, { text, settings }])
+    return true
+  }
+  function publish(reconfigure: boolean) {
+    const current = readPublishSettings(teamProject, branch)
+    if (
+      reconfigure ||
+      !current ||
+      saved?.method !== current.method ||
+      saved.target !== current.target ||
+      saved.rebase !== current.rebase ||
+      !send(publishPrompt(current, branch), current)
+    )
+      edit(true)
+  }
+  function save(settings: PublishSettings, dispatch: boolean) {
+    if (dispatch && !send(publishPrompt(settings, branch), settings)) return
+    if (!writePublishSettings(teamProject, branch, settings)) notify('提交配置仅在当前页面有效')
+    else if (!dispatch) notify('已保存提交配置，未发送提示词')
+    edit(false)
+  }
   return (
-    <main className="collab">
-      <div className="chat">
-        <div className="bubble">帮我接入 GitHub 登录，更新登录页并补齐测试。</div>
-        <AgentName time="14:32" />
-        <p>我来接入 OAuth 认证，Claude Code 负责登录界面，Gemini CLI 补充回归测试。</p>
-        <Diagram />
-        <AgentName n={2} time="14:36" />
-        <div className="test-status">
-          <span className="spin" />
-          正在验证登录流程 <code>pnpm test auth</code>
-          <ChevronRight size={14} />
-        </div>
-        <div className="test-meter">
-          <div>
-            <i />
+    <>
+      <div className="workspace team-workspace">
+        <Heading page="team" inspect={inspect} toggle={() => toggle(!inspect)} />
+        <main className="collab">
+          <div className="chat" ref={chat}>
+            <div className="bubble">帮我接入 GitHub 登录，更新登录页并补齐测试。</div>
+            <AgentName time="14:32" />
+            <p>我来接入 OAuth 认证，Claude Code 负责登录界面，Gemini CLI 补充回归测试。</p>
+            <Diagram />
+            <AgentName n={2} time="14:36" />
+            <div className="test-status">
+              <span className="spin" />
+              正在验证登录流程 <code>pnpm test auth</code>
+              <ChevronRight size={14} />
+            </div>
+            <div className="test-meter">
+              <div>
+                <i />
+              </div>
+              12 / 16
+            </div>
+            <LinkProvider sources={teamSources} reveal={notify} toast={notify}>
+              <div className="team-turns" role="log" aria-label="主控会话">
+                {turns.map(({ text, settings }, i) => (
+                  <article className="team-turn" key={i}>
+                    {settings ? (
+                      <PublishMessage text={text} settings={settings} />
+                    ) : (
+                      <div className="bubble">{text}</div>
+                    )}
+                    <AgentName time="14:37" />
+                    {settings ? (
+                      <PublishReceipt text={publishReceipt(settings, false)} />
+                    ) : (
+                      <p>已在团队主控会话中记录这条补充要求。</p>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </LinkProvider>
           </div>
-          12 / 16
-        </div>
+          {notice && (
+            <div className="team-notice" role="status">
+              {notice}
+            </div>
+          )}
+          <TeamComposer setPage={setPage} send={send} blocked={blocked} />
+        </main>
       </div>
-      <TeamComposer setPage={setPage} />
-    </main>
+      {inspect && <Changes hide={() => toggle(false)} saved={saved} publish={publish} />}
+      {configure && (
+        <div className="qa-panel team-dialog">
+          <PublishDialog
+            project={teamProject}
+            source={branch}
+            agent={agents[0].name + ' 主控'}
+            changeCount={teamFiles.length}
+            saved={saved}
+            blocked={blocked}
+            workspaceChanged={false}
+            save={save}
+            dismiss={() => edit(false)}
+          />
+        </div>
+      )}
+    </>
   )
 }
-function Changes() {
+function Changes({
+  hide,
+  saved,
+  publish,
+}: {
+  hide: () => void
+  saved?: PublishSettings
+  publish: (reconfigure: boolean) => void
+}) {
   const code = [
     [' ', 'export function LoginForm() {'],
     [' ', '  return ('],
@@ -328,31 +515,24 @@ function Changes() {
     [' ', '}'],
   ]
   return (
-    <div className="inspect">
+    <div className="inspect team-inspect">
       <div className="topbar">
         <strong>文件变更</strong>
-        <span className="badge">5</span>
+        <span className="badge">{teamFiles.length}</span>
         <div className="push" />
-        <Expand size={15} />
-        <X size={18} />
+        <button aria-label="关闭文件变更" onClick={hide}>
+          <X size={18} />
+        </button>
       </div>
       <div className="files">
         <div className="file-caption">
           <ChevronDown size={14} />
-          工作区
+          <span title={teamProject.path}>工作区</span>
           <div className="push" />
           <span className="add">+146</span>
           <span className="remove">−32</span>
         </div>
-        {(
-          [
-            ['login-form.tsx', '⚛', 1],
-            ['auth.ts', 'TS', 0],
-            ['providers.ts', 'TS', 0],
-            ['auth.test.ts', '✓', 2],
-            ['.env.example', '#', 0],
-          ] as const
-        ).map(([f, s, n], i) => (
+        {teamFiles.map(([f, s, n], i) => (
           <div className={'ft ' + (!i ? 'on' : '')} key={i}>
             <span className={'fi f' + i}>
               {i === 0 ? (
@@ -430,13 +610,21 @@ function Changes() {
         ))}
       </div>
       <div className="diff-actions">
-        <button>
+        <button disabled title="演示会话不撤销工作区变更">
           <Undo2 size={15} />
           撤销全部
         </button>
-        <button className="primary">
+        <button
+          className="primary"
+          title={
+            saved
+              ? `git ${saved.method} → ${saved.target}${saved.rebase ? ' · rebase' : ''} · Ctrl + 鼠标左键重新配置`
+              : '配置提交并发送给 Codex 主控'
+          }
+          onClick={(e) => publish(e.ctrlKey)}
+        >
           <GitCommitHorizontal size={17} />
-          提交更改
+          {saved ? '提交代码' : '提交更改'}
         </button>
       </div>
     </div>
@@ -668,41 +856,42 @@ function App() {
           }
         />
         <Sidebar page={page} setPage={go} waiting={waiting} unfinished={unfinished} />
-        <div className="workspace">
-          {page.startsWith('batch') ? (
-            <ModelPoolLog back={() => go('bot')} />
-          ) : (
-            <>
-              {parallel ? (
-                <CompareHeader {...{ page, setPage: go, unfinished }} />
-              ) : (
-                <Heading page={page} />
-              )}
-              {parallel ? (
-                <Compare
-                  {...{
-                    page,
-                    setPage: go,
-                    selected,
-                    pick,
-                    agents,
-                    Logo,
-                    response,
-                    finish: (n: number) => {
-                      reply(n)
-                      setPage('parallel')
-                    },
-                  }}
-                />
-              ) : page === 'inbox' ? (
-                <Pending />
-              ) : (
-                <Team setPage={setPage} />
-              )}
-            </>
-          )}
-        </div>
-        {page === 'team' && <Changes />}
+        {page === 'team' ? (
+          <Team setPage={go} />
+        ) : (
+          <div className="workspace">
+            {page.startsWith('batch') ? (
+              <ModelPoolLog back={() => go('bot')} />
+            ) : (
+              <>
+                {parallel ? (
+                  <CompareHeader {...{ page, setPage: go, unfinished }} />
+                ) : (
+                  <Heading page={page} />
+                )}
+                {parallel ? (
+                  <Compare
+                    {...{
+                      page,
+                      setPage: go,
+                      selected,
+                      pick,
+                      agents,
+                      Logo,
+                      response,
+                      finish: (n: number) => {
+                        reply(n)
+                        setPage('parallel')
+                      },
+                    }}
+                  />
+                ) : (
+                  <Pending />
+                )}
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )

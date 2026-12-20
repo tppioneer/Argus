@@ -30,6 +30,9 @@ import { agent } from './taskTypeConfig'
 import { BotSwitch, TaskChoices, firstSelection } from './BotFlow'
 import { analyses } from './analysisFixtures'
 import { projectName } from './relayLogic'
+import { guardrailsEnabled } from '../guardrails/config'
+import { mayContinue } from './guardedRoutes'
+import { projects } from './hostPlan'
 import type { Session, Analysis } from './dispatch'
 
 import { HardDrive, Archive } from 'lucide-react'
@@ -112,6 +115,10 @@ const summaryRows: Session[] = records.slice(3, 5).map((row) => ({
   submitted: true,
   revision: 0,
 }))
+function canResume(row: ArchiveRow) {
+  return !guardrailsEnabled || mayContinue({ ...row, model: row.model.name })
+}
+
 const story = {
   initialPaths: [],
   initialTitles: sample.slice(3, 5).map((r) => r.title),
@@ -132,13 +139,14 @@ function Demo() {
   const [drafts, write] = useState<Record<string, string>>({})
   const [log, save] = useState<Record<string, string>>({})
   const current = state.rows.find((r) => r.id === active)
+  const restricted = current && !canResume(current)
   const resume = (r: ArchiveRow) => {
     if (!r?.info?.hash) return
     activate(r.id)
     go('resume')
   }
   const send = () => {
-    if (!drafts[active]?.trim()) return
+    if (!current || current.archived || !canResume(current) || !drafts[active]?.trim()) return
     save({ ...log, [active]: drafts[active] })
     write({ ...drafts, [active]: '' })
   }
@@ -283,18 +291,34 @@ function Demo() {
                     </div>
                   </div>
                   <div className="bs-follow">
-                    <div className="rc-return-context">
-                      <CheckCircle2 size={16} />
-                      已定位到 {current.info.hash} 的验证结果，原会话和工作区已就绪。
-                    </div>
+                    {restricted ? (
+                      <div className="rl-guard-block" role="status">
+                        <span>原会话仅供查看。请在该项目新建内部会话，重新确认修改方案。</span>
+                        <button
+                          className="rl-soft rl-guard-resume"
+                          onClick={() => {
+                            const index = projects.findIndex((p) => p.id === current.projectId)
+                            link('modes.html?project=' + index + '#select')
+                          }}
+                        >
+                          新建内部会话
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="rc-return-context">
+                        <CheckCircle2 size={16} />
+                        已定位到 {current.info.hash} 的验证结果，原会话和工作区已就绪。
+                      </div>
+                    )}
                     <div className="bs-composer rl-compose">
                       <textarea
                         onKeyDown={(event) => enterToSend(event, send)}
                         aria-label="在原会话中继续"
+                        readOnly={restricted}
                         rows={2}
                         value={drafts[active] || ''}
                         onChange={(e) => write({ ...drafts, [active]: e.target.value })}
-                        placeholder="在原会话中继续…"
+                        placeholder={restricted ? '原会话只读' : '在原会话中继续…'}
                       />
                       <div className="bs-controls">
                         {logo(current.worker)}
@@ -304,7 +328,7 @@ function Demo() {
                         <div className="push" />
                         <button
                           className="bs-send"
-                          disabled={!drafts[active]?.trim()}
+                          disabled={restricted || !drafts[active]?.trim()}
                           onClick={send}
                         >
                           <ArrowUp size={19} />
