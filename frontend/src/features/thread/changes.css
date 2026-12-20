@@ -1,0 +1,395 @@
+.changes {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  --chg-green: #11995b;
+  --chg-red: #e45954;
+  --chg-code: color-mix(in srgb, var(--ink) 80%, #3972a1);
+  --chg-txt: color-mix(in srgb, var(--muted) 90%, var(--ink));
+}
+.changes h2,
+.changes p {
+  margin: 0;
+}
+.changes h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.changes button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  transition:
+    background 0.15s,
+    transform 0.15s,
+    color 0.15s;
+}
+.changes button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.changes button:active {
+  transform: scale(0.96);
+}
+.changes svg {
+  flex-shrink: 0;
+}
+.changes-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  container: changes / inline-size;
+}
+.changes-top {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  height: 59px;
+  padding: 0 12px 0 19px;
+  border-bottom: 1px solid var(--line);
+  gap: 4px;
+}
+.changes-qty {
+  font-size: 12px;
+  color: var(--chg-txt);
+  background: var(--surface);
+  padding: 2px 6px;
+  margin: 0 6px 0 3px;
+  border-radius: 6px;
+  font-weight: 500;
+}
+.changes-top button:first-of-type {
+  margin-left: auto;
+}
+.changes-top button {
+  width: 29px;
+  height: 29px;
+  border-radius: 8px;
+  color: color-mix(in srgb, var(--ink) 42%, var(--muted));
+}
+.changes-top button:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+.changes-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.changes-count span:first-child {
+  color: var(--chg-green);
+}
+.changes-count span:last-child {
+  color: var(--chg-red);
+}
+.changes-body {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  flex: 1;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.changes-file {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.changes-file + .changes-file {
+  margin-top: 10px;
+}
+.changes .changes-heading {
+  height: 45px;
+  width: 100%;
+  gap: 8px;
+  justify-content: flex-start;
+  padding: 0 13px 0 10px;
+  text-align: left;
+}
+.changes-heading[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--surface) 65%, transparent);
+}
+.changes-heading:hover {
+  background: var(--surface);
+}
+.changes .changes-heading:active {
+  transform: none;
+}
+.changes-heading strong {
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.changes-path {
+  margin-left: -1px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.changes-heading .changes-count {
+  margin-left: auto;
+  font-size: 12px;
+}
+.changes-caret {
+  color: var(--muted);
+  transition: transform 0.15s;
+  margin-right: -2px;
+}
+.changes-heading[aria-expanded='true'] .changes-caret {
+  transform: rotate(90deg);
+}
+.changes-react {
+  color: #0bb3d9;
+}
+.changes-ts,
+.changes-env {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin: 0 1.5px;
+  flex-shrink: 0;
+  border-radius: 3px;
+  color: white;
+  background: #307fca;
+}
+.changes-ts {
+  padding: 4px 0 0 2px;
+  letter-spacing: -0.4px;
+}
+.changes-env {
+  background: #f5c452;
+  color: #67490b;
+  font-size: 14px;
+}
+.changes-patch {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-family: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 12.5px;
+  font-variant-ligatures: none;
+  line-height: clamp(18px, calc((100dvh - 348px) / 26), 24px);
+  color: var(--chg-code);
+}
+.changes-line {
+  display: grid;
+  grid-template-columns: 35px 24px minmax(0, 1fr);
+  padding-right: 7px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.changes-line > span {
+  user-select: none;
+  text-align: center;
+  color: var(--chg-txt);
+}
+.changes-line > span:first-child {
+  text-align: right;
+  padding-right: 6px;
+  font-size: 11px;
+  opacity: 0.8;
+}
+.changes-line.changes-add {
+  background: color-mix(in srgb, #3ccc78 12%, transparent);
+}
+.changes-line.changes-del {
+  background: color-mix(in srgb, #ff635d 12%, transparent);
+}
+.changes-line.changes-add > span {
+  color: color-mix(in srgb, var(--chg-green) 65%, var(--chg-txt));
+}
+.changes-line.changes-del > span {
+  color: color-mix(in srgb, var(--chg-red) 65%, var(--chg-txt));
+}
+.changes-line code {
+  font: inherit;
+  letter-spacing: -0.06px;
+}
+.changes-keyword {
+  color: color-mix(in srgb, #d11466 78%, var(--ink));
+}
+.changes-string {
+  color: color-mix(in srgb, #028766 83%, var(--ink));
+}
+.changes-tag {
+  color: color-mix(in srgb, #1670e9 90%, var(--ink));
+}
+.changes-property {
+  color: color-mix(in srgb, #be621a 85%, var(--ink));
+}
+.changes-function {
+  color: color-mix(in srgb, #8150d9 86%, var(--ink));
+}
+.changes-comment {
+  color: var(--chg-txt);
+}
+.changes-actions {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 15px 18px;
+  border-top: 1px solid var(--line);
+}
+.changes-actions button,
+.changes-empty button {
+  padding: 0 15px;
+  font-size: 13px;
+  font-weight: 500;
+  height: 35px;
+  border-radius: 100px;
+  background: var(--surface);
+}
+.changes-actions button:hover,
+.changes-empty button:hover {
+  background: var(--hover);
+}
+.changes-actions .changes-primary {
+  color: white;
+  background: var(--blue);
+}
+.changes-actions .changes-primary:hover {
+  background: color-mix(in srgb, var(--blue) 92%, #000);
+}
+.changes-actions .changes-danger {
+  color: white;
+  background: #ef4941;
+}
+.changes-actions .changes-danger:hover {
+  background: #dd3730;
+}
+.changes-actions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.changes-empty {
+  margin: auto;
+  padding: 32px;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+.changes-empty strong {
+  font-weight: 500;
+}
+.changes-empty svg {
+  stroke-width: 1.55;
+}
+.changes-empty button {
+  color: var(--blue);
+}
+.changes-modal {
+  width: min(760px, calc(100vw - 36px));
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--bg);
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  box-shadow:
+    0 24px 90px #10192826,
+    0 1px 8px #10192810;
+}
+.changes-modal::backdrop {
+  background: #111c332c;
+  backdrop-filter: blur(5px);
+}
+.changes-large {
+  height: min(920px, calc(100dvh - 56px));
+}
+.changes-large .changes-patch {
+  font-size: 13px;
+  line-height: 22px;
+}
+.changes-small {
+  width: min(402px, calc(100vw - 32px));
+  overflow-y: auto;
+}
+.changes-small form {
+  padding: 24px;
+}
+.changes-small h2 {
+  font-size: 17px;
+}
+.changes-small p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.65;
+  padding-top: 10px;
+}
+.changes-small textarea {
+  width: 100%;
+  height: 90px;
+  outline: none;
+  padding: 12px;
+  margin-top: 17px;
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  resize: vertical;
+  font: inherit;
+}
+.changes-small textarea:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--tint);
+}
+.changes-small .changes-actions {
+  justify-content: flex-end;
+  padding: 22px 0 0;
+  border: none;
+}
+@container changes (max-width: 396px) {
+  .changes-path {
+    display: none;
+  }
+  .changes-line {
+    grid-template-columns: 30px 19px minmax(0, 1fr);
+  }
+  .changes-patch {
+    font-size: 12px;
+  }
+  .changes-body {
+    padding: 12px 10px;
+  }
+}
+@container changes (min-width: 470px) {
+  .changes-patch {
+    font-size: 13px;
+  }
+}
+@media (max-height: 799px) {
+  .changes .changes-heading {
+    height: 39px;
+  }
+  .changes-patch {
+    padding: 5px 0;
+    line-height: 17px;
+  }
+  .changes-file + .changes-file {
+    margin-top: 8px;
+  }
+}

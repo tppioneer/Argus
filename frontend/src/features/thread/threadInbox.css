@@ -1,0 +1,426 @@
+.th-focus {
+  padding: 7px 13px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: #f0f1ff;
+  color: #6158b9;
+  border-radius: 21px;
+  font-size: 13px;
+  font-weight: 490;
+  margin-right: 8px;
+}
+.th-focus.is-open,
+.th-focus:hover {
+  background: #e9ecff;
+  color: #5143ad;
+}
+:root[data-theme='dark'] .th-focus {
+  background: #36314e;
+  color: #c5bfff;
+}
+.th-focus.th-live {
+  color: var(--secondary);
+  background: var(--surface);
+}
+.th-help {
+  font-size: 12.5px;
+  color: var(--secondary);
+  margin: 9px 1px 0;
+  line-height: 1.65;
+}
+.th-grow {
+  flex: 1;
+}
+.nav .th-count {
+  margin-left: auto;
+  background: #e4e9f1;
+  font-size: 12px;
+  color: #556581;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 20px;
+}
+:root[data-theme='dark'] .nav .th-count {
+  color: #d3d8e3;
+  background: #343741;
+}
+.nav .current .th-count {
+  color: white;
+  background: var(--blue);
+}
+.th-work {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  position: relative;
+}
+.th-work:has(.th-inbox) > :not(.th-inbox) {
+  visibility: hidden;
+}
+.th-inbox {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  z-index: 8;
+}
+.th-inbox .topbar > strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.th-line,
+.th-back,
+.th-actions,
+.th-kind,
+.th-context,
+.th-other {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.th-back {
+  color: var(--secondary);
+  font-size: 13px;
+  border-radius: 10px;
+  padding: 7px 10px;
+}
+.th-back kbd {
+  margin-left: 3px;
+  font-size: 11px;
+  color: var(--muted);
+  font-family: inherit;
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+.th-line small {
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: auto;
+  font-weight: 400;
+}
+.th-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.th-queue {
+  width: 311px;
+  padding: 22px 16px;
+  background: color-mix(in srgb, var(--surface), var(--bg) 45%);
+  border-right: 1px solid var(--line);
+  overflow: auto;
+}
+.th-queue .theme-options {
+  background: var(--hover);
+  margin: 0 4px 18px;
+}
+.th-queue .theme-options button {
+  height: 31px;
+}
+.th-task {
+  width: 100%;
+  text-align: left;
+  padding: 18px 16px;
+  border-radius: 15px;
+  margin-bottom: 6px;
+}
+.th-task:hover,
+.th-back:hover {
+  background: var(--surface);
+}
+.th-task.th-selected {
+  background: color-mix(in srgb, var(--tint), var(--bg) 20%);
+}
+.th-task .th-line {
+  font-size: 13.5px;
+  font-weight: 515;
+}
+.th-task > strong {
+  display: block;
+  font-weight: 600;
+  font-size: 14.5px;
+  margin: 11px 0 7px;
+}
+.th-task .th-line:last-child {
+  font-size: 12.5px;
+  color: var(--secondary);
+  font-weight: 400;
+}
+.th-task .th-label {
+  background: var(--bg);
+  color: var(--deepblue);
+  padding: 3px 7px;
+  border-radius: 6px;
+}
+.th-task .th-label.th-lock,
+.th-kind.th-amber {
+  color: #a56505;
+}
+.th-task .th-label.th-lock {
+  background: #fff2dc;
+}
+:root[data-theme='dark'] .th-task .th-label.th-lock {
+  background: #49351f;
+  color: #f5bf72;
+}
+.th-empty {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  color: var(--muted);
+}
+.th-preview {
+  flex: 1;
+  padding: 26px 30px;
+  overflow: auto;
+}
+.th-context {
+  color: var(--secondary);
+  font-size: 13px;
+}
+.th-context svg.lucide-chevron-right {
+  color: var(--muted);
+}
+.th-center {
+  max-width: 590px;
+  margin: 74px auto 0;
+}
+.th-center strong {
+  font-weight: 605;
+  font-size: 15px;
+}
+.th-center time {
+  color: var(--muted);
+  font-size: 12px;
+}
+.th-center > p {
+  font-size: 14.5px;
+  margin: 14px 0 23px;
+  line-height: 1.7;
+}
+.th-query {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 23px 24px;
+  box-shadow: 0 4px 19px #19336306;
+}
+.th-query h2 {
+  margin: 11px 0 17px;
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: -0.35px;
+}
+.th-kind {
+  color: var(--deepblue);
+  font-size: 13px;
+  font-weight: 500;
+}
+.th-opts [role='radio'] {
+  width: 100%;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  text-align: left;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+.th-opts [role='radio'] i {
+  border: 1.5px solid var(--border);
+  width: 16px;
+  height: 16px;
+  border-radius: 100%;
+  margin-top: 3px;
+}
+.th-opts [role='radio'][aria-checked='true'] {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--tint), var(--bg) 50%);
+}
+.th-opts [role='radio'][aria-checked='true'] i {
+  border: 5px solid var(--blue);
+}
+.th-opts [role='radio'] span {
+  font-size: 14.5px;
+  font-weight: 515;
+}
+.th-opts [role='radio'] small {
+  font-size: 11.5px;
+  color: var(--deepblue);
+  background: var(--tint);
+  padding: 2px 6px;
+  border-radius: 5px;
+  margin-left: 7px;
+}
+.th-opts [role='radio'] p,
+.th-impact p {
+  color: var(--secondary);
+  font-size: 13px;
+  margin: 4px 0 0;
+  line-height: 1.55;
+  font-weight: 400;
+}
+.th-other,
+.th-custom {
+  color: var(--secondary);
+  font-size: 13px;
+  padding: 9px 11px;
+}
+.th-custom {
+  width: 100%;
+  border: 1px solid var(--blue);
+  border-radius: 9px;
+}
+.th-actions {
+  margin-top: 18px;
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+  gap: 19px;
+  font-size: 13.5px;
+  color: var(--secondary);
+}
+.th-actions .btn,
+.th-checkpoint .btn {
+  margin-left: auto;
+  border-radius: 18px;
+}
+.th-actions .th-refuse {
+  color: var(--red);
+}
+.th-command {
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 15px 17px;
+}
+.th-command .th-line {
+  font-size: 13px;
+  color: var(--secondary);
+  padding-bottom: 13px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.th-command .th-line span {
+  flex: 1;
+}
+.th-command code {
+  font-size: 15px;
+}
+.th-command code span {
+  color: var(--muted);
+}
+.th-impact {
+  margin: 22px 0 25px;
+  font-size: 14px;
+}
+.th-impact b {
+  font-weight: 560;
+}
+.th-impact p {
+  line-height: 1.75;
+}
+.th-checkpoint {
+  margin: 0 0 13px;
+  background: color-mix(in srgb, var(--tint), var(--bg) 55%);
+  padding: 14px 16px 13px;
+  border: 1px solid color-mix(in srgb, var(--blue) 17%, var(--bg));
+  border-radius: 15px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.th-checkpoint .th-line:first-child {
+  color: var(--deepblue);
+}
+.th-checkpoint .th-line b {
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--ink);
+}
+.th-checkpoint p {
+  font-size: 13.5px;
+  margin: 7px 0 10px;
+  line-height: 1.62;
+}
+.th-checkpoint .btn {
+  height: 31px;
+  padding: 0 12px;
+}
+.talk:has(.th-checkpoint) .conversation {
+  padding-block: 18px 8px;
+}
+.talk:has(.th-checkpoint) .decided {
+  padding-block: 8px;
+}
+.talk:has(.th-checkpoint) .user {
+  margin-bottom: 17px;
+}
+@media (max-width: 800px) {
+  .th-queue {
+    width: 230px;
+  }
+  .th-center {
+    margin-top: 22px;
+  }
+}
+.th-file-name {
+  display: flex;
+  align-items: center;
+}
+.th-file-name:has([aria-expanded='true']) {
+  background: color-mix(in srgb, var(--surface) 65%, transparent);
+}
+.th-file-name .changes-heading {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+}
+.th-file-name .th-seen {
+  color: var(--secondary);
+  font-size: 11.5px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  margin-right: 7px;
+  flex-shrink: 0;
+}
+.th-file-name .th-seen:hover {
+  background: var(--tint);
+}
+.th-file-name .th-seen span {
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+}
+.th-file-name .th-seen[aria-pressed='true'] span {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+.th-commit {
+  font-size: 13px;
+  padding: 8px 15px;
+  margin: 16px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.th-commit > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.th-commit > div + div {
+  border-top: 1px solid var(--line);
+}
+.th-commit .changes-count {
+  margin-left: auto;
+}
+.th-commit small {
+  font-size: 12px;
+  color: var(--secondary);
+}

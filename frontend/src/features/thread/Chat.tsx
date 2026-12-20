@@ -1,0 +1,579 @@
+import {
+  type ChangeEvent,
+  type ReactNode,
+  useState,
+  useRef,
+  useLayoutEffect,
+  useEffect,
+} from 'react'
+import {
+  type LucideIcon,
+  ChevronDown,
+  ChevronRight,
+  Plus,
+  ArrowUp,
+  Square,
+  CircleCheck,
+  FolderSearch,
+  FilePenLine,
+  Terminal,
+  File,
+  ShieldCheck,
+  Monitor,
+  Copy,
+  Check,
+  CornerDownLeft,
+  X,
+  LoaderCircle,
+  SlidersHorizontal,
+  Lock,
+  Eye,
+  Folder,
+  Bot,
+  Paperclip,
+  ArrowDown,
+} from 'lucide-react'
+import { type MenuItem, Menu, IBtn, BIcon } from '../../components/shell/kit'
+import {
+  type Session,
+  type Project,
+  type Agent,
+  type Model,
+  task,
+  intro,
+  summary,
+  variants,
+} from './store'
+import { files } from './Changes'
+
+type ActivityProps = { icon: LucideIcon; title: ReactNode; children: ReactNode; done?: boolean }
+type AssistantProps = {
+  name?: string
+  time?: string
+  children: ReactNode
+  copy?: string
+  toast: (message: string) => void
+}
+type ChatProps = {
+  s: Session
+  project: Project
+  bots: Agent[]
+  models: Model[]
+  bot: Agent
+  model: Model
+  update: (patch: Partial<Session>) => void
+  send: (text: string, attachments: string[]) => void
+  busy?: boolean
+  stop: () => void
+  toast: AssistantProps['toast']
+  openFile: (index: number) => void
+  manage: (name: 'bots' | 'models') => void
+  setDialog: (dialog: { type: 'project'; p: Project } | { type: 'settings' }) => void
+  chooseProject: () => void
+  checkpoint?: ReactNode
+}
+type QuestionProps = Pick<ChatProps, 's' | 'update'> & { answer: (value: string) => void }
+type SeedProps = QuestionProps & Pick<ChatProps, 'openFile' | 'toast'> & { undoAnswer: () => void }
+
+function Activity({ icon: Icon, title, children, done }: ActivityProps) {
+  const [open, show] = useState(false)
+  return (
+    <div className="activity">
+      <button onClick={() => show(!open)} aria-expanded={open}>
+        <Icon size={16} />
+        <span>{title}</span>
+        {done && <Check color="var(--green)" size={14} />}
+        <ChevronRight size={13} className={open ? 'turned' : ''} />
+      </button>
+      {open && <div className="activity-body">{children}</div>}
+    </div>
+  )
+}
+function Assistant({ name = 'Codex', time, children, copy, toast }: AssistantProps) {
+  return (
+    <article className="assistant">
+      <div className="sender">
+        <BIcon name={name} size={23} />
+        <strong>{name}</strong>
+        <time>{time}</time>
+        {copy && (
+          <IBtn
+            title="复制消息"
+            className="copy"
+            icon={Copy}
+            size={14}
+            onClick={() =>
+              navigator.clipboard?.writeText(copy).then(
+                () => toast('已复制'),
+                () => toast('无法访问剪贴板'),
+              )
+            }
+          />
+        )}
+      </div>
+      {children}
+    </article>
+  )
+}
+function Question({ s, update, answer }: QuestionProps) {
+  const [selection, set] = useState(s.selection ?? 0),
+    [custom, setCustom] = useState(s.custom || '')
+  const ref = useRef<HTMLInputElement>(null)
+  function pick(i: number) {
+    set(i)
+    update({ selection: i })
+    if (i === 3) requestAnimationFrame(() => ref.current?.focus())
+  }
+  const value = selection === 3 ? custom.trim() : variants[selection]
+  function confirm() {
+    if (value) answer(value)
+  }
+  return (
+    <section
+      className="question"
+      onKeyDown={(e) => {
+        if (
+          e.key === 'Enter' &&
+          !e.nativeEvent.isComposing &&
+          !(e.target instanceof HTMLButtonElement)
+        )
+          confirm()
+      }}
+    >
+      <div className="question-title">
+        <span>如果 GitHub 邮箱与已有账号相同，如何处理？</span>
+      </div>
+      <div role="radiogroup" aria-label="账号关联方式" className="answers">
+        {variants.map((text, i) => (
+          <button
+            role="radio"
+            aria-label={text}
+            aria-checked={selection === i}
+            key={i}
+            onClick={() => pick(i)}
+            className={'answer ' + (selection === i ? 'selected' : '')}
+          >
+            <i />
+            {text}
+            {i === 0 && <span className="recommended">推荐</span>}
+          </button>
+        ))}
+        <div
+          className={'answer custom ' + (selection === 3 ? 'selected' : '')}
+          onClick={() => pick(3)}
+        >
+          <button
+            role="radio"
+            aria-label="其他"
+            aria-checked={selection === 3}
+            onClick={() => pick(3)}
+          >
+            <i />
+          </button>
+          <input
+            ref={ref}
+            placeholder="其他，输入你的想法…"
+            value={custom}
+            onFocus={() => pick(3)}
+            onChange={(e) => {
+              setCustom(e.target.value)
+              update({ custom: e.target.value })
+            }}
+          />
+        </div>
+      </div>
+      <div className="question-footer">
+        <span>
+          <span className="wait-dot" />
+          等待你的选择
+        </span>
+        <button className="btn primary confirm" disabled={!value} onClick={confirm}>
+          确认选择 <CornerDownLeft size={14} />
+        </button>
+      </div>
+    </section>
+  )
+}
+function Seed({ s, update, openFile, answer, toast, undoAnswer }: SeedProps) {
+  const ready = s.answer
+  return (
+    <>
+      <div className="user">
+        <p>{task}</p>
+      </div>
+      <Assistant time="14:32" toast={toast} copy={intro + '\n' + summary}>
+        <p>{intro}</p>
+        <div className="steps">
+          <Activity icon={FolderSearch} title="已查阅 4 个文件">
+            <code>
+              src/components/login-form.tsx
+              <br />
+              src/lib/auth.ts
+              <br />
+              src/app/api/auth/[...nextauth]/route.ts
+              <br />
+              .env.example
+            </code>
+          </Activity>
+          <Activity
+            icon={FilePenLine}
+            title={
+              <>
+                {s.discarded ? '已撤销' : '已修改'} 3 个文件 <em className="added">+42</em>{' '}
+                <em className="removed">−8</em>
+              </>
+            }
+          >
+            {files.map((f, i) => (
+              <button className="step-file" onClick={() => openFile(i)} key={f.name}>
+                {f.name}
+                <ChevronRight size={14} />
+              </button>
+            ))}
+          </Activity>
+          <Activity
+            icon={Terminal}
+            title={
+              <>
+                已运行 <code>pnpm typecheck</code>
+              </>
+            }
+            done
+          >
+            <code>
+              tsc --noEmit
+              <br />
+              Process exited with code 0
+            </code>
+          </Activity>
+        </div>
+        <p>{s.discarded ? '已撤销这个会话的示例变更。你可以在文件变更面板恢复。' : summary}</p>
+      </Assistant>
+      {!s.discarded &&
+        (!ready ? (
+          <Question s={s} update={update} answer={answer} />
+        ) : (
+          <div className="decided">
+            <span>
+              <CircleCheck size={16} />
+              {s.answer}
+            </span>
+            <button onClick={undoAnswer}>重新选择</button>
+          </div>
+        ))}
+      {!s.discarded && ready && (
+        <Assistant toast={toast} time={s.answeredAt}>
+          <p>
+            {[
+              '会先验证现有账号的归属，再关联 GitHub 身份。下次登录时，两种方式都可以进入同一个账号。',
+              '会为 GitHub 身份单独创建账号，已有账号的数据保持独立。',
+              '会提示用户先通过原方式登录，再从账号设置中绑定 GitHub。',
+            ][variants.indexOf(ready)] || '已记录你的自定义规则，后续会按这个选择继续。'}
+          </p>
+        </Assistant>
+      )}
+    </>
+  )
+}
+export default function Chat({
+  s,
+  project,
+  bots,
+  models,
+  bot,
+  model,
+  update,
+  send,
+  busy,
+  stop,
+  toast,
+  openFile,
+  manage,
+  setDialog,
+  chooseProject,
+  checkpoint,
+}: ChatProps) {
+  const scroll = useRef<HTMLDivElement>(null),
+    area = useRef<HTMLTextAreaElement>(null),
+    attach = useRef<HTMLInputElement>(null)
+  const [text, setText] = useState(s.draft || ''),
+    [attachments, add] = useState<string[]>([]),
+    [down, jump] = useState(false)
+  const [toBottom, trigger] = useState(0)
+  const pending = s.id === 's0' && !s.answer && !s.discarded
+  const canSend = !!text.trim() || attachments.length
+  function resize() {
+    const box = area.current
+    if (!box) return
+    box.style.height = 'auto'
+    box.style.height = Math.min(box.scrollHeight, 155) + 'px'
+  }
+  useLayoutEffect(resize, [text])
+  useLayoutEffect(() => {
+    const el = scroll.current
+    if (!el) return
+    if (s.messages.length || s.answer || toBottom) {
+      el.scrollTop = el.scrollHeight
+    } else {
+      el.scrollTop = 0
+    }
+  }, [s.messages.length, s.answer, busy, toBottom])
+  useEffect(() => {
+    if (!s.messages.length && s.id !== 's0') area.current?.focus()
+  }, [])
+  function handleInput(t: string) {
+    setText(t)
+    update({ draft: t })
+  }
+  function answer(value: string) {
+    update({ answer: value, answeredAt: '14:33', time: '刚刚' })
+    trigger((x) => x + 1)
+  }
+  function handleSend() {
+    if (busy) {
+      stop()
+      return
+    }
+    if (!canSend) {
+      area.current?.focus()
+      return
+    }
+    if (pending) {
+      if (!text.trim()) {
+        toast('请先回答账号关联问题')
+        return
+      }
+      answer(text.trim())
+      handleInput('')
+      return
+    }
+    send(text.trim(), attachments)
+    setText('')
+    add([])
+  }
+  function addFiles(e: ChangeEvent<HTMLInputElement>) {
+    const next = Array.from(e.target.files ?? []).map((f) => f.name)
+    add((a) => [...new Set([...a, ...next])])
+    e.target.value = ''
+    if (next.length) toast('已添加附件名称，演示模式不上传文件')
+  }
+  return (
+    <div className="chat-inner">
+      <div
+        ref={scroll}
+        className="chat-scroll"
+        onScroll={(e) => {
+          const x = e.currentTarget
+          jump(x.scrollHeight - x.clientHeight - x.scrollTop > 120)
+        }}
+      >
+        <div className="conversation">
+          {s.id === 's0' && (
+            <Seed
+              {...{ s, update, openFile, answer, toast }}
+              undoAnswer={() => {
+                update({ answer: null })
+                requestAnimationFrame(() => scroll.current?.scrollTo(0, 0))
+              }}
+            />
+          )}
+          {s.id !== 's0' && !s.messages.length && (
+            <div className="welcome">
+              <div className="welcome-icon">
+                <BIcon name={bot.name} size={34} />
+              </div>
+              <h2>今天想做点什么？</h2>
+              <button className="project-choose" onClick={chooseProject}>
+                <Folder size={16} />
+                {project.name}
+                <ChevronDown size={14} />
+              </button>
+              <div>
+                {['梳理项目结构', '审查代码变更', '制定测试计划'].map((q, i) => (
+                  <button
+                    key={q}
+                    onClick={() => {
+                      handleInput(
+                        [
+                          '帮我梳理项目的主要模块和目录结构',
+                          '审查最近的代码变更，指出可能的风险',
+                          '为当前功能制定一份测试计划',
+                        ][i],
+                      )
+                      area.current?.focus()
+                    }}
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {s.messages.map((m, i) =>
+            m.role === 'u' ? (
+              <div key={i} className="user">
+                <p>
+                  {m.text}
+                  {m.files?.map((f) => (
+                    <span className="attachment" key={f}>
+                      <File size={14} />
+                      {f}
+                    </span>
+                  ))}
+                </p>
+              </div>
+            ) : (
+              <Assistant key={i} toast={toast} time={m.time} name={m.bot} copy={m.text}>
+                <p>{m.text}</p>
+              </Assistant>
+            ),
+          )}
+          {busy && (
+            <div className="busy">
+              <LoaderCircle size={16} />
+              {bot.name} 正在思考…
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="write-space">
+        {down && (
+          <IBtn
+            title="回到底部"
+            icon={ArrowDown}
+            onClick={() => trigger((i) => i + 1)}
+            className="down"
+          />
+        )}
+        {checkpoint}
+        <div className="composer">
+          <input type="file" multiple hidden ref={attach} onChange={addFiles} />
+          {!!attachments.length && (
+            <div className="attachments">
+              {attachments.map((file, i) => (
+                <span className="attachment" key={i}>
+                  <Paperclip size={13} />
+                  {file}
+                  <IBtn
+                    size={13}
+                    icon={X}
+                    title="移除附件"
+                    onClick={() => add((a) => a.filter((f) => f !== file))}
+                  />
+                </span>
+              ))}
+            </div>
+          )}
+          <textarea
+            ref={area}
+            aria-label="输入消息"
+            value={text}
+            placeholder={
+              pending ? '补充你的想法，或选择上方选项…' : '给 ' + bot.name + ' 发送消息…'
+            }
+            rows={1}
+            onChange={(e) => handleInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                if (!busy) handleSend()
+              }
+            }}
+          />
+          <div className="compose-bar">
+            <IBtn
+              className="plus"
+              size={20}
+              icon={Plus}
+              title="添加附件"
+              onClick={() => attach.current?.click()}
+            />
+            <Menu
+              label="选择 Agent"
+              className="selector"
+              up
+              header="Agent"
+              items={[
+                ...bots.map<MenuItem>((b) => [
+                  b.name,
+                  () => update({ botId: b.id, modelId: b.modelId }),
+                  <BIcon name={b.name} size={16} />,
+                  b.id === bot.id,
+                ]),
+                null,
+                ['我的 Bot', () => manage('bots'), Bot],
+              ]}
+            >
+              <BIcon name={bot.name} size={17} />
+              <span>{bot.name}</span>
+              <ChevronDown size={13} />
+            </Menu>
+            <i className="split" />
+            <Menu
+              label="选择模型"
+              className="selector"
+              up
+              header="模型"
+              items={[
+                ...models
+                  .filter((m) => m.enabled)
+                  .map<MenuItem>((m) => [
+                    m.name,
+                    () => update({ modelId: m.id }),
+                    <BIcon provider={m.provider} size={16} />,
+                    m.id === model.id,
+                  ]),
+                null,
+                ['模型管理', () => manage('models'), SlidersHorizontal],
+              ]}
+            >
+              <span>{model.name}</span>
+              <ChevronDown size={13} />
+            </Menu>
+            <button
+              className={'send ' + (canSend || busy ? 'lit' : '')}
+              title={busy ? '停止生成' : '发送消息'}
+              aria-label={busy ? '停止生成' : '发送消息'}
+              onClick={handleSend}
+            >
+              {busy ? <Square size={13} fill="white" /> : <ArrowUp size={20} strokeWidth={2.4} />}
+            </button>
+          </div>
+        </div>
+        <div className="compose-foot">
+          <button
+            onClick={() => setDialog({ type: 'project', p: project })}
+            title={project.path || project.name}
+          >
+            <Monitor size={14} />
+            本地环境
+            <ChevronDown size={12} />
+          </button>
+          <Menu
+            label="模式与权限"
+            up
+            className="permissions"
+            header="模拟权限设置"
+            items={['默认权限', '只读模式', '完全访问'].map((name, i) => [
+              name,
+              () => {
+                update({ mode: name })
+                toast('会话权限已设为' + name)
+              },
+              [ShieldCheck, Eye, Lock][i],
+              s.mode === name,
+            ])}
+          >
+            <ShieldCheck size={14} />
+            {s.mode}
+            <ChevronDown size={12} />
+          </Menu>
+          <button className="demo" title="运行模式" onClick={() => setDialog({ type: 'settings' })}>
+            <i />
+            本地演示
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
