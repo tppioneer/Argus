@@ -195,3 +195,5 @@ Session 的可选 reportInterrupted 只记录显式生成报告被中断。状�
 如有提供方通知，pool.retryAt 以模型为键存恢复时间，早于该时间的自动分配跳过此项。尚未分配的任务只存请求时间和已知的等待原因。旧快照不补造历史。调度记录从 SQLite 检查点投影，查看和返回都不发调度命令。
 
 [Q08](31-focus.md) 只扩展 LocalData 偏好。示例为 `{"theme":"system","sidebarCollapsed":false,"continuousSummary":true,"lastProjectId":"orbit","lastSessionId":"s1","lastModelId":"GPT-5.4"}`。改主题或导航保存时保留其余字段。待处理摘要由现有会话投影，仅点击明确的业务决定才下发对应命令。
+
+[Q09](32-bot-scope.md) 复用 relaySubmit。核对时若三条标题只选第一、二条，text 只含前两条且以换行符分隔，items 只含对应两个 source 和 projectId，顺序与输入一致。独立分析不填 reportId。留在编辑器里的第三条不进入此次分发或 SQLite 快照，重启后也不自动发送。

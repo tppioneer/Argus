@@ -10,17 +10,20 @@ import { checkMessageSources } from './source-journey.mjs'
 import { historyPreview } from './history-journey.mjs'
 import { scheduleJourney, providerDelay } from './schedule-journey.mjs'
 import { focusJourney } from './focus-journey.mjs'
-const journeySuite = process.argv.includes('--focus')
-  ? focusJourney
-  : process.argv.includes('--limits')
-    ? providerDelay
-    : process.argv.includes('--schedule')
-      ? scheduleJourney
-      : process.argv.includes('--history')
-        ? historyPreview
-        : process.argv.includes('--continuity')
-          ? continuity
-          : walkthrough
+import { scopeJourney } from './scope-journey.mjs'
+const journeySuite = process.argv.includes('--scope')
+  ? scopeJourney
+  : process.argv.includes('--focus')
+    ? focusJourney
+    : process.argv.includes('--limits')
+      ? providerDelay
+      : process.argv.includes('--schedule')
+        ? scheduleJourney
+        : process.argv.includes('--history')
+          ? historyPreview
+          : process.argv.includes('--continuity')
+            ? continuity
+            : walkthrough
 
 const evidence = resolve('../build/preview-screens')
 mkdirSync(evidence, { recursive: true })

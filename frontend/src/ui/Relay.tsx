@@ -48,6 +48,28 @@ export function Relay({ nav }: { nav: Navigation }) {
   const [mode, setMode] = useState('serial')
   const [scope, setScope] = useState('')
   const [review, setReview] = useState<RelayInput[]>([])
+  const [held, setHeld] = useState<ReadonlySet<number>>(new Set())
+  const selected = review.filter((_, i) => !held.has(i))
+  const independent = selected.filter((row) => !row.reportId)
+  const sharedProject = independent.every((row) => row.projectId === independent[0]?.projectId)
+    ? (independent[0]?.projectId ?? '')
+    : ''
+  function toggleRow(i: number) {
+    setHeld((old) => {
+      const next = new Set(old)
+      if (next.has(i)) next.delete(i)
+      else next.add(i)
+      return next
+    })
+  }
+  function sendSelection() {
+    if (!selected.length) return
+    const remaining = review
+      .filter((_, i) => held.has(i))
+      .map((row) => row.source)
+      .join('\n')
+    nav.postBot(selected, done, mode === 'pool', worker, remaining)
+  }
   const input = useRef<HTMLTextAreaElement>(null)
   const reader = useRef<HTMLDivElement>(null)
   const projects = state.projects.map((p) => ({
@@ -90,6 +112,7 @@ export function Relay({ nav }: { nav: Navigation }) {
         rows.push({ source, projectId: linked.project.id, reportId: linked.report.id })
       } else rows.push({ source, projectId: scope })
     }
+    setHeld(new Set())
     setReview(rows)
   }
   function problem(r: RelayInput) {
@@ -319,17 +342,54 @@ export function Relay({ nav }: { nav: Navigation }) {
       {review.length > 0 && (
         <Dialog title="核对来源与项目" busy={disabled} close={() => setReview([])}>
           <div className="relay-review">
+            {review.filter((row) => !row.reportId).length > 1 && projects.length > 0 && (
+              <section className="relay-group">
+                <div>
+                  <strong>批量选择项目</strong>
+                  <small>仅用于勾选的 {independent.length} 项独立分析，修改需另行确认。</small>
+                </div>
+                <Dropdown
+                  label="批量选择项目"
+                  heading="为勾选的独立分析指定项目"
+                  busy={disabled || !independent.length}
+                  options={projects}
+                  triggerLabel={!sharedProject ? '选择项目' : undefined}
+                  value={sharedProject}
+                  select={(projectId) =>
+                    setReview((old) =>
+                      old.map((row, i) =>
+                        row.reportId || held.has(i) ? row : { ...row, projectId },
+                      ),
+                    )
+                  }
+                />
+              </section>
+            )}
             {review.map((row, i) => (
-              <div key={i}>
-                <strong>{row.source}</strong>
-                {row.reportId ? (
+              <div key={i} className={held.has(i) ? 'relay-held' : ''}>
+                <label className="relay-choice">
+                  {review.length > 1 && (
+                    <input
+                      type="checkbox"
+                      checked={!held.has(i)}
+                      disabled={disabled}
+                      onChange={() => toggleRow(i)}
+                    />
+                  )}
+                  <strong>{row.source}</strong>
+                </label>
+                {held.has(i) ? (
+                  <small>本次不分发，保留在当前窗口的草稿中</small>
+                ) : row.reportId ? (
                   <small>
                     <CheckCircle2 size={14} />
                     {problem(row) ||
                       '关联原会话 · ' +
                         state.projects.find((p) => p.id === row.projectId)?.name +
                         ' · ' +
-                        row.reportId}
+                        row.reportId +
+                        ' · ' +
+                        (sourceFor(state, row.source)?.session.id ?? '')}
                   </small>
                 ) : (
                   <>
@@ -365,15 +425,22 @@ export function Relay({ nav }: { nav: Navigation }) {
             {nav.error && <p role="alert">{nav.error}</p>}
           </div>
           <footer className="relay-actions">
+            {review.length > 1 && (
+              <small role="status">
+                {held.size ? held.size + ' 项留在草稿' : '未勾选项将留在草稿'}
+              </small>
+            )}
             <button disabled={disabled} onClick={() => setReview([])}>
               返回编辑
             </button>
             <button
               className="primary"
-              disabled={blocked || review.some((r) => !r.projectId || problem(r))}
-              onClick={() => nav.postBot(review, done, mode === 'pool', worker)}
+              disabled={
+                blocked || !selected.length || selected.some((r) => !r.projectId || problem(r))
+              }
+              onClick={sendSelection}
             >
-              确认分发 {review.length} 项
+              确认分发 {selected.length} 项
             </button>
           </footer>
         </Dialog>

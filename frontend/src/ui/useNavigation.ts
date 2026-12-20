@@ -489,8 +489,10 @@ export function useNavigation(
     done: () => void,
     automatic = false,
     worker: Agent = 'codex',
+    remainder = '',
   ) {
-    const input = botText.trim()
+    const original = botText.trim()
+    const input = items.length ? items.map((row) => row.source).join('\n') : original
     if (!input || !models[0]) return
     const modelId =
       worker === 'opencode'
@@ -509,7 +511,7 @@ export function useNavigation(
         items,
         commandId: crypto.randomUUID(),
       })
-      editBot((old) => (old.trim() === input ? '' : old))
+      editBot((old) => (old.trim() === original ? remainder : old))
       done()
     })
   }

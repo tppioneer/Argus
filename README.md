@@ -1,6 +1,8 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.9 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.9/Argus-Setup-Windows-x64.zip) · [便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.9 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.9/Argus-Setup-Windows-x64.zip) · [0.6.0.10 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+
+**Q09 · 按项目分组派发**　0.6.0.10 便携版。Bot 核对时可以为多条标题一起指定项目，没勾选的任务留在当前窗口草稿中。[交互和演练](docs/32-bot-scope.md)
 
 **Q08 · 专注提醒**　0.6.0.9 安装版和便携版。选择工作间隙提示或持续摘要，在文件中标记已查看，从待处理返回原行与草稿。[演练记录](docs/31-focus.md)。**首次启动会备份旧数据库并升级到版本 3。升级后请勿用旧客户端打开。** [升级和恢复说明](docs/21-windows-release.md)
 

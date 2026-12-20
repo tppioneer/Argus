@@ -50,7 +50,7 @@
 }
 .relay-back,
 .relay-add,
-.relay-actions > button:first-child {
+.relay-actions > button:not(.primary) {
   padding: 6px 9px;
   color: var(--muted);
 }
@@ -342,4 +342,62 @@
   .relay-examples p {
     margin: 0 0 8px;
   }
+}
+
+dialog[open]:has(> .relay-review) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.relay-review {
+  margin: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 5px 0 1px;
+}
+.relay-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--argus-chat-surface);
+  margin-bottom: 12px;
+}
+.relay-group .dropdown {
+  margin-top: 0;
+}
+.relay-group .dropdown:has([aria-expanded='true']) {
+  width: 100%;
+}
+.relay-choice {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+.relay-choice input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 3px 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.relay-choice:has(input) {
+  cursor: pointer;
+}
+.relay-choice:has(input) ~ small,
+.relay-choice:has(input) ~ .dropdown {
+  margin-left: 25px;
+}
+.relay-held .relay-choice {
+  color: var(--muted);
+}
+.relay-actions {
+  margin-top: 6px;
+}
+.relay-actions small {
+  margin-right: auto;
 }
