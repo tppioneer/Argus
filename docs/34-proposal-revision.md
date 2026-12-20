@@ -22,3 +22,16 @@
 新装前端依赖，执行 npm run verify、go test 和 go vet，Windows GUI 与图标清单校验通过。17 项正常主流程和 13 个契约事件通过。新增单测从独立会话生成报告，关联到 Bot 后补充要求，核对原任务与 v2 绑定。便携 ZIP 的 SHA-256 为 `3b57c7c0857907fc700df5384a7dc787fc871d6b1444fb96a73b3fc26bdc30ae`。
 
 Chromium 在独立用户存储中运行 `npm run verify:preview -- --revision`。从 Bot 标题进入原会话，在待处理[输入两行](evidence/q11-browser/revision-edit.png)，Shift + Enter 换行，Enter 发送。[新方案](evidence/q11-browser/revision-replaced.png)保留 v1，显示移出 scripts/check-login.ps1，批准按钮完整可见且尚不可用。未触发修改，Bot 原草稿保留，任务显示 v2。重开后[核对范围](evidence/q11-browser/revision-scope.png)只展开两个目标文件，工作区快照未变化。批准后单独许可验证，结果关联 v2。[本轮决定](evidence/q11-browser/revision-recap.png)单列许可和批准。原审批回执演练通过。20 组浏览器窗口及缩放仿真通过，实体系统 DPI 和输入法仍需单独核实。
+
+## Windows WebView2 实拍与对照
+
+[Windows 主流程 50676311378](https://github.com/tppioneer/Argus/actions/runs/50676311378) 在 5b28d3d 上通过。[126 张截图归档](https://github.com/tppioneer/Argus/actions/runs/50676311378/artifacts/17386931431) SHA-256 为 `a2ac6fc58a70fbeb44232678911e06fb5e0c6012375b18bdda9ef332c69a0552`。右栏为 Windows CI 原生宿主，在隔离用户目录下使用 SQLite 和模拟数据。沿用工作台的待处理中心。原型为订单问题 v2 到 v3，当前样例为登录问题 v1 到 v2。
+
+| 冻结原型 | Windows 0.6.0.12 |
+| --- | --- |
+| ![F08 核对方案](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/F08-plan.png?raw=true) | ![登录问题初版方案](evidence/q11-windows/revision-plan.png) |
+| ![F09 旧版失效](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/F09-stale.png?raw=true) | ![显示移出的脚本并禁用批准](evidence/q11-windows/revision-replaced.png) |
+| ![F10 新版范围](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/F10-new.png?raw=true) | ![重开后重新核对两项](evidence/q11-windows/revision-scope.png) |
+| ![F11 决定汇总](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/F11-done.png?raw=true) | ![本轮两次决定](evidence/q11-windows/revision-recap.png) |
+
+在待处理[发送补充要求](evidence/q11-windows/revision-edit.png)，[Bot 原任务](evidence/q11-windows/revision-bot.png)更新为 v2，保留用户正在写的消息。关闭重开后原报告仍可读，核对范围不改变快照。批准后[命令许可](evidence/q11-windows/revision-permission.png)独立等待。允许本次后，[模拟验证](evidence/q11-windows/revision-result.png)仅关联 v2，子会话仍为一个。[Bot 活动记录](evidence/q11-windows/revision-activity.png)展示两个版本和后续决定。

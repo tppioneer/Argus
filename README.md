@@ -1,8 +1,8 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.11 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.11/Argus-Setup-Windows-x64.zip) · [0.6.0.12 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.12 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.12/Argus-Setup-Windows-x64.zip) · [0.6.0.12 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
-**Q11 · 补充要求与新版核对**　0.6.0.12 便携版。审批时可向原会话补充要求。新版标明移出或新增的文件，核对后才能批准。Mock 使用固定登录样例演示范围变化。[设计与演练](docs/34-proposal-revision.md)
+**Q11 · 补充要求与新版核对**　0.6.0.12 安装版和便携版。审批时可向原会话补充要求。新版标明移出或新增的文件，核对后才能批准。Mock 使用固定登录样例演示范围变化。[Windows 实拍与原型对照](docs/34-proposal-revision.md#windows-webview2-实拍与对照)
 
 **Q10 · Bot 后台任务**　0.6.0.11 安装版和便携版。在 Bot 对话顶部打开「后台任务」，查看当前 Bot 的决定、清单与活动。默认在同一批积压至少两个决定时放慢新任务的自动派发。[Windows 实拍与原型对照](docs/33-bot-overview.md#windows-webview2-实拍与对照)
 
