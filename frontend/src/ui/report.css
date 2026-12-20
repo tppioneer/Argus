@@ -64,7 +64,8 @@
   margin: 4px 0 0;
   color: var(--argus-chat-secondary);
 }
-.report-card dialog[open] {
+.report-card dialog[open],
+dialog[open]:has(> .bot-original) {
   width: min(675px, calc(100vw - 60px));
   max-height: calc(100vh - 86px);
   display: flex;
@@ -76,7 +77,8 @@
   color: var(--argus-chat-ink);
   background: var(--argus-chat-bg);
 }
-.report-card dialog header {
+.report-card dialog header,
+dialog:has(> .bot-original) > header {
   flex: none;
   padding: 0 22px;
   height: 54px;
@@ -97,7 +99,8 @@
   border-radius: 18px;
   padding: 0 18px;
 }
-.report-card dialog footer {
+.report-card dialog footer,
+.bot-pages {
   border-top: 1px solid var(--argus-chat-line);
   min-height: 70px;
   flex: none;
@@ -130,4 +133,102 @@
   font:
     13px Consolas,
     monospace;
+}
+.bot-original {
+  margin: 0;
+  padding: 8px 24px 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 14px/1.85 Consolas, var(--argus-font-ui);
+  user-select: text;
+}
+.bot-pages small {
+  margin-right: auto;
+  color: var(--muted);
+}
+.bot-pages div {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.bot-pages div button {
+  width: 34px;
+  padding: 0;
+}
+.bot-pages .primary {
+  border-radius: 18px;
+}
+dialog[open]:has(> .relay-picker) {
+  width: min(675px, calc(100vw - 60px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 22px;
+}
+.relay-picker {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.relay-picker > div,
+.relay-picker label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.relay-picker > div {
+  padding: 12px 0;
+}
+.relay-picker > div + div {
+  border-top: var(--rule);
+}
+.relay-picker label,
+.relay-picker strong {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+  font-weight: 550;
+}
+.relay-picker strong,
+.relay-picker small,
+.relay-picker .report-project {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.relay-picker .report-project {
+  max-width: 150px;
+  font-size: 13px;
+}
+.relay-picker small {
+  font-weight: 400;
+}
+.relay-picker .project-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  margin-right: -6px;
+}
+.relay-picker input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.relay-picker button {
+  color: var(--muted);
+  width: 34px;
+  height: 34px;
+}
+.report-picks {
+  border-top: var(--rule);
+  padding-top: 16px;
+}
+.report-picks button:first-child:nth-last-child(3) {
+  color: var(--accent);
+  margin-right: auto;
+  padding-left: 4px;
 }

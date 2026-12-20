@@ -7,10 +7,12 @@ import { scheduleJourney } from './schedule-journey.mjs'
 import { focusJourney } from './focus-journey.mjs'
 import { scopeJourney } from './scope-journey.mjs'
 import { overviewJourney } from './overview-journey.mjs'
+import { reportsJourney } from './reports-journey.mjs'
 import { revisionJourney } from './revision-journey.mjs'
 import { nativeDisplay } from './native-display.mjs'
 const suites = new Map([
   ['--native-display', nativeDisplay],
+  ['--reports', reportsJourney],
   ['--revision', revisionJourney],
   ['--overview', overviewJourney],
   ['--scope', scopeJourney],

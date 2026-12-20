@@ -20,6 +20,16 @@ async function checkSource(panel) {
   )
   assert.equal(await code.locator('input,textarea,[contenteditable=true]').count(), 0)
 }
+export async function checkBotReport(page, report) {
+  const dialog = page.locator('dialog:has(> .bot-original)')
+  await dialog.waitFor()
+  assert.equal(await dialog.locator('h2').textContent(), report.path.split('\\').at(-1))
+  assert.equal(await dialog.locator('.bot-original').textContent(), report.markdown)
+  const rect = await dialog.locator('.bot-pages').boundingBox()
+  const { w, h } = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }))
+  assert(rect && rect.x >= 0 && rect.x + rect.width <= w && rect.y + rect.height <= h)
+}
+
 export async function walkthrough(run) {
   const size = { width: 1340, height: 836 }
   const activate = (page, name) =>
@@ -481,7 +491,8 @@ export async function walkthrough(run) {
     await click('我的 Bot')
     await capture('bot-home')
     await click('从会话添加')
-    await page.locator('.relay-picker button').click()
+    await page.locator('.relay-picker input').check()
+    await click('添加 1 份报告')
     const box = page.getByRole('textbox', { name: '向小汐发送消息' })
     assert.equal(await box.inputValue(), origin.reports.at(-1).path)
     await box.fill((await box.inputValue()) + '\n登录超时无法重试\n取消授权后登录失败')
@@ -491,6 +502,15 @@ export async function walkthrough(run) {
       await page.getByRole('option', { name: /Nova API/ }).click()
     }
     await capture('bot-review')
+    const selection = await page.locator('.relay-box textarea').inputValue()
+    await click('查看原文 · 1')
+    await checkBotReport(page, origin.reports.at(-1))
+    await capture('bot-source-read')
+    await page.keyboard.press('Escape')
+    await page.locator('.bot-original').waitFor({ state: 'hidden' })
+    assert.equal(await page.locator('.relay-box textarea').inputValue(), selection)
+    assert.equal(await page.locator('.relay-choice input:checked').count(), 3)
+    assert.deepEqual(await checkpoint(page), initial)
     await click('确认分发 3 项')
     await page.locator('.relay-row').nth(2).waitFor()
     await settled(page)
@@ -506,6 +526,28 @@ export async function walkthrough(run) {
     await page.locator('.relay-row').nth(2).getByText('待确认').waitFor({ timeout: 20000 })
     await settled(page)
     await box.fill('保留主控草稿')
+    const ready = await checkpoint(page)
+    const reports = ready.relay.batches[0].items.map((item) =>
+      ready.sessions
+        .find((s) => s.id === item.sessionId)
+        .reports.find((r) => r.id === item.reportId),
+    )
+    assert.notEqual(reports[0].projectId, reports[1].projectId)
+    await click('查看报告 · 3')
+    await checkBotReport(page, reports[0])
+    await capture('bot-reports-first')
+    await page.setViewportSize({ width: 1000, height: 600 })
+    await page.locator('.bot-original').evaluate((body) => (body.scrollTop = body.scrollHeight))
+    await click('下一份报告')
+    await checkBotReport(page, reports[1])
+    assert.equal(await page.locator('.bot-original').evaluate((body) => body.scrollTop), 0)
+    await capture('bot-reports-next')
+    await click('上一份报告')
+    await checkBotReport(page, reports[0])
+    await click('完成')
+    await page.setViewportSize(size)
+    assert.equal(await box.inputValue(), '保留主控草稿')
+    assert.deepEqual(await checkpoint(page), ready)
     await page.locator('.relay-row button').first().click()
     await click('批准在原会话修复')
     await page.locator('article .permission').waitFor()
@@ -525,6 +567,16 @@ export async function walkthrough(run) {
     await page.locator('.relay-row').nth(2).waitFor()
     assert.deepEqual(await checkpoint(page), previous)
     await capture('bot-reopened')
+    const item = previous.relay.batches[0].items[0]
+    const session = previous.sessions.find((s) => s.id === item.sessionId)
+    await click('查看报告 · 3')
+    await checkBotReport(
+      page,
+      session.reports.find((r) => r.id === item.reportId),
+    )
+    await capture('bot-reports-reopened')
+    await click('完成')
+    assert.deepEqual(await checkpoint(page), previous)
   })
 
   await run(async (page, click, capture) => {

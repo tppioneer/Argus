@@ -25,7 +25,11 @@ export function relayResult(state: Snapshot, task: RelayTask) {
     (s) => s.id === task.sessionId && s.projectId === task.projectId,
   )
   const report = session?.reports.find(
-    (r) => r.id === task.reportId && r.threadId === session.threadId,
+    (r) =>
+      r.id === task.reportId &&
+      r.projectId === task.projectId &&
+      r.sessionId === session.id &&
+      r.threadId === session.threadId,
   )
   const result = session?.outcomes.find(
     (o) =>

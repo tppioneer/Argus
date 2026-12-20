@@ -32,3 +32,7 @@ T22 已有按来源关联的报告、原会话恢复、逐项审批和修复结�
 ### B01 Windows 复验
 
 首包在 SQLite 读回时缺少批次，已通过[版本 2 迁移](07-storage.md)修复。[原生验收 50657612511](https://github.com/tppioneer/Argus/actions/runs/50657612511) 重开后比对完整快照。51 张原生截图含[首页](evidence/b01-windows/bot-home.png)、[核对来源](evidence/b01-windows/bot-review.png)、[串行分发](evidence/b01-windows/bot-serial.png)、[汇总](evidence/b01-windows/bot-summary.png)及[重启恢复](evidence/b01-windows/bot-reopened.png)。
+
+## Q15 后续
+
+[报告选择与阅读](38-bot-reports.md)覆盖 45 和 48 的多选、勾选后核对原文和按批次切换。已关联的报告复用原项目和会话。读取范围限于模拟工作台快照。

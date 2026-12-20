@@ -1,3 +1,4 @@
+import { BotReports, ReportPicker } from './BotReports.js'
 import { BotOverview } from './BotOverview.js'
 import { batchOverview } from '../client/overview.js'
 import { ScheduleLog } from './ScheduleLog.js'
@@ -18,7 +19,6 @@ import {
   Layers3,
   ListChecks,
   MessagesSquare,
-  Plus,
   ShieldCheck,
 } from 'lucide-react'
 import { Dialog } from './Controls.js'
@@ -26,7 +26,7 @@ import { Dropdown } from './Dropdown.js'
 import { ProjectIcon } from './Workspace.js'
 import { enterToSend } from './enterToSend.js'
 import type { Navigation } from './useNavigation.js'
-import type { RelayInput } from '../contracts/argus.js'
+import type { RelayInput, Report } from '../contracts/argus.js'
 import { progress, relayResult, relaySources, relayTasks, sourceFor } from '../client/relay.js'
 import './relay.css'
 
@@ -44,9 +44,13 @@ export function Relay({ nav }: { nav: Navigation }) {
   const { state, botText, editBot, disabled } = nav
   const bot = currentBot(state)
   const batches = (state.relay?.batches ?? []).filter((b) => (b.botId ?? 'default') === bot.id)
+  const [reading, read] = useState<Report[]>([])
   const tasks = relayTasks(state)
   const reports = relaySources(state).filter((s) => !tasks.some((t) => t.reportId === s.report.id))
   const [choosing, pick] = useState(false)
+  const drafted = new Set(
+    choosing ? botText.split(/\r?\n/).map((line) => sourceFor(state, line)?.report.id) : [],
+  )
   const [worker, setWorker] = useState<Agent>('codex')
   const [mode, setMode] = useState('serial')
   const [scope, setScope] = useState('')
@@ -151,6 +155,11 @@ export function Relay({ nav }: { nav: Navigation }) {
     if (sourceFor(state, r.source)?.report.id !== r.reportId) return '报告已更新，请重新选择'
     return ''
   }
+  const selectedReports = selected.flatMap((row) => {
+    if (!row.reportId || problem(row)) return []
+    const link = reports.find((r) => r.report.id === row.reportId && r.project.id === row.projectId)
+    return link ? [link.report] : []
+  })
   const examples = bot.examples.map((e, i) => ({
     ...e,
     Icon: [FileText, Layers3, ListChecks][i] ?? FileText,
@@ -190,81 +199,90 @@ export function Relay({ nav }: { nav: Navigation }) {
         </div>
       ) : (
         <div className="relay-scroll" ref={reader}>
-          {batches.map((batch) => (
-            <article key={batch.id}>
-              <p className="relay-user">{batch.text}</p>
-              <div className="relay-response">
-                <Mascot />
-                <b>{bot.name}</b>
-              </div>
-              <p>
-                {batch.items.length
-                  ? batch.reply
-                  : batch === batches.at(-1)
-                    ? '当前进度 · ' + progress(state, bot.id)
-                    : '查询时 · ' + batch.reply}
-              </p>
-              {batch.items.length > 0 && (
-                <div className="relay-list">
-                  <header>
-                    <ListChecks size={17} />
-                    任务进度 <small>{batch.items.length} 项</small>
-                  </header>
-                  {batch.items.map((task, i) => {
-                    const { session, report, result, status } = relayResult(state, task)
-                    const p = state.projects.find((p) => p.id === task.projectId)
-                    return (
-                      <div key={i} className="relay-row">
-                        <ProjectIcon id={task.projectId} />
-                        <div>
-                          <strong title={task.source}>{session?.title || task.source}</strong>
-                          <small>
-                            {p?.name} · {agentName(session?.agentId ?? agentFor(task.modelId))} ·{' '}
-                            {heldTasks.has(task)
-                              ? '待决定项积压，暂缓轮询'
-                              : task.modelId === 'auto'
-                                ? state.relay?.paused
-                                  ? '等待手动继续'
-                                  : waitingFor(task.schedule?.waiting)
-                                : task.modelId}
-                            {session?.workspace && ' · ' + session.workspace.branch}
-                            {session && ' · ' + session.id}
-                            {report && ' · 方案 v' + report.version}
-                          </small>
-                          {result && (
+          {batches.map((batch) => {
+            const rows = batch.items.map((task) => ({ task, ...relayResult(state, task) }))
+            const files = rows.flatMap((row) => (row.report ? [row.report] : []))
+            return (
+              <article key={batch.id}>
+                <p className="relay-user">{batch.text}</p>
+                <div className="relay-response">
+                  <Mascot />
+                  <b>{bot.name}</b>
+                </div>
+                <p>
+                  {batch.items.length
+                    ? batch.reply
+                    : batch === batches.at(-1)
+                      ? '当前进度 · ' + progress(state, bot.id)
+                      : '查询时 · ' + batch.reply}
+                </p>
+                {batch.items.length > 0 && (
+                  <div className="relay-list">
+                    <header>
+                      <ListChecks size={17} />
+                      任务进度 <small>{batch.items.length} 项</small>
+                      {files.length > 0 && (
+                        <button className="bot-read" onClick={() => read(files)}>
+                          <FileText size={15} />
+                          查看报告 · {files.length}
+                        </button>
+                      )}
+                    </header>
+                    {rows.map(({ task, session, report, result, status }, i) => {
+                      const p = state.projects.find((p) => p.id === task.projectId)
+                      return (
+                        <div key={i} className="relay-row">
+                          <ProjectIcon id={task.projectId} />
+                          <div>
+                            <strong title={task.source}>{session?.title || task.source}</strong>
                             <small>
-                              {result.changes.length} 个文件 · {result.verification.output}
+                              {p?.name} · {agentName(session?.agentId ?? agentFor(task.modelId))} ·{' '}
+                              {heldTasks.has(task)
+                                ? '待决定项积压，暂缓轮询'
+                                : task.modelId === 'auto'
+                                  ? state.relay?.paused
+                                    ? '等待手动继续'
+                                    : waitingFor(task.schedule?.waiting)
+                                  : task.modelId}
+                              {session?.workspace && ' · ' + session.workspace.branch}
+                              {session && ' · ' + session.id}
+                              {report && ' · 方案 v' + report.version}
                             </small>
+                            {result && (
+                              <small>
+                                {result.changes.length} 个文件 · {result.verification.output}
+                              </small>
+                            )}
+                          </div>
+                          <span
+                            className={
+                              status.startsWith('待')
+                                ? 'attention'
+                                : result?.verification.status === 'passed'
+                                  ? 'ok'
+                                  : ''
+                            }
+                          >
+                            {heldTasks.has(task) ? '暂缓派发' : status}
+                          </span>
+                          {session && (
+                            <button disabled={disabled} onClick={() => nav.locate(session)}>
+                              {result ? '查看结果' : report ? '查看方案' : '打开会话'}
+                              <ArrowUpRight size={13} />
+                            </button>
                           )}
                         </div>
-                        <span
-                          className={
-                            status.startsWith('待')
-                              ? 'attention'
-                              : result?.verification.status === 'passed'
-                                ? 'ok'
-                                : ''
-                          }
-                        >
-                          {heldTasks.has(task) ? '暂缓派发' : status}
-                        </span>
-                        {session && (
-                          <button disabled={disabled} onClick={() => nav.locate(session)}>
-                            {result ? '查看结果' : report ? '查看方案' : '打开会话'}
-                            <ArrowUpRight size={13} />
-                          </button>
-                        )}
-                      </div>
-                    )
-                  })}
-                  <footer>
-                    <ShieldCheck size={14} />
-                    未确认的任务保持只读，修改和验证分别授权。
-                  </footer>
-                </div>
-              )}
-            </article>
-          ))}
+                      )
+                    })}
+                    <footer>
+                      <ShieldCheck size={14} />
+                      未确认的任务保持只读，修改和验证分别授权。
+                    </footer>
+                  </div>
+                )}
+              </article>
+            )
+          })}
         </div>
       )}
       <div className="relay-compose">
@@ -360,32 +378,15 @@ export function Relay({ nav }: { nav: Navigation }) {
         </div>
       )}
       {choosing && (
-        <Dialog title="从会话添加" close={() => pick(false)}>
-          <div className="relay-picker">
-            {reports.length === 0 ? (
-              <p>暂无可关联的待审批报告。可以先在独立会话生成分析报告。</p>
-            ) : (
-              reports.map(({ session, project, report }) => (
-                <button
-                  key={report.id}
-                  onClick={() => {
-                    pick(false)
-                    fill([botText.trim(), report.path].filter(Boolean).join('\n'))
-                  }}
-                >
-                  <FileText size={17} />
-                  <span>
-                    {session.title}
-                    <small>
-                      {project.name} · {session.id} · v{report.version}
-                    </small>
-                  </span>
-                  <Plus size={17} />
-                </button>
-              ))
-            )}
-          </div>
-        </Dialog>
+        <ReportPicker
+          sources={reports.filter(({ report }) => !drafted.has(report.id))}
+          close={() => pick(false)}
+          preview={read}
+          add={(paths) => {
+            pick(false)
+            fill([botText.trim(), ...paths].filter(Boolean).join('\n'))
+          }}
+        />
       )}
       {review.length > 0 && (
         <Dialog title="核对来源与项目" busy={disabled} close={() => setReview([])}>
@@ -473,6 +474,12 @@ export function Relay({ nav }: { nav: Navigation }) {
             {nav.error && <p role="alert">{nav.error}</p>}
           </div>
           <footer className="relay-actions">
+            {selectedReports.length > 0 && (
+              <button className="bot-read" onClick={() => read(selectedReports)}>
+                <FileText size={15} />
+                查看原文 · {selectedReports.length}
+              </button>
+            )}
             {review.length > 1 && (
               <small role="status">
                 {held.size ? held.size + ' 项留在草稿' : '未勾选项将留在草稿'}
@@ -493,6 +500,7 @@ export function Relay({ nav }: { nav: Navigation }) {
           </footer>
         </Dialog>
       )}
+      {reading.length > 0 && <BotReports reports={reading} close={() => read([])} />}
     </div>
   )
 }

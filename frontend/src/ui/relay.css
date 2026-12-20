@@ -255,8 +255,7 @@
 .relay-row + .relay-row {
   border-top: var(--rule);
 }
-.relay-row div,
-.relay-picker span {
+.relay-row div {
   flex: 1;
   min-width: 0;
 }
@@ -286,15 +285,9 @@
 .relay-row .ok {
   color: #069975;
 }
-.relay-review,
-.relay-picker {
+.relay-review {
   margin: 14px 0;
   line-height: 1.65;
-}
-.relay-picker button {
-  width: 100%;
-  padding: 14px;
-  text-align: left;
 }
 .relay-review > div {
   border-top: var(--rule);
@@ -396,8 +389,19 @@ dialog[open]:has(> .relay-review) {
   color: var(--muted);
 }
 .relay-actions {
+  flex-wrap: wrap;
   margin-top: 6px;
 }
 .relay-actions small {
+  margin-right: auto;
+}
+.relay-list .bot-read,
+.relay-actions > .bot-read:not(.primary) {
+  color: var(--accent);
+  font-size: 13px;
+  gap: 5px;
+  padding: 4px 8px;
+}
+.relay-actions > .bot-read:first-child {
   margin-right: auto;
 }
