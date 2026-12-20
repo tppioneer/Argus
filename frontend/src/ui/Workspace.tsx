@@ -2,7 +2,8 @@ import {
   ArrowUp,
   Bot,
   Check,
-  ChevronDown,
+  Layers2,
+  Sun,
   CircleCheck,
   CircleDashed,
   FolderOpen,
@@ -10,8 +11,9 @@ import {
   Monitor,
   ShieldCheck,
 } from 'lucide-react'
-import type { Project, Session } from '../contracts/argus.js'
-import { ModelPicker } from './ModelPicker.js'
+import type { Project, Snapshot } from '../contracts/argus.js'
+import { Dropdown } from './Dropdown.js'
+import type { Navigation } from './useNavigation.js'
 import brand from './Argus.svg'
 import codex from '@lobehub/icons-static-svg/icons/openai.svg'
 
@@ -72,7 +74,25 @@ export function Welcome({
 export function ProjectIcon({ id }: { id: string }) {
   return (
     <span className={'project-icon ' + id}>
-      <FolderOpen size={16} />
+      {id === 'orbit' ? (
+        <svg width="20" height="20" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="6.7" fill="white" />
+          <ellipse
+            cx="12"
+            cy="12"
+            rx="11.8"
+            ry="3.9"
+            stroke="white"
+            strokeWidth="1.6"
+            transform="rotate(-33 12 12)"
+            fill="none"
+          />
+        </svg>
+      ) : id === 'nova' ? (
+        <Sun size={18} />
+      ) : (
+        <Layers2 size={17} />
+      )}
     </span>
   )
 }
@@ -106,40 +126,44 @@ export function ProjectList({
   )
 }
 
-type DraftProps = {
-  project: Project
-  pick: () => void
-  model: string
-  models: string[]
-  select: (model: string) => void
-  connected: boolean
-  agent: () => void
-  text: string
-  edit: (s: string) => void
-  busy: boolean
-}
 export function Draft({
+  state,
   project,
-  pick,
-  model,
-  models,
-  select,
-  connected,
-  agent,
-  text,
-  edit,
-  busy,
-}: DraftProps) {
+  nav,
+}: {
+  state: Snapshot
+  project: Project
+  nav: Navigation
+}) {
+  const { model, connected, session, select, text, edit, busy, agent, send, canSend, blocked } = nav
   return (
     <div className="draft">
       <img className="hero" width={60} height={60} src={brand} alt="" />
       <h1>今天想完成什么？</h1>
       <div className="context">
-        <button onClick={pick} title={project.path}>
-          <ProjectIcon id={project.id} />
-          {project.name}
-          <ChevronDown size={15} />
-        </button>
+        {session ? (
+          <>
+            <ProjectIcon id={project.id} />
+            {project.name}
+          </>
+        ) : (
+          <Dropdown
+            label="当前项目"
+            heading="最近项目"
+            value={project.id}
+            options={state.projects.map((p) => ({
+              value: p.id,
+              label: p.name,
+              description: p.path,
+              icon: <ProjectIcon id={p.id} />,
+            }))}
+            select={(id) => {
+              const p = state.projects.find((p) => p.id === id)
+              if (p) nav.choose(p, true)
+            }}
+            busy={nav.disabled}
+          />
+        )}
         <GitBranch size={16} />
         {project.branch}
       </div>
@@ -150,25 +174,54 @@ export function Draft({
       <section className="composer">
         <textarea
           aria-label="任务草稿"
-          placeholder="输入任务，暂存为当前窗口草稿…"
+          placeholder="输入任务，按 Enter 发送，Shift + Enter 换行…"
           value={text}
+          readOnly={busy}
           onChange={(e) => edit(e.target.value)}
+          onKeyDown={(e) => {
+            if (
+              e.key !== 'Enter' ||
+              e.shiftKey ||
+              e.ctrlKey ||
+              e.altKey ||
+              e.metaKey ||
+              e.nativeEvent.isComposing ||
+              e.nativeEvent.keyCode === 229 ||
+              e.defaultPrevented
+            )
+              return
+            e.preventDefault()
+            if (!e.repeat) send()
+          }}
         />
         <div>
-          {connected ? (
-            <ModelPicker
-              icon={<CodexIcon size={17} />}
-              model={model}
-              models={models}
-              busy={busy}
-              select={select}
-            />
-          ) : (
+          {!connected ? (
             <button className="link" onClick={agent}>
-              接入 Agent
+              接入 Codex
             </button>
+          ) : session ? (
+            <>
+              <CodexIcon />
+              Codex · {model}
+            </>
+          ) : (
+            <Dropdown
+              label="固定模型"
+              heading="Codex 的模型"
+              value={model}
+              options={state.codex.models.map((value) => ({ value, label: value }))}
+              select={select}
+              busy={nav.disabled}
+              placement="below"
+              prefix={
+                <>
+                  <CodexIcon size={17} />
+                  Codex
+                </>
+              }
+            />
           )}
-          <button className="send" aria-label="暂未开放发送" disabled>
+          <button className="send" aria-label="发送" disabled={!canSend} onClick={send}>
             <ArrowUp size={19} />
           </button>
         </div>
@@ -177,35 +230,15 @@ export function Draft({
         <Monitor size={15} />
         本地环境
         <ShieldCheck size={15} />
-        默认权限<span>草稿仅在当前窗口保留，暂未开放发送</span>
+        默认权限
+        {blocked ? (
+          <span role="status">{blocked}</span>
+        ) : (
+          <span>
+            预计使用 <b>{model}</b>
+          </span>
+        )}
       </footer>
     </div>
-  )
-}
-
-export function Restored({ session }: { session: Session }) {
-  return (
-    <>
-      <h2 className="toolbar">{session.title}</h2>
-      <article>
-        <p>Codex · {session.modelId}</p>
-        {session.messages.map((m) => (
-          <section key={m.id}>
-            <b>{m.role === 'user' ? '你' : m.role === 'agent' ? 'Codex' : '工作记录'}</b>
-            <p>{m.text}</p>
-          </section>
-        ))}
-        {session.pending && (
-          <p>
-            待处理 ·{' '}
-            {session.pending.kind === 'question'
-              ? session.pending.prompt
-              : session.pending.kind === 'proposal'
-                ? '方案审批'
-                : '命令许可'}
-          </p>
-        )}
-      </article>
-    </>
   )
 }

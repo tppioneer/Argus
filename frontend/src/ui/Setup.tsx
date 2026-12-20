@@ -1,0 +1,209 @@
+import { useEffect, useState } from 'react'
+import { ArrowRight, Check, RefreshCw, ShieldCheck } from 'lucide-react'
+import type { Snapshot } from '../contracts/argus.js'
+import type { Navigation } from './useNavigation.js'
+import { Dropdown } from './Dropdown.js'
+import { CodexIcon } from './Workspace.js'
+import brand from './Argus.svg'
+import './setup.css'
+
+// Decorative paths from the frozen setup frame.
+function Orbits() {
+  return (
+    <svg
+      className="argus-orbits"
+      viewBox="0 0 1328 820"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
+          <stop stopColor="#318cd6" stopOpacity=".48" />
+          <stop offset=".32" stopColor="#328fff" stopOpacity=".13" />
+          <stop offset=".65" stopColor="#c9c8ff" stopOpacity=".16" />
+          <stop offset="1" stopColor="#8279f2" stopOpacity=".53" />
+        </linearGradient>
+        <radialGradient id="haze">
+          <stop stopColor="#99e8ff" stopOpacity=".36" />
+          <stop offset="1" stopColor="#9abfff" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="violet">
+          <stop stopColor="#c1bcff" stopOpacity=".5" />
+          <stop offset="1" stopColor="#abbdff" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="-50" cy="793" rx="700" ry="444" fill="url(#haze)" />
+      <ellipse cx="1432" cy="764" rx="680" ry="630" fill="url(#violet)" />
+      {[0, 1, 2, 3].map((j) => (
+        <ellipse
+          key={j}
+          cx="664"
+          cy="215"
+          rx={760 + j * 79}
+          ry={545 + j * 38}
+          transform="rotate(-10 664 215)"
+          stroke="url(#sweep)"
+          opacity={0.54 - j * 0.08}
+          fill="none"
+        />
+      ))}
+      <ellipse
+        cx="570"
+        cy="293"
+        rx="867"
+        ry="500"
+        transform="rotate(11 570 293)"
+        fill="none"
+        stroke="white"
+        strokeWidth="1.6"
+        opacity=".8"
+      />
+      {Array.from({ length: 100 }, (_, j) => {
+        const i = j % 50,
+          side = j < 50 ? 1 : -1
+        const a = Math.sin(j * 3.54 + 2.11),
+          b = Math.sin(j * 13.15 + 4.11)
+        return (
+          <circle
+            key={j}
+            cx={664 + side * (643 - (i / 50) ** 2 * 620 - a * 34)}
+            cy={531 + 267 * (i / 50) ** 0.5 + b * 83 + (side === 1 ? -63 : 49)}
+            r={j % 11 === 1 ? 2 : 0.45 + (1 + a) * 0.39}
+            fill={side === 1 ? '#6966d3' : '#199de4'}
+            opacity={0.16 + 0.08 * (1 + a)}
+          />
+        )
+      })}
+    </svg>
+  )
+}
+
+export function Setup({
+  codex,
+  nav,
+  refresh,
+  offline,
+}: {
+  codex: Snapshot['codex']
+  nav: Navigation
+  refresh: () => void
+  offline: boolean
+}) {
+  const { status, models } = codex
+  const [scanning, scan] = useState(!nav.connected)
+  const [chosen, choose] = useState(nav.prefs.lastModelId)
+  const model = models.includes(chosen) ? chosen : (models[0] ?? '')
+  const available = status === 'available' || status === 'connected'
+  const description = offline
+    ? '检测失败，请重新检测'
+    : status === 'missing'
+      ? '未安装 Codex'
+      : status === 'signedOut'
+        ? '请先登录 Codex'
+        : nav.connected
+          ? '已连接'
+          : models.length + ' 个模型可用'
+  useEffect(() => {
+    if (!scanning) return
+    const timer = setTimeout(() => scan(false), 1700)
+    return () => clearTimeout(timer)
+  }, [scanning])
+  return (
+    <main className="setup">
+      <Orbits />
+      <header>
+        {!scanning && (
+          <button onClick={nav.leaveSetup} disabled={nav.busy}>
+            {nav.connected ? '返回工作台' : '稍后设置'}
+          </button>
+        )}
+      </header>
+      {scanning ? (
+        <section className="scan" role="status">
+          <div className="radar">
+            <div />
+            <span>
+              <CodexIcon size={35} />
+            </span>
+            <img width={95} src={brand} alt="" />
+          </div>
+          <h1>欢迎使用 Argus</h1>
+          <p>正在检测本机已安装的 Agent…</p>
+          <div className="progress" />
+        </section>
+      ) : (
+        <section>
+          <img className="hero" width={63} src={brand} alt="" />
+          <h1>接入本机 Agent</h1>
+          <p>
+            {offline
+              ? '无法读取模拟连接状态。'
+              : available
+                ? '检测到 1 个 Agent，沿用已有模型配置。'
+                : '完成安装和登录后，请重新检测。'}
+          </p>
+          <div className={'agent-card ' + (available && !offline ? 'picked' : '')}>
+            {available && !offline && <Check size={19} />}
+            <div>
+              <CodexIcon size={36} />
+            </div>
+            <h2>Codex</h2>
+            <small>{description}</small>
+            {available && !!models.length && !offline && (
+              <footer>
+                {nav.connected ? (
+                  <span>{models.join(' · ')}</span>
+                ) : (
+                  <Dropdown
+                    label="默认模型"
+                    heading="Codex 的模型"
+                    value={model}
+                    options={models.map((value) => ({ value, label: value }))}
+                    busy={nav.disabled}
+                    select={choose}
+                  />
+                )}
+              </footer>
+            )}
+          </div>
+          <p className="setup-note" role="status">
+            {nav.error || '仅使用模拟数据，不会启动本机程序。'}
+          </p>
+          {nav.reload ? (
+            <button className="primary" onClick={() => location.reload()}>
+              重新加载
+            </button>
+          ) : nav.connected ? (
+            <button className="primary" onClick={nav.leaveSetup}>
+              完成
+            </button>
+          ) : (
+            <button
+              className="primary"
+              disabled={nav.disabled || !available || offline}
+              onClick={() => nav.connect(model)}
+            >
+              {nav.busy ? '连接中…' : '连接 Codex'}
+              <ArrowRight size={17} />
+            </button>
+          )}
+          <button
+            className="rescan"
+            disabled={nav.busy}
+            onClick={() => {
+              scan(true)
+              refresh()
+            }}
+          >
+            <RefreshCw size={14} />
+            重新检测
+          </button>
+        </section>
+      )}
+      <footer>
+        <ShieldCheck size={15} />
+        模拟检测，不读取项目文件或密钥。
+      </footer>
+    </main>
+  )
+}

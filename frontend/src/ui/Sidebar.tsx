@@ -1,0 +1,139 @@
+import { ChevronRight, FolderPlus, Inbox, Plus, Settings, SquarePen } from 'lucide-react'
+import type { Snapshot } from '../contracts/argus.js'
+import type { Navigation } from './useNavigation.js'
+import { CodexIcon, ProjectIcon } from './Workspace.js'
+
+export function Sidebar({
+  state,
+  nav,
+  pending,
+}: {
+  state: Snapshot
+  nav: Navigation
+  pending: number
+}) {
+  const {
+    project,
+    session,
+    connected,
+    show,
+    pick,
+    agent,
+    folded,
+    toggle,
+    choose,
+    locate,
+    newDraft,
+    disabled,
+  } = nav
+  return (
+    <aside aria-label="项目栏">
+      <nav>
+        <button
+          className={nav.drafting && !session ? 'active' : ''}
+          onClick={() => newDraft()}
+          disabled={disabled}
+        >
+          <SquarePen size={18} />
+          新建会话
+        </button>
+        <button onClick={() => show('inbox')}>
+          <Inbox size={18} />
+          待处理{pending > 0 && <b>{pending}</b>}
+        </button>
+      </nav>
+      <div className="tree">
+        <div className="label">
+          项目
+          <button title="添加项目" aria-label="添加项目" onClick={pick}>
+            <Plus size={16} />
+          </button>
+        </div>
+        {!state.projects.length && (
+          <button className="add" onClick={pick}>
+            <FolderPlus size={16} />
+            添加项目
+          </button>
+        )}
+        {state.projects.map((p) => {
+          const expanded = !folded.has(p.id)
+          const duplicate = state.projects.some((q) => p.id !== q.id && q.name === p.name)
+          return (
+            <div key={p.id}>
+              <div
+                className={
+                  'project-row ' +
+                  (project?.id === p.id && !session && !nav.drafting ? 'current' : '')
+                }
+              >
+                <button
+                  aria-label={(expanded ? '收起 ' : '展开 ') + p.name}
+                  aria-expanded={expanded}
+                  onClick={() => toggle(p.id)}
+                >
+                  <ChevronRight size={14} />
+                </button>
+                <button
+                  title={p.path}
+                  aria-label={p.name + ' ' + p.path}
+                  disabled={disabled}
+                  onClick={() => choose(p)}
+                >
+                  <ProjectIcon id={p.id} />
+                  <span>
+                    {p.name}
+                    {duplicate && <small>{p.path}</small>}
+                  </span>
+                </button>
+                <button
+                  title="新建会话"
+                  aria-label={'在 ' + p.name + ' 新建会话'}
+                  disabled={disabled}
+                  onClick={() => newDraft(p)}
+                >
+                  <SquarePen size={15} />
+                </button>
+              </div>
+              {expanded &&
+                state.sessions
+                  .filter((s) => s.projectId === p.id)
+                  .map((s) => (
+                    <button
+                      key={s.id}
+                      className={'thread ' + (s.id === session?.id ? 'active' : '')}
+                      onClick={() => locate(s)}
+                      title={s.title}
+                      disabled={disabled}
+                    >
+                      <CodexIcon size={16} />
+                      <span>{s.title}</span>
+                      {s.pending && <i aria-label="待处理" />}
+                    </button>
+                  ))}
+            </div>
+          )
+        })}
+        <div className="label">{connected ? '已接入的 Agent' : '可接入的 Agent'}</div>
+        <button className="agent" onClick={agent}>
+          <CodexIcon />
+          Codex
+          {connected ? (
+            <>
+              <em>默认</em>
+              <i />
+            </>
+          ) : (
+            <small>接入</small>
+          )}
+        </button>
+      </div>
+      <footer className="profile">
+        <span className="userpic" />
+        Alex Chen
+        <button title="设置" aria-label="设置" onClick={() => show('settings')}>
+          <Settings size={18} />
+        </button>
+      </footer>
+    </aside>
+  )
+}

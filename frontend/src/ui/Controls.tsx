@@ -13,35 +13,51 @@ type HeaderProps = {
   project?: string
   toggle: () => void
   pick: () => void
+  overview: () => void
+  setup: boolean
 }
-export function Titlebar({ controls, collapsed, busy, page, project, toggle, pick }: HeaderProps) {
+export function Titlebar({
+  controls,
+  collapsed,
+  busy,
+  page,
+  project,
+  toggle,
+  pick,
+  overview,
+  setup,
+}: HeaderProps) {
   const label = collapsed ? '展开项目栏' : '收起项目栏'
   return (
     <header className="titlebar">
       <div className="brand">
         <img src={brand} width="25" height="25" alt="" draggable={false} />
         Argus
-        <button
-          title={label}
-          aria-label={label}
-          aria-expanded={!collapsed}
-          disabled={busy}
-          onClick={toggle}
-        >
-          <PanelLeft size={18} />
-        </button>
-      </div>
-      <div className="crumbs">
-        <button onClick={pick}>项目</button>
-        {project && (
-          <>
-            <ChevronRight />
-            <button onClick={pick}>{project}</button>
-          </>
+        {!setup && (
+          <button
+            title={label}
+            aria-label={label}
+            aria-expanded={!collapsed}
+            disabled={busy}
+            onClick={toggle}
+          >
+            <PanelLeft size={18} />
+          </button>
         )}
-        <ChevronRight />
-        <b>{page}</b>
       </div>
+      {!setup && (
+        <div className="crumbs">
+          <button onClick={pick}>项目</button>
+          {project && (
+            <>
+              <ChevronRight />
+              <button onClick={overview}>{project}</button>
+            </>
+          )}
+          <ChevronRight />
+          <b>{page}</b>
+        </div>
+      )}
       <span className="mock">Mock · 模拟数据</span>
       <div className="caption">
         <button disabled={!controls} aria-label="最小化" onClick={() => controls?.Minimise()}>

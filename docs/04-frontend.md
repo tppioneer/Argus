@@ -30,7 +30,7 @@ AppRoot  注入 ArgusPort，挂载一份同步器
    ├─ ConnectView  CodexCard
    └─ Workspace  左侧 ProjectTree / 最近 / 待处理计数
       ├─ ProjectView  EmptyProject 或 SessionList
-      ├─ NewSessionView  ProjectPicker + ModelPicker + Composer
+      ├─ NewSessionView  Dropdown (项目、模型) + Composer
       ├─ ThreadView  ThreadHeader + Transcript + Composer + Inspector
       ├─ InboxView  PendingList + RequestCard
       └─ DialogHost  项目选择 / ReportDialog

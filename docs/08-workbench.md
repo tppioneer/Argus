@@ -1,5 +1,7 @@
 # T01–T02 · 首个 Windows 工作台
 
+> 本页记录早期工作台。当前启动流程、下拉组件与发送能力见 [T03–T06](09-sessions.md)。
+
 以[原型 06](https://github.com/tppioneer/Argus/blob/design-v0.0.1/design/screenshots/06-home.png)为首屏，[07A](https://github.com/tppioneer/Argus/blob/design-v0.0.1/design/specs/07A.json)为客户区尺寸依据。遵循 [R11、R12](01-requirements.md) 与[前端设计](04-frontend.md)。实际窗口占满客户区，去掉原型展示用的桌面和阴影。
 
 - T01 实现单窗口、标题和窗控、导航、工作区、待处理入口与左下角设置。空态复用文件夹插画、字体、品牌和配色。保留首版所需入口，移除 Bot 和全局搜索。单 Codex 使用原设计的一张卡片状态。状态条依据当前连接快照展示，含 Mock 字样的标识固定在窗控之前。
