@@ -24,3 +24,7 @@
 - 独立 Chromium 预览完成三次打开。在[两个池之间切换](evidence/q19-browser/opencode-pool.png)保留未提交设置。Codex 保留两个名额，OpenCode 启用两个模型、同时分配一项。第一项使用 DeepSeek V3.2，[第二项等待](evidence/q19-browser/opencode-queued.png)，释放后自动使用 Claude Sonnet 4.6。[分配过程](evidence/q19-browser/opencode-record.png)记录等待及来源。[重开](evidence/q19-browser/opencode-pool-restored.png)后业务快照相同。[新会话预估](evidence/q19-browser/opencode-prediction.png)与实际选中的模拟模型一致。
 - 另用独立 Chromium 模拟提供方受限时刻。Codex 的第二个候选先恢复。OpenCode [等待](evidence/q19-browser/opencode-limited.png)时，应用设置到下一次恢复的定时器。推进模拟时间后[自动分配](evidence/q19-browser/opencode-recovered.png)，Codex 仍保存其余未到期的限制。未使用真实账号或读取额度。
 - 全新安装依赖后通过 20 项前端主流程和 13 个契约事件回放。其中双池主流程核实 OpenCode 排队期间 Codex 正常开始分析，三个独立工作区及两边的轮询游标各自对应原任务。Go SQLite 主流程、go vet、原型归属、Windows GUI 资源及 ZIP 完整性校验通过。便携包 SHA-256 为 `56f051e9ad344c891797a6bc037c79f229049cf4999e5833d4b568c942aa17dc`。
+
+## Windows 验收脚本修正
+
+[首次 Windows 运行](https://github.com/tppioneer/Argus/actions/runs/50697183361)完成安装升级及双池分配，关闭应用时超时。脚本查看第二项的调度记录后仍处于模态窗口，无法点击主窗口上的关闭按钮。现在先点「返回会话」，等待调度记录关闭并核实业务快照未变，再正常退出。修正仅涉及验收步骤。独立 Chromium 重跑通过，客户端与便携包未改变。

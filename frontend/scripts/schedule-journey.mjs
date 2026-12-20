@@ -107,6 +107,9 @@ export async function scheduleJourney(run) {
     await page.locator('.schedule-list button').filter({ hasText: '清理过期令牌' }).click()
     assert.match(await page.locator('.schedule-result').innerText(), /OpenCode\s+Claude Sonnet 4\.6/)
     await capture('opencode-record')
+    await click('返回会话')
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    assert.deepEqual(await checkpoint(page), both)
   })
   await run(async (page, click, capture) => {
     await page.setViewportSize({ width: 1000, height: 600 })
