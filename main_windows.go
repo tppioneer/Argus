@@ -17,6 +17,8 @@ import (
 //go:embed all:frontend/web
 var bundle embed.FS
 
+var windowsOptions application.WindowsOptions
+
 func main() {
 	assets, err := fs.Sub(bundle, "frontend/web")
 	if err != nil {
@@ -27,6 +29,7 @@ func main() {
 		log.Fatal(err)
 	}
 	app := application.New(application.Options{
+		Windows:        windowsOptions,
 		Name:           "Argus",
 		Description:    "Argus Windows · Mock",
 		SingleInstance: &application.SingleInstanceOptions{UniqueID: "com.tppioneer.argus.windows"},

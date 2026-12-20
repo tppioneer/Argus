@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$UseExistingFrontend)
+param([switch]$UseExistingFrontend, [switch]$BuildCaptureHost)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -30,6 +30,25 @@ try {
     $env:GOOS = 'windows'
     $env:GOARCH = 'amd64'
     Invoke-ArgusTool go @('build','-mod=readonly','-tags','production','-trimpath','-buildvcs=false','-ldflags','-H windowsgui -s -w','-o','build/windows/Argus.exe','.')
+    if ($BuildCaptureHost) {
+        Invoke-ArgusTool go @('build','-mod=readonly','-tags','production,argus_capture','-trimpath','-buildvcs=false','-ldflags','-H windowsgui -s -w','-o','build/capture/Argus.exe','.')
+    }
+    # Keep notices for the modules actually linked into the Windows build.
+    $format = '{{if .Module}}{{if not .Module.Main}}{{.Module.Path}}|{{.Module.Version}}|{{.Module.Dir}}{{end}}{{end}}'
+    $modules = Invoke-ArgusTool go @('list','-mod=readonly','-tags','production','-deps','-f',$format,'.')
+    $root = Invoke-ArgusTool go @('env','GOROOT')
+    $notices = [Collections.Generic.List[string]]::new()
+    $notices.Add('Go runtime')
+    $notices.Add([IO.File]::ReadAllText((Join-Path $root 'LICENSE')))
+    foreach ($item in ($modules | Where-Object { $_ } | Sort-Object -Unique)) {
+        $name, $version, $dir = $item.Split('|')
+        $notices.Add("$name $version")
+        foreach ($license in (Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -match '^(LICENSE|COPYING|NOTICE|AUTHORS)' } | Sort-Object Name)) {
+            $notices.Add($license.Name)
+            $notices.Add([IO.File]::ReadAllText($license.FullName))
+        }
+    }
+    $notices | Set-Content -Encoding UTF8 -LiteralPath 'build/windows/GO-NOTICES.txt'
     $env:GOOS = $null
     $env:GOARCH = $null
     Invoke-ArgusTool go @('run','-mod=readonly','./scripts/windows/resources','-verify','build/windows/Argus.exe')

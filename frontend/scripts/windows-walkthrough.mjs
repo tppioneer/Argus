@@ -20,14 +20,12 @@ async function run(journey) {
   await once(listener, 'listening')
   const port = listener.address().port
   await new Promise((done) => listener.close(done))
-  const app = spawn(resolve('../build/windows/Argus.exe'), [], {
+  const app = spawn(resolve('../build/capture/Argus.exe'), [], {
     stdio: 'inherit',
     env: {
       ...process.env,
       USERPROFILE: home,
-      WEBVIEW2_USER_DATA_FOLDER: join(home, 'Edge'),
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
-        '--remote-debugging-address=127.0.0.1 --remote-debugging-port=' + port,
+      ARGUS_CAPTURE_PORT: String(port),
     },
   })
   let browser, page
