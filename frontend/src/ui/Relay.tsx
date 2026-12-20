@@ -24,7 +24,14 @@ import { ProjectIcon } from './Workspace.js'
 import { enterToSend } from './enterToSend.js'
 import type { Navigation } from './useNavigation.js'
 import type { RelayInput, Report } from '../contracts/argus.js'
-import { progress, relaySources, relayTasks, sourceFor } from '../client/relay.js'
+import {
+  markdownPath,
+  progress,
+  relaySources,
+  relayTasks,
+  sourceFor,
+  unlinkedHint,
+} from '../client/relay.js'
 import './relay.css'
 
 function Mascot() {
@@ -35,6 +42,7 @@ function Mascot() {
     </span>
   )
 }
+const isTitle = (row: RelayInput) => !row.reportId && !markdownPath(row.source)
 const ask =
   /^(?:汇总|查看|查询|还有|哪些|进度|结果|现在|收集|看看|帮我看看|目前|有多少|任务进度).*(?:进度|情况|完成|待处理|待确认|确认|结果|状态|任务|多少)|^(?:进度|结果|汇总)[？?。]?$/
 export function Relay({ nav }: { nav: Navigation }) {
@@ -54,9 +62,9 @@ export function Relay({ nav }: { nav: Navigation }) {
   const [review, setReview] = useState<RelayInput[]>([])
   const [held, setHeld] = useState<ReadonlySet<number>>(new Set())
   const selected = review.filter((_, i) => !held.has(i))
-  const independent = selected.filter((row) => !row.reportId)
-  const sharedProject = independent.every((row) => row.projectId === independent[0]?.projectId)
-    ? (independent[0]?.projectId ?? '')
+  const titles = selected.filter(isTitle)
+  const sharedProject = titles.every((row) => row.projectId === titles[0]?.projectId)
+    ? (titles[0]?.projectId ?? '')
     : ''
   function toggleRow(i: number) {
     setHeld((old) => {
@@ -129,7 +137,7 @@ export function Relay({ nav }: { nav: Navigation }) {
       .split(/\r?\n/)
       .map((s) => s.trim())
       .filter(Boolean)
-    if (lines.length === 1 && ask.test(lines[0]!) && !/\.md$/i.test(lines[0]!)) {
+    if (lines.length === 1 && ask.test(lines[0]!) && !markdownPath(lines[0]!)) {
       nav.postBot([], done)
       return
     }
@@ -141,7 +149,7 @@ export function Relay({ nav }: { nav: Navigation }) {
         if (used.has(linked.report.id)) continue
         used.add(linked.report.id)
         rows.push({ source, projectId: linked.project.id, reportId: linked.report.id })
-      } else rows.push({ source, projectId: scope })
+      } else rows.push({ source, projectId: markdownPath(source) ? '' : scope })
     }
     setHeld(new Set())
     setReview(rows)
@@ -313,23 +321,23 @@ export function Relay({ nav }: { nav: Navigation }) {
       {review.length > 0 && (
         <Dialog title="核对来源与项目" busy={disabled} close={() => setReview([])}>
           <div className="relay-review">
-            {review.filter((row) => !row.reportId).length > 1 && projects.length > 0 && (
+            {review.filter(isTitle).length > 1 && projects.length > 0 && (
               <section className="relay-group">
                 <div>
                   <strong>批量选择项目</strong>
-                  <small>仅用于勾选的 {independent.length} 项独立分析，修改需另行确认。</small>
+                  <small>仅用于勾选的 {titles.length} 个问题标题，报告需单独确认。</small>
                 </div>
                 <Dropdown
                   label="批量选择项目"
-                  heading="为勾选的独立分析指定项目"
-                  busy={disabled || !independent.length}
+                  heading="为勾选的问题标题指定项目"
+                  busy={disabled || !titles.length}
                   options={projects}
                   triggerLabel={!sharedProject ? '选择项目' : undefined}
                   value={sharedProject}
                   select={(projectId) =>
                     setReview((old) =>
                       old.map((row, i) =>
-                        row.reportId || held.has(i) ? row : { ...row, projectId },
+                        !isTitle(row) || held.has(i) ? row : { ...row, projectId },
                       ),
                     )
                   }
@@ -364,11 +372,19 @@ export function Relay({ nav }: { nav: Navigation }) {
                   </small>
                 ) : (
                   <>
-                    <small>
-                      {/\.md$/i.test(row.source)
-                        ? '未登记路径，仅作为文字线索，不读取文件'
-                        : '独立会话 · 先分析后确认'}
-                    </small>
+                    {markdownPath(row.source) ? (
+                      <div className="external-report">
+                        <strong>
+                          <FileText size={15} />
+                          外来报告 · {unlinkedHint(state, row.source)}
+                        </strong>
+                        <small>
+                          未读取文件。请选择项目，按路径线索新建只读会话，修改前需确认新方案。
+                        </small>
+                      </div>
+                    ) : (
+                      <small>独立会话 · 先分析后确认</small>
+                    )}
                     <Dropdown
                       label={'第 ' + (i + 1) + ' 项所属项目'}
                       heading="选择已打开的项目"

@@ -13,6 +13,7 @@ import {
 import { agentFor, agentName } from '../client/agents.js'
 import { batchMarkdown } from '../client/batchResults.js'
 import { batchOverview } from '../client/overview.js'
+import { markdownPath } from '../client/relay.js'
 import { waitingFor } from '../client/pool.js'
 import type { RelayBatch, Report } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
@@ -67,6 +68,7 @@ export function BotBatch({
                 <div>
                   <strong title={task.source}>{session?.title || task.source}</strong>
                   <small>
+                    {task.analysisTurnId && markdownPath(task.source) && '外来报告 · 独立会话 · '}
                     {project?.name} · {agentName(session?.agentId ?? agentFor(task.modelId))} ·{' '}
                     {held
                       ? '待决定项积压，暂缓轮询'

@@ -382,6 +382,20 @@ dialog[open]:has(> .relay-review) {
 .relay-choice:has(input) {
   cursor: pointer;
 }
+.external-report {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--argus-chat-surface);
+}
+.external-report strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 13px;
+}
+.relay-choice:has(input) ~ .external-report,
 .relay-choice:has(input) ~ small,
 .relay-choice:has(input) ~ .dropdown {
   margin-left: 25px;

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { checkpoint, checkBotReport } from './desktop-journey.mjs'
 
 export async function reportsJourney(run) {
-  let previous, summary
+  let previous, summary, external
+  const combo = (page, name) => page.getByRole('combobox', { name, exact: true })
   const idle = (page) => page.locator('.window[aria-busy=false]').waitFor()
   const markdown = (page) => page.locator('dialog[aria-label="results.md"] pre')
   await run(async (page, click, capture) => {
@@ -46,7 +47,18 @@ export async function reportsJourney(run) {
     await click('添加 2 份报告')
     const draft = page.getByRole('textbox', { name: '向小汐发送消息' })
     assert.equal(await draft.inputValue(), originals.map((r) => r.path).join('\n'))
+    external = '"D:\\Inbox\\Review Notes\\' + originals[0].path.split('\\').at(-1) + '"'
+    await combo(page, '项目范围').click()
+    await page.getByRole('option', { name: /Nova API/ }).click()
+    await draft.fill([...originals.map((r) => '"' + r.path + '"'), external].join('\n'))
     await draft.press('Enter')
+    await page
+      .locator('.external-report')
+      .getByText(/与已有报告同名/)
+      .waitFor()
+    assert.match(await combo(page, '第 3 项所属项目').innerText(), /请选择项目/)
+    await capture('bot-external-source')
+    await page.locator('.relay-choice input').last().uncheck()
     await click('查看原文 · 2')
     await checkBotReport(page, originals[0])
     await click('下一份报告')
@@ -57,6 +69,7 @@ export async function reportsJourney(run) {
     await click('确认分发 2 项')
     await page.locator('.relay-row').last().waitFor()
     await page.locator('.window[aria-busy=false]').waitFor()
+    assert.equal(await draft.inputValue(), external)
     const sent = await checkpoint(page)
     assert.deepEqual(sent.sessions, start.sessions)
     assert.deepEqual(
@@ -137,5 +150,35 @@ export async function reportsJourney(run) {
     await page.keyboard.press('Escape')
     await page.locator('.bot-original').waitFor({ state: 'hidden' })
     assert.deepEqual(await checkpoint(page), previous)
+
+    await combo(page, '项目范围').click()
+    await page.getByRole('option', { name: /Nova API/ }).click()
+    const box = page.getByRole('textbox', { name: '向小汐发送消息' })
+    await box.fill(external)
+    await box.press('Enter')
+    const project = combo(page, '第 1 项所属项目')
+    assert.match(await project.innerText(), /请选择项目/)
+    await project.click()
+    await page.getByRole('option', { name: /Orbit Web/ }).click()
+    await capture('bot-external-project')
+    await click('确认分发 1 项')
+    const row = page.locator('.relay-row').nth(2)
+    await row.getByText('待确认', { exact: true }).waitFor({ timeout: 30000 })
+    await idle(page)
+    const after = await checkpoint(page)
+    const task = after.relay.batches.at(-1).items[0]
+    const child = after.sessions.find((s) => s.id === task.sessionId)
+    assert.equal(task.source, external)
+    assert.equal(child.projectId, 'orbit')
+    assert.equal(child.pending.kind, 'proposal')
+    assert.equal(child.pending.reportId, task.reportId)
+    assert.equal(child.reports[0].turnId, task.analysisTurnId)
+    assert.deepEqual(child.outcomes, [])
+    assert.deepEqual(
+      after.sessions.filter((s) => s.id !== child.id),
+      previous.sessions,
+    )
+    await row.scrollIntoViewIfNeeded()
+    await capture('bot-external-session')
   })
 }

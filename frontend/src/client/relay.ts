@@ -2,7 +2,22 @@ import type { RelayTask, Snapshot } from '../contracts/argus.js'
 import { reportFor } from './review.js'
 import { verificationText } from './results.js'
 
-const pathKey = (s: string) => s.trim().replaceAll('/', '\\').toLowerCase()
+// Windows “Copy as path” encloses each file in its own pair of quotes.
+export function markdownPath(source: string) {
+  const value = source.trim()
+  const path = /^"([^"]+)"$/.exec(value)?.[1] ?? value
+  return /\.md$/i.test(path) ? path : undefined
+}
+const pathKey = (s: string) => (markdownPath(s) ?? s.trim()).replaceAll('/', '\\').toLowerCase()
+export function unlinkedHint(state: Snapshot, source: string) {
+  const key = pathKey(source)
+  const known = state.sessions.flatMap((s) => s.reports.map((r) => pathKey(r.path)))
+  if (known.includes(key)) return '此路径没有唯一可关联的待审方案'
+  const name = key.split('\\').at(-1)
+  return known.some((path) => path.split('\\').at(-1) === name)
+    ? '与已有报告同名，路径不同'
+    : '未关联工作台内的报告'
+}
 export function relaySources(state: Snapshot) {
   return state.sessions.flatMap((s) => {
     const p = s.pending
