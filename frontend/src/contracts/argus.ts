@@ -100,6 +100,7 @@ export interface Session {
   queuePaused?: boolean
   pending: Pending | null
   preparingReport?: boolean
+  reportInterrupted?: boolean
   reports: Report[]
   outcomes: Outcome[]
   changes: Change[]

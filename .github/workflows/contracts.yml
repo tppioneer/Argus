@@ -28,6 +28,13 @@ jobs:
           cache-dependency-path: go.sum
       - run: npm.cmd ci
       - run: npm.cmd run verify
+      - name: Review Mock recovery in an isolated Edge browser
+        run: npm.cmd run verify:recovery
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Argus-Browser-recovery
+          path: build/recovery-screens/
+          if-no-files-found: error
       - name: Save and reload the client walkthrough with SQLite
         working-directory: .
         run: go test -mod=readonly -count=1 ./...

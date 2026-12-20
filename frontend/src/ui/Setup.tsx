@@ -191,6 +191,7 @@ export function Setup({
             className="rescan"
             disabled={nav.busy}
             onClick={() => {
+              nav.clearDetectionError()
               scan(true)
               refresh()
             }}

@@ -165,3 +165,7 @@ Session 可带 queue（按入队顺序的 id、text 数组）和 queuePaused。�
 ## Q02 · 只读消息附件
 
 Message 可带 `sources?: { path: string; text?: string }[]`，仅随模拟执行者的消息提供。path 是展示用字符串，不是系统打开请求。text 缺省表示没有源码正文。引用归属于当前会话的一条消息，界面禁止凭路径向其他记录补齐。见[代码引用](24-source-references.md)。
+
+## Q03 · 区分报告生成与分析
+
+Session 的可选 reportInterrupted 只记录显式生成报告被中断。状态为 failed 或 stopped 时可从原会话用 generateReport 加 previousTurnId 重新生成，沿用已有答案。成功开始后清除标记，不能由重启或切换触发。原有 send 仍只用于分析。见[恢复交互](25-recovery.md)。

@@ -232,10 +232,10 @@ export function Thread({
                 <button
                   className="retry"
                   disabled={nav.disabled || !!nav.blocked}
-                  onClick={nav.retry}
+                  onClick={session.reportInterrupted ? nav.generateReport : nav.retry}
                 >
                   <RotateCcw size={14} />
-                  重试分析
+                  {session.reportInterrupted ? '重试生成报告' : '重试分析'}
                 </button>
               )}
           </article>

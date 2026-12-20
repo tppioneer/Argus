@@ -136,8 +136,12 @@ export function createMock(options: MockOptions = {}) {
       }),
     )
   }
-  function abort(s: Session, message: string) {
+  function interruptReport(s: Session) {
+    if (s.preparingReport) s.reportInterrupted = true
     delete s.preparingReport
+  }
+  function abort(s: Session, message: string) {
+    interruptReport(s)
     keepOutcome(s, 'failed')
     if (s.queue?.length) s.queuePaused = true
     s.status = 'failed'
@@ -149,9 +153,10 @@ export function createMock(options: MockOptions = {}) {
     return { sessionId: s.id, turnId: s.turnId!, requestId: next('request'), revision: 1 }
   }
   function propose(s: Session) {
-    delete s.preparingReport
     const clock = db.clocks[s.id]!
     if (clock.base !== projectOf(s).baseRevision) return abort(s, '基线已变化，请重新分析。')
+    delete s.preparingReport
+    delete s.reportInterrupted
     const report = plan(s, projectOf(s), clock.answer === 'split')
     s.reports.push(report)
     const task = relayTasks(state).find(
@@ -172,6 +177,7 @@ export function createMock(options: MockOptions = {}) {
   }
 
   function begin(s: Session, text: string) {
+    delete s.reportInterrupted
     if (!s.turnId) s.title = text.trim().slice(0, 48)
     s.phase = 'analysis'
     s.status = 'running'
@@ -719,7 +725,7 @@ export function createMock(options: MockOptions = {}) {
       if (!s.turnId || s.turnId !== c.turnId || !['running', 'waiting'].includes(s.status))
         return fail('STALE_TURN', '该轮已结束。')
       s.pending = null
-      delete s.preparingReport
+      interruptReport(s)
       keepOutcome(s, 'stopped')
       if (s.queue?.length) s.queuePaused = true
       s.status = 'stopped'
@@ -729,6 +735,7 @@ export function createMock(options: MockOptions = {}) {
       if (!allModels(state).includes(s.modelId))
         return fail('MODEL_UNAVAILABLE', '原模型不可用，不会自动换模。')
       if (c.type === 'generateReport') {
+        const retryReport = s.reportInterrupted && ['failed', 'stopped'].includes(s.status)
         const answer =
           [...s.messages].reverse().find((m) => m.answer)?.answer ??
           (s.handoff?.choice ? { optionId: s.handoff.choice } : undefined)
@@ -736,13 +743,14 @@ export function createMock(options: MockOptions = {}) {
           !answer ||
           c.previousTurnId !== s.turnId ||
           s.phase !== 'analysis' ||
-          !['idle', 'completed'].includes(s.status) ||
+          (!retryReport && !['idle', 'completed'].includes(s.status)) ||
           s.pending ||
           s.queue?.length
         )
           return stale()
         s.turnId = next('turn')
         s.status = 'running'
+        delete s.reportInterrupted
         s.preparingReport = true
         db.clocks[s.id] = { sent: 0, base: projectOf(s).baseRevision, answer: answer.optionId }
         append(s, 'system', '正在整理本轮分析与修复建议。')

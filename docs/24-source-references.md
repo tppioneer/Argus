@@ -23,3 +23,7 @@ C17 的原操作「这次涉及哪些代码文件？」应直接返回前端资�
 0.6.0.4 已从独立工作区演练双项目直至修复和代码查看。1000 × 600 下 TSX 差异页的滚动位置从 105 px 返回 105 px。1340 × 836 下用消息进入 TSX，再切换到 PowerShell，核对行号、注释与关键字，Esc 焦点返回脚本入口，草稿内容一致。Go 代码与仅路径引用也已逐个打开，另一个项目确有同名 auth.ts 变更，未在仅路径页显示。重开后逐行比对了原消息正文及完整工作区。语言识别依赖扩展名，使用轻量分词着色，未实现完整语法解析。
 
 前端 14 项主流程、13 个连续事件契约回放、Go 存储与 Windows x64 包检查通过。延长 TSX 示例后核对原契约样例，只有变更和结果内四段 TSX 正文更新，命令、回执、事件次序一致。
+
+## Windows 记录
+
+[1d1d152 的 Windows 流程](https://github.com/tppioneer/Argus/actions/runs/50662497673)完成，共 90 张 WebView2 实拍。查看 [Hero.tsx](evidence/q02-windows/q02-hero.png)、[PowerShell](evidence/q02-windows/q02-powershell.png)、[Go](evidence/q02-windows/q02-go.png)、[仅路径提示](evidence/q02-windows/q02-path.png)、[返回差异](evidence/q02-windows/q02-diff-return.png)和[重启重读](evidence/q02-windows/q02-reopened.png)。R10-B 补齐长差异位置。R10-C 在另一个项目具有同名源码的条件下只显示提示。代码页没有读取磁盘或启动应用的绑定。安装器和便携版各自通过校验。

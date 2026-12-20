@@ -658,6 +658,9 @@ export function useNavigation(
     edit,
     select,
     send,
+    clearDetectionError: () => {
+      if (!reload && !unverified) setError('')
+    },
     leaveSetup: () => {
       setSetup(false)
       if (!reload && !unverified) setError('')
