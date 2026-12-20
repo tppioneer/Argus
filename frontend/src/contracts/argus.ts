@@ -164,7 +164,15 @@ export type Command = { commandId: string } & (
   | { type: 'chooseBot'; id: string }
   | { type: 'saveExamples'; id: string; examples: BotExample[] }
   | { type: 'projectName'; projectId?: string; name: string }
-  | { type: 'relaySubmit'; botId?: string; text: string; modelId: string; items: RelayInput[] }
+  | {
+      type: 'relaySubmit'
+      botId?: string
+      text: string
+      modelId: string
+      items: RelayInput[]
+      deferUnassigned?: boolean
+    }
+  | { type: 'relayProject'; botId: string; batchId: string; index: number; projectId: string }
   | { type: 'poolSave'; enabled: string[]; limit: number }
   | { type: 'startAuto'; projectId: string; text: string }
   | { type: 'resumeAuto'; sessionId: string }

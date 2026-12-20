@@ -14,6 +14,7 @@ export function blockedDecisions(state: Snapshot, current?: string) {
   for (const batch of state.relay?.batches ?? []) {
     const waiting: string[] = []
     const blocked = batch.items.every((item) => {
+      if (!item.projectId) return true
       const { session, report, result, decision } = relayResult(state, item)
       if (
         result ||

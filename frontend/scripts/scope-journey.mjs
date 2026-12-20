@@ -4,7 +4,8 @@ import { checkpoint } from './desktop-journey.mjs'
 const combo = (page, name) => page.getByRole('combobox', { name, exact: true })
 export async function scopeJourney(run) {
   const titles = ['登录后跳回空白页', '切换租户后导航失效', '退出后仍显示用户名']
-  let before
+  let before, waiting
+  const more = ['导出 CSV 时列顺序错误', '小屏幕下表头遮挡第一行']
   await run(async (page, click, capture) => {
     await page.setViewportSize({ width: 1340, height: 836 })
     if (!(await page.locator('.scan').isVisible())) await click('重新检测')
@@ -66,5 +67,72 @@ export async function scopeJourney(run) {
     await page.locator('.relay-row').nth(2).waitFor()
     assert.deepEqual(await checkpoint(page), before)
     await capture('scope-restored')
+
+    const box = page.getByRole('textbox', { name: '向小汐发送消息' })
+    await box.fill(more.join('\n'))
+    await box.press('Enter')
+    await combo(page, '第 2 项所属项目').click()
+    await page.getByRole('option', { name: /Orbit Web/ }).click()
+    await capture('bot-scope-partial')
+    await click('先分发 1 项')
+    const batch = page.locator('.relay-list').last()
+    await batch.getByText('待选项目', { exact: true }).waitFor()
+    await batch.getByText('分析中', { exact: true }).waitFor()
+    await capture('bot-scope-question')
+    await batch.getByText('待确认', { exact: true }).waitFor({ timeout: 30000 })
+    await page.locator('.window[aria-busy=false]').waitFor()
+    waiting = await checkpoint(page)
+    const items = waiting.relay.batches.at(-1).items
+    assert.deepEqual(
+      items.map((t) => t.source),
+      more,
+    )
+    assert.deepEqual(
+      items.map((t) => t.projectId),
+      ['', 'orbit'],
+    )
+    assert.equal(waiting.sessions.length, before.sessions.length + 1)
+    assert.equal(waiting.sessions[0].id, items[1].sessionId)
+    assert.equal(waiting.sessions[0].pending.reportId, items[1].reportId)
+  })
+  await run(async (page, click, capture) => {
+    await page.setViewportSize({ width: 1000, height: 600 })
+    await click('我的 Bot')
+    const choices = page.locator('.project-question')
+    await choices.waitFor()
+    assert.deepEqual(await checkpoint(page), waiting)
+    const draft = '接下来检查导出权限'
+    const box = page.getByRole('textbox', { name: '向小汐发送消息' })
+    await box.fill(draft)
+    await click('后台任务')
+    await choices.getByText(more[0]).waitFor()
+    await page.getByText('有 4 个决定待处理').waitFor()
+    await page.getByText(/另有 1 项待选项目/).waitFor()
+    await capture('bot-scope-overview')
+    await click('返回对话')
+    const project = choices.getByRole('button', { name: 'Nova API' })
+    await project.scrollIntoViewIfNeeded()
+    await capture('bot-scope-reopened')
+    await project.click()
+    const batch = page.locator('.relay-list').last()
+    await batch
+      .locator('.relay-row')
+      .first()
+      .getByText('待确认', { exact: true })
+      .waitFor({ timeout: 30000 })
+    await page.locator('.window[aria-busy=false]').waitFor()
+    const ready = await checkpoint(page)
+    const final = ready.relay.batches.at(-1)
+    assert.equal(final.id, waiting.relay.batches.at(-1).id)
+    assert.deepEqual(final.items[1], waiting.relay.batches.at(-1).items[1])
+    assert.deepEqual(
+      final.items.map((t) => t.projectId),
+      ['nova', 'orbit'],
+    )
+    assert.equal(ready.sessions.length, waiting.sessions.length + 1)
+    assert.equal(ready.sessions[0].id, final.items[0].sessionId)
+    assert.equal(ready.sessions[0].pending.reportId, final.items[0].reportId)
+    assert.equal(await box.inputValue(), draft)
+    await capture('bot-scope-selected')
   })
 }

@@ -26,8 +26,16 @@ function describe(state: Snapshot, task: RelayTask) {
     !result &&
     session?.status === 'running' &&
     (session.phase === 'repair' ? approved : session.turnId === task.analysisTurnId)
-  const group = !task.sessionId ? 'queued' : pending ? 'waiting' : running ? 'running' : 'ended'
+  const group =
+    !task.projectId || pending
+      ? 'waiting'
+      : !task.sessionId
+        ? 'queued'
+        : running
+          ? 'running'
+          : 'ended'
   function stageLabel() {
+    if (!task.projectId) return status
     if (pending?.kind === 'proposal') return '方案 v' + pending.reportVersion + ' 待确认'
     if (pending?.kind === 'command') return '验证待授权'
     if (pending) return '等待回答'
@@ -56,7 +64,8 @@ export function batchOverview(state: Snapshot, batch: RelayBatch) {
     entries.filter((e) => e.pending).length >= 2
   const rows = entries.map((entry, index) => {
     const { task } = entry
-    const held = active && slowing && !task.sessionId && task.modelId === 'auto' && !task.release
+    const held =
+      active && slowing && entry.group === 'queued' && task.modelId === 'auto' && !task.release
     return { ...entry, index, batchId: batch.id, held, label: held ? '暂缓派发' : entry.label }
   })
   return { rows, active, slowing }
@@ -74,6 +83,7 @@ export function botOverview(state: Snapshot, botId: string) {
     tasks,
     recent,
     waiting: tasks.filter((t) => t.pending),
+    unassigned: tasks.filter((t) => !t.task.projectId),
     held: tasks.filter((t) => t.held),
   }
 }

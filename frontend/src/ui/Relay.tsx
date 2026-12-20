@@ -63,6 +63,9 @@ export function Relay({ nav }: { nav: Navigation }) {
   const [held, setHeld] = useState<ReadonlySet<number>>(new Set())
   const selected = review.filter((_, i) => !held.has(i))
   const titles = selected.filter(isTitle)
+  const deferred = titles.filter((row) => !row.projectId).length
+  const ready = selected.length - deferred
+  const partial = deferred > 0 && ready > 0 && selected.every((r) => r.projectId || isTitle(r))
   const sharedProject = titles.every((row) => row.projectId === titles[0]?.projectId)
     ? (titles[0]?.projectId ?? '')
     : ''
@@ -420,7 +423,11 @@ export function Relay({ nav }: { nav: Navigation }) {
             )}
             {review.length > 1 && (
               <small role="status">
-                {held.size ? held.size + ' 项留在草稿' : '未勾选项将留在草稿'}
+                {partial
+                  ? deferred + ' 项待补选项目' + (held.size ? '，' + held.size + ' 项留在草稿' : '')
+                  : held.size
+                    ? held.size + ' 项留在草稿'
+                    : '未勾选项将留在草稿'}
               </small>
             )}
             <button disabled={disabled} onClick={() => setReview([])}>
@@ -429,11 +436,13 @@ export function Relay({ nav }: { nav: Navigation }) {
             <button
               className="primary"
               disabled={
-                blocked || !selected.length || selected.some((r) => !r.projectId || problem(r))
+                blocked ||
+                !ready ||
+                selected.some((r) => (!r.projectId && !isTitle(r)) || problem(r))
               }
               onClick={sendSelection}
             >
-              确认分发 {selected.length} 项
+              {partial ? '先分发 ' + ready + ' 项' : '确认分发 ' + selected.length + ' 项'}
             </button>
           </footer>
         </Dialog>

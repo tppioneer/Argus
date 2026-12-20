@@ -39,3 +39,7 @@ Chromium 预览在独立存储中完成两次打开。[1000 × 600 选择](evide
 | ![第二批发往 Nova API](evidence/q09-windows/scope-routed.png) | ![重开后项目与待审状态](evidence/q09-windows/scope-restored.png) |
 
 [深色模式已有报告与两条标题](evidence/q09-windows/bot-review.png)复用原会话，两个独立项使用另一个项目。原生验收宿主在独立 Windows 用户目录的 SQLite 中比对重启前后完整业务快照。未发送草稿只在当前窗口保留。所有项目和分析仍使用 Mock。
+
+## Q18 补充
+
+[画面 54](41-bot-project.md)增加同批补选。未勾选的标题仍留在草稿，勾选后选择「先分发」则把缺少项目的标题保存在原批次内，重开后可在对话或后台任务中指定项目。报告继续按 [Q17](40-external-reports.md) 单独确认。

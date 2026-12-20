@@ -227,3 +227,17 @@ Session 的可选 reportInterrupted 只记录显式生成报告被中断。状�
 ```
 
 成功时返回原 sessionId、turnId 和新的 seq。原会话追加一条 decision.value 为 revise 的用户消息，decision.request 记录原方案请求。替换报告可带 `"replaces":{"reportId":"session-2-report-1","version":1,"note":"只改登录逻辑和页面。\n保留原有检查脚本。"}`。服务主动替换时省略 note。原报告和新版均可打开，补充文本单独渲染，不作为 Markdown、命令或文件路径解析。未决请求和 Bot 任务转到新版报告。核对范围只影响当前界面，批准仍提交绑定新版引用和文件清单的 decideProposal。命令许可继续使用 decideCommand。
+
+## Q18 · 分批指定项目
+
+[界面与状态](41-bot-project.md)。relaySubmit 可选 deferUnassigned，供用户显式选择先发送已有项目的项。至少一项具有有效项目。空 projectId 仅适用于未绑定报告的问题标题。保留原输入顺序和模型，不生成会话或调度记录。relayProject 的 index 从零开始，相对于所属批次的 items。项目选择后按正常规则调度或排队。进度查询不会重新派发。
+
+```json
+{"type":"relaySubmit","commandId":"submit-18","botId":"default","text":"导出 CSV 时列顺序错误\n小屏幕下表头遮挡第一行","modelId":"GPT-5.4","deferUnassigned":true,"items":[{"source":"导出 CSV 时列顺序错误","projectId":""},{"source":"小屏幕下表头遮挡第一行","projectId":"orbit"}]}
+```
+
+若回读快照中的批次标识为 batch-18，点击第一项的 Nova API 时发送下列命令。
+
+```json
+{"type":"relayProject","commandId":"project-18","botId":"default","batchId":"batch-18","index":0,"projectId":"nova"}
+```

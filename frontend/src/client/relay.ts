@@ -58,6 +58,7 @@ export function relayResult(state: Snapshot, task: RelayTask) {
       (m) => m.decision?.request.kind === 'proposal' && m.decision.request.reportId === report.id,
     )?.decision
   const status = (() => {
+    if (!task.projectId) return '待选项目'
     if (!session) return '排队中'
     if (result) {
       if (result.status === 'completed') return verificationText[result.verification.status]

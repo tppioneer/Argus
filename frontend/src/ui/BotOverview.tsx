@@ -18,6 +18,7 @@ import { botOverview, paced } from '../client/overview.js'
 import { currentBot } from '../client/bots.js'
 import { localTime } from '../client/pool.js'
 import { requestKey, type Navigation } from './useNavigation.js'
+import { ProjectQuestion } from './ProjectQuestion.js'
 import { ProjectIcon } from './Workspace.js'
 import './overview.css'
 
@@ -31,7 +32,7 @@ const labels = [
 export function BotOverview({ nav, back }: { nav: Navigation; back: () => void }) {
   const { state, disabled } = nav
   const bot = currentBot(state)
-  const { tasks, recent, waiting, held } = botOverview(state, bot.id)
+  const { tasks, recent, waiting, held, unassigned } = botOverview(state, bot.id)
   const [full, expand] = useState(false)
   const [log, show] = useState(false)
   const close = useRef<HTMLButtonElement>(null)
@@ -42,7 +43,7 @@ export function BotOverview({ nav, back }: { nav: Navigation; back: () => void }
   const enabled = paced(state, bot.id)
   const counts = labels.map(([key, label]) => ({
     key,
-    label,
+    label: unassigned.length && key === 'waiting' ? '需要处理' : label,
     count: tasks.filter((t) => t.group === key).length,
   }))
   const available = counts.filter((c) => c.count > 0)
@@ -119,8 +120,9 @@ export function BotOverview({ nav, back }: { nav: Navigation; back: () => void }
                       <span>
                         {title(row)}
                         <small>
-                          {event.label} · {project(row.task.projectId)}
-                          {row.session && ' · ' + row.session.id}
+                          {event.label}
+                          {event.label !== '待选项目' && ' · ' + project(row.task.projectId)}
+                          {event.label !== '待选项目' && row.session && ' · ' + row.session.id}
                         </small>
                       </span>
                       <time title={new Date(event.at).toLocaleString('zh-CN')}>
@@ -134,13 +136,23 @@ export function BotOverview({ nav, back }: { nav: Navigation; back: () => void }
           </div>
           <div className="overview-summary">
             <div>
-              <b>{current ? '有 ' + waiting.length + ' 个决定待处理' : '目前无需你处理'}</b>
-              <small>
+              <b>
                 {current
-                  ? available.every((c) => c.key === 'waiting' || c.key === 'ended')
-                    ? '所有未完成任务都在等待你的决定。'
-                    : '每项单独确认，其他任务继续推进。'
-                  : '普通进展会收进活动记录，不打断当前对话。'}
+                  ? '有 ' + waiting.length + ' 个决定待处理'
+                  : unassigned.length
+                    ? '请补充任务所属项目'
+                    : '目前无需你处理'}
+              </b>
+              <small>
+                {unassigned.length
+                  ? (current ? '另有 ' : '') +
+                    unassigned.length +
+                    ' 项待选项目，选择后进入分析队列。'
+                  : current
+                    ? available.every((c) => c.key === 'waiting' || c.key === 'ended')
+                      ? '所有未完成任务都在等待你的决定。'
+                      : '每项单独确认，其他任务继续推进。'
+                    : '普通进展会收进活动记录，不打断当前对话。'}
               </small>
             </div>
             {current && (
@@ -168,7 +180,10 @@ export function BotOverview({ nav, back }: { nav: Navigation; back: () => void }
             ))}
           </div>
           <div className="overview-priority">
-            {!full && (
+            {unassigned.map((row) => (
+              <ProjectQuestion key={row.batchId + '/' + row.index} row={row} nav={nav} />
+            ))}
+            {!full && (!unassigned.length || current) && (
               <>
                 <div className="overview-label">
                   优先处理<small>{current ? '按派发顺序，最多显示 3 项' : '暂无待决定项'}</small>
@@ -212,38 +227,48 @@ export function BotOverview({ nav, back }: { nav: Navigation; back: () => void }
                 )}
               </>
             )}
-            <button className="overview-expand" aria-expanded={full} onClick={() => expand(!full)}>
-              {full ? (
-                <>
-                  <ChevronUp size={15} />
-                  收起任务清单
-                </>
-              ) : (
-                <>
-                  <ChevronDown size={15} />
-                  展开全部 {tasks.length} 项任务
-                </>
-              )}
-            </button>
+            {tasks.length > unassigned.length && (
+              <button
+                className="overview-expand"
+                aria-expanded={full}
+                onClick={() => expand(!full)}
+              >
+                {full ? (
+                  <>
+                    <ChevronUp size={15} />
+                    收起任务清单
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown size={15} />
+                    {unassigned.length
+                      ? '展开其余 ' + (tasks.length - unassigned.length) + ' 项任务'
+                      : '展开全部 ' + tasks.length + ' 项任务'}
+                  </>
+                )}
+              </button>
+            )}
             {full &&
-              tasks.map((row) => (
-                <button
-                  key={row.batchId + '/' + row.index}
-                  className="overview-item"
-                  disabled={disabled || !row.session || row.session.archived}
-                  onClick={() =>
-                    row.pending
-                      ? nav.reviewInbox(requestKey(row.pending))
-                      : row.session && nav.locate(row.session)
-                  }
-                >
-                  <ProjectIcon id={row.task.projectId} />
-                  <small>{row.session?.id || '未分配'}</small>
-                  <b>{title(row)}</b>
-                  <small>{project(row.task.projectId)}</small>
-                  <span className={'stage-' + row.group}>{row.label}</span>
-                </button>
-              ))}
+              tasks
+                .filter((row) => row.task.projectId)
+                .map((row) => (
+                  <button
+                    key={row.batchId + '/' + row.index}
+                    className="overview-item"
+                    disabled={disabled || !row.session || row.session.archived}
+                    onClick={() =>
+                      row.pending
+                        ? nav.reviewInbox(requestKey(row.pending))
+                        : row.session && nav.locate(row.session)
+                    }
+                  >
+                    <ProjectIcon id={row.task.projectId} />
+                    <small>{row.session?.id || '未分配'}</small>
+                    <b>{title(row)}</b>
+                    <small>{project(row.task.projectId)}</small>
+                    <span className={'stage-' + row.group}>{row.label}</span>
+                  </button>
+                ))}
           </div>
           <div className="overview-pace">
             <div>

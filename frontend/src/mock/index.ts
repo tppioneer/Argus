@@ -4,7 +4,7 @@ import { actionKey, submission } from '../client/actions.js'
 import { archiveReason, cleanupReason } from '../client/space.js'
 import { agentFor, allModels, secondModel, agentName } from '../client/agents.js'
 import { auto, inspectPool } from '../client/pool.js'
-import { relayTasks, sourceFor, progress } from '../client/relay.js'
+import { markdownPath, relayTasks, sourceFor, progress } from '../client/relay.js'
 import { reportFor } from '../client/review.js'
 import { performanceFiles, loginFiles } from './attachments.js'
 import { summary, followup, guidance } from './replies.js'
@@ -83,7 +83,11 @@ export function createMock(options: MockOptions = {}) {
   const state = db.snapshot
   if (state.version !== contractVersion || state.mode !== 'mock') throw Error('不支持的 Mock 快照')
   if (options.pauseQueues) for (const s of state.sessions) if (s.queue?.length) s.queuePaused = true
-  if (options.pauseQueues && state.relay && relayTasks(state).some((t) => !t.sessionId)) {
+  if (
+    options.pauseQueues &&
+    state.relay &&
+    relayTasks(state).some((t) => t.projectId && !t.sessionId)
+  ) {
     state.relay.paused = true
     for (const task of relayTasks(state)) delete task.release
   }
@@ -379,7 +383,7 @@ export function createMock(options: MockOptions = {}) {
       const overview = batchOverview(state, batch)
       let active = overview.active
       for (const task of batch.items) {
-        if (task.sessionId) continue
+        if (!task.projectId || task.sessionId) continue
         if (active && overview.slowing && task.modelId === auto && !task.release) continue
         const automatic = task.modelId === auto
         if (!automatic && tasks.some((t) => t.sessionId && find(t.sessionId)?.status === 'running'))
@@ -698,6 +702,27 @@ export function createMock(options: MockOptions = {}) {
       changed()
       return ok({})
     }
+    if (c.type === 'relayProject') {
+      const batch = state.relay?.batches.find(
+        (b) => b.id === c.batchId && (b.botId ?? 'default') === c.botId,
+      )
+      const task = batch?.items[c.index]
+      if (
+        currentBot(state).id !== c.botId ||
+        !task ||
+        task.projectId !== '' ||
+        task.sessionId ||
+        task.reportId
+      )
+        return stale()
+      if (!state.projects.some((p) => p.id === c.projectId))
+        return fail('PROJECT_UNAVAILABLE', '请选择已打开的项目。')
+      task.projectId = c.projectId
+      if (task.modelId === auto) task.schedule = { requestedAt: Date.now() }
+      pump()
+      changed()
+      return ok({})
+    }
     if (c.type === 'relaySubmit') {
       const botId = c.botId ?? 'default'
       if (currentBot(state).id !== botId) return stale()
@@ -713,8 +738,14 @@ export function createMock(options: MockOptions = {}) {
           .map((t) => t.reportId)
           .filter(Boolean),
       )
+      const partial = c.deferUnassigned && c.items.some((row) => row.projectId)
       for (const row of c.items) {
-        if (!row.source.trim() || !state.projects.some((p) => p.id === row.projectId))
+        const deferred =
+          partial && row.projectId === '' && !row.reportId && !markdownPath(row.source)
+        if (
+          !row.source.trim() ||
+          (!deferred && !state.projects.some((p) => p.id === row.projectId))
+        )
           return fail('PROJECT_UNAVAILABLE', '请逐项选择项目。')
         const source = sourceFor(state, row.source)
         if (source?.report.id !== row.reportId || (source && source.project.id !== row.projectId))
@@ -735,7 +766,7 @@ export function createMock(options: MockOptions = {}) {
             source: row.source,
             projectId: row.projectId,
             modelId: c.modelId,
-            ...(c.modelId === auto ? { schedule: { requestedAt: Date.now() } } : {}),
+            ...(c.modelId === auto && !deferred ? { schedule: { requestedAt: Date.now() } } : {}),
           })
       }
       const relay = (state.relay ??= { batches: [], paused: false })

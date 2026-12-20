@@ -18,6 +18,7 @@ import { waitingFor } from '../client/pool.js'
 import type { RelayBatch, Report } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
 import { Dialog } from './Controls.js'
+import { ProjectQuestion } from './ProjectQuestion.js'
 import { ProjectIcon } from './Workspace.js'
 
 export function BotBatch({
@@ -34,6 +35,7 @@ export function BotBatch({
   const files = rows.flatMap((row) => (row.report ? [row.report] : []))
   const count = rows.filter((row) => row.result).length
   const complete = count === rows.length
+  const missing = rows.filter((row) => !row.task.projectId).length
   const [expanded, expand] = useState('')
   const [summary, show] = useState('')
   const detail = useRef<HTMLDivElement>(null)
@@ -43,12 +45,16 @@ export function BotBatch({
   return (
     <>
       <p>
-        {complete ? '已收齐 ' + count + ' 个会话的结果，可以一起核对文件和测试。' : batch.reply}
+        {missing
+          ? '请为 ' + missing + ' 项选择项目，其余任务独立处理。'
+          : complete
+            ? '已收齐 ' + count + ' 个会话的结果，可以一起核对文件和测试。'
+            : batch.reply}
       </p>
       <div className="relay-list">
         <header>
           {complete ? <FileCheck2 size={17} /> : <ListChecks size={17} />}
-          {complete ? '修改结果' : '任务进度'}
+          {missing ? '待选项目 · ' + missing : complete ? '修改结果' : '任务进度'}
           <small>{count ? '已回传 ' + count + ' / ' + rows.length : rows.length + ' 项'}</small>
           {files.length > 0 && (
             <button className="bot-read" onClick={() => read(files)}>
@@ -57,7 +63,14 @@ export function BotBatch({
             </button>
           )}
         </header>
-        {rows.map(({ task, session, report, result, status, held, index }) => {
+        {rows.map((row) => {
+          const { task, session, report, result, status, held, index } = row
+          if (!task.projectId)
+            return (
+              <div className="relay-item" key={index}>
+                <ProjectQuestion row={row} nav={nav} />
+              </div>
+            )
           const project = state.projects.find((p) => p.id === task.projectId)
           const opened = result?.turnId === expanded
           const passed = result?.verification.status === 'passed'

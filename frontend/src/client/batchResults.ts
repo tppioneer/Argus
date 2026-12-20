@@ -10,7 +10,7 @@ export function batchMarkdown(state: Snapshot, rows: Rows) {
     .map(({ task, session, result, label }) => {
       const project = state.projects.find((p) => p.id === task.projectId)
       const title = (session?.title || task.source).replace(/[\r\n]+/g, ' ')
-      const origin = [project?.name ?? task.projectId]
+      const origin = [project?.name ?? (task.projectId || '尚未分发')]
       if (session) origin.push(session.id, agentName(session.agentId))
       const lines = ['## ' + title, origin.join(' · '), label]
       if (result) {

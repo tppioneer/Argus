@@ -469,6 +469,7 @@ export function useNavigation(
   }
   function botAction(
     c:
+      | Omit<Extract<Command, { type: 'relayProject' }>, 'commandId'>
       | Omit<Extract<Command, { type: 'relayPace' }>, 'commandId'>
       | Omit<Extract<Command, { type: 'relayRelease' }>, 'commandId'>
       | Omit<Extract<Command, { type: 'createBot' }>, 'commandId'>
@@ -517,6 +518,7 @@ export function useNavigation(
     void change(async () => {
       await dispatch({
         type: 'relaySubmit',
+        ...(items.some((item) => !item.projectId) ? { deferUnassigned: true } : {}),
         botId,
         text: input,
         modelId,

@@ -466,3 +466,35 @@ dialog[open]:has(> .relay-review) {
   height: auto;
   margin-left: auto;
 }
+
+.project-question .relay-row > svg {
+  color: var(--accent);
+}
+.project-question .attention {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.question-projects {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0 18px 16px 51px;
+}
+.question-projects small {
+  width: 100%;
+}
+.relay .question-projects button {
+  width: auto;
+  max-width: 100%;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: var(--rule);
+  min-height: 36px;
+  font-size: 13px;
+}
+.question-projects button > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

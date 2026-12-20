@@ -614,3 +614,47 @@ test('按批次汇总已完成的修复轮次、变更文件与测试记录', as
     outcome.changes.map((file) => '- ' + file.path),
   )
 })
+
+test('Bot 按项目分步派发两个标题，在同一批次完成自动轮询', async () => {
+  const { createMock } = await import('../dist/mock/index.js')
+  const { projects } = await import('../dist/mock/fixture.js')
+  const app = createMock()
+  const send = async (commandId, command) => {
+    const result = await app.port.dispatch({ commandId, ...command })
+    assert(result.ok)
+  }
+  await send('connect', { type: 'connect' })
+  for (const p of projects.slice(0, 2)) await send(p.id, { type: 'openProject', path: p.path })
+  const items = [
+    { source: '导出 CSV 时列顺序错误', projectId: '' },
+    { source: '小屏幕下表头遮挡第一行', projectId: 'orbit' },
+  ]
+  await send('first', {
+    type: 'relaySubmit',
+    modelId: 'auto',
+    deferUnassigned: true,
+    text: items.map((i) => i.source).join('\n'),
+    items,
+  })
+  const batch = async () => (await app.port.snapshot()).value.relay.batches[0]
+  const first = await batch()
+  assert.equal(first.items[1].schedule.assigned.checks.at(-1).model, first.items[1].modelId)
+  await send('assign', {
+    type: 'relayProject',
+    botId: 'default',
+    batchId: first.id,
+    index: 0,
+    projectId: 'nova',
+  })
+  const assigned = await batch()
+  assert.deepEqual(
+    assigned.items.map((t) => t.projectId),
+    ['nova', 'orbit'],
+  )
+  assert.equal(assigned.items[1].sessionId, first.items[1].sessionId)
+  for (const item of assigned.items) {
+    assert(item.analysisTurnId)
+    for (let step = 0; step < 4; step++) app.tick(item.sessionId, item.analysisTurnId)
+  }
+  assert((await batch()).items.every((item) => item.reportId))
+})
