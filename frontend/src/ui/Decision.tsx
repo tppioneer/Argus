@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { FileCheck2, ShieldCheck } from 'lucide-react'
-import { reportFor, type Proposal } from '../client/review.js'
+import { FileCheck2, ShieldCheck, LockKeyhole, GitBranch, Folder } from 'lucide-react'
+import { reportFor, type Proposal, type Permission } from '../client/review.js'
 import type { Navigation } from './useNavigation.js'
 import './decision.css'
 
@@ -75,6 +75,76 @@ export function ProposalCard({
         >
           <ShieldCheck size={15} />
           批准在原会话修复
+        </button>
+      </footer>
+    </section>
+  )
+}
+
+export function PermissionCard({
+  request,
+  nav,
+  inbox,
+}: {
+  request: Permission
+  nav: Navigation
+  inbox: boolean
+}) {
+  const source = nav.state.sessions.find((s) => s.id === request.sessionId)
+  const project = nav.state.projects.find((p) => p.id === source?.projectId)
+  const [deferred, defer] = useState(false)
+  const locked = nav.disabled || !nav.connected || !nav.online || !source || !project
+  if (deferred)
+    return (
+      <button className="retry" onClick={() => defer(false)}>
+        <LockKeyhole size={14} />
+        查看待授权命令
+      </button>
+    )
+  return (
+    <section className="question review permission">
+      <div className="review-caption">
+        <LockKeyhole size={15} />
+        命令授权 · 模拟
+      </div>
+      <strong>允许在 {project?.name} 运行这条命令吗？</strong>
+      <div className="review-meta">
+        {source?.title} · {source?.modelId}
+      </div>
+      <div className="command-body">
+        <div>
+          <Folder size={15} />
+          <span title={request.cwd}>{request.cwd}</span>
+          <GitBranch size={14} />
+          {project?.branch}
+        </div>
+        <pre>
+          <span>PS&gt; </span>
+          <code>{request.command}</code>
+        </pre>
+      </div>
+      <b>执行原因</b>
+      <p>
+        {request.purpose}。{request.impact}
+      </p>
+      <footer>
+        <button disabled={nav.busy} onClick={() => (inbox ? nav.close() : defer(true))}>
+          稍后处理
+        </button>
+        <button
+          className="reject"
+          disabled={locked}
+          onClick={() => nav.decidePermission(request, 'deny')}
+        >
+          拒绝
+        </button>
+        <button
+          className="confirm"
+          disabled={locked}
+          onClick={() => nav.decidePermission(request, 'allowOnce')}
+        >
+          <ShieldCheck size={15} />
+          仅允许本次
         </button>
       </footer>
     </section>

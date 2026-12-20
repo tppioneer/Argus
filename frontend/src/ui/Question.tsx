@@ -1,4 +1,4 @@
-import { ProposalCard } from './Decision.js'
+import { ProposalCard, PermissionCard } from './Decision.js'
 import { CircleCheck, MessageCircleQuestion } from 'lucide-react'
 import type { Message, Pending } from '../contracts/argus.js'
 import { requestKey, type Navigation } from './useNavigation.js'
@@ -32,10 +32,12 @@ export function Question({
     return <ProposalCard key={requestKey(p)} request={p} nav={nav} inbox={inbox} />
   if (p.kind === 'command')
     return (
-      <section className="question">
-        <strong>命令许可 · {p.command}</strong>
-        <footer>等待单独确认 · 当前仅供查看</footer>
-      </section>
+      <PermissionCard
+        key={JSON.stringify([requestKey(p), p.command, p.cwd])}
+        request={p}
+        nav={nav}
+        inbox={inbox}
+      />
     )
   const id = requestKey(p)
   const choice = nav.choices[id]

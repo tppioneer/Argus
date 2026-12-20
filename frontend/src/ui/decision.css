@@ -50,3 +50,38 @@
   color: var(--argus-warning);
   font-size: 13px;
 }
+.permission .command-body {
+  background: var(--argus-chat-surface);
+  border: 1px solid var(--argus-chat-line);
+  padding: 14px;
+  border-radius: 12px;
+  margin: 14px 0;
+}
+.command-body > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--argus-chat-secondary);
+  font-size: 13px;
+}
+.command-body > div span {
+  flex: 1;
+  overflow: auto;
+  white-space: nowrap;
+}
+.command-body pre {
+  font: 14px/1.6 var(--argus-font-code);
+  overflow: auto;
+  white-space: pre;
+  margin: 10px 0 0;
+  user-select: text;
+}
+.command-body pre span {
+  color: var(--argus-chat-muted);
+  user-select: none;
+}
+.permission p {
+  font-size: 13px;
+  color: var(--argus-chat-secondary);
+  margin: 4px 0 10px;
+}
