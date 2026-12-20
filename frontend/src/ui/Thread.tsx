@@ -1,5 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ChevronRight, FileSearch, GitBranch, LoaderCircle, RotateCcw, Zap } from 'lucide-react'
+import {
+  ChevronRight,
+  FileSearch,
+  FileText,
+  GitBranch,
+  LoaderCircle,
+  RotateCcw,
+  Zap,
+} from 'lucide-react'
 import type { Project, Session } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
 import { Status } from './Sessions.js'
@@ -7,6 +15,7 @@ import { Question, Receipt } from './Question.js'
 import { ThreadComposer } from './ThreadComposer.js'
 import { CodexIcon } from './Workspace.js'
 import './thread.css'
+import { ReportCard } from './Report.js'
 
 export function Thread({
   session,
@@ -59,7 +68,13 @@ export function Thread({
         {running ? (
           <span className="status running" role="status">
             <LoaderCircle size={15} />
-            {nav.stopping ? '停止中' : session.phase === 'analysis' ? '只读分析中' : '修复中'}
+            {nav.stopping
+              ? '停止中'
+              : session.preparingReport
+                ? '生成报告中'
+                : session.phase === 'analysis'
+                  ? '只读分析中'
+                  : '修复中'}
           </span>
         ) : (
           <Status status={status} />
@@ -111,11 +126,22 @@ export function Thread({
             )
           })}
           {session.reports.map((r) => (
-            <details key={r.id}>
-              <summary>分析报告 v{r.version}</summary>
-              {r.markdown}
-            </details>
+            <ReportCard key={r.id} report={r} project={project} nav={nav} />
           ))}
+          {session.phase === 'analysis' &&
+            ['completed', 'idle'].includes(status) &&
+            !pending &&
+            !session.queue?.length &&
+            messages.some((m) => m.answer) && (
+              <button
+                className="retry"
+                disabled={nav.disabled || !!nav.blocked}
+                onClick={nav.generateReport}
+              >
+                <FileText size={15} />
+                {session.reports.length ? '重新生成报告' : '生成分析报告'}
+              </button>
+            )}
           {session.outcomes.map((r) => (
             <details key={r.turnId}>
               <summary>

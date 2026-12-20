@@ -261,6 +261,42 @@ export function useNavigation(
       clearSent(sessionId)
     })
   }
+  function generateReport() {
+    if (!session?.turnId || blocked) return
+    const { id: sessionId, turnId: previousTurnId } = session
+    void change(async () => {
+      await dispatch({
+        type: 'generateReport',
+        commandId: crypto.randomUUID(),
+        sessionId,
+        previousTurnId,
+      })
+    })
+  }
+  async function copyReportPath(sessionId: string, reportId: string) {
+    if (lock.current || unverified || reload || !online) return ''
+    lock.current = true
+    setBusy(true)
+    try {
+      const result = await dispatch({
+        type: 'copyReportPath',
+        commandId: crypto.randomUUID(),
+        sessionId,
+        reportId,
+      })
+      return result.sessionId === sessionId ? (result.path ?? '') : ''
+    } catch (cause) {
+      if (cause instanceof Unverified) {
+        setUnverified(cause.command)
+        setError(cause.message)
+        close()
+      }
+      return ''
+    } finally {
+      lock.current = false
+      setBusy(false)
+    }
+  }
   function stop() {
     if (!session?.turnId || session.status !== 'running') return
     const { id: sessionId, turnId } = session
@@ -344,6 +380,8 @@ export function useNavigation(
     }, true)
   }
   return {
+    generateReport,
+    copyReportPath,
     unverified,
     inspect,
     online,

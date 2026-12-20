@@ -1,0 +1,59 @@
+.report-card {
+  margin: 15px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--argus-chat-line);
+  border-radius: 16px;
+  background: var(--argus-chat-surface);
+  color: var(--argus-chat-ink);
+}
+.report-line,
+.report-line button,
+.report-icon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.report-icon {
+  border-radius: 10px;
+  background: var(--argus-chat-tint);
+  color: var(--accent);
+  padding: 10px;
+}
+.report-line button {
+  padding: 8px;
+  font-size: 13px;
+  color: var(--argus-chat-secondary);
+}
+.report-file {
+  flex: 1;
+  min-width: 0;
+}
+.report-file strong {
+  display: block;
+  font-size: 14px;
+}
+.report-file input {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-size: 12px;
+  color: var(--argus-chat-muted);
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  text-overflow: ellipsis;
+}
+.report-card details,
+.report-card small {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+}
+.report-card pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.report-card summary {
+  cursor: pointer;
+  color: var(--accent);
+}

@@ -114,6 +114,7 @@ export function createMock(options: MockOptions = {}) {
     )
   }
   function abort(s: Session, message: string) {
+    delete s.preparingReport
     keepOutcome(s, 'failed')
     if (s.queue?.length) s.queuePaused = true
     s.status = 'failed'
@@ -125,6 +126,7 @@ export function createMock(options: MockOptions = {}) {
     return { sessionId: s.id, turnId: s.turnId!, requestId: next('request'), revision: 1 }
   }
   function propose(s: Session) {
+    delete s.preparingReport
     const clock = db.clocks[s.id]!
     if (clock.base !== projectOf(s).baseRevision) return abort(s, '基线已变化，请重新分析。')
     const report = plan(s, projectOf(s), clock.answer === 'split')
@@ -291,6 +293,7 @@ export function createMock(options: MockOptions = {}) {
       if (!s.turnId || s.turnId !== c.turnId || !['running', 'waiting'].includes(s.status))
         return fail('STALE_TURN', '该轮已结束。')
       s.pending = null
+      delete s.preparingReport
       keepOutcome(s, 'stopped')
       if (s.queue?.length) s.queuePaused = true
       s.status = 'stopped'
@@ -299,7 +302,23 @@ export function createMock(options: MockOptions = {}) {
       if (state.codex.status !== 'connected') return fail('NOT_CONNECTED', '连接 Codex 后再试。')
       if (!state.codex.models.includes(s.modelId))
         return fail('MODEL_UNAVAILABLE', '原模型不可用，不会自动换模。')
-      if (c.type === 'send') {
+      if (c.type === 'generateReport') {
+        const answer = [...s.messages].reverse().find((m) => m.answer)?.answer
+        if (
+          !answer ||
+          c.previousTurnId !== s.turnId ||
+          s.phase !== 'analysis' ||
+          !['idle', 'completed'].includes(s.status) ||
+          s.pending ||
+          s.queue?.length
+        )
+          return stale()
+        s.turnId = next('turn')
+        s.status = 'running'
+        s.preparingReport = true
+        db.clocks[s.id] = { sent: 0, base: projectOf(s).baseRevision, answer: answer.optionId }
+        append(s, 'system', '正在整理本轮分析与修复建议。')
+      } else if (c.type === 'send') {
         if (!c.text.trim()) return fail('INVALID_INPUT', '请输入问题。')
         if (c.previousTurnId !== s.turnId) return fail('STALE_TURN', '会话已有更新，请重新核对。')
         if (['running', 'waiting'].includes(s.status)) return fail('BUSY', '请先处理当前轮次。')
@@ -316,7 +335,12 @@ export function createMock(options: MockOptions = {}) {
         delete s.queuePaused
         startNext(s)
       } else if (c.type === 'enqueue' || c.type === 'steer') {
-        if (c.turnId !== s.turnId || s.phase !== 'analysis' || s.status !== 'running')
+        if (
+          c.turnId !== s.turnId ||
+          s.preparingReport ||
+          s.phase !== 'analysis' ||
+          s.status !== 'running'
+        )
           return fail('STALE_TURN', '本轮状态已更新，补充内容未发送。')
         const text =
           'itemId' in c ? s.queue?.find((item) => item.id === c.itemId)?.text : c.text.trim()

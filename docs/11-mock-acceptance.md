@@ -24,3 +24,5 @@
 Chromium 预览在独立浏览器存储中跑完三次打开，两次重开后快照一致。继续队列后，队首仅显示一次，剩余队列为空，先前问题保留一份回执。Go SQLite 读写主流程、前端主流程、契约、Windows 构建和 ZIP 校验通过。Windows 原生记录以本提交的 Actions 结果为准。未自动操作系统输入法或物理显示器。
 
 [Windows T10 原生运行](https://github.com/tppioneer/Argus/actions/runs/50653665039) 已通过。WebView2 实测两个窗口的输入框底边分别为 796 和 680 px，与本地记录一致。
+
+[Windows T11 原生运行](https://github.com/tppioneer/Argus/actions/runs/50653883452) 已通过。三次打开桌面客户端，两次从同一个 SQLite 数据库重开，检查点比对、原请求确认和手动继续队列全部通过。

@@ -131,3 +131,7 @@ Session 可带 queue（按入队顺序的 id、text 数组）和 queuePaused。�
 ### T12 · 工作台内部核对
 
 同步器的 `covers(seq)` 只读取快照并等待游标追平。工作区的 `inspect(command)` 排在本地写入队列之后，读取已保存的模拟回执，返回 `{receipt, seq}`。检查命令 ID 和参数指纹，找不到回执时返回 null。两个方法均不发送业务动作，不增加 Wails 权限或跨进程协议。示例回放按顺序提交后逐个核对原回执。
+
+### T13 · 显式报告动作
+
+`generateReport` 使用新的 commandId、sessionId 和 previousTurnId，由模拟服务核对上一轮及原会话的已确认选项。返回新分析轮的回执，报告准备完成时发布 state.changed。普通问答沿用 replyOnly。老示例直接进入报告的读写格式保持兼容。copyReportPath 仅返回指定报告的模拟路径，不能赋予文件访问能力。

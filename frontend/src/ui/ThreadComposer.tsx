@@ -42,7 +42,12 @@ export function ThreadComposer({
   const waiting = session.status === 'waiting'
   const input = useRef<HTMLTextAreaElement>(null)
   const queue = session.queue ?? []
-  const canAdd = !!text.trim() && !disabled && !blocked && session.phase === 'analysis'
+  const canAdd =
+    !session.preparingReport &&
+    !!text.trim() &&
+    !disabled &&
+    !blocked &&
+    session.phase === 'analysis'
   const submit = () => {
     if (running) {
       if (canAdd) submitAddition('enqueue')
@@ -104,11 +109,13 @@ export function ThreadComposer({
           ref={input}
           aria-label="消息草稿"
           placeholder={
-            waiting
-              ? '可先写下想法，处理上方请求后再发送…'
-              : running
-                ? '补充要求，按 Enter 排队或立即引导当前任务…'
-                : '给 Codex 发送消息…'
+            session.preparingReport
+              ? '正在生成报告，可先保留草稿…'
+              : waiting
+                ? '可先写下想法，处理上方请求后再发送…'
+                : running
+                  ? '补充要求，按 Enter 排队或立即引导当前任务…'
+                  : '给 Codex 发送消息…'
           }
           value={text}
           onChange={(e) => edit(e.target.value)}

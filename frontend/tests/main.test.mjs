@@ -102,3 +102,36 @@ test('运行中排队与引导，确认后原会话按顺序处理下一轮', as
   assert.equal(finished.messages.filter((m) => m.answer).length, 1)
   assert.equal(finished.messages.filter((m) => m.text === next).length, 1)
 })
+
+test('只读问答后在原线程生成报告并取得模拟路径', async () => {
+  const { createMock } = await import('../dist/mock/index.js')
+  const app = createMock()
+  const commands = example.log.filter((e) => e.command).map((e) => e.command)
+  for (const command of commands.slice(0, 4)) await app.port.dispatch(command)
+  const { sessionId } = commands[3]
+  for (let i = 0; i < 4; i++) app.tick(sessionId)
+  await app.port.dispatch({ ...commands[4], replyOnly: true })
+  for (let i = 0; i < 3; i++) app.tick(sessionId)
+  const current = async () => (await app.port.snapshot()).value.sessions[0]
+  const original = await current()
+  const requested = await app.port.dispatch({
+    type: 'generateReport',
+    sessionId,
+    previousTurnId: original.turnId,
+    commandId: 'report',
+  })
+  app.tick(sessionId)
+  const state = await current()
+  const report = state.reports[0]
+  assert.equal(report.threadId, original.threadId)
+  assert.equal(report.turnId, requested.value.turnId)
+  assert.equal(state.pending.reportId, report.id)
+  const path = await app.port.dispatch({
+    type: 'copyReportPath',
+    sessionId,
+    reportId: report.id,
+    commandId: 'path',
+  })
+  assert.equal(path.value.path, report.path)
+  assert.equal(state.changes.length, 0)
+})

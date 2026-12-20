@@ -81,6 +81,7 @@ export interface Session {
   queue?: { id: string; text: string }[]
   queuePaused?: boolean
   pending: Pending | null
+  preparingReport?: boolean
   reports: Report[]
   outcomes: Outcome[]
   changes: Change[]
@@ -108,6 +109,7 @@ export type Command = { commandId: string } & (
   | ({ type: 'answer'; optionId: string; replyOnly?: boolean } & RequestRef)
   | ({ type: 'decideProposal'; decision: 'approve' | 'reject' } & RequestRef & ProposalRef)
   | ({ type: 'decideCommand'; decision: 'allowOnce' | 'deny' } & RequestRef)
+  | { type: 'generateReport'; sessionId: string; previousTurnId: string }
   | { type: 'copyReportPath'; sessionId: string; reportId: string }
 )
 export interface Receipt {
