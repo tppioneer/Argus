@@ -9,7 +9,7 @@ const keyword =
   /^(?:const|let|return|export|import|from|type|async|await|function|if|else|throw|new|false|true|interface|param|foreach|in|Write-Output)$/
 const tokens =
   /(\/\/.*|#.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\$?[\w]+(?:-Output)?|\d+|<\/?|\/>|=>|[{}()=])/g
-function highlight(text: string, language: string) {
+export function highlight(text: string, language: string) {
   if (!['TypeScript', 'JavaScript', 'TSX', 'JSX', 'PowerShell'].includes(language)) return text
   return text.split(tokens).map((token, i) => {
     if (!token || i % 2 === 0) return token

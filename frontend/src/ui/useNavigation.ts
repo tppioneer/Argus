@@ -459,6 +459,25 @@ export function useNavigation(
       done()
     })
   }
+  function openWith(apps: import('../contracts/argus.js').OpenWith) {
+    void change(async () => {
+      await dispatch({ type: 'openWith', commandId: crypto.randomUUID(), apps })
+    })
+  }
+  function commit(plan?: import('../contracts/argus.js').CommitPlan, done?: () => void) {
+    if (!session?.turnId) return
+    const previousTurnId = session.turnId
+    void change(async () => {
+      await dispatch({
+        type: 'quickCommit',
+        sessionId: session.id,
+        previousTurnId,
+        commandId: crypto.randomUUID(),
+        ...(plan ? { plan } : {}),
+      })
+      done?.()
+    })
+  }
   function manageSpace(
     projectId: string,
     ids: string[],
@@ -537,6 +556,8 @@ export function useNavigation(
     botText,
     editBot,
     postBot,
+    openWith,
+    commit,
     manageSpace,
     connectOpenCode,
     organize,

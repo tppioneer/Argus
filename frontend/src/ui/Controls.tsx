@@ -1,3 +1,4 @@
+import { OpenPreferences } from './Actions.js'
 import { OpenCodeSettings } from './Library.js'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Navigation } from './useNavigation.js'
@@ -142,10 +143,12 @@ export function Appearance({
   busy: boolean
 }) {
   const [selection, select] = useState(theme)
+  const [tools, showTools] = useState(false)
   const [pool, showPool] = useState(false)
   const [enabled, enable] = useState(() => optionsFor(nav.state))
   const [limit, setLimit] = useState(() => nav.state.pool?.limit ?? enabled.length)
   const count = Math.min(limit, enabled.length)
+  if (tools) return <OpenPreferences nav={nav} />
   if (pool)
     return (
       <Dialog title="Agent 与模型" close={close} busy={busy}>
@@ -206,6 +209,10 @@ export function Appearance({
     <Dialog title="设置" close={close} busy={busy}>
       <button className="pool-open" disabled={busy} onClick={() => showPool(true)}>
         Agent 与模型 <span>轮询池</span>
+        <ChevronRight size={15} />
+      </button>
+      <button className="pool-open" disabled={busy} onClick={() => showTools(true)}>
+        默认打开方式<span>网页和 Markdown</span>
         <ChevronRight size={15} />
       </button>
       <h3>外观</h3>

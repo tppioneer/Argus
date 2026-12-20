@@ -21,3 +21,5 @@ H01 本地 Chromium 已走通接入、索引、筛选、置顶、移入和交接
 新增 manageSpace，包含项目、明确选择的会话及操作。提交时重新核对归属和占用。回执保留归档和清理数。归档记录仍能通过 Bot 或待处理历史打开查看，输入需先恢复。恢复会话保留原结果，若目录已清理，重新创建隔离的模拟工作区，明确原文件没有恢复。全部仅影响 SQLite 模拟快照，不使用 Git、不删除文件。只验证主流程。
 
 本地 Chromium 演练从 OpenCode 历史移入、置顶和交接，到仅归档及从已归档恢复。恢复后消息逐项一致。Go 保存恢复、11 个主流程、原 13 事件回放及 Windows 压缩包校验通过。清理仅改变模拟工作区引用。
+
+[H01](https://github.com/tppioneer/Argus/actions/runs/50658506707) 与 [H02](https://github.com/tppioneer/Argus/actions/runs/50658779567) 的 Windows 验收均通过，分别生成 64 和 67 张截图。查看[同名历史](evidence/h02-windows/history.png)、[来源筛选](evidence/h02-windows/history-filter.png)、[交接确认](evidence/h02-windows/handoff-confirm.png)、[归档核对](evidence/h02-windows/archive-choose.png)、[恢复列表](evidence/h02-windows/archive-restore.png)。

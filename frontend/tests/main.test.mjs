@@ -341,3 +341,23 @@ test('仅归档并恢复完成的模拟会话，保留报告和结果', async ()
     assert.deepEqual(session.outcomes, source.outcomes)
   }
 })
+
+test('当前会话保存提交目标并发送模拟提示词', async () => {
+  const { createMock } = await import('../dist/mock/index.js')
+  const app = createMock({
+    checkpoint: JSON.stringify({ ...example.memory, snapshot: example.snapshot }),
+  })
+  const session = example.snapshot.sessions[0]
+  const plan = { method: 'git mr', branch: 'origin/develop', sync: true }
+  const result = await app.port.dispatch({
+    type: 'quickCommit',
+    commandId: 'git-message',
+    sessionId: session.id,
+    previousTurnId: session.turnId,
+    plan,
+  })
+  assert.equal(result.value.sessionId, session.id)
+  const state = (await app.port.snapshot()).value
+  assert.deepEqual(Object.values(state.submissions), [plan])
+  assert.match(state.sessions[0].messages.at(-2).text, /origin\/develop.*rebase.*git mr/)
+})

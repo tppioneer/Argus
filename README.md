@@ -1,5 +1,7 @@
 # Argus · Windows 客户端
 
+**V0.5.0-mock.1 · C01**　输入「展示登录流程图和代码示例」查看结构化回复。设置提供网页与 Markdown 的模拟打开方式。右侧悬浮球可交接 Agent、发送快捷提交提示词，Ctrl + 左键可重新配置。不会执行 Git。
+
 **V0.4.0-mock.2 · H02**　侧栏底部按项目归档或恢复。仅可清理无更改的独立模拟工作区，默认仅归档。不会操作磁盘文件。
 
 **V0.4.0-mock.1 · H01**　设置 → Agent 与模型 → 接入 OpenCode。可选索引模拟历史。同项目按来源筛选、预览、移入、置顶和移回，点击会话右侧浮动按钮交接到独立线程。所有 Agent 使用固定样例，不会扫描本机历史。
@@ -35,7 +37,7 @@
 | [02 · 版本与工单](docs/02-roadmap.md) | 两轮、四个可验收增量、22 张顺序工单。后续版本至 V1.0 |
 | [03 · 软件设计](docs/03-architecture.md) | 进程边界、实体身份、状态机、时序、幂等与重连 |
 | [04 · 前端设计](docs/04-frontend.md) | Windows 客户区、组件、交互和键盘、冻结标注与新增状态 |
-| [05 · 接口契约](docs/05-contract.md) | 3 个方法、23 种命令、2 种事件、错误与恢复策略 |
+| [05 · 接口契约](docs/05-contract.md) | 3 个方法、25 种命令、2 种事件、错误与恢复策略 |
 | [06 · 设计基线与分支](docs/06-baseline.md) | 固定提交与只读参考目录，开发和更新约定 |
 | [07 · SQLite 与本地目录](docs/07-storage.md) | 用户目录、8 张表、1 个待处理视图、4 个宿主方法和迁移 |
 | [08 · Windows 工作台](docs/08-workbench.md) | T01–T02 实现范围和窗口验收 |
@@ -49,6 +51,7 @@
 | [16 · 默认 Bot](docs/16-bot.md) | B01 串行分发、原会话和进度收集 |
 | [17 · 自动轮询](docs/17-scheduling.md) | B02 新建、分发、隔离与暂停恢复 |
 | [18 · 来源和交接](docs/18-history.md) | H01–H02 模拟历史、交接、归档和回收 |
+| [19 · 消息和会话操作](docs/19-messages.md) | 结构化示例、模拟打开与快捷提交 |
 | [独立进程 OpenSpec](openspec/changes/add-windows-codex-runtime/proposal.md) | 调研与设计参考，未启用真实进程 |
 | [159 个原型的版本归属](docs/screen-map.md) | 首版参考 39 个画面的局部，其余功能按依赖分期 |
 | [接口类型](frontend/src/contracts/argus.ts) · [示例记录](frontend/examples/walkthrough.json) | 可直接联调用的命令、回执、事件与最终快照 |

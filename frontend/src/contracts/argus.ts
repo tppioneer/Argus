@@ -20,7 +20,10 @@ export interface Report {
   markdown: string
   files: string[]
 }
+export type CommitPlan = { method: 'git push' | 'git mr'; branch: string; sync: boolean }
+export type OpenWith = { web: string; md: string }
 export interface Message {
+  rich?: 'login-example'
   decision?: {
     request: Exclude<Pending, { kind: 'question' }>
     value: 'allowOnce' | 'deny' | 'approve' | 'reject'
@@ -108,6 +111,8 @@ export type RelayTask = RelayInput & {
 }
 export type RelayBatch = { id: string; text: string; reply: string; items: RelayTask[] }
 export interface Snapshot {
+  openWith?: OpenWith
+  submissions?: Record<string, CommitPlan>
   openCode?: { indexHistory: boolean }
   pool?: { enabled: string[]; limit: number; last?: string }
   relay?: { paused: boolean; batches: RelayBatch[] }
@@ -133,6 +138,8 @@ export type Command = { commandId: string } & (
       ids: string[]
       action: 'archive' | 'cleanup' | 'restore'
     }
+  | { type: 'openWith'; apps: OpenWith }
+  | { type: 'quickCommit'; sessionId: string; previousTurnId: string; plan?: CommitPlan }
   | { type: 'relayResume' }
   | { type: 'connect' }
   | { type: 'openProject'; path: string }

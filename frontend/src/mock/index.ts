@@ -1,3 +1,4 @@
+import { actionKey, submission } from '../client/actions.js'
 import { archiveReason, cleanupReason } from '../client/space.js'
 import { agentFor, allModels, secondModel, agentName } from '../client/agents.js'
 import { auto, availableModel } from '../client/pool.js'
@@ -180,7 +181,11 @@ export function createMock(options: MockOptions = {}) {
     const choice = prior?.optionId ?? s.handoff?.choice
     if (choice) db.clocks[s.id]!.reply = followup(text, choice)
     append(s, 'user', text)
-    append(s, 'agent', '')
+    if (/流程图|图表|代码示例|富文本|图像示例/.test(text)) {
+      db.clocks[s.id]!.reply = ['登录回调分为三步。', '先核对身份，再关联账号，最后恢复页面。']
+      append(s, 'tool', '整理登录回调与测试结果，数据来自本地模拟样例。')
+      s.messages.push({ id: next('message'), role: 'agent', text: '', rich: 'login-example' })
+    } else append(s, 'agent', '')
   }
   function removeQueued(s: Session, id: string) {
     s.queue = s.queue?.filter((item) => item.id !== id)
@@ -363,6 +368,40 @@ export function createMock(options: MockOptions = {}) {
   }
   type Effect = Result<Omit<Receipt, 'commandId' | 'seq'>>
   function apply(c: Command): Effect {
+    if (c.type === 'openWith') {
+      state.openWith = { ...c.apps }
+      changed()
+      return ok({})
+    }
+    if (c.type === 'quickCommit') {
+      const s = find(c.sessionId)
+      if (
+        !s ||
+        s.archived ||
+        s.history ||
+        s.assignment ||
+        s.turnId !== c.previousTurnId ||
+        s.pending ||
+        s.status === 'running' ||
+        s.queue?.length
+      )
+        return stale()
+      const branch = projectOf(s).branch
+      const key = actionKey(s, branch)
+      const plan = c.plan ?? state.submissions?.[key]
+      if (
+        !plan ||
+        !/^([A-Za-z0-9_][A-Za-z0-9_.-]*)(\/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$/.test(plan.branch) ||
+        plan.branch.includes('..') ||
+        !['git push', 'git mr'].includes(plan.method)
+      )
+        return fail('INVALID_INPUT', '请检查目标分支。')
+      state.submissions = { ...state.submissions, [key]: { ...plan } }
+      append(s, 'user', submission(plan, branch))
+      append(s, 'agent', '已收到模拟提交提示词。未执行 Git，也未向远端发送数据。')
+      changed(s)
+      return ok({ sessionId: s.id, turnId: c.previousTurnId })
+    }
     if (c.type === 'manageSpace') {
       const project = state.projects.find((p) => p.id === c.projectId)
       const sessions = state.sessions.filter(

@@ -57,6 +57,8 @@ const connected = await port.dispatch({type:'connect', commandId:'user-intent-01
 | organize | ids、action | 同项目会话移入、移回历史或置顶。保持会话 ID 不变 | H01 |
 | handoff | sessionId、previousTurnId、agentId | 核对原线程和目标后在同项目开启新会话。返回新 ID，不复用原授权 | H01 |
 | manageSpace | projectId、ids、action | archive 保留工作区，cleanup 只清理可回收的模拟工作区，restore 恢复记录。回执含 affected 和 reclaimed | H02 |
+| openWith | apps | 保存网页与 Markdown 的打开工具。仅显示拟打开目标 | C01 |
+| quickCommit | sessionId、previousTurnId、可选 plan | 按原项目、分支和执行者装配模拟提示词，提交事务保留原授权 | C01 |
 
 relaySubmit 的 modelId 传入 auto 表示新任务启用轮询，已关联的执行者不变。实际会话创建后 task.modelId 保存选中的模型，独立的 session.workspace 记录模拟目录和基线。[分配与恢复规则](17-scheduling.md)。
 

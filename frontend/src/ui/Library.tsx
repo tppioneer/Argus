@@ -1,5 +1,6 @@
+import { Wheel } from './Actions.js'
 import { useState } from 'react'
-import { ArrowRightLeft, History, Pin } from 'lucide-react'
+import { History, Pin } from 'lucide-react'
 import { agentName, type Agent } from '../client/agents.js'
 import type { Session } from '../contracts/argus.js'
 import { AgentIcon } from './Agent.js'
@@ -38,17 +39,10 @@ export function OpenCodeSettings({ nav }: { nav: Navigation }) {
 export function Transfer({ session, nav }: { session: Session; nav: Navigation }) {
   const [open, toggle] = useState(false)
   const target: Agent = session.agentId === 'codex' ? 'opencode' : 'codex'
-  if (!nav.state.openCode || !session.turnId || session.history) return null
+  if (!session.turnId || session.history) return null
   return (
     <>
-      <button
-        className="transfer"
-        aria-label="切换 Agent"
-        title="切换 Agent"
-        onClick={() => toggle(true)}
-      >
-        <ArrowRightLeft size={17} />
-      </button>
+      <Wheel nav={nav} session={session} transfer={() => toggle(true)} />
       {open && (
         <Dialog title="切换 Agent" close={() => toggle(false)} busy={nav.busy}>
           <div className="transfer-info">

@@ -1,5 +1,6 @@
 import { AgentIcon } from './Agent.js'
 import { agentName } from '../client/agents.js'
+import { RichReply } from './RichReply.js'
 import { Transfer } from './Library.js'
 import { Inspector, type InspectorView } from './Inspector.js'
 import { repairs } from '../client/results.js'
@@ -168,6 +169,7 @@ export function Thread({
                     {agentName(session.agentId)} <small>{session.modelId}</small>
                   </h3>
                   <p className={active ? 'streaming' : ''}>{m.text || '正在分析…'}</p>
+                  {m.rich && !active && <RichReply nav={nav} />}
                 </section>
               )
             })}
