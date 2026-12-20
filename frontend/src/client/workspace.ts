@@ -79,6 +79,22 @@ export async function openWorkspace(local: LocalData) {
   }
   return {
     port,
+    // Read through the same serialized queue as commits. Never dispatch while reconciling.
+    inspect(command: Command) {
+      return enqueue(async () => {
+        const data = await local.LoadWorkspace()
+        const restored = createMock(data ? { checkpoint: data } : {})
+        const result = await restored.port.snapshot()
+        const before = await current.port.snapshot()
+        if (!result.ok || !before.ok || result.value.seq < before.value.seq)
+          throw new Error('尚未取得最新记录')
+        const receipt = restored.receiptFor(command)
+        if (receipt && receipt.seq > result.value.seq) throw new Error('等待同步完成')
+        if (result.value.seq > before.value.seq) current = restored
+        needsReload = false
+        return { receipt, seq: result.value.seq }
+      })
+    },
     get preferences() {
       return structuredClone(preferences)
     },

@@ -1,6 +1,6 @@
 # Argus · Windows 客户端
 
-**V0.1.0-mock.2 · T01–T11**　Windows x64 工作台支持常驻输入、流式回复、停止重试、待处理单选、排队和立即引导。当前为模拟 Codex 登录分析演示。队列、会话和偏好由 SQLite 保存，重启后待发队列需主动继续，输入草稿仅保留在当前窗口。
+**V0.1.0-mock.3 · T01–T12**　Windows x64 工作台支持常驻输入、流式回复、停止重试、待处理单选、排队和立即引导。当前为模拟 Codex 登录分析演示。队列、会话和偏好由 SQLite 保存，重启后待发队列需主动继续，输入草稿仅保留在当前窗口。
 
 首版只围绕一个工作过程。用户选择本机 Codex 和项目，提出问题，回答追问，在原会话查看分析报告。用户决定是否修改，并单独决定是否运行验证命令。最后查看差异、代码和测试结果。界面偏好和本地记录采用 SQLite。Agent、仓库与命令使用模拟数据。
 
@@ -28,10 +28,11 @@
 | [05 · 接口契约](docs/05-contract.md) | 3 个方法、13 种命令、2 种事件、错误与恢复策略 |
 | [06 · 设计基线与分支](docs/06-baseline.md) | 固定提交与只读参考目录，开发和更新约定 |
 | [07 · SQLite 与本地目录](docs/07-storage.md) | 用户目录、8 张表、1 个待处理视图、4 个宿主方法和迁移 |
-| [08 · Windows 工作台](docs/08-workbench.md) | T01–T02 实现范围和窗口验收 |
+| [08 · Windows 工作台](docs/08-workbench.md) | T01–T12 实现范围和窗口验收 |
 | [09 · 项目与会话](docs/09-sessions.md) | T03–T06 交互、数据与 Windows 验收 |
 | [10 · 对话与待处理](docs/10-conversation.md) | T07–T09 常驻输入、排队、引导与原会话答题 |
 | [11 · Mock 验收](docs/11-mock-acceptance.md) | T10 键盘、窗口和待处理焦点，T11 SQLite 重启验收设计 |
+| [12 · 回执与决定](docs/12-decisions.md) | 操作确认、同步游标与只读核对 |
 | [159 个原型的版本归属](docs/screen-map.md) | 首版参考 39 个画面的局部，其余功能按依赖分期 |
 | [接口类型](frontend/src/contracts/argus.ts) · [示例记录](frontend/examples/walkthrough.json) | 可直接联调用的命令、回执、事件与最终快照 |
 

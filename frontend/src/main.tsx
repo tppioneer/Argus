@@ -42,6 +42,7 @@ async function start() {
     root.render(
       <Workbench
         workspace={workspace}
+        covers={sync.covers}
         controls={controls}
         state={snapshot}
         transport={transport}

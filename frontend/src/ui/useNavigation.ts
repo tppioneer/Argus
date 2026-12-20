@@ -14,10 +14,20 @@ type Workspace = Awaited<ReturnType<typeof openWorkspace>>
 type Draft = { text: string; model: string }
 type Panel = 'settings' | 'picker' | 'inbox' | null
 class Rejected extends Error {}
+class Unverified extends Error {
+  constructor(readonly command: Command) {
+    super('操作结果待核实，未自动重发。')
+  }
+}
 export const requestKey = (p: RequestRef) =>
   JSON.stringify([p.sessionId, p.turnId, p.requestId, p.revision])
 
-export function useNavigation(workspace: Workspace, state: Snapshot, online: boolean) {
+export function useNavigation(
+  workspace: Workspace,
+  state: Snapshot,
+  online: boolean,
+  covers: (seq: number) => Promise<boolean>,
+) {
   const [prefs, setPrefs] = useState(() => workspace.preferences)
   const [setup, setSetup] = useState(
     () => state.codex.status !== 'connected' && !state.projects.length,
@@ -28,6 +38,7 @@ export function useNavigation(workspace: Workspace, state: Snapshot, online: boo
   const [stopping, setStopping] = useState(false)
   const [choices, setChoices] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
+  const [unverified, setUnverified] = useState<Command | null>(null)
   const [reload, setReload] = useState(false)
   const [drafting, setDrafting] = useState(
     () => !prefs.lastSessionId && !state.sessions.some((s) => s.projectId === prefs.lastProjectId),
@@ -55,7 +66,7 @@ export function useNavigation(workspace: Workspace, state: Snapshot, online: boo
         : !online
           ? '等待连接恢复'
           : ''
-  const disabled = busy || reload
+  const disabled = busy || reload || !!unverified
   const canSend =
     !disabled &&
     !blocked &&
@@ -64,7 +75,9 @@ export function useNavigation(workspace: Workspace, state: Snapshot, online: boo
     session?.status !== 'running' &&
     session?.status !== 'waiting'
   const close = () => show(null)
-  const pick = () => show('picker')
+  const pick = () => {
+    if (!disabled) show('picker')
+  }
   const agent = () => {
     if (!disabled) {
       setError('')
@@ -88,7 +101,7 @@ export function useNavigation(workspace: Workspace, state: Snapshot, online: boo
   }
 
   async function change(work: () => Promise<void>, keepPanel = false) {
-    if (lock.current || reload) return
+    if (lock.current || reload || unverified) return
     lock.current = true
     setBusy(true)
     setError('')
@@ -96,7 +109,11 @@ export function useNavigation(workspace: Workspace, state: Snapshot, online: boo
       await work()
       if (!keepPanel) close()
     } catch (cause) {
-      if (cause instanceof Rejected) {
+      if (cause instanceof Unverified) {
+        setUnverified(cause.command)
+        setSetup(false)
+        setError(cause.message)
+      } else if (cause instanceof Rejected) {
         setError(cause.message)
         if (panel === 'picker') return
       } else {
@@ -110,10 +127,47 @@ export function useNavigation(workspace: Workspace, state: Snapshot, online: boo
     }
   }
   async function dispatch(input: Command) {
-    const result = await workspace.port.dispatch(input)
-    if (result.ok) return result.value
-    if (result.error.code === 'STORAGE_UNAVAILABLE') throw new Error()
+    if (!online) throw new Rejected('连接中断，请重新连接。')
+    const result = await workspace.port.dispatch(input).catch(() => {
+      throw new Unverified(input)
+    })
+    if (result.ok) {
+      if (result.value.commandId !== input.commandId || !(await covers(result.value.seq)))
+        throw new Unverified(input)
+      return result.value
+    }
+    if (result.error.code === 'STORAGE_UNAVAILABLE' || result.error.code === 'OFFLINE')
+      throw new Unverified(input)
     throw new Rejected(result.error.message)
+  }
+  async function inspect() {
+    if (!unverified || lock.current) return
+    lock.current = true
+    setBusy(true)
+    try {
+      const { receipt, seq } = await workspace.inspect(unverified)
+      if (!(await covers(seq))) throw new Error()
+      setUnverified(null)
+      setError(
+        receipt
+          ? '已核对，操作已记录。请查看原会话。'
+          : '未查到操作记录，已保留输入，请检查后再提交。',
+      )
+      if (receipt && 'text' in unverified && 'sessionId' in unverified) {
+        const { sessionId, text } = unverified
+        setDrafts((old) => {
+          if (old[sessionId]?.text.trim() !== text) return old
+          const next = { ...old }
+          delete next[sessionId]
+          return next
+        })
+      }
+    } catch {
+      setError('操作结果仍待核实。请恢复连接后再核对。')
+    } finally {
+      lock.current = false
+      setBusy(false)
+    }
   }
   async function save(patch: Partial<Preferences>) {
     await workspace.savePreferences({ ...workspace.preferences, ...patch })
@@ -290,6 +344,8 @@ export function useNavigation(workspace: Workspace, state: Snapshot, online: boo
     }, true)
   }
   return {
+    unverified,
+    inspect,
     online,
     stop,
     stopping,
@@ -330,7 +386,7 @@ export function useNavigation(workspace: Workspace, state: Snapshot, online: boo
     send,
     leaveSetup: () => {
       setSetup(false)
-      if (!reload) setError('')
+      if (!reload && !unverified) setError('')
     },
     configure: (patch: Partial<Preferences>) => void change(() => save(patch)),
   }

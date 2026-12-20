@@ -40,6 +40,8 @@ test('接入 Codex、分析、明确答题、批准、允许验证、保存并�
     if (index === 4) for (let i = 0; i < 4; i++) await app.tick('session-1')
     if (index === 5 || index === 7) await app.tick('session-1')
     assert.deepEqual(await app.port.dispatch(command), result)
+    assert(await sync.covers(result.value.seq))
+    assert.deepEqual((await app.inspect(command)).receipt, result.value)
   }
   await sync.connect()
   assert.deepEqual(view.snapshot, example.snapshot)

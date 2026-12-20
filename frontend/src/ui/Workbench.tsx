@@ -19,6 +19,7 @@ type Props = {
   state: Snapshot
   transport: ClientState['transport']
   reconnect: () => void
+  covers: (seq: number) => Promise<boolean>
   controls: Controls
   candidates: readonly Project[]
 }
@@ -35,8 +36,16 @@ function useTheme(theme: Preferences['theme']) {
   }, [theme])
 }
 
-export function Workbench({ workspace, state, transport, reconnect, controls, candidates }: Props) {
-  const nav = useNavigation(workspace, state, transport === 'online')
+export function Workbench({
+  workspace,
+  state,
+  transport,
+  reconnect,
+  controls,
+  candidates,
+  covers,
+}: Props) {
+  const nav = useNavigation(workspace, state, transport === 'online', covers)
   const {
     prefs,
     project,
@@ -111,7 +120,11 @@ export function Workbench({ workspace, state, transport, reconnect, controls, ca
               {(error || offline || missing) && (
                 <div className="notice" role="alert">
                   {error || (offline ? '工作区加载失败，当前显示上次的记录。' : '会话已不可用。')}
-                  {reload ? (
+                  {nav.unverified && !offline ? (
+                    <button disabled={busy} onClick={nav.inspect}>
+                      核对结果
+                    </button>
+                  ) : reload ? (
                     <button onClick={() => location.reload()}>重新加载</button>
                   ) : offline ? (
                     <button onClick={reconnect}>重试</button>

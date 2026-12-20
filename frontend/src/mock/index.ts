@@ -74,6 +74,7 @@ export function createMock(options: MockOptions = {}) {
   if (state.version !== contractVersion || state.mode !== 'mock') throw Error('不支持的 Mock 快照')
   if (options.pauseQueues) for (const s of state.sessions) if (s.queue?.length) s.queuePaused = true
   const receipts = new Map(db.commands)
+  const fingerprintOf = (command: Command) => JSON.stringify(command, Object.keys(command).sort())
   const listeners = new Set<(e: ArgusEvent) => void>()
   let online = true
   let pathAvailable = true
@@ -427,7 +428,7 @@ export function createMock(options: MockOptions = {}) {
       if (!online) return offline()
       if (!command.commandId.trim()) return fail('INVALID_INPUT', '缺少命令标识。')
       // Commands are flat JSON objects. Field order is not part of the intent.
-      const fingerprint = JSON.stringify(command, Object.keys(command).sort())
+      const fingerprint = fingerprintOf(command)
       const previous = receipts.get(command.commandId)
       if (previous)
         return previous.fingerprint === fingerprint
@@ -442,6 +443,12 @@ export function createMock(options: MockOptions = {}) {
   }
   return {
     port,
+    receiptFor(command: Command) {
+      const entry = receipts.get(command.commandId)
+      if (!entry) return null
+      if (entry.fingerprint !== fingerprintOf(command)) throw new Error('操作参数不匹配')
+      return structuredClone(entry.receipt)
+    },
     tick,
     dump: () => JSON.stringify({ ...db, commands: [...receipts] }),
     setOnline(value: boolean) {

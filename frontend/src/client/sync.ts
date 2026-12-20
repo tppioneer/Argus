@@ -145,6 +145,15 @@ export function createSync(port: ArgusPort, onChange: (state: ClientState) => vo
       current = { pending: new Map() }
       return start(current)
     },
+    async covers(seq: number): Promise<boolean> {
+      const connection = current
+      if (!connection) return false
+      if ((snapshot?.seq ?? -1) < seq) {
+        observed = Math.max(observed, seq)
+        await (connection.pull?.done ?? start(connection))
+      }
+      return current === connection && (snapshot?.seq ?? -1) >= seq
+    },
     disconnect(): void {
       if (current) close(current)
     },

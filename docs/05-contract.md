@@ -127,3 +127,7 @@ const connected = await port.dispatch({type:'connect', commandId:'user-intent-01
 ## 对话增量
 
 Session 可带 queue（按入队顺序的 id、text 数组）和 queuePaused。用户消息可带 guidance 标志或 answer（原 RequestRef、prompt 和 optionId，消息正文为选项文字）。这些可选字段随 v1 快照保存在 mock_sessions.data 和 mock_messages.data。旧记录缺省为空。重启由 openWorkspace 暂停恢复的排队项。只有正常结束并且队列未暂停才会自动开始下一项。对话演示见[设计与操作](10-conversation.md)和[主流程样例](../frontend/tests/main.test.mjs)。
+
+### T12 · 工作台内部核对
+
+同步器的 `covers(seq)` 只读取快照并等待游标追平。工作区的 `inspect(command)` 排在本地写入队列之后，读取已保存的模拟回执，返回 `{receipt, seq}`。检查命令 ID 和参数指纹，找不到回执时返回 null。两个方法均不发送业务动作，不增加 Wails 权限或跨进程协议。示例回放按顺序提交后逐个核对原回执。
