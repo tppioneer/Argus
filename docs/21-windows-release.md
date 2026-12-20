@@ -1,6 +1,6 @@
 # Windows x64 安装与恢复
 
-当前便携版为 0.6.0.13，安装版为 0.6.0.12，均使用数据库版本 3。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
+当前便携版和安装版均为 0.6.0.13，均使用数据库版本 3。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
 
 ## 安装和升级
 
@@ -19,6 +19,16 @@
 - Go 主流程用临时目录生成含项目、会话、消息、偏好的 schema 1 库。核对迁移后的记录和独立备份，从备份恢复到另一临时目录后再读取。
 - Windows CI 用固定的 M01 便携包作为旧版程序，套用同一安装模板，在临时目录安装、启动、退出，再覆盖升级到当前编译的生产宿主。核对程序哈希和临时用户目录中的数据库，卸载后检查数据仍在。另用验收宿主演练 WebView2 工作台与持久化。只走正常流程。
 - 在 Windows 上使用 PowerShell 7 运行 scripts/windows/build.ps1，然后使用 Inno Setup 6 和 scripts/windows/installer.ps1 打包。标准安装向导为英文。输出在 build/installer，保留主程序及两份第三方声明。未做代码签名、应用商店分发和自动更新。
+
+## Q13 · 0.6.0.13 交付文件
+
+[安装 ZIP](../releases/0.6.0.13/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.13/Argus-Setup-Windows-x64.zip.sha256) 对应 [30f03cb 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50680943314/artifacts/17388272637)。解压后运行 Argus-Setup-Windows-x64.exe。安装、覆盖升级、重开和卸载保留数据均已验证。[小窗口操作与实测](36-wheel-clearance.md)覆盖收起时的卡片间距和展开时的按钮位置。沿用数据库版本 3。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 安装 ZIP | `4cfb9f4c54184ef30f7c713f90b259cad9e6904e3d23e12b3eaecc72ccac507d` |
+| 压缩包内安装程序 | `f12260b9b97e4d92f03c48823cd1b2d7395d1eb74a2c7edb515e34b000a174d5` |
+| [便携 ZIP](https://github.com/tppioneer/Argus/raw/30f03cbb6c8f2960e5c5b9a0d431333a3d356852/releases/Argus-Windows-x64.zip) | `0327eb00fcc6f6d6e6e72279689423b7ebe1c953351ec6792650bc88bb0bcc22` |
 
 ## Q11 · 0.6.0.12 交付文件
 

@@ -15,3 +15,33 @@
 Chromium 完成 20 组布局和模拟缩放检查，其中会话与审批 10 组同时验证悬浮球、转盘与正文相对位置。[小窗会话](evidence/q13-browser/conversation-1000x600-100.png) · [小窗审批](evidence/q13-browser/approval-1000x600-100.png)。这些截图使用浏览器渲染，系统缩放和输入法仍需独立核实。
 
 前端 17 项主流程和 13 条连续事件回放、Go 主流程与静态检查通过。Windows x64 便携包 SHA-256 为 `0327eb00fcc6f6d6e6e72279689423b7ebe1c953351ec6792650bc88bb0bcc22`。
+
+从 GitHub 回读 [30f03cb](https://github.com/tppioneer/Argus/commit/30f03cbb6c8f2960e5c5b9a0d431333a3d356852)，在完整导出目录重新安装依赖、验证并编译。Argus.exe 与两份依赖声明和便携包内文件逐字节一致。主程序 SHA-256 为 `37473ac63e9b8e8bb8808fa542be512e7f0cf020193227244799d7fb91e376d4`。
+
+## Windows 复验
+
+[Windows 运行](https://github.com/tppioneer/Argus/actions/runs/50680943314) · [原生测量和截图包](https://github.com/tppioneer/Argus/actions/runs/50680943314/artifacts/17388695856) · [坐标与输入记录](evidence/q13-windows/native.json)。在单显示器、96 DPI、WebView2 158.0.4370.61 上完成三个窗口尺寸和四个页面的 12 组测量，39 个控件的中心点可命中，无跳过项。六组对话及审批画面的输入文本区宽度与 Q12 一致。
+
+| 窗口 | 卡片右边缘 | 收起时球的左边缘 | 间隔 | 输入框外宽 |
+| --- | ---: | ---: | ---: | ---: |
+| 1000 × 600 | 941 | 947 | 6 | 680 |
+| 1280 × 720 | 1111.09 | 1175 | 63.91 | 689.81 |
+| 1340 × 836 | 1161.52 | 1235 | 73.48 | 730.64 |
+
+小窗下球心保持在 (964, 352)，收起时直径为 34 像素。展开的 146 × 146 转盘向内覆盖卡片右侧，悬停本身不触发提交或切换。移出或按 Esc 收起即可继续处理卡片。图中尚未接入 OpenCode，切换入口禁用。当前问题尚待答复，提交入口也处于禁用状态。
+
+| 0.6.0.12 · 选项被遮挡 | 0.6.0.13 · 收起 |
+| --- | --- |
+| ![旧版](evidence/q12-windows/conversation-1000x600-100.png) | ![新版](evidence/q13-windows/conversation-1000x600-100.png) |
+| **小窗主动展开** | **小窗方案审批** |
+| ![展开](evidence/q13-windows/wheel-small.png) | ![审批](evidence/q13-windows/approval-1000x600-100.png) |
+
+组合输入使用 CDP。确认组合后会话数为零，换行和发送后只有一条两行消息，排队数为零。该机器仅有 0409 输入语言，未验证实体键盘的微软拼音候选窗、系统 125% 和 150% 缩放及跨屏移动。
+
+## 冻结原型与常规窗口对照
+
+[H01A 交互定义](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/specs/H01A.json)要求快捷操作浮在既有对话上，展开时保留输入框和对话宽度。两图内容区均为 1340 × 836。原型为浅色切换扇区，Windows 实拍为深色提交扇区，内容和任务状态不同。对照范围是展开方式和布局。执行该轮验收的运行器已恢复原始显示模式。
+
+| 冻结设计 H01A | Windows 0.6.0.13 · WebView2 |
+| --- | --- |
+| ![原型](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/H01A-wheel.png?raw=true) | ![实拍](evidence/q13-windows/quick-wheel.png) |

@@ -1,8 +1,8 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.12 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.12/Argus-Setup-Windows-x64.zip) · [0.6.0.13 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.13 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.13/Argus-Setup-Windows-x64.zip) · [0.6.0.13 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
-**Q13 · 悬浮球位置**　0.6.0.13 便携版。小窗收起时，悬浮球避开提问与审批卡。展开时按钮留在指针下方，正文和输入框宽度保持不变。[设计与验收](docs/36-wheel-clearance.md)
+**Q13 · 悬浮球位置**　0.6.0.13 安装版和便携版。小窗收起时，悬浮球避开提问与审批卡。展开时按钮留在指针下方，正文和输入框宽度保持不变。[设计与验收](docs/36-wheel-clearance.md)
 
 **Q12 · Windows 原生尺寸**　使用 0.6.0.12 实测三种大小的窗口，记录实际 DPI、控件坐标和 WebView2 合成输入。[12 组原生窗口记录](docs/35-native-display.md)
 
