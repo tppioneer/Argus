@@ -26,3 +26,15 @@
 执行 `npm run verify:preview -- --overview`。独立 Chromium 工作区在[同一批中暂缓两项](evidence/q10-browser/overview-paced.png)，一项继续执行，两项待用户决定。待派发的任务在运行项结束后继续，最终[五项均返回方案](evidence/q10-browser/overview-all.png)。从概览核对第一项并返回，关闭放慢派发后回到输入框，原草稿与反向选区一致。进入第一条会话批准模拟修复，再单独允许本次验证。[活动记录](evidence/q10-browser/overview-events.png)保留修复、命令待许可及测试结果。[1000 × 600 小窗](evidence/q10-browser/overview-compact.png)下按 Esc 仅收起活动，快照无变化。重开后同一工作区保留开关和活动。
 
 本次使用五条标题，冻结原型为八条，原型内可共享的项目选择由 Q09 在提交前完成。本轮的业务决定仍按真实请求数量显示。测试输出和模型负载为模拟数据。
+
+## Windows WebView2 实拍与对照
+
+[Windows 主流程 50673943524](https://github.com/tppioneer/Argus/actions/runs/50673943524) 在 dcd3293 上通过。[117 张截图归档](https://github.com/tppioneer/Argus/actions/runs/50673943524/artifacts/17385676849) SHA-256 为 `c51a5ad830e5b3e6c8a6728533e0dbb1f0c51389d6438251e50a55333433b23a`。以下右栏来自原生验收宿主，项目和任务为 Mock。样例使用 5 条已选项目的标题。左栏为 8 项任务、含待选项目的冻结演示，保留原链接。
+
+| 冻结原型 | Windows 0.6.0.11 |
+| --- | --- |
+| ![F01 概览](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/F01-overview.png?raw=true) | ![两项待决定，一项执行中，两项暂缓](evidence/q10-windows/overview-paced.png) |
+| ![F02 全部任务](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/F02-all.png?raw=true) | ![展开五条独立子会话](evidence/q10-windows/overview-all.png) |
+| ![F03 活动](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/F03-events.png?raw=true) | ![逐项授权与验证记录](evidence/q10-windows/overview-events.png) |
+
+[开始轮询](evidence/q10-windows/overview-running.png)后依次取得空位，最终[五项都在等待审批](evidence/q10-windows/overview-summary.png)。进入待处理时定位到第一条的当前请求，返回 Bot 时草稿及反向选区一致。只在原会话批准一项并单独确认模拟验证。[小窗口](evidence/q10-windows/overview-compact.png)收起记录未改变业务快照。[重启后](evidence/q10-windows/overview-restored.png)读回的 SQLite 工作区与关闭前一致，包括四项未决和已关闭的放慢派发选项。单项放行由 Mock 主流程单测覆盖，本轮 Windows 图展示自动补位。
