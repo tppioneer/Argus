@@ -25,3 +25,16 @@
 - Chromium 主流程完成 83 张截图，另有双项目报告专项 3 张。专项通过 `npm run verify:preview -- --reports` 在 frontend 执行。两份报告均保留原项目、会话与报告标识，派发前后两个会话快照相同。首次试跑期间旧步骤仍按单击添加操作，更新为勾选和明确添加后从头复验通过。
 - 混合派发场景中，一份已有报告和另外两个标题进入同一批次。读取原文、切换项目和关闭弹窗不改变草稿、勾选与快照。重开后第一份报告仍对应已完成的原会话。[多选](evidence/q15-browser/bot-reports-picker.png) · [首份](evidence/q15-browser/bot-reports-first.png) · [小窗翻页](evidence/q15-browser/bot-reports-next.png)。
 - 干净安装依赖后前端 17 项主流程、13 个连续事件回放、Go SQLite 主流程及静态检查通过。Windows x64 便携包已核对 GUI 子系统、图标、清单与 SHA-256 `7810bb555d88b644e371ca8fdb08af156d0030708fcaf230dbf19e5d53cc6caf`。Q14 现场工具继续绑定其自身的 0.6.0.13 程序。
+
+## Windows 实拍与冻结原型对照
+
+[Windows 主流程](https://github.com/tppioneer/Argus/actions/runs/50686065425)通过。[WebView2 截图包](https://github.com/tppioneer/Argus/actions/runs/50686065425/artifacts/17390457889)共 133 张，已回读核对。下表使用工作台截图，选取相同交互的原型作对照。原型使用三个问题，实际多选演练使用两个项目的模拟登录样例。原文阅读演练继承了已保存的深色偏好，增加了切换报告的操作。Mock 阶段没有真实报告文件，不显示下载按钮。
+
+| design-v0.0.1 | Windows 0.6.0.14 |
+| --- | --- |
+| ![45 从会话添加](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/45-relay-pick.png?raw=true) | ![跨项目选择](evidence/q15-windows/bot-reports-picker.png) |
+| ![48 查看原文](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/48-report.png?raw=true) | ![批次中的第一份报告](evidence/q15-windows/bot-reports-first.png) |
+
+- [核对两个来源](evidence/q15-windows/bot-reports-review.png)后[关联到原会话](evidence/q15-windows/bot-reports-linked.png)。确认分发前后 SQLite 检查点中的会话数组保持一致，两条任务均引用原会话和报告。
+- 混合批次先[读取一份已有报告](evidence/q15-windows/bot-source-read.png)。分发后只有两个新标题新开会话。查看三个任务的报告，核对[1000 × 600 视口中的第二份](evidence/q15-windows/bot-reports-next.png)和[重启后的首份](evidence/q15-windows/bot-reports-reopened.png)，文件名和正文与对应检查点一致。阅读操作未产生新的决定。
+- 以上为 WebView2 演练，仍使用预设文本和模拟路径。窗口尺寸来自演练视口。R12 的实体输入法与系统高 DPI 条件仍待实测。
