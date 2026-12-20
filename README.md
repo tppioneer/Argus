@@ -1,8 +1,8 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.9 Windows x64 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.9 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.9/Argus-Setup-Windows-x64.zip) · [便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
-**Q08 · 专注提醒**　0.6.0.9 便携版。选择工作间隙提示或持续摘要，在文件中标记已查看，从待处理返回原行与草稿。[演练记录](docs/31-focus.md)。**首次启动会备份旧数据库并升级到版本 3。升级后请勿用旧客户端打开。** [升级和恢复说明](docs/21-windows-release.md)
+**Q08 · 专注提醒**　0.6.0.9 安装版和便携版。选择工作间隙提示或持续摘要，在文件中标记已查看，从待处理返回原行与草稿。[演练记录](docs/31-focus.md)。**首次启动会备份旧数据库并升级到版本 3。升级后请勿用旧客户端打开。** [升级和恢复说明](docs/21-windows-release.md)
 
 **Q07 · 调度记录**　0.6.0.8 安装版和便携版。批量自动轮询时在 Bot 顶部查看分配过程，或从「设置 → Agent 与模型」查看全部记录。模型暂时受限时自动避开，名额已满则等待。[交互与验证](docs/30-pool-trace.md)
 

@@ -22,3 +22,15 @@
 - 在 frontend 执行 `npm run verify:preview -- --focus`。Chromium 在隔离存储中查看[提醒时机](evidence/q08-browser/focus-policy.png)，选择 Hero.tsx 第 12 行，标记已查看后出现[工作间隙摘要](evidence/q08-browser/focus-break.png)。进入待处理并按 Esc，源代码行、滚动、草稿反向选区与业务快照均保持一致。
 - 另起两个 Bot 子任务，回到输入区。整批都等待时[合并提示](evidence/q08-browser/focus-stalled.png)，输入焦点保留。选择稍后后从侧栏打开并关闭待处理，没有重复提醒。改为持续显示后重开，在 1000 × 600 保留摘要和底部输入框。
 - 15 项前端主流程和 13 个事件回放通过。SQLite 新建、从版本 1 和 2 升级、分别从备份恢复、偏好读写均通过。go vet 和 Windows x64 GUI 构建通过。Q08 未接入真实 Agent 或 Windows 系统通知。
+
+## Windows WebView2 实拍与对照
+
+[Windows 主流程](https://github.com/tppioneer/Argus/actions/runs/50669508508)在 c06ced6 上通过。取回的[整套 105 张截图](https://github.com/tppioneer/Argus/actions/runs/50669508508/artifacts/17383776411)归档 SHA-256 为 `73c2a14d256215317d0fe797bfa88aa64db8a91f37243316d1f2b403b0404810`。以下七张来自原生验收宿主，使用隔离数据库和 Mock 业务。实际沿用右侧代码页，选中 Hero.tsx 第 12 行，原型里的源码在左侧，样例内容和位置有差异。
+
+| 冻结原型 | Windows 0.6.0.9 |
+| --- | --- |
+| ![F05 提醒策略](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/F05-policy.png?raw=true) | ![标题栏下拉菜单](evidence/q08-windows/focus-policy.png) |
+| ![F06 工作间隙](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/F06-pause.png?raw=true) | ![标记后显示摘要](evidence/q08-windows/focus-break.png) |
+| ![F13 整批等待](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/F13-blocked.png?raw=true) | ![整批提醒并保留焦点](evidence/q08-windows/focus-stalled.png) |
+
+对照[阅读中](evidence/q08-windows/focus-read.png)和[从待处理返回](evidence/q08-windows/focus-back.png)可见同一行和草稿选区。通过[设置页](evidence/q08-windows/focus-settings.png)应用持续摘要后，[重启窗口](evidence/q08-windows/focus-restored.png)仍显示摘要和底部输入框。此次验证不覆盖实体设备上的输入法与系统缩放。
