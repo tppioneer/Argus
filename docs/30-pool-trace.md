@@ -25,3 +25,13 @@
 - 前端干净安装后 15 项主流程测试、13 个事件回放、Go 存储主流程、go vet、基线静态核对及 Windows x64 构建通过。便携 ZIP 的 SHA-256 为 `ffa839d4a0b64cf2b45c9ec236471fb1653c8749e4c30082e30c60371c586cfe`。
 - 在 frontend 目录运行 `npm run verify:preview -- --schedule`。同一 Bot 三项自动分析，两个占用名额，第三项等待。看[轮询记录](evidence/q07-browser/schedule-record.png)和[窄窗](evidence/q07-browser/schedule-compact.png)。返回时保留 Bot 草稿，重开后从设置查看同一份记录，退出后未保存的并发数仍在。
 - 运行 `npm run verify:preview -- --limits` 在独立浏览器上下文加载[模拟受限时间](evidence/q07-browser/schedule-limited.png)。看到[原会话等待](evidence/q07-browser/schedule-waiting.png)，浏览器模拟时间推进 90 秒后，[分配至先恢复的候选](evidence/q07-browser/schedule-reassigned.png)。分配过程与最初的等待分开展示。此场景由验收驱动提供数据，正常客户端不会凭空制造限流事件。
+
+## Windows 实拍和原型对照
+
+[07d3600 的 Windows 工作流](https://github.com/tppioneer/Argus/actions/runs/50668038516)全部通过，已取回 98 张原生截图。WebView2 从 Bot 派发三项，查看[排队状态](evidence/q07-windows/schedule-queued.png)，核对第三项的名额释放与最终模型，再核对[窄窗](evidence/q07-windows/schedule-compact.png)和[重开恢复](evidence/q07-windows/schedule-restored.png)。返回时主控草稿保留，设置的未保存值保留，重开后的 SQLite 业务快照一致。独立 Edge 页面另行演练模型受限和恢复。安装升级与卸载保留通过。
+
+| 19 原型 | 0.6.0.8 Windows 实拍 |
+| --- | --- |
+| ![调度记录原型](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/19-log.png?raw=true) | ![投递明细](evidence/q07-windows/schedule-record.png) |
+
+本版以双栏对话框呈现，保留原页面并沿用现有 Codex 模拟模型。原型的独立整页、多提供商模型和实际限流仍待后续实现。

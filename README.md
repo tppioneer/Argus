@@ -1,8 +1,8 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.7 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.7/Argus-Setup-Windows-x64.zip) · [便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.8 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.8/Argus-Setup-Windows-x64.zip) · [便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
-**Q07 · 调度记录**　0.6.0.8 便携版。批量自动轮询时在 Bot 顶部查看分配过程，或从「设置 → Agent 与模型」查看全部记录。模型暂时受限时自动避开，名额已满则等待。[交互与验证](docs/30-pool-trace.md)
+**Q07 · 调度记录**　0.6.0.8 安装版和便携版。批量自动轮询时在 Bot 顶部查看分配过程，或从「设置 → Agent 与模型」查看全部记录。模型暂时受限时自动避开，名额已满则等待。[交互与验证](docs/30-pool-trace.md)
 
 **Q06 · 历史会话续聊**　[0.6.0.7 安装与便携版](docs/21-windows-release.md)。打开历史会话，右侧预览和侧栏共享草稿。发送后移入项目，沿用原线程。[原型对照与 Windows 实拍](docs/29-history-preview.md#windows-webview2-实拍与对照)
 
