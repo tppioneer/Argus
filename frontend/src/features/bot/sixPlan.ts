@@ -97,6 +97,7 @@ export interface Plan {
   otherRunning: number
   queued: number[]
   paused: number[]
+  interruptions: Record<number, { reason: string; retried: boolean }[]>
   active?: number[]
   started: number[]
   log: { request: string; reply: string }[]
@@ -117,6 +118,7 @@ export function initialPlan(prompt = instruction): Plan {
     scope: 1,
     added: [],
     paused: [],
+    interruptions: {},
     limit: defaultTaskLimit,
     otherRunning: 0,
     queued: [],
@@ -237,6 +239,7 @@ export function delivery(p: Plan) {
 function waiting(p: Plan, j: Job) {
   if (p.stage !== 'run' || !p.scope) return '未派发'
   if (p.finished.includes(j.id)) return '已验证'
+  if (stopped(p, j.id)) return '已终止'
   if (p.paused.includes(j.id)) return '已暂停'
   const q = remaining(p).find((d) => d.job === j.id)
   if (q) return q.key.startsWith('approve') ? '待批准' : '待决策'
@@ -264,6 +267,66 @@ export function status(p: Plan, j: Job) {
 export function hasTree(p: Plan, j: Job) {
   return p.started.includes(j.id) || ['执行中', '已验证'].includes(status(p, j))
 }
+function stopped(p: Plan, id: number) {
+  return p.interruptions[id]?.at(-1)?.retried === false
+}
+
+export function terminate(p: Plan, id: number, reason: string): Plan {
+  const job = batch(p).find((j) => j.id === id)
+  if (!job || status(p, job) !== '执行中') return p
+  const reply =
+    refs(job) +
+    ' 提前终止，已保留工作区 W-' +
+    two(id) +
+    ' 和已有修改。点击「重试」或发送「重试 #' +
+    job.tickets[0] +
+    '」。'
+  return schedule({
+    ...p,
+    interruptions: {
+      ...p.interruptions,
+      [id]: [...(p.interruptions[id] ?? []), { reason, retried: false }],
+    },
+    notice: undefined,
+    log: [...p.log, { request: '', reply }],
+  })
+}
+
+// Direct entry to the same interrupted six-ticket batch as the walkthrough.
+export function interruptedDemo(): Plan {
+  const plan = revise({ ...initialPlan(), stage: 'plan' }, splitRequest)
+  return terminate(schedule({ ...plan, stage: 'run' }), 3, '执行连接中断')
+}
+
+export function retryTask(p: Plan, id: number, request = ''): Plan {
+  const job = batch(p).find((j) => j.id === id)
+  if (!job || !stopped(p, id)) return p
+  const history = p.interruptions[id]
+  const next = schedule({
+    ...p,
+    interruptions: {
+      ...p.interruptions,
+      [id]: [...history.slice(0, -1), { ...history[history.length - 1], retried: true }],
+    },
+    queued: [...p.queued, id],
+    notice: undefined,
+  })
+  const result = next.active?.includes(id)
+    ? '已开始第 ' + (history.length + 1) + ' 次执行。'
+    : '并发名额已满，已排队等待空位。'
+  const reply =
+    '仅重试任务 ' +
+    two(id) +
+    '（' +
+    refs(job) +
+    '）。' +
+    result +
+    '沿用原上下文、工作区 W-' +
+    two(id) +
+    ' 和已有修改。'
+  return { ...next, log: [...p.log, { request, reply }] }
+}
+
 export function gitState(p: Plan, j: Job) {
   return p.git[j.id] ?? 1
 }
@@ -323,6 +386,21 @@ export function message(p: Plan, text: string): Plan {
   const add = ids.filter((id) => extraIssues.some((i) => i.id === id) && !p.added.includes(id))
   if (/提交代码|提交并|推送|创建\s*MR|合并分支/i.test(request))
     return respond('请在验证后的交付清单选择分支并确认 Git 操作。聊天消息不会直接修改仓库。')
+  if (/重试|重跑|重新执行/.test(request)) {
+    if (
+      !task ||
+      ids.length !== 1 ||
+      !/^(?:小汐[，, ]*)?(?:请|麻烦)?(?:帮我)?(?:只|再)?(?:重试|重跑|重新执行)(?:一下|一次)?\s*(?:任务|问题单)?\s*#?\d{4}[。！! ]*$/.test(
+        request,
+      )
+    )
+      return respond('请明确指定一张单，例如「重试 #1052」。本次未重试。')
+    if (!stopped(p, task.id))
+      return respond(
+        '任务 ' + two(task.id) + ' 当前' + status(p, task) + '，只有提前终止的任务可以重试。',
+      )
+    return retryTask(p, task.id, request)
+  }
   if (
     add.length &&
     !/不要|取消|不再|先不|不用/.test(request) &&
@@ -346,6 +424,8 @@ export function message(p: Plan, text: string): Plan {
     return respond(replies.join(''), next)
   }
   if (task && /暂停|恢复|继续执行/.test(request)) {
+    if (stopped(p, task.id))
+      return respond('任务已提前终止。如需继续，请发送「重试 #' + ids[0] + '」。')
     if (p.finished.includes(task.id)) return respond('该任务已经验证完成。')
     if (ids.length !== 1 || /不要|取消|不用/.test(request))
       return respond('请指定一张单和一项操作，例如「暂停 #1052」。')
@@ -374,5 +454,7 @@ export function message(p: Plan, text: string): Plan {
   }
   if (/进度|状态|哪些|结果|汇总|怎么样|多少/.test(request) && !ids.length)
     return respond(delivery(p).length + ' 张单，' + all.length + ' 个任务。' + progress(p) + '。')
-  return respond('本次演练支持追加 #1056、#1057，查询进度，以及按单号暂停或恢复任务。')
+  return respond(
+    '本次演练支持追加 #1056、#1057，查询进度，以及按单号暂停、恢复任务或重试已终止的任务。',
+  )
 }

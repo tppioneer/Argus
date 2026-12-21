@@ -88,6 +88,7 @@ const scenes = [
   ['29', '团队协作', 'modes#team-new'],
   ['33', '并行对比', 'modes#parallel'],
   ['B01', '六张问题单 · 智能拆解', 'bot#six'],
+  ['B05D', '提前终止 · 手动重试', 'bot#six-retry'],
   ['39', '我的 Bot', 'bot'],
   ['44', '独立会话内确认', 'bot#session'],
   ['52', '按标题派发任务', 'bot#titles'],

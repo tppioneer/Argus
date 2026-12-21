@@ -10,6 +10,7 @@ import {
   MessagesSquare,
   Play,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
   ArrowLeft,
   FileCode2,
@@ -25,6 +26,7 @@ import {
   initialPlan,
   message,
   advance,
+  retryTask,
   refs,
   two,
   remaining,
@@ -126,6 +128,14 @@ export function Board({ plan: p, update, view, show }: Props) {
   }, [collapsed, p.log.length])
   const info = (j: Job) => {
     const state = status(p, j)
+    const history = p.interruptions[j.id]
+    if (state === '已终止') return history.at(-1)?.reason
+    if (history?.length && (state === '执行中' || state === '排队中')) {
+      const attempt = '第 ' + (history.length + 1) + ' 次执行'
+      return state === '执行中'
+        ? attempt + ' · ' + branch(j)
+        : '等待' + attempt + ' · 保留 W-' + two(j.id)
+    }
     if (state === '已验证') return j.tests + ' 项测试通过 · ' + receipt(p, j)
     if (state === '执行中') return j.depends ? '任务 04 已验证 · 独立分支继续' : branch(j)
     if (state === '排队中') return '有空位时自动开始'
@@ -161,7 +171,7 @@ export function Board({ plan: p, update, view, show }: Props) {
           </p>
           {p.log.map((m, i) => (
             <section key={i}>
-              <div className="six-goal">{m.request}</div>
+              {m.request && <div className="six-goal">{m.request}</div>}
               <p>
                 {avatar(26)}
                 {m.reply}
@@ -185,10 +195,11 @@ export function Board({ plan: p, update, view, show }: Props) {
           </div>
           {all.map((j) => {
             const q = pending.find((d) => d.job === j.id)
-            return (
+            const stopped = status(p, j) === '已终止'
+            const row = (
               <button
                 key={j.id}
-                className="six-row six-task"
+                className={stopped ? 'six-task' : 'six-row six-task'}
                 onClick={() => show(q?.key || String(j.id))}
               >
                 <span className="six-no">{two(j.id)}</span>
@@ -202,8 +213,23 @@ export function Board({ plan: p, update, view, show }: Props) {
                 <span className="six-state" data-phase={status(p, j)}>
                   {status(p, j)}
                 </span>
-                <ChevronRight size={14} />
+                {!stopped && <ChevronRight size={14} />}
               </button>
+            )
+            return stopped ? (
+              <div className="six-row six-stopped" key={j.id}>
+                {row}
+                <button
+                  className="six-link six-retry"
+                  aria-label={'重试 ' + refs(j)}
+                  onClick={() => update((prev) => retryTask(prev, j.id))}
+                >
+                  <RotateCcw size={14} />
+                  重试
+                </button>
+              </div>
+            ) : (
+              row
             )
           })}
         </div>

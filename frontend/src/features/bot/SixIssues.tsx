@@ -25,6 +25,8 @@ import {
   hasTree,
   scopes,
   schedule,
+  terminate,
+  retryTask,
   receipt,
   branch,
   decide,
@@ -449,6 +451,12 @@ export function SixIssues({
                   </em>
                 </div>
                 <div className="six-detail">
+                  {p.interruptions[detail.id]?.map((event, i) => (
+                    <p key={i}>
+                      第 {i + 1} 次执行提前终止 · {event.reason} ·{' '}
+                      {event.retried ? '已手动重试' : '已保留修改'}
+                    </p>
+                  ))}
                   <strong>变更范围</strong>
                   <p>{detail.reason}</p>
                   <code>{detail.file}</code>
@@ -484,6 +492,28 @@ export function SixIssues({
               </div>
               <footer>
                 {back}
+                {status(p, detail) === '执行中' && (
+                  <button
+                    className="six-link"
+                    onClick={() => {
+                      update((prev) => terminate(prev, detail.id, '执行连接中断'))
+                      show('board')
+                    }}
+                  >
+                    模拟提前终止
+                  </button>
+                )}
+                {status(p, detail) === '已终止' && (
+                  <button
+                    className="six-primary"
+                    onClick={() => {
+                      update((prev) => retryTask(prev, detail.id))
+                      show('board')
+                    }}
+                  >
+                    重试任务
+                  </button>
+                )}
                 {pending.some((q) => q.job === detail.id) && (
                   <button
                     className="six-primary"

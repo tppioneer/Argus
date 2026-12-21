@@ -8,6 +8,10 @@ export const ids = [
   'B05A',
   'B05B',
   'B05C',
+  'B05D',
+  'B05E',
+  'B05F',
+  'B05G',
   'B06',
   'B07',
   'B08',
@@ -106,6 +110,48 @@ export default async function run({ page, open, shot }) {
   await shot('B13')
   await send('#1056 的结果呢？')
   await check('.six-last', /!202/)
+  await action('重新演练')
+
+  // A separate run of the same six tickets, with a single interrupted job.
+  await action('发送目标')
+  await action('查看拆解方案')
+  await action('试试将')
+  await action('发送调整')
+  await action('确认拆分并派发')
+  const pagination = el('.six-task').filter({ hasText: '#1052' })
+  await pagination.click()
+  await action('模拟提前终止')
+  await check('.six-bar', /2 \/ 3/)
+  await check('.six-stopped', /执行连接中断[\s\S]*重试/)
+  await shot('B05D')
+  await click('.six-ask')
+  await action('进入人工退款审核')
+  await action('确认决定')
+  await check('.six-bar', /3 \/ 3/)
+  await action('折叠任务')
+  await send('帮我重试一下 #1052')
+  await check('.six-history', /仅重试任务 03[\s\S]*已排队[\s\S]*W-03/)
+  await shot('B05E')
+  await action('展开任务')
+  assert.match(await pagination.innerText(), /排队中/)
+  assert.equal(await el('.six-retry').count(), 0)
+  await shot('B05F')
+  await next()
+  assert.match(await pagination.innerText(), /第 2 次执行 · fix\/orbit-1052/)
+  await shot('B05G')
+  await pagination.click()
+  await check('.six-detail', /执行连接中断 · 已手动重试/)
+  await action('模拟提前终止')
+  await action('重试 #1052')
+  assert.match(await pagination.innerText(), /第 3 次执行 · fix\/orbit-1052/)
+  await next()
+  await click('.six-ask')
+  await action('返回已有订单')
+  await action('确认决定')
+  await next()
+  assert.equal(await el('.six-branch').count(), 5)
+  await action('提交并创建 MR')
+  await action('确认提交、推送、创建 MR')
   await action('重新演练')
   await page.getByLabel('交付授权').selectOption('0')
   await action('发送目标')

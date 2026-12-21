@@ -1,6 +1,6 @@
 import { activeTasks, changeLimit, balance } from './botCapacity'
 import { SixIssues } from './SixIssues'
-import { initialPlan, remaining, batch, status, two, type Plan } from './sixPlan'
+import { initialPlan, interruptedDemo, remaining, batch, status, two, type Plan } from './sixPlan'
 import { enterToSend } from '../../components/chat/enterToSend'
 import { useFocusMode } from '../../components/shell/preferences'
 import { WinBar, link } from '../../components/shell/Windows'
@@ -114,8 +114,13 @@ function refreshWorkers(state: DispatchState): DispatchState {
 export default function Relay() {
   const quietState = useFocusMode()
   const [profiles, saveProfiles] = useState(initialProfiles)
+  const retryDemo = !guardrailsEnabled && location.hash === '#six-retry'
   const [work, setWork] = useState(() =>
-    balance(seed(guardrailsEnabled ? managed : undefined), initialPlan(), profiles),
+    balance(
+      seed(guardrailsEnabled ? managed : undefined),
+      retryDemo ? interruptedDemo() : initialPlan(),
+      profiles,
+    ),
   )
   const { data, six } = work
   const { sessions, batches } = data
@@ -137,7 +142,7 @@ export default function Relay() {
     window.addEventListener('argus:preferences', resume)
     return () => window.removeEventListener('argus:preferences', resume)
   }, [setData])
-  const demo = !guardrailsEnabled && location.hash === '#six'
+  const demo = retryDemo || (!guardrailsEnabled && location.hash === '#six')
   const [currentId, current] = useState(demo ? 'default' : profiles[0].id)
   const [sixView, openSixView] = useState('board')
   const [inSix, setSix] = useState(demo)

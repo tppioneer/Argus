@@ -799,3 +799,36 @@ button.six-row:hover {
 .six-history p {
   overflow-wrap: anywhere;
 }
+
+.six-stopped {
+  background: #fff9f7;
+  padding: 0 16px 0 0;
+  gap: 0;
+}
+.six-stopped .six-task {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  text-align: left;
+  font-size: 14px;
+}
+.six-stopped .six-task:hover {
+  background: #fff2ed;
+}
+.six-stopped .six-task > p {
+  color: #99462d;
+}
+.six-state[data-phase='已终止'] {
+  color: #ab391f;
+  background: #ffe9e2;
+}
+.six-retry {
+  padding: 6px 11px;
+  border: 1px solid #bfdaff;
+  background: #fff;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.six-retry:hover {
+  background: #edf5ff;
+}

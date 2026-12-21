@@ -12,6 +12,8 @@ import {
   publish,
   gitState,
   schedule,
+  terminate,
+  retryTask,
   initialPlan,
   jobs,
   questions,
@@ -117,4 +119,71 @@ test('仅分析不写入，默认不提交；按分支单独确认，已完成�
   assert.deepEqual(publish(combined, [2], 3).git, combined.git)
   for (const scope of [2, 3, 4])
     assert.deepEqual(advance(schedule({ ...start, scope })).git, { 1: scope, 2: scope, 3: scope })
+})
+
+test('任何提前终止只释放名额，重新调度、推进与恢复都不会重试', () => {
+  for (const reason of ['HTTP 429', '执行连接中断', '用户停止']) {
+    const p = terminate(schedule(start), 3, reason)
+    assert.deepEqual(p.active, [1, 2])
+    assert.deepEqual(p.queued, [])
+    assert.equal(states(p)[2], '已终止')
+    assert.equal(p.interruptions[3][0].reason, reason)
+    assert.equal(hasTree(p, jobs(true)[2]), true)
+    assert.equal(terminate(p, 3, reason), p)
+    const idle = advance(message(schedule(p), '恢复 #1052'))
+    assert.deepEqual(idle.finished, [1, 2])
+    assert.deepEqual(idle.active, [])
+    assert.equal(publish(idle, [3], 2), idle)
+    const retry = retryTask(idle, 3)
+    assert.deepEqual(retry.started, idle.started)
+    assert.deepEqual(retry.active, [3])
+    assert.equal(retryTask(retry, 3), retry)
+    assert.equal(retryTask(retry, 2), retry)
+    const done = advance(retry)
+    assert.deepEqual(done.finished, [1, 2, 3])
+    assert.equal(retryTask(done, 3), done)
+  }
+})
+test('重试排在已就绪任务之后，依赖和确认仍有效，不重复分支', () => {
+  const p = terminate(schedule(start), 3, '连接中断')
+  const full = message(decide(p, 'refund', '进入人工退款审核'), '再处理 #1057')
+  assert.deepEqual(full.active, [1, 2, 4])
+  const queued = message(full, '帮我重试一下 #1052')
+  assert.deepEqual(queued.queued, [6, 3])
+  assert.deepEqual(queued.active, full.active)
+  assert.deepEqual(queued.answers, full.answers)
+  assert.deepEqual(message(queued, '重试 #1052').queued, [6, 3])
+  const next = advance(advance(queued))
+  assert.deepEqual(next.active, [4, 6, 3])
+  assert.equal(directory(batch(next)[2]), directory(batch(p)[2]))
+  const again = terminate(next, 3, '超时')
+  assert.deepEqual(
+    retryTask(again, 3).interruptions[3].map((i) => i.retried),
+    [true, true],
+  )
+  const depends = terminate(decide(next, 'repeat', '返回已有订单'), 4, '断开')
+  assert.equal(states(depends)[4], '等待 04')
+  assert.equal(states(advance(retryTask(depends, 4)))[4], '执行中')
+})
+test('对话按单号重试整个关联任务，含糊或否定指令不执行', () => {
+  const p = terminate(schedule(start), 1, '断开')
+  for (const text of [
+    '不要重试 #1050',
+    '重试 #1050 和 #1052',
+    '重试 #1057',
+    '可以重试 #1055 吗',
+    '重试 #1050 并推送',
+    '暂停 #1055',
+    '重试 #1051',
+  ]) {
+    const next = message(p, text)
+    assert.deepEqual(next.interruptions, p.interruptions)
+    assert.deepEqual(next.active, p.active)
+    assert.deepEqual(next.added, [])
+  }
+  const next = message(p, '重试 #1055')
+  assert.match(next.log.at(-1).reply, /#1050.*#1055/)
+  assert.deepEqual(next.active, [2, 3, 1])
+  assert.deepEqual(next.started, p.started)
+  assert.equal(delivery(next).length, 6)
 })

@@ -1,4 +1,4 @@
-# Argus Windows · 176 个界面状态
+# Argus Windows · 180 个界面状态
 
 按原型顺序编排。点首列打开原始 PNG，核对关键操作后的画面。编号含前导零、字母或前缀 B、F、S、P、C、H，与 [screens.json](screens.json) 的 `no` 一致。界面行为和反例见 [交互与验收](INTERACTIONS.md)。
 
@@ -132,6 +132,10 @@
 | [B05A · 执行中追加两张单](screenshots/B05A-six-append.png) | `/argus-bot.html#six` | 点「追加两单」或发送「再帮我处理 #1056 和 #1057」 | 根据原单引用，#1056 补入上传任务。#1057 新建任务，已有的 3 项继续执行。 |
 | [B05B · 有空位时自动启动下一项](screenshots/B05B-six-refill.png) | `/argus-bot.html#six` | 点击「推进演示」模拟一项验证完成 | 一项验证完成，#1057 自动开始，其他两项继续执行。3 个并发名额保持占满。 |
 | [B05C · 折叠任务面板继续对话](screenshots/B05C-six-chat.png) | `/argus-bot.html#six` | 折叠面板，询问整体进度 | 回看追加记录，核对 8 张单、6 个任务和当前并发进度。 |
+| [B05D · 单项提前终止](screenshots/B05D-six-stopped.png) | `/argus-bot.html#six-retry` | 直接进入「提前终止 · 手动重试」，或从 B05 打开 #1052，点「模拟提前终止」 | 任务 03 释放名额，保留工作区和改动。卡片提供「重试」，其余任务继续。 |
+| [B05E · 在对话中重试任务](screenshots/B05E-six-retry-chat.png) | `/argus-bot.html#six-retry` | 从 B05D 确认 #1053 进入人工退款审核，折叠任务，发送「帮我重试一下 #1052」 | Bot 确认只重试任务 03。并发已满，保留原上下文和改动，等待空位。 |
+| [B05F · 重试等待并发名额](screenshots/B05F-six-retry-queue.png) | `/argus-bot.html#six-retry` | 展开任务面板 | 3 个名额均在使用。任务 03 排队等待第 2 次执行，无重复任务或新工作区。 |
+| [B05G · 在原工作区继续执行](screenshots/B05G-six-retry-run.png) | `/argus-bot.html#six-retry` | 点「推进演示」释放一个名额 | 任务 03 在原分支开始第 2 次执行，任务 02、04 继续，任务 01 已验证。 |
 | [B06 · 核对任务与工作区](screenshots/B06-six-worktrees.png) | `/argus-bot.html#six` | 展开面板，查看各项工作区 | 已启动的 4 个任务各有独立分支和目录，等待业务决定的 2 项尚未创建工作区。 |
 | [B07 · 在待处理决定退款规则](screenshots/B07-six-decision.png) | `/argus-bot.html#six` | 返回进度，推进演示，打开侧栏待处理，选择人工审核 | 同一份决定可从两处处理。针对 #1053 展示一项明确选择及影响。 |
 | [B08 · 在 Bot 内处理第二个问题](screenshots/B08-six-followup.png) | `/argus-bot.html#six` | 确认退款规则，返回 Bot，查看 #1054 | 前一决定生效，其余修复可独立完成。请用户选择重复提交的处理方式。 |
