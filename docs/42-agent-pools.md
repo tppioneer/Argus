@@ -28,3 +28,17 @@
 ## Windows 验收脚本修正
 
 [首次 Windows 运行](https://github.com/tppioneer/Argus/actions/runs/50697183361)完成安装升级及双池分配，关闭应用时超时。脚本查看第二项的调度记录后仍处于模态窗口，无法点击主窗口上的关闭按钮。现在先点「返回会话」，等待调度记录关闭并核实业务快照未变，再正常退出。修正仅涉及验收步骤。独立 Chromium 重跑通过，客户端与便携包未改变。
+
+## Windows 实拍与冻结原型
+
+[Windows 完整复验 50697803451](https://github.com/tppioneer/Argus/actions/runs/50697803451)通过。已下载核对[包含 150 张截图的归档](https://github.com/tppioneer/Argus/actions/runs/50697803451/artifacts/17394924803)，以下五张来自该次 WebView2 原生宿主。轮询池和调度记录在当前设置及对话窗口内打开，原型为整页布局。候选模型取自模拟目录。本次保留首次配置中的 DeepSeek 样例，两个 Agent 的模型名称互不重复。
+
+| design-v0.0.1 | Windows 0.6.0.18 |
+| --- | --- |
+| ![18 轮询池](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/18-pool.png?raw=true) | ![OpenCode 轮询池](evidence/q19-windows/opencode-pool.png) |
+| ![53A 排队](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/53A-model-queue.png?raw=true) | ![一项执行，一项等待空位](evidence/q19-windows/opencode-queued.png) |
+| ![19 调度记录](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/19-log.png?raw=true) | ![等待后分配给下一模型](evidence/q19-windows/opencode-record.png) |
+
+- 第一项在 DeepSeek V3.2 模拟分析后等待确认，第二项排队约 5 秒后使用 Claude Sonnet 4.6。核对两个模拟会话的工作区路径不同。Codex 的分配游标没有变化。
+- [重开后的任务列表](evidence/q19-windows/opencode-pool-restored.png)来自临时用户目录内的 SQLite。关闭前后逐项核对整个业务快照。在 1000 × 600 视口通过[新会话选择 OpenCode 自动轮询](evidence/q19-windows/opencode-prediction.png)，发送后的实际分配与预估的 DeepSeek V3.2 相符。
+- 另在独立 Edge 中演练模拟限流恢复。未对真实服务商限流、真实工作树或硬件缩放作验收。

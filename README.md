@@ -1,8 +1,8 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.17 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.17/Argus-Setup-Windows-x64.zip) · [0.6.0.18 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.18 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.18/Argus-Setup-Windows-x64.zip) · [0.6.0.18 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
-**Q19 · 独立轮询池**　0.6.0.18 便携版。接入模拟 OpenCode 后可分别设置两个 Agent 的模型和并发数。新会话和 Bot 均可选择自动轮询。[设计与验收](docs/42-agent-pools.md)
+**Q19 · 独立轮询池**　0.6.0.18 安装版和便携版。接入模拟 OpenCode 后可分别设置两个 Agent 的模型和并发数。新会话和 Bot 均可选择自动轮询。[设计与验收](docs/42-agent-pools.md)
 
 **Q18 · 分步派发**　0.6.0.17 安装版和便携版。问题标题缺少项目时，可以先派发其他项。待选标题保留在原批次，重开后可在对话或后台任务中补选项目。[设计与验收](docs/41-bot-project.md)
 
