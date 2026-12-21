@@ -203,7 +203,13 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
         !r.Reason &&
         (p.Method === 'commit'
           ? r.Owned > 0
-          : !!r.Remote && !!p.Target && (p.Method === 'mr' ? r.Branch !== p.Target : true)),
+          : !!r.Remote &&
+            !!p.Target &&
+            (p.Method !== 'mr' || r.Branch !== p.Target) &&
+            (r.Owned > 0 ||
+              (!p.Sync &&
+                !!r.Last?.Commit &&
+                (!r.Last.Push || (p.Method === 'mr' && r.Last.Push === r.Branch))))),
     )
   async function send() {
     lock(true)
@@ -286,6 +292,7 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
                     {r.Directory} · {r.Remote}
                   </small>
                   {r.Last && <Output r={r.Last} />}
+                  {!r.Owned && r.Last?.Commit && p.Sync && <p>沿用已有提交时请关闭提交前同步。</p>}
                   {r.Reason && <p>{r.Reason}</p>}
                   <details>
                     <summary>核对差异和验证回执</summary>
@@ -301,7 +308,9 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
                   </details>
                   {review && (
                     <p>
-                      {r.Owned ? '预检 → 生成说明 → 提交' : '沿用原提交'}
+                      {r.Owned
+                        ? '预检 → 生成说明 → 提交'
+                        : '沿用原提交 ' + r.Last?.Commit.slice(0, 12)}
                       {p.Method !== 'commit' &&
                         (r.Last?.Push && !r.Owned ? ' → 核对已推送分支' : ' → 推送')}
                       {p.Method === 'mr' && ' → 创建 MR，人工合并'}

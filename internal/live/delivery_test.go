@@ -49,7 +49,56 @@ func TestBranchDelivery(t *testing.T) {
 	r.Plan = GitPlan{Method: "mr", Target: "develop"}
 	// Local contract fixture for the company-specific subcommand. No service call.
 	git("config", "alias.mr", "!echo https://example.invalid/merge_requests/1051")
-	stage, note = deliverGit(repo, &r, "fix upload", nil, save)
+	s, e := open(dir, nil)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer Close(s)
+	project, e := s.register(repo)
+	if e != nil {
+		t.Fatal(e)
+	}
+	a := newSession()
+	a.ID = uid()
+	a.ProjectID = project.ID
+	a.Directory = repo
+	a.State = "offline"
+	a.TaskID = uid()
+	a.BatchID = uid()
+	a.TaskBranch = r.Branch
+	b := Batch{ID: a.BatchID, BotID: uid(), ProjectID: project.ID, State: "done", Tasks: []Task{{ID: a.TaskID, SessionID: a.ID, State: "verified", Mode: "verify", Branch: r.Branch}}}
+	if _, e = s.db.Exec("INSERT INTO project_bots VALUES(?,?,1,'{}')", b.BotID, project.ID); e != nil {
+		t.Fatal(e)
+	}
+	if e = s.saveBatch(&b); e != nil {
+		t.Fatal(e)
+	}
+	r.Stage = "done"
+	r.Plan = GitPlan{Method: "commit"}
+	a.Ship = &r
+	s.sessions[a.ID] = a
+	s.order = []string{a.ID}
+	if e = s.commit(a, nil); e != nil {
+		t.Fatal(e)
+	}
+	for _, p := range []GitPlan{{Method: "push", Target: r.Branch}, {Method: "mr", Target: "develop"}} {
+		scope, e := s.GitPreview(a.ID)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if e = s.SubmitGit(GitRequest{Session: a.ID, Plan: p, Token: scope.Token}); e != nil {
+			t.Fatal(e, scope)
+		}
+		s.wg.Wait()
+		if a.Ship.Stage != "done" {
+			t.Fatal(a.Ship)
+		}
+	}
+	if len(a.Items) != 2 || a.Items[0].Role != "result" || a.Items[1].Role != "result" {
+		t.Fatal("only Git receipts expected")
+	}
+	r = *a.Ship
+	stage, note = r.Stage, r.Note
 	if stage != "done" || r.Commit != commit || r.MR != "https://example.invalid/merge_requests/1051" || r.Push != "fix/orbit-1051" || git("rev-list", "--count", "HEAD") != "2" {
 		t.Fatal("step receipts", r, note)
 	}

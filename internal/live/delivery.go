@@ -149,10 +149,11 @@ func (s *Service) gitScope(a *session) (GitScope, []gitFile) {
 	if a.Ship != nil && (a.Ship.Stage == "unknown" || a.Ship.Stage == "reconcile") {
 		row.Reason = "请先核对上次交付结果"
 	}
-	if a.State != "ready" || a.link == nil || a.shipping() || len(a.Queue) > 0 || a.ExecutionID != "" {
+	reuse := len(files) == 0 && canContinue(row)
+	if (!reuse && (a.State != "ready" || a.link == nil)) || (reuse && a.State != "ready" && a.State != "offline") || a.shipping() || len(a.Queue) > 0 || a.ExecutionID != "" {
 		row.Reason = "请在原会话连接就绪后操作"
 	}
-	if a.LimitReason != "" {
+	if !reuse && a.LimitReason != "" {
 		row.Reason = "额度不足，仅可保存配置"
 	}
 	if len(files) == 0 && !canContinue(row) {
@@ -166,7 +167,7 @@ func normalizeSource(text string) string {
 }
 func canContinue(row GitScope) bool {
 	p := row.Last
-	return p != nil && p.Commit != "" && p.Commit == row.Head && p.Branch == row.Branch && p.Origin == row.Origin && p.MR == ""
+	return row.Count == 0 && p != nil && (p.Stage == "done" || p.Stage == "stopped") && p.Commit != "" && p.Commit == row.Head && p.Branch == row.Branch && p.Origin == row.Origin && p.MR == ""
 }
 func (s *Service) SubmitGit(req GitRequest) error {
 	s.mu.Lock()
@@ -219,6 +220,7 @@ func (s *Service) beginGit(a *session, req GitRequest) error {
 		if !canContinue(row) || p.Method == "commit" || p.Sync {
 			return stale
 		}
+		r.Files = row.Last.Files
 		r.Commit = row.Last.Commit
 		r.Push = row.Last.Push
 		if r.Push != "" && (p.Method != "mr" || r.Push != r.Branch) {
@@ -234,6 +236,9 @@ func (s *Service) beginGit(a *session, req GitRequest) error {
 		a.Deliveries = append(a.Deliveries, *a.Ship)
 	}
 	a.Ship = &r
+	if r.Commit != "" {
+		return s.startGit(a, row, r, nil, "")
+	}
 	c := Command{ID: uid(), Session: a.ID, Action: "send", Text: gitPrompt(r.Branch, p)}
 	call := a.start(Item{ID: c.ID, ExecutionID: r.Execution, Role: "user", Text: c.Text})
 	if e := s.commit(a, &c); e != nil {
@@ -263,10 +268,14 @@ func (s *Service) finishPrompt(a *session, state string) {
 		s.finishDelivery(a, r, "stopped", "仓库或改动已变化，请重新核对")
 		return
 	}
+	_ = s.startGit(a, row, r, files, message)
+}
+func (s *Service) startGit(a *session, row GitScope, r GitReceipt, files []gitFile, message string) error {
 	r.Stage = "git"
+	a.Ship = &r
 	a.State = "delivering"
-	if s.commit(a, nil) != nil {
-		return
+	if err := s.commit(a, nil); err != nil {
+		return err
 	}
 	s.wg.Add(1)
 	go func(dir string, r GitReceipt) {
@@ -290,6 +299,7 @@ func (s *Service) finishPrompt(a *session, state string) {
 			s.finishDelivery(a, r, stage, note)
 		}
 	}(row.Directory, r)
+	return nil
 }
 func (s *Service) finishDelivery(a *session, r GitReceipt, stage, note string) {
 	r.Stage = stage
@@ -314,6 +324,12 @@ func deliverGit(dir string, r *GitReceipt, message string, files []gitFile, save
 	head := func() string { v, _ := git("rev-parse", "HEAD"); return v }
 	if !current() || head() != r.Head {
 		return "stopped", "仓库发生变化"
+	}
+	if r.Commit != "" {
+		status, e := git("status", "--porcelain=v1", "--untracked-files=all")
+		if e != nil || status != "" || r.Commit != r.Head {
+			return "stopped", "工作区已变化，请重新核对"
+		}
 	}
 	if r.Commit == "" {
 		if len(files) == 0 {
