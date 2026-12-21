@@ -17,3 +17,11 @@ Windows x64 0.6.0.73 · [OpenSpec](../openspec/changes/task-markdown/design.md) 
 在 Windows 展开合并第 1、6 单的任务，核对来源与验收点并进入原会话。两处的富文本结构及内容一致，宽表不改变聊天窗口宽度
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 a04cb865d4f1000541767dac2ea71277b90dd000b5dcca135173aa8abff3b16c。
+
+## Windows 交付
+
+[构建 58a0c49](https://github.com/tppioneer/Argus/actions/runs/50866169744) · [安装包](../releases/0.6.0.73/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.73/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[task-rich](evidence/issue-10/codex-task-rich.png) · [dispatch](evidence/issue-10/codex-dispatch.png)。模型响应由本地测试服务提供。
+
+Windows 任务详情及来源会话显示同一份本地回答。界面检查对照完整回答的 DOM，并检查标题、段落、编号步骤、表格、代码和两个验收点。

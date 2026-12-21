@@ -25,3 +25,11 @@ UI-25 要求从多项目工作台按单号或内容找回原会话、决定、�
 v10 首次打开后旧客户端无法直接读取新版会话库。如需对比旧版本，请使用独立 Windows 用户或先体验 .74 再升级。完整备份恢复工具属于 GA-02。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 821c0a68579f445d496c1d19d454c94f47c7bfe4589a5655de51b5c206338d00。
+
+## Windows 交付
+
+[构建 b13d1cc](https://github.com/tppioneer/Argus/actions/runs/50868232080) · [安装包](../releases/0.6.0.75/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.75/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[projects](evidence/ga-01/codex-projects.png) · [session-menu](evidence/ga-01/codex-session-menu.png) · [catalog-search](evidence/ga-01/codex-catalog-search.png)。模型响应由本地测试服务提供。
+
+Windows WebView2 在同一批次中打开任务来源，重命名、置顶后按 #1055 搜索，返回带原始派发内容的子会话。核对本轮请求次数没有增加。Windows Go 主流程通过 TestLiveCatalog、TestFiveTaskIntegration 和 TestCodexConversation。Chromium 另用模拟宿主核对移动项目、名称修改、分项命令确认及集成勾选的调用参数。

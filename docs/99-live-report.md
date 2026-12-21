@@ -17,3 +17,11 @@ Windows x64 0.6.0.72 · [OpenSpec](../openspec/changes/live-report/design.md) ·
 在五项任务中第三项完成后打开预览，保持窗口直到其余两项完成，核对同一修订的 Markdown。预览显示五份结果，导出正文与已核对的快照一致。任务中断或等待原请求时如实显示状态，不把先前尝试标作新结果。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 aed9a6748063641cb875d1ff23da673904450b1b0161a55357b1481df113b2be。
+
+## Windows 交付
+
+[构建 36aca7f](https://github.com/tppioneer/Argus/actions/runs/50865713461) · [安装包](../releases/0.6.0.72/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.72/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[report-progress](evidence/issue-09/codex-report-progress.png) · [bot-results](evidence/issue-09/codex-bot-results.png)。模型响应由本地测试服务提供。
+
+Windows 的本地响应服务在第 3 项完成时保持后两项等待，在同一个预览中检查 3 份再到 5 份正文。另存正文的一致性由 Go 主流程核对，Windows 截图未操作系统文件选择器。

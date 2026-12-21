@@ -23,3 +23,9 @@ Windows x64 0.6.0.74 · [OpenSpec](../openspec/changes/scoped-verification/desig
 `TestFiveTaskIntegration` 实际创建 Git 仓库和五棵工作树，每项相关测试 1/1，单树全量均保留 4 个既有失败、退出码 1。两处订单函数在同一文件，独立副本合并后全量 5/5。重新打开 SQLite 后核对五份修改、回执、手动交付范围和主目录。该主流程使用固定补丁，本机 Node、Git 和 SQLite，不调用线上模型。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 e41d2102d8482aa4a86dd5d2d3ea7f361444a6f0a4ae584dbfc8ea809900f12d。
+
+## Windows 交付
+
+[构建 114d69c](https://github.com/tppioneer/Argus/actions/runs/50867322327) · [安装包](../releases/0.6.0.74/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.74/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows 的 [Go 测试记录](https://github.com/tppioneer/Argus/actions/runs/50867322327/job/157004723276)显示五任务集成通过。另在 Chromium 使用模拟宿主核对输入测试名、命令确认、勾选两个任务并提交准确 ID。后者仅覆盖组件操作，不作为真实模型实测。

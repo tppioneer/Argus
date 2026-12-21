@@ -2,7 +2,9 @@
 
 **GA-01 · Windows 0.6.0.75**　[本机项目整理、跨项目搜索与会话管理](docs/102-live-catalog.md)
 
-[下载 0.6.0.71 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.71/Argus-Setup-Windows-x64.zip) · [0.6.0.75 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
+[下载 0.6.0.75 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.75/Argus-Setup-Windows-x64.zip) · [0.6.0.75 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
+
+**本轮升级**　[.74 完整 V0.9.1](releases/0.6.0.74/Argus-Setup-Windows-x64.zip) 包含 [并发报告](docs/99-live-report.md)、[任务阅读](docs/100-task-markdown.md) 和 [Node 分项与集成验证](docs/101-scoped-verification.md)。.75 增加项目和会话整理及跨项目搜索，自动备份并升级本机会话库到 v10。若需分开体验，请先安装 .74 再升级到 .75。
 
 **体验入口**　从标题栏点「Mock 体验」。[九页截图指南](releases/0.6.0.42/Argus-Mock-UI.pdf) · [演练与验收](docs/69-mock-ui.md)。产品负责人已确认体验通过。
 
