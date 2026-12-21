@@ -1,6 +1,8 @@
 .link-reference {
   display: inline-flex;
   position: relative;
+  /* Keep hidden path hints measurable without widening a split conversation. */
+  overflow: clip;
   vertical-align: middle;
   max-width: 100%;
 }
@@ -64,6 +66,9 @@
 .link-info.under {
   bottom: auto;
   top: 100%;
+}
+.link-reference[data-dismissed='false']:is(:hover, :has(:focus-visible)) {
+  overflow: visible;
 }
 .link-reference[data-dismissed='false']:is(:hover, :has(:focus-visible)) .link-info {
   visibility: visible;

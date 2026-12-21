@@ -129,6 +129,12 @@ export async function checkMessageSources(run) {
     await panel.getByText('PowerShell', { exact: true }).waitFor()
     assert.equal(await panel.locator('.source-row > span').first().innerText(), '1')
     await capture('links-script')
+    assert(
+      await reply.evaluate((el) => {
+        const reader = el.closest('.reader')
+        return reader.scrollWidth === reader.clientWidth
+      }),
+    )
     await page.keyboard.press('Escape')
     await reply.locator('.reply-link.internal:focus').waitFor()
     assert.equal(await box.inputValue(), '稍后检查复测结果。')

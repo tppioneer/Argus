@@ -5,7 +5,7 @@
 V0.5，依据 [C11 行内链接](https://github.com/tppioneer/Argus/blob/design-v0.0.1/design/specs/C11.json)、[C12 访问地址](https://github.com/tppioneer/Argus/blob/design-v0.0.1/design/specs/C12.json)、[C13 悬停路径](https://github.com/tppioneer/Argus/blob/design-v0.0.1/design/specs/C13.json)、[C14 停止与清理](https://github.com/tppioneer/Argus/blob/design-v0.0.1/design/specs/C14.json)和 [P04 打开方式](https://github.com/tppioneer/Argus/blob/design-v0.0.1/design/specs/P04.json)。本期仍采用本地模拟，保留 Windows 客户端的设置入口。
 
 - 在「设置 → 默认打开方式」分别选择 HTTP(S) 浏览器与 .md 编辑器。保存后所有会话使用当前两项设置，重开后保持。取消不应用编辑值。仅影响 Argus，不改 Windows 文件关联。
-- 消息内行文可以带本机地址、Markdown 链接和当前消息附带的代码。悬停或键盘聚焦时显示完整目标及应用。点击链接或选取路径后收起浮层，避免挡住图片等相邻操作。再次悬停或键盘聚焦可重新显示。网址与 .md 点击后在原处提示将交给哪个应用，不新增页签。报告卡的文件名遵循 Markdown 设置，「查看报告」仍查看消息里已有的报告内容。
+- 消息内行文可以带本机地址、Markdown 链接和当前消息附带的代码。悬停或键盘聚焦时显示完整目标及应用。点击链接或选取路径后收起浮层，避免挡住图片等相邻操作。再次悬停或键盘聚焦可重新显示。收起的浮层不应扩大聊天区的横向滚动范围。网址与 .md 点击后在原处提示将交给哪个应用，不新增页签。报告卡的文件名遵循 Markdown 设置，「查看报告」仍查看消息里已有的报告内容。
 - 站点卡包含本地绘制的示例缩略图和独立的本机与局域网地址。沿用模拟路径复制约定，按钮选中完整路径或网址，用户可按 Ctrl+C。应用不写入系统剪贴板，不探测服务，不抓取网页，不启动外部程序。模拟提供方可明确给出已停止状态，此时地址和已清理的文件仅可选取原值。
 - 代码只按当前消息的 sources 精确匹配。脚本只打开已有只读代码栏，不读磁盘，不执行。关闭代码栏后焦点回到原链接，草稿保留。仅对完整回复启用链接。
 
@@ -23,3 +23,4 @@ V0.5，依据 [C11 行内链接](https://github.com/tppioneer/Argus/blob/design-
 - Chromium 独立存储主流程通过。[选择应用](evidence/q28-browser/links-tools.png)、[行内链接](evidence/q28-browser/links-inline.png)、[本机与局域网](evidence/q28-browser/links-site.png)、[悬停](evidence/q28-browser/links-md.png)、[查看代码](evidence/q28-browser/links-script.png)和[重开](evidence/q28-browser/links-reopened.png)来自本地预览。验证两种地址分别指向预期值、局域网地址全选、脚本行号、关闭后焦点及草稿、重开后快照和两项默认应用。此处未使用 Windows SQLite。
 - 范围差异见截图。沿用当前会话的模型、状态、报告入口及悬浮球，缩略图用本地样式绘制。默认工具位于独立的设置子对话框，仅覆盖 P04 的默认打开方式。停止服务与文件清理的显示按 C14 设计，未加入主流程验收。
 - [首次 Windows 运行](https://github.com/tppioneer/Argus/actions/runs/50728883074)发现点击 Markdown 后浮层遮挡相邻的放大图片操作。改为点击、选择路径或 Escape 收起，键盘聚焦与再次悬停显示。更新主流程确认点击后浮层收起，重新生成便携包。
+- [第二轮 Windows 回归](https://github.com/tppioneer/Argus/actions/runs/50730577468)通过。人工核对截图发现打开右侧脚本后收起的浮层仍会扩大消息区滚动范围。改为仅在浮层可见时允许其超出链接，补充分栏阅读时聊天区内容宽度与可用宽度相等的主流程检查。
