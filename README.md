@@ -1,8 +1,10 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.35 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.35/Argus-Setup-Windows-x64.zip) · [0.6.0.35 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
+[下载 0.6.0.35 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.35/Argus-Setup-Windows-x64.zip) · [0.6.0.36 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
 
 [当前工作范围](docs/02-roadmap.md#当前工作范围)　Bot 已移交用户重构，以下相关内容仅保留历史交付记录。
+
+**R03 · 只读对话兼容本机 MCP**　0.6.0.36 在 Argus 会话内禁用 MCP，保留其他客户端配置。旧版被拦截的首条消息需新建会话后手动发送。[原因与重试步骤](docs/61-codex-mcp-isolation.md)
 
 **R02 · 本机 Agent 能力**　0.6.0.35 自动检测已安装的 Codex CLI。设置中心可查看版本、来源、路径和可用操作。引导、中断与历史读取按协议和实际连接状态适配。[设计与验收](docs/60-agent-capabilities.md)
 

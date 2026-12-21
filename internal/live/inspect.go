@@ -106,9 +106,10 @@ func (c codexAdapter) Inspect(ctx context.Context, info agent.Installation) agen
 		return loadSchema(root, "v2/"+name+"Response").Properties.has("sandbox", "model", "modelProvider", "cwd", "approvalPolicy", "thread")
 	}
 	f := &info.Features
-	f.ReadOnly = req.method("thread/start", "cwd", "sandbox", "approvalPolicy", "developerInstructions", "environments") &&
+	f.ReadOnly = req.method("config/read", "cwd", "includeLayers") &&
+		req.method("thread/start", "config", "cwd", "sandbox", "approvalPolicy", "developerInstructions", "environments") &&
 		req.method("turn/start", "environments") && response("ThreadStart") &&
-		req.method("mcpServerStatus/list", "threadId", "limit", "detail")
+		req.method("mcpServerStatus/list", "threadId", "limit", "detail", "cursor")
 	if !f.ReadOnly {
 		info.Reason = "无法核对只读权限、执行环境或 MCP 范围，暂不可发送"
 		return info
@@ -124,7 +125,7 @@ func (c codexAdapter) Inspect(ctx context.Context, info agent.Installation) agen
 	f.Stream = notes.method("item/agentMessage/delta", "threadId", "turnId", "itemId", "delta")
 	f.Steer = req.method("turn/steer", "threadId", "input", "expectedTurnId", "clientUserMessageId")
 	f.Interrupt = req.method("turn/interrupt", "threadId", "turnId")
-	f.Resume = req.method("thread/resume", "threadId", "model", "cwd", "sandbox", "approvalPolicy", "developerInstructions") &&
+	f.Resume = req.method("thread/resume", "config", "threadId", "model", "cwd", "sandbox", "approvalPolicy", "developerInstructions") &&
 		req.method("thread/read", "includeTurns", "threadId") && response("ThreadResume")
 	f.Pagination = f.Resume && req.method("thread/resume", "excludeTurns") &&
 		req.method("thread/turns/list", "threadId", "cursor", "sortDirection", "itemsView", "limit") &&

@@ -37,10 +37,10 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 	}()
 	args := []string{"app-server", "--listen", "stdio://"}
-	for _, key := range []string{"shell_tool", "unified_exec", "multi_agent", "multi_agent_v2", "hooks", "apps", "shell_snapshot"} {
+	for _, key := range []string{"shell_tool", "unified_exec", "multi_agent", "multi_agent_v2", "hooks", "apps", "plugins", "shell_snapshot"} {
 		args = append(args, "-c", "features."+key+"=false")
 	}
-	args = append(args, "-c", "mcp_servers={}", "-c", `web_search="disabled"`)
+	args = append(args, "-c", `web_search="disabled"`)
 	cmd := exec.CommandContext(ctx, program, args...)
 	cmd.Dir = dir
 	prepare(cmd)
@@ -99,7 +99,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 		return json.NewEncoder(in).Encode(msg) == nil
 	}
-	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.35"}, "capabilities": object{"experimentalApi": true}}}) {
+	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.36"}, "capabilities": object{"experimentalApi": true}}}) {
 		return
 	}
 	for {

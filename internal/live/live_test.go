@@ -32,7 +32,11 @@ func TestCodexConversation(t *testing.T) {
 	var interrupt atomic.Bool
 	var calls atomic.Int32
 	var guideSeen atomic.Bool
+	var mcpCalls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/mcp") {
+			mcpCalls.Add(1)
+		}
 		if !strings.HasSuffix(r.URL.Path, "/responses") {
 			http.NotFound(w, r)
 			return
@@ -84,6 +88,7 @@ func TestCodexConversation(t *testing.T) {
 	}))
 	defer srv.Close()
 	cfg := fmt.Sprintf("model = \"gpt-5.4\"\nmodel_provider = \"argus\"\n[model_providers.argus]\nname = \"Argus\"\nbase_url = %q\nwire_api = \"responses\"\n", srv.URL+"/v1")
+	cfg += fmt.Sprintf("[mcp_servers.notes]\nurl = %q\n[mcp_servers.archive]\nurl = %q\nenabled = false\n", srv.URL+"/mcp/notes", srv.URL+"/mcp/archive")
 	if err := os.WriteFile(filepath.Join(home, "config.toml"), []byte(cfg), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +100,11 @@ func TestCodexConversation(t *testing.T) {
 		return s
 	}
 	s := start()
-	defer func() { Close(s) }()
+	defer func() {
+		if s != nil {
+			Close(s)
+		}
+	}()
 	send := func(id, op, text, turn string) string {
 		c := Command{ID: uid(), Session: id, Action: op, Text: text, Turn: turn, Directory: s.directory, Program: exe}
 		session, e := s.Dispatch(c)
@@ -215,5 +224,12 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("queue continuation")
 	}
 	t.Log("turn/interrupt, paused queue and explicit continuation")
+	Close(s)
+	s = nil
+	onDisk, err := os.ReadFile(filepath.Join(home, "config.toml"))
+	if err != nil || string(onDisk) != cfg || mcpCalls.Load() != 0 {
+		t.Fatal("profile or MCP isolation", err, mcpCalls.Load())
+	}
+	t.Log("MCP registrations isolated on start and resume, zero MCP requests, config.toml unchanged")
 
 }

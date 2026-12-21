@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 
 export async function liveJourney(run) {
@@ -14,6 +14,7 @@ export async function liveJourney(run) {
   process.env.CODEX_HOME = home
   delete process.env.OPENAI_API_KEY
   delete process.env.CODEX_API_KEY
+  let mcpCalls = 0
   let calls = 0,
     release
   const gate = new Promise((done) => {
@@ -24,6 +25,7 @@ export async function liveJourney(run) {
   const more = '继续上次会话，补充检查项。'
   const title = '帮我整理登录超时的排查思路。'
   const server = createServer(async (req, res) => {
+    if (req.url.startsWith('/mcp')) mcpCalls++
     if (!req.url.endsWith('/responses')) {
       res.writeHead(404)
       res.end()
@@ -67,12 +69,17 @@ export async function liveJourney(run) {
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   const base = 'http://127.0.0.1:' + server.address().port + '/v1'
-  writeFileSync(
-    join(home, 'config.toml'),
-    'model = "gpt-5.4"\nmodel_provider = "argus"\n[model_providers.argus]\nname = "Argus"\nbase_url = "' +
-      base +
-      '"\nwire_api = "responses"\n',
-  )
+  const configPath = join(home, 'config.toml')
+  const config = `model = "gpt-5.4"
+model_provider = "argus"
+[model_providers.argus]
+name = "Argus"
+base_url = "${base}"
+wire_api = "responses"
+[mcp_servers.notes]
+url = "http://127.0.0.1:${server.address().port}/mcp/notes"
+`
+  writeFileSync(configPath, config)
   const version = process.env.ARGUS_TEST_VERSION
   assert(version)
   const detected = async (page) => {
@@ -162,6 +169,9 @@ export async function liveJourney(run) {
       assert.equal(await page.locator('[data-role=user]').count(), 3)
       await capture('codex-resume')
     })
+    assert.equal(mcpCalls, 0)
+    assert.equal(readFileSync(configPath, 'utf8'), config)
+    console.log('Windows MCP isolation confirmed. No MCP requests. Original config.toml preserved.')
   } finally {
     release()
     server.close()

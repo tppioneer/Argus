@@ -243,7 +243,7 @@ export function LiveWorkspace({ controls, drafts, leave }: Props) {
                 <p>
                   发送后使用本机 Codex 账号与默认模型，可能消耗额度。
                   <br />
-                  仅使用你信任的安装、配置和项目。本阶段只收发文本。
+                  仅使用可信安装和项目。只读对话禁用 MCP，不改本机配置。
                 </p>
                 <div className="live-config">
                   <InstallationPanel name="Codex" probe={probe} busy={busy} />

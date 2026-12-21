@@ -25,7 +25,7 @@
 
 ## 能力判定
 
-[Codex 适配器](../internal/live/inspect.go)用 --version 和 app-server generate-json-schema 读取原生声明，优先获取含实验接口的协议。CLI 与 App Server 握手版本互相核对。保留程序环境、原线程与提供方核对，要求只读沙箱、禁用沙箱网络和执行环境，保持审批和 MCP 限制。缺少必要条件或无法确认协议时禁止投递。
+[Codex 适配器](../internal/live/inspect.go)用 --version 和 app-server generate-json-schema 读取原生声明，优先获取含实验接口的协议。CLI 与 App Server 握手版本互相核对。保留程序环境、原线程与提供方核对，要求只读沙箱、禁用沙箱网络和执行环境，保持审批和 MCP 限制。0.6.0.36 起还核对配置读取、线程覆盖与清单分页能力，详见 [R03](61-codex-mcp-isolation.md)。缺少必要条件或无法确认协议时禁止投递。
 
 | 能力 | 判定 |
 | --- | --- |

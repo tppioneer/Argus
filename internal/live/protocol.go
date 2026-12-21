@@ -62,8 +62,17 @@ func samePath(p, q string) bool {
 	}
 	return p == q
 }
-func (a *session) threadCall() action {
+func (a *session) threadCall(servers map[string]struct{}) action {
 	params := object{"sandbox": "read-only", "approvalPolicy": "never", "cwd": a.Directory, "developerInstructions": "This is a text-only conversation. Never invoke tools, access files, run commands, call connectors, or delegate."}
+	if len(servers) > 0 {
+		// Empty tables merge with inherited settings. Override only the enabled
+		// bit for each literal name, without forwarding endpoints or secrets.
+		disabled := object{}
+		for name := range servers {
+			disabled[name] = object{"enabled": false}
+		}
+		params["config"] = object{"mcp_servers": disabled}
+	}
 	if a.Thread != "" {
 		params["threadId"] = a.Thread
 		if a.Installation.Features.Pagination {
@@ -137,6 +146,22 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 		}
 		return none, true, "Codex 未受理 " + c.method + "，请核对版本、账号和原线程"
 	}
+	// Configuration and MCP responses have their own schemas. Never decode an
+	// inventory as conversation turns or keep the effective config in a view.
+	if c.method == "config/read" {
+		var r struct {
+			Config *struct {
+				Servers map[string]struct{} `json:"mcp_servers"`
+			}
+		}
+		if json.Unmarshal(f.Result, &r) != nil || r.Config == nil {
+			return none, true, "无法读取当前目录的 Codex 配置，未发送消息"
+		}
+		return a.threadCall(r.Config.Servers), false, ""
+	}
+	if c.method == "mcpServerStatus/list" {
+		return a.verifyInventory(c, f.Result)
+	}
 	var r result
 	if json.Unmarshal(f.Result, &r) != nil {
 		return none, true, "无法核对 Codex 的回复"
@@ -166,7 +191,7 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 		if a.Thread != "" {
 			return action{"thread/read", "", object{"threadId": a.Thread, "includeTurns": false}}, true, ""
 		}
-		return a.threadCall(), true, ""
+		return a.readConfig(), true, ""
 	case "thread/read":
 		if r.Thread.ID != a.Thread {
 			return none, true, "原生线程标识不匹配"
@@ -180,7 +205,7 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 		if c.id == "full" {
 			return a.history(r.Thread.Turns, "")
 		}
-		return a.threadCall(), false, ""
+		return a.readConfig(), false, ""
 	case "thread/start", "thread/resume":
 		if !samePath(r.Cwd, a.Directory) || !samePath(r.Thread.Cwd, a.Directory) || r.Thread.ID == "" || r.Model == "" || r.ModelProvider == "" || r.Sandbox.Type != "readOnly" || r.Sandbox.NetworkAccess == nil || *r.Sandbox.NetworkAccess || r.ApprovalPolicy != "never" {
 			return none, true, "未确认项目、模型或只读沙箱，已停止连接"
@@ -194,24 +219,6 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 		a.Model = r.Model
 		a.Provider = r.ModelProvider
 		return inventory(r.Thread.ID, c.method), true, ""
-	case "mcpServerStatus/list":
-		if len(r.Data) != 0 || r.NextCursor != "" {
-			return none, true, "只读对话需要无 MCP 的 Codex 配置，请检查本机扩展"
-		}
-		if c.id == "thread/resume" {
-			if !a.Installation.Features.Pagination {
-				return action{"thread/read", "full", object{"threadId": a.Thread, "includeTurns": true}}, false, ""
-			}
-			return a.page(""), false, ""
-		}
-		a.Thread = c.params["threadId"].(string)
-		a.State = "ready"
-		for _, it := range a.Items {
-			if it.State == "prepared" {
-				return a.start(it), true, ""
-			}
-		}
-		return none, true, ""
 	case "thread/turns/list":
 		return a.history(r.Data, r.NextCursor)
 	case "turn/start", "turn/steer":
@@ -341,8 +348,54 @@ func (a *session) merge(turnID string, n nativeItem, done bool) bool {
 	return true
 }
 
+func (a *session) readConfig() action {
+	return action{"config/read", "", object{"cwd": a.Directory, "includeLayers": false}}
+}
+
 func inventory(thread, origin string) action {
-	return action{"mcpServerStatus/list", origin, object{"threadId": thread, "limit": 1, "detail": "toolsAndAuthOnly"}}
+	return action{"mcpServerStatus/list", origin, object{"threadId": thread, "limit": 50, "detail": "toolsAndAuthOnly"}}
+}
+
+// A disabled registration is still present in the native status list. Require
+// positive runtime confirmation for every entry before releasing a message.
+func (a *session) verifyInventory(c action, payload json.RawMessage) (action, bool, string) {
+	none := action{}
+	var r struct {
+		Data []struct {
+			RuntimeStatus string
+			Tools         map[string]json.RawMessage
+		}
+		NextCursor string
+	}
+	if json.Unmarshal(payload, &r) != nil || r.Data == nil {
+		return none, true, "无法核对当前会话的 MCP 状态，未发送消息"
+	}
+	for _, server := range r.Data {
+		if server.RuntimeStatus != "disabled" || len(server.Tools) != 0 {
+			return none, true, "无法确认当前只读会话已禁用全部 MCP 服务，未发送消息。本机配置未修改"
+		}
+	}
+	if r.NextCursor != "" {
+		if len(r.Data) == 0 || c.params["cursor"] == r.NextCursor {
+			return none, true, "无法完成当前会话的 MCP 清单核对，未发送消息"
+		}
+		c.params["cursor"] = r.NextCursor
+		return c, false, ""
+	}
+	if c.id == "thread/resume" {
+		if !a.Installation.Features.Pagination {
+			return action{"thread/read", "full", object{"threadId": a.Thread, "includeTurns": true}}, false, ""
+		}
+		return a.page(""), false, ""
+	}
+	a.Thread = c.params["threadId"].(string)
+	a.State = "ready"
+	for _, it := range a.Items {
+		if it.State == "prepared" {
+			return a.start(it), true, ""
+		}
+	}
+	return none, true, ""
 }
 
 // Map server failures to a small vocabulary. Raw messages can include user data.
