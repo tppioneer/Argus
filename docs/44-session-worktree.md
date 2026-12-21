@@ -1,5 +1,7 @@
 # Q21 · 独立会话的模拟工作区
 
+> 历史 Mock 记录，保留当时的交互和验收结论。后续产品按[新版原型与冲突裁定](63-my-bot-architecture.md)和[版本计划](02-roadmap.md#release-gates)实施。
+
 ## 需求与设计
 
 V0.3 要求同一项目能并发处理多条任务，修复和验证各自在自己的工作区进行。沿用冻结图 [15 的分配预览](https://github.com/tppioneer/Argus/blob/design-v0.0.1/design/screenshots/15-auto-preview.png)和 [64 的回收归属](https://github.com/tppioneer/Argus/blob/design-v0.0.1/design/screenshots/64-space-list.png)。本次扩展仅用于独立会话的首条自动轮询任务。

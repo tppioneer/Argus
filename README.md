@@ -2,7 +2,7 @@
 
 [下载 0.6.0.37 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.37/Argus-Setup-Windows-x64.zip) · [0.6.0.37 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
 
-[当前工作范围](docs/02-roadmap.md#当前工作范围)　Bot 已移交用户重构，以下相关内容仅保留历史交付记录。
+[当前工作范围](docs/02-roadmap.md#当前工作范围)　V0.1 继续真实 Codex 与工作台融合。[我的 Bot 架构](docs/63-my-bot-architecture.md)已纳入 V0.2–V1.0 规划，功能尚未实施。以下 Bot、模型上限与跨项目派发记录仅描述旧版 Mock。
 
 **R04 · 安装提示词**　0.6.0.37 在接入本机 Agent 时可一键复制 Codex CLI 安装提示词。[使用说明](docs/62-install-prompt.md)
 

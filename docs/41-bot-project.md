@@ -1,5 +1,7 @@
 # Q18 · 只追问缺少的项目
 
+> 历史 Mock 记录，保留当时的交互和验收结论。后续产品按[新版原型与冲突裁定](63-my-bot-architecture.md)和[版本计划](02-roadmap.md#release-gates)实施。
+
 ## 需求与界面
 
 落实冻结原型 [54](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/specs/54.json) 的 V0.2 模拟交互。批次中有项目的任务可以先执行，缺少项目的标题原位等待。保留 [Q09](32-bot-scope.md) 的取消勾选留草稿和 [Q17](40-external-reports.md) 的外来报告单独确认。

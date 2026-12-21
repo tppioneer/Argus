@@ -1,5 +1,7 @@
 # Q17 · Bot 中的外来报告
 
+> 历史 Mock 记录，保留当时的交互和验收结论。后续产品按[新版原型与冲突裁定](63-my-bot-architecture.md)和[版本计划](02-roadmap.md#release-gates)实施。
+
 ## 交互与范围
 
 按 V0.2 的「外来同名报告先确认项目」补齐 [51](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/specs/51.json) 与 [51A](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/specs/51A.json)。继续使用模拟工作台。用户可将 Windows 复制的带双引号的 Markdown 路径与标题一起粘贴，每行一项。

@@ -1,5 +1,7 @@
 # Q16 · 在 Bot 汇总修改结果
 
+> 历史 Mock 记录，保留当时的交互和验收结论。后续产品按[新版原型与冲突裁定](63-my-bot-architecture.md)和[版本计划](02-roadmap.md#release-gates)实施。
+
 ## 范围与交互
 
 补齐[画面 60](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/specs/60.json)和[画面 61](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/specs/61.json)的 V0.2 模拟预览。按[画面归属](screen-map.md)将写出文件留在后续范围。沿用 [Q15](38-bot-reports.md) 的报告阅读体验，区分计划与实际返回的结果。

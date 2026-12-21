@@ -1,5 +1,7 @@
 # V0.2 模拟预研 · B01 默认 Bot 分发与回收
 
+> 历史 Mock 记录，保留当时的交互和验收结论。后续产品按[新版原型与冲突裁定](63-my-bot-architecture.md)和[版本计划](02-roadmap.md#release-gates)实施。
+
 ## 里程碑与前提
 
 T22 已有按来源关联的报告、原会话恢复、逐项审批和修复结果。真实 V0.1 仍缺 Windows 原生协议能力、已授权测试目录、真实只读与恢复证据。按当前优先级，保留[独立进程提案](../openspec/changes/add-windows-codex-runtime/proposal.md)供比对，先在模拟工作台验证后续交互，不能将这些结果算作真实 V0.1 或正式 V0.2 发布。不会执行 MCP、访问文件系统、启动 Agent 或替用户审批。

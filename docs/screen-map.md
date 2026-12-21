@@ -1,5 +1,7 @@
 # Windows 原型与版本归属
 
+本清单是冻结版的历史映射。新交互使用[版本裁定](06-baseline.md#interaction-v2)和[六单场景索引](63-my-bot-architecture.md)，不增加或替换旧图。
+
 下表记录冻结时的原型归属，后续待办以[当前工作范围](02-roadmap.md#当前工作范围)为准。
 
 以 [V0.0.1 原型清单](https://github.com/tppioneer/Argus/blob/design-v0.0.1/design/SCREENS.md) 的 14 章、159 个编号为准。点击标题可查看对应 JSON 标注。最早复用指首次采用表内指定区域的计划版本，整页交付范围以该版本需求为准。

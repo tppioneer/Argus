@@ -1,5 +1,7 @@
 # Q09 · 按项目分组派发
 
+> 历史 Mock 记录，保留当时的交互和验收结论。后续产品按[新版原型与冲突裁定](63-my-bot-architecture.md)和[版本计划](02-roadmap.md#release-gates)实施。
+
 对应 [V0.2 的项目确认](02-roadmap.md)和 [F07](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/F07-scope.png)。在当前 Mock 流程里，Bot 派发前即可明确项目。把选择放在已有「核对来源与项目」对话框，避免先创建无所属项目的子会话。原型的右侧待处理页适用于运行中才发现项目缺失的情形，本次没有增加后台请求类型。
 
 ## 需求与界面

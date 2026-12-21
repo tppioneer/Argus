@@ -1,5 +1,7 @@
 # Q10 · Bot 后台任务与活动记录
 
+> 历史 Mock 记录，保留当时的交互和验收结论。后续产品按[新版原型与冲突裁定](63-my-bot-architecture.md)和[版本计划](02-roadmap.md#release-gates)实施。
+
 依据 [V0.3 工作顺序](02-roadmap.md)、[F01–F03](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/SCREENS.md#m09) 与冻结的 focus/queue.ts。在 Q09 的项目确认之后操作。按当前 Bot 汇总，项目在派发前已选定，每个子会话的业务决定仍需分别处理。
 
 ## 界面

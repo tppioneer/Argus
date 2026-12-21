@@ -1,5 +1,7 @@
 # Q15 · 在 Bot 内连续查看报告
 
+> 历史 Mock 记录，保留当时的交互和验收结论。后续产品按[新版原型与冲突裁定](63-my-bot-architecture.md)和[版本计划](02-roadmap.md#release-gates)实施。
+
 ## 目标与界面
 
 补齐[画面归属](screen-map.md)中 [48 查看 Markdown 原文](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/specs/48.json) 的 V0.2 交互预览。用户在 Bot 内核对报告后仍可留在当前批次。沿用 675 像素宽的 Windows 弹窗，文件名作标题，显示可选择的 Markdown 原文、项目、来源会话、基线、方案、目标文件与验证建议。正文独立滚动，底栏保留模拟标识和完成按钮。

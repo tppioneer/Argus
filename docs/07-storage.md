@@ -1,5 +1,7 @@
 # Windows 本地存储 · SQLite v1
 
+[真实执行与任务存储规划](#execution-storage)与现有模拟数据隔离。本次没有 SQL 迁移。
+
 本期已实现 [Go 存储服务](../internal/storage/service.go)、[初始迁移](../internal/storage/migrations/001.sql)、[读写接口](../frontend/src/contracts/local.ts)和[前端装配](../frontend/src/client/workspace.ts)。本地配置和恢复记录使用真实 SQLite。记录中的 Codex 回复、项目变更、验证输出和报告路径仍为模拟数据。[Wails 窗口](../main_windows.go)通过[专用绑定](../internal/storage/bindings.go)提供五个本地数据方法。
 
 ## 文件归属
@@ -98,3 +100,20 @@ LocalData 新增 SaveSettings(Preferences, string)。含业务配置的保存操
 ## Q35 · 迁移与版本提示
 
 [启动提示](58-startup-recovery.md)使用 Go 内部错误分类。先读取用户版本，再启用 WAL。发现不受支持的版本即停止初始化。保持 v3 数据、迁移前快照及恢复步骤不变。
+
+<a id="execution-storage"></a>
+## 真实执行与任务存储规划
+
+以下为设计期逻辑表，尚未落库。当前真实会话在用户目录的 `.argus/db/codex.db`，已有 live_sessions、live_items、live_operations、live_events。保留旧路径，未来在同一真实库内单事务追加通用执行记录，保持 Mock 库与真实库隔离。多 Agent 通过 agent_id 和 profile 区分，不能各自复制任务账本。
+
+| 阶段 | 逻辑表与键 | 约束 |
+| --- | --- | --- |
+| V0.1 | executions(execution_id PK, project_id, session_id, task_id NULL, attempt, state, revision)、native_turns(execution_id, thread_id, turn_id) | 现有 session 主键保持稳定，原生身份按安装、账号、线程和轮次核对。普通会话不建任务 |
+| V0.1 | decisions(request_id PK, subject_id, kind, revision, scope_digest, state)、execution_results(result_id PK, execution_id UNIQUE, outcome, evidence_refs) | 仅 pending 可原子消费。一次执行至多一个最终结果，阶段性报告另作事件 |
+| V0.1 | receipt_events(seq PK, event_id UNIQUE, aggregate_id, revision, type, ref)、consumer_offsets(consumer_id PK, ack_seq) | 终态和结果事件同一事务。暂存变化与终态分开。按所有有效消费者确认进度保留，不能沿用 UI 的定长裁剪 |
+| V0.2 | bots(bot_id PK, project_id, host_ref, revision)、bot_conversations、batches、plan_revisions(batch_id, revision)、grants(grant_id, revision, scope_digest) | 批次归属固定，计划与授权依据保留不可变版本，撤回单独记录。工具只存引用，不存密钥 |
+| V0.2 | inputs(source, project_id, external_id, revision)、task_inputs(task_id, input_id, criterion_id)、tasks(task_id PK, batch_id, state, revision)、task_dependencies(task_id, prerequisite_id) | 来源去重，多对多保留验收点。依赖写入时核对无环。非空 task_id 与 attempt 组合唯一，同一任务最多一个有效执行 |
+| V0.2 | consumed_events(consumer_id, event_id)、pending_effects(effect_id PK, command_id, state, ref) | 主控消费、汇总和游标提交原子完成。外部动作出事务后执行，记录送达与核对状态 |
+| V0.3–V0.5 | bot_limits、reservations、workspaces、handoffs、delivery_steps | 预占与排队状态原子更新。工作树绑定任务，写入权只属当前执行者。交付去重按仓库、源快照、目标、步骤和授权修订核对 |
+
+真实库后续须采用显式版本迁移，先备份、再事务建表和校验，成功后更新 user_version。保留原会话 ID、线程、消息与操作去重记录，历史数据不虚构任务、授权或成功结果。旧 Mock 批次和模拟许可不迁入真实库。恢复前先核对未明的执行、工作区和 Git 事实。只允许补投内部通知，不自动重放用户消息。未来升级的备份和恢复范围必须覆盖该真实库。

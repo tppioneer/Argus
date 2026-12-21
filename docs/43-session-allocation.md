@@ -1,5 +1,7 @@
 # Q20 · 独立会话的模型分配与释放
 
+> 历史 Mock 记录，保留当时的交互和验收结论。后续产品按[新版原型与冲突裁定](63-my-bot-architecture.md)和[版本计划](02-roadmap.md#release-gates)实施。
+
 ## 需求与交互
 
 对照 [15 分配预览](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/specs/15.json)、[16 下一次分配](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/specs/16.json) 和 [17 释放名额](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/specs/17.json)。范围为「新建会话 → 单个 Agent → 自动轮询」。固定模型和现有会话的发送行为保持原样。

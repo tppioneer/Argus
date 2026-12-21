@@ -1,5 +1,7 @@
 # Q11 · 补充要求与新版方案核对
 
+> 历史 Mock 记录，保留当时的交互和验收结论。后续产品按[新版原型与冲突裁定](63-my-bot-architecture.md)和[版本计划](02-roadmap.md#release-gates)实施。
+
 依据 [R09](01-requirements.md)、[F08–F11](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/SCREENS.md#m09) 和原会话逐项审批流程。复用工作台现有审批卡和待处理中心。先在 Mock 走通新的用户动作，真实 Agent 能力仍保留在后续计划。
 
 ## 操作

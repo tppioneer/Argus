@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+[真实执行与 Bot 契约草案](#execution-vnext)用于后续实现。下列 ArgusPort v1、relay、poolSave 与 Q 系列只记录既有 Mock 契约。跨项目派发、模型并发上限、批次放慢和自动重派不进入新版接口。
+
 [权威类型](../frontend/src/contracts/argus.ts) · [内存实现](../frontend/src/mock/index.ts) · [客户端同步](../frontend/src/client/sync.ts) · [完整 JSON 交互记录](../frontend/examples/walkthrough.json)
 
 V1 是 Argus 内部的应用接口版本。业务端口不连接 Codex 或发 HTTP 请求。桌面装配通过独立的 [LocalData](07-storage.md) 访问应用自有 SQLite。[Wails 本地绑定](../frontend/src/client/desktop.ts)与将来的 Codex 协议各自由适配层翻译。下列字段不代表厂商 API 参数。
@@ -343,3 +345,66 @@ projectName 在新建时可携带 path，在新建或编辑时可携带 icon（o
 ## Q32 · 会话整理
 
 sessionTitle 携带 sessionId、title，listSession 携带 sessionId、listProjectId。仅更新对应独立会话的展示信息，返回 sessionId 并发布工作区变更。listProjectId 只能引用已有项目，指定原项目时清除该可选字段。执行和持久化归属仍用 projectId。organize 的 history 动作同时清除列表位置偏好。
+
+<a id="execution-vnext"></a>
+## 真实执行与 Bot 契约草案
+
+以下为设计期字段，采用逻辑名称。现有 [LiveSession](../frontend/src/client/live.ts) 和 [Go Service](../internal/live/store.go) 实际方法保持原样，未新增 Wails 绑定。协议只允许已注册能力。旧客户端通过适配器继续收发消息，不能把旧 Mock 的批次命令映射为真实授权。
+
+### V0.1 现在预留什么
+
+| 关注点 | 现在的事实 | V0.1 随主线引入 | 留待后续 |
+| --- | --- | --- | --- |
+| 任务与会话 | Dispatch 返回会话 ID，new 立即投递首条消息 | 稳定 projectId、sessionId、executionId、commandId 与可空 taskId，原生标识独立映射 | V0.2 计划、任务、批次与多次尝试 |
+| 执行状态 | Session.State 和消息状态不能代表任务完成 | 分离连接状态和执行状态，状态有 revision、原因与原生证据 | 调度名额、依赖及任务汇总 |
+| 授权 | 只读 Codex 不代答反向请求 | 同一 requestId 绑定种类、执行、版本、范围和一次性回执，未知能力保持不可用 | 计划级上限、按项派发、分支交付 |
+| 回传 | ReadEvents 合并最新视图，序号历史会裁剪 | 独立结果记录、事件 ID、事务发件箱和确认游标 | Bot 消费器、自然语言汇总与外部渠道 |
+
+### 共用执行契约
+
+- 命令信封 `{schemaVersion, commandId, projectId, sessionId?, executionId?, taskId?, expectedRevision?, payload}`。创建时宿主分配会话和执行标识。所有后续变更都带目标及 expectedRevision。正文中的 planRevision 或决定版本就是对应目标的 expectedRevision。taskId 缺省表示独立会话，渲染层不能认领任务。身份、时间、策略与权限取自宿主可信状态。
+- 回执 `{commandId, status, sessionId?, executionId?, entityId, revision, seq, reason?}`。status 为 accepted、duplicate 或 rejected。相同命令同内容返回原标识，不再投递。同 ID 异内容拒绝。受理不等于执行完成。expectedRevision 冲突只刷新实际状态，不静默重试写请求。
+- 实际适配时沿用 Dispatch 的 ID 和内容摘要，旧 new、send、enqueue、steer、stop、resume 语义不变。新建普通轮次形成新执行，排队时先登记意图，明确出队才投递。引导绑定当前 executionId 与 expectedTurnId，不另开任务。恢复连接只核对原线程。排队消息与 Bot 就绪任务使用不同队列。
+- 执行投影 `{executionId, projectId, taskId?, attempt, sessionId, agentId, modelId?, threadId?, turnId?, workspaceId?, state, revision, reason?, resultId?}`。逻辑执行可关联多次原生轮次，逐轮保存映射。执行状态词表见[任务状态](63-my-bot-architecture.md)。进程离线或流结束不能推断成功。
+- 决定 `{requestId, kind, subjectType, subjectId, revision, scopeDigest, sessionId?, executionId?, providerRequestId?, expiresAt?, state}`。kind 区分 question、business、plan、write、command、delivery。scopeDigest 由宿主对项目、执行者、基线、范围和动作的规范化快照生成。具体命令绑定命令参数和目录，交付绑定选中分支、目标与步骤。业务决定可在派发前以计划项为目标，原生请求还必须绑定会话、执行、当前连接及原生请求。
+- `ResolveDecision(commandId, requestId, expectedRevision, scopeDigest, answer)` 复核主体、权限、版本、有效性与答案类型。一次事务消费 pending 并保存待回送记录。待处理与会话读同一结果。原生回送失败或未知时区分本地决定与送达状态，不把本地已答标为执行成功。新连接不得直接答复旧进程的请求。
+- `ExecutionResult{resultId, executionId, taskId?, sessionId, outcome, summary, checks[], artifacts[], workspaceId?, baseRef?, headRef?, finishedAt}`。checks 包括验收点、结论和证据引用。artifacts 只保存获准访问的引用、摘要和修订。仅分析可返回结论，无需生成 Markdown。验证结果有独立的通过、未通过和未执行状态。
+- `Event{eventId, seq, type, aggregateId, revision, commandId?, executionId?, taskId?, resultId?, requestId?, occurredAt}`。按递增 seq 读取，事件类型包括 ExecutionChanged、DecisionRequested、DecisionResolved、ResultRecorded、DeliveryRecorded。事件只含引用，内容按权限读取。消息增量仍走现有 UI 投影，不对每个增量唤醒主控。
+- 宿主内 `ReadReceipts(consumerId, afterSeq, limit)` 按序返回 events 和 nextSeq。消费者在事务内去重、更新投影并确认连续游标。结果至少投递一次，重复消费不重复汇总。只有本地已持久化的回执可重放。外部写操作的结果未知时先核实原生记录。
+
+### 分期命令与授权边界
+
+以下名称描述服务职责，均复用上述命令信封。执行者回报、授权校验与名额分配仅允许宿主调用。模型只能提交候选或读取授权范围内的投影。
+
+| 首次使用 | 操作及关键输入 | 回执和约束 |
+| --- | --- | --- |
+| V0.2 | CreateBot(name, projectId, hostAgentId, roles)、EditExamples(botId, revision, examples) | 固定单项目。角色分别持有提示词和工具引用，外部工具默认关闭 |
+| V0.2 | SubmitGoal(botId, botConversationId, sourceRefs, text)、RevisePlan(batchId, planRevision, instruction) | 返回批次及候选修订。每项列来源、验收点、依据、依赖。规划期无执行副作用 |
+| V0.2 | ConfirmPlan(batchId, planRevision, selectedItems, reviewMode, maxAction, scopeDigest) | reviewMode 为 scoped 或 perTask。maxAction 为 analyze、verify、commit、push 或 mr，默认 verify。仅在能力支持时可选。选择自动交付时须附 deliveryScope，记录源分支规则、目标、动作上限及同步开关。确认后冻结计划，派生独立任务及授权记录 |
+| V0.2 | AppendInput(batchId, sourceRefs, text)、QueryProgress(botId, batchId?) | 查询按 botId 和项目过滤。关联需要原始引用与范围一致。新项获得独立标识，未匹配来源保留在原对话 |
+| V0.2 | ControlTask(taskId, action, expectedRevision)、ReportExecution(executionId, attempt, revision, result) | pause、resume、cancel 分开。报告取自当前绑定适配器，旧执行的迟到报告保留审计，不覆盖新执行 |
+| V0.3 | SetBotLimit(botId, limit)、RetryTask(taskId, lastExecutionId) | 空闲可改 1–8。重试只接受提前终止的任务。新执行编号、原任务与工作区，排到就绪队尾 |
+| V0.4 | Handoff(taskId, targetAgentId, targetSessionId?, contextRefs) | 新执行复核项目、能力与写入权。只转必要业务上下文，不转旧操作许可 |
+| V0.5 | PrepareDelivery(batchId, branchRefs, target, action, sync)、ConfirmDelivery(planId, revision, scopeDigest) | 预览无副作用。逐分支校验验证证据和来源，记录每一步的事实回执。已确认的自动模式经宿主核对明确授权后走同一服务 |
+
+### 主流程回传示例
+
+用户在 Orbit Web 明确重试 #1052，宿主解析到 task-03。原执行 exec-01 提前终止。新执行 exec-02 继续使用 session-03 与 W-03，收到验证记录后产生如下事件。
+
+```json
+{
+  "eventId": "evt-81",
+  "seq": 81,
+  "type": "ResultRecorded",
+  "aggregateId": "exec-02",
+  "revision": 7,
+  "executionId": "exec-02",
+  "taskId": "task-03",
+  "resultId": "result-02",
+  "occurredAt": "2026-01-01T10:00:00Z"
+}
+```
+
+编排器按 result-02 读取本次测试证据，将任务标为已验证，释放名额并更新原批次。下一位消费者从 81 之后继续。普通会话同样执行该流程，事件省略 taskId，无需批次消费者。
+
+拒绝原因按类别返回 versionConflict、scopeMismatch、unsupported、decisionClosed、capacityLocked、needsReconciliation。容量不足用 queued，不能用失败代替等待。错误只带必要提示与可恢复动作，不返回原生凭据或配置文件。

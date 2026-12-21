@@ -2,7 +2,7 @@
 
 | 用途 | 固定位置 | 约定 |
 | --- | --- | --- |
-| Windows 设计 V0.0.1 | [design-v0.0.1](https://github.com/tppioneer/Argus/tree/design-v0.0.1) · [e0920684942f504e5e29bccc3cc4fdf3096c7335](https://github.com/tppioneer/Argus/commit/e0920684942f504e5e29bccc3cc4fdf3096c7335) | 带说明的 Git 标签，锁定 159 张原图、同编号 JSON、交互与 10 张客户区参考。固定提交为最终核对依据 |
+| Windows 设计 V0.0.1 | [design-v0.0.1](https://github.com/tppioneer/Argus/tree/design-v0.0.1) · [e0920684942f504e5e29bccc3cc4fdf3096c7335](https://github.com/tppioneer/Argus/commit/e0920684942f504e5e29bccc3cc4fdf3096c7335) | 带说明的 Git 标签，锁定 159 张原图、同编号 JSON、交互与 10 张客户区参考。固定提交用于旧版复核及未变更界面 |
 | 设计演进 | [viewshot](https://github.com/tppioneer/Argus/tree/viewshot) | 保留设计工程。将来产生新版时建立新标签，旧标签不移动 |
 | 产品开发 | [main](https://github.com/tppioneer/Argus/tree/main) | 从空树提交 `49813f1a38e4bc2819cfeae8fffb849ec635a15e` 独立延续。仅维护产品代码、工程文档与测试 |
 
@@ -30,3 +30,10 @@ git worktree add --detach ../Argus-reference $expected
 2. 如确需变更视觉基准，在设计线上单独评审和记录。新版本采用新标签，产品通过显式提交更新映射。禁止将设计分支整体合入产品线。
 3. 产品增量以 `main` 为基础，依次记录工单、源码、回归结果和待完成事项。一次只维护一个当前开发项。只引用必要设计数据，迁移图标、字体或第三方源码时同步许可。
 4. 当前开发仅用标准环境。从首次启动起保持默认关闭设置，S01–S05、P08 仅作静态索引，不进行护栏运行或边界测试。
+
+<a id="interaction-v2"></a>
+## 新版交互适用顺序
+
+1. 当前产品的操作、状态、文案和流程冲突按 [viewshot-v2 · abe1d6d](https://github.com/tppioneer/Argus/tree/abe1d6dc958806c1889facd8651ba93fe02df9d7) 对照。先核对[交互](https://github.com/tppioneer/Argus/blob/abe1d6dc958806c1889facd8651ba93fe02df9d7/design/INTERACTIONS.md)与该提交的可操作演练，再查[画面编号](https://github.com/tppioneer/Argus/blob/abe1d6dc958806c1889facd8651ba93fe02df9d7/design/SCREENS.md)。演练数据和模拟动作不作为真实能力。
+2. [冲突表](63-my-bot-architecture.md)与[前端状态](04-frontend.md#bot-ui)说明对应版本。未变化的 Windows 视觉和 31 项历史 Mock 验收继续按 design-v0.0.1。编号相同也要区分提交，不能用旧 JSON 覆盖新版交互。
+3. 只引用原型，不合并分支、不复制其源码或工程到产品。后续交付前核对最新分支与已记录提交的差异。存在新决定时，先记录变更和验收再开发。冻结标签及两条设计分支保持不动。

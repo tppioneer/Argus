@@ -1,5 +1,7 @@
 # Q07 · 自动轮询的选择依据与受限等待
 
+> 历史 Mock 记录，保留当时的交互和验收结论。后续产品按[新版原型与冲突裁定](63-my-bot-architecture.md)和[版本计划](02-roadmap.md#release-gates)实施。
+
 对照 [18 轮询池](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/18-pool.png)、[19 调度记录](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/19-log.png) 和 [53A 排队](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/53A-model-queue.png)。在 [B02](17-scheduling.md) 既有模拟 Codex 池上补齐 V0.3 的交互。沿用当前模型集合，不读取外部配额。
 
 ## 操作与界面
