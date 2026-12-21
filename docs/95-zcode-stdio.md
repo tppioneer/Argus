@@ -25,3 +25,9 @@ Windows x64 0.6.0.68 · [OpenSpec](../openspec/changes/zcode-stdio/design.md) ·
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 12fab5532591b03293d1ce02ec1f50c97695f0f946903bd6eeee8c28fe889281。
 
 后续在 [AG-10.1](98-native-checkout.md) 用固定源码编译出独立程序，修订了权限字段和冷恢复游标。这里保留 AG-08 当时的验收范围。
+
+## Windows 交付
+
+[构建 32b6648](https://github.com/tppioneer/Argus/actions/runs/50855221529) · [安装包](../releases/0.6.0.68/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.68/Argus-Setup-Windows-x64.zip.sha256)
+
+此构建保留作历史记录。单一安装的交接摘要在 0.6.0.69 恢复，建议使用 [0.6.0.71](21-windows-release.md)。

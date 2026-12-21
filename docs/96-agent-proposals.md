@@ -32,3 +32,7 @@ TestParallelProposals 在一个临时 Git 仓库的同一提交上用两个真�
 AG-04 引入动态目标后，Windows 流水线中只有 Codex 时没有接手目标，原交接摘要随之消失。仍保留无目标的只读 HandoffPreview 供用户查看。选择具体程序后才使用 HandoffFor，确认按钮始终要求有效目标与摘要。保留原交互断言。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 1bc9bc58fc27c80d1fb075c782a114da4588dca8f23a1e288e8c739e8adfba77。
+
+## Windows 交付
+
+[构建 772bc4c](https://github.com/tppioneer/Argus/actions/runs/50855998562) · [安装包](../releases/0.6.0.69/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.69/Argus-Setup-Windows-x64.zip.sha256)

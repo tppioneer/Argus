@@ -22,3 +22,9 @@ npm 全局安装 @deepseek-ai/dsh，使用本机 Node 和 DEEPSEEK_API_KEY。宿
 Linux 真实 CLI 连接本地 /v1/messages，使用固定语义响应。核对首发和原线程续接，测试端检查请求模型与工具列表。未访问公网模型。DSH 原生许可请求一律返回取消，文件只由宿主按用户明确选择提供。失败后无法证明远端队列已清空时不提供重试。收到确认停止后，原任务可手动重排，保留之前的结果与独立工作树记录。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 09e00a24ca0b23f03ddd2789cb860a468352dd034e2b88cfb718c3291a400cd3。
+
+## Windows 交付
+
+[构建 917eb88](https://github.com/tppioneer/Argus/actions/runs/50853804866) · [安装包](../releases/0.6.0.66/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.66/Argus-Setup-Windows-x64.zip.sha256)
+
+此构建保留作历史记录。单一安装的交接摘要在 0.6.0.69 恢复，建议使用 [0.6.0.71](21-windows-release.md)。

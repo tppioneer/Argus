@@ -23,3 +23,9 @@ Windows x64 0.6.0.64 · [OpenSpec](../openspec/changes/agent-programs/design.md)
 - TestACPConversation 使用独立测试进程完成初始化、更新、取消确认与回收。TestOpenCodeSession 使用官方 CLI 和本机响应服务核对同项目关联与原始摘要。模型授权范围分期开放。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 bedb4e1172c1fb1f5fcd7632e7ce970966c9dbee21751cb74d18c6ac054e78de。
+
+## Windows 交付
+
+[构建 43559ea](https://github.com/tppioneer/Argus/actions/runs/50852277291) · [安装包](../releases/0.6.0.64/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.64/Argus-Setup-Windows-x64.zip.sha256)
+
+此构建保留作历史记录。单一安装的交接摘要在 0.6.0.69 恢复，建议使用 [0.6.0.71](21-windows-release.md)。

@@ -23,3 +23,9 @@ Linux 官方 OpenCode 1.19.6 与回环 OpenAI compatible 响应服务已完成 T
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 17a6fc850ca2f9d2cd0ba88d93c7072c0664a40816a2084322e9e21f7f725461。
 
 Windows 官方 OpenCode 1.19.6 包经 npm SHA-512 验证，使用本机模拟模型的 [Windows 适配器测试](https://github.com/tppioneer/Argus/actions/runs/50853100314) 通过。此测试覆盖宿主与 CLI，不代表用户的付费服务。
+
+## Windows 交付
+
+[构建 fc57e4d](https://github.com/tppioneer/Argus/actions/runs/50853100349) · [安装包](../releases/0.6.0.65/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.65/Argus-Setup-Windows-x64.zip.sha256)
+
+此构建保留作历史记录。单一安装的交接摘要在 0.6.0.69 恢复，建议使用 [0.6.0.71](21-windows-release.md)。
