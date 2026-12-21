@@ -159,7 +159,25 @@ func (s *Service) gitScope(a *session) (GitScope, []gitFile) {
 	if len(files) == 0 && !canContinue(row) {
 		row.Reason = "没有可归属的已验证改动"
 	}
-	row.Token = digest(encode([]any{a.ID, a.seq, row.Head, row.Origin, row.Branch, status, fileSet(files)}))
+	var taskScope any
+	if a.TaskID != "" {
+		b, e := batchFrom(s.db, a.BatchID)
+		if e != nil {
+			row.Reason = "请核对任务来源"
+			return row, nil
+		}
+		for _, t := range b.Tasks {
+			if t.ID == a.TaskID && t.SessionID == a.ID {
+				taskScope = []any{t.ID, t.Sources, t.ScopeRevision, t.Mode, t.ResultID}
+				break
+			}
+		}
+		if taskScope == nil {
+			row.Reason = "任务已转交，请返回原批次"
+			return row, nil
+		}
+	}
+	row.Token = digest(encode([]any{a.ID, a.seq, taskScope, row.Head, row.Origin, row.Branch, status, fileSet(files)}))
 	return row, files
 }
 func normalizeSource(text string) string {

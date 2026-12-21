@@ -529,3 +529,11 @@ dialog:has(.live-center) {
 .live .quick-wheel {
   z-index: 4;
 }
+.git-form .delivery-task {
+  overflow-wrap: anywhere;
+  margin-bottom: 6px;
+}
+.delivery-task > div {
+  color: var(--accent);
+  font-size: 13px;
+}

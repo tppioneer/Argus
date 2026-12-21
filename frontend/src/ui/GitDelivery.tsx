@@ -169,6 +169,31 @@ function Output({ r }: { r: Receipt }) {
     </small>
   )
 }
+function TaskSources({ batch, id }: { batch: Batch; id: string }) {
+  const task = batch.Tasks?.find((t) => t.SessionID === id)
+  if (!task) return null
+  function sources(numbers: number[]) {
+    return numbers
+      .map((n) => {
+        const text = batch.Sources[n - 1] ?? ''
+        return (
+          text.match(/#\d+|\b\d{4,}\b/)?.[0] || (text.length > 64 ? text.slice(0, 64) + '…' : text)
+        )
+      })
+      .join('、')
+  }
+  return (
+    <div className="delivery-task">
+      <b>{task.Title}</b>
+      <small>
+        验证范围 · 修订 {task.ScopeRevision} · {sources(task.Sources.slice(0, task.ScopeCount))}
+      </small>
+      {task.ScopeCount < task.Sources.length && (
+        <div>待核对 · 不在本次交付内 · {sources(task.Sources.slice(task.ScopeCount))}</div>
+      )}
+    </div>
+  )
+}
 export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSession[] }) {
   const [rows, load] = useState<Scope[]>([]),
     [selected, pick] = useState<string[]>([]),
@@ -198,7 +223,7 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
     return () => {
       alive = false
     }
-  }, [stamp, visible])
+  }, [stamp, visible, batch.Revision])
   const list = rows.filter((r) => selected.includes(r.Session))
   const valid =
     list.length > 0 &&
@@ -276,6 +301,7 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
               const s = sessions.find((x) => x.ID === r.Session)
               return (
                 <section key={r.Session}>
+                  <TaskSources batch={batch} id={r.Session} />
                   <label>
                     {!review && (
                       <input
@@ -291,7 +317,9 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
                         }
                       />
                     )}
-                    <b>{r.Branch}</b> · {r.Owned} 项改动 · 测试通过
+                    <b>{r.Branch}</b>
+                    {p.Method !== 'commit' && p.Target && ' → origin/' + p.Target} · {r.Owned}{' '}
+                    项改动 · 测试通过
                   </label>
                   <small>
                     {r.Directory} · {r.Remote}
