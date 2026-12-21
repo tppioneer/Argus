@@ -18,6 +18,9 @@ type object map[string]any
 // Dispatch validates against current state, commits the intent, then releases it to
 // this session's private writer. Never hold the service mutex during pipe I/O.
 func (s *Service) Dispatch(c Command) (string, error) {
+	return s.dispatch(c, nil)
+}
+func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	var info agent.Installation
 	if c.Action == "new" || c.Action == "resume" {
 		// Do not suspend other threads while the selected CLI exports its schema.
@@ -70,7 +73,22 @@ func (s *Service) Dispatch(c Command) (string, error) {
 		a = newSession()
 		a.Session = Session{ProjectID: project, ID: uid(), Title: string(title[:min(32, len(title))]), Directory: c.Directory, Program: c.Program}
 
-	} else if a == nil {
+		if batch != nil {
+			if !info.Features.StructuredEdit {
+				return "", errors.New("当前 Codex 不支持结构化规划")
+			}
+			if batch.Revision > 0 {
+				current, e := batchFrom(s.db, batch.ID)
+				if e != nil || current.Revision != batch.Revision {
+					return "", stale
+				}
+			}
+			a.Planner = true
+			a.BatchID = batch.ID
+			batch.PlannerID = a.ID
+			a.initialBatch = batch
+		}
+	} else if a == nil || a.Planner {
 		return "", stale
 	}
 	if c.Action != "new" && (c.ProjectID != "" && c.ProjectID != a.ProjectID || c.Directory != "" && c.Directory != a.Directory) {
@@ -247,6 +265,10 @@ func (a *session) start(it Item) action {
 	}
 	if x := a.change(); x != nil && x.State == "planning" {
 		x.plan(params, it)
+	}
+	if a.Planner {
+		params["outputSchema"] = planSchema()
+		delete(params, "collaborationMode")
 	}
 	return action{"turn/start", it.ID, params}
 }

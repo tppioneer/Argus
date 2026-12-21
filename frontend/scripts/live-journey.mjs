@@ -35,19 +35,31 @@ export async function liveJourney(run) {
     for await (const _ of req) {
     } // Drain without persisting the prompts.
     const n = ++calls
+    const groups = n === 9 ? [[1, 6], [2], [3], [4, 5]] : [[1, 6], [2], [3], [4], [5]]
     const sample =
-      n >= 7
+      n === 9 || n === 10
         ? JSON.stringify({
-            summary: '将误用的减法改成加法，保留两个参数。',
-            verification: '运行项目中的求和测试。',
-            content: 'module.exports = (a,b) => a+b;\n',
+            Tasks: groups.map((Sources, i) => ({
+              Title: ['保留搜索', '兼容上传', '修正分页', '订单规则', '重复提交'][i],
+              Sources,
+              Checks: Sources.map((n) => '核对第 ' + n + ' 条'),
+              Depends: i === 4 ? [4] : [],
+              Question: '',
+              Reason: '按复现路径分组',
+            })),
           })
-        : [
-            '正在整理登录超时的排查步骤',
-            '先检查网关响应时间，再核对登录服务的超时设置。',
-            '验证登录超时后的重试提示',
-            '补充检查重试次数和用户提示是否一致。',
-          ][n - 1] || '已收到。'
+        : n >= 7
+          ? JSON.stringify({
+              summary: '将误用的减法改成加法，保留两个参数。',
+              verification: '运行项目中的求和测试。',
+              content: 'module.exports = (a,b) => a+b;\n',
+            })
+          : [
+              '正在整理登录超时的排查步骤',
+              '先检查网关响应时间，再核对登录服务的超时设置。',
+              '验证登录超时后的重试提示',
+              '补充检查重试次数和用户提示是否一致。',
+            ][n - 1] || '已收到。'
     const message = { id: 'msg_' + n, type: 'message', role: 'assistant', content: [] }
     const response = { id: 'resp_' + n, status: 'in_progress', output: [] }
     res.writeHead(200, { 'Content-Type': 'text/event-stream' })
@@ -381,9 +393,23 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('保存')
       await page.getByRole('dialog').waitFor({ state: 'detached' })
       await capture('codex-bot-home')
+      await draft.fill('搜索\n上传\n分页\n订单\n提交\n返回搜索')
+      await click('只读规划')
+      await page.getByText('6 条来源 · 4 项任务').waitFor()
+      await draft.fill('拆分订单和提交')
+      await draft.press('Enter')
+      await page.getByText('6 条来源 · 5 项任务').waitFor()
+      await click('核对授权')
+      await page.getByRole('combobox', { name: '操作上限' }).click()
+      await page.getByRole('option', { name: '自动交付至 MR' }).click()
+      await page.getByLabel('目标分支').fill('release/next')
+      await capture('codex-bot-scope')
+      await click('确认本版')
+      await page.getByText(/本版已确认/).waitFor()
+      await capture('codex-bot-plan')
     })
     await run(reviewMock)
-    assert.equal(calls, 8)
+    assert.equal(calls, 10)
     assert.equal(mcpCalls, 0)
     assert.equal(readFileSync(configPath, 'utf8'), config)
     console.log('Windows MCP isolation confirmed. No MCP requests. Original config.toml preserved.')

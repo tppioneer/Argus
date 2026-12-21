@@ -432,3 +432,7 @@ sessionTitle 携带 sessionId、title，listSession 携带 sessionId、listProje
 ### BOT-01 · 项目绑定
 
 ProjectBots() 读取真实配置。SaveBot(ProjectBot) 在 Revision 为零时创建，返回 ID、ProjectID、Name、Program、Host 和 Worker 的 Prompt 与 MCP、Examples 以及 Revision。非零版本仅接受原 ID 和版本的示例更新，不更换项目与安装。示例见 internal/live/live_test.go 的巡检助手主流程。
+
+### BOT-02 · 计划
+
+PlanBot(PlanIntent) 传 ID、BotID、Program、Text，新建返回批次 ID。调整另传 BatchID 和 Revision。BotBatches(botID) 查询既有来源、状态、版本与候选。ApprovePlan(Approval) 接受 BatchID、Revision、Mode 和 Target。Mode 为 read、verify 或 mr，mr 要求显式目标。每一版的来源下标、验收点与依赖见 [BOT-02](71-bot-planning.md)。

@@ -21,6 +21,8 @@ import (
 
 type Item struct{ ID, Native, Turn, Role, Text, State, ExecutionID string }
 type Session struct {
+	BatchID, TaskID                                                                               string
+	Planner                                                                                       bool
 	Changes                                                                                       []Change
 	Decisions                                                                                     []Decision
 	ProjectID, ExecutionID                                                                        string
@@ -62,8 +64,9 @@ type Service struct {
 	wg             sync.WaitGroup
 }
 type session struct {
-	checkCancel context.CancelFunc
-	requests    map[string]string
+	initialBatch *Batch
+	checkCancel  context.CancelFunc
+	requests     map[string]string
 	Session
 	states map[string]string
 	link   *link
@@ -125,7 +128,7 @@ func (s *Service) load() error {
 		s.directory = path
 	}
 	var version int
-	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 6 {
+	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 7 {
 		return unavailable
 	}
 	if err := s.migrate(version); err != nil {
@@ -246,6 +249,10 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 	if err = a.persistExecution(tx, c); err != nil {
 		return err
 	}
+	if err = a.persistBatch(tx); err != nil {
+		return err
+	}
+	a.initialBatch = nil
 	r, err := tx.Exec("INSERT INTO live_events(session) VALUES(?)", a.ID)
 	if err != nil {
 		return err
@@ -288,6 +295,9 @@ func (s *Service) ReadEvents(after int64) (Snapshot, error) {
 	snap := Snapshot{Projects: slices.Clone(s.projects), Seq: s.seq, Programs: slices.Clone(s.programs), Directory: s.directory, Sessions: []View{}}
 	for _, id := range s.order {
 		a := s.sessions[id]
+		if a.Planner {
+			continue
+		}
 		if a.seq <= after && after <= s.seq {
 			continue
 		}

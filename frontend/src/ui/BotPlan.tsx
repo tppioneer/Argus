@@ -1,0 +1,124 @@
+import { useState } from 'react'
+import type { Batch } from '../client/projectBots.js'
+import { Dialog } from './Controls.js'
+import { Dropdown } from './Dropdown.js'
+export function BotPlan({
+  batch: b,
+  root,
+  approve,
+  busy,
+}: {
+  batch: Batch
+  root: string
+  approve: (mode: string, target: string) => Promise<boolean>
+  busy: boolean
+}) {
+  const [review, open] = useState(false)
+  const [mode, setMode] = useState('read')
+  const [target, edit] = useState('')
+  const items = b.Tasks ?? []
+  return (
+    <section className="bot-plan">
+      <h2>
+        {b.Sources.length} 条来源 ·{' '}
+        {b.State === 'planning'
+          ? '正在核对上下文'
+          : b.State === 'incomplete'
+            ? '未取得完整计划，请补充要求'
+            : items.length + ' 项任务'}
+      </h2>
+      <p>
+        方案 v{b.Version}　
+        {b.State === 'review' ? '尚未派发' : b.State === 'approved' ? '本版已确认' : b.RevisionNote}
+      </p>
+      <details>
+        <summary>原始输入</summary>
+        {b.Sources.map((v, i) => (
+          <p key={i}>
+            {i + 1}　{v}
+          </p>
+        ))}
+      </details>
+      {b.State !== 'planning' &&
+        items.map((task, i) => (
+          <details className="bot-task" key={task.ID}>
+            <summary>
+              {i + 1}　{task.Title}　
+              <small>
+                {task.Depends?.length ? '依赖 ' + task.Depends.join('、') : '独立'} ·{' '}
+                {task.Sources.length} 条
+              </small>
+            </summary>
+            <p>{task.Reason}</p>
+            {task.Sources.map((n, j) => (
+              <p key={n}>
+                <b>{b.Sources[n - 1]}</b>　{task.Checks[j]}
+              </p>
+            ))}
+            {task.Question && <p>待决定 · {task.Question}</p>}
+          </details>
+        ))}
+      {b.State === 'review' && (
+        <div className="review-actions">
+          <button className="primary" onClick={() => open(true)}>
+            核对授权
+          </button>
+        </div>
+      )}
+      {review && b.State === 'review' && (
+        <Dialog title={'确认方案 v' + b.Version} close={() => open(false)} busy={busy}>
+          <div className="bot-form">
+            <p>{root}</p>
+            <Dropdown
+              label="操作上限"
+              heading="本批次权限"
+              busy={busy}
+              value={mode}
+              options={[
+                { label: '仅分析', value: 'read' },
+                { label: '修改与测试', value: 'verify' },
+                { label: '自动交付至 MR', value: 'mr' },
+              ]}
+              select={setMode}
+            />
+            {mode === 'mr' && (
+              <label>
+                origin → 目标分支
+                <input
+                  aria-label="目标分支"
+                  value={target}
+                  onChange={(e) => edit(e.target.value.trim())}
+                />
+              </label>
+            )}
+            <div>
+              {items.map((t) => (
+                <p key={t.ID}>
+                  {t.Title} · {t.Sources.map((n) => b.Sources[n - 1]).join('、')}{' '}
+                  {mode !== 'read' && <code>{t.Branch}</code>}
+                </p>
+              ))}
+            </div>
+            <small>
+              仅适用于本版所列任务。写入、测试与交付还需核对实际目录、变更及可用能力。新增任务不继承。
+            </small>
+            <div className="review-actions">
+              <button disabled={busy} onClick={() => open(false)}>
+                取消
+              </button>
+              <button
+                className="primary"
+                disabled={busy || (mode === 'mr' && !target)}
+                onClick={async () => {
+                  if (await approve(mode, target)) open(false)
+                }}
+              >
+                确认本版
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+    </section>
+  )
+}

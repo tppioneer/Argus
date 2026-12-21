@@ -32,3 +32,29 @@ export const newBot = (project: string, program: string): ProjectBot => ({
     emptyExample('拆分问题单', '请按共同根因分组，说明依赖与拆分依据：'),
   ],
 })
+export type BotTask = {
+  ID: string
+  Title: string
+  Reason: string
+  Question: string
+  State: string
+  SessionID: string
+  Branch: string
+  Sources: number[]
+  Depends: number[] | null
+  Checks: string[]
+}
+export type Batch = {
+  Program: string
+  ID: string
+  BotID: string
+  ProjectID: string
+  State: string
+  Sources: string[]
+  Tasks: BotTask[] | null
+  Mode: string
+  Target: string
+  Version: number
+  Revision: number
+  RevisionNote: string
+}

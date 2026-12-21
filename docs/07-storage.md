@@ -133,3 +133,7 @@ LocalData 新增 SaveSettings(Preferences, string)。含业务配置的保存操
 ### LIVE-08 的实际表
 
 [真实库 v5](../internal/live/receipts.go) 在备份和事务迁移后启用。execution_results 按执行唯一，结果 ID 另有唯一约束。receipt_events 以递增 seq 排序，event_id 唯一，按种类、主体和版本去重。consumer_offsets 按消费者保存连续确认位置。三者不随 live_events 窗口裁剪。旧执行保留原状态，不补作决定或推测历史结果。正式清理需另行考虑证据引用和未消费记录。
+
+### 项目 Bot 与计划
+
+codex.db v6 增加 project_bots，v7 增加 bot_batches 及 bot_revisions。配置和批次有独立版本。保存时按前一版比较，批次指向项目 Bot。每次提交同时留存不可变修订。只读规划使用独立原生连接，规划会话不作为子执行显示，结束后释放进程。

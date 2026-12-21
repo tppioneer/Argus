@@ -54,6 +54,25 @@ func TestCodexConversation(t *testing.T) {
 		if plan.Load() {
 			text = string(encode(object{"summary": "修复求和", "verification": "运行求和测试", "content": "module.exports = (a,b) => a+b;\n"}))
 		}
+		if strings.Contains(string(b), "Sources") && strings.Contains(string(b), "Checks") {
+			groups := [][]int{{1, 6}, {2}, {3}, {4, 5}}
+			if strings.Contains(string(b), "split-order") {
+				groups = [][]int{{1, 6}, {2}, {3}, {4}, {5}}
+			}
+			var tasks []object
+			for i, g := range groups {
+				checks := []string{}
+				for _, k := range g {
+					checks = append(checks, fmt.Sprint("check ", k))
+				}
+				dep := []int{}
+				if i == 4 {
+					dep = []int{4}
+				}
+				tasks = append(tasks, object{"Sources": g, "Title": fmt.Sprint("work ", i), "Checks": checks, "Reason": "linked", "Depends": dep, "Question": ""})
+			}
+			text = string(encode(object{"Tasks": tasks}))
+		}
 		id := fmt.Sprintf("msg_%d", n)
 		w.Header().Set("Content-Type", "text/event-stream")
 		emit := func(name string, data object) {
@@ -349,6 +368,35 @@ func TestCodexConversation(t *testing.T) {
 		}
 	}
 	t.Log("two independent paginated consumers and restored execution evidence verified")
+	plan.Store(false)
+	preview := func(c PlanIntent, count int) Batch {
+		id, e := s.PlanBot(c)
+		if e != nil {
+			t.Fatal(e)
+		}
+		for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); {
+			rows, e := s.BotBatches(bot.ID)
+			if e != nil {
+				t.Fatal(e)
+			}
+			if len(rows) > 0 && rows[0].ID == id && rows[0].State != "planning" {
+				if rows[0].State != "review" || len(rows[0].Tasks) != count {
+					t.Fatal("plan", rows[0].State, len(rows[0].Tasks))
+				}
+				return rows[0]
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		t.Fatal("plan pending")
+		return Batch{}
+	}
+	batch := preview(PlanIntent{ID: uid(), BotID: bot.ID, Text: "search\nupload\npage\norder\nsubmit\nfilter"}, 4)
+	batch = preview(PlanIntent{ID: uid(), BotID: bot.ID, BatchID: batch.ID, Revision: batch.Revision, Text: "split-order"}, 5)
+	approved, e := s.ApprovePlan(Approval{BatchID: batch.ID, Revision: batch.Revision, Mode: "mr", Target: "release/next"})
+	if e != nil || approved.Authorization == "" || approved.Tasks[4].Depends[0] != 4 {
+		t.Fatal("approval", e)
+	}
+	t.Log("native read-only planner preserved six sources through two revisions and scoped approval")
 	Close(s)
 	s = nil
 	onDisk, err := os.ReadFile(filepath.Join(home, "config.toml"))

@@ -1,3 +1,6 @@
+import { BotPlan } from './BotPlan.js'
+import { enterToSend } from './enterToSend.js'
+import type { Batch } from '../client/projectBots.js'
 import { useEffect, useState } from 'react'
 import { Bot, Plus, ArrowUp, ArrowDown, FileText, ListChecks, Search } from 'lucide-react'
 import type { LiveProject, LiveSession } from '../client/live.js'
@@ -35,6 +38,30 @@ export function ProjectBots(props: Props) {
         .then(list)
         .catch((e) => report(String(e)))
   }, [visible])
+  const [history, receive] = useState<Batch[]>([])
+  const [current, selectBatch] = useState('')
+  const active = history.filter((x) => x.BotID === bot?.ID)
+  const batch = active.find((x) => x.ID === current)
+  const botID = bot?.ID
+  useEffect(() => {
+    if (!visible || !botID) return
+    let closed = false,
+      timer = 0
+    const load = async () => {
+      try {
+        const items = await host<Batch[]>('BotBatches', botID)
+        if (!closed) receive(items)
+      } catch (e) {
+        if (!closed) report(String(e))
+      }
+      if (!closed) timer = window.setTimeout(load, 750)
+    }
+    void load()
+    return () => {
+      closed = true
+      clearTimeout(timer)
+    }
+  }, [visible, botID, current])
   if (!visible) return null
   const options = programs.map((value, i) => ({
     value,
@@ -54,6 +81,7 @@ export function ProjectBots(props: Props) {
       const b = await host<ProjectBot>('SaveBot', form)
       list([b, ...all.filter((x) => x.ID !== b.ID)])
       choose(b.ID)
+      if (!form.ID) selectBatch('')
       edit(undefined)
     } catch (e) {
       report(String(e))
@@ -68,9 +96,44 @@ export function ProjectBots(props: Props) {
     if (item && delta) rows.splice(i + delta, 0, item)
     edit({ ...form, Examples: rows })
   }
-  const key = bot?.ID ?? ''
+  const key = (bot?.ID ?? '') + '/' + current
   const draft = drafts[key] ?? ''
   const put = (value: string) => write({ ...drafts, [key]: value })
+  async function action(method: string, value: unknown) {
+    if (busy || !bot) return false
+    report('')
+    lock(true)
+    try {
+      const result = await host<string | Batch>(method, value)
+      const items = await host<Batch[]>('BotBatches', bot.ID)
+      receive(items)
+      selectBatch(typeof result === 'string' ? result : result.ID)
+      if (method === 'PlanBot') put('')
+      return true
+    } catch (e) {
+      report(String(e))
+      return false
+    } finally {
+      lock(false)
+    }
+  }
+  const planning = batch?.State === 'planning'
+  const canPlan =
+    !!draft.trim() &&
+    !busy &&
+    !planning &&
+    (!batch || batch.State === 'review' || batch.State === 'incomplete')
+  const send = () => {
+    if (bot && canPlan)
+      void action('PlanBot', {
+        ID: crypto.randomUUID(),
+        BotID: bot.ID,
+        BatchID: current,
+        Revision: batch?.Revision ?? 0,
+        Program: workers[key] ?? bot.Program,
+        Text: draft,
+      })
+  }
   return (
     <main className="project-bots">
       <div className="review-bar">
@@ -86,10 +149,30 @@ export function ProjectBots(props: Props) {
               description: projects.find((p) => p.ID === b.ProjectID)?.Name,
             }))}
             busy={busy}
-            select={choose}
+            select={(v) => {
+              choose(v)
+              selectBatch('')
+            }}
           />
         ) : (
           <b>我的 Bot</b>
+        )}
+        {active.length > 0 && (
+          <Dropdown
+            label="历史对话"
+            heading="本项目的批次"
+            busy={busy}
+            value={current}
+            options={[
+              { value: '', label: '新对话' },
+              ...active.map((x) => ({
+                value: x.ID,
+                label: x.Sources[0]?.slice(0, 20) ?? x.ID,
+                description: x.Sources.length + ' 条来源 · v' + x.Version,
+              })),
+            ]}
+            select={selectBatch}
+          />
         )}
         <button onClick={create}>
           <Plus size={15} />
@@ -109,33 +192,48 @@ export function ProjectBots(props: Props) {
         </div>
       ) : (
         <>
-          <div className="bot-welcome">
-            <Bot size={38} />
-            <h2>{bot.Name} 可以帮你做什么？</h2>
-            <p>{project?.Name} · 宿主 Codex</p>
-            <div className="bot-cards">
-              {bot.Examples.filter((x) => !x.Hidden).map((x, i) => {
-                const Icon = icons[x.Icon as keyof typeof icons] ?? ListChecks
-                return (
-                  <button
-                    key={i}
-                    onClick={() =>
-                      put(draft + (draft && !draft.endsWith('\n') ? '\n' : '') + x.Text)
-                    }
-                  >
-                    <Icon size={19} />
-                    <b>{x.Title}</b>
-                    <small>{x.Text}</small>
-                  </button>
-                )
-              })}
+          {batch ? (
+            <BotPlan
+              key={batch.ID + batch.Version}
+              batch={batch}
+              root={project?.Directory ?? ''}
+              busy={busy}
+              approve={(Mode, Target) =>
+                action('ApprovePlan', { BatchID: batch.ID, Revision: batch.Revision, Mode, Target })
+              }
+            />
+          ) : (
+            <div className="bot-welcome">
+              <Bot size={38} />
+              <h2>{bot.Name} 可以帮你做什么？</h2>
+              <p>{project?.Name} · 宿主 Codex</p>
+              <div className="bot-cards">
+                {bot.Examples.filter((x) => !x.Hidden).map((x, i) => {
+                  const Icon = icons[x.Icon as keyof typeof icons] ?? ListChecks
+                  return (
+                    <button
+                      key={i}
+                      onClick={() =>
+                        put(draft + (draft && !draft.endsWith('\n') ? '\n' : '') + x.Text)
+                      }
+                    >
+                      <Icon size={19} />
+                      <b>{x.Title}</b>
+                      <small>{x.Text}</small>
+                    </button>
+                  )
+                })}
+              </div>
+              <button onClick={() => edit(bot)}>编辑示例</button>
             </div>
-            <button onClick={() => edit(bot)}>编辑示例</button>
-          </div>
+          )}
           <div className="review-input bot-input">
             <textarea
               aria-label="任务目标"
-              placeholder="输入目标或点击示例填入草稿…"
+              placeholder={
+                batch ? '输入拆分调整要求…' : '每行一条问题或标题，Enter 发送，Shift + Enter 换行…'
+              }
+              onKeyDown={(e) => enterToSend(e, send)}
               rows={3}
               value={draft}
               onChange={(e) => put(e.target.value)}
@@ -145,11 +243,14 @@ export function ProjectBots(props: Props) {
               <Dropdown
                 label="子 Agent"
                 heading="执行者"
-                value={workers[key] ?? bot.Program}
+                value={batch?.Program ?? workers[key] ?? bot.Program}
                 options={options}
-                busy={false}
+                busy={!!batch}
                 select={(v) => worker({ ...workers, [key]: v })}
               />
+              <button className="primary" disabled={!canPlan} onClick={send}>
+                {batch ? '调整方案' : '只读规划'}
+              </button>
             </div>
           </div>
         </>
