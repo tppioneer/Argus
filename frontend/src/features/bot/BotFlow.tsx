@@ -18,6 +18,8 @@ import {
   ChevronRight,
   Folder,
   Network,
+  LockKeyhole,
+  Minus,
   Plus,
   Sparkles,
 } from 'lucide-react'
@@ -53,6 +55,8 @@ type CreateProps = {
   defaults?: BotPreferences
 }
 type SwitchProps = {
+  active?: number
+  onLimit?: (value: number) => void
   profiles: BotProfile[]
   current: BotProfile
   switchTo: (id: string) => void
@@ -415,7 +419,9 @@ function Chooser({ label, kind, trigger, children, disabled = false }: ChooserPr
     if (!shown) toggle(true)
     requestAnimationFrame(() => {
       if (!box.current) return
-      const items = [...box.current.querySelectorAll<HTMLButtonElement>('.qb-sheet button')]
+      const items = [
+        ...box.current.querySelectorAll<HTMLButtonElement>('.qb-sheet button:not(:disabled)'),
+      ]
       const i = items.findIndex((item) => item === document.activeElement)
       items[
         i < 0 ? 0 : (i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
@@ -470,7 +476,15 @@ function Option({ icon, title, subtitle, selected, choose }: OptionProps) {
     </button>
   )
 }
-export function BotSwitch({ profiles, current, switchTo, create }: SwitchProps) {
+export function BotSwitch({
+  profiles,
+  current,
+  switchTo,
+  create,
+  active = 0,
+  onLimit,
+}: SwitchProps) {
+  const limit = current.prefs.limit
   return (
     <Chooser
       label="切换 Bot"
@@ -500,6 +514,40 @@ export function BotSwitch({ profiles, current, switchTo, create }: SwitchProps) 
         />
       ))}
       <div className="qb-rule" />
+      {!guardrailsEnabled && onLimit && (
+        <div className="qb-concurrency" onClick={(e) => e.stopPropagation()}>
+          <div>
+            <strong>并发任务数</strong>
+            <div role="group" aria-label={current.name + ' 的并发任务数'}>
+              <button
+                type="button"
+                aria-label="减少并发任务数"
+                disabled={active > 0 || limit <= 1}
+                onClick={() => onLimit(limit - 1)}
+              >
+                <Minus size={14} />
+              </button>
+              <output aria-live="polite">{limit}</output>
+              <button
+                type="button"
+                aria-label="增加并发任务数"
+                disabled={active > 0 || limit >= 8}
+                onClick={() => onLimit(limit + 1)}
+              >
+                <Plus size={14} />
+              </button>
+            </div>
+          </div>
+          {active > 0 ? (
+            <small>
+              <LockKeyhole size={13} />
+              {active} 项执行中，空闲后可修改
+            </small>
+          ) : (
+            <small>仅对当前 Bot 生效，自动保存</small>
+          )}
+        </div>
+      )}
       <button className="qb-add" onClick={create}>
         <Plus size={16} />
         创建 Bot

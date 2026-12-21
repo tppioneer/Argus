@@ -49,7 +49,7 @@ const items: Nav[] = [
     title: 'Agent 与模型',
     icon: Boxes,
     search:
-      '自动轮询 轮询池 模型池 并发 分配 调度 接入 默认 智能体 codex deepseek zcode claude 模型目录 添加模型 服务商 重新检测 断开 历史会话 同步 索引',
+      '自动轮询 轮询池 模型池 限流 429 分配 调度 接入 默认 智能体 codex deepseek zcode claude 模型目录 添加模型 服务商 重新检测 断开 历史会话 同步 索引',
     reset: ['agent', 'route'],
   },
   {
@@ -110,7 +110,7 @@ export function Center({ close, entry }: { close: () => void; entry?: AgentTab }
   const change = (patch: Partial<Values>) => set((prev) => ({ ...prev, ...patch }))
   function navigate(to: Category) {
     if (to === 'agents') {
-      const target = /轮询池|模型池|并发/.test(needle)
+      const target = /轮询池|模型池|限流|429/.test(needle)
         ? 'pool'
         : /添加模型|服务商|模型目录/.test(needle)
           ? 'models'

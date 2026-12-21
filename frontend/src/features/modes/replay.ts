@@ -6,7 +6,6 @@ export type Model = {
   icon: IconKey
   vendor: string
   qps: number
-  maxActive: number
   color: string
   trace: number[]
   enabled: boolean
@@ -47,7 +46,6 @@ export const templates: Model[] = (
       icon: 'openai',
       vendor: 'OpenAI',
       qps: 6,
-      maxActive: 2,
       color: '#2181ff',
       trace: [1, 1, 2, 2, 1, 2, 3, 2, 3, 4, 2, 2, 3, 2, 2, 4, 5, 3, 3, 4, 3, 5, 4, 3, 4],
     },
@@ -57,7 +55,6 @@ export const templates: Model[] = (
       icon: 'claude',
       vendor: 'Anthropic',
       qps: 3,
-      maxActive: 2,
       color: '#f19923',
       trace: [1, 2, 1, 2, 2, 1, 0, 1, 1, 2, 2, 1, 2, 2, 3, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0],
     },
@@ -67,7 +64,6 @@ export const templates: Model[] = (
       icon: 'gemini',
       vendor: 'Google',
       qps: 5,
-      maxActive: 3,
       color: '#12b598',
       trace: [0, 1, 1, 2, 1, 1, 2, 3, 2, 1, 2, 2, 1, 3, 3, 4, 5, 3, 2, 3, 2, 1, 1, 3, 2],
     },
@@ -95,7 +91,6 @@ export const extras: Model[] = [
     icon: 'deepseek',
     color: '#5368fa',
     qps: 4,
-    maxActive: 2,
     enabled: true,
     trace: [0, 1, 1, 2, 1, 2, 3, 2, 3, 2, 2, 1, 0, 0, 1, 3, 3, 1, 2, 0, 0, 1, 0, 1, 2],
   },
@@ -106,7 +101,6 @@ export const extras: Model[] = [
     icon: 'qwen',
     color: '#8972f4',
     qps: 4,
-    maxActive: 2,
     enabled: true,
     trace: [2, 1, 1, 2, 2, 3, 2, 1, 2, 1, 0, 2, 1, 1, 1, 2, 3, 1, 1, 2, 2, 1, 2, 1, 1],
   },

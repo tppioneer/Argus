@@ -7,13 +7,12 @@ export type RateSnapshot = {
 export type ModelSnapshot = RateSnapshot & {
   enabled?: boolean
   active?: number
-  maxActive?: number
   group?: RateSnapshot & { id: string }
 }
 
 type RateLimit = 'cooldown' | 'qps'
 type SharedLimit = 'group-cooldown' | 'group-qps'
-export type SkipReason = RateLimit | SharedLimit | 'disabled' | 'busy' | 'load'
+export type SkipReason = RateLimit | SharedLimit | 'disabled' | 'load'
 export type ModelChoice = {
   /** -1 indicates that no candidate is currently available. */
   index: number
@@ -64,9 +63,7 @@ export function pickModel(
     const reason =
       model.enabled === false
         ? 'disabled'
-        : rateGate(model, now) ||
-          (model.group && blocked.get(model.group.id)) ||
-          (model.maxActive !== undefined && (model.active ?? 0) >= model.maxActive && 'busy')
+        : rateGate(model, now) || (model.group && blocked.get(model.group.id))
     if (!reason && (model.active ?? 0) < minimum) {
       best = index
       minimum = model.active ?? 0

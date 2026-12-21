@@ -3,7 +3,6 @@ dialog.ag-prefs .ap-pool {
   & .ap-pool-title,
   & .ap-pool-add,
   & .ap-pool-ident,
-  & .ap-pool-step,
   & .ap-pool-health,
   & .ap-pool-options button {
     display: flex;
@@ -104,35 +103,24 @@ dialog.ag-prefs .ap-pool {
   & .ap-pool-capped {
     color: var(--argus-warning);
   }
-  & .ap-pool-limit {
-    margin-top: 20px;
-  }
-  & .ap-pool-step {
-    gap: 0;
-    font-weight: 550;
-    border: 1px solid var(--ap-border);
-    border-radius: 8px;
-    box-shadow: var(--ap-shade);
-    flex: none;
-  }
-  & .ap-pool-step span {
-    min-width: 34px;
-    font-variant-numeric: tabular-nums;
-    text-align: center;
-  }
-  & .ap-pool-step button {
-    display: grid;
-    width: 32px;
-    height: 32px;
-    border-radius: 7px;
-    place-items: center;
-  }
-  & .ap-pool-step button:hover:not(:disabled) {
+  & .ap-rate-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 17px;
+    padding: 14px 16px;
+    border-radius: 12px;
     background: var(--ap-soft);
+    font-size: 13px;
   }
-  & .ap-pool-step button:disabled {
-    opacity: 0.45;
-    cursor: default;
+  & .ap-rate-note svg {
+    flex: none;
+    color: var(--ap-blue);
+  }
+  & .ap-rate-note p {
+    margin: 5px 0 0;
+    line-height: 1.6;
+    font-weight: 400;
   }
   & button.au-toggle:disabled {
     opacity: 0.55;

@@ -37,12 +37,13 @@ export const promptVariables = {
   worker: ['project', 'id', 'title', 'detail', 'action'],
 } as const
 
+export const defaultTaskLimit = 3
 export const defaultPrefs: BotPreferences = {
   lead: 'Codex',
   worker: 'OpenCode',
   leadModel: 'GPT-5.4',
   workerModel: '自动轮询',
-  limit: 4,
+  limit: defaultTaskLimit,
   tools: {
     dts: { lead: true, worker: false },
     gitlab: { lead: true, worker: true },

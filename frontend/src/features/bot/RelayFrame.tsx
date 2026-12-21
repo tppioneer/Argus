@@ -71,6 +71,12 @@ export const Flag = ({ row }: { row: Report }) => (
   </span>
 )
 export function Waiting({ row }: { row: Report }) {
+  if (row.waitingForBot)
+    return (
+      <p className="rl-waiting" role="status">
+        当前 Bot 的并发任务已满。有空位时自动开始{row.waitingFor === 'fix' ? '修改' : '只读分析'}。
+      </p>
+    )
   if (row.models && (!row.models.length || (row.model && !row.models.includes(row.model))))
     return (
       <p className="rl-waiting" role="status">
@@ -84,7 +90,7 @@ export function Waiting({ row }: { row: Report }) {
           row.model +
           ' 可用，再继续' +
           (row.waitingFor === 'fix' ? '修改。' : '分析。')
-        : '等待 ' + row.worker + ' 的空闲名额。分配到模型后自动开始只读分析。'}
+        : '等待 ' + row.worker + ' 有可用模型后自动开始只读分析。'}
     </p>
   )
 }

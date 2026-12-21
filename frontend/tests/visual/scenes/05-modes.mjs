@@ -67,8 +67,11 @@ export default async function run({ page, open, shot }) {
     assert.doesNotMatch(await el('body').innerText(), /批量任务|反代|QPS|Bot 配置/)
   }
   await route('batch-pool', '.b-settings')
+  assert.equal(await el('.ap-pool-step').count(), 0)
+  assert.match(await el('.ap-rate-note').innerText(), /429/)
   await shot('18')
   await route('batch-log', '.b-log')
+  assert.match(await el('.b-log').innerText(), /429/)
   await shot('19')
   await route('team-new', '.dr-input')
   await shot('29')

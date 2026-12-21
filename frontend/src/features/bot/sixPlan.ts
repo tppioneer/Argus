@@ -1,3 +1,4 @@
+import { defaultTaskLimit } from './botPreferences'
 // Offline examples only. Tickets retain their individual acceptance criteria after grouping.
 export const instruction = '帮我处理这 6 张问题单，上传功能需要兼容旧版本。'
 export const splitRequest = '#1053 和 #1054 分开处理，其他按你的建议来。'
@@ -92,6 +93,8 @@ export interface Plan {
   finished: number[]
   scope: number
   added: number[]
+  limit: number
+  otherRunning: number
   queued: number[]
   paused: number[]
   active?: number[]
@@ -114,6 +117,8 @@ export function initialPlan(prompt = instruction): Plan {
     scope: 1,
     added: [],
     paused: [],
+    limit: defaultTaskLimit,
+    otherRunning: 0,
     queued: [],
     started: [],
     log: [],
@@ -238,9 +243,9 @@ function waiting(p: Plan, j: Job) {
   if (j.depends && !p.finished.includes(j.depends)) return '等待 04'
   return ''
 }
-export const concurrency = 3
 // Running jobs keep their slots. Only ready jobs enter the queue, in arrival order.
 function allocate(p: Plan) {
+  const concurrency = Math.max(0, p.limit - p.otherRunning)
   const eligible = batch(p)
     .filter((j) => !waiting(p, j))
     .map((j) => j.id)
@@ -332,7 +337,7 @@ export function message(p: Plan, text: string): Plan {
       replies.push(
         '#1057 独立建项，' +
           (status(next, extra) === '排队中'
-            ? concurrency + ' 个名额已满，有空位时自动开始。'
+            ? next.limit + ' 个名额已满，有空位时自动开始。'
             : status(next, extra) + '。'),
       )
     }

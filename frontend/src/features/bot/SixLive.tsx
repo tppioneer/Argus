@@ -20,7 +20,6 @@ import { avatar } from './RelayFrame'
 import type { Controller } from './SixIssues'
 import {
   batch,
-  concurrency,
   status,
   delivery,
   initialPlan,
@@ -177,7 +176,8 @@ export function Board({ plan: p, update, view, show }: Props) {
             <GitBranch size={16} />
             Orbit Web{' '}
             <b>
-              并发 {running.length} / {concurrency}
+              Bot 并发 {running.length + p.otherRunning} / {p.limit}
+              {p.otherRunning > 0 ? ' · 其他对话 ' + p.otherRunning + ' 项' : ''}
             </b>
             <button className="six-link" onClick={() => show('trees')}>
               查看工作区 <ChevronRight size={14} />

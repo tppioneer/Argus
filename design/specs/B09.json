@@ -4,7 +4,7 @@
   "title": "按依赖继续执行",
   "section": "任务分发",
   "baseline": "../screenshots/B09-six-dependency.png",
-  "sha256": "eeafce44f2f4bd0ba4a92285ed9aef11c3a94fcceeb6a12b37f777ecf878f16d",
+  "sha256": "d69c68bc3d2ee531d6e5e3cd9ad95b72b520cd1ef9cad84f2583eac9fd26204d",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -1119,7 +1119,7 @@
       "style": 51
     },
     {
-      "label": "Orbit Web 并发 1 / 3 查看工作区",
+      "label": "Orbit Web Bot 并发 1 / 3 查看工作区",
       "selector": "div.six-bar",
       "box": [
         433,

@@ -1,5 +1,6 @@
+import { activeTasks, changeLimit, balance } from './botCapacity'
 import { SixIssues } from './SixIssues'
-import { initialPlan, remaining, batch, status, two } from './sixPlan'
+import { initialPlan, remaining, batch, status, two, type Plan } from './sixPlan'
 import { enterToSend } from '../../components/chat/enterToSend'
 import { useFocusMode } from '../../components/shell/preferences'
 import { WinBar, link } from '../../components/shell/Windows'
@@ -58,7 +59,6 @@ import { BotSummary } from './BotSummary'
 import { isBotProfile } from './botPreferences'
 import { guardrailsEnabled } from '../guardrails/config'
 import { workerModels } from './taskTypeConfig'
-import { schedule } from './workerPool'
 import { managed, scopeForProject } from '../guardrails/catalog'
 import { combine, type Scope } from '../guardrails/policy'
 import { enterprise, hostModel, assignedRoute } from './guardedRoutes'
@@ -113,27 +113,32 @@ function refreshWorkers(state: DispatchState): DispatchState {
 }
 export default function Relay() {
   const quietState = useFocusMode()
-  const [data, setData] = useState<DispatchState>(() =>
-    seed(guardrailsEnabled ? managed : undefined),
+  const [profiles, saveProfiles] = useState(initialProfiles)
+  const [work, setWork] = useState(() =>
+    balance(seed(guardrailsEnabled ? managed : undefined), initialPlan(), profiles),
   )
-  useEffect(() => {
-    const resume = () =>
-      setData((previous) =>
-        previous.policy || !previous.sessions.some((s) => s.phase === 'queued')
-          ? previous
-          : {
-              ...previous,
-              sessions: schedule(previous.sessions, refreshWorkers(previous).sessions),
-            },
+  const { data, six } = work
+  const { sessions, batches } = data
+  const setData = React.useCallback(
+    (next: React.SetStateAction<DispatchState>) => {
+      setWork((prev) =>
+        balance(typeof next === 'function' ? next(prev.data) : next, prev.six, profiles),
       )
+    },
+    [profiles],
+  )
+  const updateSix: React.Dispatch<React.SetStateAction<Plan>> = (next) => {
+    setWork((prev) =>
+      balance(prev.data, typeof next === 'function' ? next(prev.six) : next, profiles),
+    )
+  }
+  useEffect(() => {
+    const resume = () => setData(refreshWorkers)
     window.addEventListener('argus:preferences', resume)
     return () => window.removeEventListener('argus:preferences', resume)
-  }, [])
-  const { sessions, batches } = data
-  const [profiles, saveProfiles] = useState(initialProfiles)
+  }, [setData])
   const demo = !guardrailsEnabled && location.hash === '#six'
   const [currentId, current] = useState(demo ? 'default' : profiles[0].id)
-  const [six, updateSix] = useState(() => initialPlan())
   const [sixView, openSixView] = useState('board')
   const [inSix, setSix] = useState(demo)
   const sixReady = currentId === 'default' && !guardrailsEnabled
@@ -259,6 +264,7 @@ export default function Relay() {
   }
   const save = (list: BotProfile[]) => {
     saveProfiles(list)
+    setWork((prev) => balance(prev.data, prev.six, list))
     try {
       localStorage.setItem(storageKey, JSON.stringify(list))
     } catch {
@@ -535,6 +541,11 @@ export default function Relay() {
             <BotSwitch
               profiles={profiles}
               current={bot}
+              active={activeTasks(work, bot.id)}
+              onLimit={(limit) => {
+                const updated = changeLimit(profiles, work, bot.id, limit)
+                if (updated !== profiles) save(updated)
+              }}
               switchTo={(id: string) => {
                 reset()
                 current(id)

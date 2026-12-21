@@ -219,7 +219,7 @@ export function independent(
   )
   return {
     ...state,
-    sessions: schedule(state.sessions, [...state.sessions, row]),
+    sessions: schedule(state.sessions, [...state.sessions, row], undefined, state.taskLimits),
     serial: state.serial + 1,
   }
 }
@@ -269,6 +269,7 @@ export function route(
     added.push(r.sessionId)
     const active: Session = {
       ...r,
+      botId,
       ...(bound && { boundProjectId: bound }),
       kind: !r.submitted && r.phase === 'ready' ? 'report' : r.kind,
       submitted: true,
@@ -371,7 +372,7 @@ export function route(
   return {
     state: {
       ...state,
-      sessions: schedule(state.sessions, sessions),
+      sessions: schedule(state.sessions, sessions, undefined, state.taskLimits),
       serial,
       batches: [batch, ...state.batches.filter((b) => b.id !== batch.id)],
     },
@@ -508,6 +509,8 @@ export function act(state: DispatchState, ids: string[], action: Action): Dispat
       state.sessions.map((s) =>
         ids.includes(s.sessionId) ? transition(s, action, state.policy) : s,
       ),
+      undefined,
+      state.taskLimits,
     ),
   }
 }

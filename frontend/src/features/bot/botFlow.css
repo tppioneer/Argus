@@ -724,3 +724,55 @@
   font-size: 12px;
   line-height: 1.65;
 }
+
+.qb-switch .qb-sheet:has(.qb-concurrency) {
+  width: 270px;
+}
+.qb-concurrency {
+  padding: 8px 10px 12px;
+  color: #253650;
+  border-bottom: 1px solid #e6ebf2;
+  margin-bottom: 4px;
+}
+.qb-concurrency > div,
+.qb-concurrency [role='group'],
+.qb-concurrency small {
+  display: flex;
+  align-items: center;
+}
+.qb-concurrency > div {
+  justify-content: space-between;
+  font-size: 13px;
+}
+.qb-concurrency strong {
+  font-weight: 550;
+}
+.qb-concurrency [role='group'] {
+  border-radius: 9px;
+  border: 1px solid #d9e2ee;
+}
+.qb-concurrency output {
+  width: 31px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.qb-concurrency button {
+  border-radius: 8px;
+  width: 30px;
+  height: 29px;
+  justify-content: center;
+  color: #006ada;
+}
+.qb-concurrency button:hover:enabled {
+  background: #ebf4ff;
+}
+.qb-concurrency button:disabled {
+  color: #b5becb;
+}
+.qb-concurrency small {
+  gap: 5px;
+  margin-top: 7px;
+  color: #63728c;
+  font-size: 12px;
+}

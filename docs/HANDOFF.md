@@ -6,10 +6,10 @@
 
 | 交付内容 | 用法 |
 | --- | --- |
-| 175 个编号 | 每个编号都有一张 [原图](../design/screenshots/) 和一份 `design/specs/<编号>.json`。[标注说明](../design/specs/README.md) 解释字段。用 `sha256` 确认标注和原图匹配，按 CSS 像素读取 `box`。标准画布为 1416 × 900，2 倍原图为 2832 × 1800。 |
-| 169 个常规场景 | `method` 为 `computed-layout`。通过 `source` 定位源码入口，结合场景、元素位置、计算样式和 [设计变量](../design/tokens.json) 实现。 |
+| 176 个编号 | 每个编号都有一张 [原图](../design/screenshots/) 和一份 `design/specs/<编号>.json`。[标注说明](../design/specs/README.md) 解释字段。用 `sha256` 确认标注和原图匹配，按 CSS 像素读取 `box`。标准画布为 1416 × 900，2 倍原图为 2832 × 1800。 |
+| 170 个常规场景 | `method` 为 `computed-layout`。通过 `source` 定位源码入口，结合场景、元素位置、计算样式和 [设计变量](../design/tokens.json) 实现。 |
 | 6 张沿用的静态参考 | S01–S05 和 P08 的 `method` 为 `static-png`，只提供原图与静态区域标注，`scene` 为空。它们不计入常规交互回归。 |
-| 10 张模拟客户区参考 | [客户区清单](../design/client/manifest.json) 另收录 07A 和 30 各 5 张。1000 × 600、1280 × 720 使用 100%，1340 × 836 使用 100%、125%、150%。用于核对项目列表和团队对话在不同尺寸下的布局，不计入 175 个编号。Windows 实机结果需要单独记录。 |
+| 10 张模拟客户区参考 | [客户区清单](../design/client/manifest.json) 另收录 07A 和 30 各 5 张。1000 × 600、1280 × 720 使用 100%，1340 × 836 使用 100%、125%、150%。用于核对项目列表和团队对话在不同尺寸下的布局，不计入 176 个编号。Windows 实机结果需要单独记录。 |
 
 ### 本版新增的 11 个画面
 
@@ -35,7 +35,7 @@
 | 35–43 我的 Bot | `/argus-bot.html` | `features/bot/BotFlow.tsx`、`BotExamples.tsx`、`botPreferences.ts` | 创建时选择宿主和高级项，首页管理示例，发送时选执行者 |
 | 44–51A 会话与工作区 | `/argus-bot.html#session`，51A 使用 `/argus-bot.html` | `features/bot/Reports.tsx`、`localIntake.ts`、`TaskSession.tsx` | 独立会话就地审批，一个 Bot 绑定一个项目，按问题分配 worktree |
 | B01–B13 六单拆解 | `/argus-bot.html#six` | `features/bot/SixIssues.tsx`、`sixPlan.ts` | 对话追加、并行执行与自动补位、人工决定与 Git 交付，参见 `SixLive.tsx` |
-| 52–62A 任务分发 | `/argus-bot.html`、`/argus-focus.html#mr` | `features/bot/Relay.tsx`、`dispatch.ts`、`relayLogic.ts`、`workerPool.ts`、`BotSummary.tsx` | 按标题分析、并发排队、补问、追加、旧版审批失效、原会话续改、汇总 |
+| 52–62A 任务分发 | `/argus-bot.html`、`/argus-focus.html#mr` | `features/bot/Relay.tsx`、`dispatch.ts`、`relayLogic.ts`、`workerPool.ts`、`BotSummary.tsx` | 按标题分析、Bot 级并发排队、补问、追加、旧版审批失效、原会话续改、汇总 |
 | F01–F13 专注调度 | `/argus-focus.html#overview` | `features/focus/queue.ts`、`Decisions.tsx`、`Overview.tsx`、`Review.tsx` | 按决定聚合、静默返回、范围授权、恢复第 42 行与草稿 |
 | 63–69A 空间回收 | `/argus-space.html#history`、`#open` | `features/bot/Space.tsx`、`Reclaim.tsx`、`reclaimRules.ts` | 预检、仅归档、清理、跳过保护项和恢复 |
 | [S01–S05 安全护栏](../design/SCREENS.md#m11) | 静态资料 | `design/screenshots` 与 `design/specs` | 保留既有画面与区域标注 |
@@ -52,7 +52,7 @@
 | 连接和项目 | 接入、项目与偏好使用样例和浏览器本机存储。不同演练入口可以独立重置 | 区分探测到的可执行程序、认证状态、可用模型和授权的项目范围 |
 | 设置 | `features/settings/preferences.ts` 管理本机偏好。`AgentSettings.tsx` 汇合 `agentProfile.ts`、`features/thread/store.ts` 和 `features/modes/poolPreferences.ts` 的草稿 | 「完成」应用更改。区分已接入的 Agent、每个 Agent 启用的模型、模型目录和轮询池。界面偏好不能代替 Agent 的真实认证和配置 |
 | 会话 | `features/history/launchPreferences.ts` 读取工作模式与历史展开偏好。普通入口沿用已保存的选择，指定模式的演练可覆盖默认模式 | 以项目、Agent 及原生会话 ID 共同识别来源。先展示元数据，需要时读取消息。移动到项目列表不迁移或删除原始存储 |
-| 模型 | 新会话预览和释放走本地算法。18 编辑 OpenCode 子 Agent 轮询池。19 按 `replay.ts` 的固定时序回放一批任务 | 真正派发时才占用名额。请求级限流由适配层报告。已有会话保持原归属 |
+| 模型 | 新会话预览和释放走本地算法。18 编辑 OpenCode 子 Agent 轮询池，不限模型会话数。38 在当前 Bot 空闲时调整任务数，53B 展示执行中的锁定。19 按 `replay.ts` 的固定时序回放一批任务 | 真正派发时才占用名额。请求级限流由适配层报告。已有会话保持原归属 |
 | 聊天与链接 | `features/thread/rich` 使用本地回复、图表和网站缩略图。浏览器与预置链接仅提示目标应用 | 真实链接只在用户点击后经 `services/openWith.ts` 交给 Windows 宿主的 [internal/openwith](../internal/openwith)。网页和 Markdown 各有一项偏好。会话内代码和脚本由 `rich/SourcePane.tsx` 只读显示，只用当前会话的文件内容，不访问磁盘 |
 | 切换 Agent | `sourceAgentId` 表示会话来源，`agentId` 表示执行者，`botId` 和 `modelId` 分别表示角色与模型。C01 直接追问仍由 Claude Code 署名。独立演练的审批与普通工作台隔离 | 核验项目、实际工作区、分支、权限与模型状态。原生 Agent 会话 ID 不能跨提供方直接复用 |
 | 快捷提交 | `handoff/publish.ts` 生成和预览同一条提示词，`main.tsx` 复用当前会话发送逻辑 | 工作区文件数仅供参考。由 Agent 预检、隔离改动、生成提交说明并报告结果。未得到真实执行结果时不可清空工作区状态 |

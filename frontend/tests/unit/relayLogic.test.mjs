@@ -315,30 +315,36 @@ test('轮询只使用 OpenCode 已启用的模型，名额释放后按顺序调�
     model: '',
   }))
   const pool = defaultPool()
-  pool.limit = 1
+  const limits = new Map([['triage', 1]])
   pool.config[0].enabled = false
-  const [first, waiting] = schedule([], requests, pool)
+  const [first, waiting] = schedule([], requests, pool, limits)
   assert.equal(first.model, 'Claude Sonnet 4.6')
   assert.equal(first.phase, 'analysis')
   assert.equal(waiting.phase, 'queued')
   assert.equal(waiting.model, '')
   assert.equal(transition(waiting, returned), waiting)
-  const [review, second] = schedule([first, waiting], [transition(first, returned), waiting], pool)
+  const [review, second] = schedule(
+    [first, waiting],
+    [transition(first, returned), waiting],
+    pool,
+    limits,
+  )
   assert.equal(second.phase, 'analysis')
   assert.equal(second.model, 'Gemini 3.1 Pro')
   const pending = schedule(
     [review, second],
     [transition(review, approve(review.revision)), second],
     pool,
+    limits,
   )
   assert.equal(pending[0].phase, 'queued')
   assert.equal(pending[0].waitingFor, 'fix')
-  const [resumed] = schedule(pending, [pending[0], transition(second, returned)], pool)
+  const [resumed] = schedule(pending, [pending[0], transition(second, returned)], pool, limits)
   assert.equal(resumed.phase, 'fix')
   assert.equal(resumed.model, first.model)
 })
 
-test('OpenCode 还未达到总并发数时仍须遵守单模型的容量', () => {
+test('单个模型可同时接收所有已分配的任务，不按会话数封顶', () => {
   const pool = defaultPool()
   pool.config = [pool.config[0]]
   const result = dispatch(seed(), {
@@ -352,7 +358,7 @@ test('OpenCode 还未达到总并发数时仍须遵守单模型的容量', () =>
   const initial = schedule([], requests, pool)
   assert.deepEqual(
     initial.map((s) => s.phase),
-    ['analysis', 'analysis', 'queued'],
+    ['analysis', 'analysis', 'analysis'],
   )
   const next = schedule(initial, [transition(initial[0], returned), ...initial.slice(1)], pool)
   assert.deepEqual(

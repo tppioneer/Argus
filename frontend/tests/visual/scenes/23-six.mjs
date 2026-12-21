@@ -38,6 +38,10 @@ export default async function run({ page, open, shot }) {
   await action('确认拆分并派发')
   await check('.six header', /3 项执行中/)
   await shot('B05')
+  await action('切换 Bot')
+  assert.ok(await page.getByLabel('增加并发任务数').isDisabled())
+  assert.ok(await page.getByLabel('减少并发任务数').isDisabled())
+  await page.keyboard.press('Escape')
   const chat = page.getByLabel('继续对话')
   const send = async (text) => {
     await chat.fill(text)
@@ -118,4 +122,9 @@ export default async function run({ page, open, shot }) {
   await click('.bs-new')
   await click('.six-launch')
   await check('.six-ask', /6 项决定/)
+  await action('切换 Bot')
+  await action('减少并发任务数')
+  assert.equal(await el('.qb-concurrency output').innerText(), '2')
+  await page.keyboard.press('Escape')
+  await check('.six-bar', /0 \/ 2/)
 }

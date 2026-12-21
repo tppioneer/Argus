@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-export const ids = ['51A', '53A', '67A']
+export const ids = ['51A', '53A', '53B', '67A']
 
 export default async function run({ page, open, shot }) {
   const el = (selector) => page.locator(selector)
@@ -28,11 +28,17 @@ export default async function run({ page, open, shot }) {
 
   // Configure the same OpenCode pool as screen 18, through the actual settings panel.
   await open(bot)
-  await button('设置').click()
-  await button('Agent 与模型').click()
-  await button('轮询池').click()
-  for (let n = 4; n > 1; n--) await button('减少并发 Agent 数量').click()
-  await button('完成').click()
+  const menu = () => button('切换 Bot').click()
+  await menu()
+  assert.equal(await el('.qb-concurrency output').innerText(), '3')
+  await button('减少并发任务数').click()
+  await button('减少并发任务数').click()
+  assert.equal(await el('.qb-concurrency output').innerText(), '1')
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await menu()
+  assert.equal(await el('.qb-concurrency output').innerText(), '1')
+  await page.keyboard.press('Escape')
   await el('.be-pick').nth(1).click()
   await click('.rl-compose .bs-send')
   const first = el('[data-session="S-1050"]')
@@ -41,9 +47,19 @@ export default async function run({ page, open, shot }) {
   assert.match(await first.innerText(), /分析中/)
   assert.match(await second.innerText(), /排队中/)
   await shot('53A')
+  await menu()
+  assert.ok(await button('增加并发任务数').isDisabled())
+  await shot('53B')
+  await page.keyboard.press('Escape')
   await click('.rl-board .rl-step')
   assert.match(await first.innerText(), /待确认/)
   assert.match(await second.innerText(), /分析中/)
+  await click('.rl-board .rl-step')
+  await menu()
+  assert.ok(await button('增加并发任务数').isEnabled())
+  await button('增加并发任务数').click()
+  await button('增加并发任务数').click()
+  await page.keyboard.press('Escape')
 
   await open('argus-space.html#open')
   await click('[aria-label="回收选项"]')

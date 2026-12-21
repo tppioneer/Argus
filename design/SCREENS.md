@@ -1,4 +1,4 @@
-# Argus Windows · 175 个界面状态
+# Argus Windows · 176 个界面状态
 
 按原型顺序编排。点首列打开原始 PNG，核对关键操作后的画面。编号含前导零、字母或前缀 B、F、S、P、C、H，与 [screens.json](screens.json) 的 `no` 一致。界面行为和反例见 [交互与验收](INTERACTIONS.md)。
 
@@ -53,8 +53,8 @@
 | [15 · 预览本次分配](screenshots/15-auto-preview.png) | `/argus-modes.html#select` | 选择「自动轮询」，发送任务，停在分配预览 | GPT-5.3-Codex 当前空闲。预览阶段还没有占用模型。 |
 | [16 · 下一项任务如何分配](screenshots/16-auto-next.png) | `/argus-modes.html#select` | 确认分配，输入下一条注册验证码任务，重开选择器 | 上一项任务开始运行后，模型占用随之更新。下一次轮到 GPT-5.4 mini。 |
 | [17 · 结束会话，释放占用](screenshots/17-release.png) | `/argus-modes.html#select` | 从左侧打开刚启动的会话，检查结束入口 | 从左侧打开运行中的会话，查看它占用的模型。结束后，模型可供其他任务使用。 |
-| [18 · 配置轮询池](screenshots/18-pool.png) | `/argus-modes.html#batch-pool` | 进入「设置 → Agent 与模型 → 轮询池」 | 选择参与轮询的模型和并发上限。按会话占用自动分配，跳过已满或受限的模型。 |
-| [19 · 查看调度记录](screenshots/19-log.png) | `/argus-modes.html#batch-log` | 打开调度记录，定位 ORB-245 | 跟踪 ORB-245 的实际分配过程，了解前两个模型被跳过的原因。 |
+| [18 · 配置轮询池](screenshots/18-pool.png) | `/argus-modes.html#batch-pool` | 进入「设置 → Agent 与模型 → 轮询池」 | 按活跃会话数分配模型，不限制模型会话数。各模型请求速率独立，收到 429 后冷却并尝试其他可用模型。 |
+| [19 · 查看调度记录](screenshots/19-log.png) | `/argus-modes.html#batch-log` | 打开调度记录，定位 ORB-245 | 首个请求收到 429 后暂停分配 30 秒，继续轮询，跳过当前请求速率已达上限的模型。 |
 
 <a id="m04"></a>
 ## 04　对话审查 · 20–28
@@ -97,7 +97,7 @@
 | [35 · 创建项目 Bot](screenshots/35-bot-create.png) | `/argus-bot.html` | 创建巡检助手，选择 Nova API 和 Claude Code | 一个 Bot 绑定一个项目，所有对话共用此项目。 |
 | [36 · 宿主 Agent 的高级选项](screenshots/36-bot-lead.png) | `/argus-bot.html` | 展开「高级选项」，停在宿主 Agent | 提示词限定分发和收集职责。Argus 提供内置调度工具，外部业务 MCP 默认关闭。 |
 | [37 · 子 Agent 的高级选项](screenshots/37-bot-worker-prompt.png) | `/argus-bot.html` | 切换到子 Agent 页签，核对工具与提示词 | 分别配置子 Agent 的工具权限和提示词，约定先分析，等你确认后再改。 |
-| [38 · 按项目切换 Bot](screenshots/38-bot-switch.png) | `/argus-bot.html` | 创建巡检助手后打开切换菜单 | 通过项目名和宿主区分 Bot，切换回 Orbit Web 的小汐。 |
+| [38 · 切换 Bot 与设置任务并发](screenshots/38-bot-switch.png) | `/argus-bot.html` | 创建巡检助手后打开 Bot 名称菜单，将并发任务数增至 4 | 当前 Bot 空闲时可调整并发任务数，范围 1–8，默认 3。切换 Bot 后各自保留设置。 |
 | [39 · 从项目内发起任务](screenshots/39-relay-home.png) | `/argus-bot.html` | 切换回小汐，打开新对话 | 输入问题或选择外部文件。小汐只处理 Orbit Web 的任务，可查询本项目的历史进度。 |
 | [40 · 整理首页示例](screenshots/40-bot-cards.png) | `/argus-bot.html` | 点击「编辑示例」 | 在首页调整卡片顺序、显示状态，或新增常用问法。 |
 | [41 · 编辑示例卡片](screenshots/41-bot-card-editor.png) | `/argus-bot.html` | 点击「按标题分析」卡片的编辑按钮 | 为“按标题分析”选择图标、标题和填入对话框的文字。 |
@@ -142,7 +142,8 @@
 | [B13 · 分支交付与 MR 回执](screenshots/B13-six-published.png) | `/argus-bot.html#six` | 确认提交、推送并创建 MR | 按分支查看模拟提交号和 MR，均待人工检视。仍可发消息查询原单。 |
 | [52 · 按标题下发分析](screenshots/52-relay-titles.png) | `/argus-bot.html` | 在小汐首页点「按标题分析」，暂不发送 | 每行输入一个问题，要求先给方案。此时无需报告文件或线上问题单。 |
 | [53 · 同项目并发分析](screenshots/53-relay-analysis.png) | `/argus-bot.html` | 发送两条示例标题，检查独立子会话 | 两项都在 Orbit Web 内只读分析，每项有自己的子会话。 |
-| [53A · 轮询池满载时排队](screenshots/53A-model-queue.png) | `/argus-bot.html` | 在设置的轮询池将 OpenCode 并发设为 1，保存后发送按标题分析示例，展开 S-1051 | S-1050 只读分析，S-1051 等待空位。首项回传后自动分配下一项。 |
+| [53A · Bot 并发满额后排队](screenshots/53A-model-queue.png) | `/argus-bot.html` | 在小汐名称菜单将并发任务数设为 1，发送按标题分析示例并展开 S-1051 | S-1050 分析中，S-1051 等待小汐的任务名额。首项待确认后，第二项自动开始分析。 |
+| [53B · 执行中锁定并发设置](screenshots/53B-bot-limit-locked.png) | `/argus-bot.html` | 在 53A 中打开小汐名称菜单 | 显示 1 项执行中，增减按钮均禁用。全部任务完成或仅剩待确认时恢复编辑。 |
 | [54 · 只派发当前项目的问题](screenshots/54-bot-question.png) | `/argus-bot.html` | 另开对话，输入退出登录与小屏表头问题 | 小汐只派发 Orbit Web 的表头问题，Nova API 的问题保留在输入框并提示切换 Bot。 |
 | [55 · 查看回传的修改方案](screenshots/55-relay-approval.png) | `/argus-bot.html` | 回到 53 的演示，模拟分析完成并展开 S-1050 | 回到订单列表问题，核对 S-1050 的原因、改法、验证方式和写入范围。 |
 | [56 · 在待处理里核对写入](screenshots/56-plan-inbox.png) | `/argus-bot.html` | 从「待处理」选择订单列表的写入请求 | 同一个方案在 Bot 和待处理中共用一个决定。每项写入独立授权，也可以回原会话调整。 |

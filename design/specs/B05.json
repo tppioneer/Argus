@@ -4,7 +4,7 @@
   "title": "三项并行，两项待决策",
   "section": "任务分发",
   "baseline": "../screenshots/B05-six-dispatch.png",
-  "sha256": "02c53d714b2876e4ce4239f5ed67acaf341fda4400f8b46fdcfcde3d91ce980f",
+  "sha256": "3c8ab3e372bbebaa27d2a8942f9fcb8e959d7f80aba82734f7e0d993f405374b",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -1105,7 +1105,7 @@
       "style": 52
     },
     {
-      "label": "Orbit Web 并发 3 / 3 查看工作区",
+      "label": "Orbit Web Bot 并发 3 / 3 查看工作区",
       "selector": "div.six-bar",
       "box": [
         433,

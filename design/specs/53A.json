@@ -1,10 +1,10 @@
 {
   "version": "0.0.1",
   "id": "53A",
-  "title": "轮询池满载时排队",
+  "title": "Bot 并发满额后排队",
   "section": "任务分发",
   "baseline": "../screenshots/53A-model-queue.png",
-  "sha256": "34e715019f09960452849f243540934b65b942aa083498040de79690a55477fd",
+  "sha256": "4a9474808cbb3f1ae58a350243e61d0e3267f6d9f477c7c4d833a3ac17b9c262",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -18,8 +18,8 @@
     ]
   },
   "route": "/argus-bot.html",
-  "action": "在设置的轮询池将 OpenCode 并发设为 1，保存后发送按标题分析示例，展开 S-1051",
-  "expected": "S-1050 只读分析，S-1051 等待空位。首项回传后自动分配下一项。",
+  "action": "在小汐名称菜单将并发任务数设为 1，发送按标题分析示例并展开 S-1051",
+  "expected": "S-1050 分析中，S-1051 等待小汐的任务名额。首项待确认后，第二项自动开始分析。",
   "source": "../../frontend/src/features/bot/Relay.tsx",
   "related": [
     "../../frontend/src/features/bot/Reports.tsx",
@@ -27,7 +27,11 @@
     "../../frontend/src/features/bot/BotSummary.tsx",
     "../../frontend/src/features/bot/relay.css",
     "../../frontend/src/features/bot/relayLogic.ts",
-    "../../frontend/src/features/bot/workerPool.ts"
+    "../../frontend/src/features/bot/workerPool.ts",
+    "../../frontend/src/features/bot/BotFlow.tsx",
+    "../../frontend/src/features/bot/botFlow.css",
+    "../../frontend/src/features/bot/botPreferences.ts",
+    "../../frontend/src/features/bot/botCapacity.ts"
   ],
   "tokens": "../tokens.json",
   "method": "computed-layout",
@@ -46,7 +50,7 @@
       "style": 0
     },
     {
-      "label": "等待 OpenCode 的空闲名额。分配到模型后自动开始只读分析。",
+      "label": "当前 Bot 的并发任务已满。有空位时自动开始只读分析。",
       "selector": "p.rl-waiting",
       "box": [
         552,
@@ -1104,7 +1108,7 @@
       "style": 53
     },
     {
-      "label": "等待 OpenCode 的空闲名额。分配到模型后自动开始只读分析。 打开",
+      "label": "当前 Bot 的并发任务已满。有空位时自动开始只读分析。 打开会话",
       "selector": "div.rl-more",
       "box": [
         552,

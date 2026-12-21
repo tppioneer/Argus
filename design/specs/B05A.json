@@ -4,7 +4,7 @@
   "title": "执行中追加两张单",
   "section": "任务分发",
   "baseline": "../screenshots/B05A-six-append.png",
-  "sha256": "30faa4c9182b84dde4e82000c7f28ac2439204743b5a5ca9b8050fb6237d3f9b",
+  "sha256": "5e79813a89f3d383d987565b3ea00bff9990fd8bbbf7583b458c2029ea513d59",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -1130,7 +1130,7 @@
       "style": 52
     },
     {
-      "label": "Orbit Web 并发 3 / 3 查看工作区",
+      "label": "Orbit Web Bot 并发 3 / 3 查看工作区",
       "selector": "div.six-bar",
       "box": [
         433,

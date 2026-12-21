@@ -4,7 +4,7 @@
   "title": "有空位时自动启动下一项",
   "section": "任务分发",
   "baseline": "../screenshots/B05B-six-refill.png",
-  "sha256": "902d76f7a9dcafe3bdf0cd1ade289c764cff5194ebec988e7dfe8325bb5fcfa2",
+  "sha256": "5480a200938c5a475e6852775a316333d78af98b854601c12ee3df016f33aa79",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -1130,7 +1130,7 @@
       "style": 52
     },
     {
-      "label": "Orbit Web 并发 3 / 3 查看工作区",
+      "label": "Orbit Web Bot 并发 3 / 3 查看工作区",
       "selector": "div.six-bar",
       "box": [
         433,

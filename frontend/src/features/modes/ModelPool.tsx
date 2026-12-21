@@ -14,7 +14,6 @@ import {
   Check,
   Info,
   X,
-  Minus,
 } from 'lucide-react'
 import opencode from '@lobehub/icons-static-svg/icons/opencode.svg'
 import openai from '@lobehub/icons-static-svg/icons/openai.svg'
@@ -55,11 +54,9 @@ function ModelStatus({ model: m, next }: { model: Occupancy; next: boolean }) {
       ? 'wait'
       : m.requests.length >= m.qps
         ? 'capped'
-        : m.active >= m.maxActive
-          ? 'full'
-          : next
-            ? 'next'
-            : 'free'
+        : next
+          ? 'next'
+          : 'free'
   return (
     <span className={'ap-pool-health ap-pool-' + state}>
       {state === 'wait' ? (
@@ -73,36 +70,12 @@ function ModelStatus({ model: m, next }: { model: Occupancy; next: boolean }) {
         {
           wait: '冷却 ' + m.remaining + ' 秒',
           capped: '暂时限流',
-          full: '已满',
           free: '可用',
           disabled: '已关闭',
           next: '下次优先',
         }[state]
       }
     </span>
-  )
-}
-function Stepper({
-  value,
-  change,
-  max = 10,
-  label,
-}: {
-  value: number
-  change: (n: number) => void
-  max?: number
-  label: string
-}) {
-  return (
-    <div className="ap-pool-step">
-      <button onClick={() => change(value - 1)} disabled={value < 2} aria-label={'减少' + label}>
-        <Minus size={13} />
-      </button>
-      <span>{value}</span>
-      <button onClick={() => change(value + 1)} disabled={value >= max} aria-label={'增加' + label}>
-        <Plus size={13} />
-      </button>
-    </div>
   )
 }
 function withOccupancy(config: Model[], models: Occupancy[]): Occupancy[] {
@@ -119,7 +92,7 @@ function withOccupancy(config: Model[], models: Occupancy[]): Occupancy[] {
 
 type PoolEditorProps = { value: PoolSettings; onChange: (value: PoolSettings) => void }
 export function PoolEditor({ value, onChange }: PoolEditorProps) {
-  const { config, limit } = value
+  const { config } = value
   const [snap] = useState(recentRun)
   const [adding, setAdding] = useState(false)
   const options = [...templates, ...extras].filter(
@@ -156,7 +129,7 @@ export function PoolEditor({ value, onChange }: PoolEditorProps) {
               已启用 {enabled} / {pool.length}
             </span>
           </div>
-          <p>优先使用会话数最少的模型，数量相同时轮流分配。</p>
+          <p>按活跃会话数均衡分配，数量相同时轮询。</p>
         </div>
         {options.length > 0 && (
           <button className="ap-pool-add" aria-expanded={adding} onClick={() => setAdding(!adding)}>
@@ -202,20 +175,16 @@ export function PoolEditor({ value, onChange }: PoolEditorProps) {
         {enabled === 1 ? '请至少保留一个启用的模型。' : ''}
         {index < 0
           ? '暂时没有可用模型，新任务将自动排队。'
-          : '自动跳过已满或限流的模型，实际分配以任务启动时的负载为准。'}
+          : '模型不设会话数上限。并发任务数在「我的 Bot」中按 Bot 设置。'}
       </p>
-      <div className="ap-lines ap-pool-limit">
-        <div className="ap-row">
-          <div>
-            <b>同时处理的任务数</b>
-            <p>超出上限的任务自动排队，正在运行的任务不受影响。</p>
-          </div>
-          <Stepper
-            label="并发 Agent 数量"
-            value={limit}
-            change={(next) => onChange({ ...value, limit: next })}
-            max={8}
-          />
+      <div className="ap-rate-note">
+        <TimerReset size={17} />
+        <div>
+          <b>请求限流</b>
+          <p>
+            不同模型的请求速率限制由服务商决定。首个请求收到 429 时，该模型冷却 30
+            秒，任务自动尝试其他可用模型。
+          </p>
         </div>
       </div>
     </div>
@@ -232,10 +201,9 @@ function Attempt({
 }) {
   const ok = a.reason === 'ready'
   const descriptions: Partial<Record<AttemptEvent['reason'], string[]>> = {
-    '429': ['收到 429', '首个请求被限流，暂停分配 30 秒。'],
+    '429': ['收到 429', '首个请求被限流，该模型冷却 30 秒，继续尝试其他模型。'],
     qps: ['暂时限流', '请求频率已达上限，自动尝试下一个模型。'],
     load: ['会话较多', '已有 ' + a.active + ' 个会话，优先选择占用更少的模型。'],
-    busy: ['已满', '已有 ' + a.active + ' 个会话，没有空闲名额。'],
     cooldown: ['冷却中', '距恢复派单还有 ' + a.remaining + ' 秒，继续轮询下一个模型。'],
     disabled: ['已关闭', '此模型未启用。'],
     ready: ['已分配', '分配前有 ' + a.active + ' 个会话，是当前占用最少的可用模型。'],

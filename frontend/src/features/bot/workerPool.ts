@@ -1,3 +1,4 @@
+import { defaultTaskLimit } from './botPreferences'
 import { routeFor } from '../guardrails/catalog'
 import { readPool, type PoolSettings } from '../modes/poolPreferences'
 import { pickModel } from '../modes/poolScheduler'
@@ -6,7 +7,7 @@ import type { Session } from './dispatch'
 import { projects } from './hostPlan'
 import { workerConnection } from './guardedRoutes'
 
-function running(row: Session) {
+export function running(row: Session) {
   return row.phase === 'analysis' || row.phase === 'fix'
 }
 
@@ -17,7 +18,6 @@ function resolve(row: Session, sessions: Session[], pool: PoolSettings) {
   const active = peers.filter(running)
   const last = peers.filter((s) => s.assignment).sort((a, b) => b.assignment! - a.assignment!)
   if (row.worker === 'OpenCode') {
-    if (active.length >= pool.limit) return ''
     const candidates = pool.config.map((m) => ({
       ...m,
       enabled: m.enabled && (!row.model || row.model === m.name),
@@ -51,6 +51,7 @@ export function schedule(
   before: Session[],
   after: Session[],
   pool: PoolSettings = readPool(),
+  taskLimits?: ReadonlyMap<string, number>,
 ): Session[] {
   const pending = after.map((row, index): Session => {
     if (row.scope || (row.phase !== 'analysis' && row.phase !== 'fix')) return row
@@ -61,9 +62,21 @@ export function schedule(
   let sequence = pending.reduce((last, row) => Math.max(last, row.assignment ?? 0), 0)
   for (const [index, row] of pending.entries()) {
     if (row.scope || row.phase !== 'queued' || !row.waitingFor) continue
+    if (
+      row.botId &&
+      pending.filter((s) => s.botId === row.botId && running(s)).length >=
+        (taskLimits?.get(row.botId) ?? defaultTaskLimit)
+    ) {
+      pending[index] = { ...row, waitingForBot: true }
+      continue
+    }
     const model = resolve(row, pending, pool)
-    if (!model) continue
-    const { waitingFor, ...rest } = row
+    const { waitingForBot: wasFull, ...candidate } = row
+    if (!model) {
+      if (wasFull) pending[index] = candidate
+      continue
+    }
+    const { waitingFor, ...rest } = candidate
     // Allocate on write admission so a second task never needs to move the first.
     const project = projects.find((p) => p.id === row.projectId)
     if (waitingFor === 'fix' && project && !row.worktree) {
@@ -75,7 +88,7 @@ export function schedule(
     }
     pending[index] = {
       ...rest,
-      phase: waitingFor,
+      phase: row.waitingFor,
       model,
       assignment: row.assignment ?? ++sequence,
     }

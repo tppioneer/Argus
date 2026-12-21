@@ -26,6 +26,8 @@ export interface Analysis {
   tests?: number
 }
 export interface Session extends Analysis {
+  botId?: string
+  waitingForBot?: boolean
   boundProjectId?: string
   scope?: Scope
   origin?: Pick<Analysis, 'sessionId' | 'path'>
@@ -56,6 +58,7 @@ export interface Batch {
   appended?: string[]
 }
 export interface DispatchState {
+  taskLimits?: ReadonlyMap<string, number>
   policy?: Policy
   sessions: Session[]
   batches: Batch[]

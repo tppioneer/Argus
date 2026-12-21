@@ -6,7 +6,6 @@ const now = 15000
 const pool = (...entries: ModelSnapshot[]) =>
   entries.map((m, id) => ({
     id,
-    maxActive: 1,
     active: 0,
     qps: 2,
     requests: [],
@@ -24,14 +23,14 @@ test('round robin wraps, skips disabled entries and normalizes a stale cursor', 
   assert.equal(pickModel(models, -1, now).index, 3)
 })
 
-test('full queue reports each gate once, with rate gates before concurrency', () => {
+test('unavailable models report each rate gate once', () => {
   const models = pool(
     { enabled: false },
-    { active: 1 },
+    { enabled: false },
     { active: 1, requests: [now, now - 999] },
     { active: 1, cooldownUntil: now + 1 },
     { qps: 0 },
-    { maxActive: 0 },
+    { cooldownUntil: now + 1 },
   )
   assert.deepEqual(pickModel(models, 2, now), {
     index: -1,
@@ -40,12 +39,17 @@ test('full queue reports each gate once, with rate gates before concurrency', ()
       { index: 2, reason: 'qps' },
       { index: 3, reason: 'cooldown' },
       { index: 4, reason: 'qps' },
-      { index: 5, reason: 'busy' },
+      { index: 5, reason: 'cooldown' },
       { index: 0, reason: 'disabled' },
-      { index: 1, reason: 'busy' },
+      { index: 1, reason: 'disabled' },
     ],
   })
   assert.deepEqual(pickModel([], 0, now), { index: -1, nextCursor: 0, skipped: [] })
+})
+
+test('a single busy model can serve more sessions regardless of its request rate', () => {
+  assert.equal(pickModel([{ active: 120, qps: 1, requests: [] }], 0, now).index, 0)
+  assert.equal(pickModel([{ active: 0, qps: 1, requests: [now] }], 0, now).index, -1)
 })
 
 test('cooldown expires at its deadline and the rolling window excludes the left boundary', () => {
@@ -53,7 +57,6 @@ test('cooldown expires at its deadline and the rolling window excludes the left 
     cooldownUntil: now,
     requests: [now - 1000, now - 2],
     active: 1,
-    maxActive: 2,
   })
   assert.equal(pickModel(models, 0, now).index, 0)
 })
@@ -93,11 +96,7 @@ test('no aggregate history is inferred from individual request counts', () => {
 })
 
 test('prefer an idle model, then the smallest absolute session count independent of capacity', () => {
-  const models = pool(
-    { active: 3, maxActive: 50 },
-    { active: 1, maxActive: 2 },
-    { active: 0, maxActive: 3 },
-  )
+  const models = pool({ active: 3 }, { active: 1 }, { active: 0 })
   assert.deepEqual(pickModel(models, 0, now), {
     index: 2,
     nextCursor: 0,
@@ -118,10 +117,10 @@ test('prefer an idle model, then the smallest absolute session count independent
 
 test('tie-breaking rotates across the least occupied eligible models only', () => {
   const models = pool(
-    { active: 1, maxActive: 4 },
+    { active: 1 },
     { cooldownUntil: now + 1 },
-    { active: 2, maxActive: 4 },
-    { active: 1, maxActive: 4 },
+    { active: 2 },
+    { active: 1 },
     { enabled: false },
     { requests: [now, now] },
   )

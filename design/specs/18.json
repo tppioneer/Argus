@@ -4,7 +4,7 @@
   "title": "配置轮询池",
   "section": "模型调度",
   "baseline": "../screenshots/18-pool.png",
-  "sha256": "bc0b0feeed8cd0302a6725f5be24da8a9aff4d52d7e3968d17c4153ae852e1a4",
+  "sha256": "69ae41707b375914ad54ecc4af3b4319a21e1a6ee4d85de519de34376cb58aec",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -19,7 +19,7 @@
   },
   "route": "/argus-modes.html#batch-pool",
   "action": "进入「设置 → Agent 与模型 → 轮询池」",
-  "expected": "选择参与轮询的模型和并发上限。按会话占用自动分配，跳过已满或受限的模型。",
+  "expected": "按活跃会话数分配模型，不限制模型会话数。各模型请求速率独立，收到 429 后冷却并尝试其他可用模型。",
   "source": "../../frontend/src/features/modes/multi.tsx",
   "related": [
     "../../frontend/src/features/settings/AgentSettings.tsx",
@@ -273,9 +273,9 @@
       "label": "添加模型",
       "selector": "button.ap-pool-add",
       "box": [
-        1073.98,
+        1074,
         252.22,
-        89.02,
+        89,
         33.23
       ],
       "state": {
@@ -329,28 +329,6 @@
       "style": 15
     },
     {
-      "label": "减少并发 Agent 数量",
-      "selector": "button",
-      "box": [
-        1045,
-        571.09,
-        32,
-        32
-      ],
-      "style": 16
-    },
-    {
-      "label": "增加并发 Agent 数量",
-      "selector": "button",
-      "box": [
-        1111,
-        571.09,
-        32,
-        32
-      ],
-      "style": 16
-    },
-    {
       "label": "取消",
       "selector": "button.ap-btn",
       "box": [
@@ -359,7 +337,7 @@
         80,
         35
       ],
-      "style": 17
+      "style": 16
     },
     {
       "label": "完成",
@@ -370,7 +348,7 @@
         80,
         35
       ],
-      "style": 18
+      "style": 17
     },
     {
       "label": "设置",
@@ -381,7 +359,7 @@
         199,
         82
       ],
-      "style": 19
+      "style": 18
     },
     {
       "label": "Agent 与模型",
@@ -392,7 +370,7 @@
         752,
         82
       ],
-      "style": 20
+      "style": 19
     },
     {
       "label": "Agent 接入 模型目录 轮询池 OpenCode 子 Agent 已",
@@ -403,7 +381,7 @@
         752,
         528
       ],
-      "style": 21
+      "style": 20
     },
     {
       "label": "Agent 接入 模型目录 轮询池 OpenCode 子 Agent 已",
@@ -412,7 +390,7 @@
         483,
         191,
         680,
-        434.09
+        448.92
       ],
       "style": 2
     },
@@ -426,21 +404,21 @@
         36
       ],
       "role": "group",
-      "style": 22
+      "style": 21
     },
     {
-      "label": "OpenCode 子 Agent 已启用 3 / 3 优先使用会话数最少",
+      "label": "OpenCode 子 Agent 已启用 3 / 3 按活跃会话数均衡分",
       "selector": "div.ap-pool.b-settings",
       "box": [
         483,
         246,
         680,
-        379.09
+        393.92
       ],
       "style": 2
     },
     {
-      "label": "OpenCode 子 Agent 已启用 3 / 3 优先使用会话数最少",
+      "label": "OpenCode 子 Agent 已启用 3 / 3 按活跃会话数均衡分",
       "selector": "div.ap-pool-heading",
       "box": [
         483,
@@ -448,7 +426,7 @@
         680,
         45.69
       ],
-      "style": 23
+      "style": 22
     },
     {
       "label": "OpenCode 子 Agent 已启用 3 / 3",
@@ -456,10 +434,10 @@
       "box": [
         483,
         246,
-        287.52,
+        252.72,
         22.19
       ],
-      "style": 23
+      "style": 22
     },
     {
       "label": "img",
@@ -473,7 +451,7 @@
       "style": 2
     },
     {
-      "label": "GPT-5.4 OpenAI 2 个会话 已满 Claude Sonne",
+      "label": "GPT-5.4 OpenAI 2 个会话 下次优先 Claude Son",
       "selector": "div.ap-lines",
       "box": [
         483,
@@ -481,10 +459,10 @@
         680,
         191.41
       ],
-      "style": 24
+      "style": 23
     },
     {
-      "label": "GPT-5.4 OpenAI 2 个会话 已满",
+      "label": "GPT-5.4 OpenAI 2 个会话 下次优先",
       "selector": "div.ap-pool-model",
       "box": [
         484,
@@ -492,7 +470,7 @@
         678,
         62.47
       ],
-      "style": 25
+      "style": 24
     },
     {
       "label": "GPT-5.4 OpenAI",
@@ -503,7 +481,7 @@
         367,
         40.47
       ],
-      "style": 26
+      "style": 25
     },
     {
       "label": "img",
@@ -525,7 +503,7 @@
         678,
         63.47
       ],
-      "style": 27
+      "style": 26
     },
     {
       "label": "Claude Sonnet 4.6 Anthropic",
@@ -536,7 +514,7 @@
         367,
         40.47
       ],
-      "style": 26
+      "style": 25
     },
     {
       "label": "img",
@@ -550,7 +528,7 @@
       "style": 2
     },
     {
-      "label": "Gemini 3.1 Pro Google 2 个会话 下次优先",
+      "label": "Gemini 3.1 Pro Google 2 个会话 可用",
       "selector": "div.ap-pool-model",
       "box": [
         484,
@@ -558,7 +536,7 @@
         678,
         63.47
       ],
-      "style": 27
+      "style": 26
     },
     {
       "label": "Gemini 3.1 Pro Google",
@@ -569,7 +547,7 @@
         367,
         40.47
       ],
-      "style": 26
+      "style": 25
     },
     {
       "label": "img",
@@ -583,26 +561,15 @@
       "style": 2
     },
     {
-      "label": "同时处理的任务数 超出上限的任务自动排队，正在运行的任务不受影响。 4",
-      "selector": "div.ap-lines.ap-pool-limit",
+      "label": "请求限流 不同模型的请求速率限制由服务商决定。首个请求收到 429 时，",
+      "selector": "div.ap-rate-note",
       "box": [
         483,
-        549.09,
+        546.09,
         680,
-        76
+        93.83
       ],
-      "style": 24
-    },
-    {
-      "label": "同时处理的任务数 超出上限的任务自动排队，正在运行的任务不受影响。 4",
-      "selector": "div.ap-row",
-      "box": [
-        484,
-        550.09,
-        678,
-        74
-      ],
-      "style": 28
+      "style": 27
     },
     {
       "label": "窗口",
@@ -613,7 +580,7 @@
         1340,
         836
       ],
-      "style": 29
+      "style": 28
     },
     {
       "label": "窗口标题栏",
@@ -624,7 +591,7 @@
         1340,
         46
       ],
-      "style": 30
+      "style": 29
     },
     {
       "label": "工作区",
@@ -635,7 +602,7 @@
         1074,
         790
       ],
-      "style": 31
+      "style": 30
     }
   ],
   "styles": [
@@ -824,17 +791,6 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "550",
-      "line": "20.72px",
-      "color": "rgb(28, 37, 55)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "7px",
-      "padding": "0px",
-      "gap": "normal"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "13.5px",
       "weight": "520",
       "line": "19.98px",
@@ -964,14 +920,14 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
+      "size": "13px",
       "weight": "400",
-      "line": "20.72px",
+      "line": "19.24px",
       "color": "rgb(28, 37, 55)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "14px 18px",
-      "gap": "18px"
+      "background": "rgb(245, 247, 251)",
+      "radius": "12px",
+      "padding": "14px 16px",
+      "gap": "10px"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
