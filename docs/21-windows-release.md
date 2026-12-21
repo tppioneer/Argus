@@ -1,6 +1,6 @@
 # Windows x64 安装与恢复
 
-当前便携版和安装版均为 0.6.0.57。Mock 数据库保持版本 3，独立 Codex 会话库使用版本 9。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
+当前便携版和安装版均为 0.6.0.63。Mock 数据库保持版本 3，独立 Codex 会话库使用版本 9。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
 
 ## 安装和升级
 
@@ -21,6 +21,72 @@
 - Go 主流程用临时目录生成含项目、会话、消息、偏好的 schema 1 库。核对迁移后的记录和独立备份，从备份恢复到另一临时目录后再读取。
 - Windows CI 用固定的 M01 便携包作为旧版程序，套用同一安装模板，在临时目录安装、启动、退出，再写入模拟会话和偏好并覆盖升级到当前编译的生产宿主。另在全新目录恢复 v2 快照。核对完整检查点，卸载后检查两份用户数据仍在。另用验收宿主演练 WebView2 工作台与持久化。只走正常流程。
 - 在 Windows 上使用 PowerShell 7 运行 scripts/windows/build.ps1，然后使用 Inno Setup 6 和 scripts/windows/installer.ps1 打包。标准安装向导为英文。输出在 build/installer，保留主程序及两份第三方声明。未做代码签名、应用商店分发和自动更新。
+
+## ISSUE-08 · 0.6.0.63 交付文件
+
+[安装 ZIP](../releases/0.6.0.63/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.63/Argus-Setup-Windows-x64.zip.sha256) 来自 [6126f70 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50851752360/artifacts/17460890113)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](90-dispatch-card.md)。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 安装 ZIP | `6428ad8d7ffc58013cf27c38bf7bff1059e27112b77ce3252614543d158a9dd8` |
+| 压缩包内安装程序 | `f886c8122f26b8e44352280c332723cb93fc019893d9ff9323b13b3392b87528` |
+| [便携 ZIP](https://github.com/tppioneer/Argus/raw/6126f70aa388cf8cb873e41eb178f77e53b5dc5e/releases/Argus-Windows-x64.zip) | `34e3c60aaecb1dcfcd718d66f87b7f5821c2b4782fcfab4d1e5e86cd61fbb68a` |
+| [现场 ZIP](https://github.com/tppioneer/Argus/raw/6126f70aa388cf8cb873e41eb178f77e53b5dc5e/releases/Argus-Device-Check.zip) | `70e133d33b699b6b825ec7fbdc20512cffec14aff303a0874e31523e09839771` |
+
+## ISSUE-06 · 0.6.0.62 交付文件
+
+[安装 ZIP](../releases/0.6.0.62/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.62/Argus-Setup-Windows-x64.zip.sha256) 来自 [0d270b9 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50851426396/artifacts/17460141002)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](89-bot-navigation.md)。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 安装 ZIP | `9b4173aae8095cec619510f838b913dd4c5cb9e760c7c80ed9ff0d6e4a110329` |
+| 压缩包内安装程序 | `e694bcebc7ce8b512cb71f11f2e98f28407ec638e0897821aa02dce7476f92a3` |
+| [便携 ZIP](https://github.com/tppioneer/Argus/raw/0d270b96842c8d364ef190ce97f30054396ad7d0/releases/Argus-Windows-x64.zip) | `95579874db9c1c300419214b1a27edf8938ac9a6224a9fa550a8710798c00731` |
+| [现场 ZIP](https://github.com/tppioneer/Argus/raw/0d270b96842c8d364ef190ce97f30054396ad7d0/releases/Argus-Device-Check.zip) | `91f30dd9c9ad1fa0e8b52c347b3cbc9bead763a1026f846b883b17b90bfbaebc` |
+
+## ISSUE-07 · 0.6.0.61 交付文件
+
+[安装 ZIP](../releases/0.6.0.61/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.61/Argus-Setup-Windows-x64.zip.sha256) 来自 [0715264 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50851202173/artifacts/17460685148)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](88-delivery-titles.md)。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 安装 ZIP | `6d3f484871f4842b524c860d10d7d87e6c5cae6755be0e58cba01094b901d6e2` |
+| 压缩包内安装程序 | `a7ddce07ad6ef7fd465b6c7af9efa04c31250c6990c11091f174fe26a6f49d06` |
+| [便携 ZIP](https://github.com/tppioneer/Argus/raw/07152648fa43eca2e4a05d55ada3eb90e7342437/releases/Argus-Windows-x64.zip) | `278de007b0fe6680be0ace14fbac07783d87b7b2510e78cb16d94eb846ac4e2c` |
+| [现场 ZIP](https://github.com/tppioneer/Argus/raw/07152648fa43eca2e4a05d55ada3eb90e7342437/releases/Argus-Device-Check.zip) | `17c709146ec3ce2707a25c16d617b41b4fc90e371f2c1d125d88f8c80f976acb` |
+
+## ISSUE-03 · 0.6.0.60 交付文件
+
+[安装 ZIP](../releases/0.6.0.60/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.60/Argus-Setup-Windows-x64.zip.sha256) 来自 [64353e8 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50850982447/artifacts/17458874545)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](87-delivery-progress.md)。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 安装 ZIP | `703d202b336825151e298be71037086e51c39a4a631f3d5046459e2253802bda` |
+| 压缩包内安装程序 | `a66a493739ebdfe1019566a16adee44f541044612a927e04ac225549ea408ca7` |
+| [便携 ZIP](https://github.com/tppioneer/Argus/raw/64353e8060686119ceb2b02f62d887b6a40ec65e/releases/Argus-Windows-x64.zip) | `1890c05152be98bb87814276245bfbae6ea45149acd0a864a4f2570e422e1105` |
+| [现场 ZIP](https://github.com/tppioneer/Argus/raw/64353e8060686119ceb2b02f62d887b6a40ec65e/releases/Argus-Device-Check.zip) | `94f12f23869e115cf616216f9543ca81f1edf70f7a5bfe5ee89d4daac3161beb` |
+
+## ISSUE-04 · 0.6.0.59 交付文件
+
+[安装 ZIP](../releases/0.6.0.59/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.59/Argus-Setup-Windows-x64.zip.sha256) 来自 [766002b 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50850759872/artifacts/17458957286)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](86-reuse-commit.md)。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 安装 ZIP | `7b058d5499c455178829d5118bf7372ec5ee09ec4ad3e4c603b1fcfe721b8028` |
+| 压缩包内安装程序 | `cc644760c3a7658d63928e4f253e13fff233053fa597604543359426f0aa0203` |
+| [便携 ZIP](https://github.com/tppioneer/Argus/raw/766002bb4be7c2971e537c8d3c800560772f38ee/releases/Argus-Windows-x64.zip) | `6c439f3a67eb56f9d814d284757e707a64d9872872522024227d4c2dc68b7805` |
+| [现场 ZIP](https://github.com/tppioneer/Argus/raw/766002bb4be7c2971e537c8d3c800560772f38ee/releases/Argus-Device-Check.zip) | `ea6fd4163563b3cc8d0ed83407a0383745cd546767ba4fc55311ac96cd434381` |
+
+## ISSUE-05 · 0.6.0.58 交付文件
+
+[安装 ZIP](../releases/0.6.0.58/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.58/Argus-Setup-Windows-x64.zip.sha256) 来自 [110634b 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50850528442/artifacts/17458289144)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](85-verification-sources.md)。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 安装 ZIP | `f86075a96e9c2d03533ebfb5b732f854198b4e94eae6c1c54efef7c9fbd92fe0` |
+| 压缩包内安装程序 | `8dfee5a8ab17da6e0621cfb96476384f903edd6232b3bfe16019c1eb0fc3c997` |
+| [便携 ZIP](https://github.com/tppioneer/Argus/raw/110634b4e0d1819416572b3da3e514da2705b1cc/releases/Argus-Windows-x64.zip) | `46a4101821d5ad3483ecd9143ccafa769341611b1ceb143f4988454245fc3c1d` |
+| [现场 ZIP](https://github.com/tppioneer/Argus/raw/110634b4e0d1819416572b3da3e514da2705b1cc/releases/Argus-Device-Check.zip) | `076b7bc210635ac3c7928b068119712ec7f5ba9569bc55245a50d10617f3d7c2` |
 
 ## ISSUE-02 · 0.6.0.57 交付文件
 

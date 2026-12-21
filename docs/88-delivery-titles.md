@@ -17,3 +17,7 @@ Windows x64 0.6.0.61 · [OpenSpec](../openspec/changes/delivery-titles/design.md
 选择关联两个单号的已验证分支，在选择页及确认页核对相同来源与另列的后续补充。每行能独立辨认任务，原验证及差异仍可查阅。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 278de007b0fe6680be0ace14fbac07783d87b7b2510e78cb16d94eb846ac4e2c。
+
+## Windows 交付
+
+[构建 0715264](https://github.com/tppioneer/Argus/actions/runs/50851202173) · [安装包](../releases/0.6.0.61/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.61/Argus-Setup-Windows-x64.zip.sha256)

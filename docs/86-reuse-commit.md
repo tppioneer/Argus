@@ -17,3 +17,7 @@ Windows x64 0.6.0.59 · [OpenSpec](../openspec/changes/reuse-commit/design.md) �
 在临时项目仅提交后沿用同一 SHA 推送，随后按已推送范围创建模拟 MR。不新增模型请求，保留原提交，Git 每步分别记账。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 6c439f3a67eb56f9d814d284757e707a64d9872872522024227d4c2dc68b7805。
+
+## Windows 交付
+
+[构建 766002b](https://github.com/tppioneer/Argus/actions/runs/50850759872) · [安装包](../releases/0.6.0.59/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.59/Argus-Setup-Windows-x64.zip.sha256)

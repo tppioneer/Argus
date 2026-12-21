@@ -17,3 +17,9 @@ Windows x64 0.6.0.62 · [OpenSpec](../openspec/changes/bot-navigation/design.md)
 从新会话进入我的 Bot，创建巡检助手，打开来源会话再返回。面包屑、输入区和侧栏与当前页面一致。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 95579874db9c1c300419214b1a27edf8938ac9a6224a9fa550a8710798c00731。
+
+## Windows 交付
+
+[构建 0d270b9](https://github.com/tppioneer/Argus/actions/runs/50851426396) · [安装包](../releases/0.6.0.62/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.62/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[bot-home](evidence/issue-06/codex-bot-home.png)。模型响应由本地测试服务提供。

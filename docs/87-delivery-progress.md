@@ -17,3 +17,7 @@ Windows x64 0.6.0.60 · [OpenSpec](../openspec/changes/delivery-progress/design.
 先提交再同名推送，保持窗口打开核对各分支显示及下一次核对时的结果。只在实际执行期间提示等待，收到终态后不再保留等待文案。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 1890c05152be98bb87814276245bfbae6ea45149acd0a864a4f2570e422e1105。
+
+## Windows 交付
+
+[构建 64353e8](https://github.com/tppioneer/Argus/actions/runs/50850982447) · [安装包](../releases/0.6.0.60/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.60/Argus-Setup-Windows-x64.zip.sha256)
