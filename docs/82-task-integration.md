@@ -50,3 +50,9 @@ Windows 实拍中发现 Bot 名称误显示内部编号，主控按钮换行。�
 - 可选 MCP 仅保存引用。未连接业务工单服务。外部浏览器和 IDE 的启动依赖本机安装与用户点击。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 4168180982287d4ec432433a26c049732b2093cadb1df2b1e6f08bda15676bf9。
+
+## Windows 交付
+
+[构建 e8f2a00](https://github.com/tppioneer/Argus/actions/runs/50839602288) · [安装包](../releases/0.6.0.55/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.55/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[bot-plan](evidence/v0.5-复验/codex-bot-plan.png) · [git-preview](evidence/v0.5-复验/codex-git-preview.png) · [code](evidence/v0.5-复验/codex-code.png) · [transfer](evidence/v0.5-复验/codex-transfer.png) · [archive](evidence/v0.5-复验/codex-archive.png) · [focus-settings](evidence/v0.5-复验/codex-focus-settings.png)。模型响应由本地测试服务提供。

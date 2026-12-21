@@ -27,3 +27,20 @@ Codex 计划默认到修改与测试，逐文件、逐命令仍须授权。仅�
 主流程使用真实 Codex App Server、回环响应服务和本机 Git 裸仓库。从六条问题修订计划、补充与新增共八条来源，选择其中的上传任务。批准修改时宿主创建工作树，用户单独批准 node --test。测试通过后在任务会话生成说明，执行 commit、push，再用 git ls-remote 核对远端分支哈希。测试仓库为 git mr 设置了本地命令替身，只验证命令约定与回执，不调用企业接口，不创建真实 MR。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 143f47fca4bbc5e3837e013fd53a9e5fb9c10aa2a9afba3d21e21c4a89ba1505。
+
+## Windows 交付
+
+[构建 321ca68](https://github.com/tppioneer/Argus/actions/runs/50840200060) · [安装包](../releases/0.6.0.56/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.56/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[我的 Bot](evidence/v0.5-交付核对/codex-bot-home.png) · [授权范围](evidence/v0.5-交付核对/codex-bot-scope.png) · [计划与依赖](evidence/v0.5-交付核对/codex-bot-plan.png) · [执行汇总](evidence/v0.5-交付核对/codex-bot-results.png) · [快捷提交](evidence/v0.5-交付核对/codex-git-preview.png) · [切换 Agent](evidence/v0.5-交付核对/codex-transfer.png) · [代码预览](evidence/v0.5-交付核对/codex-code.png) · [归档](evidence/v0.5-交付核对/codex-archive.png) · [专注设置](evidence/v0.5-交付核对/codex-focus-settings.png)。模型响应由本地测试服务提供。
+
+
+## 验证环境
+
+[Codex CLI 0.172.0](https://github.com/tppioneer/Argus/actions/runs/50840200060/job/156910055674) 和 [0.179.0](https://github.com/tppioneer/Argus/actions/runs/50840200060/job/156910055703) 两个 Codex CLI 版本均已完成临时仓库中的服务主流程和 WebView2 交互。确认页核对默认上限、切换 MR、展示本地 origin 与合入目标。快捷提交仅保存配置后检查原草稿。安装包来自对应源码提交的 Windows 安装、升级与重开步骤。运行环境为 Windows 10/11 x64 与 WebView2，安装程序未签名。
+
+OpenCode 只读交接、续聊和子任务回传使用 Linux 环境的原生 CLI 与本地兼容服务验证。未在 Windows 上连接真实商业模型或企业环境。详见[运行范围](82-task-integration.md#实测范围)。
+
+![自动交付确认窗口](evidence/v0.5-交付核对/codex-bot-scope.png)
+
+![任务与来源会话](evidence/v0.5-交付核对/codex-bot-results.png)
