@@ -548,7 +548,11 @@ export function useNavigation(
       await dispatch({ type: 'openWith', commandId: crypto.randomUUID(), apps })
     })
   }
-  function commit(plan?: import('../contracts/argus.js').CommitPlan, done?: () => void) {
+  function commit(
+    plan?: import('../contracts/argus.js').CommitPlan,
+    done?: () => void,
+    saveOnly = false,
+  ) {
     if (!session?.turnId) return
     const previousTurnId = session.turnId
     void change(async () => {
@@ -558,6 +562,7 @@ export function useNavigation(
         previousTurnId,
         commandId: crypto.randomUUID(),
         ...(plan ? { plan } : {}),
+        ...(saveOnly ? { saveOnly: true } : {}),
       })
       done?.()
     })

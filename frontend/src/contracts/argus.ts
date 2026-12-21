@@ -48,6 +48,7 @@ export interface OriginView {
   }
 }
 export interface Message {
+  submission?: CommitPlan
   originView?: OriginView
   transfer?: TransferInfo
   sources?: SourceReference[]
@@ -230,7 +231,13 @@ export type Command = { commandId: string } & (
     }
   | ({ type: 'manageSpace'; projectId: string; ids: string[] } & SpaceOperation)
   | { type: 'openWith'; apps: OpenWith }
-  | { type: 'quickCommit'; sessionId: string; previousTurnId: string; plan?: CommitPlan }
+  | {
+      type: 'quickCommit'
+      sessionId: string
+      previousTurnId: string
+      plan?: CommitPlan
+      saveOnly?: boolean
+    }
   | { type: 'relayPace'; botId: string; enabled: boolean }
   | { type: 'relayRelease'; botId: string; batchId: string; index: number }
   | { type: 'relayResume' }

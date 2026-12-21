@@ -3,6 +3,7 @@ import { Check, ChevronDown } from 'lucide-react'
 
 export type Option = { value: string; label: string; description?: string; icon?: ReactNode }
 type Props = {
+  editable?: boolean
   triggerLabel?: string
   label: string
   heading: string
@@ -15,6 +16,7 @@ type Props = {
 }
 
 export function Dropdown({
+  editable,
   triggerLabel,
   label,
   heading,
@@ -28,6 +30,7 @@ export function Dropdown({
   const values = options.map((o) => o.value)
   const current = options.find((o) => o.value === value)
   const id = useId()
+  const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const [cursor, setCursor] = useState<string | null>(null)
   const open = cursor !== null && !busy && values.length > 0
@@ -50,9 +53,10 @@ export function Dropdown({
     if (!busy && value !== next) select(next)
   }
 
-  // Keep DOM focus on the trigger. Only an explicit choice changes the selection.
-  function navigate(event: KeyboardEvent<HTMLButtonElement>) {
+  // Keyboard navigation keeps focus on the trigger or editable input.
+  function navigate(event: KeyboardEvent<HTMLButtonElement | HTMLInputElement>) {
     if (busy || event.nativeEvent.isComposing) return
+    if (editable && !open && !['ArrowUp', 'ArrowDown'].includes(event.key)) return
     switch (event.key) {
       case 'ArrowDown':
         move(open ? Math.min(active + 1, values.length - 1) : selected)
@@ -85,33 +89,73 @@ export function Dropdown({
 
   return (
     <div className={'dropdown ' + placement}>
-      <button
-        type="button"
-        className="dropdown-trigger"
-        title={current?.description}
-        role="combobox"
-        aria-label={label}
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        aria-activedescendant={open ? id + '-' + active : undefined}
-        aria-disabled={busy || !values.length}
-        disabled={!values.length}
-        onKeyDown={navigate}
-        onBlur={() => setCursor(null)}
-        onClick={toggle}
-      >
-        {prefix && (
-          <>
-            {prefix}
-            <span className="divider" />
-          </>
-        )}
-        {current?.icon}
-        <span className="dropdown-name">
-          {triggerLabel ?? current?.label ?? (value || '暂无选项')}
-        </span>
-        <ChevronDown size={15} aria-hidden="true" />
-      </button>
+      {editable ? (
+        <div className="dropdown-editor">
+          {prefix}
+          <input
+            ref={input}
+            type="text"
+            role="combobox"
+            aria-autocomplete="none"
+            spellCheck={false}
+            autoComplete="off"
+            placeholder="选择或输入分支名"
+            aria-label={label}
+            aria-expanded={open}
+            aria-controls={open ? id : undefined}
+            aria-activedescendant={open ? id + '-' + active : undefined}
+            disabled={busy}
+            value={value}
+            onChange={(e) => {
+              setCursor(null)
+              select(e.target.value)
+            }}
+            onKeyDown={navigate}
+            onBlur={() => setCursor(null)}
+          />
+          <button
+            type="button"
+            aria-label={'选择' + label}
+            aria-expanded={open}
+            disabled={busy}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              input.current?.focus()
+              toggle()
+            }}
+          >
+            <ChevronDown size={15} />
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="dropdown-trigger"
+          title={current?.description}
+          role="combobox"
+          aria-label={label}
+          aria-expanded={open}
+          aria-controls={open ? id : undefined}
+          aria-activedescendant={open ? id + '-' + active : undefined}
+          aria-disabled={busy || !values.length}
+          disabled={!values.length}
+          onKeyDown={navigate}
+          onBlur={() => setCursor(null)}
+          onClick={toggle}
+        >
+          {prefix && (
+            <>
+              {prefix}
+              <span className="divider" />
+            </>
+          )}
+          {current?.icon}
+          <span className="dropdown-name">
+            {triggerLabel ?? current?.label ?? (value || '暂无选项')}
+          </span>
+          <ChevronDown size={15} aria-hidden="true" />
+        </button>
+      )}
       {open && (
         <div className="dropdown-menu" onMouseDown={(event) => event.preventDefault()}>
           <div className="dropdown-heading">{heading}</div>

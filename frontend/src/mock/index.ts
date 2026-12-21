@@ -2,7 +2,7 @@ import { captureOrigin } from '../client/handoff-history.js'
 import { currentChoice, handoffContext, handoffTargets, handoffText } from '../client/handoff.js'
 import { batchOverview } from '../client/overview.js'
 import { baseProfile, currentBot, profiles } from '../client/bots.js'
-import { actionKey, submission } from '../client/actions.js'
+import { actionKey, submission, planError, commitReceipt } from '../client/actions.js'
 import { archiveReason, cleanupReason } from '../client/space.js'
 import {
   agentFor,
@@ -529,20 +529,21 @@ export function createMock(options: MockOptions = {}) {
         s.queue?.length
       )
         return stale()
-      if (s.planPausedUntil) return fail('BUSY', '套餐额度已用尽，请等待恢复或切换 Agent。')
+      if (!c.saveOnly && s.planPausedUntil)
+        return fail('BUSY', '套餐额度已用尽，请等待恢复或切换 Agent。')
       const branch = projectOf(s).branch
       const key = actionKey(s, branch)
-      const plan = c.plan ?? state.submissions?.[key]
-      if (
-        !plan ||
-        !/^([A-Za-z0-9_][A-Za-z0-9_.-]*)(\/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$/.test(plan.branch) ||
-        plan.branch.includes('..') ||
-        !['git push', 'git mr'].includes(plan.method)
-      )
-        return fail('INVALID_INPUT', '请检查目标分支。')
+      const plan = c.plan ?? (c.saveOnly ? undefined : state.submissions?.[key])
+      if (!plan) return fail('INVALID_INPUT', '请先设置提交方式。')
+      const error = planError(plan, branch)
+      if (error) return fail('INVALID_INPUT', error)
       state.submissions = { ...state.submissions, [key]: { ...plan } }
-      append(s, 'user', submission(plan, branch))
-      append(s, 'agent', '已收到模拟提交提示词。未执行 Git，也未向远端发送数据。')
+      if (c.saveOnly) {
+        changed()
+        return ok({ sessionId: s.id, turnId: c.previousTurnId })
+      }
+      append(s, 'user', submission(plan, branch)).submission = { ...plan }
+      append(s, 'agent', commitReceipt(plan))
       changed(s)
       return ok({ sessionId: s.id, turnId: c.previousTurnId })
     }

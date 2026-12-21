@@ -765,7 +765,7 @@ export async function walkthrough(run) {
     await capture('quick-wheel', true)
     await click('提交代码')
     await click('git mr')
-    await page.getByRole('textbox', { name: '目标分支' }).fill('origin/develop')
+    await page.getByRole('combobox', { name: '目标分支' }).fill('origin/develop')
     await page.locator('.submit-plan input[type=checkbox]').check()
     await page.locator('.submit-plan summary').click()
     await capture('quick-config')
@@ -784,10 +784,7 @@ export async function walkthrough(run) {
     await page
       .getByRole('button', { name: '提交代码', exact: true })
       .click({ modifiers: ['Control'] })
-    assert.equal(
-      await page.getByRole('textbox', { name: '目标分支' }).inputValue(),
-      'origin/develop',
-    )
+    assert.equal(await page.getByRole('combobox', { name: '目标分支' }).inputValue(), 'develop')
     await click('取消')
     await page.mouse.move(1, 1)
     await capture('quick-sent')

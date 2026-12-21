@@ -71,7 +71,7 @@ export async function allocationJourney(run) {
 }
 
 export async function worktreeJourney(run) {
-  let pending, parallel, restoredSession
+  let pending, parallel, restoredSession, savedPrompt
   await run(async (page, click, capture) => {
     await openAutoDraft(page, click)
     const project = (await checkpoint(page)).projects[0]
@@ -174,6 +174,13 @@ export async function worktreeJourney(run) {
     await capture('quota-switch')
     await click('取消')
     await click('关闭修复详情')
+    await hub.click({ modifiers: ['Control'] })
+    const config = page.getByRole('dialog', { name: '提交代码' })
+    await config.getByRole('combobox', { name: '目标分支' }).fill('review/github-login')
+    assert(await config.getByRole('button', { name: '保存并发送' }).isDisabled())
+    await capture('submit-paused')
+    await click('仅保存配置')
+    await config.waitFor({ state: 'hidden' })
     assert.equal(await editor.inputValue(), originalDraft)
     await page.setViewportSize({ width: 1000, height: 600 })
     await click('会话操作')
@@ -357,6 +364,7 @@ export async function worktreeJourney(run) {
         resumed.messages.filter((m) => m.role === 'user' && m.text === followup).length,
         1,
       )
+      await page.locator('.thread-title .completed').waitFor()
     }
   })
   await run(async (page, click, capture) => {
@@ -370,5 +378,108 @@ export async function worktreeJourney(run) {
       .getByText('已恢复会话，分配新的模拟工作区。已清理的文件未恢复。')
       .waitFor()
     await capture('cleanup-restored')
+    await click('生成分析报告')
+    await click('批准在原会话修复')
+    await click('仅允许本次')
+    await page.locator('.commit-context').filter({ hasText: '3 个文件有改动' }).waitFor()
+    await capture('submit-ready')
+    const before = await checkpoint(page)
+    const form = page.getByRole('dialog', { name: '提交代码' })
+    const target = form.getByRole('combobox', { name: '目标分支' })
+    await click('会话操作')
+    await page.getByRole('button', { name: '提交代码', exact: true }).hover()
+    await capture('submit-hint', true)
+    await click('提交代码')
+    assert.equal(await target.inputValue(), stored.workspace.branch)
+    await capture('submit-push')
+    await click('git mr')
+    await click('选择目标分支')
+    await page.getByRole('option', { name: 'develop' }).waitFor()
+    await capture('submit-branches')
+    await page.getByRole('option', { name: 'develop' }).click()
+    await form.getByRole('checkbox').check()
+    await form.locator('summary').click()
+    const prompt = await form.locator('.prompt-text').innerText()
+    assert.match(prompt, /预检.*git fetch.*origin\/develop.*rebase.*生成提交说明.*git mr/s)
+    await capture('submit-preview')
+    await click('仅保存配置')
+    await form.waitFor({ state: 'hidden' })
+    const saved = await checkpoint(page)
+    assert.deepEqual(saved.sessions, before.sessions)
+    assert.equal(
+      saved.submissions[JSON.stringify([stored.projectId, stored.workspace.branch, stored.agentId])]
+        .branch,
+      'develop',
+    )
+    savedPrompt = prompt
+  })
+  await run(async (page, click, capture) => {
+    await page.setViewportSize({ width: 1340, height: 836 })
+    const editor = page.getByRole('textbox', { name: '消息草稿' })
+    await editor.fill('保留这条草稿')
+    const before = await checkpoint(page)
+    const source = before.sessions.find((s) => s.id === restoredSession.id)
+    const hub = page.getByRole('button', { name: '会话操作' })
+    await hub.hover()
+    const send = page.getByRole('button', { name: '提交代码', exact: true })
+    await send.hover()
+    await page.locator('.submit-tip').filter({ hasText: 'git mr → develop · rebase' }).waitFor()
+    await capture('submit-saved', true)
+    await send.click()
+    await page.locator('.commit-meta').waitFor()
+    await page.locator('.window[aria-busy=false]').waitFor()
+    const sent = await checkpoint(page)
+    const receiver = sent.sessions.find((s) => s.id === source.id)
+    assert.equal(receiver.messages.at(-2).text, savedPrompt)
+    assert.equal(receiver.messages.length, source.messages.length + 2)
+    assert.deepEqual(
+      sent.sessions.filter((s) => s.id !== source.id),
+      before.sessions.filter((s) => s.id !== source.id),
+    )
+    const receiptVisible = () =>
+      page
+        .locator('article .reply')
+        .last()
+        .evaluate((el) => {
+          const reader = el.closest('.reader').getBoundingClientRect()
+          const reply = el.getBoundingClientRect()
+          return reply.top >= reader.top && reply.bottom <= reader.bottom
+        })
+    await capture('submit-mr')
+    assert(await receiptVisible())
+    await page.setViewportSize({ width: 1000, height: 600 })
+    await hub.click({ modifiers: ['Control'] })
+    await click('git push')
+    const form = page.getByRole('dialog', { name: '提交代码' })
+    const target = form.getByRole('combobox', { name: '目标分支' })
+    await target.fill('review/github-login')
+    await form.getByRole('checkbox').uncheck()
+    await capture('submit-edit')
+    await click('保存并发送')
+    await form.waitFor({ state: 'hidden' })
+    await page.locator('.commit-meta').nth(1).waitFor()
+    const after = (await checkpoint(page)).sessions.find((s) => s.id === source.id)
+    assert.equal(after.messages.length, receiver.messages.length + 2)
+    assert.match(after.messages.at(-2).text, /git push.*origin\/review\/github-login/)
+    assert.equal(after.messages.at(-2).submission.sync, false)
+    assert.equal(await editor.inputValue(), '保留这条草稿')
+    await capture('submit-sent')
+    assert(await receiptVisible())
+    await page.setViewportSize({ width: 1340, height: 836 })
+    await click('设置')
+    await click('深色')
+    await click('应用')
+    await page.locator('html[data-theme=dark]').waitFor({ state: 'attached' })
+    await hub.click({ modifiers: ['Control'] })
+    await click('git mr')
+    await form.getByRole('checkbox').check()
+    await form.locator('summary').click()
+    await capture('submit-dark')
+    await click('取消')
+    await form.waitFor({ state: 'hidden' })
+    assert.deepEqual(
+      (await checkpoint(page)).sessions.find((s) => s.id === source.id),
+      after,
+    )
   })
 }

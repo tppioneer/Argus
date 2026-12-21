@@ -370,7 +370,7 @@ test('当前会话保存提交目标并发送模拟提示词', async () => {
   assert.equal(result.value.sessionId, session.id)
   const state = (await app.port.snapshot()).value
   assert.deepEqual(Object.values(state.submissions), [plan])
-  assert.match(state.sessions[0].messages.at(-2).text, /origin\/develop.*rebase.*git mr/)
+  assert.match(state.sessions[0].messages.at(-2).text, /origin\/develop.*rebase.*git mr/s)
 })
 
 test('自建 Bot 各自保存输入示例和任务进度', async () => {
@@ -985,4 +985,34 @@ test('核对独立工作区后归档清理，重开后在新工作区恢复原�
   assert.deepEqual(restored.messages.slice(0, -1), original.messages)
   assert.equal(restored.archivedBranch, undefined)
   assert.equal(restored.workspace.branch, 'argus/' + sessionId + '-restored')
+})
+
+test('仅保存推送配置并重开，当前会话单击复用原目标及提示词', async () => {
+  const { createMock } = await import('../dist/mock/index.js')
+  const { submission, changedFiles } = await import('../dist/client/actions.js')
+  const app = createMock({
+    checkpoint: JSON.stringify({ ...example.memory, snapshot: example.snapshot }),
+  })
+  const snapshot = (await app.port.snapshot()).value
+  const session = snapshot.sessions[0]
+  const branch = snapshot.projects.find((p) => p.id === session.projectId).branch
+  const command = { type: 'quickCommit', sessionId: session.id, previousTurnId: session.turnId }
+  const plan = { method: 'git push', branch: 'review/github-login', sync: false }
+  assert.equal(changedFiles(snapshot, session), session.changes.length)
+  const saved = await app.port.dispatch({
+    ...command,
+    commandId: 'save-submit',
+    saveOnly: true,
+    plan,
+  })
+  assert(saved.ok)
+  const reopened = createMock({ checkpoint: app.dump() })
+  assert.deepEqual((await reopened.port.snapshot()).value.sessions, snapshot.sessions)
+  const result = await reopened.port.dispatch({ ...command, commandId: 'send-submit' })
+  assert(result.ok)
+  const messages = (await reopened.port.snapshot()).value.sessions[0].messages
+  assert.equal(messages.length, session.messages.length + 2)
+  assert.deepEqual(messages.at(-2).submission, plan)
+  assert.equal(messages.at(-2).text, submission(plan, branch))
+  assert.match(messages.at(-1).text, /origin\/review\/github-login/)
 })

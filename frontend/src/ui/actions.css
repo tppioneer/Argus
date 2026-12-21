@@ -70,79 +70,331 @@
 .wheel-disc button:disabled {
   opacity: 0.48;
 }
-.quick-wheel small {
+.submit-tip {
+  display: none;
   position: absolute;
-  bottom: -28px;
-  right: 0;
+  right: calc(100% + 12px);
+  bottom: 0;
   width: max-content;
+  max-width: 280px;
   font-size: 12px;
+  line-height: 1.55;
   background: var(--argus-history-surface);
   border: var(--rule);
-  padding: 4px 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  box-shadow: var(--argus-menu-shadow);
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+.quick-wheel:has(.wheel-disc button:last-child:is(:hover, :focus-visible)) .submit-tip {
+  display: grid;
+  gap: 4px;
+}
+.submit-tip strong {
+  font-size: 14px;
+}
+.submit-tip span:last-child {
+  border-top: var(--rule);
+  margin-top: 5px;
+  padding-top: 9px;
+}
+.submit-tip kbd,
+.submit-hint kbd {
+  background: var(--argus-history-surface);
+  border: var(--rule);
   border-radius: 6px;
+  padding: 2px 6px;
+  font: inherit;
 }
-.submit-plan,
-.opener-settings {
-  margin: 16px 0;
-  line-height: 1.6;
-}
-.submit-plan p,
-.opener-settings small {
+.commit-context {
+  width: var(--compose-width);
+  margin: 0 auto;
+  min-height: 32px;
+  display: flex;
+  gap: 10px;
   font-size: 13px;
+  align-items: center;
   color: var(--muted);
+  flex: none;
+}
+.commit-context span {
+  max-width: 52%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--argus-chat-secondary);
+}
+.user-message .commit-meta {
+  font-weight: 550;
+  margin-bottom: 6px;
+}
+dialog[open]:has(> .submit-plan) {
+  display: flex;
+  flex-direction: column;
+  width: min(526px, 100% - 48px);
+  padding: 0;
+  overflow: hidden;
+}
+dialog:has(> .submit-plan) > header {
+  margin: 0;
+  padding: 18px 24px 5px;
+}
+dialog:has(> .submit-plan) > footer {
+  border-top: var(--rule);
+  margin-top: 0;
+  padding: 14px 24px;
+  flex: none;
+}
+dialog:has(> .submit-plan) > footer button:first-child {
+  margin-right: auto;
+  padding: 0 5px;
+}
+dialog:has(> .submit-plan) > footer button:nth-child(2) {
+  border: var(--rule);
+}
+.submit-plan {
+  padding: 0 24px 12px;
+  overflow: auto;
+  line-height: 1.55;
+  font-size: 13px;
+}
+.submit-plan > p,
+.opener-settings small,
+.submit-plan small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.submit-plan > p[role='alert'] {
+  color: var(--argus-danger);
+}
+.submit-plan strong,
+.submit-plan b {
+  font-size: 13.5px;
+  font-weight: 570;
+}
+.method,
+.target,
+.opener-settings > div,
+.submit-plan summary,
+.submit-hint,
+.sync-row,
+.target > div > span,
+.dropdown-editor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .method,
 .target,
 .opener-settings > div {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 14px 0;
+  margin: 17px 0;
 }
-.method button,
-.target > * {
-  flex: 1;
-  min-width: 0;
+.opener-settings {
+  margin: 16px 0;
+  line-height: 1.6;
 }
 .method button {
-  height: 54px;
+  flex: 1;
+  justify-content: flex-start;
+  height: 68px;
+  text-align: left;
   border: var(--rule);
   border-radius: 12px;
+  padding: 0 14px;
+  gap: 10px;
 }
 .method button[aria-pressed='true'] {
   color: var(--accent);
   background: var(--argus-chat-tint);
   border-color: currentColor;
 }
-.submit-plan b {
+.method button[aria-pressed='true'] svg:last-child {
+  margin-left: auto;
+  color: white;
+  background: var(--accent);
+  padding: 2px;
+  border-radius: 50%;
+}
+.method strong {
+  color: var(--argus-chat-ink);
+  font-size: 15px;
+}
+.submit-plan small {
+  display: block;
+  font-weight: 400;
+}
+.target {
+  align-items: flex-end;
+}
+.target > div {
+  min-width: 0;
+  flex: 1;
+}
+.target > div:last-child {
+  flex: 1.44;
+}
+.target > svg {
+  margin-bottom: 12px;
+  flex: none;
+}
+.target b {
   display: block;
   margin-bottom: 6px;
+}
+.target > div > span,
+.dropdown-editor {
+  padding: 0 10px;
+  height: 40px;
+  background: var(--argus-chat-surface);
+  border-radius: 9px;
   font-size: 13px;
 }
-.submit-plan label {
-  cursor: pointer;
+.target > div > span > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.target input {
-  width: 100%;
-  padding: 7px;
+.target > div > span > svg {
+  flex: none;
+}
+.dropdown-editor {
   border: var(--rule);
-  border-radius: 6px;
-  background: var(--argus-chat-surface);
+  background: var(--argus-history-surface);
+  gap: 0;
+  padding-right: 4px;
+}
+.dropdown-editor:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--argus-chat-tint);
+}
+.dropdown-editor input {
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  outline: none;
+  font: inherit;
   color: inherit;
+  background: transparent;
+}
+.dropdown-editor button {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.target .dropdown.inline .dropdown-menu {
+  width: 100%;
+  left: 0;
+  border: var(--rule);
+}
+.target .dropdown-menu [role='option'] > span {
+  max-width: 180px;
+}
+.sync-row,
+.submit-plan summary {
+  cursor: pointer;
+  padding: 11px 0;
+  line-height: 1.7;
+}
+.sync-row > span,
+.submit-plan summary > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.sync-row input {
+  appearance: none;
+  width: 38px;
+  height: 21px;
+  border-radius: 20px;
+  background: var(--argus-chrome-line);
+  padding: 2px;
+  cursor: pointer;
+  flex: none;
+}
+.sync-row input:checked {
+  background: var(--accent);
+}
+.sync-row input:before {
+  display: block;
+  content: '';
+  width: 17px;
+  height: 17px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #18274430;
+}
+.sync-row input:checked:before {
+  transform: translateX(17px);
+}
+.sync-row:has(:checked) > svg {
+  color: var(--accent);
 }
 .submit-plan details {
   border-top: var(--rule);
-  margin: 15px 0;
-  padding-top: 14px;
+  margin: 7px 0 4px;
 }
-.submit-plan summary,
-.rich-reply summary {
-  cursor: pointer;
+.submit-plan summary {
+  color: var(--accent);
+  gap: 7px;
+}
+.submit-plan summary > span,
+.submit-plan summary svg:first-child {
+  color: var(--argus-chat-ink);
+}
+.submit-plan summary:after {
+  content: '⌄';
+  font-size: 16px;
+}
+.submit-plan details[open] summary:after {
+  transform: rotate(180deg);
+}
+.submit-plan .prompt-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  background: var(--argus-chat-surface);
+  padding: 11px 14px;
+  line-height: 1.7;
+  font-size: 12.5px;
+  border-radius: 10px;
+  user-select: text;
 }
 .submit-hint {
   background: var(--argus-chat-tint);
-  padding: 11px 14px;
+  padding: 10px 12px;
   border-radius: 10px;
+  font-size: 12px;
+  line-height: 2;
+  align-items: flex-start;
+}
+.submit-hint svg {
+  margin-top: 3px;
+  color: var(--accent);
+}
+.submit-state {
+  margin-top: 8px;
+}
+.rich-reply summary {
+  cursor: pointer;
+}
+@media (max-height: 670px) {
+  .method,
+  .target {
+    margin: 10px 0;
+  }
+  .method button {
+    height: 55px;
+  }
+  .sync-row,
+  .submit-plan summary {
+    padding: 6px 0;
+  }
+  .submit-hint {
+    padding: 6px 12px;
+  }
+  .target .dropdown-menu .dropdown-heading {
+    display: none;
+  }
 }
 .opener-settings > div {
   justify-content: space-between;

@@ -1,4 +1,5 @@
 import { Allocation } from './Allocation.js'
+import { changedFiles, destination } from '../client/actions.js'
 import { waitingFor } from '../client/pool.js'
 import { AgentIcon } from './Agent.js'
 import { agentName } from '../client/agents.js'
@@ -11,7 +12,7 @@ import { Transfer } from './Library.js'
 import { Inspector, MessageInspector, type InspectorView } from './Inspector.js'
 import { repairs } from '../client/results.js'
 import { ResultSummary } from './Results.js'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import {
   CirclePause,
   ChevronRight,
@@ -44,6 +45,10 @@ export function Thread({
 }) {
   const { pending, status, id, messages } = session
   const history = repairs(session, project)
+  const count =
+    !session.archived && !session.planPausedUntil && !pending && status === 'completed'
+      ? changedFiles(nav.state, session)
+      : 0
   const [allocation, showAllocation] = useState(false)
   type Attachment = { messageId: string; index: number }
   const [panel, setView] = useState<InspectorView | Attachment | null>(null)
@@ -97,6 +102,39 @@ export function Thread({
     requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }))
   }
   const running = status === 'running'
+  // A quick submission appends a request and its Mock receipt in a single transaction.
+  // Keep the report and results above those messages so the latest reply stays visible.
+  let resultIndex = messages.length
+  while (
+    resultIndex >= 2 &&
+    messages[resultIndex - 2]?.submission &&
+    messages[resultIndex - 1]?.role === 'agent'
+  ) {
+    resultIndex -= 2
+  }
+  const results = (
+    <>
+      {session.reports.map((r) => (
+        <ReportCard key={r.id} report={r} project={project} nav={nav} />
+      ))}
+      {!session.archived &&
+        session.phase === 'analysis' &&
+        ['completed', 'idle'].includes(status) &&
+        !pending &&
+        !session.queue?.length &&
+        !!currentChoice(session) && (
+          <button
+            className="retry"
+            disabled={nav.disabled || !!nav.blocked}
+            onClick={nav.generateReport}
+          >
+            <FileText size={15} />
+            {session.reports.length ? '重新生成报告' : '生成分析报告'}
+          </button>
+        )}
+      <ResultSummary history={history} open={openResult} active={view?.turnId} />
+    </>
+  )
   const live = (
     <div className="thread-split" inert={!!past}>
       <div className="conversation">
@@ -183,16 +221,26 @@ export function Thread({
               if (m.answer) return <Receipt key={m.id} message={m} />
               if (m.role === 'user')
                 return (
-                  <p className="user-message" key={m.id}>
-                    {m.decision?.value === 'revise' && <small>补充要求</small>}
-                    {m.guidance && (
-                      <small>
-                        <Zap size={13} />
-                        立即引导
-                      </small>
-                    )}
-                    {m.text}
-                  </p>
+                  <Fragment key={m.id}>
+                    {index === resultIndex && results}
+                    <p className="user-message">
+                      {m.submission && (
+                        <small className="commit-meta">
+                          <GitBranch size={14} />
+                          {m.submission.method} → {destination(m.submission)} ·{' '}
+                          {m.submission.sync ? '同步并 rebase' : '无需同步'}
+                        </small>
+                      )}
+                      {m.decision?.value === 'revise' && <small>补充要求</small>}
+                      {m.guidance && (
+                        <small>
+                          <Zap size={13} />
+                          立即引导
+                        </small>
+                      )}
+                      {m.text}
+                    </p>
+                  </Fragment>
                 )
               if (m.role === 'tool') {
                 const toolKey = JSON.stringify([id, m.id])
@@ -252,25 +300,7 @@ export function Thread({
                 </section>
               )
             })}
-            {session.reports.map((r) => (
-              <ReportCard key={r.id} report={r} project={project} nav={nav} />
-            ))}
-            {!session.archived &&
-              session.phase === 'analysis' &&
-              ['completed', 'idle'].includes(status) &&
-              !pending &&
-              !session.queue?.length &&
-              !!currentChoice(session) && (
-                <button
-                  className="retry"
-                  disabled={nav.disabled || !!nav.blocked}
-                  onClick={nav.generateReport}
-                >
-                  <FileText size={15} />
-                  {session.reports.length ? '重新生成报告' : '生成分析报告'}
-                </button>
-              )}
-            <ResultSummary history={history} open={openResult} active={view?.turnId} />
+            {resultIndex === messages.length && results}
             {pending && <Question pending={pending} nav={nav} />}
             {!session.archived &&
               (status === 'stopped' || status === 'failed') &&
@@ -301,6 +331,13 @@ export function Thread({
                   })}{' '}
                   恢复
                 </span>
+              </div>
+            )}
+            {count > 0 && (
+              <div className="commit-context">
+                <GitBranch size={14} />
+                <span>{project.branch}</span>
+                {count} 个文件有改动
               </div>
             )}
             <Transfer nav={nav} session={session} />
