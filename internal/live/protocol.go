@@ -87,6 +87,9 @@ func (a *session) threadCall(servers map[string]struct{}) action {
 		params["model"] = a.Model
 		return action{"thread/resume", "", params}
 	}
+	if a.Model != "" {
+		params["model"] = a.Model
+	}
 	params["ephemeral"] = false
 	params["environments"] = []string{}
 	return action{"thread/start", "", params}
@@ -270,6 +273,16 @@ func (a *session) notify(method string, e event) (action, bool, string) {
 	if method == "turn/completed" && a.Turn == e.Turn.ID {
 		stopping := a.State == "stopping"
 		a.expireRequests()
+		if e.Turn.Error != nil && e.Turn.Status == "failed" {
+			m := e.Turn.Error.Message + " " + string(e.Turn.Error.CodexErrorInfo)
+			if strings.Contains(m, "429") || strings.Contains(m, "rateLimitExceeded") || strings.Contains(m, "usageLimitExceeded") {
+				a.limited = a.ExecutionID
+				a.limitNote = "限流或额度不足"
+				if strings.Contains(m, "429") {
+					a.limitNote = "HTTP 429"
+				}
+			}
+		}
 		a.transition(a.ExecutionID, e.Turn.Status)
 		for _, it := range e.Turn.Items {
 			a.merge(e.Turn.ID, it, true)

@@ -56,6 +56,7 @@ export type Intent =
   | 'close'
   | 'review'
 type Command = {
+  Model?: string
   EditPath?: string
   ID: string
   ProjectID: string

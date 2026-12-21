@@ -21,3 +21,9 @@ UI-07 需要可恢复的单项目任务与消息通道，执行不依赖打开 B
 官方 CLI 与本地响应服务在临时项目完成五个分析任务，验证五个独立会话和结果。只读分析不会访问本机源码。文件修改须等独立工作树可用。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 8ba7d45a0f66440ab7c155cbf5b5d37327cac806079b6c075d35c07fba0bb1b7。
+
+## Windows 交付
+
+[构建 7501dcf](https://github.com/tppioneer/Argus/actions/runs/50833166761) · [安装包](../releases/0.6.0.45/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.45/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[bot-results](evidence/bot-03/codex-bot-results.png)。模型响应由本地测试服务提供。

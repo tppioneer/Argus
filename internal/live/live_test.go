@@ -410,6 +410,9 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal(e)
 	}
 	approved = updated[0]
+	if e = s.SetPool([]string{"gpt-5.4", "gpt-5.3-codex"}); e != nil {
+		t.Fatal(e)
+	}
 	_, e = s.ControlBatch(BatchAction{BatchID: approved.ID, Revision: approved.Revision, Action: "start"})
 	if e != nil {
 		t.Fatal(e)
@@ -437,6 +440,19 @@ func TestCodexConversation(t *testing.T) {
 			t.Fatal("task receipt")
 		}
 		ids[task.SessionID] = true
+	}
+	pool, e := s.ModelPool()
+	if e != nil || len(pool.Recent) < 5 {
+		t.Fatal("allocations", e)
+	}
+	observed := map[string]bool{}
+	for _, r := range pool.Recent {
+		if ids[r.Session] {
+			observed[r.Model] = true
+		}
+	}
+	if len(observed) != 2 {
+		t.Fatal("model rotation", observed)
 	}
 	t.Log("independent child sessions returned five durable results")
 	t.Log("native read-only planner preserved six sources through two revisions and scoped approval")

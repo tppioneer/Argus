@@ -73,6 +73,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		a = newSession()
 		a.Session = Session{ProjectID: project, ID: uid(), Title: string(title[:min(32, len(title))]), Directory: c.Directory, Program: c.Program}
 
+		if err = s.allocate(a, c.Model); err != nil {
+			return "", err
+		}
 		if batch != nil {
 			if batch.launch == 0 && !info.Features.StructuredEdit {
 				return "", errors.New("当前 Codex 不支持结构化规划")

@@ -1,6 +1,7 @@
 export type Role = { Prompt: string; MCP: string }
 export type Example = { Title: string; Text: string; Icon: string; Hidden: boolean }
 export type ProjectBot = {
+  Limit?: number
   ID: string
   ProjectID: string
   Name: string

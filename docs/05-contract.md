@@ -444,3 +444,7 @@ ControlBatch({BatchID, Revision, Action, Text?, TaskID?}) 执行 start、pause �
 ### BOT-04 · 业务请求
 
 BotDecisions() 提供批次下未决业务问题。每个 business 决定用 SessionID 定位批次，ExecutionID 定位尚未启动的任务。ResolveDecision 复核 ID、Revision、Scope 与任务身份，仅接受 Answers.rule。其他请求沿用原生会话和真实执行。两类标识不可互换。
+
+### SCH-01（真实工作区）
+
+ModelPool 返回 Models、Loads、Cursor 及最近 100 条分配。SetPool 按输入顺序去重并重置游标。Dispatch 新会话的 Model 为 auto 或固定 ID，已有会话沿用原分配。BotLimit(botID,limit) 仅在无活动批次时可变更。详见 [分配与占用](74-model-scheduling.md)。

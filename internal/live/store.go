@@ -45,6 +45,7 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	Model                                                       string `json:",omitempty"`
 	EditPath                                                    string `json:",omitempty"`
 	ProjectID                                                   string `json:",omitempty"`
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
@@ -66,9 +67,11 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
-	initialBatch *Batch
-	checkCancel  context.CancelFunc
-	requests     map[string]string
+	assignment, limited, limitNote string
+	nextCursor                     int
+	initialBatch                   *Batch
+	checkCancel                    context.CancelFunc
+	requests                       map[string]string
 	Session
 	states map[string]string
 	link   *link
@@ -135,7 +138,7 @@ func (s *Service) load() error {
 		s.directory = path
 	}
 	var version int
-	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 7 {
+	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 8 {
 		return unavailable
 	}
 	if err := s.migrate(version); err != nil {
@@ -254,6 +257,9 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 		return err
 	}
 	if err = a.persistExecution(tx, c); err != nil {
+		return err
+	}
+	if err = a.recordAllocation(tx); err != nil {
 		return err
 	}
 	if err = a.persistBatch(tx); err != nil {

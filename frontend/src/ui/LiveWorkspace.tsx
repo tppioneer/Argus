@@ -1,4 +1,5 @@
 import { host } from '../client/projectBots.js'
+import { LiveModels, type Pool } from './LiveModels.js'
 import { ProjectBots } from './ProjectBots.js'
 import { ExecutionHistory } from './ExecutionHistory.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -113,9 +114,22 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     }
   }, [epoch])
 
+  const [dialog, open] = useState<'settings' | 'projects' | 'inbox' | 'edit' | 'records' | ''>('')
+  const [pool, updatePool] = useState<Pool>({ Models: [], Loads: {}, Recent: [] })
+  const [model, chooseModel] = useState('auto')
+  useEffect(() => {
+    let active = true
+    host<Pool>('ModelPool')
+      .then((p) => {
+        if (active) updatePool(p)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [dialog, id])
   const [bots, showBots] = useState(false)
   const [collapsed, collapse] = useState(false)
-  const [dialog, open] = useState<'settings' | 'projects' | 'inbox' | 'edit' | 'records' | ''>('')
   const key = projectID + '/' + id
   const [busy, lock] = useState(false)
   const [error, report] = useState('')
@@ -330,6 +344,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       const next = await livePort.dispatch({
         ID: crypto.randomUUID(),
         ProjectID: projectID,
+        Model: action === 'new' ? model : '',
         Action: action,
         EditPath: action === 'new' || action === 'send' ? path : '',
         Session: id,
@@ -654,7 +669,26 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         <AgentIcon id="codex" />
                         Codex
                         <i />
-                        {session?.Model || '本机默认模型'}
+                        {session?.Model ||
+                          (!pool.Models.length ? (
+                            '本机默认模型'
+                          ) : (
+                            <Dropdown
+                              label="分配模型"
+                              heading="按会话负载选择"
+                              options={[
+                                { label: '自动轮询', value: 'auto' },
+                                ...pool.Models.map((value) => ({
+                                  value,
+                                  label: value,
+                                  description: '占用 ' + (pool.Loads[value] ?? 0),
+                                })),
+                              ]}
+                              value={model}
+                              select={chooseModel}
+                              busy={busy}
+                            />
+                          ))}
                       </span>
                     )}
                     {canEdit && (
@@ -803,6 +837,14 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 placement="below"
               />
             </div>
+            <LiveModels
+              pool={pool}
+              sessions={sessions}
+              update={(p) => {
+                chooseModel('auto')
+                updatePool(p)
+              }}
+            />
             <h3>Agent 与模型</h3>
             <InstallationPanel name="Codex" probe={probe} busy={busy} expanded />
             <p className="agent-hint">

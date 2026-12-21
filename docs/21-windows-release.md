@@ -1,6 +1,6 @@
 # Windows x64 安装与恢复
 
-当前便携版和安装版均为 0.6.0.44。Mock 数据库保持版本 3，独立 Codex 会话库使用版本 7。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
+当前便携版和安装版均为 0.6.0.46。Mock 数据库保持版本 3，独立 Codex 会话库使用版本 7。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
 
 ## 安装和升级
 
@@ -21,6 +21,28 @@
 - Go 主流程用临时目录生成含项目、会话、消息、偏好的 schema 1 库。核对迁移后的记录和独立备份，从备份恢复到另一临时目录后再读取。
 - Windows CI 用固定的 M01 便携包作为旧版程序，套用同一安装模板，在临时目录安装、启动、退出，再写入模拟会话和偏好并覆盖升级到当前编译的生产宿主。另在全新目录恢复 v2 快照。核对完整检查点，卸载后检查两份用户数据仍在。另用验收宿主演练 WebView2 工作台与持久化。只走正常流程。
 - 在 Windows 上使用 PowerShell 7 运行 scripts/windows/build.ps1，然后使用 Inno Setup 6 和 scripts/windows/installer.ps1 打包。标准安装向导为英文。输出在 build/installer，保留主程序及两份第三方声明。未做代码签名、应用商店分发和自动更新。
+
+## BOT-04 · 0.6.0.46 交付文件
+
+[安装 ZIP](../releases/0.6.0.46/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.46/Argus-Setup-Windows-x64.zip.sha256) 来自 [fdc8b09 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50833539414/artifacts/17450453818)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](73-task-decisions.md)。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 安装 ZIP | `92c899712d39ca47dd192262ed361a18aed219216686bf53f50029558d8aa0bb` |
+| 压缩包内安装程序 | `1e47422bdd09e30c446c95eaf7a95ec9fc5ebe6e434caafde5e5b3b09ed267c6` |
+| [便携 ZIP](https://github.com/tppioneer/Argus/raw/fdc8b0986c5dbebb6fe6f0d3b6257e08b38a4f40/releases/Argus-Windows-x64.zip) | `6bc05f20da1bdcb8a42b72243bfa2d16d3bbd2b80460657b2de4edeb50e30fa5` |
+| [现场 ZIP](https://github.com/tppioneer/Argus/raw/fdc8b0986c5dbebb6fe6f0d3b6257e08b38a4f40/releases/Argus-Device-Check.zip) | `4cdaf0d080d536b65530267534477e82e8b25ad1eec316b3a43103a10182dc74` |
+
+## BOT-03 · 0.6.0.45 交付文件
+
+[安装 ZIP](../releases/0.6.0.45/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.45/Argus-Setup-Windows-x64.zip.sha256) 来自 [7501dcf 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50833166761/artifacts/17451686735)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](72-bot-dispatch.md)。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 安装 ZIP | `b6ce7afa629d063a0668198fc0a4b9c6c587db69115ddb27db1d7abda0c0ff58` |
+| 压缩包内安装程序 | `8d76c329ba6203e9a074e6380e6c4197270d66c989e416423121e6865c249bd7` |
+| [便携 ZIP](https://github.com/tppioneer/Argus/raw/7501dcfc771f85c2932337e01fe5d050bced36ab/releases/Argus-Windows-x64.zip) | `8ba7d45a0f66440ab7c155cbf5b5d37327cac806079b6c075d35c07fba0bb1b7` |
+| [现场 ZIP](https://github.com/tppioneer/Argus/raw/7501dcfc771f85c2932337e01fe5d050bced36ab/releases/Argus-Device-Check.zip) | `d706f949484647fcce94d012aca4f12b1df34b9258c6b69033d58995555aea06` |
 
 ## BOT-02 · 0.6.0.44 交付文件
 

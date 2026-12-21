@@ -209,6 +209,25 @@ export function ProjectBots(props: Props) {
         ) : (
           <b>我的 Bot</b>
         )}
+        {bot && (
+          <Dropdown
+            label="任务并发"
+            heading="此 Bot 共用名额"
+            value={String(bot.Limit ?? 3)}
+            options={Array.from({ length: 8 }, (_, i) => ({
+              label: '并发 ' + (i + 1),
+              value: String(i + 1),
+            }))}
+            busy={busy || active.some((b) => ['running', 'paused'].includes(b.State))}
+            select={(v) => {
+              host<ProjectBot>('BotLimit', bot.ID, Number(v))
+                .then((saved) =>
+                  list((rows) => rows.map((row) => (row.ID === saved.ID ? saved : row))),
+                )
+                .catch((e) => report(String(e)))
+            }}
+          />
+        )}
         {active.length > 0 && (
           <Dropdown
             label="历史对话"

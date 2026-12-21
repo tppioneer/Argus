@@ -16,6 +16,7 @@ type BotExample struct {
 	Hidden            bool
 }
 type ProjectBot struct {
+	Limit                        int
 	ID, Name, ProjectID, Program string
 	Host, Worker                 BotRole
 	Examples                     []BotExample
@@ -57,6 +58,9 @@ func (s *Service) ProjectBots() ([]ProjectBot, error) {
 		if rows.Scan(&raw) != nil || json.Unmarshal(raw, &b) != nil {
 			return nil, unavailable
 		}
+		if b.Limit == 0 {
+			b.Limit = 3
+		}
 		out = append(out, b)
 	}
 	return out, rows.Err()
@@ -97,6 +101,7 @@ func (s *Service) SaveBot(input ProjectBot) (ProjectBot, error) {
 	}
 	if b.Revision == 0 {
 		b.ID = uid()
+		b.Limit = 3
 	}
 	b.Revision++
 	result, err := s.db.Exec("INSERT INTO project_bots VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,data=excluded.data WHERE project_bots.revision=excluded.revision-1", b.ID, b.ProjectID, b.Revision, string(encode(b)))

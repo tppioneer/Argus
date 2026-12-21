@@ -19,3 +19,9 @@ UI-08 要求业务问题、代码方案和命令许可独立处理，当前项�
 业务问题支持模型给出的选项及用户自填回答。业务选择进入对应子任务提示，绝不代答另一个请求。回传的文件方案、补充修订、单次命令按 LIVE-07 执行。执行者没有专属工作树时仅分析，写入能力在 SCH-02 开通。验收用例以官方 CLI 和本地响应服务处理订单规则与五项独立执行。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 6bc05f20da1bdcb8a42b72243bfa2d16d3bbd2b80460657b2de4edeb50e30fa5。
+
+## Windows 交付
+
+[构建 fdc8b09](https://github.com/tppioneer/Argus/actions/runs/50833539414) · [安装包](../releases/0.6.0.46/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.46/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[bot-rule](evidence/bot-04/codex-bot-rule.png)。模型响应由本地测试服务提供。

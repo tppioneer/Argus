@@ -137,3 +137,5 @@ LocalData 新增 SaveSettings(Preferences, string)。含业务配置的保存操
 ### 项目 Bot 与计划
 
 codex.db v6 增加 project_bots，v7 增加 bot_batches 及 bot_revisions。配置和批次有独立版本。保存时按前一版比较，批次指向项目 Bot。每次提交同时留存不可变修订。只读规划使用独立原生连接，规划会话不作为子执行显示，结束后释放进程。
+
+真实库 v8 增加单行 model_pool（模型标识列表与轮转游标），allocations 按 execution 主键记录会话、模型、选择依据和限流说明。当前占用由内存执行态计算。旧会话没有分配历史时不补造记录。

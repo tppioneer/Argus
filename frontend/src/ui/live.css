@@ -274,3 +274,22 @@
   font-size: 12px;
   white-space: pre-wrap;
 }
+.live .fixed-agent .dropdown.inline .dropdown-menu {
+  top: auto;
+  bottom: calc(100% + 10px);
+}
+.model-config {
+  padding: 12px 0;
+  border-block: var(--rule);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.model-config textarea {
+  border: var(--rule);
+  border-radius: 9px;
+  background: var(--argus-chat-bg);
+  color: inherit;
+  font: inherit;
+  width: 100%;
+  padding: 8px;
+}

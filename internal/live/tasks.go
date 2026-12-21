@@ -149,16 +149,22 @@ func (s *Service) nextLocked() (Batch, Command, bool) {
 	counts := map[string]int{}
 	for _, b := range list {
 		for _, t := range b.Tasks {
-			if t.State == "running" {
+			if t.State == "running" && inUse(s.sessions[t.SessionID]) {
 				counts[b.BotID]++
 			}
 		}
 	}
 	for _, b := range list {
-		if b.State != "running" || counts[b.BotID] >= 1 {
+		if b.State != "running" {
 			continue
 		}
 		bot, err := s.bot(b.BotID)
+		if bot.Limit == 0 {
+			bot.Limit = 3
+		}
+		if counts[b.BotID] >= bot.Limit {
+			continue
+		}
 		if err != nil {
 			continue
 		}
