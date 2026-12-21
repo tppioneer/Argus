@@ -15,6 +15,8 @@ export type LiveItem = {
   State: string
 }
 export type LiveSession = {
+  Archived: boolean
+  Cleaned: boolean
   Origin: string
   LimitReason: string
   Snapshots: ChangeRecord[] | null

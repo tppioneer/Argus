@@ -21,6 +21,7 @@ import (
 
 type Item struct{ ID, Native, Turn, Role, Text, State, ExecutionID string }
 type Session struct {
+	Archived, Cleaned                                                                             bool
 	Origin, LimitReason                                                                           string
 	Snapshots                                                                                     []Change
 	Imported, Promoted                                                                            bool

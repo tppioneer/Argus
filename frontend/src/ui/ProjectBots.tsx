@@ -10,6 +10,7 @@ import { Dropdown } from './Dropdown.js'
 import './project-bots.css'
 
 type Props = {
+  space: () => void
   rules: import('../client/live.js').LiveDecision[]
   renderDecision: (
     d: import('../client/live.js').LiveDecision,
@@ -243,6 +244,7 @@ export function ProjectBots(props: Props) {
             }}
           />
         )}
+        {active.length > 0 && <button onClick={props.space}>回收空间</button>}
         {active.length > 0 && (
           <Dropdown
             label="历史对话"

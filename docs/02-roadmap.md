@@ -175,4 +175,4 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 
 - V0.2 [创建](70-project-bots.md)、[规划](71-bot-planning.md)、[派发](72-bot-dispatch.md)、[决定](73-task-decisions.md)。
 - V0.3 [调度](74-model-scheduling.md)、[隔离与重试](75-task-worktrees.md)、[专注](76-focus-decisions.md)。Windows 使用 SCH-03 修订版及以后版本。
-- V0.4 [第二执行者与本地历史](77-agent-history.md)。
+- V0.4 [第二执行者与本地历史](77-agent-history.md)、[交接](78-agent-handoff.md)、[回收](79-archive-recovery.md)。

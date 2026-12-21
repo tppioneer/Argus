@@ -1,8 +1,8 @@
 # Argus · Windows 客户端
 
-当前工单交付 [AG-02](docs/78-agent-handoff.md) · Windows 0.6.0.51
+当前工单交付 [AG-03](docs/79-archive-recovery.md) · Windows 0.6.0.52
 
-[下载 0.6.0.47 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.47/Argus-Setup-Windows-x64.zip) · [0.6.0.51 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
+[下载 0.6.0.50 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.50/Argus-Setup-Windows-x64.zip) · [0.6.0.52 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
 
 **体验入口**　从标题栏点「Mock 体验」。[九页截图指南](releases/0.6.0.42/Argus-Mock-UI.pdf) · [演练与验收](docs/69-mock-ui.md)。产品负责人已确认体验通过。
 

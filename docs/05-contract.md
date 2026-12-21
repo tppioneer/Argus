@@ -464,3 +464,7 @@ DiscoverAgents、InspectAgent 按 codex、opencode 标识提供原生能力。Di
 ### AG-02
 
 HandoffPreview(source) 返回目标 Agent、摘要和基于来源版本的 Scope。确认后 Dispatch(new) 增加 Origin、TransferScope。服务重新生成上下文校验来源、目标与完整摘要，接手会话只保存 Origin 和不可写的 Snapshots，不复用执行、决定、队列或任务的权限。LimitReason 来自执行回执，成功回复后清除。
+
+### AG-03
+
+ArchivePreview 按会话返回归档限制、工作树保护原因、预计字节数和核对 Token。Archive 接收显式 ID、Token 与 Clean，逐项报告。归档记录可查，RestoreArchive 恢复保留目录的会话，已清理的会话仍保留证据副本。

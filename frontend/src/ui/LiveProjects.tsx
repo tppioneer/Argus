@@ -14,6 +14,7 @@ import { ProjectIcon } from './Workspace.js'
 import { AgentIcon } from './Agent.js'
 
 type Props = {
+  space: () => void
   rules: number
   bots: () => void
   inbox: () => void
@@ -28,6 +29,7 @@ type Props = {
   settings: () => void
 }
 export function LiveProjects({
+  space,
   rules,
   bots,
   inbox,
@@ -72,6 +74,9 @@ export function LiveProjects({
       <div className="tree">
         <div className="label">
           项目
+          <button aria-label="回收空间" title="回收空间" onClick={space}>
+            回收
+          </button>
           <button aria-label="项目管理" title="项目管理" onClick={manage}>
             <ListFilter size={16} />
           </button>
@@ -81,7 +86,8 @@ export function LiveProjects({
         </div>
         {all.map((p) => {
           const expanded = !folded.includes(p.ID)
-          const rows = sessions.filter((s) => s.ProjectID === p.ID)
+          const archive = sessions.filter((s) => s.Archived && s.ProjectID === p.ID)
+          const rows = sessions.filter((s) => !s.Archived && s.ProjectID === p.ID)
           return (
             <div key={p.ID}>
               <div className={'project-row ' + (project?.ID === p.ID && !active ? 'current' : '')}>
@@ -117,6 +123,21 @@ export function LiveProjects({
               </div>
               {expanded && (
                 <div className="live-history">
+                  {archive.length > 0 && (
+                    <details>
+                      <summary>已归档 · {archive.length}</summary>
+                      {archive.map((s) => (
+                        <button
+                          className="thread"
+                          key={s.ID}
+                          title={s.Title}
+                          onClick={() => pick(p.ID, s.ID)}
+                        >
+                          <span>{s.Title}</span>
+                        </button>
+                      ))}
+                    </details>
+                  )}
                   {rows.some((s) => s.Imported && !s.Promoted) && (
                     <details>
                       <summary>

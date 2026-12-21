@@ -373,3 +373,16 @@
   min-height: 70px;
   resize: vertical;
 }
+.archive-project > div {
+  padding: 8px 0;
+  border-bottom: var(--rule);
+}
+.archive-project summary {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 5px;
+  cursor: pointer;
+}
+.archive-project {
+  overflow-wrap: anywhere;
+}

@@ -29,10 +29,18 @@ func TestTaskWorkspace(t *testing.T) {
 	}
 	git("add", "sum.js")
 	git("commit", "-m", "baseline")
-	s := &Service{directory: filepath.Join(root, "conversation"), projects: []Project{{ID: "p", Directory: repo, key: identity(repo)}}}
+	s, err := open(root, []string{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer Close(s)
+	project, err := s.register(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
 	a := newSession()
 	a.Directory = repo
-	a.ProjectID = "p"
+	a.ProjectID = project.ID
 	a.TaskID = uid()
 	a.TaskBranch = "fix/orbit-1051"
 	x, e := loadChange(repo, "sum.js", uid(), uid())
@@ -56,6 +64,47 @@ func TestTaskWorkspace(t *testing.T) {
 	edited, _ := os.ReadFile(filepath.Join(task.Workspace, "sum.js"))
 	if !a.validTree() || string(file) != x.Before || string(edited) != x.After || len(task.Sources) != 2 || task.State != "ready" {
 		t.Fatal("task continuity")
+	}
+	a.ID = uid()
+	a.BatchID = uid()
+	a.State = "ready"
+	a.Title = "upload"
+	b.ID = a.BatchID
+	b.ProjectID = project.ID
+	b.BotID = uid()
+	b.State = "done"
+	b.Tasks[0].State = "verified"
+	b.Tasks[0].SessionID = a.ID
+	if _, e = s.db.Exec("INSERT INTO project_bots VALUES(?,?,1,'{}')", b.BotID, project.ID); e != nil {
+		t.Fatal(e)
+	}
+	if e = s.saveBatch(&b); e != nil {
+		t.Fatal(e)
+	}
+	s.sessions[a.ID] = a
+	s.order = []string{a.ID}
+	if e = s.commit(a, nil); e != nil {
+		t.Fatal(e)
+	}
+	rows, e := s.ArchivePreview()
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.Archive([]ArchiveRequest{{ID: a.ID, Token: rows[0].Token}}); e != nil || !a.Archived || !a.validTree() {
+		t.Fatal("archive", e)
+	}
+	if _, e = gitAt(a.Workspace, "commit", "-am", "fix upload"); e != nil {
+		t.Fatal(e)
+	}
+	rows, e = s.ArchivePreview()
+	if e != nil || rows[0].Protect != "" {
+		t.Fatal(e, rows)
+	}
+	if _, e = s.Archive([]ArchiveRequest{{ID: a.ID, Token: rows[0].Token, Clean: true}}); e != nil || !a.Cleaned {
+		t.Fatal("cleanup", e)
+	}
+	if git("branch", "--show-current") != "main" {
+		t.Fatal("original checkout")
 	}
 }
 

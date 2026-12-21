@@ -23,3 +23,9 @@ UI-14 和 UI-15 以决定计数，共用确认仅适用于同批同项目只读�
 ## Windows 回归修订
 
 SCH-02 初版在从工作区进入 Bot 时新增了条件执行的 React 状态调用，导致 Windows WebView2 报错 #310，SCH-03 初版也受影响。将追加方式状态提前到可见性判断之前。两次初始构建均不推荐安装。修订版沿用 0.6.0.49，重新构建并通过同一套 Windows 脚本验证。
+
+## Windows 交付
+
+[构建 f0e165a](https://github.com/tppioneer/Argus/actions/runs/50835908766) · [安装包](../releases/0.6.0.49/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.49/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[bot-results](evidence/sch-03/codex-bot-results.png)。模型响应由本地测试服务提供。

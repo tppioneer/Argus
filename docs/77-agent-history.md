@@ -23,3 +23,9 @@ Windows 请将原生 opencode.exe 放入 PATH，已在 OpenCode 完成相应提�
 在隔离临时目录中用官方 OpenCode 1.19.6、兼容本机 HTTP 服务完成发送、断开、恢复和第二轮回复，原生会话 ID 一致。导入和移出历史折叠区使用临时 JSONL 验证。Windows 宿主主流程使用 Codex，未以真实付费账号或外部 MCP 验收 OpenCode。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 7508275f3667d8ef41ccafa5d94dc0bc7d2cb49c6a07267b5f126eb5916fdc08。
+
+## Windows 交付
+
+[构建 d69dfa1](https://github.com/tppioneer/Argus/actions/runs/50836118592) · [安装包](../releases/0.6.0.50/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.50/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[negotiated](evidence/ag-01/codex-negotiated.png)。模型响应由本地测试服务提供。

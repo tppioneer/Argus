@@ -1,3 +1,4 @@
+import { ArchiveSpace } from './ArchiveSpace.js'
 import { LiveWheel } from './LiveWheel.js'
 import { AgentHistory, type AgentSettings } from './AgentHistory.js'
 import { host } from '../client/projectBots.js'
@@ -116,7 +117,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     }
   }, [epoch])
 
-  const [dialog, open] = useState<'settings' | 'projects' | 'inbox' | 'edit' | 'records' | ''>('')
+  const [dialog, open] = useState<
+    'space' | 'settings' | 'projects' | 'inbox' | 'edit' | 'records' | ''
+  >('')
   const [pool, updatePool] = useState<Pool>({ Models: [], Loads: {}, Recent: [] })
   const [model, chooseModel] = useState('auto')
   useEffect(() => {
@@ -177,13 +180,14 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const program = session?.Program || installation?.Path || ''
   const features = installation?.Features
   const canResume =
+    !session?.Archived &&
     !session?.Imported &&
     project?.Available &&
     !!features?.Resume &&
     !probe.loading &&
     !!installation?.Version
   const unavailable =
-    offline && !session?.Imported && !probe.loading && !canResume
+    offline && !session?.Archived && !session?.Imported && !probe.loading && !canResume
       ? probe.error || installation?.Reason || '当前安装无法恢复原线程，本地历史仍可查看。'
       : ''
   const directory = session?.Directory || project?.Directory || ''
@@ -471,6 +475,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       <div className="body">
         {!collapsed && (
           <LiveProjects
+            space={() => open('space')}
             rules={rules.length}
             bots={() => {
               save()
@@ -493,6 +498,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           />
         )}
         <ProjectBots
+          space={() => open('space')}
           renderDecision={renderDecision}
           rules={rules.flatMap((r) => r.Decisions)}
           visible={bots}
@@ -548,6 +554,17 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   {change?.After && (
                     <button className="guide" onClick={() => inspect(change.CommandID)}>
                       文件变更
+                    </button>
+                  )}
+                  {session?.Archived && (
+                    <button
+                      className="guide"
+                      disabled={session.Cleaned}
+                      onClick={() =>
+                        host('RestoreArchive', session.ID).catch((e) => report(String(e)))
+                      }
+                    >
+                      {session.Cleaned ? '已清理 · 只读' : '恢复归档'}
                     </button>
                   )}
                   {session?.Imported && (
@@ -914,6 +931,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           />
         )}
       </div>
+      {dialog === 'space' && <ArchiveSpace close={() => open('')} />}
       {dialog === 'records' && session && (
         <ExecutionHistory session={session} close={() => open('')} />
       )}

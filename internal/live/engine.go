@@ -69,7 +69,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	if e != nil {
 		return "", e
 	}
-	if a != nil && a.Imported {
+	if a != nil && (a.Imported || a.Archived) {
 		return "", stale
 	}
 	if c.Agent == "opencode" || a != nil && a.Installation.Agent == "opencode" {
