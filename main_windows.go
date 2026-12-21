@@ -6,8 +6,8 @@ import (
 	"embed"
 	"io/fs"
 	"log"
+	"os"
 
-	"argus.local/desktop/internal/storage"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
@@ -24,9 +24,9 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	db, err := storage.Open()
-	if err != nil {
-		log.Fatal(err)
+	db := openProfile()
+	if db == nil {
+		os.Exit(1)
 	}
 	app := application.New(application.Options{
 		Windows:        windowsOptions,

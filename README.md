@@ -1,8 +1,10 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.32 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.32/Argus-Setup-Windows-x64.zip) · [0.6.0.32 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.32 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.32/Argus-Setup-Windows-x64.zip) · [0.6.0.33 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
 [当前工作范围](docs/02-roadmap.md#当前工作范围)　Bot 已移交用户重构，以下相关内容仅保留历史交付记录。
+
+**Q35 · 启动和恢复**　0.6.0.33 便携版。Windows 在打开 SQLite 前后分别提供恢复提示，工作台恢复失败可重新加载或退出。[设计和验证](docs/58-startup-recovery.md)
 
 **Q34 · 实机复验**　[Windows 现场验收包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Device-Check.zip)与便携版使用同一份主程序。用于独立测试账户下的输入法及显示缩放检查。[说明和校验值](docs/57-device-release.md)
 

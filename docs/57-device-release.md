@@ -24,6 +24,8 @@ R12-A 与 R12-B 仍需真实 Windows 设备。Q14 离线工具的程序和校验
 
 在模块根目录用 PowerShell 7 运行 `./scripts/windows/package.ps1` 会一起准备便携 ZIP 和现场 ZIP。已有便携 ZIP 时使用 `./scripts/windows/package-device.ps1`，只核对时加 `-VerifyOnly`。版本从已打包程序的 Windows 产品版本资源读取。工具包只有 9 个文件，不依赖安装版。
 
+以下校验值对应 [Q34 的历史现场包](https://github.com/tppioneer/Argus/raw/680981aed0f2267c6aae66aa4d5bd3d6a8c92537/releases/Argus-Device-Check.zip)。当前包请使用上方随版本更新的校验文件。
+
 | Q34 交付 | SHA-256 |
 | --- | --- |
 | 0.6.0.32 便携 ZIP | `ed4de4bf11dc907ce09bfecf466ce68c41d02b75611c3f5a615a85cd83da7617` |

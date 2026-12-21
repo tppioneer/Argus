@@ -94,3 +94,7 @@ LocalData 新增 SaveSettings(Preferences, string)。含业务配置的保存操
 ## Q33 · 旧版数据演练
 
 [安装、迁移和快照恢复](56-upgrade-profile.md)使用一次性目录内的 v2 库和模拟契约检查点。校验完整 JSON 及偏好。校验工具独立构建，不注册到 Wails，不改 schema。
+
+## Q35 · 迁移与版本提示
+
+[启动提示](58-startup-recovery.md)使用 Go 内部错误分类。先读取用户版本，再启用 WAL。发现不受支持的版本即停止初始化。保持 v3 数据、迁移前快照及恢复步骤不变。

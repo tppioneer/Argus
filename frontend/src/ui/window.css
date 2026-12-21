@@ -757,3 +757,29 @@ button.dropdown-trigger[aria-expanded='true'] {
   font-weight: 550;
   color: var(--argus-chat-ink);
 }
+
+.startup.recovery {
+  padding: 28px;
+  text-align: center;
+}
+.recovery strong,
+.recovery p,
+.recovery span {
+  color: var(--muted);
+  line-height: 1.7;
+}
+.recovery h1 {
+  font-size: 23px;
+}
+.recovery > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.recovery button {
+  padding: 0 18px;
+  height: 36px;
+}
+.recovery button:not(.primary) {
+  border: var(--rule);
+}

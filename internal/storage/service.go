@@ -22,6 +22,13 @@ var extendSnapshot string
 //go:embed migrations/003.sql
 var addSummaryPreference string
 
+// Keep database errors on the host. The startup dialog uses only these categories.
+var (
+	ErrBackup    = errors.New("cannot create Argus migration snapshot")
+	ErrMigration = errors.New("cannot migrate Argus profile")
+	ErrSchema    = errors.New("unsupported Argus schema")
+)
+
 type Service struct{ db *sql.DB }
 
 type Preferences struct {
@@ -66,17 +73,21 @@ func openAt(root string) (*Service, error) {
 }
 
 func initialize(db *sql.DB, dir string) error {
-	if _, err := db.Exec("PRAGMA journal_mode=WAL"); err != nil {
-		return err
-	}
-	// Capture committed pages, including WAL contents, before migrating an existing profile.
+	// Reject incompatible databases before making persistent journal mode changes.
 	var previous int
 	if err := db.QueryRow("PRAGMA user_version").Scan(&previous); err != nil {
 		return err
 	}
+	if previous < 0 || previous > 3 {
+		return fmt.Errorf("%w: %d", ErrSchema, previous)
+	}
+	if _, err := db.Exec("PRAGMA journal_mode=WAL"); err != nil {
+		return err
+	}
+	// Capture committed pages, including WAL contents, before migrating an existing profile.
 	if previous == 1 || previous == 2 {
 		if err := snapshotProfile(db, dir, previous); err != nil {
-			return fmt.Errorf("back up Argus before migration: %w", err)
+			return fmt.Errorf("%w: %w", ErrBackup, err)
 		}
 	}
 	tx, err := db.Begin()
@@ -96,18 +107,21 @@ func initialize(db *sql.DB, dir string) error {
 		fallthrough
 	case 1:
 		if _, err = tx.Exec(extendSnapshot); err != nil {
-			return fmt.Errorf("migrate Argus workspace sections: %w", err)
+			return fmt.Errorf("%w: workspace sections: %w", ErrMigration, err)
 		}
 		fallthrough
 	case 2:
 		if _, err = tx.Exec(addSummaryPreference); err != nil {
-			return fmt.Errorf("migrate Argus reminder settings: %w", err)
+			return fmt.Errorf("%w: reminder settings: %w", ErrMigration, err)
 		}
 	case 3:
 	default:
-		return fmt.Errorf("unsupported Argus schema %d", version)
+		return fmt.Errorf("%w: %d", ErrSchema, version)
 	}
-	return tx.Commit()
+	if err = tx.Commit(); err != nil && (version == 1 || version == 2) {
+		return fmt.Errorf("%w: commit: %w", ErrMigration, err)
+	}
+	return err
 }
 
 func snapshotProfile(db *sql.DB, dir string, previous int) error {
