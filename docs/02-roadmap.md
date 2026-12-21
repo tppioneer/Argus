@@ -181,3 +181,7 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 - V0.3 [调度](74-model-scheduling.md)、[隔离与重试](75-task-worktrees.md)、[专注](76-focus-decisions.md)。Windows 使用 SCH-03 修订版及以后版本。
 - V0.4 [第二执行者与本地历史](77-agent-history.md)、[交接](78-agent-handoff.md)、[回收](79-archive-recovery.md)。
 - V0.5 [消息与设置](80-conversation-files.md)、[快捷提交和分支交付](81-git-delivery.md)。[自动交付上限与联验](83-delivery-scope.md)。真实企业 MR 与可选 MCP 依赖现场环境。已按 [V0.6 至 V0.9 适配设计](../openspec/changes/expand-agent-adapters/design.md)推进，V1.0 保留 GA-01 至 GA-03。
+
+### V0.9.1 质量收口与 GA-01 顺序
+
+先处理 [#9 预览与导出](99-live-report.md)、#10 任务阅读体验、#11 分项和集成验证，再按 UI-25 推进 GA-01。用户可同步进行实机验证。GA-02、GA-03 继续保留在 V1.0。

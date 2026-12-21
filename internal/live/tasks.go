@@ -422,13 +422,23 @@ func (s *Service) batchReport(id string, rev int, save bool, expected *string) (
 			break
 		}
 	}
-	fmt.Fprintf(&text, "# 项目结果 · %s\n\n%d 条来源 · %d 项任务 · v%d\n", project, len(b.Sources), len(b.Tasks), b.Version)
+	fmt.Fprintf(&text, "# 项目结果 · %s\n\n%d 条来源 · %d 项任务 · v%d · 批次修订 %d\n", project, len(b.Sources), len(b.Tasks), b.Version, b.Revision)
 	for _, t := range b.Tasks {
 		status := map[string]string{"verified": "已验证", "analyzed": "已分析", "ready": "待派发", "decision": "等待决定", "scope": "核对范围", "running": "执行中", "interrupted": "中断", "unconfirmed": "待核实"}[t.State]
 		if t.State == "verified" {
 			status = fmt.Sprintf("修订 %d 已验证 %d 条，待核对 %d 条", t.ScopeRevision, t.ScopeCount, len(t.Sources)-t.ScopeCount)
 		}
+		if a := s.sessions[t.SessionID]; t.State == "running" && a != nil && a.waiting() {
+			status = "等待决定"
+		}
 		fmt.Fprintf(&text, "\n## %s\n\n%s\n", t.Title, status)
+		if t.Rule != nil && t.Question != "" {
+			answer := t.Rule.Answers["rule"]
+			if answer == "" {
+				answer = "待决定"
+			}
+			fmt.Fprintf(&text, "\n%s · %s\n", t.Question, answer)
+		}
 		worker, _ := b.executor(t)
 		fmt.Fprintf(&text, "\n执行者 %s · 授权上限 %s", worker, t.Mode)
 		if a := s.sessions[t.SessionID]; a != nil {
@@ -449,6 +459,9 @@ func (s *Service) batchReport(id string, rev int, save bool, expected *string) (
 			text.WriteString("\n以下结果和交付仅覆盖原验证范围。\n")
 		}
 		answer := t.Summary
+		if t.State == "ready" || t.State == "running" {
+			answer = ""
+		}
 		if a := s.sessions[t.SessionID]; a != nil && t.State == "analyzed" {
 			for j := len(a.Items) - 1; j >= 0; j-- {
 				m := a.Items[j]

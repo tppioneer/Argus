@@ -656,7 +656,7 @@ func TestCodexConversation(t *testing.T) {
 	s = start()
 	restored := awaitBatch(final.ID)
 	report, e := s.BatchReport(restored.ID, restored.Revision, false)
-	if e != nil || !strings.Contains(report, "待核对 · #1058") || !strings.Contains(report, shipped.Ship.Commit) {
+	if e != nil || !strings.Contains(report, fmt.Sprintf("批次修订 %d", restored.Revision)) || !strings.Contains(report, "原路退款") || !strings.Contains(report, "待核对 · #1058") || !strings.Contains(report, shipped.Ship.Commit) {
 		t.Fatal("supplement after reopen", e, report)
 	}
 	if len(workers) > 0 && (!strings.Contains(report, "hello dsh") || restored.Tasks[2].Agent != "dsh") {

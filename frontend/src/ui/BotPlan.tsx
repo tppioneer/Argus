@@ -93,33 +93,36 @@ export function BotPlan({
   }
   const [target, edit] = useState('')
   const [showResults, show] = useState(false)
-  const [preview, display] = useState({ stamp: '', value: '' })
+  const emptyPreview = { stamp: '', value: '', revision: 0 }
+  const [preview, display] = useState(emptyPreview)
+  const [failure, fail] = useState('')
+  const [refresh, reload] = useState(0)
   const [note, report] = useState('')
   const [saving, save] = useState(false)
   const [fold, toggle] = useState(false)
   const stamp = [b.ID, b.Revision, ...items.map((t) => byId.get(t.SessionID)?.Seq)].join(':')
   useEffect(() => {
-    if (!showResults) return
+    if (!showResults || saving) return
+    fail('')
     let active = true
     host<string>('BatchReport', b.ID, b.Revision, false)
       .then((value) => {
         if (active) {
-          display({ stamp, value })
-          report('')
+          display({ stamp, value, revision: b.Revision })
         }
       })
       .catch((e) => {
-        if (active) report(String(e))
+        if (active) fail(String(e))
       })
     return () => {
       active = false
     }
-  }, [showResults, b.ID, b.Revision, stamp])
+  }, [showResults, b.ID, b.Revision, stamp, refresh, saving])
   async function exportResults() {
     save(true)
     try {
       const value = await host<string>('SaveBatchPreview', b.ID, b.Revision, preview.value)
-      report(value ? '已导出 ' + value : '')
+      report(value ? '已导出修订 ' + preview.revision + ' · ' + value : '')
     } catch (e) {
       report(String(e))
     } finally {
@@ -184,20 +187,32 @@ export function BotPlan({
           title="results.md"
           close={() => {
             show(false)
-            display({ stamp: '', value: '' })
+            display(emptyPreview)
+            fail('')
             report('')
           }}
         >
           <pre className="bot-export">{preview.value}</pre>
           <small aria-live="polite">
-            {stamp === preview.stamp
-              ? '将保存当前预览 · 批次修订 ' + b.Revision
-              : '正在同步最新结果…'}
+            {failure ? (
+              <>
+                预览未同步 · {failure}{' '}
+                <button className="guide" onClick={() => reload((x) => x + 1)}>
+                  重新读取
+                </button>
+              </>
+            ) : saving ? (
+              '正在另存修订 ' + preview.revision
+            ) : stamp === preview.stamp ? (
+              '将保存当前预览 · 批次修订 ' + preview.revision
+            ) : (
+              '正在同步最新结果…'
+            )}
           </small>
           <p>{note}</p>
           <button
             className="primary"
-            disabled={saving || stamp !== preview.stamp}
+            disabled={saving || !!failure || stamp !== preview.stamp}
             onClick={exportResults}
           >
             另存为

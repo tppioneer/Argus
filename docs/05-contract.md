@@ -524,3 +524,7 @@ BatchReport(id,rev,false) 返回 Markdown 正文。SaveBatchPreview(id,rev,visib
 ### AG-10.1 实际协议修订
 
 ZCode 4.2.0 创建参数采用 `{"mode":"guarded","toolAllowlist":["ArgusNoTools"],"mcpServers":[],"dynamicWorkflowEnabled":false,"offPeakToolEnabled":false}` 和专用目录。模式字段属于独立程序的权限协议。创建、恢复及订阅快照均核对 settings.permission.mode。NativeCursor 只在同一进程的订阅期内递增。重启以本次 session/resume 返回的 runtime.eventSeq 建立订阅。跨进程历史顺序继续使用 Argus 的本地序号。
+
+### V0.9.1 结果预览
+
+BatchReport 与 SaveBatchPreview 沿用现有参数。首段记录批次修订，例如「6 条来源 · 5 项任务 · v2 · 批次修订 17」。另存为只写入与当前预览逐字一致的宿主快照。等待决定与已答复分列。

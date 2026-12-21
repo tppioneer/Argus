@@ -22,6 +22,10 @@ export async function liveJourney(run) {
   const gate = new Promise((done) => {
     release = done
   })
+  let finishBatch
+  const lastTwo = new Promise((done) => {
+    finishBatch = done
+  })
   const guide = '请按优先级排序。'
   const queued = '再给出一个简短的测试标题。'
   const more = '继续上次会话，补充检查项。'
@@ -105,6 +109,7 @@ export async function liveJourney(run) {
       })
     delta(sample.slice(0, 8))
     if (n === 1) await gate
+    if (n === 14 || n === 15) await lastTwo
     if (res.destroyed) return
     delta(sample.slice(8))
     message.content = [{ type: 'output_text', text: sample }]
@@ -481,8 +486,24 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         .first()
         .waitFor({ state: 'attached' })
       await click('开始分析')
-      await page.getByText('已完成分析', { exact: true }).waitFor({ timeout: 60000 })
       await click('查看全部结果')
+      const waitReports = async (count) =>
+        page.waitForFunction(
+          (n) =>
+            (
+              document
+                .querySelector('.bot-export')
+                ?.textContent.match(/已核对来源并完成只读分析/g) ?? []
+            ).length === n,
+          count,
+          { timeout: 60000 },
+        )
+      await waitReports(3)
+      await capture('codex-report-progress')
+      finishBatch()
+      await waitReports(5)
+      await page.getByText('已完成分析', { exact: true }).waitFor({ timeout: 60000 })
+      assert.match(await page.locator('.bot-export').innerText(), /批次修订 \d+/)
       await page
         .locator('.bot-export')
         .getByText(/已核对来源/)

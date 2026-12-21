@@ -188,7 +188,7 @@ export function LiveSettings({
           )}
           {current === 5 && (
             <p>
-              Argus · Windows x64 · 0.6.0.71
+              Argus · Windows x64 · 0.6.0.72
               <br />
               本机 Agent 独立运行。Mock 体验保留在单独的工作区。
             </p>
