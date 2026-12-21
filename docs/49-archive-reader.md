@@ -20,3 +20,17 @@ V0.4 独立会话。参照冻结版 [68 查阅原记录](https://github.com/tppi
 
 - npm ci、严格 TypeScript 构建、26 项前端主流程、13 个连续事件回放、Go 与 SQLite、go vet、计划和冻结版 39 份参考校验通过。归档主流程核对了原分支入库与恢复时移除归档字段。Windows x64 便携包已检查资源、压缩包和 SHA-256。
 - Chromium 隔离存储下按[已清理的原分支查找](evidence/q26-browser/archive-branch.png)，在[小窗口](evidence/q26-browser/archive-compact.png)切换同名会话。核对[对话](evidence/q26-browser/archive-conversation.png)、[报告](evidence/q26-browser/archive-report.png)、[逐行差异](evidence/q26-browser/archive-diff.png)、[TSX 代码](evidence/q26-browser/archive-code.png)和[验证输出](evidence/q26-browser/archive-verification.png)。关闭详情后焦点回到原按钮，所选会话仍保持勾选。查阅前后快照一致，随后批量恢复和重开通过。
+
+## Windows 桌面结果
+
+[Windows 回归 981c447](https://github.com/tppioneer/Argus/actions/runs/50721332449)通过安装、升级、重开和 WebView2 与 SQLite 主流程。已校验 [188 张截图的归档](https://github.com/tppioneer/Argus/actions/runs/50721332449/artifacts/17404826895)，SHA-256 为 `8dc5d5f41e91a2ff7dbec02569bed467c02b35225527153698cbca45084606af`。安装包与便携包见[交付记录](21-windows-release.md)。
+
+| 冻结设计 | Windows WebView2 · 当前项目 |
+| --- | --- |
+| ![68](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/68-space-archive.png?raw=true) | ![从归档查阅会话](evidence/q26-windows/archive-conversation.png) |
+
+- 1000 × 600 下按[原分支搜索](evidence/q26-windows/archive-branch.png)，清除搜索后切换至[同名的另一条会话](evidence/q26-windows/archive-compact.png)。左侧显示来源和会话编号，底部保留恢复入口。
+- 1340 × 836 下展开[分析报告](evidence/q26-windows/archive-report.png)，核对[差异](evidence/q26-windows/archive-diff.png)、[代码与行号](evidence/q26-windows/archive-code.png)、[验证输出](evidence/q26-windows/archive-verification.png)。确认只读阶段工作区快照无变化，随后批量恢复，通过 SQLite 重开。另在[深色模式](evidence/q26-windows/archive-restore.png)恢复单条保留原工作区的会话，消息与归档前一致。
+- 保留单项目弹窗和多选控件，截图使用模拟登录任务。无真实仓库、分支恢复或提交验证。本轮不涉及实体键盘或跨屏测试。
+
+下一步按 V0.5 核对独立会话的快捷提交和当前执行者收到的提示词。
