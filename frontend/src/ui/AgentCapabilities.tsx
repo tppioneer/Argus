@@ -1,0 +1,137 @@
+import { useState } from 'react'
+import { nativeAgents } from '../client/capabilities.js'
+import { Check, ChevronDown, Minus, RefreshCw } from 'lucide-react'
+import { useInstallation, type Features, type Installation } from '../client/capabilities.js'
+import { Dropdown } from './Dropdown.js'
+import './capabilities.css'
+
+const names: [keyof Features, string][] = [
+  ['Text', '文本对话'],
+  ['Stream', '流式回复'],
+  ['Queue', '本地排队'],
+  ['Steer', '立即引导'],
+  ['Interrupt', '停止执行'],
+  ['Resume', '会话恢复'],
+  ['Pagination', '分页历史'],
+  ['Questions', '交互式提问'],
+]
+function status(info: Installation) {
+  const f = info.Features
+  if (info.Reason || !f.Text || !f.ReadOnly) return '不可连接'
+  if (!f.Stream || !f.Steer || !f.Interrupt || !f.Resume) return '部分支持'
+  return '支持只读对话'
+}
+export function FeatureList({ info }: { info: Installation }) {
+  const f = info.Features
+  const blocked = info.Reason || !f.Text
+  if (blocked) return <p className="agent-warning">{info.Reason || '暂不可发送'}</p>
+  return (
+    <>
+      <div className="agent-features">
+        {names.map(([key, label]) => (
+          <span key={key} data-supported={f[key]}>
+            {f[key] ? <Check size={14} /> : <Minus size={14} />}
+            {label}
+          </span>
+        ))}
+      </div>
+      <p className="agent-hint">
+        {!f.Stream && '等待完整回复。'}
+        {!f.Steer && '运行中可使用排队。'}
+        {!f.Pagination && f.Resume && '恢复时使用完整历史。'}
+        {!f.Resume && '断开后仅可查看本地历史。'}
+        {info.DeclaresQuestions && !f.Questions
+          ? 'CLI 支持提问，客户端暂未开放作答。'
+          : '仅显示当前客户端可用的功能。'}
+      </p>
+    </>
+  )
+}
+type Props = {
+  name: string
+  probe: ReturnType<typeof useInstallation>
+  expanded?: boolean
+  busy?: boolean
+}
+export function InstallationPanel({ name, probe, expanded = false, busy = false }: Props) {
+  const { info, list, error, loading, scan } = probe
+  const [failed, setFailed] = useState('')
+  async function reveal(i: Installation) {
+    setFailed('')
+    try {
+      await nativeAgents.reveal(i.Agent, i.Path)
+    } catch {
+      setFailed(i.Path)
+    }
+  }
+  return (
+    <section className="agent-device" aria-label={'本机 ' + name} aria-busy={loading}>
+      <div className="agent-device-top">
+        <b>{name} CLI</b>
+        {list.length > 1 ? (
+          <Dropdown
+            label={'本机 ' + name}
+            heading="选择可信的原生程序"
+            value={info?.Path ?? ''}
+            options={list.map((i, index) => ({
+              value: i.Path,
+              label: i.Source + ' ' + (index + 1),
+              description: i.Path,
+            }))}
+            busy={busy || loading}
+            select={(path) => void scan(false, path)}
+            placement="below"
+          />
+        ) : (
+          info && <small>{info.Source}</small>
+        )}
+        <button
+          className="agent-refresh"
+          disabled={loading || busy}
+          onClick={() => void scan(true)}
+        >
+          <RefreshCw size={13} />
+          {loading ? '检测中…' : '重新检测'}
+        </button>
+        {info && (
+          <button
+            className="agent-location"
+            disabled={busy || loading}
+            onClick={() => void reveal(info)}
+          >
+            查看安装位置
+          </button>
+        )}
+      </div>
+      {info && failed === info.Path && (
+        <p className="agent-warning">无法打开安装位置，请重新检测。</p>
+      )}
+      {error && <p className="agent-warning">{error}</p>}
+      {info && (
+        <>
+          <code title={info.Path}>{info.Path}</code>
+          <details open={expanded || !!info.Reason}>
+            <summary>
+              <strong>{info.Version || '版本未知'}</strong>
+              <small>{info.Transport}</small>
+              <span data-available={!!info.Features.Text}>{status(info)}</span>
+              <ChevronDown size={14} />
+            </summary>
+            <FeatureList info={info} />
+          </details>
+        </>
+      )}
+    </section>
+  )
+}
+export function LocalAgentSettings() {
+  const probe = useInstallation('codex')
+  return (
+    <>
+      <h3>本机 Agent</h3>
+      <InstallationPanel name="Codex" probe={probe} expanded />
+      <p className="pref-note">检测只读取版本与协议。登录、模型和只读权限将在连接时核对。</p>
+      <h3>模拟工作区</h3>
+    </>
+  )
+}

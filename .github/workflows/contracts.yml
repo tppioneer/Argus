@@ -124,6 +124,17 @@ jobs:
           if-no-files-found: error
 
   live-conversation:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cli: '0.172.0'
+            integrity: '48pULjlTwpBZ/TfbOnpnmloHaTQAYELbaiKHEX7qmrtLFIcnPigaNN3omyetPdAuvrRXrmNFRlKfvQme19ZmRA=='
+          - cli: '0.179.0'
+            integrity: '+5PWoSzczP4pq5IiBTSSyQme0kbpYBRYqKbpZ8lxkH3InEa93WlHhYEAJ/yWem1zE2/YboHeF4hgoSC8Aj+mdg=='
+    name: Live conversation (Codex ${{ matrix.cli }})
+    env:
+      ARGUS_TEST_VERSION: ${{ matrix.cli }}
     runs-on: windows-latest
     timeout-minutes: 16
     steps:
@@ -141,9 +152,9 @@ jobs:
         run: |
           $dir = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/argus-cli"
           $archive = "$dir/codex.tgz"
-          Invoke-WebRequest 'https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-win32-x64.tgz' -OutFile $archive
+          Invoke-WebRequest 'https://registry.npmjs.org/@openai/codex/-/codex-${{ matrix.cli }}-win32-x64.tgz' -OutFile $archive
           $hash = (Get-FileHash -Algorithm SHA512 $archive).Hash
-          if ([Convert]::ToBase64String([Convert]::FromHexString($hash)) -cne '+5PWoSzczP4pq5IiBTSSyQme0kbpYBRYqKbpZ8lxkH3InEa93WlHhYEAJ/yWem1zE2/YboHeF4hgoSC8Aj+mdg==') { throw 'Codex package does not match npm integrity' }
+          if ([Convert]::ToBase64String([Convert]::FromHexString($hash)) -cne '${{ matrix.integrity }}') { throw 'Codex package does not match npm integrity' }
           tar -xzf $archive -C $dir
           $exe = (Resolve-Path "$dir/package/vendor/x86_64-pc-windows-msvc/bin/codex.exe").Path
           "ARGUS_TEST_CODEX=$exe" >> $env:GITHUB_ENV
@@ -157,6 +168,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: Argus-Codex-conversation
+          name: Argus-Codex-conversation-${{ matrix.cli }}
           path: build/screens/codex-*.png
           if-no-files-found: warn

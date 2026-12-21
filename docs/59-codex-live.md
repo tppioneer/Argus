@@ -20,7 +20,7 @@ Windows 标题栏的 Mock 入口打开独立的 Codex 工作区。保留原窗�
 
 ## 在 Windows 使用
 
-1. 安装官方 Windows x64 Codex CLI **0.179.0**。本次只放行已核对的精确版本。可用 npm 安装 `npm install -g @openai/codex@0.179.0`。在普通终端确认 `codex --version` 和 `codex login status`，需要时使用 `codex login`。不要把密钥发给 Argus。安装或更改 PATH 后重新启动客户端。
+1. R01 的 0.6.0.34 仅支持 0.179.0。**0.6.0.35 起请直接使用本机 CLI**，按[能力检测](60-agent-capabilities.md)显示的可用功能操作。在普通终端确认 `codex --version` 和 `codex login status`，需要时使用 `codex login`。不要把密钥发给 Argus。
 2. 点击标题栏 **使用 Codex**。程序查找官方默认安装位置、PATH 中的原生程序和 npm 平台包。先核对完整路径，多份安装可用下拉框切换。Argus 不执行 .cmd、PowerShell 脚本或用户自填指令。默认目录是用户目录下的 `.argus/conversation`。也可通过 Windows 目录对话框选择获准提供给 Codex 的可信项目。第三方插件、MCP 和工具执行不在本轮范围内。客户端要求线程无可用 MCP 服务，发现服务时停止连接。
 3. 输入第一条消息并按 Enter。返回流式文本时再输入一条按 Enter 排队。对另一条输入点击“立即引导”或将已有队列项转为引导。引导可能截断正在生成的一段输出，界面保留部分文本。已记录只表示 Codex 接收了消息。
 4. 切换到其他会话不结束当前任务。断开连接、退出应用、重新打开后从左侧选原记录，点击“恢复连接”。确认历史后继续提问。断线时无法核对的输入需要手动检查，选择“已核对，不重发”只解除本地待核实状态。离开真实模式返回 Mock 时，已连接的真实任务继续运行。

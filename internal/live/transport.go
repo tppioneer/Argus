@@ -99,7 +99,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 		return json.NewEncoder(in).Encode(msg) == nil
 	}
-	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.34"}, "capabilities": object{"experimentalApi": true}}}) {
+	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.35"}, "capabilities": object{"experimentalApi": true}}}) {
 		return
 	}
 	for {
@@ -142,7 +142,11 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 				s.mu.Unlock()
 				return
 			}
+			before := a.Installation.Features
 			next, changed, why := a.receive(c, f)
+			if before != a.Installation.Features {
+				s.catalog.Restrict(a.Installation)
+			}
 			if why != "" {
 				a.disconnect(why)
 				changed = true

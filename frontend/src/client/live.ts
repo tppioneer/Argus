@@ -1,5 +1,7 @@
+import type { Installation } from './capabilities.js'
 export type LiveItem = { ID: string; Turn: string; Role: string; Text: string; State: string }
 export type LiveSession = {
+  Installation: Installation
   ID: string
   Title: string
   Directory: string

@@ -2,6 +2,7 @@
 package live
 
 import (
+	"argus.local/desktop/internal/agent"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
@@ -19,6 +20,7 @@ import (
 
 type Item struct{ ID, Native, Turn, Role, Text, State string }
 type Session struct {
+	Installation                                                                                  agent.Installation
 	ID, Title, Directory, Program, Profile, Provider, Model, Version, Thread, Turn, State, Notice string
 	Paused                                                                                        bool
 	Queue                                                                                         []Item
@@ -40,6 +42,7 @@ type Service struct {
 	db             *sql.DB
 	pick           func() (string, error)
 	programs       []string
+	catalog        *agent.Catalog
 	directory      string
 	sessions       map[string]*session
 	order          []string
@@ -74,7 +77,7 @@ func Open(pick func() (string, error)) *Service {
 	home, err := os.UserHomeDir()
 	if err == nil {
 		root := filepath.Join(home, ".argus")
-		s, e := open(root, discover())
+		s, e := open(root, nil)
 		if e == nil {
 			s.pick = pick
 			return s
@@ -92,7 +95,8 @@ func open(root string, programs []string) (*Service, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
-	s := &Service{db: db, programs: programs, sessions: make(map[string]*session), directory: filepath.Join(root, "conversation")}
+	s := &Service{db: db, catalog: agent.New(codexAdapter{paths: programs}), sessions: make(map[string]*session), directory: filepath.Join(root, "conversation")}
+	s.DiscoverAgents()
 	if err = s.load(); err != nil {
 		db.Close()
 		return nil, err
@@ -280,4 +284,28 @@ func Close(s *Service) {
 	if s.db != nil {
 		s.db.Close()
 	}
+}
+
+// DiscoverAgents only enumerates native programs. Inspection is scoped to
+// the selected candidate. The catalog re-resolves its path on the host.
+func (s *Service) DiscoverAgents() []agent.Installation {
+	if s.catalog == nil {
+		return []agent.Installation{}
+	}
+	list := s.catalog.Discover()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.programs = nil
+	for _, item := range list {
+		if item.Agent == "codex" {
+			s.programs = append(s.programs, item.Path)
+		}
+	}
+	return list
+}
+func (s *Service) InspectAgent(id, path string, force bool) (agent.Installation, error) {
+	if s.catalog == nil {
+		return agent.Installation{}, unavailable
+	}
+	return s.catalog.Inspect(id, path, force), nil
 }

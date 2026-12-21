@@ -15,7 +15,9 @@ import {
 import { livePort, type LiveSession, type Intent } from '../client/live.js'
 import { Titlebar, type Controls } from './Controls.js'
 import { AgentIcon } from './Agent.js'
-import { Dropdown } from './Dropdown.js'
+import { InstallationPanel, FeatureList } from './AgentCapabilities.js'
+import { useInstallation } from '../client/capabilities.js'
+import { Dialog } from './Controls.js'
 import { enterToSend } from './enterToSend.js'
 import './live.css'
 
@@ -45,7 +47,7 @@ export function LiveWorkspace({ controls, drafts, leave }: Props) {
   const [data, update] = useState<Awaited<ReturnType<typeof livePort.snapshot>>>()
   const [id, select] = useState('')
   const [dir, change] = useState('')
-  const [exe, choose] = useState('')
+  const [showCapabilities, show] = useState(false)
   const [busy, lock] = useState(false)
   const [error, report] = useState('')
   const [failure, fail] = useState(false)
@@ -57,8 +59,16 @@ export function LiveWorkspace({ controls, drafts, leave }: Props) {
   useEffect(() => livePort.subscribe(update, () => fail(true)), [])
   const sessions = data?.Sessions ?? []
   const session = sessions.find((s) => s.ID === id)
-  const programs = data?.Programs ?? []
-  const program = session?.Program || exe || programs[0] || ''
+  const offline = session?.State === 'offline'
+  const probe = useInstallation('codex', session?.Program, !session || offline)
+  const installation = session && !offline ? session.Installation : probe.info
+  const program = session?.Program || installation?.Path || ''
+  const features = installation?.Features
+  const canResume = !!features?.Resume && !probe.loading && !!installation?.Version
+  const unavailable =
+    offline && !probe.loading && !canResume
+      ? probe.error || installation?.Reason || '当前安装无法恢复原线程，本地历史仍可查看。'
+      : ''
   const directory = session?.Directory || dir || data?.Directory || ''
   const state = session?.State ?? ''
   const queue = session?.Queue ?? []
@@ -70,9 +80,10 @@ export function LiveWorkspace({ controls, drafts, leave }: Props) {
     !busy &&
     !failure &&
     !!text.trim() &&
-    (id ? !!session && (queueing || (ready && !unconfirmed)) : !!program && !!directory)
-  const canGuide = !busy && active && !unconfirmed && !failure
-  const offline = state === 'offline'
+    (id
+      ? !!session && (queueing || (ready && !unconfirmed))
+      : !!program && !!directory && !probe.loading && !!features?.Text && !!features.ReadOnly)
+  const canGuide = !!features?.Steer && !busy && active && !unconfirmed && !failure
   const messages = session?.Messages ?? []
   useLayoutEffect(() => {
     const node = reader.current
@@ -197,10 +208,19 @@ export function LiveWorkspace({ controls, drafts, leave }: Props) {
             <b>{session?.Title ?? '新建会话'}</b>
             <small title={directory}>{directory.split(/[\\/]/).pop()}</small>
             {session && <span>{label[state]}</span>}
-            {(offline || ready) && (
+            {offline && (
+              <button
+                className="live-recheck"
+                disabled={probe.loading || busy}
+                onClick={() => void probe.scan(true)}
+              >
+                {probe.loading ? '检测中…' : '重新检测'}
+              </button>
+            )}
+            {(ready || (offline && canResume)) && (
               <button
                 className="guide"
-                disabled={busy || failure || !programs.includes(program)}
+                disabled={busy || failure}
                 onClick={() => submit(offline ? 'resume' : 'close')}
               >
                 <Plug size={14} />
@@ -226,28 +246,8 @@ export function LiveWorkspace({ controls, drafts, leave }: Props) {
                   仅使用你信任的安装、配置和项目。本阶段只收发文本。
                 </p>
                 <div className="live-config">
-                  <div>
-                    <span>本机程序</span>
-                    {programs.length > 1 ? (
-                      <Dropdown
-                        label="本机 Codex"
-                        heading="选择可信的原生程序"
-                        value={program}
-                        options={programs.map((p, i) => ({
-                          value: p,
-                          label: 'Codex ' + (i + 1),
-                          description: p,
-                        }))}
-                        busy={busy}
-                        select={choose}
-                        placement="below"
-                      />
-                    ) : (
-                      <b>{program ? 'Codex CLI' : '未检测到 codex.exe'}</b>
-                    )}
-                  </div>
-                  {program && <code>{program}</code>}
-                  <div>
+                  <InstallationPanel name="Codex" probe={probe} busy={busy} />
+                  <div className="live-folder">
                     <span>只读目录</span>
                     <button className="guide" disabled={busy} onClick={folder}>
                       <FolderOpen size={15} />
@@ -256,9 +256,8 @@ export function LiveWorkspace({ controls, drafts, leave }: Props) {
                   </div>
                   <code>{directory}</code>
                 </div>
-                <p>
-                  支持 Codex CLI 0.179.0。请先在终端完成 codex login。
-                  {!program && '安装后请重启 Argus。'}
+                <p className="agent-hint">
+                  使用前请在本机终端执行 codex login。连接时会再次核对权限。
                 </p>
               </section>
             ) : (
@@ -296,14 +295,11 @@ export function LiveWorkspace({ controls, drafts, leave }: Props) {
             )}
           </div>
           <div className="write-space">
-            {(error || failure || session?.Notice || (offline && !programs.includes(program))) && (
+            {(error || failure || session?.Notice || unavailable) && (
               <div role="status" className="live-alert">
                 {failure
                   ? '无法读取真实会话，请重启 Argus。'
-                  : error ||
-                    (offline && !programs.includes(program)
-                      ? '请恢复原 Codex 安装后重启 Argus'
-                      : session?.Notice)}
+                  : error || unavailable || session?.Notice}
               </div>
             )}
             {queue.length > 0 && (
@@ -321,7 +317,7 @@ export function LiveWorkspace({ controls, drafts, leave }: Props) {
                   {queue.map((q) => (
                     <div key={q.ID}>
                       <span>{q.Text}</span>
-                      {active && (
+                      {active && features?.Steer && (
                         <button
                           disabled={!canGuide || q.State !== 'queued'}
                           onClick={() => submit('promote', q.ID)}
@@ -373,7 +369,7 @@ export function LiveWorkspace({ controls, drafts, leave }: Props) {
                       <ListPlus size={14} />
                       排队
                     </button>
-                    {active && (
+                    {active && features?.Steer && (
                       <button
                         className="guide"
                         disabled={!canGuide || !text.trim()}
@@ -392,7 +388,7 @@ export function LiveWorkspace({ controls, drafts, leave }: Props) {
                     </button>
                   </>
                 )}
-                {active && (
+                {active && features?.Interrupt && (
                   <button
                     className="send stop"
                     disabled={busy}
@@ -406,7 +402,13 @@ export function LiveWorkspace({ controls, drafts, leave }: Props) {
             </section>
             <footer>
               <Monitor size={14} />
-              {session?.Version ? 'Codex ' + session.Version : '本机环境'}
+              {installation?.Version ? (
+                <button className="live-protocol" onClick={() => show(true)} title="查看当前能力">
+                  Codex {installation.Version} · 查看能力
+                </button>
+              ) : (
+                '本机环境'
+              )}
               <ShieldCheck size={14} />
               只读
               <span title={program}>
@@ -416,6 +418,22 @@ export function LiveWorkspace({ controls, drafts, leave }: Props) {
           </div>
         </main>
       </div>
+      {showCapabilities && installation && (
+        <Dialog title="Codex 对话能力" close={() => show(false)}>
+          <div className="agent-device">
+            <b>
+              {installation.Version} · {installation.Source} · {installation.Transport}
+            </b>
+            <code>{installation.Path}</code>
+            <FeatureList info={installation} />
+            <p className="agent-hint">
+              {session && !offline
+                ? '当前连接使用的能力。更换安装后，请断开并恢复连接。'
+                : '当前检测到的协议能力。实际权限将在连接时核对。'}
+            </p>
+          </div>
+        </Dialog>
+      )}
     </div>
   )
 }

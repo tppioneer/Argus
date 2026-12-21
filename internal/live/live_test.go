@@ -18,7 +18,7 @@ import (
 func TestCodexConversation(t *testing.T) {
 	exe := os.Getenv("ARGUS_TEST_CODEX")
 	if exe == "" {
-		t.Skip("set ARGUS_TEST_CODEX to the official 0.179.0 executable")
+		t.Skip("set ARGUS_TEST_CODEX to the official native executable")
 	}
 	root := t.TempDir()
 	home := filepath.Join(root, "codex")
@@ -129,6 +129,15 @@ func TestCodexConversation(t *testing.T) {
 		return v
 	}
 	ready := func(v View) bool { return v.State == "ready" && len(v.Queue) == 0 }
+	list := s.DiscoverAgents()
+	if len(list) != 1 {
+		t.Fatal("installation discovery")
+	}
+	info, e := s.InspectAgent(list[0].Agent, list[0].Path, true)
+	if e != nil || info.Reason != "" || !info.Features.Steer || !info.Features.Resume || !info.Features.Pagination || !info.Features.Interrupt || !info.Features.Stream || !info.Features.Queue {
+		t.Fatal("protocol declaration", info.Features, info.Reason, e)
+	}
+	t.Log("Codex", info.Version, "capabilities", info.Features)
 	a := send("", "new", "ALPHA", "")
 	live := wait(a, func(v View) bool {
 		return len(v.Messages) >= 2 && v.Messages[1].Text == "OK" && v.Messages[1].State == "streaming"

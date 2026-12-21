@@ -35,9 +35,13 @@ type result struct {
 		Type          string
 		NetworkAccess *bool
 	}
-	Thread struct{ ID, Cwd, ModelProvider string }
-	Turn   turn
-	Data   []turn
+	Thread struct {
+		ID, Cwd, ModelProvider string
+		Turns                  []turn
+	}
+
+	Turn turn
+	Data []turn
 }
 
 func samePath(p, q string) bool {
@@ -62,7 +66,9 @@ func (a *session) threadCall() action {
 	params := object{"sandbox": "read-only", "approvalPolicy": "never", "cwd": a.Directory, "developerInstructions": "This is a text-only conversation. Never invoke tools, access files, run commands, call connectors, or delegate."}
 	if a.Thread != "" {
 		params["threadId"] = a.Thread
-		params["excludeTurns"] = true
+		if a.Installation.Features.Pagination {
+			params["excludeTurns"] = true
+		}
 		params["model"] = a.Model
 		return action{"thread/resume", "", params}
 	}
@@ -90,6 +96,27 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 		return none, false, ""
 	}
 	if len(f.Error) > 0 {
+		var rpc struct{ Code int }
+		if json.Unmarshal(f.Error, &rpc) == nil && rpc.Code == -32601 {
+			switch c.method {
+			case "turn/steer":
+				a.Installation.Features.Steer = false
+			case "turn/interrupt":
+				a.Installation.Features.Interrupt = false
+				if a.State == "stopping" {
+					a.State = "running"
+					a.Notice = "当前连接不支持中断，队列已暂停"
+				}
+				return none, true, ""
+			case "thread/turns/list":
+				a.Installation.Features.Pagination = false
+				return action{"thread/read", "full", object{"threadId": a.Thread, "includeTurns": true}}, true, ""
+			case "thread/read", "thread/resume":
+				a.Installation.Features.Resume = false
+				a.Installation.Features.Pagination = false
+				return none, true, "当前安装不支持恢复，请查看本地历史"
+			}
+		}
 		if c.method == "turn/steer" {
 			if i, ok := a.index[c.id]; ok && a.Items[i].State != "recorded" {
 				it := a.Items[i]
@@ -102,6 +129,9 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 					}
 				}
 				a.Notice = "引导未被受理，请核对后再操作"
+				if !a.Installation.Features.Steer {
+					a.Notice = "当前连接不支持引导，未转为新任务"
+				}
 			}
 			return none, true, ""
 		}
@@ -115,8 +145,8 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 	case "initialize":
 		name, _, _ := strings.Cut(r.UserAgent, " ")
 		_, ver, _ := strings.Cut(name, "/")
-		if ver != "0.179.0" || r.PlatformOS != runtime.GOOS || r.CodexHome == "" {
-			return none, true, "请使用已验证的 Codex CLI 0.179.0 原生版本"
+		if ver == "" || ver != a.Installation.Version || r.PlatformOS != runtime.GOOS || r.CodexHome == "" {
+			return none, true, "握手信息与本机程序或平台不符，请重新检测"
 		}
 		a.Version = ver
 		return action{"account/read", digest([]byte(filepath.Clean(r.CodexHome))), object{"refreshToken": false}}, false, ""
@@ -147,6 +177,9 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 		if r.Thread.ModelProvider != a.Provider {
 			return none, true, "原线程模型提供方不匹配"
 		}
+		if c.id == "full" {
+			return a.history(r.Thread.Turns, "")
+		}
 		return a.threadCall(), false, ""
 	case "thread/start", "thread/resume":
 		if !samePath(r.Cwd, a.Directory) || !samePath(r.Thread.Cwd, a.Directory) || r.Thread.ID == "" || r.Model == "" || r.ModelProvider == "" || r.Sandbox.Type != "readOnly" || r.Sandbox.NetworkAccess == nil || *r.Sandbox.NetworkAccess || r.ApprovalPolicy != "never" {
@@ -166,6 +199,9 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 			return none, true, "只读对话需要无 MCP 的 Codex 配置，请检查本机扩展"
 		}
 		if c.id == "thread/resume" {
+			if !a.Installation.Features.Pagination {
+				return action{"thread/read", "full", object{"threadId": a.Thread, "includeTurns": true}}, false, ""
+			}
 			return a.page(""), false, ""
 		}
 		a.Thread = c.params["threadId"].(string)
@@ -177,20 +213,7 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 		}
 		return none, true, ""
 	case "thread/turns/list":
-		for _, t := range r.Data {
-			if t.Status == "inProgress" {
-				return none, true, "原线程还有未结束的轮次，请稍后核对"
-			}
-			for _, it := range t.Items {
-				a.merge(t.ID, it, true)
-			}
-		}
-		if r.NextCursor != "" {
-			return a.page(r.NextCursor), true, ""
-		}
-		a.State = "ready"
-		a.Notice = "已核对原线程，未重发消息"
-		return none, true, ""
+		return a.history(r.Data, r.NextCursor)
 	case "turn/start", "turn/steer":
 		id := r.Turn.ID
 		if c.method == "turn/steer" {
@@ -255,7 +278,7 @@ func (a *session) notify(method string, e event) (action, bool, string) {
 	case "item/started", "item/completed":
 		return none, a.merge(e.TurnID, e.Item, method == "item/completed"), ""
 	case "item/agentMessage/delta":
-		if e.ItemID == "" || e.Delta == "" {
+		if !a.Installation.Features.Stream || e.ItemID == "" || e.Delta == "" {
 			return none, false, ""
 		}
 		key := e.TurnID + "/" + e.ItemID
@@ -337,4 +360,25 @@ func failureNotice(t turn) string {
 		}
 	}
 	return "本轮失败，请检查 Codex 登录、模型和网络"
+}
+
+func (a *session) history(turns []turn, next string) (action, bool, string) {
+	none := action{}
+	if turns == nil {
+		return none, true, "未收到完整线程记录，已停止恢复"
+	}
+	for _, t := range turns {
+		if t.Status == "inProgress" {
+			return none, true, "原线程还有未结束的轮次，请稍后核对"
+		}
+		for _, it := range t.Items {
+			a.merge(t.ID, it, true)
+		}
+	}
+	if next != "" {
+		return a.page(next), true, ""
+	}
+	a.State = "ready"
+	a.Notice = "已核对原线程，未重发消息"
+	return none, true, ""
 }

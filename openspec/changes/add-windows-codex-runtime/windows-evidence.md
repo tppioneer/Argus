@@ -1,6 +1,6 @@
 # Windows 版本与只读证据清单
 
-范围为提案任务 2.2 的静态复核。参考包沿用 [rust-v0.179.0](https://github.com/openai/codex/tree/def35dcf1e9d26e96d542cbe87d9db15d088cb6b)。所有链接均固定到该提交。后续 Windows CI 的原生程序版本为 0.179.0。此版本是当前只读对话支持的精确版本，未推断其他版本的兼容性。
+范围为提案任务 2.2 的静态复核。参考包沿用 [rust-v0.179.0](https://github.com/openai/codex/tree/def35dcf1e9d26e96d542cbe87d9db15d088cb6b)。所有链接均固定到该提交。后续 Windows CI 的原生程序版本为 0.179.0。这是 R01 当时使用的精确版本。R02 起按[实际协议和握手](../../../docs/60-agent-capabilities.md)开放能力。
 
 ## 安装来源
 

@@ -1,6 +1,7 @@
 package live
 
 import (
+	"argus.local/desktop/internal/agent"
 	"context"
 	"database/sql"
 	"errors"
@@ -17,6 +18,15 @@ type object map[string]any
 // Dispatch validates against current state, commits the intent, then releases it to
 // this session's private writer. Never hold the service mutex during pipe I/O.
 func (s *Service) Dispatch(c Command) (string, error) {
+	var info agent.Installation
+	if c.Action == "new" || c.Action == "resume" {
+		// Do not suspend other threads while the selected CLI exports its schema.
+		var probeErr error
+		info, probeErr = s.InspectAgent("codex", c.Program, false)
+		if probeErr != nil {
+			return "", probeErr
+		}
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || s.broken {
@@ -37,8 +47,19 @@ func (s *Service) Dispatch(c Command) (string, error) {
 		return "", unavailable
 	}
 	a := s.sessions[c.Session]
+	if c.Action == "new" || c.Action == "resume" {
+		if info.Reason != "" {
+			return "", errors.New(info.Reason)
+		}
+		if !info.Features.Text || !info.Features.ReadOnly {
+			return "", errors.New("无法确认本机程序的只读对话能力")
+		}
+		if c.Action == "resume" && (a == nil || a.Program != c.Program || !info.Features.Resume) {
+			return "", errors.New("无法用当前安装恢复原线程，历史记录仍可查看")
+		}
+	}
 	if c.Action == "new" {
-		if strings.TrimSpace(c.Text) == "" || !slices.Contains(s.programs, c.Program) || c.Directory != s.directory {
+		if strings.TrimSpace(c.Text) == "" || c.Directory != s.directory {
 			return "", stale
 		}
 		title := []rune(strings.TrimSpace(c.Text))
@@ -56,9 +77,10 @@ func (s *Service) Dispatch(c Command) (string, error) {
 	var start bool
 	switch c.Action {
 	case "new", "resume":
-		if a.link != nil || !slices.Contains(s.programs, a.Program) {
+		if a.link != nil {
 			return "", errors.New("原 Codex 安装不可用，请核对安装目录")
 		}
+		a.Installation = info
 		a.State = "connecting"
 		a.Notice = ""
 		start = true
@@ -97,6 +119,9 @@ func (s *Service) Dispatch(c Command) (string, error) {
 		a.Paused = false
 		call = a.claim()
 	case "steer", "promote":
+		if !a.Installation.Features.Steer {
+			return "", errors.New("当前会话不支持引导，请使用排队")
+		}
 		if a.State != "running" || a.Turn == "" || a.Turn != c.Turn || a.unconfirmed() {
 			return "", stale
 		}
@@ -116,6 +141,9 @@ func (s *Service) Dispatch(c Command) (string, error) {
 		call = action{"turn/steer", it.ID, a.input(it)}
 		call.params["expectedTurnId"] = a.Turn
 	case "stop":
+		if !a.Installation.Features.Interrupt {
+			return "", errors.New("当前会话不支持中断")
+		}
 		if a.State != "running" || a.Turn == "" || a.Turn != c.Turn {
 			return "", stale
 		}

@@ -1,0 +1,144 @@
+.agent-device {
+  background: var(--argus-chat-surface);
+  border: var(--rule);
+  border-radius: 13px;
+  padding: 14px 16px;
+  font-size: 13px;
+  text-align: left;
+}
+.agent-device-top,
+.agent-device summary,
+.agent-features span,
+.agent-refresh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.agent-device-top b,
+.agent-device summary strong {
+  font-weight: 560;
+}
+.agent-device-top small,
+.agent-device summary small,
+.agent-hint,
+.agent-warning {
+  font-size: 12px;
+  color: var(--muted);
+}
+.agent-device .agent-refresh {
+  margin-left: auto;
+  color: var(--accent);
+  padding: 5px 7px;
+  font-size: 12px;
+}
+.agent-device code {
+  display: block;
+  margin: 6px 0 3px;
+  font: 12px/1.55 var(--argus-font-ui);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.agent-device details {
+  border-top: var(--rule);
+  margin-top: 11px;
+  padding-top: 10px;
+}
+.agent-device summary {
+  cursor: pointer;
+  list-style: none;
+}
+.agent-device summary span {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+.agent-device summary span[data-available='true'],
+.agent-features span[data-supported='true'] svg {
+  color: var(--argus-success);
+}
+.agent-device details[open] summary svg {
+  transform: rotate(180deg);
+}
+.agent-features {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 4px;
+  font-size: 12px;
+  margin: 15px 0 10px;
+}
+.agent-features span {
+  gap: 5px;
+  white-space: nowrap;
+}
+.agent-features [data-supported='false'] {
+  color: var(--muted);
+}
+.agent-device p.agent-hint,
+.agent-device p.agent-warning {
+  margin-top: 9px;
+  line-height: 1.6;
+  font-size: 12px;
+}
+.agent-device .dropdown-menu {
+  width: 355px;
+  left: 0;
+}
+.agent-device .dropdown-menu small {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.live .live-config {
+  background: transparent;
+  padding: 0;
+  border: none;
+}
+.live .live-config > .live-folder {
+  margin: 12px 0 0;
+}
+.live .live-intro {
+  margin-top: clamp(15px, 5vh, 65px);
+}
+.live .live-intro .live-config {
+  margin: 15px 0;
+}
+.live .live-intro .agent-device code {
+  margin: 4px 0;
+  line-height: 1.5;
+}
+.live .live-intro .agent-device details {
+  margin-top: 8px;
+}
+.live .live-intro .agent-device {
+  padding: 10px 14px;
+}
+.live .live-intro .agent-device .agent-warning {
+  color: var(--argus-chat-ink);
+}
+.live .live-bar button.live-recheck {
+  margin-left: 5px;
+  color: var(--accent);
+  font-size: 12px;
+}
+.live .live-intro > .agent-hint {
+  font-size: 12px;
+}
+.live .live-bar .live-protocol {
+  color: var(--muted);
+  font-size: 12px;
+}
+.live .live-reader .live-protocol {
+  margin-top: 8px;
+}
+.agent-location {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 5px 7px;
+}
+.agent-device-top {
+  flex-wrap: wrap;
+}
+.agent-device-top .dropdown-menu {
+  left: auto;
+  right: -100px;
+}

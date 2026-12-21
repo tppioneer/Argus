@@ -73,10 +73,20 @@ export async function liveJourney(run) {
       base +
       '"\nwire_api = "responses"\n',
   )
+  const version = process.env.ARGUS_TEST_VERSION
+  assert(version)
+  const detected = async (page) => {
+    const card = page.locator('.agent-device[aria-busy=false]')
+    await card.getByText(version, { exact: true }).waitFor()
+    await card.getByText('支持只读对话', { exact: true }).waitFor()
+    await card.getByText('查看安装位置', { exact: true }).waitFor()
+    return card
+  }
   const enter = async (page) => {
     page.setDefaultTimeout(30000)
     await page.locator('button.mock').click()
     await page.locator('.live-config').getByText('Codex CLI', { exact: true }).waitFor()
+    await detected(page)
     const snap = await page.evaluate(() =>
       window.wails.Call.ByName('argus.local/desktop/internal/live.Service.Snapshot'),
     )
@@ -85,6 +95,27 @@ export async function liveJourney(run) {
   }
   try {
     await run(async (page, click, capture) => {
+      page.setDefaultTimeout(30000)
+      if (!(await page.locator('.scan').isVisible())) await click('重新检测')
+      await page.locator('.agent-card').waitFor()
+      await click('连接 Codex')
+      await page.getByText('初始化完成，已接入 1 个 Agent').waitFor()
+      await click('打开本地项目')
+      await page.getByRole('dialog').getByText('D:\\Projects\\orbit-web', { exact: true }).click()
+      await page.locator('.project-page').waitFor()
+      await click('设置')
+      await page.getByRole('button', { name: /Agent 与模型/ }).click()
+      const card = await detected(page)
+      await card.getByRole('button', { name: '重新检测', exact: true }).click()
+      await detected(page)
+      await card.getByText('立即引导', { exact: true }).waitFor()
+      assert.equal(calls, 0)
+      await capture('codex-settings')
+      await page
+        .getByRole('dialog', { name: '设置', exact: true })
+        .getByRole('button', { name: '完成', exact: true })
+        .click()
+      await page.getByRole('dialog').waitFor({ state: 'hidden' })
       const input = await enter(page)
       await capture('codex-start')
       await input.fill(title)
@@ -105,6 +136,12 @@ export async function liveJourney(run) {
       await page.getByRole('button', { name: '断开连接' }).waitFor()
       assert.equal(calls, 3)
       await capture('codex-queued')
+      await page.getByRole('button', { name: /查看能力/ }).click()
+      const dialog = page.getByRole('dialog', { name: 'Codex 对话能力' })
+      await dialog.getByText('流式回复', { exact: true }).waitFor()
+      await capture('codex-negotiated')
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'hidden' })
     })
     await run(async (page, click, capture) => {
       const input = await enter(page)

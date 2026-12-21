@@ -1,3 +1,4 @@
+import { LocalAgentSettings } from './AgentCapabilities.js'
 import { useState, type ReactNode } from 'react'
 import {
   ArrowUpRight,
@@ -158,6 +159,7 @@ function AgentSettings({
   }
   return (
     <>
+      {window.wails?.Call && <LocalAgentSettings />}
       <div className="pool-heading">
         <div className="pool-agents" role="group" aria-label="轮询池">
           {(['codex', 'opencode'] as const).map((id) =>
@@ -626,7 +628,7 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
                 <div className="pref-about">
                   <img src={brand} width="72" alt="" />
                   <h2>Argus</h2>
-                  <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.34'} · Mock</small>
+                  <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.35'} · Mock</small>
                 </div>
                 <div className="pref-group">
                   <Row title="本地演示" note="使用预设数据演示对话、工具记录与代码变更。">
