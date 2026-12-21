@@ -1,0 +1,33 @@
+/* WebView2 draws the thumb inside a wider drag target. Keep native high contrast. */
+@media (forced-colors: none) {
+  @supports selector(::-webkit-scrollbar) {
+    ::-webkit-scrollbar {
+      width: var(--argus-scroll-size);
+      height: var(--argus-scroll-size);
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      background-clip: padding-box;
+      background-color: var(--argus-scroll-thumb);
+      border-radius: 999px;
+      min-width: 28px;
+      min-height: 28px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: var(--argus-scroll-hover);
+    }
+    ::-webkit-scrollbar-thumb:active {
+      background-color: var(--argus-scroll-active);
+    }
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--argus-scroll-thumb) transparent;
+    }
+  }
+}

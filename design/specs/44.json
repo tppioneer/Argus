@@ -4,7 +4,7 @@
   "title": "独立会话内确认",
   "section": "会话与工作区",
   "baseline": "../screenshots/44-relay-session.png",
-  "sha256": "76eba0e4da68e9425a6f9fd0a638f46f2a3042f71e7cf7d9e7b7508c8eb9100a",
+  "sha256": "e1e1e4d15f2253ecb6d68b5c946d07fdb5912edb1b8a101b6d887277b7a78c5e",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -19,7 +19,7 @@
   },
   "route": "/argus-bot.html#session",
   "action": "打开 S-1042 的订单问题",
-  "expected": "核对原因、方案、测试和写入范围。可开始修改、调整方案或拒绝当前版本。",
+  "expected": "核对方案和写入范围，在输入框上方开始修复或拒绝。可直接输入调整要求。",
   "source": "../../frontend/src/features/bot/Relay.tsx",
   "related": [
     "../../frontend/src/features/bot/Reports.tsx",
@@ -35,6 +35,28 @@
   "scene": "../../frontend/tests/visual/scenes/07-dispatch.mjs",
   "elements": [
     {
+      "label": "方案确认",
+      "selector": "div.rl-approval",
+      "box": [
+        448,
+        715,
+        786,
+        60
+      ],
+      "style": 0
+    },
+    {
+      "label": "补充要求",
+      "selector": "div.rl-feedback",
+      "box": [
+        448,
+        775,
+        786,
+        64
+      ],
+      "style": 1
+    },
+    {
       "label": "弱网下重复提交订单",
       "selector": "button.thread.rl-thread",
       "box": [
@@ -46,7 +68,7 @@
       "state": {
         "focus": true
       },
-      "style": 0
+      "style": 2
     },
     {
       "label": "窗口",
@@ -57,7 +79,7 @@
         1340,
         836
       ],
-      "style": 1
+      "style": 3
     },
     {
       "label": "窗口标题栏",
@@ -68,7 +90,7 @@
         1340,
         46
       ],
-      "style": 2
+      "style": 4
     },
     {
       "label": "工作区",
@@ -79,7 +101,7 @@
         1074,
         790
       ],
-      "style": 3
+      "style": 5
     },
     {
       "label": "侧栏",
@@ -90,7 +112,7 @@
         266,
         790
       ],
-      "style": 4
+      "style": 6
     },
     {
       "label": "显示或隐藏项目栏",
@@ -101,7 +123,7 @@
         28,
         28
       ],
-      "style": 5
+      "style": 7
     },
     {
       "label": "管理项目",
@@ -112,7 +134,7 @@
         25.81,
         16
       ],
-      "style": 6
+      "style": 8
     },
     {
       "label": "Orbit Web",
@@ -123,7 +145,7 @@
         61.25,
         16
       ],
-      "style": 6
+      "style": 8
     },
     {
       "label": "最大化或还原",
@@ -134,7 +156,7 @@
         48,
         45
       ],
-      "style": 7
+      "style": 9
     },
     {
       "label": "新建会话",
@@ -145,7 +167,7 @@
         231,
         37
       ],
-      "style": 8
+      "style": 10
     },
     {
       "label": "搜索",
@@ -156,7 +178,7 @@
         231,
         37
       ],
-      "style": 8
+      "style": 10
     },
     {
       "label": "待处理",
@@ -167,7 +189,7 @@
         231,
         37
       ],
-      "style": 8
+      "style": 10
     },
     {
       "label": "我的 Bot",
@@ -178,7 +200,7 @@
         231,
         37
       ],
-      "style": 8
+      "style": 10
     },
     {
       "label": "项目",
@@ -189,7 +211,7 @@
         26,
         13
       ],
-      "style": 9
+      "style": 11
     },
     {
       "label": "新建独立会话",
@@ -200,7 +222,7 @@
         16,
         16
       ],
-      "style": 9
+      "style": 11
     },
     {
       "label": "折叠Orbit Web",
@@ -214,7 +236,7 @@
       "state": {
         "expanded": "true"
       },
-      "style": 10
+      "style": 12
     },
     {
       "label": "查看 Orbit Web 的全部会话",
@@ -225,7 +247,7 @@
         180,
         34
       ],
-      "style": 11
+      "style": 13
     },
     {
       "label": "新建项目会话",
@@ -236,7 +258,7 @@
         32,
         34
       ],
-      "style": 10
+      "style": 12
     },
     {
       "label": "切换租户后仍显示原账号数据",
@@ -247,7 +269,7 @@
         239,
         30
       ],
-      "style": 12
+      "style": 14
     },
     {
       "label": "展开Orbit Web的历史会话",
@@ -261,7 +283,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 13
+      "style": 15
     },
     {
       "label": "历史会话 12",
@@ -272,7 +294,7 @@
         202,
         29
       ],
-      "style": 14
+      "style": 16
     },
     {
       "label": "折叠Nova API",
@@ -286,7 +308,7 @@
       "state": {
         "expanded": "true"
       },
-      "style": 10
+      "style": 12
     },
     {
       "label": "查看 Nova API 的全部会话",
@@ -297,7 +319,7 @@
         180,
         34
       ],
-      "style": 11
+      "style": 13
     },
     {
       "label": "新建项目会话",
@@ -308,7 +330,7 @@
         32,
         34
       ],
-      "style": 10
+      "style": 12
     },
     {
       "label": "退出登录后无法返回首页",
@@ -319,7 +341,7 @@
         239,
         30
       ],
-      "style": 12
+      "style": 14
     },
     {
       "label": "展开Nova API的历史会话",
@@ -333,7 +355,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 13
+      "style": 15
     },
     {
       "label": "历史会话 1",
@@ -344,7 +366,7 @@
         202,
         29
       ],
-      "style": 14
+      "style": 16
     },
     {
       "label": "折叠Atlas Docs",
@@ -358,7 +380,7 @@
       "state": {
         "expanded": "true"
       },
-      "style": 10
+      "style": 12
     },
     {
       "label": "查看 Atlas Docs 的全部会话",
@@ -369,7 +391,7 @@
         180,
         34
       ],
-      "style": 11
+      "style": 13
     },
     {
       "label": "新建项目会话",
@@ -380,7 +402,7 @@
         32,
         34
       ],
-      "style": 10
+      "style": 12
     },
     {
       "label": "新建会话",
@@ -391,7 +413,7 @@
         239,
         32
       ],
-      "style": 15
+      "style": 17
     },
     {
       "label": "已归档",
@@ -402,7 +424,7 @@
         239,
         39
       ],
-      "style": 16
+      "style": 18
     },
     {
       "label": "设置",
@@ -413,7 +435,7 @@
         25,
         25
       ],
-      "style": 17
+      "style": 19
     },
     {
       "label": "我的 Bot",
@@ -424,40 +446,54 @@
         84.63,
         32
       ],
-      "style": 18
-    },
-    {
-      "label": "调整方案",
-      "selector": "button.rl-plan-action",
-      "box": [
-        983.97,
-        786.5,
-        71.61,
-        28
-      ],
-      "style": 19
+      "style": 20
     },
     {
       "label": "拒绝",
-      "selector": "button.rl-plan-action",
+      "selector": "button",
       "box": [
-        1062.58,
-        786.5,
-        45.81,
-        28
+        1053.58,
+        729.5,
+        53.81,
+        32
       ],
-      "style": 19
+      "style": 21
     },
     {
-      "label": "开始修改",
+      "label": "开始修复",
       "selector": "button.primary.rl-approve",
       "box": [
-        1115.39,
-        783,
+        1114.39,
+        728,
         102.61,
         35
       ],
-      "style": 20
+      "style": 22
+    },
+    {
+      "label": "补充分析要求",
+      "selector": "textarea",
+      "box": [
+        469,
+        789.91,
+        697,
+        35.09
+      ],
+      "style": 23
+    },
+    {
+      "label": "发送补充要求",
+      "selector": "button.bs-send",
+      "box": [
+        1181,
+        789,
+        36,
+        36
+      ],
+      "state": {
+        "disabled": true
+      },
+      "style": 24
     },
     {
       "label": "Argus 项目 Orbit Web 独立会话 新建会话 搜索 待处理 ",
@@ -468,7 +504,7 @@
         1416,
         900
       ],
-      "style": 21
+      "style": 25
     },
     {
       "label": "Argus",
@@ -479,7 +515,7 @@
         266,
         28
       ],
-      "style": 22
+      "style": 26
     },
     {
       "label": "img",
@@ -490,7 +526,7 @@
         25,
         25
       ],
-      "style": 23
+      "style": 27
     },
     {
       "label": "项目 Orbit Web 独立会话",
@@ -501,7 +537,7 @@
         206.67,
         16
       ],
-      "style": 24
+      "style": 28
     },
     {
       "label": "winBtns",
@@ -512,7 +548,7 @@
         142,
         45
       ],
-      "style": 7
+      "style": 9
     },
     {
       "label": "新建会话 搜索 待处理 我的 Bot",
@@ -523,7 +559,7 @@
         265,
         156
       ],
-      "style": 25
+      "style": 29
     },
     {
       "label": "项目 Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据",
@@ -534,7 +570,7 @@
         265,
         532
       ],
-      "style": 26
+      "style": 30
     },
     {
       "label": "项目",
@@ -545,7 +581,7 @@
         231,
         46
       ],
-      "style": 27
+      "style": 31
     },
     {
       "label": "Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据 历史",
@@ -556,7 +592,7 @@
         239,
         123
       ],
-      "style": 28
+      "style": 32
     },
     {
       "label": "Orbit Web",
@@ -567,7 +603,7 @@
         239,
         34
       ],
-      "style": 29
+      "style": 33
     },
     {
       "label": "img",
@@ -578,7 +614,7 @@
         16,
         16
       ],
-      "style": 30
+      "style": 34
     },
     {
       "label": "img",
@@ -589,7 +625,7 @@
         16,
         16
       ],
-      "style": 31
+      "style": 35
     },
     {
       "label": "历史会话 12",
@@ -600,7 +636,7 @@
         239,
         29
       ],
-      "style": 28
+      "style": 32
     },
     {
       "label": "历史会话 12",
@@ -611,7 +647,7 @@
         229,
         29
       ],
-      "style": 32
+      "style": 36
     },
     {
       "label": "Nova API 退出登录后无法返回首页 历史会话 1",
@@ -622,7 +658,7 @@
         239,
         93
       ],
-      "style": 28
+      "style": 32
     },
     {
       "label": "Nova API",
@@ -633,7 +669,7 @@
         239,
         34
       ],
-      "style": 29
+      "style": 33
     },
     {
       "label": "img",
@@ -644,7 +680,7 @@
         16,
         16
       ],
-      "style": 31
+      "style": 35
     },
     {
       "label": "历史会话 1",
@@ -655,7 +691,7 @@
         239,
         29
       ],
-      "style": 28
+      "style": 32
     },
     {
       "label": "历史会话 1",
@@ -666,7 +702,7 @@
         229,
         29
       ],
-      "style": 32
+      "style": 36
     },
     {
       "label": "Atlas Docs 新建会话",
@@ -677,7 +713,7 @@
         239,
         66
       ],
-      "style": 28
+      "style": 32
     },
     {
       "label": "Atlas Docs",
@@ -688,7 +724,7 @@
         239,
         34
       ],
-      "style": 29
+      "style": 33
     },
     {
       "label": "Alex Chen",
@@ -699,7 +735,7 @@
         227,
         57
       ],
-      "style": 33
+      "style": 37
     },
     {
       "label": "我的 Bot Orbit Web 弱网下重复提交订单 专注中",
@@ -710,7 +746,7 @@
         1074,
         57
       ],
-      "style": 34
+      "style": 38
     },
     {
       "label": "专注中",
@@ -721,7 +757,7 @@
         104.7,
         32
       ],
-      "style": 35
+      "style": 39
     },
     {
       "label": "独立会话 S-1042 本地分析 方案 v1 已分析 分析「弱网下重复提",
@@ -732,7 +768,7 @@
         1074,
         733
       ],
-      "style": 3
+      "style": 5
     },
     {
       "label": "独立会话 S-1042 本地分析 方案 v1 已分析 分析「弱网下重复提",
@@ -741,9 +777,9 @@
         304,
         135,
         1074,
-        625
+        568
       ],
-      "style": 3
+      "style": 5
     },
     {
       "label": "独立会话 S-1042 本地分析 方案 v1 已分析 分析「弱网下重复提",
@@ -754,7 +790,7 @@
         786,
         321.98
       ],
-      "style": 36
+      "style": 40
     },
     {
       "label": "独立会话 S-1042 本地分析 方案 v1 已分析",
@@ -765,7 +801,7 @@
         786,
         16
       ],
-      "style": 37
+      "style": 41
     },
     {
       "label": "分析「弱网下重复提交订单」，先给出修改方案，等我确认。",
@@ -776,7 +812,7 @@
         422.81,
         45.92
       ],
-      "style": 38
+      "style": 42
     },
     {
       "label": "Claude Code Claude Sonnet 4.6",
@@ -787,7 +823,7 @@
         786,
         22
       ],
-      "style": 39
+      "style": 43
     },
     {
       "label": "img",
@@ -798,7 +834,7 @@
         22,
         22
       ],
-      "style": 3
+      "style": 5
     },
     {
       "label": "问题原因 首次提交超时后，结算页在重试时生成了新的订单号。 修改方案 提",
@@ -809,7 +845,7 @@
         755,
         145.06
       ],
-      "style": 40
+      "style": 44
     },
     {
       "label": "写入范围 src/checkout/submitOrder.ts tes",
@@ -820,32 +856,46 @@
         755,
         26.02
       ],
-      "style": 41
+      "style": 45
     },
     {
-      "label": "只允许 S-1042 按当前方案修改。 调整方案 拒绝 开始修改",
+      "label": "按方案 v1 修改本会话的文件 拒绝 开始修复",
       "selector": "div.rl-session-bottom",
       "box": [
         448,
-        760,
+        703,
         786,
-        108
+        165
       ],
-      "style": 42
-    },
-    {
-      "label": "只允许 S-1042 按当前方案修改。 调整方案 拒绝 开始修改",
-      "selector": "div.rl-approval",
-      "box": [
-        448,
-        772,
-        786,
-        57
-      ],
-      "style": 43
+      "style": 46
     }
   ],
   "styles": [
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(79, 100, 128)",
+      "background": "rgb(247, 250, 255)",
+      "radius": "18px 18px 0px 0px",
+      "padding": "12px 16px",
+      "gap": "7px",
+      "border": "1px solid rgb(220, 226, 235)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(32, 35, 43)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px 0px 20px 20px",
+      "padding": "13px 16px 13px 20px",
+      "gap": "15px",
+      "border": "1px solid rgb(220, 226, 235)",
+      "shadow": "rgba(51, 73, 119, 0.098) 0px 5px 21px -7px"
+    },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "13.5px",
@@ -1062,11 +1112,12 @@
       "size": "13px",
       "weight": "400",
       "line": "normal",
-      "color": "rgb(70, 93, 119)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "8px",
-      "padding": "6px 10px",
-      "gap": "normal"
+      "color": "rgb(225, 74, 70)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "18px",
+      "padding": "5px 13px",
+      "gap": "5px",
+      "border": "1px solid color(srgb 0.882353 0.290196 0.27451 / 0.4)"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
@@ -1078,6 +1129,28 @@
       "radius": "22px",
       "padding": "0px 15px",
       "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "23.1px",
+      "color": "rgb(36, 55, 78)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "0px",
+      "padding": "6px 0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(220, 227, 237)",
+      "radius": "50%",
+      "padding": "0px",
+      "gap": "normal"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
@@ -1322,18 +1395,6 @@
       "radius": "0px",
       "padding": "12px 0px 29px",
       "gap": "normal"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(79, 100, 128)",
-      "background": "rgb(248, 251, 255)",
-      "radius": "15px",
-      "padding": "10px 15px",
-      "gap": "7px",
-      "border": "1px solid rgb(224, 235, 245)"
     }
   ]
 }

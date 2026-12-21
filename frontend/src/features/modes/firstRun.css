@@ -13,7 +13,6 @@
     radial-gradient(ellipse 100% 85% at 101% 85%, #f0f2ffad, transparent 76%),
     linear-gradient(165deg, #fff 10%, #fdfefe 58%, #f7faff 95%);
   overflow: auto;
-  scrollbar-width: thin;
 }
 .fr-window,
 .fr-home {

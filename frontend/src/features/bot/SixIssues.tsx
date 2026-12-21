@@ -52,7 +52,8 @@ export function Question({
   update,
   item,
   after,
-}: { item: Decision; after?: () => void } & Controller) {
+  defer,
+}: { item: Decision; after: () => void; defer?: () => void } & Controller) {
   const [choice, select] = useState('')
   const done = plan.answers[item.key]
   return (
@@ -83,13 +84,19 @@ export function Question({
           <span>已确认 · {done}</span>
         ) : (
           <>
-            <span>仅应用于 Orbit Web 的当前任务</span>
+            {defer ? (
+              <button data-decision="secondary" onClick={defer}>
+                返回进度
+              </button>
+            ) : (
+              <span>仅应用于 Orbit Web 的当前任务</span>
+            )}
             <button
               disabled={!choice}
               className="six-primary"
               onClick={() => {
                 update((p) => decide(p, item.key, choice))
-                after?.()
+                after()
               }}
             >
               确认决定 <Check size={15} />
@@ -182,8 +189,7 @@ export function SixIssues({
     pending = remaining(p)
   const complete = p.finished.length === all.length
   const live = p.stage === 'run'
-  const running = all.filter((j) => status(p, j) === '执行中')
-  const question = pending.find((q) => q.key === view) ?? pending[0]
+  const question = pending.find((q) => q.key === view)
   const detail = all.find((j) => String(j.id) === view)
   const index = complete ? 4 : live ? 3 : p.stage === 'plan' ? 2 : p.stage === 'analysis' ? 1 : 0
   const patch = (fields: Partial<Plan>) => update((old) => ({ ...old, ...fields }))
@@ -566,35 +572,25 @@ export function SixIssues({
               </div>
               <footer>{back}</footer>
             </>
-          ) : view !== 'board' && view !== 'chat' && question ? (
-            <>
-              {headline(
-                '还有 ' + pending.length + ' 项需要你决定',
-                '已验证 ' +
-                  p.finished.length +
-                  ' 项 · 执行中 ' +
-                  running.length +
-                  ' 项。决定同步到「待处理」。',
-              )}
-              <div className="six-panel">
-                <Question
-                  key={question.key}
-                  plan={p}
-                  update={update}
-                  item={question}
-                  after={() => show('board')}
-                />
-              </div>
-              <footer>{back}</footer>
-            </>
           ) : (
-            <Board plan={p} update={update} view={view} show={show} />
+            <Board plan={p} update={update} view={question ? 'decision' : view} show={show} />
           )}
           {error && <p role="alert">{error}</p>}
         </div>
       </div>
       {(live || p.stage === 'analysis') && (
-        <ChatDock plan={p} update={update} view={view} show={show} />
+        <ChatDock plan={p} update={update} view={view} show={show}>
+          {question && (
+            <Question
+              key={question.key}
+              plan={p}
+              update={update}
+              item={question}
+              after={() => show('board')}
+              defer={() => show('board')}
+            />
+          )}
+        </ChatDock>
       )}
     </div>
   )

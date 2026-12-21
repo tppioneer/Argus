@@ -197,8 +197,6 @@ html body {
   min-height: 0;
   overflow: auto;
   flex: 1;
-  scrollbar-width: thin;
-  scrollbar-color: #c1cbe280 transparent;
   padding: 0 13px;
   margin: 0;
 }
@@ -569,12 +567,6 @@ html body {
 }
 #root .workbench .steps {
   margin: 8px 0;
-}
-#root .workbench .question {
-  padding: 14px 16px 12px;
-}
-#root .workbench .question .answer {
-  min-height: var(--argus-session-height);
 }
 #root .workbench .mgr-content {
   padding: 24px 0 10px;

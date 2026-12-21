@@ -244,8 +244,6 @@ aside {
   min-height: 0;
   flex: 1;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #ced6e7 transparent;
 }
 .tree {
   margin: 0 -6px;
@@ -698,7 +696,6 @@ h1 {
   position: relative;
   margin: 4px -9px 0 0;
   padding: 0 9px 22px 0;
-  scrollbar-color: #dde2ed transparent;
 }
 .row {
   position: relative;

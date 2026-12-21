@@ -444,7 +444,6 @@
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 .b-log-title {
   gap: 10px;
@@ -594,13 +593,11 @@
   grid-template-columns: none;
   flex-shrink: 0;
   overflow-x: auto;
-  scrollbar-width: thin;
 }
 .b-row {
   max-height: 56px;
 }
 .b-record-list {
-  scrollbar-width: thin;
 }
 .b-top button:hover:not(.primary),
 .b-cfg:hover,

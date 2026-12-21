@@ -1,5 +1,6 @@
 /* Generated from design/tokens.json · node scripts/tokens.mjs */
 :root {
+  --argus-scroll-size: 10px;
   --argus-sidebar-width: 266px;
   --argus-sidebar-narrow: 224px;
   --argus-history-sidebar-narrow: 245px;
@@ -56,6 +57,9 @@
   --argus-project-3: #20bfad;
 }
 :root, [data-argus-theme="light"] {
+  --argus-scroll-thumb: #64748b80;
+  --argus-scroll-hover: #52637acc;
+  --argus-scroll-active: #42556e;
   --argus-blue: #076cf2;
   --argus-success: #148855;
   --argus-danger: #c7383d;
@@ -101,6 +105,9 @@
   --argus-chat-shadow: 0 2px 5px #17294906;
 }
 :root[data-theme="dark"], [data-argus-theme="dark"] {
+  --argus-scroll-thumb: #c0cee580;
+  --argus-scroll-hover: #c4d3eacc;
+  --argus-scroll-active: #e0e9f7;
   --argus-blue: #7bbaff;
   --argus-success: #3dc482;
   --argus-danger: #ff7771;

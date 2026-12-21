@@ -59,7 +59,6 @@ dialog.ag-prefs {
   }
   & * {
     box-sizing: border-box;
-    scrollbar-width: thin;
   }
   & :where(h2, h3, p, div, span, label, b, strong, small) {
     margin: 0;

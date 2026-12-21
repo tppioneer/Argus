@@ -4,7 +4,7 @@
   "title": "关于 Argus",
   "section": "设置中心",
   "baseline": "../screenshots/P06-about.png",
-  "sha256": "64e93f880d1c598e6ec668281edaa16ad0f333455a03e498d9a4085e3f3c04f4",
+  "sha256": "759dc22da2b2ba9d9fd61c0da3ecfbeb2c1ce9449e1cbacc107943b32f2d8fb2",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -45,6 +45,17 @@
       "style": 0
     },
     {
+      "label": "当前会话待确认",
+      "selector": "section.question",
+      "box": [
+        337.73,
+        502,
+        607.22,
+        234
+      ],
+      "style": 1
+    },
+    {
       "label": "消息输入区",
       "selector": "div.composer",
       "box": [
@@ -53,7 +64,7 @@
         607.22,
         92
       ],
-      "style": 1
+      "style": 2
     },
     {
       "label": "关于 Argus",
@@ -68,7 +79,7 @@
         "focus": true,
         "current": "page"
       },
-      "style": 2
+      "style": 3
     },
     {
       "label": "设置中心",
@@ -79,7 +90,7 @@
         982,
         682
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "设置分类",
@@ -90,7 +101,7 @@
         230,
         682
       ],
-      "style": 4
+      "style": 5
     },
     {
       "label": "设置内容",
@@ -101,7 +112,7 @@
         752,
         682
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "关于 Argus",
@@ -112,7 +123,7 @@
         108.45,
         29.69
       ],
-      "style": 5
+      "style": 6
     },
     {
       "label": "设置操作区",
@@ -123,7 +134,7 @@
         752,
         72
       ],
-      "style": 6
+      "style": 7
     },
     {
       "label": "设置分类",
@@ -134,7 +145,7 @@
         199,
         462.53
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "侧栏",
@@ -145,7 +156,7 @@
         266,
         790
       ],
-      "style": 7
+      "style": 8
     },
     {
       "label": "搜索设置",
@@ -156,7 +167,7 @@
         145,
         30
       ],
-      "style": 8
+      "style": 9
     },
     {
       "label": "常规",
@@ -167,7 +178,7 @@
         199,
         41
       ],
-      "style": 9
+      "style": 10
     },
     {
       "label": "通知与专注",
@@ -178,7 +189,7 @@
         199,
         41
       ],
-      "style": 9
+      "style": 10
     },
     {
       "label": "Agent 与模型",
@@ -189,7 +200,7 @@
         199,
         41
       ],
-      "style": 9
+      "style": 10
     },
     {
       "label": "项目与会话",
@@ -200,7 +211,7 @@
         199,
         41
       ],
-      "style": 9
+      "style": 10
     },
     {
       "label": "编辑个人资料",
@@ -211,7 +222,7 @@
         199,
         62.47
       ],
-      "style": 10
+      "style": 11
     },
     {
       "label": "关闭设置",
@@ -222,7 +233,7 @@
         30,
         30
       ],
-      "style": 11
+      "style": 12
     },
     {
       "label": "取消",
@@ -233,7 +244,7 @@
         80,
         35
       ],
-      "style": 12
+      "style": 13
     },
     {
       "label": "完成",
@@ -244,7 +255,7 @@
         80,
         35
       ],
-      "style": 13
+      "style": 14
     },
     {
       "label": "设置",
@@ -255,7 +266,7 @@
         199,
         82
       ],
-      "style": 14
+      "style": 15
     },
     {
       "label": "关于 Argus",
@@ -266,7 +277,7 @@
         752,
         82
       ],
-      "style": 15
+      "style": 16
     },
     {
       "label": "Argus Windows · V0.0.1 本地演示 使用示例数据演示",
@@ -277,7 +288,7 @@
         752,
         528
       ],
-      "style": 16
+      "style": 17
     },
     {
       "label": "Argus Windows · V0.0.1",
@@ -288,7 +299,7 @@
         680,
         216.75
       ],
-      "style": 17
+      "style": 18
     },
     {
       "label": "img",
@@ -299,7 +310,7 @@
         66,
         66
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "本地演示 使用示例数据演示对话、权限请求和代码变更。 运行范围 不执行命",
@@ -310,7 +321,7 @@
         680,
         150
       ],
-      "style": 18
+      "style": 19
     },
     {
       "label": "本地演示 使用示例数据演示对话、权限请求和代码变更。",
@@ -321,7 +332,7 @@
         678,
         74
       ],
-      "style": 19
+      "style": 20
     },
     {
       "label": "运行范围 不执行命令，也不会修改仓库或 Windows 系统设置。",
@@ -332,7 +343,7 @@
         678,
         74
       ],
-      "style": 20
+      "style": 21
     },
     {
       "label": "工作台",
@@ -343,7 +354,7 @@
         1340,
         836
       ],
-      "style": 21
+      "style": 22
     },
     {
       "label": "窗口标题栏",
@@ -354,7 +365,7 @@
         1340,
         46
       ],
-      "style": 22
+      "style": 23
     },
     {
       "label": "导航",
@@ -365,7 +376,7 @@
         265,
         156
       ],
-      "style": 23
+      "style": 24
     },
     {
       "label": "会话条目",
@@ -376,7 +387,7 @@
         239,
         33
       ],
-      "style": 24
+      "style": 25
     },
     {
       "label": "会话条目",
@@ -387,7 +398,7 @@
         239,
         33
       ],
-      "style": 25
+      "style": 26
     },
     {
       "label": "会话条目",
@@ -398,7 +409,7 @@
         239,
         33
       ],
-      "style": 25
+      "style": 26
     },
     {
       "label": "消息列表",
@@ -407,9 +418,9 @@
         304,
         137,
         674.69,
-        592
+        358
       ],
-      "style": 26
+      "style": 27
     },
     {
       "label": "文件变更",
@@ -420,7 +431,7 @@
         398.31,
         790
       ],
-      "style": 27
+      "style": 28
     }
   ],
   "styles": [
@@ -443,8 +454,20 @@
       "weight": "400",
       "line": "normal",
       "color": "rgb(29, 30, 34)",
+      "background": "color(srgb 0.980588 0.982745 0.987059)",
+      "radius": "18px 18px 0px 0px",
+      "padding": "10px 14px",
+      "gap": "normal",
+      "border": "1px solid rgb(223, 225, 229)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
       "background": "rgb(255, 255, 255)",
-      "radius": "19px",
+      "radius": "0px 0px 19px 19px",
       "padding": "12px 13px 10px",
       "gap": "normal",
       "border": "1px solid rgb(223, 225, 229)",

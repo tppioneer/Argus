@@ -86,7 +86,7 @@ type ChatProps = {
   actions?: Actions
 }
 type QuestionProps = Pick<ChatProps, 's' | 'update'> & { answer: (value: string) => void }
-type SeedProps = QuestionProps & Pick<ChatProps, 'openFile' | 'toast'> & { undoAnswer: () => void }
+type SeedProps = Pick<ChatProps, 's' | 'openFile' | 'toast'> & { undoAnswer: () => void }
 
 function Activity({ icon: Icon, title, children, done }: ActivityProps) {
   const [open, show] = useState(false)
@@ -137,6 +137,12 @@ function Assistant({ name = 'Codex', agentId, time, children, copy, toast }: Ass
   )
 }
 function Question({ s, update, answer }: QuestionProps) {
+  const [expanded, expand] = useState(true)
+  const options = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const selected = options.current?.querySelector('.selected')
+    if (selected) selected.scrollIntoView({ block: 'nearest' })
+  }, [expanded])
   const [selection, set] = useState(s.selection ?? 0),
     [custom, setCustom] = useState(s.custom || '')
   const ref = useRef<HTMLInputElement>(null)
@@ -150,62 +156,72 @@ function Question({ s, update, answer }: QuestionProps) {
     if (value) answer(value)
   }
   return (
-    <section className="question">
+    <section className="question" aria-label="当前会话待确认">
       <div className="question-title">
+        <span className="wait-dot" />
         <span>如果 GitHub 邮箱与已有账号相同，如何处理？</span>
-      </div>
-      <div role="radiogroup" aria-label="账号关联方式" className="answers">
-        {variants.map((text, i) => (
-          <button
-            role="radio"
-            aria-label={text}
-            aria-checked={selection === i}
-            key={i}
-            onClick={() => pick(i)}
-            className={'answer ' + (selection === i ? 'selected' : '')}
-          >
-            <i />
-            {text}
-            {i === 0 && <span className="recommended">推荐</span>}
-          </button>
-        ))}
-        <div
-          className={'answer custom ' + (selection === 3 ? 'selected' : '')}
-          onClick={() => pick(3)}
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-label={expanded ? '收起问题' : '展开问题'}
+          onClick={() => expand(!expanded)}
         >
-          <button
-            role="radio"
-            aria-label="其他"
-            aria-checked={selection === 3}
-            onClick={() => pick(3)}
-          >
-            <i />
-          </button>
-          <input
-            ref={ref}
-            placeholder="其他，输入你的想法…"
-            value={custom}
-            onFocus={() => pick(3)}
-            onChange={(e) => {
-              setCustom(e.target.value)
-              update({ custom: e.target.value })
-            }}
-          />
-        </div>
-      </div>
-      <div className="question-footer">
-        <span>
-          <span className="wait-dot" />
-          等待你的选择
-        </span>
-        <button className="btn primary confirm" disabled={!value} onClick={confirm}>
-          确认选择
+          <ChevronDown size={17} />
         </button>
       </div>
+      {expanded && (
+        <>
+          <div ref={options} role="radiogroup" aria-label="账号关联方式" className="answers">
+            {variants.map((text, i) => (
+              <button
+                role="radio"
+                aria-label={text}
+                aria-checked={selection === i}
+                key={i}
+                onClick={() => pick(i)}
+                className={'answer ' + (selection === i ? 'selected' : '')}
+              >
+                <i />
+                {text}
+                {i === 0 && <span className="recommended">推荐</span>}
+              </button>
+            ))}
+            <div
+              className={'answer custom ' + (selection === 3 ? 'selected' : '')}
+              onClick={() => pick(3)}
+            >
+              <button
+                role="radio"
+                aria-label="其他"
+                aria-checked={selection === 3}
+                onClick={() => pick(3)}
+              >
+                <i />
+              </button>
+              <input
+                ref={ref}
+                placeholder="其他，输入你的想法…"
+                value={custom}
+                onFocus={() => pick(3)}
+                onChange={(e) => {
+                  setCustom(e.target.value)
+                  update({ custom: e.target.value })
+                }}
+              />
+            </div>
+          </div>
+          <div className="question-footer">
+            <span>仅用于当前会话</span>
+            <button className="btn primary confirm" disabled={!value} onClick={confirm}>
+              确认选择
+            </button>
+          </div>
+        </>
+      )}
     </section>
   )
 }
-function Seed({ s, update, openFile, answer, toast, undoAnswer }: SeedProps) {
+function Seed({ s, openFile, toast, undoAnswer }: SeedProps) {
   const ready = s.answer
   return (
     <>
@@ -273,18 +289,19 @@ function Seed({ s, update, openFile, answer, toast, undoAnswer }: SeedProps) {
         </div>
         <p>{s.discarded ? '已撤销这个会话的示例变更。你可以在文件变更面板恢复。' : summary}</p>
       </Assistant>
-      {!s.discarded &&
-        (!ready ? (
-          <Question s={s} update={update} answer={answer} />
-        ) : (
-          <div className="decided">
-            <span>
-              <CircleCheck size={16} />
-              {s.answer}
-            </span>
-            {s.handoff?.stage !== 'sent' && <button onClick={undoAnswer}>重新选择</button>}
-          </div>
-        ))}
+      {!s.discarded && ready && (
+        <div className="decided">
+          <span>
+            <CircleCheck size={16} />
+            {s.answer}
+          </span>
+          {s.handoff?.stage !== 'sent' && (
+            <button data-decision="secondary" onClick={undoAnswer}>
+              重新选择
+            </button>
+          )}
+        </div>
+      )}
       {!s.discarded && ready && (
         <Assistant
           toast={toast}
@@ -460,7 +477,7 @@ export default function Chat({
         <div className="conversation">
           {s.id === 's0' && (
             <Seed
-              {...{ s, update, openFile, answer, toast }}
+              {...{ s, openFile, toast }}
               undoAnswer={() => {
                 update({ answer: null })
                 requestAnimationFrame(() => scroll.current?.scrollTo(0, 0))
@@ -604,6 +621,7 @@ export default function Chat({
               ))}
           </div>
         )}
+        {pending && <Question s={s} update={update} answer={answer} />}
         <div className="composer">
           <input type="file" multiple hidden ref={attach} onChange={addFiles} />
           {!!attachments.length && (

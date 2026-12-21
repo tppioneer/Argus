@@ -4,7 +4,7 @@
   "title": "确认三项只读分析的范围",
   "section": "专注调度",
   "baseline": "../screenshots/F07-scope.png",
-  "sha256": "a433ed3079997397be5df79e878eea84b7788118b6555fa1825bf0a6d135e111",
+  "sha256": "facadc49296d319025cae6c7ae550b42277346984c255c1a96554047ab5b3a88",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -785,9 +785,9 @@
       "selector": "button.later",
       "box": [
         933.73,
-        784.5,
-        61.61,
-        30
+        783.5,
+        79.61,
+        32
       ],
       "style": 30
     },
@@ -1616,11 +1616,12 @@
       "size": "13px",
       "weight": "400",
       "line": "normal",
-      "color": "rgb(96, 115, 141)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "7px 5px",
-      "gap": "6px"
+      "color": "rgb(88, 91, 99)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "18px",
+      "padding": "5px 13px",
+      "gap": "5px",
+      "border": "1px solid rgb(223, 225, 229)"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",

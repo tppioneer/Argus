@@ -61,7 +61,7 @@
 
 | 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
 | --- | --- | --- | --- |
-| [20 · 就地回答当前问题](screenshots/20-chat.png) | `/argus-thread.html` | 打开登录会话，查看等待回答的问题 | GitHub 邮箱与已有账号相同。当前会话等待你选择，后台会话继续各自的工作。 |
+| [20 · 就地回答当前问题](screenshots/20-chat.png) | `/argus-thread.html` | 打开登录会话，查看等待回答的问题 | 在输入框上方选择同邮箱账号的处理方式。滚动消息时问题保持可见，收起后保留选择和草稿。 |
 | [21 · 原会话继续执行](screenshots/21-answered.png) | `/argus-thread.html` | 选择验证邮箱后关联已有账号，点「确认选择」 | 已选答案收入对话。右下角出现悬浮球，可切换 Agent 或提交代码。仍可重新选择账号关联方式。 |
 | [21A · 在工作间隙提醒](screenshots/21A-checkpoint.png) | `/argus-thread.html` | 发送「请一并验证用户取消授权的情况。」，等回复结束 | 补充验证要求后，两条后台请求合并成一条摘要。可以现在处理，也可继续对话。 |
 | [22 · 集中处理后台请求](screenshots/22-inbox.png) | `/argus-thread.html#inbox` | 从摘要点「现在处理」或直达「待处理」 | 从摘要进入待处理。回答登录凭证问题，或先选另一项。按 Esc 返回原会话，保留未发送的内容。 |
@@ -82,7 +82,7 @@
 | [30A · 团队主控配置提交](screenshots/30A-team-publish.png) | `/argus-modes.html#team` | 在团队输入区保留草稿，点「提交更改」，选择 git mr，开启提交前同步目标分支 | 核对 Orbit Web、当前分支 main、目标 develop 和工作区 5 个文件改动。只给当前团队的 Codex 主控发送提示词。 |
 | [30B · 团队主控接收提交请求](screenshots/30B-team-receipt.png) | `/argus-modes.html#team` | 在 30A 预览提示词，点「保存并发送」 | 主控会话显示提交提示词和模拟回复。原草稿保留，文件变更未清空。 |
 | [31 · 发起并行对比](screenshots/31-compare-start.png) | `/argus-modes.html#compare-new` | 切到「并行对比」，查看 API 用量卡片的任务设置 | 三个 Agent 从同一分支创建各自的 Git worktree，独立完成同一个 API 用量卡片需求。 |
-| [32 · 聚焦需要回答的一路](screenshots/32-compare-live.png) | `/argus-modes.html#compare-live` | 打开进行中的对比，查看 Claude Code 的问题 | 三路任务独立运行。优先显示 Claude Code 的问题，另外两路的进度收在旁边。 |
+| [32 · 聚焦需要回答的一路](screenshots/32-compare-live.png) | `/argus-modes.html#compare-live` | 打开进行中的对比，查看 Claude Code 的问题 | 在输入框上方回答 Claude Code 的问题。展开三路执行记录后仍可直接确认，另外两路继续运行。 |
 | [32A · 按需查看执行记录](screenshots/32A-compare-record.png) | `/argus-modes.html#compare-live` | 展开详细执行记录，不重复回答 | 打开详细执行记录核对各路进展。问题只需回答一次，其他会话无需等待。 |
 | [33 · 先看共识，再看差异](screenshots/33-parallel.png) | `/argus-modes.html#parallel` | 切到已完成的对比，保持未选中 | 三套方案都满足 7 天用量与环比要求。按趋势、峰值或两周差异选择关注点，默认不选中任何方案。 |
 | [33A · 按目标核对证据](screenshots/33A-compare-evidence.png) | `/argus-modes.html#parallel` | 选择「每日峰值」，查看验证证据 | 选择「每日峰值」，核对柱状图的验证记录和遗漏场景。三个测试集不同，不能按通过数量排名。 |
@@ -109,7 +109,7 @@
 
 | 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
 | --- | --- | --- | --- |
-| [44 · 独立会话内确认](screenshots/44-relay-session.png) | `/argus-bot.html#session` | 打开 S-1042 的订单问题 | 核对原因、方案、测试和写入范围。可开始修改、调整方案或拒绝当前版本。 |
+| [44 · 独立会话内确认](screenshots/44-relay-session.png) | `/argus-bot.html#session` | 打开 S-1042 的订单问题 | 核对方案和写入范围，在输入框上方开始修复或拒绝。可直接输入调整要求。 |
 | [44A · 只读分析直接答复](screenshots/44A-read-only.png) | `/argus-bot.html` | 新建独立会话，选择仅分析，输入「弱网下重复提交订单」并推进分析 | 只展示分析结论，不创建审批、写入授权或工作区。 |
 | [44B · 拒绝本次修改](screenshots/44B-declined.png) | `/argus-bot.html#session` | 在 44 点「拒绝」 | 保留原结论和拒绝记录，关闭本版授权。可以补充要求再核对新版。 |
 | [45 · 同项目双单](screenshots/45-parallel-draft.png) | `/argus-bot.html` | 点击首页「同项目并行」示例 | 订单筛选与小屏表头都属于 Orbit Web。按行输入两个问题，发送前可以编辑。 |
@@ -140,7 +140,7 @@
 | [B05G · 在原工作区继续执行](screenshots/B05G-six-retry-run.png) | `/argus-bot.html#six-retry` | 点「推进演示」释放一个名额 | 任务 03 在原分支开始第 2 次执行，任务 02、04 继续，任务 01 已验证。 |
 | [B06 · 核对任务与工作区](screenshots/B06-six-worktrees.png) | `/argus-bot.html#six` | 展开面板，查看各项工作区 | 已启动的 4 个任务各有独立分支和目录，等待业务决定的 2 项尚未创建工作区。 |
 | [B07 · 在待处理决定退款规则](screenshots/B07-six-decision.png) | `/argus-bot.html#six` | 返回进度，推进演示，打开侧栏待处理，选择人工审核 | 同一份决定可从两处处理。针对 #1053 展示一项明确选择及影响。 |
-| [B08 · 在 Bot 内处理第二个问题](screenshots/B08-six-followup.png) | `/argus-bot.html#six` | 确认退款规则，返回 Bot，查看 #1054 | 前一决定生效，其余修复可独立完成。请用户选择重复提交的处理方式。 |
+| [B08 · 在 Bot 内处理第二个问题](screenshots/B08-six-followup.png) | `/argus-bot.html#six` | 确认退款规则，返回 Bot，查看 #1054 | 在 Bot 输入框上方确认重复提交的处理方式。返回进度可暂缓决定，其他任务继续执行。 |
 | [B09 · 按依赖继续执行](screenshots/B09-six-dependency.png) | `/argus-bot.html#six` | 确认重复提交规则，推进至取消逻辑验证完成 | #1054 沿用 #1053 的验证结果，独立分支执行，已完成任务保留结果。 |
 | [B10 · 按执行分支选择待提交变更](screenshots/B10-six-delivery.png) | `/argus-bot.html#six` | 推进至全部验证，勾选需要交付的分支 | 默认仅修改与测试。8 张单对应 6 条分支，可单独选择或批量交付。 |
 | [B11 · 检视变更和验证结果](screenshots/B11-six-review.png) | `/argus-bot.html#six` | 查看上传任务的变更与测试 | 核对原单 #1051 与 #1056、代码差异和兼容性验证，尚未提交。 |
@@ -177,7 +177,7 @@
 | [F08 · 单独核对订单方案](screenshots/F08-plan.png) | `/argus-focus.html` | 开始三项只读分析，再展开 S-1042 的目标文件 | 回到 S-1042 的 v2 方案。展开写入文件，核对来源会话、分支和基线，授权只对这一项生效。 |
 | [F09 · 审批时收到新版](screenshots/F09-stale.png) | `/argus-focus.html` | 在演示场景中模拟审批前方案更新 | 子会话返回 v3，新增重试次数限制。旧版审批失效，核对新版前无法批准。 |
 | [F10 · 核对最新范围后决定](screenshots/F10-new.png) | `/argus-focus.html` | 切到新版方案，重新展开文件范围 | 确认重试最多两次，重新展开两个目标文件。可以允许、拒绝、稍后处理或补充要求。 |
-| [F11 · 区分已授权与已完成](screenshots/F11-done.png) | `/argus-focus.html` | 点「开始修改」，查看本轮决定 | 三项进入只读分析，一项按 v3 获得修改授权。这里只汇总本轮决定，执行结果稍后回传。 |
+| [F11 · 区分已授权与已完成](screenshots/F11-done.png) | `/argus-focus.html` | 点「开始修复」，查看本轮决定 | 三项进入只读分析，一项按 v3 获得修改授权。这里只汇总本轮决定，执行结果稍后回传。 |
 | [F12 · 恢复第 42 行和草稿](screenshots/F12-resume.png) | `/argus-focus.html` | 按 Esc 或点「返回原位置」 | 按 Esc 或点返回原位置。恢复阅读进度、滚动和文字选区，继续检查时间恰好相等时的行为。 |
 | [F13 · 另一分支 · 整批都在等待](screenshots/F13-blocked.png) | `/argus-focus.html` | 另从 F04 模拟整批等待决定 | 其他 4 项都结束时，剩余 4 项全部受阻。此时只提前提醒一次，稍后再看不会自动授权。 |
 

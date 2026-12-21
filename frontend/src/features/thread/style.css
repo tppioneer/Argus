@@ -96,10 +96,6 @@ p {
 ::selection {
   background: #4b9fff40;
 }
-* {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--muted) 24%, transparent) transparent;
-}
 .workbench,
 .main {
   display: flex;
@@ -247,7 +243,6 @@ p {
   padding: 0 12px;
   flex: 1;
   overflow: auto;
-  scrollbar-width: none;
 }
 .group + .group {
   margin-top: 12px;
@@ -550,6 +545,7 @@ p {
   display: none;
 }
 .chat-inner {
+  container: chat-height / size;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -671,7 +667,6 @@ p {
   padding: 2px 5px;
   border-radius: 4px;
 }
-.question,
 .decided {
   border: 1px solid var(--border);
   border-radius: 17px;
@@ -679,16 +674,56 @@ p {
   padding: 18px 18px 14px;
   font-size: 14px;
 }
+.question {
+  font-size: 14px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 55%, var(--bg));
+  padding: 10px 14px;
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  box-shadow: none;
+}
+.question + .composer {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
 .question-title {
+  display: flex;
+  gap: 9px;
+  align-items: center;
   font-weight: 600;
-  font-size: 15px;
-  line-height: 1.6;
-  letter-spacing: -0.15px;
-  margin: 0 2px 13px;
+  line-height: 1.45;
+  padding-left: 4px;
+}
+.question-title .wait-dot {
+  flex: none;
+  border-radius: 50%;
+}
+.question-title button {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  color: var(--secondary);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  flex: 0 0 28px;
+  height: 28px;
+}
+.question-title button:hover {
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.question-title button[aria-expanded='false'] svg {
+  transform: rotate(180deg);
 }
 .answers {
   display: grid;
-  gap: 4px;
+  margin-top: 7px;
+  gap: 2px;
+  max-height: 32cqh;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 .answer,
 .custom button {
@@ -700,7 +735,7 @@ p {
 }
 .answer {
   width: 100%;
-  min-height: 37px;
+  min-height: 33px;
   border: 1px solid transparent;
   border-radius: 9px;
   padding: 6px 11px;
@@ -743,9 +778,7 @@ p {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 11px;
-  padding-top: 13px;
-  border-top: 1px solid var(--line);
+  margin-top: 6px;
 }
 .question-footer > span {
   display: flex;
@@ -786,7 +819,6 @@ p {
   color: var(--green);
 }
 .decided button {
-  color: var(--blue);
   flex-shrink: 0;
 }
 .busy {
@@ -1293,12 +1325,6 @@ p {
   .steps {
     margin: 18px 0;
   }
-  .question {
-    padding: 21px;
-  }
-  .answer {
-    min-height: 40px;
-  }
   .write-space {
     padding-bottom: 21px;
   }
@@ -1322,22 +1348,6 @@ p {
   }
   .activity > button {
     line-height: 2;
-  }
-  .question {
-    padding: 16px 16px 12px;
-  }
-  .question-title {
-    margin-bottom: 9px;
-  }
-  .answer {
-    min-height: 34px;
-  }
-  .answers {
-    gap: 2px;
-  }
-  .question-footer {
-    margin-top: 8px;
-    padding-top: 11px;
   }
   .write-space {
     padding-top: 7px;
@@ -1383,20 +1393,6 @@ p {
   .conversation {
     padding-top: 17px;
     padding-bottom: 9px;
-  }
-  .question {
-    padding: 12px;
-  }
-  .answer {
-    min-height: 30px;
-    padding: 4px 10px;
-  }
-  .question-title {
-    margin-bottom: 7px;
-    font-size: 14px;
-  }
-  .question-footer {
-    padding-top: 8px;
   }
   .steps {
     margin: 6px 0 9px;
@@ -1502,15 +1498,6 @@ p {
   .assistant p {
     font-size: 14px;
   }
-  .question {
-    padding: 13px;
-  }
-  .question-title {
-    font-size: 14px;
-  }
-  .answer {
-    padding-left: 9px;
-  }
   .write-space {
     padding-left: 15px;
     padding-right: 15px;
@@ -1535,18 +1522,6 @@ p {
   }
   .assistant {
     margin-bottom: 12px;
-  }
-  .question {
-    padding: 13px 11px;
-  }
-  .question-title {
-    margin-bottom: 9px;
-  }
-  .answers {
-    gap: 2px;
-  }
-  .answer {
-    min-height: 34px;
   }
   .write-space {
     padding: 6px 11px max(6px, env(safe-area-inset-bottom));
@@ -1739,4 +1714,56 @@ p {
 .composer .send:disabled {
   background: var(--muted);
   cursor: not-allowed;
+}
+
+/* Preserve room for the transcript when a terminal or a tall draft is open. */
+.chat-inner:has(.question) .composer textarea {
+  max-height: 14cqh;
+}
+@container chat-height (max-height: 570px) {
+  .question {
+    padding: 7px 10px;
+  }
+  .question .answers {
+    max-height: min(30cqh, 140px);
+    margin-top: 4px;
+  }
+  .question .answer {
+    font-size: 13px;
+    min-height: 30px;
+    padding: 4px 9px;
+  }
+  .question-footer .confirm {
+    height: 30px;
+  }
+}
+@container chat-height (max-height: 570px) and (min-width: 560px) {
+  .question .answers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: 25cqh;
+  }
+}
+@container chat-height (max-height: 390px) and (max-width: 559px) {
+  .question .answers {
+    max-height: 18cqh;
+  }
+}
+
+@container chat-height (max-height: 390px) and (min-width: 560px) {
+  .question:has(.answers) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px;
+  }
+  .question-footer {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 0;
+  }
+  .question-footer > span {
+    display: none;
+  }
+  .question .answers {
+    grid-column: 1 / -1;
+  }
 }

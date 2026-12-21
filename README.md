@@ -6,6 +6,8 @@
 
 **[Bot 并发设置](design/screenshots/38-bot-switch.png)**　点击 Bot 名称调整并发任务数（1–8，默认 3）。[执行中锁定](design/screenshots/53B-bot-limit-locked.png)，空闲后可改。模型不设会话数上限，服务商返回的 HTTP 429 仅在[调度记录](design/screenshots/19-log.png)中展示。
 
+**输入框上方的确认卡**　[当前会话](design/screenshots/20-chat.png)、[并行对比](design/screenshots/32A-compare-record.png)、[独立会话](design/screenshots/44-relay-session.png)和 [Bot 业务决定](design/screenshots/B08-six-followup.png)在滚动消息时保留确认区。展开文件记录后可对照侧栏、正文和文件变更区的滚动条。以下两张为 Windows Chromium 开启滚动条后的 1280 × 720 实测图，分别展示[浅色](design/reviews/session-dock/scroll-light.png)和[深色](design/reviews/session-dock/scroll-dark.png)效果。
+
 **独立会话与归档**　[只读分析](design/screenshots/44A-read-only.png)直接给出结论。需要写入时才能[确认方案](design/screenshots/44-relay-session.png)，也可[拒绝修改](design/screenshots/44B-declined.png)。[归档默认保留文件](design/screenshots/64-space-list.png)，勾选清理后先[核对工作区](design/screenshots/66A-space-confirm.png)。
 
 **从 6 张问题单到 Git 交付**　打开[离线原型](design/prototypes/Argus-Windows.html)，选择「六张问题单 · 智能拆解」。发送目标，查看方案，试着拆开订单任务并派发。在对话框选择「追加两单」，推进演示，观察 #1057 在出现空位后自动开始，再回答两项业务问题。验证完成后可按分支检视、提交、推送并创建 MR。

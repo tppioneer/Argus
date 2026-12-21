@@ -81,6 +81,7 @@ export default async function run({ page, open, shot }) {
   await action('返回 Bot')
   await click('.six-ask')
   await check('.six-question', /#1054/)
+  await el('.six-dock .six-question + .six-chatbox').waitFor()
   await action('返回已有订单')
   await shot('B08')
   await action('确认决定')

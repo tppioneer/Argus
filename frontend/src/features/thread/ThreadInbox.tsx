@@ -100,7 +100,9 @@ export function Checkpoint({ pending, open, later }: CheckpointProps) {
           : pending[0].project + ' · ' + pending[0].title}
       </p>
       <div className="th-line">
-        <button onClick={later}>稍后再看</button>
+        <button data-decision="secondary" onClick={later}>
+          稍后再看
+        </button>
         <button className="btn primary" onClick={open}>
           现在处理
           <ArrowRight size={15} />
@@ -148,7 +150,9 @@ function Choice({ row, confirm, later }: ActionProps) {
         )}
       </div>
       <div className="th-actions">
-        <button onClick={later}>稍后处理</button>
+        <button data-decision="secondary" onClick={later}>
+          稍后处理
+        </button>
         <button className="btn primary" disabled={!selected} onClick={() => confirm(selected)}>
           确认并继续
         </button>
@@ -181,8 +185,10 @@ function Command({ row, confirm, later }: ActionProps) {
         <p>执行项目的 build 脚本，可能更新本地构建产物。其他命令和会话仍需单独授权。</p>
       </div>
       <div className="th-actions">
-        <button onClick={later}>稍后处理</button>
-        <button className="th-refuse" onClick={() => confirm('已拒绝执行')}>
+        <button data-decision="secondary" onClick={later}>
+          稍后处理
+        </button>
+        <button data-decision="decline" className="th-refuse" onClick={() => confirm('已拒绝执行')}>
           拒绝
         </button>
         <button className="btn primary" onClick={() => confirm('已允许本次构建')}>

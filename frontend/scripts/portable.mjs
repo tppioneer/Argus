@@ -224,6 +224,8 @@ const notices = read('public/THIRD-PARTY-NOTICES.txt')
 const html = `
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Argus · Windows 桌面交互原型</title><link rel="icon" href="${brand}">
 <style>
+${read('src/styles/tokens.css')}
+${read('src/styles/scrollbars.css')}
 *{box-sizing:border-box}html,body,iframe{height:100%;width:100%;margin:0;border:0}body{overflow:hidden;background:radial-gradient(ellipse at 5% 95%,#a5a2f6,transparent 60%),radial-gradient(ellipse at 100% 5%,#95b4fa,transparent 48%),linear-gradient(121deg,#b8dafa 0%,#f1f2ff 41%,#c9c3fa 71%,#9adaff 100%);font:14px 'Segoe UI','Microsoft YaHei UI','Noto Sans CJK SC',sans-serif;color:#25344b}
 button{cursor:pointer;font:inherit;border:0;background:transparent;color:inherit;border-radius:8px;display:flex;gap:8px;align-items:center}
 button:hover{background:#edf4ff;color:#1368e4}

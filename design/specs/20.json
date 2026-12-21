@@ -4,7 +4,7 @@
   "title": "就地回答当前问题",
   "section": "对话审查",
   "baseline": "../screenshots/20-chat.png",
-  "sha256": "103a6f505d4cda9cda4edb81b9e2b876565086e28fbcab2dfa48366d416026b7",
+  "sha256": "362be404cc57c46d35a631d0934e12c432e395e2380900a2ed8c0b0cf1dea37c",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -19,7 +19,7 @@
   },
   "route": "/argus-thread.html",
   "action": "打开登录会话，查看等待回答的问题",
-  "expected": "GitHub 邮箱与已有账号相同。当前会话等待你选择，后台会话继续各自的工作。",
+  "expected": "在输入框上方选择同邮箱账号的处理方式。滚动消息时问题保持可见，收起后保留选择和草稿。",
   "source": "../../frontend/src/features/thread/main.tsx",
   "related": [
     "../../frontend/src/features/thread/Chat.tsx",
@@ -32,6 +32,17 @@
   "scene": "../../frontend/tests/visual/scenes/03-thread.mjs",
   "elements": [
     {
+      "label": "当前会话待确认",
+      "selector": "section.question",
+      "box": [
+        337.73,
+        502,
+        607.22,
+        234
+      ],
+      "style": 0
+    },
+    {
       "label": "消息输入区",
       "selector": "div.composer",
       "box": [
@@ -40,7 +51,7 @@
         607.22,
         92
       ],
-      "style": 0
+      "style": 1
     },
     {
       "label": "侧栏",
@@ -51,7 +62,7 @@
         266,
         790
       ],
-      "style": 1
+      "style": 2
     },
     {
       "label": "工作台",
@@ -62,7 +73,7 @@
         1340,
         836
       ],
-      "style": 2
+      "style": 3
     },
     {
       "label": "窗口标题栏",
@@ -73,7 +84,7 @@
         1340,
         46
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "导航",
@@ -84,7 +95,7 @@
         265,
         156
       ],
-      "style": 4
+      "style": 5
     },
     {
       "label": "会话条目",
@@ -95,7 +106,7 @@
         239,
         33
       ],
-      "style": 5
+      "style": 6
     },
     {
       "label": "会话条目",
@@ -106,7 +117,7 @@
         239,
         33
       ],
-      "style": 6
+      "style": 7
     },
     {
       "label": "会话条目",
@@ -117,7 +128,7 @@
         239,
         33
       ],
-      "style": 6
+      "style": 7
     },
     {
       "label": "消息列表",
@@ -126,9 +137,9 @@
         304,
         137,
         674.69,
-        592
+        358
       ],
-      "style": 7
+      "style": 8
     },
     {
       "label": "文件变更",
@@ -139,18 +150,18 @@
         398.31,
         790
       ],
-      "style": 8
+      "style": 9
     },
     {
       "label": "文件变更",
       "selector": "h2",
       "box": [
         998.69,
-        96.5,
-        60.02,
-        21
+        97.5,
+        60,
+        19
       ],
-      "style": 9
+      "style": 10
     },
     {
       "label": "标题栏",
@@ -161,7 +172,7 @@
         674.69,
         59
       ],
-      "style": 10
+      "style": 11
     },
     {
       "label": "显示或隐藏项目栏",
@@ -172,29 +183,29 @@
         28,
         28
       ],
-      "style": 11
+      "style": 12
     },
     {
       "label": "管理项目",
       "selector": "button",
       "box": [
         328,
-        45,
-        26.02,
-        19
+        46.5,
+        26,
+        16
       ],
-      "style": 12
+      "style": 13
     },
     {
       "label": "Orbit Web",
       "selector": "button",
       "box": [
-        388.02,
+        388,
         46.5,
         62.14,
         16
       ],
-      "style": 12
+      "style": 13
     },
     {
       "label": "最大化或还原",
@@ -205,7 +216,7 @@
         48,
         45
       ],
-      "style": 13
+      "style": 14
     },
     {
       "label": "新建会话",
@@ -216,7 +227,7 @@
         231,
         37
       ],
-      "style": 14
+      "style": 15
     },
     {
       "label": "搜索",
@@ -227,7 +238,7 @@
         231,
         37
       ],
-      "style": 14
+      "style": 15
     },
     {
       "label": "待处理 2",
@@ -238,7 +249,7 @@
         231,
         37
       ],
-      "style": 14
+      "style": 15
     },
     {
       "label": "我的 Bot",
@@ -249,7 +260,7 @@
         231,
         37
       ],
-      "style": 14
+      "style": 15
     },
     {
       "label": "项目管理",
@@ -257,10 +268,10 @@
       "box": [
         65,
         257.5,
-        41.02,
+        41,
         26
       ],
-      "style": 15
+      "style": 16
     },
     {
       "label": "项目显示选项",
@@ -274,7 +285,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 16
+      "style": 17
     },
     {
       "label": "新建项目",
@@ -285,7 +296,7 @@
         25,
         26
       ],
-      "style": 16
+      "style": 17
     },
     {
       "label": "折叠Orbit Web",
@@ -299,7 +310,7 @@
       "state": {
         "expanded": "true"
       },
-      "style": 17
+      "style": 18
     },
     {
       "label": "查看 Orbit Web 的全部会话",
@@ -310,7 +321,7 @@
         150,
         37
       ],
-      "style": 18
+      "style": 19
     },
     {
       "label": "新建项目会话",
@@ -321,7 +332,7 @@
         32,
         37
       ],
-      "style": 17
+      "style": 18
     },
     {
       "label": "接入 GitHub 登录",
@@ -332,7 +343,7 @@
         239,
         33
       ],
-      "style": 19
+      "style": 20
     },
     {
       "label": "优化首页加载性能",
@@ -343,7 +354,7 @@
         239,
         33
       ],
-      "style": 20
+      "style": 21
     },
     {
       "label": "重构侧边栏组件",
@@ -354,7 +365,7 @@
         239,
         33
       ],
-      "style": 20
+      "style": 21
     },
     {
       "label": "Codex · 完善购物车单元测试 · test/cart",
@@ -365,7 +376,7 @@
         239,
         33
       ],
-      "style": 20
+      "style": 21
     },
     {
       "label": "Claude Code · 订单页筛选条件持久化 · feat/orde",
@@ -376,7 +387,7 @@
         239,
         33
       ],
-      "style": 20
+      "style": 21
     },
     {
       "label": "展开Orbit Web的历史会话",
@@ -390,7 +401,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 21
+      "style": 22
     },
     {
       "label": "历史会话 12",
@@ -401,7 +412,7 @@
         202,
         33
       ],
-      "style": 22
+      "style": 23
     },
     {
       "label": "展开Nova API",
@@ -415,7 +426,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 17
+      "style": 18
     },
     {
       "label": "查看 Nova API 的全部会话",
@@ -426,7 +437,7 @@
         150,
         37
       ],
-      "style": 18
+      "style": 19
     },
     {
       "label": "新建项目会话",
@@ -437,7 +448,7 @@
         32,
         37
       ],
-      "style": 17
+      "style": 18
     },
     {
       "label": "展开Atlas Docs",
@@ -451,7 +462,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 17
+      "style": 18
     },
     {
       "label": "查看 Atlas Docs 的全部会话",
@@ -462,7 +473,7 @@
         150,
         37
       ],
-      "style": 18
+      "style": 19
     },
     {
       "label": "新建项目会话",
@@ -473,7 +484,7 @@
         32,
         37
       ],
-      "style": 17
+      "style": 18
     },
     {
       "label": "展开Pixel Kit",
@@ -487,7 +498,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 17
+      "style": 18
     },
     {
       "label": "查看 Pixel Kit 的全部会话",
@@ -498,7 +509,7 @@
         150,
         37
       ],
-      "style": 18
+      "style": 19
     },
     {
       "label": "新建项目会话",
@@ -509,7 +520,7 @@
         32,
         37
       ],
-      "style": 17
+      "style": 18
     },
     {
       "label": "已归档",
@@ -520,7 +531,7 @@
         239,
         39
       ],
-      "style": 23
+      "style": 24
     },
     {
       "label": "Alex Chen",
@@ -531,7 +542,7 @@
         105.2,
         29
       ],
-      "style": 24
+      "style": 25
     },
     {
       "label": "设置",
@@ -542,21 +553,21 @@
         30,
         30
       ],
-      "style": 25
+      "style": 26
     },
     {
       "label": "当前会话菜单",
       "selector": "button.title",
       "box": [
         323,
-        91.5,
+        92.5,
         147.98,
-        31
+        29
       ],
       "state": {
         "expanded": "false"
       },
-      "style": 26
+      "style": 27
     },
     {
       "label": "选择分支",
@@ -570,21 +581,21 @@
       "state": {
         "expanded": "false"
       },
-      "style": 27
+      "style": 28
     },
     {
       "label": "后台提醒",
       "selector": "button.th-focus",
       "box": [
-        745.67,
-        90.5,
-        105.02,
-        33
+        745.69,
+        92,
+        105,
+        30
       ],
       "state": {
         "expanded": "false"
       },
-      "style": 28
+      "style": 29
     },
     {
       "label": "终端",
@@ -595,7 +606,7 @@
         30,
         30
       ],
-      "style": 25
+      "style": 26
     },
     {
       "label": "隐藏变更",
@@ -606,7 +617,7 @@
         30,
         30
       ],
-      "style": 29
+      "style": 30
     },
     {
       "label": "更多操作",
@@ -620,7 +631,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 25
+      "style": 26
     },
     {
       "label": "思考摘要 · 5 秒",
@@ -634,7 +645,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 30
+      "style": 31
     },
     {
       "label": "已查阅 4 个文件",
@@ -648,7 +659,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 31
+      "style": 32
     },
     {
       "label": "已修改 3 个文件 +42 −8",
@@ -656,13 +667,13 @@
       "box": [
         344.47,
         357.19,
-        194.52,
+        194.5,
         26
       ],
       "state": {
         "expanded": "false"
       },
-      "style": 31
+      "style": 32
     },
     {
       "label": "已运行 pnpm typecheck",
@@ -670,65 +681,79 @@
       "box": [
         344.47,
         385.19,
-        223.83,
+        215.03,
         26
       ],
       "state": {
         "expanded": "false"
       },
-      "style": 31
+      "style": 32
+    },
+    {
+      "label": "收起问题",
+      "selector": "button",
+      "box": [
+        901.95,
+        513,
+        28,
+        28
+      ],
+      "state": {
+        "expanded": "true"
+      },
+      "style": 33
     },
     {
       "label": "验证邮箱后关联已有账号",
       "selector": "button.answer.selected",
       "box": [
-        361.47,
-        508.88,
-        559.75,
-        34
+        352.73,
+        548,
+        577.22,
+        33
       ],
       "role": "radio",
       "state": {
         "checked": "true"
       },
-      "style": 32
+      "style": 34
     },
     {
       "label": "创建独立账号",
       "selector": "button.answer",
       "box": [
-        361.47,
-        544.88,
-        559.75,
-        34
+        352.73,
+        583,
+        577.22,
+        33
       ],
       "role": "radio",
       "state": {
         "checked": "false"
       },
-      "style": 33
+      "style": 35
     },
     {
       "label": "提示用户通过原方式登录",
       "selector": "button.answer",
       "box": [
-        361.47,
-        580.88,
-        559.75,
-        34
+        352.73,
+        618,
+        577.22,
+        33
       ],
       "role": "radio",
       "state": {
         "checked": "false"
       },
-      "style": 33
+      "style": 35
     },
     {
       "label": "其他",
       "selector": "button",
       "box": [
-        373.47,
-        625.38,
+        364.73,
+        661.5,
         16,
         16
       ],
@@ -736,29 +761,29 @@
       "state": {
         "checked": "false"
       },
-      "style": 34
+      "style": 36
     },
     {
       "label": "其他，输入你的想法…",
       "selector": "input",
       "box": [
-        399.47,
-        624.88,
-        509.75,
+        390.73,
+        661,
+        527.22,
         17
       ],
-      "style": 7
+      "style": 8
     },
     {
       "label": "确认选择",
       "selector": "button.btn.primary",
       "box": [
-        839.2,
-        669.88,
-        82.02,
+        847.95,
+        692,
+        82,
         34
       ],
-      "style": 35
+      "style": 37
     },
     {
       "label": "输入消息",
@@ -769,7 +794,7 @@
         579.22,
         31
       ],
-      "style": 36
+      "style": 38
     },
     {
       "label": "添加附件",
@@ -780,7 +805,7 @@
         29,
         29
       ],
-      "style": 37
+      "style": 39
     },
     {
       "label": "选择 Agent",
@@ -794,7 +819,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 38
+      "style": 40
     },
     {
       "label": "选择模型",
@@ -808,7 +833,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 38
+      "style": 40
     },
     {
       "label": "发送消息",
@@ -819,7 +844,7 @@
         32,
         32
       ],
-      "style": 39
+      "style": 41
     },
     {
       "label": "D:\\Projects\\orbit-web",
@@ -827,35 +852,35 @@
       "box": [
         337.73,
         834,
-        92.02,
+        92,
         26
       ],
-      "style": 40
+      "style": 42
     },
     {
       "label": "模式与权限",
       "selector": "button.permissions",
       "box": [
-        439.75,
+        439.73,
         834,
-        92.02,
+        92,
         26
       ],
       "state": {
         "expanded": "false"
       },
-      "style": 40
+      "style": 42
     },
     {
       "label": "运行模式",
       "selector": "button.demo",
       "box": [
-        876.94,
+        876.95,
         834,
-        68.02,
+        68,
         26
       ],
-      "style": 41
+      "style": 43
     },
     {
       "label": "放大查看",
@@ -866,7 +891,7 @@
         29,
         29
       ],
-      "style": 42
+      "style": 44
     },
     {
       "label": "关闭文件变更",
@@ -877,7 +902,7 @@
         29,
         29
       ],
-      "style": 42
+      "style": 44
     },
     {
       "label": "src/components/login-form.tsx",
@@ -891,21 +916,21 @@
       "state": {
         "expanded": "true"
       },
-      "style": 43
+      "style": 45
     },
     {
       "label": "标记已查看 login-form.tsx",
       "selector": "button.th-seen",
       "box": [
         1290.5,
-        160.5,
+        161,
         67.5,
-        24
+        23
       ],
       "state": {
         "pressed": "false"
       },
-      "style": 44
+      "style": 46
     },
     {
       "label": "src/lib/auth.ts",
@@ -919,7 +944,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 43
+      "style": 45
     },
     {
       "label": ".env.example",
@@ -933,7 +958,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 43
+      "style": 45
     },
     {
       "label": "撤销全部",
@@ -941,21 +966,21 @@
       "box": [
         997.69,
         818,
-        103.02,
+        103,
         35
       ],
-      "style": 45
+      "style": 47
     },
     {
       "label": "提交更改",
       "selector": "button.changes-primary",
       "box": [
-        1254.98,
+        1255,
         818,
-        105.02,
+        105,
         35
       ],
-      "style": 46
+      "style": 48
     },
     {
       "label": "Argus",
@@ -966,7 +991,7 @@
         266,
         28
       ],
-      "style": 47
+      "style": 49
     },
     {
       "label": "img",
@@ -977,18 +1002,18 @@
         25,
         25
       ],
-      "style": 48
+      "style": 50
     },
     {
       "label": "项目 Orbit Web 项目会话",
       "selector": "div.winCaption",
       "box": [
         328,
-        45,
-        208.17,
-        19
+        46.5,
+        208.14,
+        16
       ],
-      "style": 49
+      "style": 51
     },
     {
       "label": "winBtns",
@@ -999,7 +1024,7 @@
         142,
         45
       ],
-      "style": 13
+      "style": 14
     },
     {
       "label": "项目",
@@ -1010,7 +1035,7 @@
         231,
         46
       ],
-      "style": 50
+      "style": 52
     },
     {
       "label": "Orbit Web 接入 GitHub 登录 优化首页加载性能 重构侧边",
@@ -1021,7 +1046,7 @@
         265,
         473
       ],
-      "style": 51
+      "style": 53
     },
     {
       "label": "Orbit Web 接入 GitHub 登录 优化首页加载性能 重构侧边",
@@ -1032,7 +1057,7 @@
         239,
         235
       ],
-      "style": 52
+      "style": 54
     },
     {
       "label": "Orbit Web",
@@ -1043,7 +1068,7 @@
         239,
         37
       ],
-      "style": 53
+      "style": 55
     },
     {
       "label": "接入 GitHub 登录 优化首页加载性能 重构侧边栏组件 完善购物车单",
@@ -1054,7 +1079,7 @@
         239,
         198
       ],
-      "style": 52
+      "style": 54
     },
     {
       "label": "openai",
@@ -1065,7 +1090,7 @@
         16,
         16
       ],
-      "style": 54
+      "style": 56
     },
     {
       "label": "img",
@@ -1076,7 +1101,7 @@
         16,
         16
       ],
-      "style": 55
+      "style": 57
     },
     {
       "label": "img",
@@ -1087,7 +1112,7 @@
         16,
         16
       ],
-      "style": 55
+      "style": 57
     },
     {
       "label": "Codex",
@@ -1098,7 +1123,7 @@
         16,
         16
       ],
-      "style": 55
+      "style": 57
     },
     {
       "label": "Claude Code",
@@ -1109,7 +1134,7 @@
         16,
         16
       ],
-      "style": 55
+      "style": 57
     },
     {
       "label": "历史会话 12",
@@ -1120,7 +1145,7 @@
         239,
         33
       ],
-      "style": 52
+      "style": 54
     },
     {
       "label": "历史会话 12",
@@ -1131,7 +1156,7 @@
         229,
         33
       ],
-      "style": 56
+      "style": 58
     },
     {
       "label": "Nova API",
@@ -1142,7 +1167,7 @@
         239,
         37
       ],
-      "style": 52
+      "style": 54
     },
     {
       "label": "Atlas Docs",
@@ -1153,7 +1178,7 @@
         239,
         37
       ],
-      "style": 52
+      "style": 54
     },
     {
       "label": "Pixel Kit",
@@ -1164,7 +1189,7 @@
         239,
         37
       ],
-      "style": 52
+      "style": 54
     },
     {
       "label": "已归档 Alex Chen",
@@ -1175,7 +1200,7 @@
         265,
         102
       ],
-      "style": 52
+      "style": 54
     },
     {
       "label": "Alex Chen",
@@ -1186,7 +1211,7 @@
         227,
         57
       ],
-      "style": 57
+      "style": 59
     },
     {
       "label": "接入 GitHub 登录 main 专注中 帮我在登录页增加 GitHu",
@@ -1197,7 +1222,7 @@
         1074,
         790
       ],
-      "style": 7
+      "style": 8
     },
     {
       "label": "接入 GitHub 登录 main 专注中 帮我在登录页增加 GitHu",
@@ -1208,18 +1233,18 @@
         674.69,
         790
       ],
-      "style": 7
+      "style": 8
     },
     {
       "label": "专注中",
       "selector": "div.tools",
       "box": [
-        745.67,
-        90.5,
-        215.02,
-        33
+        745.69,
+        92,
+        215,
+        30
       ],
-      "style": 58
+      "style": 60
     },
     {
       "label": "帮我在登录页增加 GitHub 登录，和现有的 Google 登录保持一",
@@ -1230,7 +1255,7 @@
         674.69,
         731
       ],
-      "style": 7
+      "style": 8
     },
     {
       "label": "帮我在登录页增加 GitHub 登录，和现有的 Google 登录保持一",
@@ -1239,9 +1264,9 @@
         304,
         137,
         674.69,
-        592
+        358
       ],
-      "style": 59
+      "style": 61
     },
     {
       "label": "帮我在登录页增加 GitHub 登录，和现有的 Google 登录保持一",
@@ -1252,7 +1277,7 @@
         593.75,
         49.5
       ],
-      "style": 7
+      "style": 8
     },
     {
       "label": "Codex 14:32",
@@ -1263,7 +1288,7 @@
         593.75,
         24
       ],
-      "style": 60
+      "style": 62
     },
     {
       "label": "openai",
@@ -1274,7 +1299,7 @@
         23,
         23
       ],
-      "style": 7
+      "style": 8
     },
     {
       "label": "执行过程",
@@ -1285,7 +1310,7 @@
         593.75,
         29
       ],
-      "style": 7
+      "style": 8
     },
     {
       "label": "思考摘要 · 5 秒",
@@ -1296,29 +1321,7 @@
         598.75,
         29
       ],
-      "style": 61
-    },
-    {
-      "label": "已查阅 4 个文件 已修改 3 个文件 +42 −8 已运行 pnpm ",
-      "selector": "div.steps",
-      "box": [
-        344.47,
-        329.19,
-        593.75,
-        82
-      ],
-      "style": 62
-    },
-    {
-      "label": "已查阅 4 个文件",
-      "selector": "div.activity",
-      "box": [
-        344.47,
-        329.19,
-        593.75,
-        26
-      ],
-      "style": 7
+      "style": 63
     }
   ],
   "styles": [
@@ -1328,8 +1331,20 @@
       "weight": "400",
       "line": "normal",
       "color": "rgb(29, 30, 34)",
+      "background": "color(srgb 0.980588 0.982745 0.987059)",
+      "radius": "18px 18px 0px 0px",
+      "padding": "10px 14px",
+      "gap": "normal",
+      "border": "1px solid rgb(223, 225, 229)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
       "background": "rgb(255, 255, 255)",
-      "radius": "19px",
+      "radius": "0px 0px 19px 19px",
       "padding": "12px 13px 10px",
       "gap": "normal",
       "border": "1px solid rgb(223, 225, 229)",
@@ -1680,6 +1695,18 @@
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "14px",
+      "weight": "600",
+      "line": "20.3px",
+      "color": "rgb(88, 91, 99)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "50%",
+      "padding": "0px",
+      "gap": "normal",
+      "border": "1px solid rgb(223, 225, 229)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
       "weight": "400",
       "line": "normal",
       "color": "rgb(29, 30, 34)",
@@ -2010,17 +2037,6 @@
       "radius": "0px",
       "padding": "0px",
       "gap": "2px 18px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(29, 30, 34)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "2px"
     }
   ]
 }

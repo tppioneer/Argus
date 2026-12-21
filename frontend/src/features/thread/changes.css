@@ -97,8 +97,6 @@
   overscroll-behavior: contain;
   padding: 14px;
   flex: 1;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
 }
 .changes-file {
   border: 1px solid var(--line);

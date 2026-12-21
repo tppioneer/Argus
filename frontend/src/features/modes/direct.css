@@ -355,7 +355,6 @@
 }
 .dr-shell aside .tree {
   overflow: auto;
-  scrollbar-width: thin;
 }
 .dr-shell .profile .userpic {
   flex: none;
@@ -809,7 +808,6 @@
 .dr-session .dr-palette {
   max-height: clamp(224px, calc(100vh - 660px), 265px);
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 @media (max-height: 849px) {
   .dr-session {

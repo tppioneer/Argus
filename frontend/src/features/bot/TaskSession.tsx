@@ -33,7 +33,6 @@ export function Session({
   group?: Batch
   botName: string
 }) {
-  const [adjusting, adjust] = useState(false)
   const [feedback, write] = useState('')
 
   const restricted = row.scope && row.phase !== 'project' && !mayContinue(row)
@@ -46,7 +45,6 @@ export function Session({
     if (!canSend) return
     dispatch({ type: 'revise', content: feedback })
     write('')
-    adjust(false)
   }
   return (
     <>
@@ -110,9 +108,7 @@ export function Session({
               </div>
             ) : row.phase === 'blocked' ? (
               <InternalRestart action={dispatch} />
-            ) : row.phase === 'project' ? (
-              <ProjectQuestion boundProjectId={row.boundProjectId} action={dispatch} />
-            ) : row.phase === 'queued' ? (
+            ) : row.phase === 'project' ? null : row.phase === 'queued' ? (
               <Waiting row={row} />
             ) : row.phase === 'analysis' ? (
               <p className="rl-process">
@@ -157,6 +153,9 @@ export function Session({
           </div>
         </div>
         <div className="rl-session-bottom">
+          {row.phase === 'project' && (
+            <ProjectQuestion boundProjectId={row.boundProjectId} action={dispatch} />
+          )}
           {(row.phase === 'review' || row.phase === 'ready') && (
             <div className={'rl-approval' + (feedback.trim() ? ' rl-waiting-draft' : '')}>
               <ShieldCheck size={16} />
@@ -164,28 +163,18 @@ export function Session({
                 ? '发送后，方案 ' + revision(row) + ' 将失效。新方案需重新确认。'
                 : row.revision
                   ? '方案已更新为 ' + revision(row) + '，旧版无法再批准。'
-                  : '只允许 ' + row.sessionId + ' 按当前方案修改。'}
+                  : '按方案 ' + revision(row) + ' 修改本会话的文件'}
               <div className="push" />
               {!group && (
-                <>
-                  <button className="rl-plan-action" onClick={() => adjust(!adjusting)}>
-                    {adjusting ? '收起输入框' : '调整方案'}
-                  </button>
-                  <button
-                    className="rl-plan-action"
-                    disabled={!!feedback.trim()}
-                    onClick={() => dispatch({ type: 'decline', revision: row.revision })}
-                  >
-                    拒绝
-                  </button>
-                </>
+                <button
+                  data-decision="decline"
+                  disabled={!!feedback.trim()}
+                  onClick={() => dispatch({ type: 'decline', revision: row.revision })}
+                >
+                  拒绝
+                </button>
               )}
-              <Approve
-                row={row}
-                action={dispatch}
-                disabled={!!feedback.trim()}
-                label={group ? undefined : '开始修改'}
-              />
+              <Approve row={row} action={dispatch} disabled={!!feedback.trim()} label="开始修复" />
             </div>
           )}
           {declined && (
@@ -195,9 +184,7 @@ export function Session({
           )}
           {row.phase === 'answered' ? (
             <p className="rl-analysis-note">只读分析已结束，未修改文件。</p>
-          ) : row.phase === 'blocked' ||
-            row.phase === 'queued' ||
-            (reviewing && !group && !adjusting && row.files?.length) ? null : restricted ? (
+          ) : row.phase === 'blocked' || row.phase === 'queued' ? null : restricted ? (
             <p className="rl-warn">此会话的原模型已受限。</p>
           ) : busy ? (
             <div className="rl-approval">
@@ -230,7 +217,6 @@ export function Session({
             <div className="rl-feedback">
               <textarea
                 onKeyDown={(event) => enterToSend(event, send)}
-                autoFocus={adjusting}
                 aria-label="补充分析要求"
                 disabled={row.phase === 'project'}
                 placeholder={
@@ -238,7 +224,7 @@ export function Session({
                     ? '请先选择项目'
                     : !row.files?.length
                       ? '补充目标文件，例如 src/upload.ts…'
-                      : '补充分析要求，或让 ' + row.worker + ' 调整方案…'
+                      : '输入调整要求，发送后重新分析…'
                 }
                 rows={1}
                 value={feedback}

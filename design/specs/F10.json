@@ -4,7 +4,7 @@
   "title": "核对最新范围后决定",
   "section": "专注调度",
   "baseline": "../screenshots/F10-new.png",
-  "sha256": "5a7a2b680d55eb91550329228d09868ddf98fcf9b2dac8c54a1b6e1bf51a6d41",
+  "sha256": "410357c7d14bd5214a09dab33650e543556621cc54fc77173ad1c8ef57205304",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -757,7 +757,7 @@
         935.73,
         666.47,
         418.27,
-        16
+        32
       ],
       "style": 29
     },
@@ -766,25 +766,25 @@
       "selector": "button.later",
       "box": [
         933.73,
-        784.5,
-        35.81,
-        30
+        783.5,
+        53.81,
+        32
       ],
-      "style": 30
+      "style": 29
     },
     {
       "label": "拒绝",
       "selector": "button.reject",
       "box": [
-        979.55,
-        784.5,
-        35.81,
-        30
+        997.55,
+        783.5,
+        53.81,
+        32
       ],
       "style": 30
     },
     {
-      "label": "开始修改",
+      "label": "开始修复",
       "selector": "button.primary.allow",
       "box": [
         1253.39,
@@ -1593,25 +1593,27 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.2px",
+      "size": "13px",
       "weight": "400",
       "line": "normal",
-      "color": "rgb(8, 117, 230)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "6px"
+      "color": "rgb(88, 91, 99)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "18px",
+      "padding": "5px 13px",
+      "gap": "5px",
+      "border": "1px solid rgb(223, 225, 229)"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "13px",
       "weight": "400",
       "line": "normal",
-      "color": "rgb(96, 115, 141)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "7px 5px",
-      "gap": "6px"
+      "color": "rgb(225, 74, 70)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "18px",
+      "padding": "5px 13px",
+      "gap": "5px",
+      "border": "1px solid color(srgb 0.882353 0.290196 0.27451 / 0.4)"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",

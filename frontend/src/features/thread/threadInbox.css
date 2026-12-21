@@ -392,3 +392,21 @@
   color: white;
   border-color: var(--blue);
 }
+
+/* With a local decision open, keep the background reminder to one row. */
+.write-space:has(.question) .th-checkpoint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  margin-bottom: 7px;
+}
+.write-space:has(.question) .th-checkpoint p {
+  display: none;
+}
+@container talk (max-width: 540px) {
+  .write-space:has(.question) .th-checkpoint :is(small, svg) {
+    display: none;
+  }
+}

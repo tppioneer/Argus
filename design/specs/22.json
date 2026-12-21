@@ -4,7 +4,7 @@
   "title": "集中处理后台请求",
   "section": "对话审查",
   "baseline": "../screenshots/22-inbox.png",
-  "sha256": "4efd5210019a8a49ad2858c88fac910752f48c4a1da5a53d7b864cb36c1c7edb",
+  "sha256": "0a6f46e58e946d90e817dbe0d181423845727800adcb3360659283e8df748b81",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -115,9 +115,9 @@
       "selector": "h2",
       "box": [
         726.5,
-        396.64,
+        393.64,
         540,
-        26
+        23
       ],
       "style": 5
     },
@@ -148,9 +148,9 @@
       "selector": "button",
       "box": [
         328,
-        45,
-        26.02,
-        19
+        46.5,
+        26,
+        16
       ],
       "style": 8
     },
@@ -215,7 +215,7 @@
       "box": [
         65,
         257.5,
-        41.02,
+        41,
         26
       ],
       "style": 12
@@ -506,10 +506,10 @@
       "label": "回到「接入 GitHub 登录」",
       "selector": "button.th-back",
       "box": [
-        1163.23,
-        90.5,
-        196.77,
-        33
+        1163.27,
+        92,
+        196.73,
+        30
       ],
       "style": 22
     },
@@ -542,7 +542,7 @@
         320,
         216,
         278,
-        116
+        112
       ],
       "style": 25
     },
@@ -551,9 +551,9 @@
       "selector": "button.th-task",
       "box": [
         320,
-        338,
+        334,
         278,
-        116
+        112
       ],
       "style": 26
     },
@@ -562,9 +562,9 @@
       "selector": "button",
       "box": [
         726.5,
-        439.64,
+        433.64,
         540,
-        75.14
+        73.14
       ],
       "role": "radio",
       "state": {
@@ -577,9 +577,9 @@
       "selector": "button",
       "box": [
         726.5,
-        522.78,
+        514.78,
         540,
-        75.14
+        73.14
       ],
       "role": "radio",
       "state": {
@@ -592,9 +592,9 @@
       "selector": "button",
       "box": [
         726.5,
-        605.92,
+        595.92,
         540,
-        75.14
+        73.14
       ],
       "role": "radio",
       "state": {
@@ -607,9 +607,9 @@
       "selector": "button.th-other",
       "box": [
         726.5,
-        689.06,
-        163.02,
-        37
+        677.06,
+        163,
+        34
       ],
       "style": 29
     },
@@ -618,9 +618,9 @@
       "selector": "button",
       "box": [
         726.5,
-        769.06,
-        54,
-        20
+        748.06,
+        80,
+        32
       ],
       "style": 30
     },
@@ -628,9 +628,9 @@
       "label": "确认并继续",
       "selector": "button.btn.primary",
       "box": [
-        1169.48,
-        762.06,
-        97.02,
+        1169.5,
+        747.06,
+        97,
         34
       ],
       "style": 31
@@ -926,9 +926,9 @@
       "selector": "div.th-line",
       "box": [
         336,
-        291,
+        289,
         246,
-        23
+        21
       ],
       "style": 46
     },
@@ -937,7 +937,7 @@
       "selector": "div.th-line",
       "box": [
         336,
-        356,
+        352,
         246,
         18
       ],
@@ -948,7 +948,7 @@
       "selector": "img",
       "box": [
         336,
-        356,
+        352,
         18,
         18
       ],
@@ -959,9 +959,9 @@
       "selector": "div.th-line",
       "box": [
         336,
-        413,
+        407,
         246,
-        23
+        21
       ],
       "style": 46
     },
@@ -994,7 +994,7 @@
         701.5,
         259,
         590,
-        561.06
+        546.06
       ],
       "style": 41
     },
@@ -1027,7 +1027,7 @@
         701.5,
         342.64,
         590,
-        477.42
+        462.42
       ],
       "style": 50
     },
@@ -1038,7 +1038,7 @@
         726.5,
         366.64,
         540,
-        19
+        16
       ],
       "style": 51
     },
@@ -1047,9 +1047,9 @@
       "selector": "div.th-opts",
       "box": [
         726.5,
-        439.64,
+        433.64,
         540,
-        286.42
+        277.42
       ],
       "role": "radiogroup",
       "style": 41
@@ -1059,7 +1059,7 @@
       "selector": "div.th-actions",
       "box": [
         726.5,
-        744.06,
+        729.06,
         540,
         52
       ],
@@ -1403,14 +1403,15 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
+      "size": "13px",
       "weight": "400",
       "line": "normal",
       "color": "rgb(88, 91, 99)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "normal"
+      "background": "rgb(255, 255, 255)",
+      "radius": "18px",
+      "padding": "5px 13px",
+      "gap": "5px",
+      "border": "1px solid rgb(223, 225, 229)"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",

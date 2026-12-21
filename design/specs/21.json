@@ -4,7 +4,7 @@
   "title": "原会话继续执行",
   "section": "对话审查",
   "baseline": "../screenshots/21-answered.png",
-  "sha256": "671b55016f43b2c22698d00f32983f061fe60a9f0fe4722241a1db404121e334",
+  "sha256": "877081f84fcddca6fdc3f33878aee238d62070d08fe98e565206871625b593ba",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -162,9 +162,9 @@
       "selector": "h2",
       "box": [
         998.69,
-        96.5,
-        60.02,
-        21
+        97.5,
+        60,
+        19
       ],
       "style": 10
     },
@@ -195,9 +195,9 @@
       "selector": "button",
       "box": [
         328,
-        45,
-        26.02,
-        19
+        46.5,
+        26,
+        16
       ],
       "style": 13
     },
@@ -205,7 +205,7 @@
       "label": "Orbit Web",
       "selector": "button",
       "box": [
-        388.02,
+        388,
         46.5,
         62.14,
         16
@@ -273,7 +273,7 @@
       "box": [
         65,
         257.5,
-        41.02,
+        41,
         26
       ],
       "style": 16
@@ -565,9 +565,9 @@
       "selector": "button.title",
       "box": [
         323,
-        91.5,
+        92.5,
         147.98,
-        31
+        29
       ],
       "state": {
         "expanded": "false"
@@ -592,10 +592,10 @@
       "label": "后台提醒",
       "selector": "button.th-focus",
       "box": [
-        745.67,
-        90.5,
-        105.02,
-        33
+        745.69,
+        92,
+        105,
+        30
       ],
       "state": {
         "expanded": "false"
@@ -672,7 +672,7 @@
       "box": [
         344.47,
         357.19,
-        194.52,
+        194.5,
         26
       ],
       "state": {
@@ -686,7 +686,7 @@
       "box": [
         344.47,
         385.19,
-        223.83,
+        215.03,
         26
       ],
       "state": {
@@ -698,10 +698,10 @@
       "label": "重新选择",
       "selector": "button",
       "box": [
-        869.2,
+        841.22,
         475.88,
-        52.02,
-        19
+        80,
+        32
       ],
       "style": 33
     },
@@ -772,7 +772,7 @@
       "box": [
         337.73,
         834,
-        92.02,
+        92,
         26
       ],
       "style": 38
@@ -781,9 +781,9 @@
       "label": "模式与权限",
       "selector": "button.permissions",
       "box": [
-        439.75,
+        439.73,
         834,
-        92.02,
+        92,
         26
       ],
       "state": {
@@ -795,9 +795,9 @@
       "label": "运行模式",
       "selector": "button.demo",
       "box": [
-        876.94,
+        876.95,
         834,
-        68.02,
+        68,
         26
       ],
       "style": 39
@@ -843,9 +843,9 @@
       "selector": "button.th-seen",
       "box": [
         1290.5,
-        160.5,
+        161,
         67.5,
-        24
+        23
       ],
       "state": {
         "pressed": "false"
@@ -886,7 +886,7 @@
       "box": [
         997.69,
         818,
-        103.02,
+        103,
         35
       ],
       "style": 43
@@ -895,9 +895,9 @@
       "label": "提交更改",
       "selector": "button.changes-primary",
       "box": [
-        1254.98,
+        1255,
         818,
-        105.02,
+        105,
         35
       ],
       "style": 44
@@ -929,9 +929,9 @@
       "selector": "div.winCaption",
       "box": [
         328,
-        45,
-        208.17,
-        19
+        46.5,
+        208.14,
+        16
       ],
       "style": 47
     },
@@ -1159,10 +1159,10 @@
       "label": "专注中",
       "selector": "div.tools",
       "box": [
-        745.67,
-        90.5,
-        215.02,
-        33
+        745.69,
+        92,
+        215,
+        30
       ],
       "style": 56
     },
@@ -1294,7 +1294,7 @@
         344.47,
         460.88,
         593.75,
-        49
+        62
       ],
       "style": 61
     },
@@ -1303,7 +1303,7 @@
       "selector": "div.sender",
       "box": [
         344.47,
-        531.88,
+        544.88,
         593.75,
         24
       ],
@@ -1684,11 +1684,12 @@
       "size": "13px",
       "weight": "400",
       "line": "normal",
-      "color": "rgb(8, 122, 255)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "normal"
+      "color": "rgb(88, 91, 99)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "18px",
+      "padding": "5px 13px",
+      "gap": "5px",
+      "border": "1px solid rgb(223, 225, 229)"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",

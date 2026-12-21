@@ -647,120 +647,44 @@ function Live({ agents, Logo, setPage, finish, response }: CompareProps) {
   return (
     <>
       <div className="pc-live-layout">
-        {!ready && logs && (
-          <div className="pc-log-question">
-            <Logo n={1} size={24} />
-            <div>
-              <strong>如何标记调用峰值？</strong>
-              <p>Claude Code 正等待你的选择。其余两路继续独立执行。</p>
-            </div>
-            <div className="push" />
-            <button
-              className="primary"
-              onClick={() => {
-                hide(false)
-                expand(false)
-              }}
-            >
-              回到提问
-              <ArrowRight size={15} />
-            </button>
-          </div>
-        )}
         {!ready && !logs && (
-          <div className="pc-cycle">
-            <section className="pc-reply">
-              <div className="pc-reply-title">
-                <Logo n={1} size={22} />
-                Claude Code<span>·</span>
+          <aside className="pc-others">
+            <h3>
+              其他方案<span>无需你处理</span>
+            </h3>
+            {other.map((i) => (
+              <div key={i}>
+                <div>
+                  <Logo n={i} size={21} />
+                  {agents[i].name}
+                  <span className="push" />
+                  <small>
+                    {i === 0 ? (
+                      <>
+                        <CircleCheck size={14} />
+                        已完成
+                      </>
+                    ) : (
+                      <>
+                        <FlaskConical size={14} />
+                        验证中
+                      </>
+                    )}
+                  </small>
+                </div>
+                <h4>{criteria[i].title}</h4>
+                <p>
+                  {i === 0
+                    ? '近 7 天的趋势已生成，6 项测试全部通过。'
+                    : '本周与上周按星期对齐，正在校验缺失日期。'}
+                </p>
                 <div className="pc-branch">
                   <GitBranch size={14} />
-                  compare/claude
+                  compare/{criteria[i].work}
                 </div>
-                <div className="push" />
-                <small>
-                  <Clock3 size={14} />
-                  等待回复
-                </small>
               </div>
-              {collapsed ? (
-                <div className="pc-muted-question">
-                  <h2>如何标记调用峰值？</h2>
-                  <p>已保留在待处理，其他方案继续执行。</p>
-                  <button className="primary" onClick={() => hide(false)}>
-                    继续回答
-                    <ArrowRight size={15} />
-                  </button>
-                </div>
-              ) : (
-                <div className="pc-inline-ask">
-                  <h2>如何标记调用峰值？</h2>
-                  <p>柱状图已按天分组，周日用量最高。请选择显示方式。</p>
-                  <div role="radiogroup">
-                    {questions.map((t, i) => (
-                      <button
-                        key={i}
-                        onClick={() => choice(i)}
-                        role="radio"
-                        aria-checked={answer === i}
-                      >
-                        <i />
-                        <div>
-                          {t}
-                          <small>{options[i]}</small>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="pc-ques-action">
-                    <button onClick={() => hide(true)}>稍后处理</button>
-                    <div className="push" />
-                    <button className="primary" onClick={() => finish(answer)}>
-                      确认并继续
-                      <ArrowRight size={14} />
-                    </button>
-                  </div>
-                </div>
-              )}
-            </section>
-            <aside className="pc-others">
-              <h3>
-                其他方案<span>无需你处理</span>
-              </h3>
-              {other.map((i) => (
-                <div key={i}>
-                  <div>
-                    <Logo n={i} size={21} />
-                    {agents[i].name}
-                    <span className="push" />
-                    <small>
-                      {i === 0 ? (
-                        <>
-                          <CircleCheck size={14} />
-                          已完成
-                        </>
-                      ) : (
-                        <>
-                          <FlaskConical size={14} />
-                          验证中
-                        </>
-                      )}
-                    </small>
-                  </div>
-                  <h4>{criteria[i].title}</h4>
-                  <p>
-                    {i === 0
-                      ? '近 7 天的趋势已生成，6 项测试全部通过。'
-                      : '本周与上周按星期对齐，正在校验缺失日期。'}
-                  </p>
-                  <div className="pc-branch">
-                    <GitBranch size={14} />
-                    compare/{criteria[i].work}
-                  </div>
-                </div>
-              ))}
-            </aside>
-          </div>
+            ))}
+          </aside>
         )}
         {!ready && (
           <button className="pc-view-logs" aria-expanded={logs} onClick={() => expand(!logs)}>
@@ -846,24 +770,82 @@ function Live({ agents, Logo, setPage, finish, response }: CompareProps) {
         )}
       </div>
       {!ready && (
-        <div className="pc-footer">
-          <div className="pc-promptline">
-            <button>
-              <Plus size={17} />
-            </button>
-            <div className="pc-to">
-              全部 Agent <ChevronDown size={13} />
+        <div className="pc-decision-dock">
+          <section className="pc-reply">
+            <div className="pc-reply-title">
+              <Logo n={1} size={22} />
+              Claude Code<span>·</span>
+              <div className="pc-branch">
+                <GitBranch size={14} />
+                compare/claude
+              </div>
+              <div className="push" />
+              <small>
+                <Clock3 size={14} />
+                等待回复
+              </small>
             </div>
-            <i />
-            <input placeholder="给所有 Agent 补充要求…" />
-            <button className="pc-ask">
-              <ArrowUp size={17} />
+            {collapsed ? (
+              <div className="pc-muted-question">
+                <h2>如何标记调用峰值？</h2>
+                <p>已保留在待处理，其他方案继续执行。</p>
+                <button className="primary" onClick={() => hide(false)}>
+                  继续回答
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+            ) : (
+              <div className="pc-inline-ask">
+                <h2>如何标记调用峰值？</h2>
+                <p>柱状图已按天分组，周日用量最高。请选择显示方式。</p>
+                <div role="radiogroup" aria-label="峰值标记方式">
+                  {questions.map((t, i) => (
+                    <button
+                      key={i}
+                      onClick={() => choice(i)}
+                      role="radio"
+                      aria-checked={answer === i}
+                    >
+                      <i />
+                      <div>
+                        {t}
+                        <small>{options[i]}</small>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+                <div className="pc-ques-action">
+                  <button data-decision="secondary" onClick={() => hide(true)}>
+                    稍后处理
+                  </button>
+                  <div className="push" />
+                  <button className="primary" onClick={() => finish(answer)}>
+                    确认并继续
+                    <ArrowRight size={14} />
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+          <div className="pc-footer">
+            <div className="pc-promptline">
+              <button>
+                <Plus size={17} />
+              </button>
+              <div className="pc-to">
+                全部 Agent <ChevronDown size={13} />
+              </div>
+              <i />
+              <input placeholder="给所有 Agent 补充要求…" />
+              <button className="pc-ask">
+                <ArrowUp size={17} />
+              </button>
+            </div>
+            <button className="pc-stop">
+              <Square size={12} fill="currentColor" />
+              停止全部
             </button>
           </div>
-          <button className="pc-stop">
-            <Square size={12} fill="currentColor" />
-            停止全部
-          </button>
         </div>
       )}
     </>

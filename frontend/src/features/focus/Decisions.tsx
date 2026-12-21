@@ -75,7 +75,7 @@ export function Routing({ rows, proceed, later }: RoutingProps) {
         </p>
       </div>
       <div className="decision-actions">
-        <button className="later" onClick={later}>
+        <button data-decision="secondary" className="later" onClick={later}>
           稍后处理
         </button>
         {pad}
@@ -167,25 +167,27 @@ export function Plan({ task, ver, stale, renew, approve, later, decline, adjust 
               placeholder="输入补充要求，子会话将重新分析…"
             />
             <div>
-              <button onClick={() => editing(false)}>取消</button>
+              <button data-decision="secondary" onClick={() => editing(false)}>
+                取消
+              </button>
               {pad}
               <button className="mini" disabled={!note.trim()} onClick={() => adjust(note)}>
-                退回只读分析
+                重新分析
               </button>
             </div>
           </div>
         ) : (
-          <button className="adjust" onClick={() => editing(true)}>
+          <button data-decision="secondary" className="adjust" onClick={() => editing(true)}>
             <PencilLine size={15} />
             调整方案
           </button>
         )}
       </div>
       <div className="decision-actions">
-        <button className="later" onClick={later}>
+        <button data-decision="secondary" className="later" onClick={later}>
           稍后
         </button>
-        <button className="reject" onClick={decline}>
+        <button data-decision="decline" className="reject" onClick={decline}>
           拒绝
         </button>
         {pad}
@@ -194,7 +196,7 @@ export function Plan({ task, ver, stale, renew, approve, later, decline, adjust 
           disabled={stale || edit || !more}
           onClick={() => approve(ver)}
         >
-          开始修改
+          开始修复
           <CornerDownRight size={15} />
         </button>
       </div>

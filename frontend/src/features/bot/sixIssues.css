@@ -13,7 +13,6 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  scrollbar-width: thin;
 }
 .six,
 .six-question {
@@ -851,15 +850,68 @@ button.six-row:hover {
   color: #64748b;
   padding: 12px;
 }
-.rl-approval .rl-plan-action {
-  padding: 6px 10px;
-  border-radius: 8px;
-  white-space: nowrap;
-  color: #465d77;
+
+.six-flow:has(.six-dock .six-question) .six-history p {
+  margin-block: 6px;
 }
-.rl-approval .rl-plan-action:hover {
-  background: #e3edf9;
+.six-flow:has(.six-dock .six-question) .six-goal {
+  padding-block: 6px;
+  margin-top: 7px;
 }
-.rl-approval .rl-plan-action:disabled {
-  opacity: 0.5;
+.six-dock:has(.six-question) {
+  flex: none;
+}
+.six-dock .six-question {
+  background: #f7faff;
+  padding: 14px 16px;
+  border: 1px solid #dce4ed;
+  border-bottom: none;
+  border-radius: 18px 18px 0 0;
+  max-height: 42vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.six-dock .six-question + .six-chatbox {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.six-dock .six-question h2 {
+  font-size: 16px;
+  margin: 6px 0 2px;
+}
+.six-dock .six-question p {
+  font-size: 13px;
+  margin-bottom: 9px;
+}
+.six-dock .six-question > button {
+  background-color: white;
+  padding: 7px 12px;
+  margin: 5px 0;
+}
+.six-dock .six-question > button:is([aria-pressed='true'], :hover) {
+  background-color: #eaf3ff;
+}
+.six-dock .six-question footer {
+  margin-top: 10px;
+}
+
+.six-dock .six-question footer [data-decision] {
+  margin-left: 0;
+}
+@media (max-height: 740px) {
+  .six-dock .six-question {
+    padding: 9px 12px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 8px;
+  }
+  .six-dock .six-question > :not(button) {
+    grid-column: 1 / -1;
+  }
+  .six-dock .six-question > button {
+    margin: 2px 0;
+  }
+  .six-dock .six-question footer {
+    margin-top: 6px;
+  }
 }

@@ -1,0 +1,27 @@
+/* Semantic secondary and decline actions in session and review surfaces. */
+button[data-decision] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 5px 13px;
+  color: var(--argus-chat-secondary);
+  background: var(--argus-chat-bg);
+  border: 1px solid var(--argus-chat-border);
+  border-radius: 18px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+button[data-decision='decline'] {
+  color: var(--argus-chat-red);
+  border-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+button[data-decision]:hover:enabled {
+  background: color-mix(in srgb, currentColor 8%, var(--argus-chat-bg));
+  border-color: currentColor;
+}
+button[data-decision]:focus-visible {
+  outline: 2px solid var(--argus-chat-blue);
+  outline-offset: 2px;
+}

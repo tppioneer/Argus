@@ -21,6 +21,10 @@ export function inspectLayout() {
     hero: '项目标题',
     changes: '文件变更',
     composer: '消息输入区',
+    question: '当前会话确认',
+    'pc-reply': '并行对比确认',
+    'rl-approval': '方案确认',
+    'rl-feedback': '补充要求',
     'ap-layout': '设置中心',
     'ap-side': '设置分类',
     'ap-main': '设置内容',
@@ -59,7 +63,7 @@ export function inspectLayout() {
   const candidates = []
   const unique = new Set()
   const priority =
-    'dialog,[role=dialog],[role=menu],[role=listbox],.qa-wheel,.qa-panel,.qa-summary,.qa-fab,.sp-lines,.rr-art,.qa-prompt-text,.rl-board,.drawer,.toast,.inspect,.diff-actions,.composer,.dr-input,.qa-received,.rc-menu,.rc-cheer,.rl-question,.graph,[role=status]'
+    'dialog,[role=dialog],[role=menu],[role=listbox],.qa-wheel,.qa-panel,.qa-summary,.qa-fab,.sp-lines,.rr-art,.qa-prompt-text,.rl-board,.drawer,.toast,.inspect,.diff-actions,.composer,.question,.pc-reply,.rl-approval,.rl-feedback,.six-question,.dr-input,.qa-received,.rc-menu,.rc-cheer,.rl-question,.graph,[role=status]'
   const selectors =
     priority +
     ',header,footer,aside,main,nav,section,h1,h2,h3,button,select,input,textarea,pre,[role],[aria-label],div[class],form,table,img,figure'

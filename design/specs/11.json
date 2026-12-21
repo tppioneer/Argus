@@ -4,7 +4,7 @@
   "title": "跨项目搜索",
   "section": "项目会话",
   "baseline": "../screenshots/11-search.png",
-  "sha256": "14275af36327c4e2f88b592e954e30ad6b65ef5d2a7096343f9aef8d987a1e97",
+  "sha256": "822682ff8ad4a4cc6f037d46d439549455c096d9dfbe3d2e871e453158cab2f7",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -37,11 +37,22 @@
       "selector": "dialog.modal.find",
       "box": [
         438,
-        271.5,
+        276,
         540,
-        357
+        348
       ],
       "style": 0
+    },
+    {
+      "label": "当前会话待确认",
+      "selector": "section.question",
+      "box": [
+        337.73,
+        502,
+        607.22,
+        234
+      ],
+      "style": 1
     },
     {
       "label": "消息输入区",
@@ -52,32 +63,32 @@
         607.22,
         92
       ],
-      "style": 1
+      "style": 2
     },
     {
       "label": "搜索项目、会话和消息",
       "selector": "input",
       "box": [
         499,
-        350,
+        354.5,
         443,
         17
       ],
       "state": {
         "focus": true
       },
-      "style": 2
+      "style": 3
     },
     {
       "label": "搜索会话",
       "selector": "h2",
       "box": [
         461,
-        293,
+        299.5,
         68,
-        25
+        21
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "侧栏",
@@ -88,117 +99,117 @@
         266,
         790
       ],
-      "style": 4
+      "style": 5
     },
     {
       "label": "关闭",
       "selector": "button.icon-btn",
       "box": [
         929,
-        292.5,
+        297,
         26,
         26
       ],
-      "style": 5
+      "style": 6
     },
     {
       "label": "接入 GitHub 登录 Orbit Web",
       "selector": "button",
       "box": [
         461,
-        392.5,
+        397,
         488,
-        55
+        53
       ],
-      "style": 6
+      "style": 7
     },
     {
       "label": "设计用户鉴权接口 Nova API",
       "selector": "button",
       "box": [
         461,
-        447.5,
+        450,
         488,
-        55
+        53
       ],
-      "style": 6
+      "style": 7
     },
     {
       "label": "排查登录态丢失 Orbit Web · Codex",
       "selector": "button",
       "box": [
         461,
-        550.5,
+        548,
         488,
-        55
+        53
       ],
-      "style": 6
+      "style": 7
     },
     {
       "label": "搜索会话 接入 GitHub 登录 Orbit Web 设计用户鉴权接口",
       "selector": "div.sheet",
       "box": [
         439,
-        272.5,
+        277,
         538,
-        355
+        346
       ],
-      "style": 7
+      "style": 8
     },
     {
       "label": "搜索会话",
       "selector": "div.sheetHead",
       "box": [
         461,
-        292.5,
+        297,
         494,
         26
       ],
-      "style": 2
+      "style": 3
     },
     {
       "label": "finder",
       "selector": "div.finder",
       "box": [
         461,
-        338.5,
+        343,
         494,
         40
       ],
-      "style": 8
+      "style": 9
     },
     {
       "label": "接入 GitHub 登录 Orbit Web 设计用户鉴权接口 Nova",
       "selector": "div.results",
       "box": [
         461,
-        392.5,
+        397,
         494,
-        213
+        204
       ],
-      "style": 2
+      "style": 3
     },
     {
       "label": "历史会话 · 1",
       "selector": "div.wFound",
       "box": [
         461,
-        507.5,
+        508,
         494,
-        43
+        40
       ],
-      "style": 9
+      "style": 10
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         470,
-        569,
+        565.5,
         18,
         18
       ],
-      "style": 2
+      "style": 3
     },
     {
       "label": "工作台",
@@ -209,7 +220,7 @@
         1340,
         836
       ],
-      "style": 10
+      "style": 11
     },
     {
       "label": "窗口标题栏",
@@ -220,7 +231,7 @@
         1340,
         46
       ],
-      "style": 11
+      "style": 12
     },
     {
       "label": "导航",
@@ -231,7 +242,7 @@
         265,
         156
       ],
-      "style": 12
+      "style": 13
     },
     {
       "label": "会话条目",
@@ -242,7 +253,7 @@
         239,
         33
       ],
-      "style": 13
+      "style": 14
     },
     {
       "label": "会话条目",
@@ -253,7 +264,7 @@
         239,
         33
       ],
-      "style": 14
+      "style": 15
     },
     {
       "label": "会话条目",
@@ -264,7 +275,7 @@
         239,
         33
       ],
-      "style": 14
+      "style": 15
     },
     {
       "label": "消息列表",
@@ -273,9 +284,9 @@
         304,
         137,
         674.69,
-        592
+        358
       ],
-      "style": 2
+      "style": 3
     },
     {
       "label": "文件变更",
@@ -286,7 +297,7 @@
         398.31,
         790
       ],
-      "style": 15
+      "style": 16
     }
   ],
   "styles": [
@@ -309,8 +320,20 @@
       "weight": "400",
       "line": "normal",
       "color": "rgb(29, 30, 34)",
+      "background": "color(srgb 0.980588 0.982745 0.987059)",
+      "radius": "18px 18px 0px 0px",
+      "padding": "10px 14px",
+      "gap": "normal",
+      "border": "1px solid rgb(223, 225, 229)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
       "background": "rgb(255, 255, 255)",
-      "radius": "19px",
+      "radius": "0px 0px 19px 19px",
       "padding": "12px 13px 10px",
       "gap": "normal",
       "border": "1px solid rgb(223, 225, 229)",

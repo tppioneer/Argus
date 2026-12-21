@@ -4,7 +4,7 @@
   "title": "深色外观与打开方式",
   "section": "设置中心",
   "baseline": "../screenshots/P05-dark.png",
-  "sha256": "47dfcb6f42b9b635a4170904e6805f867fab6e5c95f9fba0d8753e98dd378cfd",
+  "sha256": "0fed70a0016828547941d01286f67020ca96f69557e4f6b4b1c14549deeb69d0",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -45,6 +45,17 @@
       "style": 0
     },
     {
+      "label": "当前会话待确认",
+      "selector": "section.question",
+      "box": [
+        337.73,
+        502,
+        607.22,
+        234
+      ],
+      "style": 1
+    },
+    {
       "label": "消息输入区",
       "selector": "div.composer",
       "box": [
@@ -53,7 +64,7 @@
         607.22,
         92
       ],
-      "style": 1
+      "style": 2
     },
     {
       "label": "深色",
@@ -68,7 +79,7 @@
         "focus": true,
         "pressed": "true"
       },
-      "style": 2
+      "style": 3
     },
     {
       "label": "设置中心",
@@ -79,7 +90,7 @@
         982,
         682
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "设置分类",
@@ -90,7 +101,7 @@
         230,
         682
       ],
-      "style": 4
+      "style": 5
     },
     {
       "label": "设置内容",
@@ -101,7 +112,7 @@
         752,
         682
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "常规",
@@ -112,7 +123,7 @@
         42.7,
         29.69
       ],
-      "style": 5
+      "style": 6
     },
     {
       "label": "设置操作区",
@@ -123,7 +134,7 @@
         752,
         72
       ],
-      "style": 6
+      "style": 7
     },
     {
       "label": "设置分类",
@@ -134,7 +145,7 @@
         199,
         462.53
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "侧栏",
@@ -145,7 +156,7 @@
         266,
         790
       ],
-      "style": 7
+      "style": 8
     },
     {
       "label": "搜索设置",
@@ -156,7 +167,7 @@
         145,
         30
       ],
-      "style": 8
+      "style": 9
     },
     {
       "label": "常规",
@@ -170,7 +181,7 @@
       "state": {
         "current": "page"
       },
-      "style": 9
+      "style": 10
     },
     {
       "label": "通知与专注",
@@ -181,7 +192,7 @@
         199,
         41
       ],
-      "style": 10
+      "style": 11
     },
     {
       "label": "Agent 与模型",
@@ -192,7 +203,7 @@
         199,
         41
       ],
-      "style": 10
+      "style": 11
     },
     {
       "label": "项目与会话",
@@ -203,7 +214,7 @@
         199,
         41
       ],
-      "style": 10
+      "style": 11
     },
     {
       "label": "关于 Argus",
@@ -214,7 +225,7 @@
         199,
         41
       ],
-      "style": 10
+      "style": 11
     },
     {
       "label": "编辑个人资料",
@@ -225,7 +236,7 @@
         199,
         62.47
       ],
-      "style": 11
+      "style": 12
     },
     {
       "label": "关闭设置",
@@ -236,7 +247,7 @@
         30,
         30
       ],
-      "style": 12
+      "style": 13
     },
     {
       "label": "外观",
@@ -247,7 +258,7 @@
         680,
         23
       ],
-      "style": 13
+      "style": 14
     },
     {
       "label": "浅色",
@@ -261,7 +272,7 @@
       "state": {
         "pressed": "false"
       },
-      "style": 2
+      "style": 3
     },
     {
       "label": "跟随系统",
@@ -275,7 +286,7 @@
       "state": {
         "pressed": "false"
       },
-      "style": 2
+      "style": 3
     },
     {
       "label": "默认打开方式 仅在 Argus 中生效",
@@ -286,7 +297,7 @@
         680,
         23
       ],
-      "style": 13
+      "style": 14
     },
     {
       "label": "启动与窗口",
@@ -297,7 +308,7 @@
         680,
         23
       ],
-      "style": 13
+      "style": 14
     },
     {
       "label": "恢复本页默认值",
@@ -305,10 +316,10 @@
       "box": [
         483,
         745.88,
-        113.02,
+        113,
         19.23
       ],
-      "style": 14
+      "style": 15
     },
     {
       "label": "取消",
@@ -319,7 +330,7 @@
         80,
         35
       ],
-      "style": 15
+      "style": 16
     },
     {
       "label": "完成",
@@ -330,7 +341,7 @@
         80,
         35
       ],
-      "style": 16
+      "style": 17
     },
     {
       "label": "设置",
@@ -341,7 +352,7 @@
         199,
         82
       ],
-      "style": 17
+      "style": 18
     },
     {
       "label": "常规",
@@ -352,7 +363,7 @@
         752,
         82
       ],
-      "style": 18
+      "style": 19
     },
     {
       "label": "外观 浅色 深色 跟随系统 默认打开方式 仅在 Argus 中生效 网页",
@@ -363,7 +374,7 @@
         752,
         528
       ],
-      "style": 19
+      "style": 20
     },
     {
       "label": "外观 浅色 深色 跟随系统",
@@ -374,7 +385,7 @@
         680,
         168
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "浅色 深色 跟随系统",
@@ -385,7 +396,7 @@
         680,
         133
       ],
-      "style": 20
+      "style": 21
     },
     {
       "label": "默认打开方式",
@@ -396,7 +407,7 @@
         680,
         145
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "网页链接 HTTP / HTTPS Google Chrome 跟随 W",
@@ -407,7 +418,7 @@
         680,
         110
       ],
-      "style": 21
+      "style": 22
     },
     {
       "label": "网页链接 HTTP / HTTPS Google Chrome 跟随 W",
@@ -418,7 +429,7 @@
         678,
         54
       ],
-      "style": 22
+      "style": 23
     },
     {
       "label": "Markdown 文档 .md Visual Studio Code 跟",
@@ -429,7 +440,7 @@
         678,
         54
       ],
-      "style": 23
+      "style": 24
     },
     {
       "label": "启动与窗口 启动时打开 继续上次的会话 继续上次的会话 新建会话 项目列",
@@ -440,7 +451,7 @@
         680,
         154.72
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "启动时打开 继续上次的会话 继续上次的会话 新建会话 项目列表 关闭主窗",
@@ -451,7 +462,7 @@
         680,
         119.72
       ],
-      "style": 21
+      "style": 22
     },
     {
       "label": "启动时打开 继续上次的会话 继续上次的会话 新建会话 项目列表",
@@ -462,7 +473,7 @@
         678,
         54
       ],
-      "style": 24
+      "style": 25
     },
     {
       "label": "关闭主窗口时 后台任务继续运行，可从托盘重新打开 Argus。 最小化到",
@@ -473,7 +484,7 @@
         678,
         63.72
       ],
-      "style": 25
+      "style": 26
     },
     {
       "label": "工作台",
@@ -484,7 +495,7 @@
         1340,
         836
       ],
-      "style": 26
+      "style": 27
     },
     {
       "label": "窗口标题栏",
@@ -495,7 +506,7 @@
         1340,
         46
       ],
-      "style": 27
+      "style": 28
     },
     {
       "label": "导航",
@@ -506,7 +517,7 @@
         265,
         156
       ],
-      "style": 28
+      "style": 29
     },
     {
       "label": "会话条目",
@@ -517,7 +528,7 @@
         239,
         33
       ],
-      "style": 29
+      "style": 30
     },
     {
       "label": "会话条目",
@@ -528,7 +539,7 @@
         239,
         33
       ],
-      "style": 30
+      "style": 31
     },
     {
       "label": "会话条目",
@@ -539,7 +550,7 @@
         239,
         33
       ],
-      "style": 30
+      "style": 31
     },
     {
       "label": "消息列表",
@@ -548,9 +559,9 @@
         304,
         137,
         674.69,
-        592
+        358
       ],
-      "style": 31
+      "style": 32
     },
     {
       "label": "文件变更",
@@ -561,7 +572,7 @@
         398.31,
         790
       ],
-      "style": 32
+      "style": 33
     }
   ],
   "styles": [
@@ -584,8 +595,20 @@
       "weight": "400",
       "line": "normal",
       "color": "rgb(29, 30, 34)",
+      "background": "color(srgb 0.980588 0.982745 0.987059)",
+      "radius": "18px 18px 0px 0px",
+      "padding": "10px 14px",
+      "gap": "normal",
+      "border": "1px solid rgb(223, 225, 229)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
       "background": "rgb(255, 255, 255)",
-      "radius": "19px",
+      "radius": "0px 0px 19px 19px",
       "padding": "12px 13px 10px",
       "gap": "normal",
       "border": "1px solid rgb(223, 225, 229)",

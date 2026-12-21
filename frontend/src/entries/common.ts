@@ -1,3 +1,5 @@
 import '../styles/tokens.css'
+import '../styles/scrollbars.css'
+import '../styles/decisions.css'
 import '@fontsource-variable/inter/index.css'
 import '@fontsource-variable/noto-sans-sc/index.css'

@@ -52,7 +52,6 @@ code {
 .focus-desk .tree {
   min-height: 0;
   overflow: auto;
-  scrollbar-width: thin;
 }
 .focus-desk .profile {
   margin-top: 10px;
@@ -342,7 +341,6 @@ code {
   flex: 1;
   overflow: auto;
   min-height: 0;
-  scrollbar-width: thin;
   border: 1px solid #e4eaf3;
   border-radius: 13px;
   background: #fcfdff;
@@ -478,7 +476,6 @@ code {
 .bot-page {
   overflow: auto;
   min-height: 0;
-  scrollbar-width: thin;
 }
 .convo-inner {
   flex: 1;
@@ -562,7 +559,6 @@ code {
   min-height: 44px;
   max-height: 94px;
   field-sizing: content;
-  scrollbar-width: thin;
 }
 .composer-a > div {
   margin-top: 5px;
@@ -776,16 +772,6 @@ code {
   padding: 15px 22px 11px;
   gap: 10px;
   border-top: 1px solid #e9edf4;
-}
-.decision-actions .later,
-.reject {
-  padding: 7px 5px;
-  font-size: 13px;
-  color: #60738d;
-}
-.decision-actions .later:hover,
-.reject:hover {
-  color: #086cda;
 }
 .returnline {
   background: #fafbfe;

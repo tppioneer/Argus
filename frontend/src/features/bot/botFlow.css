@@ -6,7 +6,6 @@
   overflow: auto;
   flex: 1;
   padding: 32px 0 72px;
-  scrollbar-width: thin;
 }
 .qb-form {
   width: min(100% - 92px, 718px);
@@ -300,7 +299,6 @@
   font-size: 13.7px;
   resize: vertical;
   min-height: 84px;
-  scrollbar-width: thin;
 }
 .qb-variable {
   position: relative;
@@ -422,7 +420,6 @@
   border-radius: 17px;
   max-height: min(355px, 47vh);
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 .qb-switch .qb-sheet {
   bottom: auto;

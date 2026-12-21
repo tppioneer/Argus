@@ -4,7 +4,7 @@
   "title": "新建项目",
   "section": "项目会话",
   "baseline": "../screenshots/08-new-project.png",
-  "sha256": "2ab47f472e0740c0f0cae285260838ac83962a1bf8f9d79c50103f1248b9b5fe",
+  "sha256": "031dc356f5b33fa0a47b82bc0dbcfa7da89a1a9861283280971e14d1d36d0b8a",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -37,11 +37,22 @@
       "selector": "dialog.modal",
       "box": [
         504,
-        258.28,
+        261.28,
         408,
-        383.44
+        377.44
       ],
       "style": 0
+    },
+    {
+      "label": "当前会话待确认",
+      "selector": "section.question",
+      "box": [
+        337.73,
+        502,
+        607.22,
+        234
+      ],
+      "style": 1
     },
     {
       "label": "消息输入区",
@@ -52,32 +63,32 @@
         607.22,
         92
       ],
-      "style": 1
+      "style": 2
     },
     {
       "label": "D:\\Projects\\my-app",
       "selector": "input",
       "box": [
         527,
-        491.28,
+        488.28,
         362,
         40
       ],
       "state": {
         "focus": true
       },
-      "style": 2
+      "style": 3
     },
     {
       "label": "新建项目",
       "selector": "h2",
       "box": [
         527,
-        279.78,
+        284.78,
         68,
-        25
+        21
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "侧栏",
@@ -88,102 +99,102 @@
         266,
         790
       ],
-      "style": 4
+      "style": 5
     },
     {
       "label": "关闭",
       "selector": "button.icon-btn",
       "box": [
         863,
-        279.28,
+        282.28,
         26,
         26
       ],
-      "style": 5
+      "style": 6
     },
     {
       "label": "图标 1",
       "selector": "button",
       "box": [
         527,
-        325.28,
+        328.28,
         36,
         38
       ],
       "state": {
         "pressed": "false"
       },
-      "style": 6
+      "style": 7
     },
     {
       "label": "图标 2",
       "selector": "button",
       "box": [
         570,
-        325.78,
+        328.78,
         36,
         37
       ],
       "state": {
         "pressed": "false"
       },
-      "style": 6
+      "style": 7
     },
     {
       "label": "图标 3",
       "selector": "button",
       "box": [
         613,
-        326.03,
+        329.03,
         36,
         36.5
       ],
       "state": {
         "pressed": "false"
       },
-      "style": 6
+      "style": 7
     },
     {
       "label": "图标 4",
       "selector": "button",
       "box": [
         656,
-        326.03,
+        329.03,
         36,
         36.5
       ],
       "state": {
         "pressed": "false"
       },
-      "style": 6
+      "style": 7
     },
     {
       "label": "图标 5",
       "selector": "button.picked",
       "box": [
         699,
-        326.03,
+        329.03,
         36,
         36.5
       ],
       "state": {
         "pressed": "true"
       },
-      "style": 7
+      "style": 8
     },
     {
       "label": "图标 6",
       "selector": "button",
       "box": [
         742,
-        326.03,
+        329.03,
         36,
         36.5
       ],
       "state": {
         "pressed": "false"
       },
-      "style": 6
+      "style": 7
     },
     {
       "label": "项目名称",
@@ -194,84 +205,84 @@
         362,
         40
       ],
-      "style": 8
+      "style": 9
     },
     {
       "label": "取消",
       "selector": "button.btn",
       "box": [
-        763.97,
-        584.72,
-        58.02,
+        764,
+        581.72,
+        58,
         34
       ],
-      "style": 9
+      "style": 10
     },
     {
       "label": "创建",
       "selector": "button.btn.primary",
       "box": [
-        830.98,
-        584.72,
-        58.02,
+        831,
+        581.72,
+        58,
         34
       ],
-      "style": 10
+      "style": 11
     },
     {
       "label": "新建项目 名称 项目路径（选填） 路径用于本地演示，不会读取磁盘文件。 ",
       "selector": "div.sheet",
       "box": [
         505,
-        259.28,
+        262.28,
         406,
-        381.44
+        375.44
       ],
-      "style": 11
+      "style": 12
     },
     {
       "label": "新建项目",
       "selector": "div.sheetHead",
       "box": [
         527,
-        279.28,
+        282.28,
         362,
         26
       ],
-      "style": 12
+      "style": 13
     },
     {
       "label": "名称 项目路径（选填） 路径用于本地演示，不会读取磁盘文件。 取消 创建",
       "selector": "form",
       "box": [
         527,
-        325.28,
+        328.28,
         362,
-        293.44
+        287.44
       ],
-      "style": 12
+      "style": 13
     },
     {
       "label": "iconsList",
       "selector": "div.iconsList",
       "box": [
         527,
-        325.28,
+        328.28,
         362,
         38
       ],
-      "style": 13
+      "style": 14
     },
     {
       "label": "取消 创建",
       "selector": "div.actions",
       "box": [
         527,
-        584.72,
+        581.72,
         362,
         34
       ],
-      "style": 14
+      "style": 15
     },
     {
       "label": "工作台",
@@ -282,7 +293,7 @@
         1340,
         836
       ],
-      "style": 15
+      "style": 16
     },
     {
       "label": "窗口标题栏",
@@ -293,7 +304,7 @@
         1340,
         46
       ],
-      "style": 16
+      "style": 17
     },
     {
       "label": "导航",
@@ -304,7 +315,7 @@
         265,
         156
       ],
-      "style": 17
+      "style": 18
     },
     {
       "label": "会话条目",
@@ -315,7 +326,7 @@
         239,
         33
       ],
-      "style": 18
+      "style": 19
     },
     {
       "label": "会话条目",
@@ -326,7 +337,7 @@
         239,
         33
       ],
-      "style": 19
+      "style": 20
     },
     {
       "label": "会话条目",
@@ -337,7 +348,7 @@
         239,
         33
       ],
-      "style": 19
+      "style": 20
     },
     {
       "label": "消息列表",
@@ -346,9 +357,9 @@
         304,
         137,
         674.69,
-        592
+        358
       ],
-      "style": 12
+      "style": 13
     },
     {
       "label": "文件变更",
@@ -359,7 +370,7 @@
         398.31,
         790
       ],
-      "style": 20
+      "style": 21
     }
   ],
   "styles": [
@@ -382,8 +393,20 @@
       "weight": "400",
       "line": "normal",
       "color": "rgb(29, 30, 34)",
+      "background": "color(srgb 0.980588 0.982745 0.987059)",
+      "radius": "18px 18px 0px 0px",
+      "padding": "10px 14px",
+      "gap": "normal",
+      "border": "1px solid rgb(223, 225, 229)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
       "background": "rgb(255, 255, 255)",
-      "radius": "19px",
+      "radius": "0px 0px 19px 19px",
       "padding": "12px 13px 10px",
       "gap": "normal",
       "border": "1px solid rgb(223, 225, 229)",

@@ -20,8 +20,6 @@
 .team-workspace .chat,
 .team-inspect .diff {
   overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #d6ddeb transparent;
   overscroll-behavior: contain;
 }
 .team-inspect .diff {

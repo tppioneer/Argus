@@ -622,7 +622,6 @@
   min-height: 0;
   overflow: auto;
   padding: 30px 3px 15px;
-  scrollbar-width: thin;
 }
 .gr-root .gr-outgoing {
   font-size: 14.5px;

@@ -57,7 +57,11 @@ const client = ts.transpileModule(read('src/entries/guide.ts'), {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
 }).outputText
 const html = read('src/guide/template.html')
-  .replace('GALLERY_STYLE', () => read('src/guide/gallery.css'))
+  .replace('GALLERY_STYLE', () =>
+    ['styles/tokens', 'styles/scrollbars', 'guide/gallery']
+      .map((name) => read('src/' + name + '.css'))
+      .join('\n'),
+  )
   .replace('RECORDS_JSON', () => JSON.stringify(gallery).replaceAll('<', '\\u003c'))
 output(
   '../design/index.html',

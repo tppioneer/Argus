@@ -4,7 +4,7 @@
   "title": "单独授权构建命令",
   "section": "对话审查",
   "baseline": "../screenshots/23-permission.png",
-  "sha256": "0abd9a581b26ebc8ea3ebc5e94fc50dc7fd6123817c71bb8174a499675f2650a",
+  "sha256": "bc7c2db15c05245953bcd117b7d0cd27c6e691fa09e98d20c52cc55fef4c6d08",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -49,9 +49,9 @@
       "selector": "button.th-task.th-selected",
       "box": [
         320,
-        338,
+        334,
         278,
-        116
+        112
       ],
       "state": {
         "focus": true
@@ -129,9 +129,9 @@
       "selector": "h2",
       "box": [
         726.5,
-        396.64,
+        393.64,
         540,
-        26
+        23
       ],
       "style": 6
     },
@@ -162,9 +162,9 @@
       "selector": "button",
       "box": [
         328,
-        45,
-        26.02,
-        19
+        46.5,
+        26,
+        16
       ],
       "style": 9
     },
@@ -229,7 +229,7 @@
       "box": [
         65,
         257.5,
-        41.02,
+        41,
         26
       ],
       "style": 13
@@ -520,10 +520,10 @@
       "label": "回到「接入 GitHub 登录」",
       "selector": "button.th-back",
       "box": [
-        1163.23,
-        90.5,
-        196.77,
-        33
+        1163.27,
+        92,
+        196.73,
+        30
       ],
       "style": 23
     },
@@ -556,7 +556,7 @@
         320,
         216,
         278,
-        116
+        112
       ],
       "style": 26
     },
@@ -565,9 +565,9 @@
       "selector": "button",
       "box": [
         726.5,
-        650.39,
-        54,
-        20
+        636.39,
+        80,
+        32
       ],
       "style": 27
     },
@@ -575,10 +575,10 @@
       "label": "拒绝",
       "selector": "button.th-refuse",
       "box": [
-        799.5,
-        650.39,
-        27,
-        20
+        825.5,
+        636.39,
+        54,
+        32
       ],
       "style": 28
     },
@@ -586,9 +586,9 @@
       "label": "仅允许本次",
       "selector": "button.btn.primary",
       "box": [
-        1147.48,
-        643.39,
-        119.02,
+        1147.5,
+        635.39,
+        119,
         34
       ],
       "style": 29
@@ -884,9 +884,9 @@
       "selector": "div.th-line",
       "box": [
         336,
-        291,
+        289,
         246,
-        23
+        21
       ],
       "style": 44
     },
@@ -895,7 +895,7 @@
       "selector": "div.th-line",
       "box": [
         336,
-        356,
+        352,
         246,
         18
       ],
@@ -906,7 +906,7 @@
       "selector": "img",
       "box": [
         336,
-        356,
+        352,
         18,
         18
       ],
@@ -917,9 +917,9 @@
       "selector": "div.th-line",
       "box": [
         336,
-        413,
+        407,
         246,
-        23
+        21
       ],
       "style": 44
     },
@@ -952,7 +952,7 @@
         701.5,
         259,
         590,
-        442.39
+        434.39
       ],
       "style": 39
     },
@@ -985,7 +985,7 @@
         701.5,
         342.64,
         590,
-        358.75
+        350.75
       ],
       "style": 48
     },
@@ -996,7 +996,7 @@
         726.5,
         366.64,
         540,
-        19
+        16
       ],
       "style": 49
     },
@@ -1005,7 +1005,7 @@
       "selector": "div.th-command",
       "box": [
         726.5,
-        439.64,
+        433.64,
         540,
         92
       ],
@@ -1016,7 +1016,7 @@
       "selector": "div.th-line",
       "box": [
         743.5,
-        454.64,
+        448.64,
         506,
         30
       ],
@@ -1027,9 +1027,9 @@
       "selector": "div.th-impact",
       "box": [
         726.5,
-        553.64,
+        547.64,
         540,
-        46.75
+        44.75
       ],
       "style": 39
     },
@@ -1038,7 +1038,7 @@
       "selector": "div.th-actions",
       "box": [
         726.5,
-        625.39,
+        617.39,
         540,
         52
       ],
@@ -1347,25 +1347,27 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
+      "size": "13px",
       "weight": "400",
       "line": "normal",
       "color": "rgb(88, 91, 99)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "normal"
+      "background": "rgb(255, 255, 255)",
+      "radius": "18px",
+      "padding": "5px 13px",
+      "gap": "5px",
+      "border": "1px solid rgb(223, 225, 229)"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
+      "size": "13px",
       "weight": "400",
       "line": "normal",
       "color": "rgb(225, 74, 70)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "normal"
+      "background": "rgb(255, 255, 255)",
+      "radius": "18px",
+      "padding": "5px 13px",
+      "gap": "5px",
+      "border": "1px solid color(srgb 0.882353 0.290196 0.27451 / 0.4)"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",

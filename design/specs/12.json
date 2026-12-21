@@ -4,7 +4,7 @@
   "title": "管理模型目录",
   "section": "模型调度",
   "baseline": "../screenshots/12-models.png",
-  "sha256": "fb56a04bffc729266d77c6dece88d82846ec51e8d42fef2991b582bff596db54",
+  "sha256": "1df2bc476b2ed11fa6ee642d8a4e9a3093d4b776cd37ee5f5d02365a744e4d8c",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -43,6 +43,17 @@
       "style": 0
     },
     {
+      "label": "当前会话待确认",
+      "selector": "section.question",
+      "box": [
+        337.73,
+        502,
+        607.22,
+        234
+      ],
+      "style": 1
+    },
+    {
       "label": "消息输入区",
       "selector": "div.composer",
       "box": [
@@ -51,7 +62,7 @@
         607.22,
         92
       ],
-      "style": 1
+      "style": 2
     },
     {
       "label": "模型目录",
@@ -66,7 +77,7 @@
         "focus": true,
         "pressed": "true"
       },
-      "style": 2
+      "style": 3
     },
     {
       "label": "设置中心",
@@ -77,7 +88,7 @@
         982,
         682
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "设置分类",
@@ -88,7 +99,7 @@
         230,
         682
       ],
-      "style": 4
+      "style": 5
     },
     {
       "label": "设置内容",
@@ -99,7 +110,7 @@
         752,
         682
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "Agent 与模型",
@@ -110,7 +121,7 @@
         129.77,
         29.69
       ],
-      "style": 5
+      "style": 6
     },
     {
       "label": "设置操作区",
@@ -121,7 +132,7 @@
         752,
         72
       ],
-      "style": 6
+      "style": 7
     },
     {
       "label": "设置分类",
@@ -132,7 +143,7 @@
         199,
         462.53
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "侧栏",
@@ -143,7 +154,7 @@
         266,
         790
       ],
-      "style": 7
+      "style": 8
     },
     {
       "label": "搜索设置",
@@ -154,7 +165,7 @@
         145,
         30
       ],
-      "style": 8
+      "style": 9
     },
     {
       "label": "常规",
@@ -165,7 +176,7 @@
         199,
         41
       ],
-      "style": 9
+      "style": 10
     },
     {
       "label": "通知与专注",
@@ -176,7 +187,7 @@
         199,
         41
       ],
-      "style": 9
+      "style": 10
     },
     {
       "label": "Agent 与模型",
@@ -190,7 +201,7 @@
       "state": {
         "current": "page"
       },
-      "style": 10
+      "style": 11
     },
     {
       "label": "项目与会话",
@@ -201,7 +212,7 @@
         199,
         41
       ],
-      "style": 9
+      "style": 10
     },
     {
       "label": "关于 Argus",
@@ -212,7 +223,7 @@
         199,
         41
       ],
-      "style": 9
+      "style": 10
     },
     {
       "label": "编辑个人资料",
@@ -223,7 +234,7 @@
         199,
         62.47
       ],
-      "style": 11
+      "style": 12
     },
     {
       "label": "关闭设置",
@@ -234,7 +245,7 @@
         30,
         30
       ],
-      "style": 12
+      "style": 13
     },
     {
       "label": "Agent 接入",
@@ -248,7 +259,7 @@
       "state": {
         "pressed": "false"
       },
-      "style": 13
+      "style": 14
     },
     {
       "label": "轮询池",
@@ -262,7 +273,7 @@
       "state": {
         "pressed": "false"
       },
-      "style": 13
+      "style": 14
     },
     {
       "label": "搜索模型",
@@ -273,7 +284,7 @@
         225,
         30
       ],
-      "style": 8
+      "style": 9
     },
     {
       "label": "添加模型",
@@ -284,7 +295,7 @@
         103,
         35
       ],
-      "style": 14
+      "style": 15
     },
     {
       "label": "编辑 GPT-5.4",
@@ -295,7 +306,7 @@
         560,
         48
       ],
-      "style": 15
+      "style": 16
     },
     {
       "label": "GPT-5.4",
@@ -310,7 +321,7 @@
       "state": {
         "checked": "true"
       },
-      "style": 16
+      "style": 17
     },
     {
       "label": "GPT-5.4 详情",
@@ -321,7 +332,7 @@
         28,
         28
       ],
-      "style": 17
+      "style": 18
     },
     {
       "label": "编辑 GPT-5.3-Codex",
@@ -332,7 +343,7 @@
         560,
         47
       ],
-      "style": 15
+      "style": 16
     },
     {
       "label": "GPT-5.3-Codex",
@@ -347,7 +358,7 @@
       "state": {
         "checked": "true"
       },
-      "style": 16
+      "style": 17
     },
     {
       "label": "GPT-5.3-Codex 详情",
@@ -358,7 +369,7 @@
         28,
         28
       ],
-      "style": 17
+      "style": 18
     },
     {
       "label": "编辑 Claude Sonnet 4.6",
@@ -369,7 +380,7 @@
         560,
         47
       ],
-      "style": 15
+      "style": 16
     },
     {
       "label": "Claude Sonnet 4.6",
@@ -384,7 +395,7 @@
       "state": {
         "checked": "true"
       },
-      "style": 16
+      "style": 17
     },
     {
       "label": "Claude Sonnet 4.6 详情",
@@ -395,7 +406,7 @@
         28,
         28
       ],
-      "style": 17
+      "style": 18
     },
     {
       "label": "编辑 Gemini 3.1 Pro",
@@ -406,7 +417,7 @@
         560,
         47
       ],
-      "style": 15
+      "style": 16
     },
     {
       "label": "Gemini 3.1 Pro",
@@ -421,7 +432,7 @@
       "state": {
         "checked": "true"
       },
-      "style": 16
+      "style": 17
     },
     {
       "label": "Gemini 3.1 Pro 详情",
@@ -432,7 +443,7 @@
         28,
         28
       ],
-      "style": 17
+      "style": 18
     },
     {
       "label": "编辑 GLM-5",
@@ -443,7 +454,7 @@
         560,
         47
       ],
-      "style": 15
+      "style": 16
     },
     {
       "label": "GLM-5",
@@ -458,7 +469,7 @@
       "state": {
         "checked": "true"
       },
-      "style": 16
+      "style": 17
     },
     {
       "label": "GLM-5 详情",
@@ -469,7 +480,7 @@
         28,
         28
       ],
-      "style": 17
+      "style": 18
     },
     {
       "label": "编辑 DeepSeek V4 Pro",
@@ -480,7 +491,7 @@
         560,
         47
       ],
-      "style": 15
+      "style": 16
     },
     {
       "label": "DeepSeek V4 Pro",
@@ -495,7 +506,7 @@
       "state": {
         "checked": "true"
       },
-      "style": 16
+      "style": 17
     },
     {
       "label": "DeepSeek V4 Pro 详情",
@@ -506,7 +517,7 @@
         28,
         28
       ],
-      "style": 17
+      "style": 18
     },
     {
       "label": "编辑 DeepSeek V4 Flash",
@@ -517,7 +528,7 @@
         560,
         47
       ],
-      "style": 15
+      "style": 16
     },
     {
       "label": "DeepSeek V4 Flash",
@@ -532,7 +543,7 @@
       "state": {
         "checked": "false"
       },
-      "style": 18
+      "style": 19
     },
     {
       "label": "DeepSeek V4 Flash 详情",
@@ -543,7 +554,7 @@
         28,
         28
       ],
-      "style": 17
+      "style": 18
     },
     {
       "label": "取消",
@@ -554,7 +565,7 @@
         80,
         35
       ],
-      "style": 19
+      "style": 20
     },
     {
       "label": "完成",
@@ -565,7 +576,7 @@
         80,
         35
       ],
-      "style": 20
+      "style": 21
     },
     {
       "label": "设置",
@@ -576,7 +587,7 @@
         199,
         82
       ],
-      "style": 21
+      "style": 22
     },
     {
       "label": "Agent 与模型",
@@ -587,7 +598,7 @@
         752,
         82
       ],
-      "style": 22
+      "style": 23
     },
     {
       "label": "Agent 接入 模型目录 轮询池 添加模型 GPT-5.4 OpenA",
@@ -598,7 +609,7 @@
         752,
         528
       ],
-      "style": 23
+      "style": 24
     },
     {
       "label": "Agent 接入 模型目录 轮询池 添加模型 GPT-5.4 OpenA",
@@ -609,7 +620,7 @@
         680,
         472
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "Agent 与模型分类",
@@ -621,7 +632,7 @@
         36
       ],
       "role": "group",
-      "style": 24
+      "style": 25
     },
     {
       "label": "对话工作台模型目录",
@@ -632,7 +643,7 @@
         680,
         417
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "添加模型",
@@ -643,7 +654,7 @@
         680,
         35
       ],
-      "style": 25
+      "style": 26
     },
     {
       "label": "GPT-5.4 OpenAI GPT-5.3-Codex OpenAI ",
@@ -654,7 +665,7 @@
         680,
         338
       ],
-      "style": 26
+      "style": 27
     },
     {
       "label": "GPT-5.4 OpenAI",
@@ -665,7 +676,7 @@
         678,
         48
       ],
-      "style": 27
+      "style": 28
     },
     {
       "label": "openai-mark",
@@ -676,7 +687,7 @@
         21,
         21
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "GPT-5.3-Codex OpenAI",
@@ -687,7 +698,7 @@
         678,
         48
       ],
-      "style": 28
+      "style": 29
     },
     {
       "label": "openai-mark",
@@ -698,7 +709,7 @@
         21,
         21
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "Claude Sonnet 4.6 Anthropic",
@@ -709,7 +720,7 @@
         678,
         48
       ],
-      "style": 28
+      "style": 29
     },
     {
       "label": "img",
@@ -720,7 +731,7 @@
         21,
         21
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "Gemini 3.1 Pro Google",
@@ -731,7 +742,7 @@
         678,
         48
       ],
-      "style": 28
+      "style": 29
     },
     {
       "label": "img",
@@ -742,7 +753,7 @@
         21,
         21
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "GLM-5 Z.ai",
@@ -753,7 +764,7 @@
         678,
         48
       ],
-      "style": 28
+      "style": 29
     },
     {
       "label": "img",
@@ -764,7 +775,7 @@
         21,
         21
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "DeepSeek V4 Pro DeepSeek",
@@ -775,7 +786,7 @@
         678,
         48
       ],
-      "style": 28
+      "style": 29
     },
     {
       "label": "img",
@@ -786,7 +797,7 @@
         21,
         21
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "DeepSeek V4 Flash DeepSeek",
@@ -797,7 +808,7 @@
         678,
         48
       ],
-      "style": 28
+      "style": 29
     },
     {
       "label": "img",
@@ -808,7 +819,7 @@
         21,
         21
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "工作台",
@@ -819,7 +830,7 @@
         1340,
         836
       ],
-      "style": 29
+      "style": 30
     },
     {
       "label": "窗口标题栏",
@@ -830,7 +841,7 @@
         1340,
         46
       ],
-      "style": 30
+      "style": 31
     },
     {
       "label": "导航",
@@ -841,7 +852,7 @@
         265,
         156
       ],
-      "style": 31
+      "style": 32
     },
     {
       "label": "会话条目",
@@ -852,7 +863,7 @@
         239,
         33
       ],
-      "style": 32
+      "style": 33
     },
     {
       "label": "会话条目",
@@ -863,7 +874,7 @@
         239,
         33
       ],
-      "style": 33
+      "style": 34
     },
     {
       "label": "会话条目",
@@ -874,7 +885,7 @@
         239,
         33
       ],
-      "style": 33
+      "style": 34
     },
     {
       "label": "消息列表",
@@ -883,9 +894,9 @@
         304,
         137,
         674.69,
-        592
+        358
       ],
-      "style": 34
+      "style": 35
     },
     {
       "label": "文件变更",
@@ -896,7 +907,7 @@
         398.31,
         790
       ],
-      "style": 35
+      "style": 36
     }
   ],
   "styles": [
@@ -919,8 +930,20 @@
       "weight": "400",
       "line": "normal",
       "color": "rgb(29, 30, 34)",
+      "background": "color(srgb 0.980588 0.982745 0.987059)",
+      "radius": "18px 18px 0px 0px",
+      "padding": "10px 14px",
+      "gap": "normal",
+      "border": "1px solid rgb(223, 225, 229)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
       "background": "rgb(255, 255, 255)",
-      "radius": "19px",
+      "radius": "0px 0px 19px 19px",
       "padding": "12px 13px 10px",
       "gap": "normal",
       "border": "1px solid rgb(223, 225, 229)",

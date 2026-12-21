@@ -254,6 +254,47 @@ async function gallery({ page, open }) {
   assert.ok(await page.locator('#next').isDisabled())
 }
 
+async function sessionDock({ page, open }) {
+  await open('argus-workbench.html')
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const question = page.locator('.write-space > .question')
+  const input = page.locator('.question + .composer textarea')
+  const chat = page.locator('.chat-scroll')
+  await input.waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  await page.setViewportSize({ width: 1000, height: 600 })
+  await button('终端').click()
+  const draft = '保留这条草稿。\n'.repeat(10)
+  await input.fill(draft)
+  const before = await question.boundingBox()
+  const distance = await chat.evaluate((node) => {
+    node.scrollTop = node.scrollHeight
+    return node.scrollTop
+  })
+  assert.ok(distance > 0)
+  assert.deepEqual(await question.boundingBox(), before)
+  const composer = await page.locator('.composer').boundingBox()
+  assert.ok(Math.abs(before.y + before.height - composer.y) < 1)
+  assert.ok(composer.y + composer.height <= (await page.locator('.terminal').boundingBox()).y)
+  const selected = page.getByRole('radio', { name: '创建独立账号' })
+  await selected.click()
+  await button('收起问题').click()
+  assert.equal(await button('确认选择').count(), 0)
+  await button('展开问题').click()
+  assert.ok(await selected.isChecked())
+  assert.equal(await input.inputValue(), draft)
+  await button('确认选择').click()
+  assert.equal(await question.count(), 0)
+  assert.equal(await page.locator('.composer textarea').inputValue(), draft)
+  await button('重新选择').click()
+  assert.ok(await selected.isChecked())
+  const track = await chat.evaluate((node) => {
+    const style = getComputedStyle(node, '::-webkit-scrollbar')
+    return [style.width, style.height]
+  })
+  assert.deepEqual(track, ['10px', '10px'])
+}
+
 async function quickEntry({ page, open }) {
   await open('argus-thread.html')
   const frame = page.frameLocator('iframe')
@@ -279,6 +320,7 @@ async function quickEntry({ page, open }) {
 // build and a fresh browser context per flow for the entire run.
 assertStandardBuild()
 const checks = [
+  ['会话确认区固定、收起、重新选择与草稿保留', sessionDock],
   ['统一新建入口、项目计数、归档恢复与自建项目', projectFlow],
   ['团队协作窗口尺寸与提交入口', teamWindow],
   ['项目会话列表的客户端尺寸与位置', historyLayout],

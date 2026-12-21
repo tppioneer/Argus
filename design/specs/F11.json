@@ -18,7 +18,7 @@
     ]
   },
   "route": "/argus-focus.html",
-  "action": "点「开始修改」，查看本轮决定",
+  "action": "点「开始修复」，查看本轮决定",
   "expected": "三项进入只读分析，一项按 v3 获得修改授权。这里只汇总本轮决定，执行结果稍后回传。",
   "source": "../../frontend/src/features/focus/main.tsx",
   "related": [

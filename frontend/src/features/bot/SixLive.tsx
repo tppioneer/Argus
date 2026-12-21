@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { type ReactNode, useState, useRef, useEffect } from 'react'
 import {
   ArrowUp,
   Check,
@@ -42,7 +42,13 @@ import {
 
 type Props = Controller & { view: string; show: (v: string) => void }
 const append = '再帮我处理 #1056 和 #1057。'
-export function ChatDock({ plan: p, update, view, show }: Props) {
+export function ChatDock({
+  plan: p,
+  update,
+  view,
+  show,
+  children,
+}: Props & { children?: ReactNode }) {
   const [draft, edit] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
   const live = p.stage === 'run'
@@ -73,7 +79,8 @@ export function ChatDock({ plan: p, update, view, show }: Props) {
   }
   return (
     <div className="six-dock">
-      {last && !history && (
+      {children}
+      {!children && last && !history && (
         <div className="six-last" role="status">
           {avatar(24)}
           <span>{last}</span>
@@ -121,11 +128,11 @@ export function Board({ plan: p, update, view, show }: Props) {
   const all = batch(p),
     pending = remaining(p)
   const running = all.filter((j) => status(p, j) === '执行中')
-  const collapsed = view === 'chat'
+  const collapsed = view === 'chat' || view === 'decision'
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (collapsed) end.current?.scrollIntoView({ block: 'nearest' })
-  }, [collapsed, p.log.length])
+    if (view === 'chat') end.current?.scrollIntoView({ block: 'nearest' })
+  }, [view, p.log.length])
   const info = (j: Job) => {
     const state = status(p, j)
     const history = p.interruptions[j.id]
