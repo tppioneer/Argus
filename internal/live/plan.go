@@ -17,6 +17,7 @@ CREATE TABLE bot_revisions(batch TEXT NOT NULL REFERENCES bot_batches(id),revisi
 `
 
 type Task struct {
+	Agent, Program                                        string
 	ScopeRevision, ScopeCount, ReviewedUntil              int
 	RelatedTask                                           string
 	Workspace, TreeKey                                    string
@@ -46,6 +47,7 @@ type PlanIntent struct {
 	Revision                          int
 }
 type Approval struct {
+	Workers               map[string]string
 	Scope                 string
 	BatchID, Mode, Target string
 	Revision              int
@@ -327,7 +329,27 @@ func deliveryScope(p Project, b Batch) (DeliveryScope, string) {
 	return DeliveryScope{Root: p.Directory, Remote: display, Head: head, Token: token}, origin
 }
 func automatic(mode string) bool { return mode == "commit" || mode == "push" || mode == "mr" }
+
+// Old batches have only the batch-level selection.
+func (b Batch) executor(t Task) (string, string) {
+	if t.Agent != "" {
+		return t.Agent, t.Program
+	}
+	if b.Worker != "" {
+		return b.Worker, b.Program
+	}
+	return "codex", b.Program
+}
+
 func (s *Service) ApprovePlan(r Approval) (Batch, error) {
+	var available []agent.Installation
+	if len(r.Workers) > 0 {
+		var err error
+		available, err = s.WorkerPrograms()
+		if err != nil {
+			return Batch{}, err
+		}
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || s.broken {
@@ -341,7 +363,37 @@ func (s *Service) ApprovePlan(r Approval) (Batch, error) {
 	if e != nil {
 		return Batch{}, e
 	}
-	if onlyAnalysis(b.Worker) && r.Mode != "read" {
+	matched := 0
+	for i := range b.Tasks {
+		t := &b.Tasks[i]
+		t.Agent, t.Program = b.executor(*t)
+		if selected, ok := r.Workers[t.ID]; ok {
+			matched++
+			if selected == t.Agent {
+				continue
+			}
+			if selected == "codex" {
+				bot, err := s.bot(b.BotID)
+				if err != nil {
+					return Batch{}, err
+				}
+				t.Agent, t.Program = "codex", bot.Program
+				continue
+			}
+			var path string
+			for _, a := range available {
+				if a.Agent == selected {
+					path = a.Path
+					break
+				}
+			}
+			if path == "" {
+				return Batch{}, errors.New("所选执行者不可用，请在设置核对程序及模型")
+			}
+			t.Agent, t.Program = selected, path
+		}
+	}
+	if matched != len(r.Workers) {
 		return Batch{}, stale
 	}
 	switch r.Mode {
@@ -369,7 +421,17 @@ func (s *Service) ApprovePlan(r Approval) (Batch, error) {
 		if b.Tasks[i].Branch == b.Target {
 			return Batch{}, stale
 		}
+		if r.Mode != "read" && !onlyAnalysis(b.Tasks[i].Agent) {
+			for _, n := range b.Tasks[i].Depends {
+				if onlyAnalysis(b.Tasks[n-1].Agent) {
+					return Batch{}, errors.New("依赖任务只能分析，请改选可验证的执行者或将本批次设为仅分析")
+				}
+			}
+		}
 		b.Tasks[i].Mode = b.Mode
+		if onlyAnalysis(b.Tasks[i].Agent) {
+			b.Tasks[i].Mode = "read"
+		}
 		b.Tasks[i].State = "ready"
 		b.requestRule(&b.Tasks[i])
 	}

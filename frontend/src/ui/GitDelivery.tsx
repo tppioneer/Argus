@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { host, type Batch } from '../client/projectBots.js'
 import type { LiveSession } from '../client/live.js'
 import { Dialog } from './Controls.js'
@@ -194,6 +194,9 @@ function TaskSources({ batch, id }: { batch: Batch; id: string }) {
     </div>
   )
 }
+// An explicit submission can be revisited after returning from its source session.
+// Only remember IDs in this window. Delivery mode always starts at commit.
+const submittedByBatch = new Map<string, string[]>()
 export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSession[] }) {
   const [rows, load] = useState<Scope[]>([]),
     [selected, pick] = useState<string[]>([]),
@@ -202,6 +205,7 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
   const [p, set] = useState<Plan>({ Method: 'commit', Target: '', Sync: false })
   const [review, confirm] = useState(false),
     [busy, lock] = useState(false)
+  const lastSubmission = useRef<string[]>(submittedByBatch.get(batch.ID) ?? [])
   const ids = (batch.Tasks ?? []).filter((t) => t.State === 'verified').map((t) => t.SessionID)
   const stamp = ids.map((id) => id + ':' + sessions.find((s) => s.ID === id)?.Seq).join(',')
   const [visible, toggle] = useState(false)
@@ -216,7 +220,11 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
         if (alive) {
           load(data)
           confirm(false)
-          pick([])
+          pick(
+            data
+              .filter((r) => !r.Reason && lastSubmission.current.includes(r.Session))
+              .map((r) => r.Session),
+          )
         }
       })
       .catch((e) => tell(String(e)))
@@ -243,17 +251,20 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
   async function send() {
     lock(true)
     const notes: string[] = []
+    lastSubmission.current = []
     for (const r of list) {
       try {
         await submit(r, p)
+        lastSubmission.current.push(r.Session)
       } catch (e) {
         notes.push(r.Branch + ' · ' + String(e))
       }
     }
+    submittedByBatch.set(batch.ID, [...lastSubmission.current])
     notify(notes)
     lock(false)
     confirm(false)
-    pick([])
+    pick([...lastSubmission.current])
     set({ Method: 'commit', Target: '', Sync: false })
   }
   if (!ids.length) return null
@@ -308,13 +319,17 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
                         type="checkbox"
                         checked={selected.includes(r.Session)}
                         disabled={!!r.Reason}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          if (!e.target.checked)
+                            lastSubmission.current = lastSubmission.current.filter(
+                              (id) => id !== r.Session,
+                            )
                           pick(
                             e.target.checked
                               ? [...selected, r.Session]
                               : selected.filter((id) => id !== r.Session),
                           )
-                        }
+                        }}
                       />
                     )}
                     <b>{r.Branch}</b>

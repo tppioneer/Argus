@@ -514,3 +514,9 @@ PrepareAntigravity(path) 仅接受已检测的 agy 安装。Installation 增加 
 
 ### AG-09 宿主受控执行
 Features.Propose、Apply、Verify 代表当前通道与宿主组合的有效能力。OpenCode ACP 和 DSH 已建立会话使用 {"Action":"send","EditPath":"sum.js","Text":"修正求和"}。建议返回 summary、verification、content 三个字符串。审批继续使用 plan 与 command 两个决定。改稿保留原验收条件，基线、文件版本与工作树重新核对。仅已验证的变更可按作用域进入提交预检。
+
+### AG-10 单项执行者与预览
+
+ApprovePlan 沿用 Scope、BatchID、Revision、Mode 和 Target，新增可选 Workers 映射。比如 `{"BatchID":"b1","Revision":4,"Mode":"verify","Workers":{"t2":"dsh","t3":"codex"}}`。未指定的任务沿用批次默认。宿主按安装列表选择程序，Task.Agent 与 Task.Program 写入同一修订，重试复用。旧任务缺失二者时读取批次选择。授权摘要包含任务列表和实际程序。只分析的执行者上限为 read，依赖它的修改项需先改选执行者。新独立项固定从 read 开始。
+
+BatchReport(id,rev,false) 返回 Markdown 正文。SaveBatchPreview(id,rev,visible) 重新核对修订及完整内容，只将宿主生成且与预览一致的快照写入用户新选的文件。结果变动时先刷新。会话序号用于触发界面更新，不授予操作权限。

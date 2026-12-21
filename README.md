@@ -1,12 +1,12 @@
 # Argus · Windows 客户端
 
-**AG-09 · Windows 0.6.0.69**　[跨执行者共用文件、命令和交付审批](docs/96-agent-proposals.md)
+**AG-10 · Windows 0.6.0.70**　[同项目混合派发与结果核对](docs/97-mixed-execution.md)
 
-[下载 0.6.0.63 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.63/Argus-Setup-Windows-x64.zip) · [0.6.0.69 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
+[下载 0.6.0.63 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.63/Argus-Setup-Windows-x64.zip) · [0.6.0.70 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
 
 **体验入口**　从标题栏点「Mock 体验」。[九页截图指南](releases/0.6.0.42/Argus-Mock-UI.pdf) · [演练与验收](docs/69-mock-ui.md)。产品负责人已确认体验通过。
 
-**V0.5 本机工作区**　标题栏选择「使用 Codex」，添加本地项目后从「我的 Bot」开始。确认拆单计划后查看各子会话、执行记录和分支交付。设置中可接入 OpenCode 处理只读文本。企业 MR 命令仍需现场核对。下方早期 Mock 版本记录只描述模拟工作区。
+**V0.9 本机工作区**　标题栏选择「使用 Codex」，添加本地项目后从「我的 Bot」开始。确认拆单计划后查看各子会话、执行记录和分支交付。设置中检测可用的本机 CLI，核对方案时可逐项选择执行者。各程序的模型、工具权限和实测范围见[联验记录](docs/97-mixed-execution.md)。企业 MR 命令仍需现场核对。下方早期 Mock 版本记录只描述模拟工作区。
 
 [12 项工单与验证范围](docs/82-task-integration.md) · [版本计划](docs/02-roadmap.md#当前工作范围) · [我的 Bot 架构](docs/63-my-bot-architecture.md) · [安装与校验](docs/21-windows-release.md)
 
@@ -119,7 +119,7 @@
 ./build/windows/Argus.exe
 ```
 
-[下载 Windows x69 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip.sha256)。在 [Windows CI](https://github.com/tppioneer/Argus/actions/workflows/contracts.yml) 的成功运行中也可下载 Argus-Windows-x64，解压后启动 Argus.exe。便携程序未签名。界面开发可在 frontend 下执行 `npm.cmd ci` 和 `npm.cmd run dev`，浏览器使用独立模拟存储，原生窗控仅在 Windows 客户端可用。
+[下载 Windows x70 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip.sha256)。在 [Windows CI](https://github.com/tppioneer/Argus/actions/workflows/contracts.yml) 的成功运行中也可下载 Argus-Windows-x64，解压后启动 Argus.exe。便携程序未签名。界面开发可在 frontend 下执行 `npm.cmd ci` 和 `npm.cmd run dev`，浏览器使用独立模拟存储，原生窗控仅在 Windows 客户端可用。
 
 ## 开发入口
 

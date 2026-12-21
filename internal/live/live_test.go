@@ -33,6 +33,17 @@ func TestCodexConversation(t *testing.T) {
 	var interrupt, ask, answerSeen, plan, updatingTask atomic.Bool
 	var calls atomic.Int32
 	var guideSeen atomic.Bool
+	var holdTasks, stopFirstTask atomic.Bool
+	release := make(chan struct{})
+	awaitRelease := func(r *http.Request) {
+		if holdTasks.Load() {
+			select {
+			case <-release:
+			case <-r.Context().Done():
+			case <-time.After(40 * time.Second):
+			}
+		}
+	}
 	var mcpCalls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/mcp") {
@@ -49,6 +60,7 @@ func TestCodexConversation(t *testing.T) {
 		if strings.Contains(string(b), "USE_EMAIL_LINK") {
 			answerSeen.Store(true)
 		}
+		awaitRelease(r)
 		n := calls.Add(1)
 		text := fmt.Sprintf("OK-%d", n)
 		if plan.Load() {
@@ -100,7 +112,7 @@ func TestCodexConversation(t *testing.T) {
 			emit("response.output_text.delta", object{"item_id": id, "output_index": 0, "content_index": 0, "delta": t})
 		}
 		delta(text[:2])
-		if interrupt.Swap(false) {
+		if interrupt.Swap(false) || strings.Contains(string(b), "#1052 search") && stopFirstTask.Swap(false) {
 			select {
 			case <-r.Context().Done():
 				return
@@ -425,13 +437,31 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("plan pending")
 		return Batch{}
 	}
-	batch := preview(PlanIntent{ID: uid(), BotID: bot.ID, Text: "search\n#1051 upload\npage\norder\nsubmit\nfilter"}, 4)
+	batch := preview(PlanIntent{ID: uid(), BotID: bot.ID, Text: "#1052 search\n#1051 upload\npage\norder\nsubmit\nfilter"}, 4)
 	batch = preview(PlanIntent{ID: uid(), BotID: bot.ID, BatchID: batch.ID, Revision: batch.Revision, Text: "split-order"}, 5)
 	deliveryScope, e := s.PlanDelivery(batch.ID, batch.Revision)
 	if e != nil || deliveryScope.Head != git("rev-parse", "HEAD") || filepath.Clean(deliveryScope.Remote) != filepath.Clean(remote) {
 		t.Fatal("delivery scope", e, deliveryScope)
 	}
-	approved, e := s.ApprovePlan(Approval{Scope: deliveryScope.Token, BatchID: batch.ID, Revision: batch.Revision, Mode: "mr", Target: "release/next"})
+	workers := map[string]string{}
+	if dir := os.Getenv("ARGUS_TEST_DSH_BIN"); dir != "" {
+		t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+		frame, err := os.ReadFile("testdata/dsh.sse")
+		if err != nil {
+			t.Fatal(err)
+		}
+		local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			awaitRelease(r)
+			w.Header().Set("Content-Type", "text/event-stream")
+			w.Write(frame)
+			w.Write([]byte{10})
+		}))
+		defer local.Close()
+		t.Setenv("DEEPSEEK_API_KEY", "local-only")
+		t.Setenv("DEEPSEEK_BASE_URL", local.URL)
+		workers[batch.Tasks[2].ID] = "dsh"
+	}
+	approved, e := s.ApprovePlan(Approval{Workers: workers, Scope: deliveryScope.Token, BatchID: batch.ID, Revision: batch.Revision, Mode: "mr", Target: "release/next"})
 	if e != nil || approved.Authorization == "" || approved.Tasks[4].Depends[0] != 4 {
 		t.Fatal("approval", e)
 	}
@@ -452,6 +482,7 @@ func TestCodexConversation(t *testing.T) {
 	if e = s.SetPool([]string{"gpt-5.4", "gpt-5.3-codex"}); e != nil {
 		t.Fatal(e)
 	}
+	holdTasks.Store(true)
 	_, e = s.ControlBatch(BatchAction{BatchID: approved.ID, Revision: approved.Revision, Action: "start"})
 	if e != nil {
 		t.Fatal(e)
@@ -472,36 +503,29 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("batch pending")
 		return Batch{}
 	}
-	final := awaitBatch(batch.ID)
-	ids := map[string]bool{}
-	for _, task := range final.Tasks {
-		if task.ResultID == "" || task.State != "analyzed" || ids[task.SessionID] {
-			t.Fatal("task receipt")
+	var inFlight Batch
+	for end := time.Now().Add(30 * time.Second); ; {
+		rows, err := s.BotBatches(bot.ID)
+		if err != nil {
+			t.Fatal(err)
 		}
-		card := wait(task.SessionID, ready).Messages[0].Assignment
-		if card == nil || len(card.Sources) != len(task.Sources) || len(card.Dependencies) != len(task.Depends) {
-			t.Fatal("dispatch card")
+		inFlight = rows[0]
+		running := 0
+		for _, task := range inFlight.Tasks {
+			if task.State == "running" {
+				running++
+			}
 		}
-		ids[task.SessionID] = true
-	}
-	pool, e := s.ModelPool()
-	if e != nil || len(pool.Recent) < 5 {
-		t.Fatal("allocations", e)
-	}
-	observed := map[string]bool{}
-	for _, r := range pool.Recent {
-		if ids[r.Session] {
-			observed[r.Model] = true
+		if running == 3 {
+			break
 		}
+		if time.Now().After(end) {
+			t.Fatal("concurrent dispatch", inFlight.State, inFlight.Notice, running)
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
-	if len(observed) != 2 {
-		t.Fatal("model rotation", observed)
-	}
-	transfer, e := s.HandoffPreview(final.Tasks[3].SessionID)
-	if e != nil || !strings.Contains(transfer.Prompt, "原路退款") || transfer.Target != "opencode" || transfer.Scope == "" {
-		t.Fatal("handoff", e)
-	}
-	linked, e := s.ControlBatch(BatchAction{BatchID: final.ID, Revision: final.Revision, Action: "link", TaskID: final.Tasks[1].ID, Text: "#1056 additional evidence for #1051"})
+	t.Log("three active sessions", inFlight.Tasks[0].Agent, inFlight.Tasks[1].Agent, inFlight.Tasks[2].Agent)
+	linked, e := s.ControlBatch(BatchAction{BatchID: inFlight.ID, Revision: inFlight.Revision, Action: "link", TaskID: inFlight.Tasks[1].ID, Text: "#1056 additional evidence for #1051"})
 	if e != nil {
 		t.Fatal("link", e)
 	}
@@ -509,11 +533,105 @@ func TestCodexConversation(t *testing.T) {
 	if e != nil {
 		t.Fatal("append", e)
 	}
+
+	stopFirstTask.Store(true)
+	holdTasks.Store(false)
+	close(release)
+	first := inFlight.Tasks[0]
+	running := wait(first.SessionID, func(v View) bool { return v.State == "running" && v.Messages[len(v.Messages)-1].State == "streaming" })
+	send(first.SessionID, "stop", "", running.Turn)
+	wait(first.SessionID, ready)
+	var paused Batch
+	for end := time.Now().Add(45 * time.Second); ; {
+		rows, err := s.BotBatches(bot.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		paused = rows[0]
+		analyzed := 0
+		for _, task := range paused.Tasks {
+			if task.State == "analyzed" {
+				analyzed++
+			}
+		}
+		if analyzed == 5 && paused.Tasks[0].State == "interrupted" {
+			break
+		}
+		if time.Now().After(end) {
+			t.Fatal("manual stop", paused.Tasks[0].State, analyzed)
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	if _, err := s.ControlBatch(BatchAction{BatchID: paused.ID, Revision: paused.Revision, Action: "retry", TaskID: first.ID}); err != nil {
+		t.Fatal(err)
+	}
+	final := awaitBatch(batch.ID)
+	retried := final.Tasks[0]
+	if retried.ID != first.ID || retried.SessionID == first.SessionID || len(retried.Previous) != 1 || retried.Previous[0] != first.SessionID || retried.Results[0] != paused.Tasks[0].ResultID {
+		t.Fatal("single retry")
+	}
+	for i := 1; i < len(final.Tasks); i++ {
+		if final.Tasks[i].ResultID != paused.Tasks[i].ResultID {
+			t.Fatal("unrelated result")
+		}
+	}
+	t.Log("one explicit retry, five original receipts")
+	ids := map[string]bool{}
+	for _, task := range final.Tasks {
+		if task.ResultID == "" || task.State != "analyzed" || ids[task.SessionID] {
+			t.Fatal("task receipt")
+		}
+		card := wait(task.SessionID, ready).Messages[0].Assignment
+		expected := len(task.Sources)
+		if task.ID == inFlight.Tasks[1].ID {
+			expected = len(inFlight.Tasks[1].Sources)
+		}
+		if card == nil || len(card.Sources) != expected || len(card.Dependencies) != len(task.Depends) {
+			t.Fatal("dispatch card", task.Title, card)
+		}
+		ids[task.SessionID] = true
+	}
+	pool, e := s.ModelPool()
+	if e != nil || len(pool.Recent) < 5 {
+		t.Fatal("allocations", e)
+	}
+	ids[first.SessionID] = true
+	observed := map[string]bool{}
+	for _, r := range pool.Recent {
+		if ids[r.Session] {
+			observed[r.Model] = true
+		}
+	}
+	if len(observed) != 2+len(workers) || !observed["gpt-5.4"] || !observed["gpt-5.3-codex"] || len(workers) > 0 && !observed["deepseek-v4-flash"] {
+		t.Fatal("model rotation", observed)
+	}
+	transfer, e := s.HandoffPreview(final.Tasks[3].SessionID)
+	if e != nil || !strings.Contains(transfer.Prompt, "原路退款") || transfer.Target != "opencode" || transfer.Scope == "" {
+		t.Fatal("handoff", e)
+	}
 	expanded := awaitBatch(final.ID)
-	if len(expanded.Sources) != 8 || len(expanded.Tasks) != 6 || expanded.Tasks[5].Mode != "read" || len(expanded.Tasks[1].Sources) != 2 || expanded.Tasks[1].SessionID != final.Tasks[1].SessionID {
+	if len(expanded.Sources) != 8 || len(expanded.Tasks) != 6 || expanded.Tasks[5].Mode != "read" || len(expanded.Tasks[1].Sources) != 2 || expanded.Tasks[1].SessionID != inFlight.Tasks[1].SessionID {
 		t.Fatal("eight sources")
 	}
 	t.Log("eight sources and six independent receipts; linked task retained its session")
+	separate, e := s.ControlBatch(BatchAction{BatchID: expanded.ID, Revision: expanded.Revision, Action: "verify", TaskID: expanded.Tasks[5].ID})
+	if e != nil || separate.Tasks[5].Mode != "verify" {
+		t.Fatal("independent authorization", e)
+	}
+	a = separate.Tasks[5].SessionID
+	updatingTask.Store(true)
+	_, err = s.Dispatch(Command{ID: uid(), Session: a, Action: "send", Text: "确认返回结果", EditPath: "sum.js", Directory: s.directory})
+	if err != nil {
+		t.Fatal(err)
+	}
+	decision("plan", "approve", "")
+	updatingTask.Store(false)
+	decision("command", "run", "")
+	independent := wait(a, ready)
+	if independent.Ship != nil || independent.Workspace == "" || independent.Changes[0].State != "verified" || git("rev-parse", separate.Tasks[5].Branch) != deliveryScope.Head {
+		t.Fatal("independent worktree", independent.Ship)
+	}
+	t.Log("independent source verified with no automatic delivery")
 	git("config", "alias.mr", "!echo https://example.invalid/merge_requests/1051")
 	a = expanded.Tasks[1].SessionID
 	updatingTask.Store(true)
@@ -540,6 +658,18 @@ func TestCodexConversation(t *testing.T) {
 	report, e := s.BatchReport(restored.ID, restored.Revision, false)
 	if e != nil || !strings.Contains(report, "待核对 · #1058") || !strings.Contains(report, shipped.Ship.Commit) {
 		t.Fatal("supplement after reopen", e, report)
+	}
+	if len(workers) > 0 && (!strings.Contains(report, "hello dsh") || restored.Tasks[2].Agent != "dsh") {
+		t.Fatal("mixed results", report)
+	}
+	dest := filepath.Join(root, "results.md")
+	ConfigureExport(s, func() (string, error) { return dest, nil })
+	if _, err := s.SaveBatchPreview(restored.ID, restored.Revision, report); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(dest)
+	if err != nil || string(data) != report {
+		t.Fatal("saved report", err)
 	}
 	_, e = s.ControlBatch(BatchAction{BatchID: restored.ID, Revision: restored.Revision, Action: "supplement", TaskID: restored.Tasks[1].ID})
 	if e != nil {

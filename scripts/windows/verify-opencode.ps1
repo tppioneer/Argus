@@ -13,3 +13,8 @@ if ($LASTEXITCODE) { throw 'Cannot unpack OpenCode' }
 $env:ARGUS_TEST_OPENCODE = (Resolve-Path "$root/package/bin/opencode.exe").Path
 go test -mod=readonly -count=1 -v -run 'TestOpenCode(Session|ACP)$' ./internal/live
 if ($LASTEXITCODE) { throw 'OpenCode conversation failed' }
+npm.cmd ci --prefix scripts/windows/dsh --ignore-scripts --no-audit --no-fund
+if ($LASTEXITCODE) { throw 'Cannot prepare DSH' }
+$env:ARGUS_TEST_DSH_BIN = (Resolve-Path 'scripts/windows/dsh/node_modules/.bin').Path
+go test -mod=readonly -count=1 -v -run 'Test(DshAnalysis|ParallelProposals)$' ./internal/live
+if ($LASTEXITCODE) { throw 'DSH or parallel Git verification failed' }

@@ -109,11 +109,12 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		a.inherit(source)
 		if batch != nil {
 			current, e := batchFrom(s.db, batch.ID)
-			if e != nil || current.Revision != batch.Revision || batch.Worker != info.Agent {
+			if e != nil || current.Revision != batch.Revision {
 				return "", stale
 			}
 			t := &batch.Tasks[batch.launch-1]
-			if !batch.eligible(*t) || t.Mode != "read" && (!info.Features.Propose || !info.Features.Verify) {
+			worker, path := batch.executor(*t)
+			if worker != info.Agent || path != info.Path || !batch.eligible(*t) || t.Mode != "read" && (!info.Features.Propose || !info.Features.Apply || !info.Features.Verify) {
 				return "", stale
 			}
 			a.Workspace = t.Workspace

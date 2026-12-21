@@ -168,9 +168,13 @@ func (s *Service) WorkerPrograms() ([]agent.Installation, error) {
 	if s.catalog == nil {
 		return nil, unavailable
 	}
+	pref, e := s.Preferences()
+	if e != nil {
+		return nil, e
+	}
 	var found = []agent.Installation{}
 	for _, i := range s.catalog.Discover() {
-		if !external(i.Agent) {
+		if !external(i.Agent) || strings.HasPrefix(i.Agent, "opencode") && pref.OpenModel == "" {
 			continue
 		}
 		info := s.catalog.Inspect(i.Agent, i.Path, false)

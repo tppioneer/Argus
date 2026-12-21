@@ -88,9 +88,6 @@ func (s *Service) ControlBatch(c BatchAction) (Batch, error) {
 		}
 		b.State = "paused"
 	case "verify", "retry", "link", "supplement":
-		if onlyAnalysis(b.Worker) && c.Action == "verify" {
-			return Batch{}, stale
-		}
 		if c.Action == "link" {
 			if e = s.ownSources(p, []string{c.Text}); e != nil {
 				return Batch{}, e
@@ -118,7 +115,8 @@ func (s *Service) ControlBatch(c BatchAction) (Batch, error) {
 		for _, line := range lines {
 			id := uid()
 			b.Sources = append(b.Sources, line)
-			b.Tasks = append(b.Tasks, Task{ID: id, Title: line, Reason: "明确追加的只读分析", State: "ready", Mode: "read", Sources: []int{len(b.Sources)}, Checks: []string{"给出原因和建议"}, Branch: "fix/argus-" + strings.ToLower(id[:12])})
+			worker, path := b.executor(Task{})
+			b.Tasks = append(b.Tasks, Task{Agent: worker, Program: path, ID: id, Title: line, Reason: "明确追加的只读分析", State: "ready", Mode: "read", Sources: []int{len(b.Sources)}, Checks: []string{"给出原因和建议"}, Branch: "fix/argus-" + strings.ToLower(id[:12])})
 		}
 		if b.State == "done" {
 			b.State = "running"
@@ -238,7 +236,8 @@ func (s *Service) nextLocked() (Batch, Command, bool) {
 				prompt += "\n已确认业务选择：" + t.Rule.Answers["rule"]
 			}
 			b.launch = i + 1
-			return b, Command{ID: uid(), Action: "new", ProjectID: p.ID, Directory: p.Directory, Agent: b.Worker, Program: b.Program, Text: prompt}, true
+			worker, path := b.executor(t)
+			return b, Command{ID: uid(), Action: "new", ProjectID: p.ID, Directory: p.Directory, Agent: worker, Program: path, Text: prompt}, true
 		}
 	}
 	return Batch{}, Command{}, false
@@ -399,6 +398,12 @@ func (s *Service) AskBot(c BatchAction) (string, error) {
 // ConfigureExport is installed by the native host, never by web content.
 func ConfigureExport(s *Service, pick func() (string, error)) { s.export = pick }
 func (s *Service) BatchReport(id string, rev int, save bool) (string, error) {
+	return s.batchReport(id, rev, save, nil)
+}
+func (s *Service) SaveBatchPreview(id string, rev int, visible string) (string, error) {
+	return s.batchReport(id, rev, true, &visible)
+}
+func (s *Service) batchReport(id string, rev int, save bool, expected *string) (string, error) {
 	s.mu.Lock()
 	if s.closed || s.broken {
 		s.mu.Unlock()
@@ -424,6 +429,12 @@ func (s *Service) BatchReport(id string, rev int, save bool) (string, error) {
 			status = fmt.Sprintf("修订 %d 已验证 %d 条，待核对 %d 条", t.ScopeRevision, t.ScopeCount, len(t.Sources)-t.ScopeCount)
 		}
 		fmt.Fprintf(&text, "\n## %s\n\n%s\n", t.Title, status)
+		worker, _ := b.executor(t)
+		fmt.Fprintf(&text, "\n执行者 %s · 授权上限 %s", worker, t.Mode)
+		if a := s.sessions[t.SessionID]; a != nil {
+			fmt.Fprintf(&text, " · %s · %s", a.Version, a.Model)
+		}
+		text.WriteByte('\n')
 		for j, k := range t.Sources {
 			tag := ""
 			if t.State == "verified" {
@@ -437,7 +448,17 @@ func (s *Service) BatchReport(id string, rev int, save bool) (string, error) {
 		if t.pending() {
 			text.WriteString("\n以下结果和交付仅覆盖原验证范围。\n")
 		}
-		fmt.Fprintf(&text, "\n%s\n", t.Summary)
+		answer := t.Summary
+		if a := s.sessions[t.SessionID]; a != nil && t.State == "analyzed" {
+			for j := len(a.Items) - 1; j >= 0; j-- {
+				m := a.Items[j]
+				if m.ExecutionID == t.ExecutionID && m.Role == "assistant" && m.State == "complete" {
+					answer = m.Text
+					break
+				}
+			}
+		}
+		fmt.Fprintf(&text, "\n%s\n", answer)
 		if a := s.sessions[t.SessionID]; a != nil {
 			if a.Ship != nil {
 				fmt.Fprintf(&text, "\n交付 · %s · %s · %s · %s\n", a.Ship.Note, a.Ship.Commit, a.Ship.Push, a.Ship.MR)
@@ -458,6 +479,9 @@ func (s *Service) BatchReport(id string, rev int, save bool) (string, error) {
 	s.mu.Unlock()
 	if !save {
 		return text.String(), nil
+	}
+	if expected != nil && *expected != text.String() {
+		return "", errors.New("结果已更新，请核对新预览后保存")
 	}
 	if picker == nil {
 		return "", unavailable

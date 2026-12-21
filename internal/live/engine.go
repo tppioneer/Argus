@@ -113,6 +113,10 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 				batch.PlannerID = a.ID
 			} else {
 				t := &batch.Tasks[batch.launch-1]
+				worker, path := batch.executor(*t)
+				if worker != "codex" || path != c.Program || t.Mode != "read" && !info.Features.StructuredEdit {
+					return "", stale
+				}
 				a.TaskID = t.ID
 				a.Workspace = t.Workspace
 				a.TreeKey = t.TreeKey
@@ -365,6 +369,10 @@ func (a *session) settle() {
 	}
 }
 func (a *session) disconnect(msg string) {
+	if a.Installation.Agent == "dsh" && a.ExecutionID != "" && a.State == "running" {
+		a.PendingNative = true
+		msg = "DSH 原生队列待核实，未重新派发"
+	}
 	if a.link != nil {
 		a.link.cancel()
 		a.link = nil

@@ -239,3 +239,28 @@
   padding: 8px 0;
   background: var(--argus-chat-surface);
 }
+.bot-task,
+.bot-task .live-rich {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bot-task .live-rich {
+  margin: 12px 0;
+  user-select: text;
+  overflow-x: auto;
+}
+.bot-task .live-rich table {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+.task-executor {
+  padding: 6px 0;
+}
+.task-executor + .task-executor {
+  border-top: var(--rule);
+}
+.task-executor .dropdown-menu {
+  max-height: 16vh;
+  overflow-y: auto;
+}

@@ -78,8 +78,8 @@ func main() {
 	v.Flags.Prerelease = true
 	check(v.Set(version.LangDefault, version.ProductName, "Argus"))
 	check(v.Set(version.LangDefault, version.FileDescription, "Argus Windows Codex"))
-	check(v.Set(version.LangDefault, version.FileVersion, "0.6.0.69"))
-	check(v.Set(version.LangDefault, version.ProductVersion, "0.6.0.69"))
+	check(v.Set(version.LangDefault, version.FileVersion, "0.6.0.70"))
+	check(v.Set(version.LangDefault, version.ProductVersion, "0.6.0.70"))
 	check(v.Set(version.LangDefault, version.OriginalFilename, "Argus.exe"))
 	res.SetVersionInfo(v)
 	var object bytes.Buffer

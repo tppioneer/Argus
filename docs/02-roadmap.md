@@ -10,7 +10,7 @@ T01–T22 已提供模拟主流程和 [31 条逐项验收记录](15-acceptance.m
 
 ## 当前工作范围
 
-**已推进到 V0.5。** V0.1 的 LIVE-05 至 LIVE-08 已交付，用户已确认 [MOCK-UI](69-mock-ui.md)。[V0.2–V0.5 的 12 个工单和联验记录](82-task-integration.md)覆盖独立工作区内的本机 Agent、任务编排和 Git 交付。模型使用本机响应服务验证，企业 MR 与业务 MCP 仍需现场环境。V0.6 至 V0.9 计划接入更多本机执行者，详见 [OpenSpec 提案](../openspec/changes/expand-agent-adapters/proposal.md)和[分期任务](../openspec/changes/expand-agent-adapters/tasks.md)。已进入 [AG-04 共用能力探测](91-agent-programs.md)。V1.0 尚未启动。
+**已推进到 V0.9 联验。** V0.1 的 LIVE-05 至 LIVE-08 已交付，用户已确认 [MOCK-UI](69-mock-ui.md)。[V0.2–V0.5 的 12 个工单和联验记录](82-task-integration.md)覆盖独立工作区内的本机 Agent、任务编排和 Git 交付。模型使用本机响应服务验证，企业 MR 与业务 MCP 仍需现场环境。V0.6 至 V0.9 已实现多执行者接入与混合派发，详见 [OpenSpec 提案](../openspec/changes/expand-agent-adapters/proposal.md)和[分期任务](../openspec/changes/expand-agent-adapters/tasks.md)。[AG-04](91-agent-programs.md) 至 [AG-10 实现与联验](97-mixed-execution.md)已交付。Antigravity 登录后联验、ZCode 独立发行包及真实模型仍未验收。V1.0 尚未启动。
 
 [Bot 架构](63-my-bot-architecture.md)和 [viewshot-v2 交互裁定](06-baseline.md#interaction-v2)适用于当前实现。Windows 文件版本与产品里程碑分别计数。旧版本的 Mock 记录保留，测试结果按来源区分。
 

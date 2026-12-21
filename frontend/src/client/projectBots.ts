@@ -34,6 +34,8 @@ export const newBot = (project: string, program: string): ProjectBot => ({
   ],
 })
 export type BotTask = {
+  Agent: string
+  Program: string
   ScopeCount: number
   ScopeRevision: number
   ReviewedUntil: number

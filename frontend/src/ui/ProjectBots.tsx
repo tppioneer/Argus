@@ -303,13 +303,15 @@ export function ProjectBots(props: Props) {
               batch={batch}
               root={project?.Directory ?? ''}
               busy={busy}
-              approve={(Mode, Target, Scope) =>
+              candidates={candidate}
+              approve={(Mode, Target, Scope, Workers) =>
                 action('ApprovePlan', {
                   BatchID: batch.ID,
                   Revision: batch.Revision,
                   Mode,
                   Target,
                   Scope,
+                  Workers,
                 })
               }
             />

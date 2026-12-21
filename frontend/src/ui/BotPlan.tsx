@@ -1,10 +1,13 @@
 import { Branches } from './GitDelivery.js'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { programNames } from './AgentHistory.js'
+import { LiveReply } from './LiveReply.js'
 import { host, type Batch } from '../client/projectBots.js'
 import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
 export function BotPlan({
   batch: b,
+  candidates,
   sessions,
   control,
   visit,
@@ -16,14 +19,51 @@ export function BotPlan({
   visit: (id: string) => void
   sessions: import('../client/live.js').LiveSession[]
   batch: Batch
+  candidates: string[]
   root: string
-  approve: (mode: string, target: string, scope: string) => Promise<boolean>
+  approve: (
+    mode: string,
+    target: string,
+    scope: string,
+    workers: Record<string, string>,
+  ) => Promise<boolean>
   busy: boolean
 }) {
   const [review, open] = useState(false)
-  const onlyRead = !!b.Worker && !['opencode-acp', 'dsh'].includes(b.Worker)
+  const items = b.Tasks ?? []
+  const [workers, choose] = useState<Record<string, string>>({})
+  const primary = b.Worker || 'codex'
+  const choices = [...new Set(['codex', ...candidates, primary])].map((value) => ({
+    value,
+    label: programNames[value] || value,
+  }))
+  const selected = (t: (typeof items)[number]) => t.Agent || workers[t.ID] || primary
+  const readOnly = (task: (typeof items)[number]) =>
+    !['codex', 'opencode-acp', 'dsh'].includes(selected(task))
+  const onlyRead = items.every(readOnly)
   const defaultMode = onlyRead ? 'read' : 'verify'
-  const [mode, setMode] = useState(defaultMode)
+  const blocked = items.some(
+    (t) =>
+      !readOnly(t) &&
+      t.Depends?.some((n) => {
+        const dep = items[n - 1]
+        return dep && readOnly(dep)
+      }),
+  )
+  const [limit, setMode] = useState(defaultMode)
+  const mode = onlyRead ? 'read' : limit
+  const byId = new Map(sessions.map((s) => [s.ID, s]))
+  function body(t: (typeof items)[number]) {
+    if (t.State === 'analyzed') {
+      const messages = byId.get(t.SessionID)?.Messages ?? []
+      for (let i = messages.length - 1; i >= 0; i--) {
+        const m = messages[i]
+        if (m?.ExecutionID === t.ExecutionID && m.Role === 'assistant' && m.State === 'complete')
+          return m.Text
+      }
+    }
+    return t.Summary
+  }
   const [scope, setScope] = useState<{
     Remote: string
     Root: string
@@ -52,16 +92,38 @@ export function BotPlan({
     }
   }
   const [target, edit] = useState('')
-  const [preview, display] = useState('')
+  const [showResults, show] = useState(false)
+  const [preview, display] = useState({ stamp: '', value: '' })
   const [note, report] = useState('')
+  const [saving, save] = useState(false)
   const [fold, toggle] = useState(false)
-  async function exportResults(save: boolean) {
+  const stamp = [b.ID, b.Revision, ...items.map((t) => byId.get(t.SessionID)?.Seq)].join(':')
+  useEffect(() => {
+    if (!showResults) return
+    let active = true
+    host<string>('BatchReport', b.ID, b.Revision, false)
+      .then((value) => {
+        if (active) {
+          display({ stamp, value })
+          report('')
+        }
+      })
+      .catch((e) => {
+        if (active) report(String(e))
+      })
+    return () => {
+      active = false
+    }
+  }, [showResults, b.ID, b.Revision, stamp])
+  async function exportResults() {
+    save(true)
     try {
-      const value = await host<string>('BatchReport', b.ID, b.Revision, save)
-      if (!save) display(value)
-      else report(value ? '已导出 ' + value : '')
+      const value = await host<string>('SaveBatchPreview', b.ID, b.Revision, preview.value)
+      report(value ? '已导出 ' + value : '')
     } catch (e) {
       report(String(e))
+    } finally {
+      save(false)
     }
   }
   const labels: Record<string, string> = {
@@ -75,7 +137,7 @@ export function BotPlan({
     candidate: '待确认',
     decision: '等待决定',
   }
-  const items = b.Tasks ?? []
+
   return (
     <section className="bot-plan">
       <h2>
@@ -101,7 +163,7 @@ export function BotPlan({
               </button>
             )}
           <button onClick={() => toggle(!fold)}>{fold ? '展开任务' : '折叠任务'}</button>
-          <button onClick={() => exportResults(false)}>查看全部结果</button>
+          <button onClick={() => show(true)}>查看全部结果</button>
           {b.State === 'done' ? (
             <b>已完成分析</b>
           ) : (
@@ -116,17 +178,28 @@ export function BotPlan({
         </div>
       )}
       <Branches batch={b} sessions={sessions} />
-      {preview && (
+      {showResults && (
         <Dialog
+          busy={saving}
           title="results.md"
           close={() => {
-            display('')
+            show(false)
+            display({ stamp: '', value: '' })
             report('')
           }}
         >
-          <pre className="bot-export">{preview}</pre>
+          <pre className="bot-export">{preview.value}</pre>
+          <small aria-live="polite">
+            {stamp === preview.stamp
+              ? '将保存当前预览 · 批次修订 ' + b.Revision
+              : '正在同步最新结果…'}
+          </small>
           <p>{note}</p>
-          <button className="primary" onClick={() => exportResults(true)}>
+          <button
+            className="primary"
+            disabled={saving || stamp !== preview.stamp}
+            onClick={exportResults}
+          >
             另存为
           </button>
         </Dialog>
@@ -155,7 +228,9 @@ export function BotPlan({
                   : task.Sources.length + ' 条 · ' + (labels[task.State] ?? task.State)}
               </small>
             </summary>
-            <p>{task.Reason}</p>
+            <p>
+              {programNames[selected(task)]} {byId.get(task.SessionID)?.Model} · {task.Reason}
+            </p>
             <p>
               {task.Workspace
                 ? task.Branch + ' · ' + task.Workspace
@@ -177,7 +252,7 @@ export function BotPlan({
                 重试 · 回到队尾
               </button>
             )}
-            {!onlyRead && task.State === 'analyzed' && task.Mode === 'read' && (
+            {!readOnly(task) && task.State === 'analyzed' && task.Mode === 'read' && (
               <button
                 className="guide"
                 disabled={busy}
@@ -204,12 +279,13 @@ export function BotPlan({
               ) : (
                 <p>补充内容已单独派发，分析结果不代替验证。</p>
               ))}
-            {task.Summary && <p>{task.Summary}</p>}
+
             {task.SessionID && (
               <button className="guide" onClick={() => visit(task.SessionID)}>
                 打开来源会话
               </button>
             )}
+            {task.Summary && <LiveReply text={body(task)} visit={() => visit(task.SessionID)} />}
             {task.Sources.map((n, j) => (
               <p key={n}>
                 {task.State === 'verified' && (
@@ -288,19 +364,45 @@ export function BotPlan({
             <div className="delivery-sources">
               <b>授权范围 · {items.length} 项任务</b>
               {items.map((t) => (
-                <p key={t.ID}>
-                  {t.Title} · {t.Sources.map((n) => b.Sources[n - 1]).join('、')}{' '}
-                  {mode !== 'read' && (
-                    <code>
-                      {t.Branch}
-                      {remote && ' → origin/' + t.Branch}
-                      {mode === 'mr' && target && ' → ' + target}
-                    </code>
+                <section key={t.ID} className="task-executor">
+                  {choices.length > 1 ? (
+                    <Dropdown
+                      label={'执行者 · ' + t.Title}
+                      heading="本项执行者"
+                      busy={busy}
+                      value={selected(t)}
+                      options={choices}
+                      placement="below"
+                      select={(value) => {
+                        const update = { ...workers, [t.ID]: value }
+                        choose(update)
+                        if (automatic) setMode('read')
+                      }}
+                    />
+                  ) : (
+                    <b>Codex</b>
                   )}
-                </p>
+                  <p>
+                    {t.Title} · {t.Sources.map((n) => b.Sources[n - 1]).join('、')}{' '}
+                    {mode === 'read' || readOnly(t) ? (
+                      <small>仅分析 · 不交付</small>
+                    ) : (
+                      <code>
+                        {t.Branch}
+                        {remote && ' → origin/' + t.Branch}
+                        {mode === 'mr' && target && ' → ' + target}
+                      </code>
+                    )}
+                  </p>
+                </section>
               ))}
             </div>
             <small>
+              {blocked && mode !== 'read' && (
+                <strong role="alert">
+                  依赖任务只能分析，请改选可验证的执行者或将本批次设为仅分析。
+                </strong>
+              )}
               仅适用于本版所列任务。写入、测试与交付还需核对实际目录、变更及可用能力。新增任务不继承。
             </small>
             <div className="review-actions">
@@ -311,12 +413,13 @@ export function BotPlan({
                 className="primary"
                 disabled={
                   busy ||
+                  (blocked && mode !== 'read') ||
                   (automatic && !scope?.Head) ||
                   (remote && !scope?.Remote) ||
                   (mode === 'mr' && !target)
                 }
                 onClick={async () => {
-                  if (await approve(mode, target, scope?.Token ?? '')) open(false)
+                  if (await approve(mode, target, scope?.Token ?? '', workers)) open(false)
                   else setScopeError('未确认，请关闭后重新核对当前版本和交付目标。')
                 }}
               >

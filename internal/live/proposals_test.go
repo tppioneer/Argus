@@ -85,27 +85,45 @@ func TestParallelProposals(t *testing.T) {
 	git("add", "sum.js", "sum.test.js")
 	git("commit", "-m", "base")
 	base := git("rev-parse", "HEAD")
+	remote := filepath.Join(root, "origin.git")
+	git("init", "--bare", remote)
+	git("remote", "add", "origin", remote)
+	git("push", "origin", "HEAD:refs/heads/main")
+	git("config", "alias.mr", "!echo https://example.invalid/merge_requests/1051")
 	pid := s.projects[0].ID
 	bot := ProjectBot{ID: uid(), ProjectID: pid, Limit: 3, Name: "two"}
 	if _, e = s.db.Exec("INSERT INTO project_bots VALUES(?,?,1,?)", bot.ID, pid, string(encode(bot))); e != nil {
 		t.Fatal(e)
 	}
-	ids := []string{}
-	for i, agent := range []string{"opencode-acp", "dsh"} {
-		path := exe
-		if i == 1 {
-			path = findDSH()[0].Path
+	b := Batch{ID: uid(), BotID: bot.ID, ProjectID: pid, Worker: "opencode-acp", Program: exe, State: "review", Version: 1, Sources: []string{"sum A", "sum B"}}
+	for i := 0; i < 2; i++ {
+		b.Tasks = append(b.Tasks, Task{ID: uid(), Branch: fmt.Sprintf("fix/argus-%d", i), Sources: []int{i + 1}, Checks: []string{"sum"}, Title: "review", State: "candidate"})
+	}
+	if e = s.saveBatch(&b); e != nil {
+		t.Fatal(e)
+	}
+	b, e = s.ApprovePlan(Approval{BatchID: b.ID, Revision: b.Revision, Mode: "verify", Workers: map[string]string{b.Tasks[1].ID: "dsh"}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.ControlBatch(BatchAction{BatchID: b.ID, Revision: b.Revision, Action: "start"}); e != nil {
+		t.Fatal(e)
+	}
+	var ids []string
+	for end := time.Now().Add(50 * time.Second); ; {
+		rows, err := s.BotBatches(bot.ID)
+		if err != nil {
+			t.Fatal(err)
 		}
-		b := Batch{ID: uid(), BotID: bot.ID, ProjectID: pid, Worker: agent, Program: path, State: "approved", Mode: "verify", Authorization: uid(), Baseline: base, Sources: []string{"sum"}, Tasks: []Task{{ID: uid(), Branch: fmt.Sprintf("fix/argus-%d", i), Sources: []int{1}, Checks: []string{"sum"}, Title: "review", State: "ready", Mode: "verify"}}}
-		if e = s.saveBatch(&b); e != nil {
-			t.Fatal(e)
+		pair := rows[0]
+		if pair.State == "done" {
+			ids = []string{pair.Tasks[0].SessionID, pair.Tasks[1].SessionID}
+			break
 		}
-		b.launch = 1
-		id, e := s.dispatch(Command{ID: uid(), Program: path, Agent: agent, Text: "analyse", Action: "new", Directory: repo, ProjectID: pid}, &b)
-		if e != nil {
-			t.Fatal(e)
+		if time.Now().After(end) || pair.State == "paused" {
+			t.Fatal(pair.State, pair.Notice)
 		}
-		ids = append(ids, id)
+		time.Sleep(50 * time.Millisecond)
 	}
 	wait := func(id, state string) View {
 		for end := time.Now().Add(50 * time.Second); ; {
@@ -161,4 +179,16 @@ func TestParallelProposals(t *testing.T) {
 	if shipped.Ship.Commit == "" || git("rev-parse", "fix/argus-1") != base || git("rev-parse", "HEAD") != base {
 		t.Fatal(shipped.Ship.Note)
 	}
+	row, e = s.GitPreview(ids[0])
+	if e != nil || row.Owned != 0 {
+		t.Fatal("follow-up", e)
+	}
+	if e = s.SubmitGit(GitRequest{Session: ids[0], Token: row.Token, Plan: GitPlan{Method: "mr", Target: "main"}}); e != nil {
+		t.Fatal(e)
+	}
+	delivered := wait(ids[0], "shipped")
+	if delivered.Ship.Commit != shipped.Ship.Commit || delivered.Ship.MR != "https://example.invalid/merge_requests/1051" || git("rev-parse", "fix/argus-1") != base || !strings.HasPrefix(git("ls-remote", "origin", "refs/heads/fix/argus-0"), shipped.Ship.Commit+"\t") {
+		t.Fatal(delivered.Ship)
+	}
+	t.Log("same selected commit pushed and MR receipt recorded")
 }

@@ -2,7 +2,7 @@ name: Windows agent adapters
 on:
   push:
     branches: [main]
-    paths: ['internal/live/**', 'scripts/windows/verify-opencode.ps1', '.github/workflows/adapters.yml']
+    paths: ['internal/live/**', 'scripts/windows/dsh/**', 'scripts/windows/verify-opencode.ps1', '.github/workflows/adapters.yml']
 permissions:
   contents: read
 jobs:
@@ -16,4 +16,14 @@ jobs:
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
         with:
           go-version: '1.27.5'
-      - run: ./scripts/windows/verify-opencode.ps1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+      - name: Check OpenCode, DSH and isolated Git delivery against loopback models
+        run: ./scripts/windows/verify-opencode.ps1
+      - name: Check the official Antigravity CLI handshake in a temporary profile
+        run: |
+          $env:ARGUS_TEST_AGY = "$env:RUNNER_TEMP/agy.exe"
+          Invoke-WebRequest 'https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.1-5833254750781440/windows-x64/cli_windows_x64.exe' -OutFile $env:ARGUS_TEST_AGY
+          if ((Get-FileHash -Algorithm SHA512 $env:ARGUS_TEST_AGY).Hash -ne '1bc7d46da13a31c3520b108b31409274403a8dcb54266cd72e83e7415d5803d2542364e1880f0ddb51aa8de537a6e989bc4f0265a854c127e3ef2d5cfa31c410') { throw 'Antigravity checksum mismatch' }
+          go test -mod=readonly -count=1 -v -run 'TestAgy(Handshake|Flow)$' ./internal/live
