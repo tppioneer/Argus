@@ -100,7 +100,9 @@ export function useNavigation(
         ? '原模型不可用'
         : !online
           ? '等待连接恢复'
-          : ''
+          : session?.planPausedUntil
+            ? '发送已暂停'
+            : ''
   const disabled = busy || reload || !!unverified
   const canSend =
     !disabled &&

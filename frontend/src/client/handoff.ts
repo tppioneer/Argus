@@ -19,6 +19,7 @@ export function handoffTargets(state: Snapshot, origin: Session, agent: Agent) {
       !s.archived &&
       !s.assignment &&
       !s.queue?.length &&
+      !s.planPausedUntil &&
       !s.pending &&
       !assigned.has(s.id) &&
       (s.status === 'completed' || s.status === 'idle') &&

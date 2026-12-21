@@ -13,6 +13,7 @@ import { repairs } from '../client/results.js'
 import { ResultSummary } from './Results.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
+  CirclePause,
   ChevronRight,
   FileSearch,
   FileText,
@@ -103,7 +104,9 @@ export function Thread({
           <strong>{session.title}</strong>
           <GitBranch size={15} />
           {project.branch}
-          {session.assignment ? (
+          {session.planPausedUntil ? (
+            <span className="status waiting">额度暂停</span>
+          ) : session.assignment ? (
             <span className="status waiting">待分配</span>
           ) : running ? (
             <span className="status running" role="status">
@@ -283,7 +286,26 @@ export function Thread({
               )}
           </article>
         </div>
-        {!session.archived && <Transfer nav={nav} session={session} />}
+        {!session.archived && (
+          <div className={session.planPausedUntil ? 'quota-strip' : 'wheel-anchor'}>
+            {session.planPausedUntil && (
+              <div role="status">
+                <CirclePause size={18} />
+                <strong>{agentName(session.agentId)} 套餐额度已用尽</strong>
+                <span>
+                  预计{' '}
+                  {new Date(session.planPausedUntil).toLocaleTimeString('zh-CN', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false,
+                  })}{' '}
+                  恢复
+                </span>
+              </div>
+            )}
+            <Transfer nav={nav} session={session} />
+          </div>
+        )}
         {session.archived ? (
           <div className="archive-note">
             已归档 · {session.reclaimed ? '模拟工作区已清理' : '保留原工作区'}

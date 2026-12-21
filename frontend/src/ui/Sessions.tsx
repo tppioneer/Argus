@@ -218,7 +218,9 @@ export function ProjectPage({
                 <AgentIcon id={s.agentId} size={18} /> {agentName(s.agentId)}
                 <small>{s.assignment ? '待分配' : s.modelId}</small>
               </span>
-              {s.assignment ? (
+              {s.planPausedUntil ? (
+                <span className="status waiting">额度暂停</span>
+              ) : s.assignment ? (
                 <span className="status waiting">待分配</span>
               ) : (
                 <Status status={s.status} />

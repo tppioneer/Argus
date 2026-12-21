@@ -285,3 +285,7 @@ Session 的可选 reportInterrupted 只记录显式生成报告被中断。状�
 ```json
 {"threadId":"thread-2","title":"检查登录超时","modelId":"GPT-5.4","lastMessageId":"message-18","visibleChars":12,"repair":{"turnId":"turn-17","reportId":"session-1-report-1","status":"waiting","verification":{"status":"notRun","output":"尚未请求验证。"}}}
 ```
+
+## Q24 套餐额度暂停
+
+[套餐暂停与交接](47-plan-pause.md)。模拟提供方用 Session.planPausedUntil 保存当前会话可恢复的 UTC 毫秒时间。示例 `{"status":"completed","planPausedUntil":1798761600000}` 表示上轮完成、当前暂停。到期由现有 expireLimits 清除字段，不重发消息。没有新的用户命令。模型级限流继续使用 ModelPool.retryAt。

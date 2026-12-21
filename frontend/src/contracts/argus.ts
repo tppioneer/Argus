@@ -116,6 +116,7 @@ export type Schedule = {
   assigned?: { at: number; checks: PoolCheck[] }
 }
 export interface Session {
+  planPausedUntil?: number
   schedule?: Schedule
   automatic?: boolean
   workspace?: Project

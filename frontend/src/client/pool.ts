@@ -5,6 +5,7 @@ export function poolFor(state: Snapshot, agent: Agent) {
 }
 export function nextRecovery(state: Snapshot) {
   return Math.min(
+    state.sessions.reduce((next, s) => Math.min(next, s.planPausedUntil ?? Infinity), Infinity),
     ...Object.values(state.pool?.retryAt ?? {}),
     ...Object.values(state.openCode?.pool?.retryAt ?? {}),
   )

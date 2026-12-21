@@ -63,7 +63,11 @@ export function Wheel({
     saved ?? { method: 'git push', branch: 'origin/main', sync: false },
   )
   const busy =
-    nav.disabled || session.status === 'running' || !!session.pending || !!session.queue?.length
+    nav.disabled ||
+    !!session.planPausedUntil ||
+    session.status === 'running' ||
+    !!session.pending ||
+    !!session.queue?.length
   const valid =
     /^([A-Za-z0-9_][A-Za-z0-9_.-]*)(\/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$/.test(plan.branch) &&
     !plan.branch.includes('..')
@@ -128,7 +132,17 @@ export function Wheel({
             </button>
           </div>
         )}
-        {open && <small>{busy ? '当前轮次结束后可提交' : 'Ctrl + 左键重新配置'}</small>}
+        {open && (
+          <small>
+            {session.planPausedUntil
+              ? nav.state.openCode
+                ? '可切换 Agent 继续'
+                : '请先在设置中接入 OpenCode'
+              : busy
+                ? '当前轮次结束后可提交'
+                : 'Ctrl + 左键重新配置'}
+          </small>
+        )}
       </div>
       {form && (
         <Dialog title="提交代码" close={close} busy={nav.busy}>

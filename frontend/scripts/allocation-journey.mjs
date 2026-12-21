@@ -89,7 +89,7 @@ export async function worktreeJourney(run) {
     await page.locator('.thread-title .allocation-link').waitFor()
     const first = (await checkpoint(page)).sessions[0]
     await click('新建会话')
-    await box.fill('检查同邮箱账号的关联逻辑')
+    await box.fill('接入 GitHub 登录，保留 Google 登录，补齐授权回调测试。')
     await box.press('Enter')
     await isolate.waitFor()
     assert.equal(await isolate.isChecked(), false)
@@ -140,7 +140,8 @@ export async function worktreeJourney(run) {
     await capture('worktree-restored')
     await click('返回')
     await click('仅允许本次')
-    await page.locator('.thread-title .completed').waitFor()
+    await page.locator('.quota-strip').waitFor()
+    await capture('quota-compact')
     const done = await checkpoint(page)
     assert.equal(done.sessions.find((s) => s.id === pending.id).verification.status, 'passed')
     assert.deepEqual(
@@ -151,6 +152,30 @@ export async function worktreeJourney(run) {
     await page.getByRole('button', { name: /Agent 与模型/ }).click()
     await click('接入 OpenCode')
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    await page.setViewportSize({ width: 1340, height: 836 })
+    await capture('quota-paused')
+    const originalDraft = '接手前的本地草稿'
+    const editor = page.getByRole('textbox', { name: '消息草稿' })
+    await editor.fill(originalDraft)
+    assert(await page.getByRole('button', { name: '发送', exact: true }).isDisabled())
+    await page.locator('.repair-files').getByRole('button', { name: 'src/login-form.tsx' }).click()
+    const code = page.locator('.inspector')
+    await code.locator('.source-viewport:visible .source-row').first().waitFor()
+    const hub = page.getByRole('button', { name: '会话操作' })
+    await hub.hover()
+    const switchAgent = page.getByRole('button', { name: '切换 Agent', exact: true })
+    await switchAgent.hover()
+    const wheel = await page.locator('.wheel-disc').boundingBox()
+    const side = await code.boundingBox()
+    assert(wheel && side && wheel.x + wheel.width <= side.x)
+    await capture('quota-code', true)
+    await switchAgent.click()
+    await page.locator('.handoff-warning').waitFor()
+    await capture('quota-switch')
+    await click('取消')
+    await click('关闭修复详情')
+    assert.equal(await editor.inputValue(), originalDraft)
+    await page.setViewportSize({ width: 1000, height: 600 })
     await click('会话操作')
     await click('切换 Agent')
     await page.locator('.handoff-warning').waitFor()
@@ -210,5 +235,35 @@ export async function worktreeJourney(run) {
     await past.waitFor({ state: 'hidden' })
     await page.locator('.origin-link:focus').waitFor()
     assert.deepEqual(await checkpoint(page), before)
+    await page.locator('aside button.thread:has([aria-label="额度暂停"])').click()
+    await page.locator('.quota-strip').waitFor()
+    const paused = (await checkpoint(page)).sessions.find((s) => s.id === pending.id)
+    assert.equal(
+      paused.planPausedUntil,
+      before.sessions.find((s) => s.id === pending.id).planPausedUntil,
+    )
+    await capture('quota-reopened')
+    if (await page.locator('[data-host=preview]').count()) {
+      await page.clock.install()
+      await page.reload()
+      await page.locator('.quota-strip').waitFor()
+      const editor = page.getByRole('textbox', { name: '消息草稿' })
+      const followup = '继续核对回调测试'
+      await editor.fill(followup)
+      await page.clock.fastForward(301000)
+      await page.locator('.quota-strip').waitFor({ state: 'hidden' })
+      const recovered = (await checkpoint(page)).sessions.find((s) => s.id === pending.id)
+      assert.deepEqual(recovered.messages, paused.messages)
+      assert.equal(await editor.inputValue(), followup)
+      assert(await page.getByRole('button', { name: '发送', exact: true }).isEnabled())
+      await capture('quota-resumed')
+      await editor.press('Enter')
+      await page.locator('.thread-title .running').waitFor()
+      const resumed = (await checkpoint(page)).sessions.find((s) => s.id === pending.id)
+      assert.equal(
+        resumed.messages.filter((m) => m.role === 'user' && m.text === followup).length,
+        1,
+      )
+    }
   })
 }

@@ -36,7 +36,7 @@ import type {
   TransferInfo,
   Message,
 } from '../contracts/argus.js'
-import { diff, parts, plan, projects } from './fixture.js'
+import { diff, parts, plan, projects, quotaSample } from './fixture.js'
 export { projects } from './fixture.js'
 
 type Clock = { reply?: string[]; sent: number; answer?: string; base: string }
@@ -529,6 +529,7 @@ export function createMock(options: MockOptions = {}) {
         s.queue?.length
       )
         return stale()
+      if (s.planPausedUntil) return fail('BUSY', '套餐额度已用尽，请等待恢复或切换 Agent。')
       const branch = projectOf(s).branch
       const key = actionKey(s, branch)
       const plan = c.plan ?? state.submissions?.[key]
@@ -859,6 +860,11 @@ export function createMock(options: MockOptions = {}) {
     )
       return stale()
     if (s.archived || (s.history && !source)) return fail('BUSY', '请先恢复会话或移入项目。')
+    if (
+      s.planPausedUntil &&
+      (c.type === 'send' || c.type === 'generateReport' || c.type === 'resumeQueue')
+    )
+      return fail('BUSY', '套餐额度已用尽，请等待恢复或切换 Agent。')
     if (c.type === 'removeQueued') {
       if (!s.queue?.some((item) => item.id === c.itemId)) return stale()
       removeQueued(s, c.itemId)
@@ -1057,6 +1063,17 @@ export function createMock(options: MockOptions = {}) {
           s.messages.at(-1)!.decision = { request: structuredClone(p), value: c.decision }
           keepOutcome(s, 'completed')
           s.status = 'completed'
+          // A session-scoped provider notice for the standalone H01 example.
+          if (
+            s.agentId === 'codex' &&
+            s.verification.status === 'passed' &&
+            s.outcomes.length === 1 &&
+            !s.handoff &&
+            s.messages[0]?.text === quotaSample &&
+            !relayTasks(state).some((t) => t.sessionId === s.id)
+          ) {
+            s.planPausedUntil = Date.now() + 5 * 60_000
+          }
         } else return stale()
         s.pending = null
       }
@@ -1124,9 +1141,15 @@ export function createMock(options: MockOptions = {}) {
           expired = true
         }
       }
-      if (!expired) return
-      pump()
-      changed()
+      let resumed = false
+      for (const session of state.sessions) {
+        if (session.planPausedUntil && session.planPausedUntil <= now) {
+          delete session.planPausedUntil
+          resumed = true
+        }
+      }
+      if (expired) pump()
+      if (expired || resumed) changed()
     },
     setOnline(value: boolean) {
       online = value

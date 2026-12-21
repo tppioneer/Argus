@@ -24,6 +24,7 @@ export const projects: readonly Project[] = [
     baseRevision: 'copy-1',
   },
 ]
+export const quotaSample = '接入 GitHub 登录，保留 Google 登录，补齐授权回调测试。'
 export const parts = ['已定位登录回调。', '发现同邮箱账号冲突。', '需要先确定账号关联规则。']
 
 const auth = (action: string) =>

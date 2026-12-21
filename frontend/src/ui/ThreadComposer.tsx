@@ -130,15 +130,17 @@ export function ThreadComposer({
           ref={input}
           aria-label="消息草稿"
           placeholder={
-            running && session.phase === 'repair'
-              ? '正在模拟修复，可先保留草稿…'
-              : session.preparingReport
-                ? '正在生成报告，可先保留草稿…'
-                : waiting
-                  ? '可先写下想法，处理上方请求后再发送…'
-                  : running
-                    ? '补充要求，按 Enter 排队或立即引导当前任务…'
-                    : '给 ' + agentName(session.agentId) + ' 发送消息…'
+            session.planPausedUntil
+              ? '会话已暂停，可先写下草稿…'
+              : running && session.phase === 'repair'
+                ? '正在模拟修复，可先保留草稿…'
+                : session.preparingReport
+                  ? '正在生成报告，可先保留草稿…'
+                  : waiting
+                    ? '可先写下想法，处理上方请求后再发送…'
+                    : running
+                      ? '补充要求，按 Enter 排队或立即引导当前任务…'
+                      : '给 ' + agentName(session.agentId) + ' 发送消息…'
           }
           value={text}
           onChange={(e) => edit(e.target.value)}
@@ -187,7 +189,13 @@ export function ThreadComposer({
             </>
           ) : (
             <>
-              <small>{waiting ? '等待处理' : 'Enter 发送 · Shift + Enter 换行'}</small>
+              <small>
+                {session.planPausedUntil
+                  ? '草稿保留在当前窗口'
+                  : waiting
+                    ? '等待处理'
+                    : 'Enter 发送 · Shift + Enter 换行'}
+              </small>
               <button className="send" aria-label="发送" disabled={!canSend} onClick={submit}>
                 <ArrowUp size={18} />
               </button>

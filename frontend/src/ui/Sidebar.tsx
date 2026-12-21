@@ -142,6 +142,7 @@ export function Sidebar({
                         {s.title}
                       </span>
                       {s.pending && <i aria-label="待处理" />}
+                      {s.planPausedUntil && <i title="套餐额度已用尽" aria-label="额度暂停" />}
                     </button>
                   ))}
               {expanded && (
