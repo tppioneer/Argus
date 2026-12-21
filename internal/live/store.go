@@ -50,18 +50,20 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
-	mu             sync.Mutex
-	db             *sql.DB
-	pick           func() (string, error)
-	programs       []string
-	catalog        *agent.Catalog
-	projects       []Project
-	directory      string
-	sessions       map[string]*session
-	order          []string
-	seq            int64
-	closed, broken bool
-	wg             sync.WaitGroup
+	export             func() (string, error)
+	loaded, scheduling bool
+	mu                 sync.Mutex
+	db                 *sql.DB
+	pick               func() (string, error)
+	programs           []string
+	catalog            *agent.Catalog
+	projects           []Project
+	directory          string
+	sessions           map[string]*session
+	order              []string
+	seq                int64
+	closed, broken     bool
+	wg                 sync.WaitGroup
 }
 type session struct {
 	initialBatch *Batch
@@ -118,6 +120,11 @@ func open(root string, programs []string) (*Service, error) {
 		db.Close()
 		return nil, err
 	}
+	if e := s.restartBatches(); e != nil {
+		db.Close()
+		return nil, e
+	}
+	s.loaded = true
 	return s, nil
 }
 func (s *Service) load() error {
@@ -280,6 +287,9 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 	s.seq = n
 	a.seq = n
 	clear(a.dirty)
+	if a.TaskID != "" && len(a.states) > 0 {
+		s.wake()
+	}
 	clear(a.states)
 	return nil
 }

@@ -74,7 +74,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		a.Session = Session{ProjectID: project, ID: uid(), Title: string(title[:min(32, len(title))]), Directory: c.Directory, Program: c.Program}
 
 		if batch != nil {
-			if !info.Features.StructuredEdit {
+			if batch.launch == 0 && !info.Features.StructuredEdit {
 				return "", errors.New("当前 Codex 不支持结构化规划")
 			}
 			if batch.Revision > 0 {
@@ -83,9 +83,17 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 					return "", stale
 				}
 			}
-			a.Planner = true
 			a.BatchID = batch.ID
-			batch.PlannerID = a.ID
+			if batch.launch == 0 {
+				a.Planner = true
+				batch.PlannerID = a.ID
+			} else {
+				t := &batch.Tasks[batch.launch-1]
+				a.TaskID = t.ID
+				a.Title = t.Title
+				t.SessionID = a.ID
+				t.State = "running"
+			}
 			a.initialBatch = batch
 		}
 	} else if a == nil || a.Planner {
@@ -108,8 +116,14 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	it := Item{ID: c.ID, Role: "user", Text: c.Text}
 	if c.Action == "new" || c.Action == "send" || c.Action == "enqueue" {
 		it.ExecutionID = uid()
+		if batch != nil && batch.launch != 0 {
+			batch.Tasks[batch.launch-1].ExecutionID = it.ExecutionID
+		}
 	}
 	var change Change
+	if c.EditPath != "" && a.TaskID != "" {
+		return "", errors.New("请从任务专属工作区申请修改")
+	}
 	if c.EditPath != "" {
 		features := a.Installation.Features
 		if c.Action == "new" {

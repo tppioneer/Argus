@@ -1,0 +1,351 @@
+package live
+
+import (
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"strings"
+)
+
+type BatchAction struct {
+	BatchID, Action, Text, TaskID string
+	Revision                      int
+}
+
+func (s *Service) batchesLocked() ([]Batch, error) {
+	rows, e := s.db.Query("SELECT data FROM bot_batches WHERE json_extract(data,'$.State') IN ('running','paused') ORDER BY rowid")
+	if e != nil {
+		return nil, e
+	}
+	defer rows.Close()
+	var list []Batch
+	for rows.Next() {
+		var b Batch
+		var raw []byte
+		if rows.Scan(&raw) != nil || json.Unmarshal(raw, &b) != nil {
+			return nil, unavailable
+		}
+		list = append(list, b)
+	}
+	return list, rows.Err()
+}
+func (s *Service) restartBatches() error {
+	list, e := s.batchesLocked()
+	if e != nil {
+		return e
+	}
+	for _, b := range list {
+		if b.State == "running" {
+			b.State = "paused"
+			b.Notice = "已重启，请核对进度后继续"
+			if e = s.saveBatch(&b); e != nil {
+				return e
+			}
+		}
+	}
+	return nil
+}
+func (s *Service) ownSources(p Project, lines []string) error {
+	for _, line := range lines {
+		for _, other := range s.projects {
+			if other.ID != p.ID && other.Name != p.Name && strings.Contains(strings.ToLower(line), strings.ToLower(other.Name)) {
+				return errors.New("含其他项目的标题，请切换 Bot 处理")
+			}
+		}
+	}
+	return nil
+}
+func (s *Service) ControlBatch(c BatchAction) (Batch, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return Batch{}, unavailable
+	}
+	b, e := batchFrom(s.db, c.BatchID)
+	if e != nil || b.Revision != c.Revision || b.Authorization == "" {
+		return Batch{}, stale
+	}
+	p, e := s.botProject(b.ProjectID)
+	if e != nil {
+		return Batch{}, e
+	}
+	b.Notice = ""
+	switch c.Action {
+	case "start":
+		if b.State != "approved" && b.State != "paused" {
+			return Batch{}, stale
+		}
+		b.State = "running"
+	case "pause":
+		if b.State != "running" {
+			return Batch{}, stale
+		}
+		b.State = "paused"
+	case "append":
+		if strings.TrimSpace(c.Text) == "" || len(c.Text) > 32000 {
+			return Batch{}, stale
+		}
+		var lines []string
+		for _, line := range strings.Split(c.Text, "\n") {
+			if v := strings.TrimSpace(line); v != "" {
+				lines = append(lines, v)
+			}
+		}
+		if len(lines)+len(b.Sources) > 100 {
+			return Batch{}, errors.New("请新建批次继续")
+		}
+		if e = s.ownSources(p, lines); e != nil {
+			return Batch{}, e
+		}
+		for _, line := range lines {
+			id := uid()
+			b.Sources = append(b.Sources, line)
+			b.Tasks = append(b.Tasks, Task{ID: id, Title: line, Reason: "明确追加的只读分析", State: "ready", Mode: "read", Sources: []int{len(b.Sources)}, Checks: []string{"给出原因和建议"}, Branch: "fix/argus-" + strings.ToLower(id[:12])})
+		}
+		if b.State == "done" {
+			b.State = "running"
+		}
+	default:
+		return Batch{}, stale
+	}
+	if e = s.saveBatch(&b); e != nil {
+		return Batch{}, e
+	}
+	s.wake()
+	return b, nil
+}
+
+// wake runs under s.mu. One dispatcher drains available work without polling.
+func (s *Service) wake() {
+	if s.scheduling || s.closed || s.broken || !s.loaded {
+		return
+	}
+	s.scheduling = true
+	s.wg.Add(1)
+	go s.dispatchReady()
+}
+func (b Batch) eligible(t Task) bool {
+	if t.State != "ready" {
+		return false
+	}
+	for _, n := range t.Depends {
+		state := b.Tasks[n-1].State
+		if state != "analyzed" && state != "verified" {
+			return false
+		}
+	}
+	return true
+}
+func (s *Service) nextLocked() (Batch, Command, bool) {
+	if s.closed || s.broken {
+		return Batch{}, Command{}, false
+	}
+	list, e := s.batchesLocked()
+	if e != nil {
+		return Batch{}, Command{}, false
+	}
+	counts := map[string]int{}
+	for _, b := range list {
+		for _, t := range b.Tasks {
+			if t.State == "running" {
+				counts[b.BotID]++
+			}
+		}
+	}
+	for _, b := range list {
+		if b.State != "running" || counts[b.BotID] >= 1 {
+			continue
+		}
+		bot, err := s.bot(b.BotID)
+		if err != nil {
+			continue
+		}
+		p, err := s.botProject(b.ProjectID)
+		if err != nil {
+			b.Notice = err.Error()
+			b.State = "paused"
+			s.saveBatch(&b)
+			continue
+		}
+		for i, t := range b.Tasks {
+			if !b.eligible(t) {
+				continue
+			}
+			var lines, context []string
+			for _, n := range t.Sources {
+				lines = append(lines, b.Sources[n-1])
+			}
+			for _, n := range t.Depends {
+				context = append(context, b.Tasks[n-1].Summary)
+			}
+			prompt := fmt.Sprintf("%s\n只分析以下任务，不调用工具，不修改文件。项目 %s\n原文 %s\n验收点 %s\n依赖结论 %s", bot.Worker.Prompt, p.Name, encode(lines), encode(t.Checks), encode(context))
+			b.launch = i + 1
+			return b, Command{ID: uid(), Action: "new", ProjectID: p.ID, Directory: p.Directory, Program: b.Program, Text: prompt}, true
+		}
+	}
+	return Batch{}, Command{}, false
+}
+func (s *Service) dispatchReady() {
+	defer s.wg.Done()
+	for {
+		s.mu.Lock()
+		b, c, ok := s.nextLocked()
+		if !ok {
+			s.scheduling = false
+			s.mu.Unlock()
+			return
+		}
+		s.mu.Unlock()
+		if _, e := s.dispatch(c, &b); e != nil {
+			s.mu.Lock()
+			if !s.broken && !s.closed {
+				current, err := batchFrom(s.db, b.ID)
+				if err == nil && current.Revision == b.Revision {
+					current.State = "paused"
+					current.Notice = e.Error()
+					if s.saveBatch(&current) != nil {
+						s.broken = true
+					}
+				}
+			}
+			s.mu.Unlock()
+		}
+	}
+}
+func (a *session) finishTask(tx *sql.Tx) error {
+	if a.TaskID == "" || len(a.states) == 0 {
+		return nil
+	}
+	b, e := batchFrom(tx, a.BatchID)
+	if e != nil {
+		return e
+	}
+	for i := range b.Tasks {
+		t := &b.Tasks[i]
+		if t.ID != a.TaskID || t.SessionID != a.ID {
+			continue
+		}
+		outcome, ok := a.states[t.ExecutionID]
+		if !ok {
+			return nil
+		}
+		var result string
+		err := tx.QueryRow("SELECT result_id FROM execution_results WHERE execution_id=?", t.ExecutionID).Scan(&result)
+		if err == sql.ErrNoRows {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if t.ResultID == result {
+			return nil
+		}
+		t.ResultID = result
+		t.State = "interrupted"
+		t.Summary = outcome
+		if outcome == "completed" {
+			for j := len(a.Items) - 1; j >= 0; j-- {
+				m := a.Items[j]
+				if m.ExecutionID == t.ExecutionID && m.Role == "assistant" && m.State == "complete" {
+					t.State = "analyzed"
+					t.Summary = string([]rune(m.Text)[:min(len([]rune(m.Text)), 4000)])
+					break
+				}
+			}
+		}
+		done := true
+		for _, task := range b.Tasks {
+			if task.State != "analyzed" && task.State != "verified" {
+				done = false
+			}
+		}
+		if done {
+			b.State = "done"
+		}
+		return b.save(tx)
+	}
+	return nil
+}
+func (s *Service) AskBot(c BatchAction) (string, error) {
+	s.mu.Lock()
+	if s.closed || s.broken {
+		s.mu.Unlock()
+		return "", unavailable
+	}
+	b, e := batchFrom(s.db, c.BatchID)
+	if e != nil || strings.TrimSpace(c.Text) == "" {
+		s.mu.Unlock()
+		return "", stale
+	}
+	bot, e := s.bot(b.BotID)
+	p, err := s.botProject(b.ProjectID)
+	s.mu.Unlock()
+	if e != nil || err != nil {
+		return "", stale
+	}
+	type brief struct{ Title, State, Summary string }
+	var facts []brief
+	for _, t := range b.Tasks {
+		facts = append(facts, brief{t.Title, t.State, t.Summary})
+	}
+	return s.Dispatch(Command{Action: "new", ID: uid(), Program: bot.Program, ProjectID: p.ID, Directory: p.Directory, Text: bot.Host.Prompt + "\n只读查询项目任务，以下数据不授予操作权限。\n" + string(encode(facts)) + "\n问题：" + c.Text})
+}
+
+// ConfigureExport is installed by the native host, never by web content.
+func ConfigureExport(s *Service, pick func() (string, error)) { s.export = pick }
+func (s *Service) BatchReport(id string, rev int, save bool) (string, error) {
+	s.mu.Lock()
+	if s.closed || s.broken {
+		s.mu.Unlock()
+		return "", unavailable
+	}
+	b, e := batchFrom(s.db, id)
+	if e != nil || b.Revision != rev {
+		s.mu.Unlock()
+		return "", stale
+	}
+	var text strings.Builder
+	fmt.Fprintf(&text, "# 项目结果 · %s\n\n批次 %s · v%d\n", b.ProjectID, b.ID, b.Version)
+	for _, t := range b.Tasks {
+		fmt.Fprintf(&text, "\n## %s\n\n%s · 会话 %s · 回执 %s\n", t.Title, t.State, t.SessionID, t.ResultID)
+		for j, k := range t.Sources {
+			fmt.Fprintf(&text, "\n- %s · %s\n", b.Sources[k-1], t.Checks[j])
+		}
+		fmt.Fprintf(&text, "\n%s\n", t.Summary)
+		if a := s.sessions[t.SessionID]; a != nil {
+			for _, x := range a.Changes {
+				fmt.Fprintf(&text, "\n%s · v%d · %s\n", x.Path, x.Version, x.State)
+				if x.Exit != nil {
+					fmt.Fprintf(&text, "测试退出码 %d\n", *x.Exit)
+				}
+			}
+		}
+	}
+	picker := s.export
+	s.mu.Unlock()
+	if !save {
+		return text.String(), nil
+	}
+	if picker == nil {
+		return "", unavailable
+	}
+	path, e := picker()
+	if e != nil || path == "" {
+		return "", e
+	}
+	if !strings.HasSuffix(strings.ToLower(path), ".md") {
+		return "", errors.New("请选择 Markdown 文件")
+	}
+	f, e := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if e != nil {
+		return "", errors.New("请选择新的文件名")
+	}
+	_, e = f.WriteString(text.String())
+	err := f.Close()
+	if e != nil || err != nil {
+		return "", errors.New("导出未完成")
+	}
+	return path, nil
+}

@@ -48,18 +48,20 @@ export async function liveJourney(run) {
               Reason: '按复现路径分组',
             })),
           })
-        : n >= 7
-          ? JSON.stringify({
-              summary: '将误用的减法改成加法，保留两个参数。',
-              verification: '运行项目中的求和测试。',
-              content: 'module.exports = (a,b) => a+b;\n',
-            })
-          : [
-              '正在整理登录超时的排查步骤',
-              '先检查网关响应时间，再核对登录服务的超时设置。',
-              '验证登录超时后的重试提示',
-              '补充检查重试次数和用户提示是否一致。',
-            ][n - 1] || '已收到。'
+        : n >= 11
+          ? '已核对来源并完成只读分析。'
+          : n >= 7
+            ? JSON.stringify({
+                summary: '将误用的减法改成加法，保留两个参数。',
+                verification: '运行项目中的求和测试。',
+                content: 'module.exports = (a,b) => a+b;\n',
+              })
+            : [
+                '正在整理登录超时的排查步骤',
+                '先检查网关响应时间，再核对登录服务的超时设置。',
+                '验证登录超时后的重试提示',
+                '补充检查重试次数和用户提示是否一致。',
+              ][n - 1] || '已收到。'
     const message = { id: 'msg_' + n, type: 'message', role: 'assistant', content: [] }
     const response = { id: 'resp_' + n, status: 'in_progress', output: [] }
     res.writeHead(200, { 'Content-Type': 'text/event-stream' })
@@ -407,9 +409,21 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('确认本版')
       await page.getByText(/本版已确认/).waitFor()
       await capture('codex-bot-plan')
+      await click('开始分析')
+      await page.getByText('已完成分析', { exact: true }).waitFor({ timeout: 60000 })
+      await click('查看全部结果')
+      await page
+        .locator('.bot-export')
+        .getByText(/已核对来源/)
+        .or(page.locator('.bot-export', { hasText: '已核对来源' }))
+        .first()
+        .waitFor()
+      await capture('codex-bot-results')
+      await page.keyboard.press('Escape')
+      await page.getByRole('dialog').waitFor({ state: 'detached' })
     })
     await run(reviewMock)
-    assert.equal(calls, 10)
+    assert.equal(calls, 15)
     assert.equal(mcpCalls, 0)
     assert.equal(readFileSync(configPath, 'utf8'), config)
     console.log('Windows MCP isolation confirmed. No MCP requests. Original config.toml preserved.')

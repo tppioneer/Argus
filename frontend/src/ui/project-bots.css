@@ -146,3 +146,21 @@
   display: block;
   color: var(--muted);
 }
+.bot-export {
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 55vh;
+  background: var(--argus-chat-surface);
+  padding: 15px;
+  border-radius: 10px;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.bot-attach {
+  font-size: 13px;
+  color: var(--accent);
+  cursor: pointer;
+}
+.bot-input .review-row {
+  flex-wrap: wrap;
+}

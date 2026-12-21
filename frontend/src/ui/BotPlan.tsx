@@ -1,13 +1,17 @@
 import { useState } from 'react'
-import type { Batch } from '../client/projectBots.js'
+import { host, type Batch } from '../client/projectBots.js'
 import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
 export function BotPlan({
   batch: b,
+  control,
+  visit,
   root,
   approve,
   busy,
 }: {
+  control: (action: string, text?: string, task?: string) => Promise<boolean>
+  visit: (id: string) => void
   batch: Batch
   root: string
   approve: (mode: string, target: string) => Promise<boolean>
@@ -16,6 +20,27 @@ export function BotPlan({
   const [review, open] = useState(false)
   const [mode, setMode] = useState('read')
   const [target, edit] = useState('')
+  const [preview, display] = useState('')
+  const [note, report] = useState('')
+  const [fold, toggle] = useState(false)
+  async function exportResults(save: boolean) {
+    try {
+      const value = await host<string>('BatchReport', b.ID, b.Revision, save)
+      if (!save) display(value)
+      else report(value ? '已导出 ' + value : '')
+    } catch (e) {
+      report(String(e))
+    }
+  }
+  const labels: Record<string, string> = {
+    ready: '待派发',
+    analyzed: '已分析',
+    running: '执行中',
+    interrupted: '已中断',
+    verified: '已验证',
+    candidate: '待确认',
+    decision: '等待决定',
+  }
   const items = b.Tasks ?? []
   return (
     <section className="bot-plan">
@@ -31,6 +56,39 @@ export function BotPlan({
         方案 v{b.Version}　
         {b.State === 'review' ? '尚未派发' : b.State === 'approved' ? '本版已确认' : b.RevisionNote}
       </p>
+      {b.Notice && <p role="alert">{b.Notice}</p>}
+      {b.Authorization && (
+        <div className="review-actions">
+          <button onClick={() => toggle(!fold)}>{fold ? '展开任务' : '折叠任务'}</button>
+          <button onClick={() => exportResults(false)}>查看全部结果</button>
+          {b.State === 'done' ? (
+            <b>已完成分析</b>
+          ) : (
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => control(b.State === 'running' ? 'pause' : 'start')}
+            >
+              {b.State === 'running' ? '暂停派发' : b.State === 'paused' ? '继续派发' : '开始分析'}
+            </button>
+          )}
+        </div>
+      )}
+      {preview && (
+        <Dialog
+          title="results.md"
+          close={() => {
+            display('')
+            report('')
+          }}
+        >
+          <pre className="bot-export">{preview}</pre>
+          <p>{note}</p>
+          <button className="primary" onClick={() => exportResults(true)}>
+            另存为
+          </button>
+        </Dialog>
+      )}
       <details>
         <summary>原始输入</summary>
         {b.Sources.map((v, i) => (
@@ -39,17 +97,24 @@ export function BotPlan({
           </p>
         ))}
       </details>
-      {b.State !== 'planning' &&
+      {!fold &&
+        b.State !== 'planning' &&
         items.map((task, i) => (
           <details className="bot-task" key={task.ID}>
             <summary>
               {i + 1}　{task.Title}　
               <small>
                 {task.Depends?.length ? '依赖 ' + task.Depends.join('、') : '独立'} ·{' '}
-                {task.Sources.length} 条
+                {task.Sources.length} 条 · {labels[task.State] ?? task.State}
               </small>
             </summary>
             <p>{task.Reason}</p>
+            {task.Summary && <p>{task.Summary}</p>}
+            {task.SessionID && (
+              <button className="guide" onClick={() => visit(task.SessionID)}>
+                打开来源会话
+              </button>
+            )}
             {task.Sources.map((n, j) => (
               <p key={n}>
                 <b>{b.Sources[n - 1]}</b>　{task.Checks[j]}

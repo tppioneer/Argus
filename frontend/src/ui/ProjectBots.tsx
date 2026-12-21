@@ -62,6 +62,7 @@ export function ProjectBots(props: Props) {
       clearTimeout(timer)
     }
   }, [visible, botID, current])
+  const [attachment, attach] = useState<{ name: string; text: string }>()
   if (!visible) return null
   const options = programs.map((value, i) => ({
     value,
@@ -108,11 +109,43 @@ export function ProjectBots(props: Props) {
       const items = await host<Batch[]>('BotBatches', bot.ID)
       receive(items)
       selectBatch(typeof result === 'string' ? result : result.ID)
-      if (method === 'PlanBot') put('')
+      if (method === 'PlanBot' || (value as { Action?: string }).Action === 'append') {
+        put(foreign.join('\n'))
+        if (foreign.length) report('其他项目的原文已留在草稿中，请切换 Bot。')
+      }
       return true
     } catch (e) {
       report(String(e))
       return false
+    } finally {
+      lock(false)
+    }
+  }
+  const control = (Action: string, Text = '', TaskID = '') =>
+    action('ControlBatch', { Action, Text, TaskID, BatchID: batch?.ID, Revision: batch?.Revision })
+  const [local, foreign] = draft.split('\n').reduce<[string[], string[]]>(
+    (out, line) => {
+      out[
+        projects.some(
+          (p) => p.Name !== project?.Name && line.toLowerCase().includes(p.Name.toLowerCase()),
+        )
+          ? 1
+          : 0
+      ].push(line)
+      return out
+    },
+    [[], []],
+  )
+  const live = !!batch?.Authorization
+  async function ask() {
+    if (!batch || busy || !draft.trim()) return
+    lock(true)
+    try {
+      const sid = await host<string>('AskBot', { BatchID: batch.ID, Text: draft })
+      put('')
+      props.pick(batch.ProjectID, sid)
+    } catch (e) {
+      report(String(e))
     } finally {
       lock(false)
     }
@@ -124,6 +157,14 @@ export function ProjectBots(props: Props) {
     !planning &&
     (!batch || batch.State === 'review' || batch.State === 'incomplete')
   const send = () => {
+    if (live) {
+      void ask()
+      return
+    }
+    if (!batch && !local.join('').trim()) {
+      report('请切换到标题所属项目。')
+      return
+    }
     if (bot && canPlan)
       void action('PlanBot', {
         ID: crypto.randomUUID(),
@@ -131,7 +172,7 @@ export function ProjectBots(props: Props) {
         BatchID: current,
         Revision: batch?.Revision ?? 0,
         Program: workers[key] ?? bot.Program,
-        Text: draft,
+        Text: batch ? draft : local.join('\n'),
       })
   }
   return (
@@ -194,6 +235,8 @@ export function ProjectBots(props: Props) {
         <>
           {batch ? (
             <BotPlan
+              control={control}
+              visit={(sid) => props.pick(batch.ProjectID, sid)}
               key={batch.ID + batch.Version}
               batch={batch}
               root={project?.Directory ?? ''}
@@ -227,11 +270,38 @@ export function ProjectBots(props: Props) {
               <button onClick={() => edit(bot)}>编辑示例</button>
             </div>
           )}
+          {attachment && (
+            <Dialog title="核对附件项目" close={() => attach(undefined)}>
+              <p>
+                {attachment.name} · 属于 {project?.Name} 吗？只作为新任务材料，发送后会提供给主控。
+              </p>
+              <pre className="bot-export">{attachment.text}</pre>
+              <button
+                className="primary"
+                onClick={() => {
+                  put(
+                    draft +
+                      (draft ? '\n' : '') +
+                      attachment.name +
+                      ' ' +
+                      attachment.text.replace(/\s+/g, ' '),
+                  )
+                  attach(undefined)
+                }}
+              >
+                确认填入
+              </button>
+            </Dialog>
+          )}
           <div className="review-input bot-input">
             <textarea
               aria-label="任务目标"
               placeholder={
-                batch ? '输入拆分调整要求…' : '每行一条问题或标题，Enter 发送，Shift + Enter 换行…'
+                live
+                  ? '询问进度或追加独立分析…'
+                  : batch
+                    ? '输入拆分调整要求…'
+                    : '每行一条问题或标题，Enter 发送，Shift + Enter 换行…'
               }
               onKeyDown={(e) => enterToSend(e, send)}
               rows={3}
@@ -248,8 +318,37 @@ export function ProjectBots(props: Props) {
                 busy={!!batch}
                 select={(v) => worker({ ...workers, [key]: v })}
               />
-              <button className="primary" disabled={!canPlan} onClick={send}>
-                {batch ? '调整方案' : '只读规划'}
+              {!batch && (
+                <label className="bot-attach">
+                  附加 MD
+                  <input
+                    type="file"
+                    accept=".md"
+                    hidden
+                    onChange={async (e) => {
+                      const f = e.currentTarget.files?.[0]
+                      e.currentTarget.value = ''
+                      if (f && f.size <= 48000 && /\.md$/i.test(f.name))
+                        attach({ name: f.name, text: await f.text() })
+                      else report('请选择不超过 48 KB 的 Markdown 文档')
+                    }}
+                  />
+                </label>
+              )}
+              {live && (
+                <button
+                  disabled={busy || !local.join('').trim()}
+                  onClick={() => control('append', local.join('\n'))}
+                >
+                  追加只读分析
+                </button>
+              )}
+              <button
+                className="primary"
+                disabled={live ? busy || !draft.trim() : !canPlan}
+                onClick={send}
+              >
+                {live ? '询问主控' : batch ? '调整方案' : '只读规划'}
               </button>
             </div>
           </div>

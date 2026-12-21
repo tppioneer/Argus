@@ -436,3 +436,7 @@ ProjectBots() 读取真实配置。SaveBot(ProjectBot) 在 Revision 为零时创
 ### BOT-02 · 计划
 
 PlanBot(PlanIntent) 传 ID、BotID、Program、Text，新建返回批次 ID。调整另传 BatchID 和 Revision。BotBatches(botID) 查询既有来源、状态、版本与候选。ApprovePlan(Approval) 接受 BatchID、Revision、Mode 和 Target。Mode 为 read、verify 或 mr，mr 要求显式目标。每一版的来源下标、验收点与依赖见 [BOT-02](71-bot-planning.md)。
+
+### BOT-03 · 批次控制
+
+ControlBatch({BatchID, Revision, Action, Text?, TaskID?}) 执行 start、pause 或 append。AskBot 使用同一批次内的事实启动独立主控查询，返回真实会话 ID。BotBatches 的 Tasks 返回来源行号、执行、回执及摘要。BatchReport(id, revision, save) 读取选定快照，save 仅通过原生另存为新建 Markdown，不覆盖已有文件。

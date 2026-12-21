@@ -396,6 +396,35 @@ func TestCodexConversation(t *testing.T) {
 	if e != nil || approved.Authorization == "" || approved.Tasks[4].Depends[0] != 4 {
 		t.Fatal("approval", e)
 	}
+	_, e = s.ControlBatch(BatchAction{BatchID: approved.ID, Revision: approved.Revision, Action: "start"})
+	if e != nil {
+		t.Fatal(e)
+	}
+	awaitBatch := func(id string) Batch {
+		for deadline := time.Now().Add(45 * time.Second); time.Now().Before(deadline); {
+			rows, e := s.BotBatches(bot.ID)
+			if e != nil {
+				t.Fatal(e)
+			}
+			for _, b := range rows {
+				if b.ID == id && b.State == "done" {
+					return b
+				}
+			}
+			time.Sleep(25 * time.Millisecond)
+		}
+		t.Fatal("batch pending")
+		return Batch{}
+	}
+	final := awaitBatch(batch.ID)
+	ids := map[string]bool{}
+	for _, task := range final.Tasks {
+		if task.ResultID == "" || task.State != "analyzed" || ids[task.SessionID] {
+			t.Fatal("task receipt")
+		}
+		ids[task.SessionID] = true
+	}
+	t.Log("independent child sessions returned five durable results")
 	t.Log("native read-only planner preserved six sources through two revisions and scoped approval")
 	Close(s)
 	s = nil

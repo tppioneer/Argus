@@ -17,3 +17,9 @@ Windows x64 0.6.0.43 · [OpenSpec](../openspec/changes/project-bots/design.md) �
 创建本机 Codex 项目助手，调整示例并重新打开。绑定不随子 Agent 变化，取消编辑不覆盖原卡片，点示例不调用模型。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 63e8e474d65c8640c6503db3759fcb451d1c3a8b3cf9e79376efdf7df9c2c7a5。
+
+## Windows 交付
+
+[构建 89cf219](https://github.com/tppioneer/Argus/actions/runs/50832007274) · [安装包](../releases/0.6.0.43/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.43/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[bot-role](evidence/bot-01/codex-bot-role.png) · [bot-home](evidence/bot-01/codex-bot-home.png)。模型响应由本地测试服务提供。
