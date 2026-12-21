@@ -4,6 +4,8 @@
 
 [当前工作范围](docs/02-roadmap.md#当前工作范围)　Bot 已移交用户重构，以下相关内容仅保留历史交付记录。
 
+**Q34 · 实机复验**　[Windows 现场验收包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Device-Check.zip)与便携版使用同一份主程序。用于独立测试账户下的输入法及显示缩放检查。[说明和校验值](docs/57-device-release.md)
+
 **Q33 · Windows 升级和恢复**　0.6.0.32 安装版和便携版。使用含偏好与完整会话的旧版样例核对迁移和从快照重开。[设计与验收](docs/56-upgrade-profile.md)
 
 **Q32 · 会话整理**　0.6.0.31 安装版和便携版。点会话标题可置顶、改名、移至其他项目列表、移回历史或归档。移动后保留原工作项目。[设计与验收](docs/55-session-menu.md)

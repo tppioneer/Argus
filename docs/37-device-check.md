@@ -1,5 +1,7 @@
 # Q14 · Windows 离线验收工具
 
+[当前工具包与操作说明](57-device-release.md)。下文保留 Q14 发布记录。
+
 ## 范围和设计
 
 [首版 R12-A 和 R12-B](01-requirements.md)还缺 Windows 实际输入法和显示缩放证据。此前的验收宿主只在 CI 开放调试，现场复验使用[已交付的便携版 0.6.0.13](21-windows-release.md)，客户端、接口、数据库结构都保持原样。工具在 Windows PowerShell 5.1 中本地运行，独立于产品与安装器。

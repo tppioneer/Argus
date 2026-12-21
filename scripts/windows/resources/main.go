@@ -22,6 +22,7 @@ func check(err error) {
 func main() {
 	target := flag.String("arch", "amd64", "Windows target: amd64 or arm64")
 	verify := flag.String("verify", "", "read and verify resources in the given executable")
+	printVersion := flag.Bool("print-version", false, "print the verified executable's product version")
 	flag.Parse()
 	arch := winres.Arch(*target)
 	if arch != winres.ArchAMD64 && arch != winres.ArchARM64 {
@@ -59,6 +60,12 @@ func main() {
 		check(embedded.SaveICO(&got))
 		if !bytes.Equal(want.Bytes(), got.Bytes()) {
 			log.Fatal("embedded icon differs from scripts/windows/Argus.ico")
+		}
+		if *printVersion {
+			info, err := version.FromBytes(res.Get(winres.RT_VERSION, winres.ID(1), version.LangDefault))
+			check(err)
+			fmt.Println(info.Table().GetMainTranslation()[version.ProductVersion])
+			return
 		}
 		fmt.Println("Architecture, GUI subsystem, manifest and icon verified")
 		return

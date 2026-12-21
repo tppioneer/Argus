@@ -5,9 +5,12 @@ if ($env:OS -ne 'Windows_NT' -or ![Environment]::Is64BitProcess) { throw 'Requir
 if ($Smoke -and $env:GITHUB_ACTIONS -ne 'true') { throw 'Smoke mode is only for Windows CI' }
 $exe = Join-Path $PSScriptRoot 'Argus.exe'
 $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
-if ($hash -ne '37473ac63e9b8e8bb8808fa542be512e7f0cf020193227244799d7fb91e376d4') {
-    throw '需要同一工具包内的 Argus 0.6.0.13 便携版。'
+$manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'client.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$version = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
+if ($hash -ne $manifest.exeSha256 -or !$version -or $version -ne $manifest.version) {
+    throw '主程序与验收包不匹配。请核对 ZIP 校验值后重新解压到独立目录。'
 }
+Write-Host "Argus $version · Windows x64"
 if (Get-Process -Name Argus -ErrorAction SilentlyContinue) { throw '请先退出已打开的 Argus。' }
 if (!('ArgusWindow' -as [type])) {
     Add-Type -TypeDefinition (Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'Window.cs'))
@@ -18,7 +21,8 @@ $roaming = [IO.Directory]::CreateDirectory((Join-Path $temporary 'Roaming'))
 $result = Join-Path $temporary 'result.json'
 $report = [ordered]@{
     source = $(if ($Smoke) { 'ci-startup' } else { 'operator' })
-    client = '0.6.0.13'
+    client = $version
+    portableSha256 = $manifest.portableSha256
     sha256 = $hash
     startedUtc = [DateTime]::UtcNow.ToString('o')
     input = [ordered]@{}
@@ -96,7 +100,8 @@ try {
         return
     }
     Measure-Scene 'project' '连接模拟 Codex，打开 Orbit Web，停在项目页，检查新建会话。'
-    Write-Host '新建会话，用微软拼音输入“登录”，留取候选窗口局部图。按 Enter 确认候选后停在草稿，等待两秒。'
+    Write-Host '新建单个 Agent 会话，用微软拼音输入“登录”，留取候选窗口局部图。尝试回车选词，停在草稿并等待两秒。'
+    Write-Host '若回车只提交拼音字母，或使用空格或数字选词，请按 N。如没有发送消息，继续前将草稿改为“登录”。'
     $report.input.candidate = Read-Observation '是否亲自用微软拼音回车选词且未发送？'
     $report.input.afterCandidate = Get-ArgusSample $temporary
     Save-ArgusReport
@@ -107,7 +112,7 @@ try {
     Save-ArgusReport
     Measure-Scene 'conversation' '停在提问卡，检查选项、确认和输入框。'
     Measure-Scene 'inbox' '进入待处理，选择该提问，检查返回和确认。'
-    Measure-Scene 'approval' '回到会话确认答案，生成分析报告，检查审批、拒绝及输入框。'
+    Measure-Scene 'approval' '回到会话，选择并确认答案，等待分析完成，生成分析报告，检查审批、拒绝及输入框。'
     $report.crossMonitor = Read-Observation '是否在不同倍率显示器间移动了同一窗口并确认控件仍可命中？'
     Save-ArgusReport
     Write-Host "记录已保存到 $result 。请正常退出测试窗口。"

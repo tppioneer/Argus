@@ -22,7 +22,7 @@
 
 ## Q33 · 0.6.0.32 交付文件
 
-[安装 ZIP](../releases/0.6.0.32/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.32/Argus-Setup-Windows-x64.zip.sha256) 对应 [6f088e0 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50750182819/artifacts/17416273245)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。本次核对[带数据升级与快照恢复](56-upgrade-profile.md)。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](../releases/0.6.0.32/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.32/Argus-Setup-Windows-x64.zip.sha256) 对应 [6f088e0 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50750182819/artifacts/17416273245)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。本次核对[带数据升级与快照恢复](56-upgrade-profile.md)。[现场验收包](57-device-release.md)跟随便携版更新，历史 Q14 包保留。
 
 | 文件 | SHA-256 |
 | --- | --- |

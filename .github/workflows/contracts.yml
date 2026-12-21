@@ -77,12 +77,11 @@ jobs:
           name: Argus-Windows-Setup
           path: build/installer/
           if-no-files-found: error
-      - name: Open the offline Q14 device kit in Windows PowerShell
+      - name: Verify the portable client and open its offline device kit in Windows PowerShell
         working-directory: .
         run: |
-          $zip = 'releases/0.6.0.13/Argus-Device-Check.zip'
-          if ((Get-FileHash $zip).Hash -ne (Get-Content "$zip.sha256").Split(' ')[0]) { throw 'Unexpected device kit' }
-          Expand-Archive -LiteralPath $zip -DestinationPath build/device
+          ./scripts/windows/package-device.ps1 -VerifyOnly
+          Expand-Archive -LiteralPath releases/Argus-Device-Check.zip -DestinationPath build/device
           powershell.exe -NoProfile -NonInteractive -File build/device/Check-Argus.ps1 -Smoke
           if ($LASTEXITCODE -ne 0) { throw 'Device kit startup failed' }
           New-Item -ItemType Directory -Force build/native-display | Out-Null

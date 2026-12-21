@@ -11,6 +11,7 @@ try {
     $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  Argus-Windows-x64.zip" | Set-Content -Encoding ascii -LiteralPath "$zip.sha256"
     Write-Host "$zip  $hash"
+    & ./scripts/windows/package-device.ps1
 } finally {
     Pop-Location
 }
