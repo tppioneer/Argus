@@ -27,3 +27,19 @@
 前端 32 项主流程、13 个契约事件回放、39 份冻结参考、Go 主流程和 go vet 通过。Linux 临时目录中写入 v2 样例后，分别打开原库与复制到另一目录的 v2 备份，均迁移至 v3。完整检查点、会话与偏好一致。Chromium 开发预览完成历史、设置、项目与会话的重开流程。
 
 首次 Windows 交叉编译发现宿主拆分后残留的未使用导入。移除旧导入，重新执行 Windows 生产目标 go vet 和打包，通过 GUI 子系统、架构、清单与图标检查。便携版和现场包均已核对。手工审查原生按钮分支，仅收到 IDRETRY 才会再次调用 storage.Open，未尝试自动恢复数据或重新执行任务。
+
+## Windows 验收
+
+[a8ba310 的 Windows 回归](https://github.com/tppioneer/Argus/actions/runs/50759377226)通过。0.6.0.33 的生产安装包完成旧版安装、覆盖升级、由快照在全新目录恢复及卸载保留数据。共启动三次。[安装包与校验值](21-windows-release.md)。
+
+- [升级与备份恢复](evidence/q35-windows/upgrade-profile.json)核对写入后、升级后、迁移前快照和从快照重开四个时点，数据库版本依次为 2、3、2、3。每次均为 1 个会话、8 条消息、1 份报告、1 组结果、8 条回执。完整检查点与偏好一致。
+- [现场包启动](evidence/q35-windows/startup.json)核对主程序、便携 ZIP 和产品版本。在 96 DPI 下，1340 × 836、1280 × 720、1000 × 600 的实际内容区均符合。
+- [WebView2 验收宿主](evidence/q35-windows/native.json)完成 4 页共 12 次尺寸核对。组合输入为 CDP 模拟，生成 1 条两行消息，排队为 0。
+
+[原生归档](https://github.com/tppioneer/Argus/actions/runs/50759377226/artifacts/17420090966)的 SHA-256 为 `a5f273b66a6d37fe96a60a0e3ddcceabefc933e9c3b6e9be84eccc6aeae508e2`。[完整截图归档](https://github.com/tppioneer/Argus/actions/runs/50759377226/artifacts/17421005455)共 241 张 PNG，ZIP 的 SHA-256 为 `50cd55c2584df0961782e96cf9be485b10c4bd43e9ac8741ac94e9a78f3a2dea`。
+
+| 验收宿主版本 | 正常重开原会话 |
+| --- | --- |
+| ![版本](evidence/q35-windows/settings-about.png) | ![小窗口](evidence/q35-windows/session-reopened.png) |
+
+仅执行正常主流程，未人为触发故障提示。截图展示正常启动与恢复。微软拼音实体键盘、高倍率和跨屏仍待现场核对。未接入真实执行者。

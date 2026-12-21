@@ -14,7 +14,7 @@ T01–T22 已提供模拟主流程和 [31 条逐项验收记录](15-acceptance.m
 
 当前计划保留独立会话、共享的 Agent 与模型能力、项目管理和 Windows 交付。余下工作沿用原编号。V0.1 真实接入仍暂缓，先完成独立会话的 Mock 交互预研。后续正式验收仍需逐项核实真实依赖。
 
-### 0.6.0.32 进度
+### 0.6.0.33 进度
 
 | 范围 | 可复核的交付 | 正式验收依赖 |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ T01–T22 已提供模拟主流程和 [31 条逐项验收记录](15-acceptance.m
 | V0.3 | [双模型池](42-agent-pools.md)、[分配](43-session-allocation.md)、[独立工作树](44-session-worktree.md)、[通知](31-focus.md) | 实际限流、并发目录和恢复 |
 | V0.4 | [历史索引](29-history-preview.md)、[交接](45-session-handoff.md)、[交接记录](46-handoff-history.md)、[额度](47-plan-pause.md)、[回收](48-cleanup-review.md)、[归档](49-archive-reader.md) | 第二种实际执行者、原生历史和真实仓库 |
 | V0.5 | [快捷提交](50-quick-submit.md)、[链接](51-chat-links.md)、[富文本](52-rich-results.md)、[设置中心](53-settings-center.md) | 真实外部程序、消息投递及执行反馈 |
-| V1.0 | [项目与搜索](54-project-catalog.md)、[会话整理](55-session-menu.md)、[安装升级和备份恢复](56-upgrade-profile.md) | 真实多项目数据与失败后的恢复。当前仅核对正常升级与还原 |
+| V1.0 | [项目与搜索](54-project-catalog.md)、[会话整理](55-session-menu.md)、[安装升级和备份恢复](56-upgrade-profile.md)、[启动提示](58-startup-recovery.md) | 真实多项目数据与失败后的恢复。当前仅核对正常升级与还原 |
 
 当前为 Windows 模拟版。以上按已实现范围记账，未发布正式 V1.0。现场证据和真实接入仍按下方依赖顺序补齐，未变更测试范围。
 
