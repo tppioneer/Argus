@@ -109,7 +109,11 @@ export function reviewSpec(row, hash) {
   }
   for (const path of [screen.source, screen.tokens, ...screen.related])
     assert(existsSync(new URL(path, file)), path)
-  if (process.argv.includes('--record-specs')) {
+  const selected = process.argv
+    .find((arg) => arg.startsWith('--spec-ids='))
+    ?.split('=')[1]
+    .split(',')
+  if (process.argv.includes('--record-specs') && (!selected || selected.includes(id))) {
     const data = staticOnly
       ? { elements: archive[id], theme: 'light' }
       : JSON.parse(readFileSync(new URL(id + '.json', demo)))

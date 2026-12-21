@@ -4,7 +4,7 @@
   "title": "查看回传的修改方案",
   "section": "任务分发",
   "baseline": "../screenshots/55-relay-approval.png",
-  "sha256": "8c9645e2cd3c3ae69d52dad387b6cc9620aede04cee59ec10bf0d2900ed488e9",
+  "sha256": "a1a7da073b9803a9c365f94162c931104e71e661877589982c28b53df8daf97b",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -131,9 +131,9 @@
       "selector": "button",
       "box": [
         328,
-        45,
+        46.5,
         25.81,
-        19
+        16
       ],
       "style": 8
     },
@@ -142,9 +142,9 @@
       "selector": "button",
       "box": [
         387.81,
-        45,
+        46.5,
         49.66,
-        19
+        16
       ],
       "style": 8
     },
@@ -209,7 +209,7 @@
       "box": [
         65,
         264,
-        26.02,
+        26,
         13
       ],
       "style": 12
@@ -232,7 +232,7 @@
         51,
         293,
         27,
-        34
+        32
       ],
       "state": {
         "expanded": "true"
@@ -246,7 +246,7 @@
         78,
         293,
         180,
-        34
+        32
       ],
       "style": 14
     },
@@ -257,7 +257,7 @@
         258,
         293,
         32,
-        34
+        32
       ],
       "style": 13
     },
@@ -266,9 +266,9 @@
       "selector": "button.thread.rl-thread",
       "box": [
         51,
-        327,
+        325,
         239,
-        30
+        28
       ],
       "style": 15
     },
@@ -277,9 +277,9 @@
       "selector": "button.thread.rl-thread",
       "box": [
         51,
-        357,
+        353,
         239,
-        30
+        28
       ],
       "style": 15
     },
@@ -288,9 +288,20 @@
       "selector": "button.thread.rl-thread",
       "box": [
         51,
-        387,
+        381,
         239,
-        30
+        28
+      ],
+      "style": 15
+    },
+    {
+      "label": "批量上传在第十个文件处中断",
+      "selector": "button.thread.rl-thread",
+      "box": [
+        51,
+        409,
+        239,
+        28
       ],
       "style": 15
     },
@@ -299,9 +310,9 @@
       "selector": "button",
       "box": [
         61,
-        417,
+        437,
         27,
-        29
+        26
       ],
       "state": {
         "expanded": "false"
@@ -313,9 +324,9 @@
       "selector": "button",
       "box": [
         88,
-        417,
+        437,
         202,
-        29
+        26
       ],
       "style": 17
     },
@@ -324,9 +335,9 @@
       "selector": "button.wExp",
       "box": [
         51,
-        453,
+        467,
         27,
-        34
+        32
       ],
       "state": {
         "expanded": "true"
@@ -338,9 +349,9 @@
       "selector": "button.wName",
       "box": [
         78,
-        453,
+        467,
         180,
-        34
+        32
       ],
       "style": 14
     },
@@ -349,9 +360,9 @@
       "selector": "button.wEdit",
       "box": [
         258,
-        453,
+        467,
         32,
-        34
+        32
       ],
       "style": 13
     },
@@ -360,20 +371,9 @@
       "selector": "button.thread.rl-thread",
       "box": [
         51,
-        487,
+        499,
         239,
-        30
-      ],
-      "style": 15
-    },
-    {
-      "label": "批量上传在第十个文件处中断",
-      "selector": "button.thread.rl-thread",
-      "box": [
-        51,
-        517,
-        239,
-        30
+        28
       ],
       "style": 15
     },
@@ -382,9 +382,9 @@
       "selector": "button",
       "box": [
         61,
-        547,
+        527,
         27,
-        29
+        26
       ],
       "state": {
         "expanded": "false"
@@ -396,9 +396,9 @@
       "selector": "button",
       "box": [
         88,
-        547,
+        527,
         202,
-        29
+        26
       ],
       "style": 17
     },
@@ -407,9 +407,9 @@
       "selector": "button.wExp",
       "box": [
         51,
-        583,
+        557,
         27,
-        34
+        32
       ],
       "state": {
         "expanded": "true"
@@ -421,9 +421,9 @@
       "selector": "button.wName",
       "box": [
         78,
-        583,
+        557,
         180,
-        34
+        32
       ],
       "style": 14
     },
@@ -432,9 +432,9 @@
       "selector": "button.wEdit",
       "box": [
         258,
-        583,
+        557,
         32,
-        34
+        32
       ],
       "style": 13
     },
@@ -443,7 +443,7 @@
       "selector": "button.rl-blank",
       "box": [
         51,
-        617,
+        589,
         239,
         32
       ],
@@ -508,26 +508,15 @@
       "style": 23
     },
     {
-      "label": "S-1050.md",
-      "selector": "button.rl-file-link",
-      "box": [
-        552,
-        575.47,
-        83.89,
-        15
-      ],
-      "style": 24
-    },
-    {
       "label": "去会话调整",
       "selector": "button.rl-link.rl-open",
       "box": [
         972.17,
-        573.47,
+        574.97,
         85.52,
-        19
+        16
       ],
-      "style": 25
+      "style": 24
     },
     {
       "label": "仅允许此项修改",
@@ -538,10 +527,10 @@
         141.31,
         35
       ],
-      "style": 26
+      "style": 25
     },
     {
-      "label": "批量上传在第十个文件处中断 Nova API OpenCode 独立会话",
+      "label": "批量上传在第十个文件处中断 Orbit Web OpenCode 独立会",
       "selector": "button.rl-item",
       "box": [
         489,
@@ -563,7 +552,7 @@
         754,
         32
       ],
-      "style": 27
+      "style": 26
     },
     {
       "label": "选择本地 Markdown 文件",
@@ -574,46 +563,35 @@
         30,
         31
       ],
-      "style": 28
+      "style": 27
     },
     {
-      "label": "选择项目",
+      "label": "查看绑定项目",
       "selector": "button.qb-trigger",
       "box": [
         510,
         798.5,
-        127.63,
+        126.06,
         32
       ],
       "state": {
         "expanded": "false"
       },
-      "style": 29
+      "style": 28
     },
     {
       "label": "选择子 Agent",
       "selector": "button.qb-trigger",
       "box": [
-        654.63,
+        653.06,
         798.5,
-        187.52,
+        187.56,
         32
       ],
       "state": {
         "expanded": "false"
       },
-      "style": 29
-    },
-    {
-      "label": "从会话添加",
-      "selector": "button.rl-from",
-      "box": [
-        1068,
-        799,
-        108,
-        31
-      ],
-      "style": 30
+      "style": 28
     },
     {
       "label": "发送",
@@ -627,7 +605,7 @@
       "state": {
         "disabled": true
       },
-      "style": 31
+      "style": 29
     },
     {
       "label": "Argus 项目 我的 Bot 小汐 新建会话 搜索 待处理 2 我的 ",
@@ -638,7 +616,7 @@
         1416,
         900
       ],
-      "style": 32
+      "style": 30
     },
     {
       "label": "Argus",
@@ -649,7 +627,7 @@
         266,
         28
       ],
-      "style": 33
+      "style": 31
     },
     {
       "label": "img",
@@ -660,18 +638,18 @@
         25,
         25
       ],
-      "style": 34
+      "style": 32
     },
     {
       "label": "项目 我的 Bot 小汐",
       "selector": "div.winCaption",
       "box": [
         328,
-        45,
+        46.5,
         169.28,
-        19
+        16
       ],
-      "style": 35
+      "style": 33
     },
     {
       "label": "winBtns",
@@ -693,7 +671,7 @@
         265,
         156
       ],
-      "style": 36
+      "style": 34
     },
     {
       "label": "项目 Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据",
@@ -704,7 +682,7 @@
         265,
         532
       ],
-      "style": 37
+      "style": 35
     },
     {
       "label": "项目",
@@ -715,7 +693,7 @@
         231,
         46
       ],
-      "style": 38
+      "style": 36
     },
     {
       "label": "Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据 订单",
@@ -724,9 +702,9 @@
         51,
         293,
         239,
-        153
+        170
       ],
-      "style": 39
+      "style": 37
     },
     {
       "label": "Orbit Web",
@@ -735,152 +713,152 @@
         51,
         293,
         239,
-        34
+        32
       ],
-      "style": 40
+      "style": 38
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         82,
-        334,
+        331,
         16,
         16
       ],
-      "style": 41
+      "style": 39
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         82,
-        364,
+        359,
         16,
         16
       ],
-      "style": 41
+      "style": 39
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         82,
-        394,
+        387,
         16,
         16
       ],
-      "style": 41
+      "style": 39
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        82,
+        415,
+        16,
+        16
+      ],
+      "style": 39
     },
     {
       "label": "历史会话 12",
       "selector": "div.wHistory",
       "box": [
         51,
-        417,
+        437,
         239,
-        29
+        26
       ],
-      "style": 39
+      "style": 37
     },
     {
       "label": "历史会话 12",
       "selector": "div.wHistLink",
       "box": [
         61,
-        417,
+        437,
         229,
-        29
+        26
       ],
-      "style": 42
+      "style": 40
     },
     {
-      "label": "Nova API 退出登录后无法返回首页 批量上传在第十个文件处中断 历",
+      "label": "Nova API 退出登录后无法返回首页 历史会话 1",
       "selector": "div.project",
       "box": [
         51,
-        453,
+        467,
         239,
-        123
+        86
       ],
-      "style": 39
+      "style": 37
     },
     {
       "label": "Nova API",
       "selector": "div.winProject",
       "box": [
         51,
-        453,
+        467,
         239,
-        34
+        32
       ],
-      "style": 40
+      "style": 38
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         82,
-        494,
+        505,
         16,
         16
       ],
-      "style": 41
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        82,
-        524,
-        16,
-        16
-      ],
-      "style": 41
+      "style": 39
     },
     {
       "label": "历史会话 1",
       "selector": "div.wHistory",
       "box": [
         51,
-        547,
+        527,
         239,
-        29
+        26
       ],
-      "style": 39
+      "style": 37
     },
     {
       "label": "历史会话 1",
       "selector": "div.wHistLink",
       "box": [
         61,
-        547,
+        527,
         229,
-        29
+        26
       ],
-      "style": 42
+      "style": 40
     },
     {
       "label": "Atlas Docs 新建会话",
       "selector": "div.project",
       "box": [
         51,
-        583,
+        557,
         239,
-        66
+        64
       ],
-      "style": 39
+      "style": 37
     },
     {
       "label": "Atlas Docs",
       "selector": "div.winProject",
       "box": [
         51,
-        583,
+        557,
         239,
-        34
+        32
       ],
-      "style": 40
+      "style": 38
     },
     {
       "label": "Alex Chen",
@@ -891,7 +869,7 @@
         227,
         57
       ],
-      "style": 43
+      "style": 41
     },
     {
       "label": "小汐 宿主 Codex 专注中 历史任务 新对话",
@@ -902,7 +880,7 @@
         1074,
         57
       ],
-      "style": 44
+      "style": 42
     },
     {
       "label": "img",
@@ -913,7 +891,7 @@
         32,
         29.77
       ],
-      "style": 45
+      "style": 43
     },
     {
       "label": "img",
@@ -924,7 +902,7 @@
         16,
         16
       ],
-      "style": 46
+      "style": 44
     },
     {
       "label": "专注中",
@@ -935,7 +913,7 @@
         104.7,
         32
       ],
-      "style": 47
+      "style": 45
     },
     {
       "label": "按标题分析以下问题，先给方案 1. 订单列表翻页后筛选条件丢失 2. 批",
@@ -968,7 +946,7 @@
         786,
         589.47
       ],
-      "style": 48
+      "style": 46
     },
     {
       "label": "按标题分析以下问题，先给方案 1. 订单列表翻页后筛选条件丢失 2. 批",
@@ -990,7 +968,7 @@
         230.94,
         91.7
       ],
-      "style": 49
+      "style": 47
     },
     {
       "label": "1. 订单列表翻页后筛选条件丢失 2. 批量上传在第十个文件处中断",
@@ -1001,7 +979,7 @@
         196.94,
         46.47
       ],
-      "style": 50
+      "style": 48
     },
     {
       "label": "小汐",
@@ -1012,7 +990,7 @@
         786,
         28.84
       ],
-      "style": 51
+      "style": 49
     },
     {
       "label": "img",
@@ -1026,7 +1004,7 @@
       "style": 4
     },
     {
-      "label": "已收到 2 份方案，确认哪一项就由对应会话继续修改。 待你决定 · 2 ",
+      "label": "请逐项核对方案。确认后，每项修改都会使用独立的 Worktree。 待你",
       "selector": "div.rl-collect",
       "box": [
         488,
@@ -1045,7 +1023,7 @@
         744,
         42
       ],
-      "style": 52
+      "style": 50
     },
     {
       "label": "订单列表翻页后筛选条件丢失 Orbit Web OpenCode 独立会",
@@ -1056,16 +1034,16 @@
         744,
         238.13
       ],
-      "style": 53
+      "style": 51
     },
     {
       "label": "订单列表翻页后筛选条件丢失 Orbit Web OpenCode 独立会",
       "selector": "div.rl-desc",
       "box": [
         553,
-        375.84,
-        505.44,
-        44
+        377.84,
+        505.39,
+        40
       ],
       "style": 4
     },
@@ -1074,11 +1052,11 @@
       "selector": "img",
       "box": [
         649.58,
-        404.34,
+        403.34,
         14,
         14
       ],
-      "style": 54
+      "style": 52
     },
     {
       "label": "问题原因 翻页时只发送了页码和每页条数，遗漏当前的订单状态和日期范围。 ",
@@ -1100,7 +1078,7 @@
         663,
         122.13
       ],
-      "style": 55
+      "style": 53
     },
     {
       "label": "写入范围 src/orders/useOrderList.ts test",
@@ -1111,10 +1089,10 @@
         631,
         21.78
       ],
-      "style": 56
+      "style": 54
     },
     {
-      "label": "S-1050.md 去会话调整 仅允许此项修改",
+      "label": "去会话调整 仅允许此项修改",
       "selector": "div.rl-actions",
       "box": [
         552,
@@ -1122,10 +1100,10 @@
         663,
         35
       ],
-      "style": 57
+      "style": 55
     },
     {
-      "label": "批量上传在第十个文件处中断 Nova API OpenCode 独立会话",
+      "label": "批量上传在第十个文件处中断 Orbit Web OpenCode 独立会",
       "selector": "div.rl-line",
       "box": [
         489,
@@ -1133,16 +1111,16 @@
         744,
         70
       ],
-      "style": 53
+      "style": 51
     },
     {
-      "label": "批量上传在第十个文件处中断 Nova API OpenCode 独立会话",
+      "label": "批量上传在第十个文件处中断 Orbit Web OpenCode 独立会",
       "selector": "div.rl-desc",
       "box": [
         553,
-        622.97,
-        505.44,
-        44
+        624.97,
+        505.39,
+        40
       ],
       "style": 4
     },
@@ -1150,12 +1128,12 @@
       "label": "img",
       "selector": "img",
       "box": [
-        644.5,
-        651.47,
+        649.58,
+        650.47,
         14,
         14
       ],
-      "style": 54
+      "style": 52
     },
     {
       "label": "未确认的任务保持只读，修改需逐项授权",
@@ -1166,10 +1144,10 @@
         744,
         39
       ],
-      "style": 58
+      "style": 56
     },
     {
-      "label": "项目 可选 子 Agent OpenCode 从会话添加",
+      "label": "Orbit Web 子 Agent OpenCode",
       "selector": "div.bs-follow",
       "box": [
         448,
@@ -1177,10 +1155,10 @@
         786,
         133
       ],
-      "style": 59
+      "style": 57
     },
     {
-      "label": "项目 可选 子 Agent OpenCode 从会话添加",
+      "label": "Orbit Web 子 Agent OpenCode",
       "selector": "div.bs-controls",
       "box": [
         464,
@@ -1188,51 +1166,51 @@
         754,
         35
       ],
-      "style": 60
+      "style": 58
     },
     {
-      "label": "项目 可选 子 Agent OpenCode",
+      "label": "Orbit Web 子 Agent OpenCode",
       "selector": "div.qb-choices",
       "box": [
         510,
         798.5,
-        332.14,
+        330.63,
         32
       ],
-      "style": 61
+      "style": 59
     },
     {
-      "label": "项目 可选",
+      "label": "Orbit Web",
       "selector": "div.qb-picker.qb-project",
       "box": [
         510,
         798.5,
-        127.63,
+        126.06,
         32
       ],
-      "style": 62
+      "style": 60
     },
     {
       "label": "子 Agent OpenCode",
       "selector": "div.qb-picker.qb-worker",
       "box": [
-        654.63,
+        653.06,
         798.5,
-        187.52,
+        187.56,
         32
       ],
-      "style": 62
+      "style": 60
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
-        721.77,
+        720.25,
         806.5,
         16,
         16
       ],
-      "style": 45
+      "style": 43
     }
   ],
   "styles": [
@@ -1508,17 +1486,6 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "12.5px",
-      "weight": "480",
-      "line": "normal",
-      "color": "rgb(97, 114, 139)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "6px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "13px",
       "weight": "480",
       "line": "normal",
@@ -1570,17 +1537,6 @@
       "background": "rgba(0, 0, 0, 0)",
       "radius": "10px",
       "padding": "0px 8px",
-      "gap": "7px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
-      "weight": "475",
-      "line": "normal",
-      "color": "rgb(99, 113, 136)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "9px",
-      "padding": "0px 9px",
       "gap": "7px"
     },
     {

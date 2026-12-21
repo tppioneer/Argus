@@ -4,7 +4,7 @@
   "title": "8 项任务，2 个决定",
   "section": "专注调度",
   "baseline": "../screenshots/F01-overview.png",
-  "sha256": "adb97237f646f3deda4cb7761928dcc0c4aa2f980c504d8c1fe47011e23c5da7",
+  "sha256": "00fd5731373d34f60688ea2e4da99df4df4787a9e06c332fece4190732b2309a",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -19,7 +19,7 @@
   },
   "route": "/argus-focus.html#overview",
   "action": "打开小汐的并发概览",
-  "expected": "另一个批次里有 4 个会话等人。3 个共用一次项目选择，另 1 个需要写入授权。试用开关只调节新派发。",
+  "expected": "另一个批次里有 4 个会话等人。3 个共用一次项目确认，另 1 个需要写入授权。试用开关只调节新派发。",
   "source": "../../frontend/src/features/focus/main.tsx",
   "related": [
     "../../frontend/src/features/focus/Overview.tsx",
@@ -95,7 +95,7 @@
       "selector": "div.segments",
       "box": [
         460,
-        357.58,
+        353.58,
         762,
         8
       ],
@@ -128,9 +128,9 @@
       "selector": "button",
       "box": [
         328,
-        45,
+        46.5,
         25.81,
-        19
+        16
       ],
       "style": 8
     },
@@ -139,9 +139,9 @@
       "selector": "button",
       "box": [
         387.81,
-        45,
+        46.5,
         49.66,
-        19
+        16
       ],
       "style": 8
     },
@@ -195,7 +195,7 @@
       "box": [
         65,
         264,
-        26.02,
+        26,
         13
       ],
       "style": 11
@@ -328,11 +328,22 @@
       "style": 14
     },
     {
+      "label": "批量上传中断",
+      "selector": "button.thread",
+      "box": [
+        51,
+        484,
+        239,
+        30
+      ],
+      "style": 14
+    },
+    {
       "label": "展开Orbit Web的历史会话",
       "selector": "button",
       "box": [
         61,
-        484,
+        514,
         27,
         29
       ],
@@ -346,7 +357,7 @@
       "selector": "button",
       "box": [
         88,
-        484,
+        514,
         202,
         29
       ],
@@ -357,7 +368,7 @@
       "selector": "button.wExp",
       "box": [
         51,
-        516,
+        546,
         27,
         34
       ],
@@ -371,7 +382,7 @@
       "selector": "button.wName",
       "box": [
         78,
-        516,
+        546,
         180,
         34
       ],
@@ -382,7 +393,7 @@
       "selector": "button.wEdit",
       "box": [
         258,
-        516,
+        546,
         32,
         34
       ],
@@ -390,17 +401,6 @@
     },
     {
       "label": "退出登录后无法返回首页",
-      "selector": "button.thread",
-      "box": [
-        51,
-        550,
-        239,
-        30
-      ],
-      "style": 14
-    },
-    {
-      "label": "批量上传中断",
       "selector": "button.thread",
       "box": [
         51,
@@ -440,9 +440,9 @@
       "selector": "button.side-summary",
       "box": [
         52,
-        718,
+        722,
         237,
-        53
+        49
       ],
       "style": 17
     },
@@ -473,9 +473,9 @@
       "selector": "button.back.mini",
       "box": [
         327,
-        89.5,
+        91,
         98.61,
-        33
+        30
       ],
       "style": 20
     },
@@ -484,9 +484,9 @@
       "selector": "button.mini.view-events",
       "box": [
         1103.39,
-        177.48,
+        178.98,
         118.61,
-        33
+        30
       ],
       "state": {
         "expanded": "false"
@@ -498,20 +498,20 @@
       "selector": "button.primary.ov-open",
       "box": [
         1084.48,
-        271.28,
+        269.28,
         115.52,
         35
       ],
       "style": 21
     },
     {
-      "label": "为“客户门户”选择项目 影响 3 个会话 · 只读分析 选择项目",
+      "label": "确认“客户门户”属于 Orbit Web 影响 3 个会话 · 只读分析",
       "selector": "button.decision-link",
       "box": [
         461,
-        462.58,
+        452.58,
         760,
-        78
+        73
       ],
       "style": 22
     },
@@ -520,9 +520,9 @@
       "selector": "button.decision-link",
       "box": [
         461,
-        540.58,
+        525.58,
         760,
-        78
+        73
       ],
       "style": 22
     },
@@ -531,9 +531,9 @@
       "selector": "button.all-eight",
       "box": [
         461,
-        618.58,
+        598.58,
         760,
-        44
+        41
       ],
       "style": 23
     },
@@ -542,7 +542,7 @@
       "selector": "button.switch",
       "box": [
         1167,
-        703.58,
+        680.58,
         36,
         22
       ],
@@ -556,10 +556,10 @@
       "label": "仍然派发",
       "selector": "button",
       "box": [
-        1132.2,
-        779.38,
-        70.8,
-        19
+        1132.19,
+        756.38,
+        70.81,
+        16
       ],
       "style": 25
     },
@@ -601,9 +601,9 @@
       "selector": "div.winCaption",
       "box": [
         328,
-        45,
+        46.5,
         195.08,
-        19
+        16
       ],
       "style": 29
     },
@@ -636,7 +636,7 @@
         38,
         234,
         265,
-        481
+        485
       ],
       "style": 32
     },
@@ -696,13 +696,13 @@
       "style": 36
     },
     {
-      "label": "Orbit Web 弱网下重复提交订单 订单列表翻页后筛选丢失 历史会话",
+      "label": "Orbit Web 弱网下重复提交订单 订单列表翻页后筛选丢失 批量上传",
       "selector": "div.project",
       "box": [
         51,
         390,
         239,
-        123
+        153
       ],
       "style": 34
     },
@@ -740,11 +740,22 @@
       "style": 36
     },
     {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        82,
+        491,
+        16,
+        16
+      ],
+      "style": 36
+    },
+    {
       "label": "历史会话 12",
       "selector": "div.wHistory",
       "box": [
         51,
-        484,
+        514,
         239,
         29
       ],
@@ -755,20 +766,20 @@
       "selector": "div.wHistLink",
       "box": [
         61,
-        484,
+        514,
         229,
         29
       ],
       "style": 37
     },
     {
-      "label": "Nova API 退出登录后无法返回首页 批量上传中断 历史会话 1",
+      "label": "Nova API 退出登录后无法返回首页 历史会话 1",
       "selector": "div.project",
       "box": [
         51,
-        516,
+        546,
         239,
-        123
+        93
       ],
       "style": 34
     },
@@ -777,22 +788,11 @@
       "selector": "div.winProject",
       "box": [
         51,
-        516,
+        546,
         239,
         34
       ],
       "style": 35
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        82,
-        557,
-        16,
-        16
-      ],
-      "style": 36
     },
     {
       "label": "img",
@@ -832,7 +832,7 @@
       "selector": "img",
       "box": [
         63,
-        730,
+        732,
         29,
         29
       ],
@@ -887,9 +887,9 @@
       "selector": "div.popover",
       "box": [
         1130.69,
-        89.5,
+        91,
         104.7,
-        33
+        30
       ],
       "style": 41
     },
@@ -898,9 +898,9 @@
       "selector": "div.popover",
       "box": [
         1245.39,
-        89.5,
+        91,
         109.61,
-        33
+        30
       ],
       "style": 41
     },
@@ -922,7 +922,7 @@
         460,
         167,
         762,
-        648.38
+        622.38
       ],
       "style": 3
     },
@@ -949,13 +949,13 @@
       "style": 3
     },
     {
-      "label": "有 2 个决定待处理 先指定项目，3 项分析可以一起继续。 查看待处理",
+      "label": "有 2 个决定待处理 先确认项目，3 项分析可以一起继续。 查看待处理",
       "selector": "div.overview-title",
       "box": [
         460,
         244.98,
         762,
-        87.59
+        83.59
       ],
       "style": 44
     },
@@ -964,20 +964,20 @@
       "selector": "div.key",
       "box": [
         460,
-        376.58,
+        372.58,
         762,
-        19
+        16
       ],
       "style": 45
     },
     {
-      "label": "优先处理 按影响范围排序 为“客户门户”选择项目 影响 3 个会话 · ",
+      "label": "优先处理 按影响范围排序 确认“客户门户”属于 Orbit Web 影响",
       "selector": "div.blocklist",
       "box": [
         460,
-        418.58,
+        411.58,
         762,
-        245
+        229
       ],
       "style": 46
     },
@@ -986,9 +986,9 @@
       "selector": "div.blocktitle",
       "box": [
         461,
-        419.58,
+        412.58,
         760,
-        43
+        40
       ],
       "style": 47
     },
@@ -997,9 +997,9 @@
       "selector": "div.throttle",
       "box": [
         460,
-        686.58,
+        663.58,
         762,
-        128.8
+        125.8
       ],
       "style": 48
     },
@@ -1008,7 +1008,7 @@
       "selector": "div.control",
       "box": [
         479,
-        703.58,
+        680.58,
         724,
         22
       ],
@@ -1019,9 +1019,9 @@
       "selector": "div.holding",
       "box": [
         479,
-        766.38,
+        743.38,
         724,
-        32
+        29
       ],
       "style": 50
     }

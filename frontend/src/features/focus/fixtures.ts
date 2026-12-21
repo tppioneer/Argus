@@ -15,7 +15,7 @@ export const seed: Task[] = [
     n: 1201 + i,
     title,
     phase: 'route',
-    project: '未指定项目',
+    project: '待确认项目',
     kind: 'analysis',
     icon: opencode,
   })),
@@ -24,7 +24,7 @@ export const seed: Task[] = [
     n: 1046,
     title: '退出登录后无法返回首页',
     phase: 'running',
-    project: 'Nova API',
+    project: 'Orbit Web',
     icon: opencode,
   },
   {
@@ -45,7 +45,7 @@ export const seed: Task[] = [
     n: 1051,
     title: '批量上传在第十个文件处中断',
     phase: 'done',
-    project: 'Nova API',
+    project: 'Orbit Web',
     icon: opencode,
   },
 ]

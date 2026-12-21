@@ -1,10 +1,10 @@
 {
   "version": "0.0.1",
   "id": "54",
-  "title": "只追问缺少的信息",
+  "title": "只派发当前项目的问题",
   "section": "任务分发",
   "baseline": "../screenshots/54-bot-question.png",
-  "sha256": "95dc59b42e4768887aaf0e008b4662c9c797f915f121462527b0e9f8c8bdb0fc",
+  "sha256": "9e58bac6a63cca7a7dc4d5feebead9d7aa26cbf72185624c4eb3a65ea1f1ec9e",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -18,8 +18,8 @@
     ]
   },
   "route": "/argus-bot.html",
-  "action": "另开对话，发送导出 CSV 和小屏表头两条标题",
-  "expected": "另一批任务中，导出 CSV 的问题缺少项目归属。选择项目时，其他子会话照常分析。",
+  "action": "另开对话，输入退出登录与小屏表头问题",
+  "expected": "小汐只派发 Orbit Web 的表头问题，Nova API 的问题保留在输入框并提示切换 Bot。",
   "source": "../../frontend/src/features/bot/Relay.tsx",
   "related": [
     "../../frontend/src/features/bot/Reports.tsx",
@@ -39,22 +39,11 @@
       "selector": "div.rl-board",
       "box": [
         488,
-        319.34,
+        296.11,
         746,
-        341
+        153
       ],
       "style": 0
-    },
-    {
-      "label": "请选择这项任务的所属项目。 Orbit Web Nova API Atl",
-      "selector": "div.rl-question",
-      "box": [
-        552,
-        432.34,
-        663,
-        72
-      ],
-      "style": 1
     },
     {
       "label": "窗口",
@@ -65,7 +54,7 @@
         1340,
         836
       ],
-      "style": 2
+      "style": 1
     },
     {
       "label": "窗口标题栏",
@@ -76,7 +65,7 @@
         1340,
         46
       ],
-      "style": 3
+      "style": 2
     },
     {
       "label": "工作区",
@@ -87,7 +76,7 @@
         1074,
         790
       ],
-      "style": 1
+      "style": 3
     },
     {
       "label": "任务输入区",
@@ -127,9 +116,9 @@
       "selector": "button",
       "box": [
         328,
-        45,
+        46.5,
         25.81,
-        19
+        16
       ],
       "style": 7
     },
@@ -138,9 +127,9 @@
       "selector": "button",
       "box": [
         387.81,
-        45,
+        46.5,
         49.66,
-        19
+        16
       ],
       "style": 7
     },
@@ -178,7 +167,7 @@
       "style": 9
     },
     {
-      "label": "待处理 1",
+      "label": "待处理",
       "selector": "button",
       "box": [
         55,
@@ -205,7 +194,7 @@
       "box": [
         65,
         264,
-        26.02,
+        26,
         13
       ],
       "style": 11
@@ -291,7 +280,7 @@
       "style": 14
     },
     {
-      "label": "小屏幕下表头遮挡第一行",
+      "label": "批量上传在第十个文件处中断",
       "selector": "button.thread.rl-thread",
       "box": [
         51,
@@ -302,11 +291,22 @@
       "style": 14
     },
     {
+      "label": "小屏幕下表头遮挡第一行",
+      "selector": "button.thread.rl-thread",
+      "box": [
+        51,
+        437,
+        239,
+        28
+      ],
+      "style": 14
+    },
+    {
       "label": "展开Orbit Web的历史会话",
       "selector": "button",
       "box": [
         61,
-        437,
+        465,
         27,
         26
       ],
@@ -320,7 +320,7 @@
       "selector": "button",
       "box": [
         88,
-        437,
+        465,
         202,
         26
       ],
@@ -331,7 +331,7 @@
       "selector": "button.wExp",
       "box": [
         51,
-        467,
+        495,
         27,
         32
       ],
@@ -345,7 +345,7 @@
       "selector": "button.wName",
       "box": [
         78,
-        467,
+        495,
         180,
         32
       ],
@@ -356,7 +356,7 @@
       "selector": "button.wEdit",
       "box": [
         258,
-        467,
+        495,
         32,
         32
       ],
@@ -364,17 +364,6 @@
     },
     {
       "label": "退出登录后无法返回首页",
-      "selector": "button.thread.rl-thread",
-      "box": [
-        51,
-        499,
-        239,
-        28
-      ],
-      "style": 14
-    },
-    {
-      "label": "批量上传在第十个文件处中断",
       "selector": "button.thread.rl-thread",
       "box": [
         51,
@@ -515,69 +504,11 @@
       "style": 22
     },
     {
-      "label": "导出 CSV 时列顺序错误 OpenCode 独立会话 S-1052 待",
-      "selector": "button.rl-item",
-      "box": [
-        489,
-        363.34,
-        744,
-        69
-      ],
-      "state": {
-        "expanded": "true"
-      },
-      "style": 23
-    },
-    {
-      "label": "Orbit Web",
-      "selector": "button",
-      "box": [
-        552,
-        464.34,
-        111.38,
-        40
-      ],
-      "style": 24
-    },
-    {
-      "label": "Nova API",
-      "selector": "button",
-      "box": [
-        672.38,
-        464.34,
-        105.86,
-        40
-      ],
-      "style": 24
-    },
-    {
-      "label": "Atlas Docs",
-      "selector": "button",
-      "box": [
-        787.23,
-        464.34,
-        115.03,
-        40
-      ],
-      "style": 24
-    },
-    {
-      "label": "打开会话",
-      "selector": "button.rl-link.rl-open",
-      "box": [
-        1142.39,
-        518.84,
-        72.61,
-        19
-      ],
-      "style": 25
-    },
-    {
       "label": "小屏幕下表头遮挡第一行 Orbit Web OpenCode 独立会话 ",
       "selector": "button.rl-item",
       "box": [
         489,
-        551.34,
+        340.11,
         744,
         69
       ],
@@ -591,11 +522,11 @@
       "selector": "button.rl-link.rl-step",
       "box": [
         1121.59,
-        630.84,
+        421.11,
         94.41,
-        19
+        16
       ],
-      "style": 26
+      "style": 24
     },
     {
       "label": "任务输入",
@@ -606,7 +537,7 @@
         754,
         32
       ],
-      "style": 27
+      "style": 25
     },
     {
       "label": "选择本地 Markdown 文件",
@@ -617,46 +548,35 @@
         30,
         31
       ],
-      "style": 28
+      "style": 26
     },
     {
-      "label": "选择项目",
+      "label": "查看绑定项目",
       "selector": "button.qb-trigger",
       "box": [
         510,
         798.5,
-        127.63,
+        126.06,
         32
       ],
       "state": {
         "expanded": "false"
       },
-      "style": 29
+      "style": 27
     },
     {
       "label": "选择子 Agent",
       "selector": "button.qb-trigger",
       "box": [
-        654.63,
+        653.06,
         798.5,
-        187.52,
+        187.56,
         32
       ],
       "state": {
         "expanded": "false"
       },
-      "style": 29
-    },
-    {
-      "label": "从会话添加",
-      "selector": "button.rl-from",
-      "box": [
-        1068,
-        799,
-        108,
-        31
-      ],
-      "style": 30
+      "style": 27
     },
     {
       "label": "发送",
@@ -667,13 +587,10 @@
         33,
         33
       ],
-      "state": {
-        "disabled": true
-      },
-      "style": 31
+      "style": 28
     },
     {
-      "label": "Argus 项目 我的 Bot 小汐 新建会话 搜索 待处理 1 我的 ",
+      "label": "Argus 项目 我的 Bot 小汐 新建会话 搜索 待处理 我的 Bo",
       "selector": "div.desk.rl-desktop",
       "box": [
         0,
@@ -681,7 +598,7 @@
         1416,
         900
       ],
-      "style": 32
+      "style": 29
     },
     {
       "label": "Argus",
@@ -692,7 +609,7 @@
         266,
         28
       ],
-      "style": 33
+      "style": 30
     },
     {
       "label": "img",
@@ -703,18 +620,18 @@
         25,
         25
       ],
-      "style": 34
+      "style": 31
     },
     {
       "label": "项目 我的 Bot 小汐",
       "selector": "div.winCaption",
       "box": [
         328,
-        45,
+        46.5,
         169.28,
-        19
+        16
       ],
-      "style": 35
+      "style": 32
     },
     {
       "label": "winBtns",
@@ -728,7 +645,7 @@
       "style": 8
     },
     {
-      "label": "新建会话 搜索 待处理 1 我的 Bot",
+      "label": "新建会话 搜索 待处理 我的 Bot",
       "selector": "div.navlist",
       "box": [
         38,
@@ -736,7 +653,7 @@
         265,
         156
       ],
-      "style": 36
+      "style": 33
     },
     {
       "label": "项目 Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据",
@@ -747,7 +664,7 @@
         265,
         532
       ],
-      "style": 37
+      "style": 34
     },
     {
       "label": "项目",
@@ -758,7 +675,7 @@
         231,
         46
       ],
-      "style": 38
+      "style": 35
     },
     {
       "label": "Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据 订单",
@@ -767,9 +684,9 @@
         51,
         293,
         239,
-        170
+        198
       ],
-      "style": 39
+      "style": 36
     },
     {
       "label": "Orbit Web",
@@ -780,7 +697,7 @@
         239,
         32
       ],
-      "style": 40
+      "style": 37
     },
     {
       "label": "img",
@@ -791,7 +708,7 @@
         16,
         16
       ],
-      "style": 41
+      "style": 38
     },
     {
       "label": "img",
@@ -802,7 +719,7 @@
         16,
         16
       ],
-      "style": 41
+      "style": 38
     },
     {
       "label": "img",
@@ -813,7 +730,7 @@
         16,
         16
       ],
-      "style": 41
+      "style": 38
     },
     {
       "label": "img",
@@ -824,62 +741,62 @@
         16,
         16
       ],
-      "style": 41
-    },
-    {
-      "label": "历史会话 12",
-      "selector": "div.wHistory",
-      "box": [
-        51,
-        437,
-        239,
-        26
-      ],
-      "style": 39
-    },
-    {
-      "label": "历史会话 12",
-      "selector": "div.wHistLink",
-      "box": [
-        61,
-        437,
-        229,
-        26
-      ],
-      "style": 42
-    },
-    {
-      "label": "Nova API 退出登录后无法返回首页 批量上传在第十个文件处中断 历",
-      "selector": "div.project",
-      "box": [
-        51,
-        467,
-        239,
-        114
-      ],
-      "style": 39
-    },
-    {
-      "label": "Nova API",
-      "selector": "div.winProject",
-      "box": [
-        51,
-        467,
-        239,
-        32
-      ],
-      "style": 40
+      "style": 38
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         82,
-        505,
+        443,
         16,
         16
       ],
-      "style": 41
+      "style": 38
+    },
+    {
+      "label": "历史会话 12",
+      "selector": "div.wHistory",
+      "box": [
+        51,
+        465,
+        239,
+        26
+      ],
+      "style": 36
+    },
+    {
+      "label": "历史会话 12",
+      "selector": "div.wHistLink",
+      "box": [
+        61,
+        465,
+        229,
+        26
+      ],
+      "style": 39
+    },
+    {
+      "label": "Nova API 退出登录后无法返回首页 历史会话 1",
+      "selector": "div.project",
+      "box": [
+        51,
+        495,
+        239,
+        86
+      ],
+      "style": 36
+    },
+    {
+      "label": "Nova API",
+      "selector": "div.winProject",
+      "box": [
+        51,
+        495,
+        239,
+        32
+      ],
+      "style": 37
     },
     {
       "label": "img",
@@ -890,7 +807,7 @@
         16,
         16
       ],
-      "style": 41
+      "style": 38
     },
     {
       "label": "历史会话 1",
@@ -901,7 +818,7 @@
         239,
         26
       ],
-      "style": 39
+      "style": 36
     },
     {
       "label": "历史会话 1",
@@ -912,7 +829,7 @@
         229,
         26
       ],
-      "style": 42
+      "style": 39
     },
     {
       "label": "Atlas Docs 新建会话",
@@ -923,7 +840,7 @@
         239,
         64
       ],
-      "style": 39
+      "style": 36
     },
     {
       "label": "Atlas Docs",
@@ -934,7 +851,7 @@
         239,
         32
       ],
-      "style": 40
+      "style": 37
     },
     {
       "label": "Alex Chen",
@@ -945,7 +862,7 @@
         227,
         57
       ],
-      "style": 43
+      "style": 40
     },
     {
       "label": "小汐 宿主 Codex 专注中 历史任务 新对话",
@@ -956,7 +873,7 @@
         1074,
         57
       ],
-      "style": 44
+      "style": 41
     },
     {
       "label": "img",
@@ -967,7 +884,7 @@
         32,
         29.77
       ],
-      "style": 45
+      "style": 42
     },
     {
       "label": "img",
@@ -978,7 +895,7 @@
         16,
         16
       ],
-      "style": 46
+      "style": 43
     },
     {
       "label": "专注中",
@@ -989,10 +906,10 @@
         104.7,
         32
       ],
-      "style": 47
+      "style": 44
     },
     {
-      "label": "按标题分析以下问题，先给方案 1. 导出 CSV 时列顺序错误 2. 小",
+      "label": "按标题分析以下问题，先给方案 1. 小屏幕下表头遮挡第一行 小汐 已派发",
       "selector": "div.bs-live",
       "box": [
         304,
@@ -1000,10 +917,10 @@
         1074,
         733
       ],
-      "style": 1
+      "style": 3
     },
     {
-      "label": "按标题分析以下问题，先给方案 1. 导出 CSV 时列顺序错误 2. 小",
+      "label": "按标题分析以下问题，先给方案 1. 小屏幕下表头遮挡第一行 小汐 已派发",
       "selector": "div.bs-scroll.rl-scroll",
       "box": [
         304,
@@ -1011,197 +928,142 @@
         1074,
         600
       ],
-      "style": 1
+      "style": 3
     },
     {
-      "label": "按标题分析以下问题，先给方案 1. 导出 CSV 时列顺序错误 2. 小",
+      "label": "按标题分析以下问题，先给方案 1. 小屏幕下表头遮挡第一行 小汐 已派发",
       "selector": "div.bs-convo",
       "box": [
         448,
         135,
         786,
-        530.34
+        357.25
       ],
-      "style": 48
+      "style": 45
     },
     {
-      "label": "按标题分析以下问题，先给方案 1. 导出 CSV 时列顺序错误 2. 小",
+      "label": "按标题分析以下问题，先给方案 1. 小屏幕下表头遮挡第一行 小汐 已派发",
       "selector": "div.rl-transcript",
       "box": [
         448,
         147,
         786,
-        513.34
+        331.25
       ],
-      "style": 1
+      "style": 3
     },
     {
-      "label": "按标题分析以下问题，先给方案 1. 导出 CSV 时列顺序错误 2. 小",
+      "label": "按标题分析以下问题，先给方案 1. 小屏幕下表头遮挡第一行",
       "selector": "div.rl-request",
       "box": [
         1005.39,
         147,
         228.61,
-        91.7
+        68.47
       ],
-      "style": 49
+      "style": 46
     },
     {
-      "label": "1. 导出 CSV 时列顺序错误 2. 小屏幕下表头遮挡第一行",
+      "label": "1. 小屏幕下表头遮挡第一行",
       "selector": "div.rl-quoted",
       "box": [
         1022.39,
         181.23,
         194.61,
-        46.47
+        23.23
       ],
-      "style": 50
+      "style": 47
     },
     {
       "label": "小汐",
       "selector": "div.rl-speaker",
       "box": [
         448,
-        251.7,
+        228.47,
         786,
         28.84
       ],
-      "style": 51
+      "style": 48
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         448,
-        251.7,
+        228.47,
         31,
         28.84
       ],
-      "style": 1
+      "style": 3
     },
     {
-      "label": "请先为 1 项选择项目。其余任务继续执行。 待你决定 · 1 2 个会话",
+      "label": "已派发 1 项只读分析。你可以继续追加任务，方案会集中回传。 后台执行 ",
       "selector": "div.rl-collect",
       "box": [
         488,
-        282.55,
+        259.31,
         746,
-        377.8
+        218.94
       ],
-      "style": 1
+      "style": 3
     },
     {
-      "label": "待你决定 · 1 2 个会话",
+      "label": "后台执行 1 个会话",
       "selector": "div.rl-board-head",
       "box": [
         489,
-        320.34,
+        297.11,
         744,
         42
       ],
-      "style": 52
-    },
-    {
-      "label": "导出 CSV 时列顺序错误 OpenCode 独立会话 S-1052 待",
-      "selector": "div.rl-line.rl-expanded",
-      "box": [
-        489,
-        362.34,
-        744,
-        179
-      ],
-      "style": 53
-    },
-    {
-      "label": "导出 CSV 时列顺序错误 OpenCode 独立会话 S-1052",
-      "selector": "div.rl-desc",
-      "box": [
-        553,
-        375.84,
-        493.03,
-        44
-      ],
-      "style": 1
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        553,
-        404.34,
-        14,
-        14
-      ],
-      "style": 54
-    },
-    {
-      "label": "请选择这项任务的所属项目。 Orbit Web Nova API Atl",
-      "selector": "div.rl-more",
-      "box": [
-        552,
-        432.34,
-        663,
-        109
-      ],
-      "style": 1
-    },
-    {
-      "label": "打开会话",
-      "selector": "div.rl-actions",
-      "box": [
-        552,
-        515.34,
-        663,
-        26
-      ],
-      "style": 55
+      "style": 49
     },
     {
       "label": "小屏幕下表头遮挡第一行 Orbit Web OpenCode 独立会话 ",
       "selector": "div.rl-line",
       "box": [
         489,
-        550.34,
+        339.11,
         744,
         70
       ],
-      "style": 53
+      "style": 50
     },
     {
       "label": "小屏幕下表头遮挡第一行 Orbit Web OpenCode 独立会话 ",
       "selector": "div.rl-desc",
       "box": [
         553,
-        563.84,
-        507.44,
-        44
+        354.61,
+        507.39,
+        40
       ],
-      "style": 1
+      "style": 3
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         649.58,
-        592.34,
+        380.11,
         14,
         14
       ],
-      "style": 54
+      "style": 51
     },
     {
-      "label": "未确认的任务保持只读，修改需逐项授权 模拟分析完成",
+      "label": "结果静默回传，可随时在这里查看 模拟分析完成",
       "selector": "div.rl-board-footer",
       "box": [
         489,
-        620.34,
+        409.11,
         744,
         39
       ],
-      "style": 56
+      "style": 52
     },
     {
-      "label": "项目 可选 子 Agent OpenCode 从会话添加",
+      "label": "Orbit Web 子 Agent OpenCode",
       "selector": "div.bs-follow",
       "box": [
         448,
@@ -1209,10 +1071,10 @@
         786,
         133
       ],
-      "style": 57
+      "style": 53
     },
     {
-      "label": "项目 可选 子 Agent OpenCode 从会话添加",
+      "label": "Orbit Web 子 Agent OpenCode",
       "selector": "div.bs-controls",
       "box": [
         464,
@@ -1220,51 +1082,51 @@
         754,
         35
       ],
-      "style": 58
+      "style": 54
     },
     {
-      "label": "项目 可选 子 Agent OpenCode",
+      "label": "Orbit Web 子 Agent OpenCode",
       "selector": "div.qb-choices",
       "box": [
         510,
         798.5,
-        332.14,
+        330.63,
         32
       ],
-      "style": 59
+      "style": 55
     },
     {
-      "label": "项目 可选",
+      "label": "Orbit Web",
       "selector": "div.qb-picker.qb-project",
       "box": [
         510,
         798.5,
-        127.63,
+        126.06,
         32
       ],
-      "style": 60
+      "style": 56
     },
     {
       "label": "子 Agent OpenCode",
       "selector": "div.qb-picker.qb-worker",
       "box": [
-        654.63,
+        653.06,
         798.5,
-        187.52,
+        187.56,
         32
       ],
-      "style": 60
+      "style": 56
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
-        721.77,
+        720.25,
         806.5,
         16,
         16
       ],
-      "style": 45
+      "style": 42
     }
   ],
   "styles": [
@@ -1287,17 +1149,6 @@
       "weight": "400",
       "line": "normal",
       "color": "rgb(32, 35, 43)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "normal"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(32, 35, 43)",
       "background": "rgb(255, 255, 255)",
       "radius": "11px",
       "padding": "46px 0px 0px",
@@ -1311,6 +1162,17 @@
       "line": "normal",
       "color": "rgb(40, 52, 74)",
       "background": "rgb(243, 246, 254)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(32, 35, 43)",
+      "background": "rgba(0, 0, 0, 0)",
       "radius": "0px",
       "padding": "0px",
       "gap": "normal"
@@ -1540,29 +1402,6 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(32, 35, 43)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "10px",
-      "padding": "8px 10px",
-      "gap": "normal",
-      "border": "1px solid rgb(218, 228, 241)"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
-      "weight": "480",
-      "line": "normal",
-      "color": "rgb(20, 117, 220)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "6px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "12.5px",
       "weight": "480",
       "line": "normal",
@@ -1608,21 +1447,10 @@
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "13.5px",
-      "weight": "475",
-      "line": "normal",
-      "color": "rgb(99, 113, 136)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "9px",
-      "padding": "0px 9px",
-      "gap": "7px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
       "weight": "400",
       "line": "normal",
       "color": "rgb(255, 255, 255)",
-      "background": "rgb(220, 227, 237)",
+      "background": "rgb(0, 122, 255)",
       "radius": "50%",
       "padding": "0px",
       "gap": "normal"
@@ -1882,17 +1710,6 @@
       "radius": "0px",
       "padding": "0px",
       "gap": "normal"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(32, 35, 43)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "16px"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",

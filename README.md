@@ -1,4 +1,8 @@
-# Argus · Windows V0.0.1
+# Argus · Windows · viewshot-v2
+
+[新版交互](design/INTERACTIONS.md#m07) · [创建 Bot](design/screenshots/35-bot-create.png) · [独立会话](design/screenshots/44-relay-session.png) · [同项目并行修改](design/screenshots/50-parallel-worktrees.png) · [查看工作区](design/screenshots/51-task-worktree.png) · [跨对话查询](design/screenshots/54-bot-question.png)
+
+本分支为设计演练。一个 Bot 绑定一个项目，可在不同对话中跟进该项目的任务，修改默认按问题分配独立的模拟 worktree。以下版本资料保留原始设计基线。
 
 以 Windows 最新确认稿为基础的设计工程。包含 14 个功能章节、159 个界面状态及同编号的前端标注、严格 TypeScript 源码、Windows 桌面宿主、组件库、视觉基准和验收脚本。
 
@@ -38,7 +42,7 @@ npm.cmd run dev
 | `/argus-thread.html#reply` | C01 从「优化首页加载性能」查看回复、切换结果和追问链接 |
 | `/argus-thread.html#handoff` | H01 独立演练。Codex 套餐额度用尽后，悬停右侧圆球，通过扇形菜单切换 Agent，或先保存提交配置 |
 | `/argus-thread.html#publish` | [H02 快捷提交](docs/CHAT.md#h02-快捷提交)。选择 git push 或企业 git mr、目标分支和可选的提交前同步。单击向当前会话发送提示词，Agent 预检并生成提交说明。Ctrl + 鼠标左键重新配置 |
-| `/argus-bot.html` | Bot 创建、已有报告交接、按标题分析与原会话续改 |
+| `/argus-bot.html` | Bot 创建、按标题分析、逐项授权与同项目并行修改 |
 | `/argus-focus.html#overview` | 并发概览和需要用户决定的事项 |
 | `/argus-space.html#history` | 从历史任务进入工作区回收 |
 | `/argus-modes.html#team` | 30 团队协作，右侧提交更改进入 30A，主控接收请求见 30B |
@@ -99,6 +103,6 @@ npm.cmd run visual -- --id 07A,07B --save
 
 ## V0.0.1 的边界
 
-现在可以操作界面、验证交互和编译桌面壳。Agent 探测与认证、模型调用、历史索引、MCP、终端、Git 和工作区清理使用示例状态。Bot 可读取用户在文件选择器中主动选择的 Markdown，粘贴路径只匹配演示报告。部分偏好保存在浏览器或 WebView2 的本机存储中。各演练模块之间尚未接入统一持久化服务。此版本不会启动真实 Agent、执行聊天中的命令或删除工作树。
+现在可以操作界面、验证交互和编译桌面壳。Agent 探测与认证、模型调用、历史索引、MCP、终端、Git 和工作区清理使用示例状态。Bot 可读取用户在文件选择器中主动选择的 Markdown，粘贴路径需要补选本机文件。部分偏好保存在浏览器或 WebView2 的本机存储中。各演练模块之间尚未接入统一持久化服务。此版本不会启动真实 Agent、执行聊天中的命令或删除工作树。
 
 浏览器预览和预置示例链接只提示目标应用。Windows 桌面版中，用户主动点击受支持的真实链接可启动外部应用。脚本只显示当前会话提供的源码，不执行。打开方式仅对 Argus 生效，不更改 Windows 的默认应用。

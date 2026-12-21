@@ -244,9 +244,9 @@ export function Conversation({
             </div>
             <p>
               {routeCount > 1
-                ? '指定一次项目，' + routeCount + ' 项只读分析就能继续。'
+                ? '确认所属项目，' + routeCount + ' 项只读分析就能继续。'
                 : routeCount
-                  ? '有 1 项分析需要指定项目。'
+                  ? '有 1 项分析需要确认项目。'
                   : '修改方案已回传，等待你确认。'}
               {decisions > 1 ? '另有一份修改方案待确认。' : ''}
             </p>

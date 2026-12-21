@@ -4,7 +4,7 @@
   "title": "从历史任务进入",
   "section": "空间回收",
   "baseline": "../screenshots/63-space-entry.png",
-  "sha256": "ddc3a79a70890acbf353cfaeea2313cd9fdfd9e1f66f1b7d9b3fd9aff54eab25",
+  "sha256": "8efa02edd05f6abbff9ad2170db97a08fdae86f2d6702f66f1b7f28c8acc8829",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -37,9 +37,9 @@
       "selector": "dialog.tt-dialog.rl-modal",
       "box": [
         370.5,
-        273.5,
+        281,
         675,
-        353
+        338
       ],
       "style": 0
     },
@@ -48,9 +48,9 @@
       "selector": "div.rl-board",
       "box": [
         488,
-        327.34,
+        323.34,
         746,
-        223
+        263
       ],
       "style": 1
     },
@@ -59,7 +59,7 @@
       "selector": "button",
       "box": [
         993.5,
-        295.5,
+        303,
         28,
         28
       ],
@@ -73,9 +73,9 @@
       "selector": "h2",
       "box": [
         394.5,
-        297.5,
-        63.02,
-        24
+        307,
+        63,
+        20
       ],
       "style": 3
     },
@@ -84,42 +84,42 @@
       "selector": "header",
       "box": [
         370.5,
-        273.5,
+        281,
         675,
         50
       ],
       "style": 4
     },
     {
-      "label": "导出、表格与鉴权问题 2 项已回传 · 1 项修改中",
+      "label": "导出问题 1 项已回传",
       "selector": "button.rl-history",
       "box": [
         394.5,
-        338.5,
+        346,
         627,
-        70
+        65
       ],
       "style": 5
     },
     {
-      "label": "订单筛选与批量上传 2 项已回传",
+      "label": "订单筛选与表头问题 2 项已回传",
       "selector": "button.rl-history",
       "box": [
         394.5,
-        408.5,
+        411,
         627,
-        70
+        65
       ],
       "style": 5
     },
     {
-      "label": "本地报告 · 订单、退出登录与租户切换 3 项已回传",
+      "label": "订单与租户切换 2 项已回传",
       "selector": "button.rl-history",
       "box": [
         394.5,
-        478.5,
+        476,
         627,
-        69
+        64
       ],
       "style": 5
     },
@@ -128,9 +128,9 @@
       "selector": "button.rl-link",
       "box": [
         814.38,
-        582.5,
+        576.5,
         85.52,
-        19
+        16
       ],
       "style": 6
     },
@@ -139,20 +139,20 @@
       "selector": "button.primary",
       "box": [
         917.89,
-        574.5,
+        567,
         101.61,
         35
       ],
       "style": 7
     },
     {
-      "label": "导出、表格与鉴权问题 2 项已回传 · 1 项修改中 订单筛选与批量上传",
+      "label": "导出问题 1 项已回传 订单筛选与表头问题 2 项已回传 订单与租户切换",
       "selector": "div.rl-modal-content",
       "box": [
         370.5,
-        323.5,
+        331,
         675,
-        233
+        218
       ],
       "style": 8
     },
@@ -161,7 +161,7 @@
       "selector": "footer",
       "box": [
         370.5,
-        556.5,
+        549,
         675,
         70
       ],

@@ -4,7 +4,7 @@
   "title": "宿主 Agent 的高级选项",
   "section": "我的 Bot",
   "baseline": "../screenshots/36-bot-lead.png",
-  "sha256": "f3d6eae7e0e2fecfff2e87875b5cd21d1a815966f0ebef2c3da3a32c64e0e745",
+  "sha256": "a799e07d343bced93b3d00ecda6b937e072029301b54ae807bec8dd9b6784cca",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -38,7 +38,7 @@
       "selector": "button.qb-disclosure",
       "box": [
         482,
-        429,
+        425.5,
         76.61,
         31
       ],
@@ -86,9 +86,9 @@
       "selector": "h1",
       "box": [
         540,
-        158.5,
+        161.5,
         86.42,
-        34
+        29
       ],
       "style": 4
     },
@@ -119,9 +119,9 @@
       "selector": "button",
       "box": [
         328,
-        45,
+        46.5,
         25.81,
-        19
+        16
       ],
       "style": 7
     },
@@ -130,9 +130,9 @@
       "selector": "button",
       "box": [
         387.81,
-        45,
+        46.5,
         49.66,
-        19
+        16
       ],
       "style": 7
     },
@@ -197,7 +197,7 @@
       "box": [
         65,
         264,
-        26.02,
+        26,
         13
       ],
       "style": 10
@@ -453,198 +453,212 @@
       "selector": "input",
       "box": [
         482,
-        243,
-        718,
+        241.5,
+        400.45,
         45
       ],
       "style": 20
+    },
+    {
+      "label": "绑定项目",
+      "selector": "button.qb-trigger",
+      "box": [
+        898.45,
+        241.5,
+        301.55,
+        45
+      ],
+      "state": {
+        "expanded": "false"
+      },
+      "style": 21
     },
     {
       "label": "Codex",
       "selector": "button",
       "box": [
         482,
-        333,
+        329.5,
         129.11,
         80
       ],
       "state": {
         "pressed": "false"
       },
-      "style": 21
+      "style": 22
     },
     {
       "label": "Claude Code",
       "selector": "button",
       "box": [
         622.11,
-        333,
+        329.5,
         129.13,
         80
       ],
       "state": {
         "pressed": "true"
       },
-      "style": 22
+      "style": 23
     },
     {
       "label": "OpenCode",
       "selector": "button",
       "box": [
         762.23,
-        333,
+        329.5,
         129.11,
         80
       ],
       "state": {
         "pressed": "false"
       },
-      "style": 21
+      "style": 22
     },
     {
       "label": "ZCode",
       "selector": "button",
       "box": [
         902.34,
-        333,
+        329.5,
         129.13,
         80
       ],
       "state": {
         "pressed": "false"
       },
-      "style": 21
+      "style": 22
     },
     {
       "label": "DeepSeek Harness",
       "selector": "button",
       "box": [
         1042.47,
-        333,
+        329.5,
         157.53,
         80
       ],
       "state": {
         "pressed": "false"
       },
-      "style": 23
+      "style": 24
     },
     {
       "label": "宿主 Agent",
       "selector": "button",
       "box": [
         506,
-        490,
+        486.5,
         333,
         31
       ],
       "state": {
         "pressed": "true"
       },
-      "style": 24
+      "style": 25
     },
     {
       "label": "子 Agent",
       "selector": "button",
       "box": [
         843,
-        490,
+        486.5,
         333,
         31
       ],
       "state": {
         "pressed": "false"
       },
-      "style": 25
+      "style": 26
     },
     {
       "label": "DTS MCP",
       "selector": "button",
       "box": [
         503,
-        568,
+        561.5,
         162.25,
         38
       ],
       "state": {
         "pressed": "false"
       },
-      "style": 26
+      "style": 27
     },
     {
       "label": "GitLab MCP",
       "selector": "button",
       "box": [
         674.25,
-        568,
+        561.5,
         162.25,
         38
       ],
       "state": {
         "pressed": "false"
       },
-      "style": 26
+      "style": 27
     },
     {
       "label": "GitHub MCP",
       "selector": "button",
       "box": [
         845.5,
-        568,
+        561.5,
         162.25,
         38
       ],
       "state": {
         "pressed": "false"
       },
-      "style": 26
+      "style": 27
     },
     {
       "label": "Jira MCP",
       "selector": "button",
       "box": [
         1016.75,
-        568,
+        561.5,
         162.25,
         38
       ],
       "state": {
         "pressed": "false"
       },
-      "style": 26
+      "style": 27
     },
     {
       "label": "消息输入",
       "selector": "textarea",
       "box": [
         503,
-        650,
+        640.5,
         676,
         124
       ],
-      "style": 27
+      "style": 28
     },
     {
       "label": "取消",
       "selector": "button.qb-cancel",
       "box": [
         989.88,
-        813,
+        803.5,
         27.81,
         41
       ],
-      "style": 28
+      "style": 29
     },
     {
       "label": "创建并开始对话",
       "selector": "button.primary.qb-create-button",
       "box": [
         1035.69,
-        813,
+        803.5,
         164.31,
         41
       ],
-      "style": 29
+      "style": 30
     },
     {
       "label": "Argus 项目 我的 Bot 创建 Bot 新建会话 搜索 待处理 我",
@@ -655,7 +669,7 @@
         1416,
         900
       ],
-      "style": 30
+      "style": 31
     },
     {
       "label": "Argus",
@@ -666,7 +680,7 @@
         266,
         28
       ],
-      "style": 31
+      "style": 32
     },
     {
       "label": "img",
@@ -677,18 +691,18 @@
         25,
         25
       ],
-      "style": 32
+      "style": 33
     },
     {
       "label": "项目 我的 Bot 创建 Bot",
       "selector": "div.winCaption",
       "box": [
         328,
-        45,
+        46.5,
         193.17,
-        19
+        16
       ],
-      "style": 33
+      "style": 34
     },
     {
       "label": "winBtns",
@@ -710,7 +724,7 @@
         265,
         156
       ],
-      "style": 34
+      "style": 35
     },
     {
       "label": "项目 Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据",
@@ -721,7 +735,7 @@
         265,
         532
       ],
-      "style": 35
+      "style": 36
     },
     {
       "label": "项目",
@@ -732,7 +746,7 @@
         231,
         46
       ],
-      "style": 36
+      "style": 37
     },
     {
       "label": "Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据 历史",
@@ -743,7 +757,7 @@
         239,
         123
       ],
-      "style": 37
+      "style": 38
     },
     {
       "label": "Orbit Web",
@@ -754,7 +768,7 @@
         239,
         34
       ],
-      "style": 38
+      "style": 39
     },
     {
       "label": "img",
@@ -765,7 +779,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 40
     },
     {
       "label": "img",
@@ -776,7 +790,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 40
     },
     {
       "label": "历史会话 12",
@@ -787,7 +801,7 @@
         239,
         29
       ],
-      "style": 37
+      "style": 38
     },
     {
       "label": "历史会话 12",
@@ -798,7 +812,7 @@
         229,
         29
       ],
-      "style": 40
+      "style": 41
     },
     {
       "label": "Nova API 退出登录后无法返回首页 历史会话 1",
@@ -809,7 +823,7 @@
         239,
         93
       ],
-      "style": 37
+      "style": 38
     },
     {
       "label": "Nova API",
@@ -820,7 +834,7 @@
         239,
         34
       ],
-      "style": 38
+      "style": 39
     },
     {
       "label": "img",
@@ -831,7 +845,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 40
     },
     {
       "label": "历史会话 1",
@@ -842,7 +856,7 @@
         239,
         29
       ],
-      "style": 37
+      "style": 38
     },
     {
       "label": "历史会话 1",
@@ -853,7 +867,7 @@
         229,
         29
       ],
-      "style": 40
+      "style": 41
     },
     {
       "label": "Atlas Docs 新建会话",
@@ -864,7 +878,7 @@
         239,
         66
       ],
-      "style": 37
+      "style": 38
     },
     {
       "label": "Atlas Docs",
@@ -875,7 +889,7 @@
         239,
         34
       ],
-      "style": 38
+      "style": 39
     },
     {
       "label": "Alex Chen",
@@ -886,7 +900,7 @@
         227,
         57
       ],
-      "style": 41
+      "style": 42
     },
     {
       "label": "我的 Bot 离线演示",
@@ -897,10 +911,10 @@
         1074,
         57
       ],
-      "style": 42
+      "style": 43
     },
     {
-      "label": "创建 Bot Bot 名称 宿主 Agent 负责派发任务和收集结果 C",
+      "label": "创建 Bot Bot 名称 绑定项目 每个 Bot 仅处理一个项目 No",
       "selector": "div.qb-create.qb-expanded",
       "box": [
         304,
@@ -908,195 +922,228 @@
         1074,
         733
       ],
-      "style": 43
+      "style": 44
     },
     {
-      "label": "创建 Bot Bot 名称 宿主 Agent 负责派发任务和收集结果 C",
+      "label": "创建 Bot Bot 名称 绑定项目 每个 Bot 仅处理一个项目 No",
       "selector": "form.qb-form",
       "box": [
         482,
-        154,
+        154.5,
         718,
-        700
+        690
       ],
-      "style": 44
+      "style": 45
     },
     {
       "label": "创建 Bot",
       "selector": "div.qb-intro",
       "box": [
         482,
-        154,
+        154.5,
         718,
         43
       ],
-      "style": 45
+      "style": 46
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         482.5,
-        154,
+        154.5,
         47,
         43.73
       ],
-      "style": 44
+      "style": 45
+    },
+    {
+      "label": "Bot 名称 绑定项目 每个 Bot 仅处理一个项目 Nova API",
+      "selector": "div.qb-identity",
+      "box": [
+        482,
+        215.5,
+        718,
+        71
+      ],
+      "style": 47
+    },
+    {
+      "label": "绑定项目 每个 Bot 仅处理一个项目",
+      "selector": "div.qb-label",
+      "box": [
+        899.45,
+        215.5,
+        300.55,
+        18
+      ],
+      "style": 48
+    },
+    {
+      "label": "Nova API",
+      "selector": "div.qb-picker.qb-project",
+      "box": [
+        898.45,
+        241.5,
+        301.55,
+        45
+      ],
+      "style": 45
     },
     {
       "label": "宿主 Agent 负责派发任务和收集结果",
       "selector": "div.qb-label.qb-lead",
       "box": [
         483,
-        305,
+        303.5,
         717,
-        20
+        18
       ],
-      "style": 46
+      "style": 48
     },
     {
       "label": "宿主 Agent",
       "selector": "div.qb-hosts",
       "box": [
         482,
-        333,
+        329.5,
         718,
         80
       ],
       "role": "group",
-      "style": 47
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        535.05,
-        350,
-        23,
-        23
-      ],
-      "style": 48
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        675.17,
-        350,
-        23,
-        23
-      ],
       "style": 49
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
-        815.28,
-        350,
-        23,
-        23
-      ],
-      "style": 48
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        955.41,
-        350,
-        23,
-        23
-      ],
-      "style": 48
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        1109.73,
-        350,
+        535.05,
+        346.5,
         23,
         23
       ],
       "style": 50
     },
     {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        675.17,
+        346.5,
+        23,
+        23
+      ],
+      "style": 51
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        815.28,
+        346.5,
+        23,
+        23
+      ],
+      "style": 50
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        955.41,
+        346.5,
+        23,
+        23
+      ],
+      "style": 50
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        1109.73,
+        346.5,
+        23,
+        23
+      ],
+      "style": 52
+    },
+    {
       "label": "宿主 Agent 子 Agent MCP 服务 DTS MCP GitL",
       "selector": "div.qb-adv",
       "box": [
         482,
-        468,
+        464.5,
         718,
-        326
+        320
       ],
-      "style": 51
+      "style": 53
     },
     {
       "label": "宿主 Agent 子 Agent",
       "selector": "div.qb-segment",
       "box": [
         503,
-        487,
+        483.5,
         676,
         37
       ],
-      "style": 52
+      "style": 54
     },
     {
       "label": "MCP 服务",
       "selector": "div.qb-caption",
       "box": [
         503,
-        539,
+        535.5,
         676,
-        20
+        17
       ],
-      "style": 53
+      "style": 55
     },
     {
       "label": "DTS MCP GitLab MCP GitHub MCP Jira M",
       "selector": "div.qb-tools",
       "box": [
         503,
-        568,
+        561.5,
         676,
         38
       ],
-      "style": 54
+      "style": 56
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         857.5,
-        578.5,
+        572,
         17,
         17
       ],
-      "style": 55
+      "style": 57
     },
     {
       "label": "宿主提示词 插入变量 插入变量 用户输入 {{request}} 可用工",
       "selector": "div.qb-caption",
       "box": [
         503,
-        621,
+        614.5,
         676,
-        20
+        17
       ],
-      "style": 53
+      "style": 55
     },
     {
       "label": "底部操作",
       "selector": "footer",
       "box": [
         482,
-        813,
+        803.5,
         718,
         41
       ],
-      "style": 56
+      "style": 58
     }
   ],
   "styles": [
@@ -1334,6 +1381,18 @@
       "gap": "normal",
       "border": "1px solid rgb(219, 226, 236)",
       "shadow": "rgba(28, 56, 96, 0.027) 0px 1px 3px 0px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(79, 97, 123)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "12px",
+      "padding": "0px 14px",
+      "gap": "7px",
+      "border": "1px solid rgb(219, 226, 236)"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
@@ -1621,6 +1680,17 @@
       "radius": "0px",
       "padding": "0px",
       "gap": "10px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 41, 59)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "0px 16px"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",

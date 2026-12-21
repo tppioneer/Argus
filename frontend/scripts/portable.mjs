@@ -88,7 +88,7 @@ const scenes = [
   ['29', '团队协作', 'modes#team-new'],
   ['33', '并行对比', 'modes#parallel'],
   ['39', '我的 Bot', 'bot'],
-  ['44', '本地报告交接', 'bot#session'],
+  ['44', '独立会话内确认', 'bot#session'],
   ['52', '按标题派发任务', 'bot#titles'],
   ['62', 'MR 检视', 'focus#mr'],
   ['F01', '并发任务总览', 'focus#overview'],

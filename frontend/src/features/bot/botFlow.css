@@ -59,7 +59,7 @@
   color: #7c879c;
   font-weight: 410;
 }
-.qb-form > input,
+.qb-identity > input,
 .qb-adv textarea {
   border: 1px solid #dbe2ec;
   outline: 0;
@@ -75,7 +75,7 @@
   color: #1c2a40;
   width: 100%;
 }
-.qb-form > input:focus,
+.qb-identity > input:focus,
 .qb-adv textarea:focus {
   border-color: #82b9fc;
   box-shadow: 0 0 0 3px #007aff0e;
@@ -678,4 +678,49 @@
   .qb-expanded .qb-adv textarea {
     height: 123px;
   }
+}
+
+.qb-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(236px, 42%);
+  gap: 0 16px;
+}
+.qb-identity > input {
+  grid-area: 2 / 1;
+}
+.qb-identity .qb-trigger {
+  width: 100%;
+  height: 100%;
+  border: 1px solid #dbe2ec;
+  border-radius: 12px;
+  padding: 0 14px;
+}
+.qb-identity .qb-trigger b {
+  margin-right: auto;
+}
+.qb-identity .qb-sheet {
+  top: calc(100% + 5px) !important;
+  bottom: auto !important;
+  width: 100%;
+}
+.qb-binding {
+  width: 238px;
+  padding: 2px 4px;
+}
+.qb-binding > div:nth-child(2) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--blue);
+  padding: 6px 10px;
+}
+.qb-binding b {
+  margin-right: auto;
+}
+.qb-binding p {
+  white-space: normal;
+  margin: 6px 10px;
+  color: #64758b;
+  font-size: 12px;
+  line-height: 1.65;
 }

@@ -16,22 +16,18 @@ import {
 import { names, projectName } from './relayLogic'
 import { mayContinue } from './guardedRoutes'
 import { nameOf, logo, Project, Flag, RouteBadge, Waiting, revision, Quiet } from './RelayFrame'
-import { FilePane, Summary, Result, ProjectQuestion, Approve, InternalRestart } from './Reports'
+import { Worktree, Summary, Result, ProjectQuestion, Approve, InternalRestart } from './Reports'
 
 export function Session({
   row,
   dispatch,
   goBack,
-  add,
-  preview,
   group,
   botName,
 }: {
   row: Report
   dispatch: Respond
   goBack: () => void
-  add: OpenSession
-  preview: PreviewFile
   group?: Batch
   botName: string
 }) {
@@ -75,7 +71,9 @@ export function Session({
                     : '按标题派发'}
               </span>
               <div className="push" />
-              {row.phase === 'review' && <span>方案 {revision(row)}</span>}
+              {(row.phase === 'review' || row.phase === 'ready') && (
+                <span>方案 {revision(row)}</span>
+              )}
               <RouteBadge row={row} />
               <Flag row={row} />
             </div>
@@ -88,7 +86,7 @@ export function Session({
                   '。'
                 : row.kind === 'external'
                   ? '请读取本地文档「' + row.path + '」，先核对方案。'
-                  : '分析「' + row.title + '」，把方案写进本地 Markdown，先不要改代码。'}
+                  : '分析「' + row.title + '」，先给出修改方案，等我确认。'}
             </div>
             <div className="rl-speaker">
               {logo(row.worker, 22)}
@@ -98,7 +96,7 @@ export function Session({
             {row.phase === 'blocked' ? (
               <InternalRestart action={dispatch} />
             ) : row.phase === 'project' ? (
-              <ProjectQuestion action={dispatch} />
+              <ProjectQuestion boundProjectId={row.boundProjectId} action={dispatch} />
             ) : row.phase === 'queued' ? (
               <Waiting row={row} />
             ) : row.phase === 'analysis' ? (
@@ -109,13 +107,7 @@ export function Session({
             ) : (
               <>
                 <Summary row={row} />
-                <FilePane row={row} add={row.phase === 'ready' ? add : null} preview={preview} />
-                {row.phase === 'ready' && (
-                  <p className="rl-tip">
-                    <ShieldCheck size={15} />
-                    已保存分析报告，尚未修改代码。
-                  </p>
-                )}
+                <Worktree row={row} />
               </>
             )}
             {row.history
@@ -150,7 +142,7 @@ export function Session({
           </div>
         </div>
         <div className="rl-session-bottom">
-          {row.phase === 'review' && (
+          {(row.phase === 'review' || row.phase === 'ready') && (
             <div className={'rl-approval' + (feedback.trim() ? ' rl-waiting-draft' : '')}>
               <ShieldCheck size={16} />
               {feedback.trim()
@@ -163,7 +155,7 @@ export function Session({
             </div>
           )}
           {row.phase === 'blocked' || row.phase === 'queued' ? null : restricted ? (
-            <p className="rl-warn">此会话的原模型已受限。可将报告交给 Bot，在新内部会话中分析。</p>
+            <p className="rl-warn">此会话的原模型已受限。</p>
           ) : busy ? (
             <div className="rl-approval">
               <span>{row.phase === 'analysis' ? '只读分析' : '方案已确认'}</span>
@@ -175,6 +167,11 @@ export function Session({
                 <FastForward size={15} />
                 {past ? '模拟修改完成' : '模拟分析完成'}
               </button>
+            </div>
+          ) : row.phase === 'done' && !group ? (
+            <div className="rl-approval">
+              <CheckCircle2 size={17} />
+              已在本会话完成修改与验证
             </div>
           ) : row.phase === 'done' ? (
             <div className="rl-approval">
@@ -395,7 +392,10 @@ export function ReviewInbox({
               ) : row.phase === 'project' ? (
                 <div className="block">
                   <h2>{row.title}</h2>
-                  <ProjectQuestion action={(a) => dispatch([row.sessionId], a)} />
+                  <ProjectQuestion
+                    boundProjectId={row.boundProjectId}
+                    action={(a) => dispatch([row.sessionId], a)}
+                  />
                 </div>
               ) : (
                 <>
@@ -407,14 +407,16 @@ export function ReviewInbox({
                     </div>
                     <h2>{row.title}</h2>
                     <Summary row={row} />
-                    <button
-                      style={{ margin: '16px 0 19px' }}
-                      onClick={() => preview(row)}
-                      className="rl-file-link"
-                    >
-                      <FileText size={15} />
-                      {nameOf(row.path)}
-                    </button>
+                    {row.kind === 'external' && row.path && (
+                      <button
+                        style={{ margin: '16px 0 19px' }}
+                        onClick={() => preview(row)}
+                        className="rl-file-link"
+                      >
+                        <FileText size={15} />
+                        {nameOf(row.path)}
+                      </button>
+                    )}
                     <div className="reply">
                       <button onClick={() => open(row)} className="rl-link">
                         去会话调整

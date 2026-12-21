@@ -33,7 +33,7 @@
 | 20–28 对话审查 | `/argus-thread.html` | `features/thread/Chat.tsx`、`ThreadInbox.tsx`、`Changes.tsx`、`store.ts` | 当前问题就地选择、待处理、终端、差异、快捷提交与设置中的主题切换 |
 | 29–34A 多 Agent | `/argus-modes.html#team-new`、`#team`、`#compare-new` | `features/modes/SessionModes.tsx`、`multi.tsx`、`Parallel.tsx` | 团队分工、主控提交、独立上下文、局部等待、证据与采纳 |
 | 35–43 我的 Bot | `/argus-bot.html` | `features/bot/BotFlow.tsx`、`BotExamples.tsx`、`botPreferences.ts` | 创建时选择宿主和高级项，首页管理示例，发送时选执行者 |
-| 44–51A 本地报告 | `/argus-bot.html#session`，51A 使用 `/argus-bot.html` | `features/bot/Reports.tsx`、`localIntake.ts`、`TaskSession.tsx` | 识别多路径，按来源匹配，外部同名 Markdown 另选项目 |
+| 44–51A 会话与工作区 | `/argus-bot.html#session`，51A 使用 `/argus-bot.html` | `features/bot/Reports.tsx`、`localIntake.ts`、`TaskSession.tsx` | 独立会话就地审批，一个 Bot 绑定一个项目，按问题分配 worktree |
 | 52–62A 任务分发 | `/argus-bot.html`、`/argus-focus.html#mr` | `features/bot/Relay.tsx`、`dispatch.ts`、`relayLogic.ts`、`workerPool.ts`、`BotSummary.tsx` | 按标题分析、并发排队、补问、追加、旧版审批失效、原会话续改、汇总 |
 | F01–F13 专注调度 | `/argus-focus.html#overview` | `features/focus/queue.ts`、`Decisions.tsx`、`Overview.tsx`、`Review.tsx` | 按决定聚合、静默返回、范围授权、恢复第 42 行与草稿 |
 | 63–69A 空间回收 | `/argus-space.html#history`、`#open` | `features/bot/Space.tsx`、`Reclaim.tsx`、`reclaimRules.ts` | 预检、仅归档、清理、跳过保护项和恢复 |
@@ -55,7 +55,7 @@
 | 聊天与链接 | `features/thread/rich` 使用本地回复、图表和网站缩略图。浏览器与预置链接仅提示目标应用 | 真实链接只在用户点击后经 `services/openWith.ts` 交给 Windows 宿主的 [internal/openwith](../internal/openwith)。网页和 Markdown 各有一项偏好。会话内代码和脚本由 `rich/SourcePane.tsx` 只读显示，只用当前会话的文件内容，不访问磁盘 |
 | 切换 Agent | `sourceAgentId` 表示会话来源，`agentId` 表示执行者，`botId` 和 `modelId` 分别表示角色与模型。C01 直接追问仍由 Claude Code 署名。独立演练的审批与普通工作台隔离 | 核验项目、实际工作区、分支、权限与模型状态。原生 Agent 会话 ID 不能跨提供方直接复用 |
 | 快捷提交 | `handoff/publish.ts` 生成和预览同一条提示词，`main.tsx` 复用当前会话发送逻辑 | 工作区文件数仅供参考。由 Agent 预检、隔离改动、生成提交说明并报告结果。未得到真实执行结果时不可清空工作区状态 |
-| Bot | 录入文件路径、选择 Markdown、按标题派发及授权可演练。支持读取用户主动选择的文件。只粘贴路径时匹配已知报告 | 文件名与文档内容不能证明会话身份。主控仅分发和收集。仅从该子 Agent 可用的模型池中分配，满载时排队。以子会话 ID、消息 ID、方案版本关联结果，避免重复派发与过时审批 |
+| Bot | 录入文件路径、选择 Markdown、按标题派发及授权可演练。支持读取用户主动选择的文件。粘贴路径需补选文件，不关联其他会话 | 文件名与文档内容不能证明会话身份。主控仅分发和收集。仅从该子 Agent 可用的模型池中分配，满载时排队。以子会话 ID、消息 ID、方案版本关联结果，避免重复派发与过时审批 |
 | 专注与回收 | 并发、审批、终端、回收、Git 和结果回传均为演示状态 | 不允许根据界面快照直接执行删除。真实动作前重新检查工作区，并区分仅归档与清理工作树 |
 
 ## 核对设置与聊天的联动

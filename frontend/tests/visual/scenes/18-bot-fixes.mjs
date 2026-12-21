@@ -17,6 +17,7 @@ export default async function run({ page, open, shot }) {
   await click('.rl-compose .bs-send')
   await el('.rl-question').waitFor()
   assert.equal(await el('.rl-approve').count(), 0)
+  assert.equal(await el('.rl-question button').count(), 1)
   await shot('51A')
   await el('.rl-question button').first().click()
   assert.match(await el('.rl-item').innerText(), /Orbit Web/)
@@ -71,7 +72,12 @@ export default async function run({ page, open, shot }) {
   await open(bot)
   await button('选择子 Agent').click()
   await click('.qb-worker .qb-option[aria-label="Codex"]')
-  await el('.rl-compose textarea').fill('导出 CSV 时列顺序错误')
+  await el('input[type=file]').setInputFiles({
+    name: '导出.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from('# 导出 CSV 时列顺序错误'),
+  })
+  await el('.rl-unlinked').waitFor()
   await click('.rl-compose .bs-send')
   await el('.rl-question').waitFor()
   await button('设置').click()

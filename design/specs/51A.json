@@ -1,10 +1,10 @@
 {
   "version": "0.0.1",
   "id": "51A",
-  "title": "外来报告先确认项目",
-  "section": "本地报告",
+  "title": "确认附件所属项目",
+  "section": "会话与工作区",
   "baseline": "../screenshots/51A-report-project.png",
-  "sha256": "a50fd1aeaa854a79e0ea4caca37866b40416b2610487e2eba837c362a1a54957",
+  "sha256": "e695a684c77b24929dad2e12a2923dbd47a808d0fb30a4936085984522ffe7e0",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -18,8 +18,8 @@
     ]
   },
   "route": "/argus-bot.html",
-  "action": "不指定项目，选择含修改方案的 API报告.md 后发送",
-  "expected": "文件名不能决定所属项目。用户选定项目后在新会话处理，不沿用同名文件的授权。",
+  "action": "选择外部 Markdown 后发送",
+  "expected": "附件只能作为新任务输入，先确认是否属于该 Bot 绑定的项目。",
   "source": "../../frontend/src/features/bot/Relay.tsx",
   "related": [
     "../../frontend/src/features/bot/Reports.tsx",
@@ -41,18 +41,18 @@
         488,
         310.78,
         746,
-        271
+        269
       ],
       "style": 0
     },
     {
-      "label": "请选择这项任务的所属项目。 Orbit Web Nova API Atl",
+      "label": "请确认附件属于当前项目，再继续处理。 Orbit Web",
       "selector": "div.rl-question",
       "box": [
         552,
         423.78,
         663,
-        72
+        70
       ],
       "style": 1
     },
@@ -127,9 +127,9 @@
       "selector": "button",
       "box": [
         328,
-        45,
+        46.5,
         25.81,
-        19
+        16
       ],
       "style": 7
     },
@@ -138,9 +138,9 @@
       "selector": "button",
       "box": [
         387.81,
-        45,
+        46.5,
         49.66,
-        19
+        16
       ],
       "style": 7
     },
@@ -205,7 +205,7 @@
       "box": [
         65,
         264,
-        26.02,
+        26,
         13
       ],
       "style": 11
@@ -500,30 +500,8 @@
       "selector": "button",
       "box": [
         552,
-        455.78,
+        453.78,
         111.38,
-        40
-      ],
-      "style": 24
-    },
-    {
-      "label": "Nova API",
-      "selector": "button",
-      "box": [
-        672.38,
-        455.78,
-        105.86,
-        40
-      ],
-      "style": 24
-    },
-    {
-      "label": "Atlas Docs",
-      "selector": "button",
-      "box": [
-        787.23,
-        455.78,
-        115.03,
         40
       ],
       "style": 24
@@ -533,9 +511,9 @@
       "selector": "button.rl-file-link",
       "box": [
         552,
-        510.28,
+        509.78,
         86.97,
-        19
+        16
       ],
       "style": 25
     },
@@ -544,9 +522,9 @@
       "selector": "button.rl-link.rl-open",
       "box": [
         1142.39,
-        510.28,
+        509.78,
         72.61,
-        19
+        16
       ],
       "style": 26
     },
@@ -573,12 +551,12 @@
       "style": 28
     },
     {
-      "label": "选择项目",
+      "label": "查看绑定项目",
       "selector": "button.qb-trigger",
       "box": [
         510,
         798.5,
-        127.63,
+        126.06,
         32
       ],
       "state": {
@@ -590,26 +568,15 @@
       "label": "选择子 Agent",
       "selector": "button.qb-trigger",
       "box": [
-        654.63,
+        653.06,
         798.5,
-        187.52,
+        187.56,
         32
       ],
       "state": {
         "expanded": "false"
       },
       "style": 29
-    },
-    {
-      "label": "从会话添加",
-      "selector": "button.rl-from",
-      "box": [
-        1068,
-        799,
-        108,
-        31
-      ],
-      "style": 30
     },
     {
       "label": "发送",
@@ -623,7 +590,7 @@
       "state": {
         "disabled": true
       },
-      "style": 31
+      "style": 30
     },
     {
       "label": "Argus 项目 我的 Bot 小汐 新建会话 搜索 待处理 1 我的 ",
@@ -634,7 +601,7 @@
         1416,
         900
       ],
-      "style": 32
+      "style": 31
     },
     {
       "label": "Argus",
@@ -645,7 +612,7 @@
         266,
         28
       ],
-      "style": 33
+      "style": 32
     },
     {
       "label": "img",
@@ -656,18 +623,18 @@
         25,
         25
       ],
-      "style": 34
+      "style": 33
     },
     {
       "label": "项目 我的 Bot 小汐",
       "selector": "div.winCaption",
       "box": [
         328,
-        45,
+        46.5,
         169.28,
-        19
+        16
       ],
-      "style": 35
+      "style": 34
     },
     {
       "label": "winBtns",
@@ -689,7 +656,7 @@
         265,
         156
       ],
-      "style": 36
+      "style": 35
     },
     {
       "label": "项目 Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据",
@@ -700,7 +667,7 @@
         265,
         532
       ],
-      "style": 37
+      "style": 36
     },
     {
       "label": "项目",
@@ -711,7 +678,7 @@
         231,
         46
       ],
-      "style": 38
+      "style": 37
     },
     {
       "label": "Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据 历史",
@@ -722,7 +689,7 @@
         239,
         123
       ],
-      "style": 39
+      "style": 38
     },
     {
       "label": "Orbit Web",
@@ -733,7 +700,7 @@
         239,
         34
       ],
-      "style": 40
+      "style": 39
     },
     {
       "label": "img",
@@ -744,7 +711,7 @@
         16,
         16
       ],
-      "style": 41
+      "style": 40
     },
     {
       "label": "img",
@@ -755,7 +722,7 @@
         16,
         16
       ],
-      "style": 41
+      "style": 40
     },
     {
       "label": "历史会话 12",
@@ -766,7 +733,7 @@
         239,
         29
       ],
-      "style": 39
+      "style": 38
     },
     {
       "label": "历史会话 12",
@@ -777,7 +744,7 @@
         229,
         29
       ],
-      "style": 42
+      "style": 41
     },
     {
       "label": "Nova API 退出登录后无法返回首页 历史会话 1",
@@ -788,7 +755,7 @@
         239,
         93
       ],
-      "style": 39
+      "style": 38
     },
     {
       "label": "Nova API",
@@ -799,7 +766,7 @@
         239,
         34
       ],
-      "style": 40
+      "style": 39
     },
     {
       "label": "img",
@@ -810,7 +777,7 @@
         16,
         16
       ],
-      "style": 41
+      "style": 40
     },
     {
       "label": "历史会话 1",
@@ -821,7 +788,7 @@
         239,
         29
       ],
-      "style": 39
+      "style": 38
     },
     {
       "label": "历史会话 1",
@@ -832,7 +799,7 @@
         229,
         29
       ],
-      "style": 42
+      "style": 41
     },
     {
       "label": "Atlas Docs 新建会话",
@@ -843,7 +810,7 @@
         239,
         66
       ],
-      "style": 39
+      "style": 38
     },
     {
       "label": "Atlas Docs",
@@ -854,7 +821,7 @@
         239,
         34
       ],
-      "style": 40
+      "style": 39
     },
     {
       "label": "Alex Chen",
@@ -865,7 +832,7 @@
         227,
         57
       ],
-      "style": 43
+      "style": 42
     },
     {
       "label": "小汐 宿主 Codex 专注中 历史任务 新对话",
@@ -876,7 +843,7 @@
         1074,
         57
       ],
-      "style": 44
+      "style": 43
     },
     {
       "label": "img",
@@ -887,7 +854,7 @@
         32,
         29.77
       ],
-      "style": 45
+      "style": 44
     },
     {
       "label": "img",
@@ -898,7 +865,7 @@
         16,
         16
       ],
-      "style": 46
+      "style": 45
     },
     {
       "label": "专注中",
@@ -909,10 +876,10 @@
         104.7,
         32
       ],
-      "style": 47
+      "style": 46
     },
     {
-      "label": "请收集这些报告里的修改方案，等我确认后再改。 API报告.md 小汐 请",
+      "label": "请根据附件分析问题，先给方案。 API报告.md 小汐 请先确认 1 项",
       "selector": "div.bs-live",
       "box": [
         304,
@@ -923,7 +890,7 @@
       "style": 1
     },
     {
-      "label": "请收集这些报告里的修改方案，等我确认后再改。 API报告.md 小汐 请",
+      "label": "请根据附件分析问题，先给方案。 API报告.md 小汐 请先确认 1 项",
       "selector": "div.bs-scroll.rl-scroll",
       "box": [
         304,
@@ -934,48 +901,48 @@
       "style": 1
     },
     {
-      "label": "请收集这些报告里的修改方案，等我确认后再改。 API报告.md 小汐 请",
+      "label": "请根据附件分析问题，先给方案。 API报告.md 小汐 请先确认 1 项",
       "selector": "div.bs-convo",
       "box": [
         448,
         135,
         786,
-        451.78
+        449.78
       ],
-      "style": 48
+      "style": 47
     },
     {
-      "label": "请收集这些报告里的修改方案，等我确认后再改。 API报告.md 小汐 请",
+      "label": "请根据附件分析问题，先给方案。 API报告.md 小汐 请先确认 1 项",
       "selector": "div.rl-transcript",
       "box": [
         448,
         147,
         786,
-        434.78
+        432.78
       ],
       "style": 1
     },
     {
-      "label": "请收集这些报告里的修改方案，等我确认后再改。 API报告.md",
+      "label": "请根据附件分析问题，先给方案。 API报告.md",
       "selector": "div.rl-request",
       "box": [
-        894.19,
+        991.48,
         147,
-        339.81,
+        242.52,
         83.14
       ],
-      "style": 49
+      "style": 48
     },
     {
       "label": "API报告.md",
       "selector": "div.rl-inline-files",
       "box": [
-        911.19,
+        1008.48,
         189.23,
-        305.81,
+        208.52,
         29.91
       ],
-      "style": 50
+      "style": 49
     },
     {
       "label": "小汐",
@@ -986,7 +953,7 @@
         786,
         28.84
       ],
-      "style": 51
+      "style": 50
     },
     {
       "label": "img",
@@ -1000,13 +967,13 @@
       "style": 1
     },
     {
-      "label": "请先为 1 项选择项目。 待你决定 · 1 1 个会话 登录超时后无法重",
+      "label": "请先确认 1 项附件的项目归属。 待你决定 · 1 1 个会话 登录超时",
       "selector": "div.rl-collect",
       "box": [
         488,
         273.98,
         746,
-        307.8
+        305.8
       ],
       "style": 1
     },
@@ -1019,7 +986,7 @@
         744,
         42
       ],
-      "style": 52
+      "style": 51
     },
     {
       "label": "登录超时后无法重新登录 OpenCode 新会话 S-1055 待选项目",
@@ -1028,18 +995,18 @@
         489,
         353.78,
         744,
-        179
+        177
       ],
-      "style": 53
+      "style": 52
     },
     {
       "label": "登录超时后无法重新登录 OpenCode 新会话 S-1055",
       "selector": "div.rl-desc",
       "box": [
         553,
-        367.28,
-        493.03,
-        44
+        369.28,
+        492.98,
+        40
       ],
       "style": 1
     },
@@ -1048,20 +1015,20 @@
       "selector": "img",
       "box": [
         553,
-        395.78,
+        394.78,
         14,
         14
       ],
-      "style": 54
+      "style": 53
     },
     {
-      "label": "请选择这项任务的所属项目。 Orbit Web Nova API Atl",
+      "label": "请确认附件属于当前项目，再继续处理。 Orbit Web API报告.m",
       "selector": "div.rl-more",
       "box": [
         552,
         423.78,
         663,
-        109
+        107
       ],
       "style": 1
     },
@@ -1070,25 +1037,25 @@
       "selector": "div.rl-actions",
       "box": [
         552,
-        506.78,
+        504.78,
         663,
         26
       ],
-      "style": 55
+      "style": 54
     },
     {
       "label": "未确认的任务保持只读，修改需逐项授权",
       "selector": "div.rl-board-footer",
       "box": [
         489,
-        541.78,
+        539.78,
         744,
         39
       ],
-      "style": 56
+      "style": 55
     },
     {
-      "label": "项目 可选 子 Agent OpenCode 从会话添加",
+      "label": "Orbit Web 子 Agent OpenCode",
       "selector": "div.bs-follow",
       "box": [
         448,
@@ -1096,10 +1063,10 @@
         786,
         133
       ],
-      "style": 57
+      "style": 56
     },
     {
-      "label": "项目 可选 子 Agent OpenCode 从会话添加",
+      "label": "Orbit Web 子 Agent OpenCode",
       "selector": "div.bs-controls",
       "box": [
         464,
@@ -1107,51 +1074,51 @@
         754,
         35
       ],
-      "style": 58
+      "style": 57
     },
     {
-      "label": "项目 可选 子 Agent OpenCode",
+      "label": "Orbit Web 子 Agent OpenCode",
       "selector": "div.qb-choices",
       "box": [
         510,
         798.5,
-        332.14,
+        330.63,
+        32
+      ],
+      "style": 58
+    },
+    {
+      "label": "Orbit Web",
+      "selector": "div.qb-picker.qb-project",
+      "box": [
+        510,
+        798.5,
+        126.06,
         32
       ],
       "style": 59
     },
     {
-      "label": "项目 可选",
-      "selector": "div.qb-picker.qb-project",
-      "box": [
-        510,
-        798.5,
-        127.63,
-        32
-      ],
-      "style": 60
-    },
-    {
       "label": "子 Agent OpenCode",
       "selector": "div.qb-picker.qb-worker",
       "box": [
-        654.63,
+        653.06,
         798.5,
-        187.52,
+        187.56,
         32
       ],
-      "style": 60
+      "style": 59
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
-        721.77,
+        720.25,
         806.5,
         16,
         16
       ],
-      "style": 45
+      "style": 44
     }
   ],
   "styles": [
@@ -1490,17 +1457,6 @@
       "background": "rgba(0, 0, 0, 0)",
       "radius": "10px",
       "padding": "0px 8px",
-      "gap": "7px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
-      "weight": "475",
-      "line": "normal",
-      "color": "rgb(99, 113, 136)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "9px",
-      "padding": "0px 9px",
       "gap": "7px"
     },
     {

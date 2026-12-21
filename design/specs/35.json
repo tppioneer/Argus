@@ -1,10 +1,10 @@
 {
   "version": "0.0.1",
   "id": "35",
-  "title": "创建 Bot",
+  "title": "创建项目 Bot",
   "section": "我的 Bot",
   "baseline": "../screenshots/35-bot-create.png",
-  "sha256": "e1a0ac294f82a4de1ac284060ceea479fdb37029f002d589435c2ed0f74b9331",
+  "sha256": "a642869900514cf2eef594b74ea954a6723b082fe360b7a3df2394b0e7a9db82",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -18,8 +18,8 @@
     ]
   },
   "route": "/argus-bot.html",
-  "action": "切换 Bot → 新建 Bot，填巡检助手并选 Claude Code",
-  "expected": "为巡检助手选择宿主 Agent。创建时可展开高级选项，无需再打开单独配置页。",
+  "action": "创建巡检助手，选择 Nova API 和 Claude Code",
+  "expected": "一个 Bot 绑定一个项目，所有对话共用此项目。",
   "source": "../../frontend/src/features/bot/Relay.tsx",
   "related": [
     "../../frontend/src/features/bot/BotFlow.tsx",
@@ -34,17 +34,17 @@
   "scene": "../../frontend/tests/visual/scenes/06-bot.mjs",
   "elements": [
     {
-      "label": "Claude Code",
-      "selector": "button",
+      "label": "绑定项目",
+      "selector": "button.qb-trigger",
       "box": [
-        622.11,
-        518.5,
-        129.13,
-        97
+        898.45,
+        414.5,
+        301.55,
+        45
       ],
       "state": {
         "focus": true,
-        "pressed": "true"
+        "expanded": "false"
       },
       "style": 0
     },
@@ -86,9 +86,9 @@
       "selector": "h1",
       "box": [
         482,
-        309.5,
+        314.5,
         718,
-        42
+        36
       ],
       "style": 4
     },
@@ -119,9 +119,9 @@
       "selector": "button",
       "box": [
         328,
-        45,
+        46.5,
         25.81,
-        19
+        16
       ],
       "style": 7
     },
@@ -130,9 +130,9 @@
       "selector": "button",
       "box": [
         387.81,
-        45,
+        46.5,
         49.66,
-        19
+        16
       ],
       "style": 7
     },
@@ -197,7 +197,7 @@
       "box": [
         65,
         264,
-        26.02,
+        26,
         13
       ],
       "style": 10
@@ -453,8 +453,8 @@
       "selector": "input",
       "box": [
         482,
-        417.5,
-        718,
+        414.5,
+        400.45,
         45
       ],
       "style": 20
@@ -464,7 +464,7 @@
       "selector": "button",
       "box": [
         482,
-        518.5,
+        513.5,
         129.11,
         97
       ],
@@ -474,11 +474,25 @@
       "style": 21
     },
     {
+      "label": "Claude Code",
+      "selector": "button",
+      "box": [
+        622.11,
+        513.5,
+        129.13,
+        97
+      ],
+      "state": {
+        "pressed": "true"
+      },
+      "style": 22
+    },
+    {
       "label": "OpenCode",
       "selector": "button",
       "box": [
         762.23,
-        518.5,
+        513.5,
         129.11,
         97
       ],
@@ -492,7 +506,7 @@
       "selector": "button",
       "box": [
         902.34,
-        518.5,
+        513.5,
         129.13,
         97
       ],
@@ -506,50 +520,50 @@
       "selector": "button",
       "box": [
         1042.47,
-        518.5,
+        513.5,
         157.53,
         97
       ],
       "state": {
         "pressed": "false"
       },
-      "style": 22
+      "style": 23
     },
     {
       "label": "高级选项 MCP 服务、提示词",
       "selector": "button.qb-disclosure",
       "box": [
         482,
-        638.5,
-        197.14,
+        633.5,
+        197.25,
         31
       ],
       "state": {
         "expanded": "false"
       },
-      "style": 23
+      "style": 24
     },
     {
       "label": "取消",
       "selector": "button.qb-cancel",
       "box": [
         989.88,
-        716.5,
+        711.5,
         27.81,
         41
       ],
-      "style": 24
+      "style": 25
     },
     {
       "label": "创建并开始对话",
       "selector": "button.primary.qb-create-button",
       "box": [
         1035.69,
-        716.5,
+        711.5,
         164.31,
         41
       ],
-      "style": 25
+      "style": 26
     },
     {
       "label": "Argus 项目 我的 Bot 创建 Bot 新建会话 搜索 待处理 我",
@@ -560,7 +574,7 @@
         1416,
         900
       ],
-      "style": 26
+      "style": 27
     },
     {
       "label": "Argus",
@@ -571,7 +585,7 @@
         266,
         28
       ],
-      "style": 27
+      "style": 28
     },
     {
       "label": "img",
@@ -582,18 +596,18 @@
         25,
         25
       ],
-      "style": 28
+      "style": 29
     },
     {
       "label": "项目 我的 Bot 创建 Bot",
       "selector": "div.winCaption",
       "box": [
         328,
-        45,
+        46.5,
         193.17,
-        19
+        16
       ],
-      "style": 29
+      "style": 30
     },
     {
       "label": "winBtns",
@@ -615,7 +629,7 @@
         265,
         156
       ],
-      "style": 30
+      "style": 31
     },
     {
       "label": "项目 Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据",
@@ -626,7 +640,7 @@
         265,
         532
       ],
-      "style": 31
+      "style": 32
     },
     {
       "label": "项目",
@@ -637,7 +651,7 @@
         231,
         46
       ],
-      "style": 32
+      "style": 33
     },
     {
       "label": "Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据 历史",
@@ -648,7 +662,7 @@
         239,
         123
       ],
-      "style": 33
+      "style": 34
     },
     {
       "label": "Orbit Web",
@@ -659,7 +673,7 @@
         239,
         34
       ],
-      "style": 34
+      "style": 35
     },
     {
       "label": "img",
@@ -670,7 +684,7 @@
         16,
         16
       ],
-      "style": 35
+      "style": 36
     },
     {
       "label": "img",
@@ -681,7 +695,7 @@
         16,
         16
       ],
-      "style": 35
+      "style": 36
     },
     {
       "label": "历史会话 12",
@@ -692,7 +706,7 @@
         239,
         29
       ],
-      "style": 33
+      "style": 34
     },
     {
       "label": "历史会话 12",
@@ -703,7 +717,7 @@
         229,
         29
       ],
-      "style": 36
+      "style": 37
     },
     {
       "label": "Nova API 退出登录后无法返回首页 历史会话 1",
@@ -714,7 +728,7 @@
         239,
         93
       ],
-      "style": 33
+      "style": 34
     },
     {
       "label": "Nova API",
@@ -725,7 +739,7 @@
         239,
         34
       ],
-      "style": 34
+      "style": 35
     },
     {
       "label": "img",
@@ -736,7 +750,7 @@
         16,
         16
       ],
-      "style": 35
+      "style": 36
     },
     {
       "label": "历史会话 1",
@@ -747,7 +761,7 @@
         239,
         29
       ],
-      "style": 33
+      "style": 34
     },
     {
       "label": "历史会话 1",
@@ -758,7 +772,7 @@
         229,
         29
       ],
-      "style": 36
+      "style": 37
     },
     {
       "label": "Atlas Docs 新建会话",
@@ -769,7 +783,7 @@
         239,
         66
       ],
-      "style": 33
+      "style": 34
     },
     {
       "label": "Atlas Docs",
@@ -780,7 +794,7 @@
         239,
         34
       ],
-      "style": 34
+      "style": 35
     },
     {
       "label": "Alex Chen",
@@ -791,7 +805,7 @@
         227,
         57
       ],
-      "style": 37
+      "style": 38
     },
     {
       "label": "我的 Bot 离线演示",
@@ -802,10 +816,10 @@
         1074,
         57
       ],
-      "style": 38
+      "style": 39
     },
     {
-      "label": "创建 Bot Bot 名称 宿主 Agent 负责派发任务和收集结果 C",
+      "label": "创建 Bot Bot 名称 绑定项目 每个 Bot 仅处理一个项目 No",
       "selector": "div.qb-create",
       "box": [
         304,
@@ -813,155 +827,187 @@
         1074,
         733
       ],
-      "style": 39
+      "style": 40
     },
     {
-      "label": "创建 Bot Bot 名称 宿主 Agent 负责派发任务和收集结果 C",
+      "label": "创建 Bot Bot 名称 绑定项目 每个 Bot 仅处理一个项目 No",
       "selector": "form.qb-form",
       "box": [
         482,
-        205.5,
+        210.5,
         718,
-        552
+        542
       ],
-      "style": 40
+      "style": 41
     },
     {
       "label": "创建 Bot",
       "selector": "div.qb-intro",
       "box": [
         482,
-        205.5,
+        210.5,
         718,
-        146
+        140
       ],
-      "style": 40
+      "style": 41
     },
     {
       "label": "bs-hero",
       "selector": "div.bs-hero",
       "box": [
         771,
-        205.5,
+        210.5,
         140,
         94
       ],
-      "style": 40
+      "style": 41
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         792,
-        205.5,
+        210.5,
         98,
         91.19
       ],
-      "style": 40
+      "style": 41
+    },
+    {
+      "label": "Bot 名称 绑定项目 每个 Bot 仅处理一个项目 Nova API",
+      "selector": "div.qb-identity",
+      "box": [
+        482,
+        385.5,
+        718,
+        74
+      ],
+      "style": 42
+    },
+    {
+      "label": "绑定项目 每个 Bot 仅处理一个项目",
+      "selector": "div.qb-label",
+      "box": [
+        899.45,
+        385.5,
+        300.55,
+        18
+      ],
+      "style": 43
+    },
+    {
+      "label": "Nova API",
+      "selector": "div.qb-picker.qb-project",
+      "box": [
+        898.45,
+        414.5,
+        301.55,
+        45
+      ],
+      "style": 41
     },
     {
       "label": "宿主 Agent 负责派发任务和收集结果",
       "selector": "div.qb-label.qb-lead",
       "box": [
         483,
-        487.5,
+        484.5,
         717,
-        20
+        18
       ],
-      "style": 41
+      "style": 43
     },
     {
       "label": "宿主 Agent",
       "selector": "div.qb-hosts",
       "box": [
         482,
-        518.5,
+        513.5,
         718,
         97
       ],
       "role": "group",
-      "style": 42
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        532.55,
-        539.5,
-        28,
-        28
-      ],
-      "style": 43
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        672.67,
-        539.5,
-        28,
-        28
-      ],
       "style": 44
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
-        812.78,
-        539.5,
-        28,
-        28
-      ],
-      "style": 43
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        952.91,
-        539.5,
-        28,
-        28
-      ],
-      "style": 43
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        1107.23,
-        539.5,
+        532.55,
+        534.5,
         28,
         28
       ],
       "style": 45
     },
     {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        672.67,
+        534.5,
+        28,
+        28
+      ],
+      "style": 46
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        812.78,
+        534.5,
+        28,
+        28
+      ],
+      "style": 45
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        952.91,
+        534.5,
+        28,
+        28
+      ],
+      "style": 45
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        1107.23,
+        534.5,
+        28,
+        28
+      ],
+      "style": 47
+    },
+    {
       "label": "底部操作",
       "selector": "footer",
       "box": [
         482,
-        692.5,
+        687.5,
         718,
         65
       ],
-      "style": 46
+      "style": 48
     }
   ],
   "styles": [
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "13.5px",
-      "weight": "565",
+      "weight": "400",
       "line": "normal",
-      "color": "rgb(8, 108, 218)",
-      "background": "rgb(241, 247, 255)",
-      "radius": "15px",
-      "padding": "0px",
-      "gap": "11px",
-      "border": "1px solid rgb(22, 131, 255)",
-      "shadow": "rgb(22, 131, 255) 0px 0px 0px 0.35px, rgb(22, 131, 255) 0px 0px 0px 0.4px inset"
+      "color": "rgb(79, 97, 123)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "12px",
+      "padding": "0px 14px",
+      "gap": "7px",
+      "border": "1px solid rgb(219, 226, 236)"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
@@ -1202,6 +1248,19 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "565",
+      "line": "normal",
+      "color": "rgb(8, 108, 218)",
+      "background": "rgb(241, 247, 255)",
+      "radius": "15px",
+      "padding": "0px",
+      "gap": "11px",
+      "border": "1px solid rgb(22, 131, 255)",
+      "shadow": "rgb(22, 131, 255) 0px 0px 0px 0.35px, rgb(22, 131, 255) 0px 0px 0px 0.4px inset"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "13px",
       "weight": "500",
       "line": "normal",
@@ -1412,6 +1471,17 @@
       "radius": "0px",
       "padding": "0px",
       "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 41, 59)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "0px 16px"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",

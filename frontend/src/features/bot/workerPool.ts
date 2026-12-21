@@ -3,6 +3,7 @@ import { readPool, type PoolSettings } from '../modes/poolPreferences'
 import { pickModel } from '../modes/poolScheduler'
 import { sessionPool } from '../modes/sessionPool'
 import type { Session } from './dispatch'
+import { projects } from './hostPlan'
 import { workerConnection } from './guardedRoutes'
 
 function running(row: Session) {
@@ -63,6 +64,15 @@ export function schedule(
     const model = resolve(row, pending, pool)
     if (!model) continue
     const { waitingFor, ...rest } = row
+    // Allocate on write admission so a second task never needs to move the first.
+    const project = projects.find((p) => p.id === row.projectId)
+    if (waitingFor === 'fix' && project && !row.worktree) {
+      const key = row.sessionId.toLowerCase()
+      rest.worktree = {
+        branch: 'fix/' + key,
+        path: ['D:', 'Argus', 'worktrees', project.dir, key].join('\\'),
+      }
+    }
     pending[index] = {
       ...rest,
       phase: waitingFor,

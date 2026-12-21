@@ -4,7 +4,7 @@
   "title": "单独核对订单方案",
   "section": "专注调度",
   "baseline": "../screenshots/F08-plan.png",
-  "sha256": "dcfbb142033717596ce28711383735e346f1d9534932e22f0341477f246e07c9",
+  "sha256": "80ecc0d13fe7d2cf0b42ed5a0f3e3541834bcf5ef294961b0955fe1b9b52d8c7",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -19,7 +19,7 @@
   },
   "route": "/argus-focus.html",
   "action": "开始三项只读分析，再展开 S-1042 的目标文件",
-  "expected": "回到 S-1042 的 v2 方案。展开写入文件，核对来源报告、分支和基线，授权只对这一项生效。",
+  "expected": "回到 S-1042 的 v2 方案。展开写入文件，核对来源会话、分支和基线，授权只对这一项生效。",
   "source": "../../frontend/src/features/focus/main.tsx",
   "related": [
     "../../frontend/src/features/focus/Overview.tsx",
@@ -37,9 +37,9 @@
       "selector": "button.details",
       "box": [
         935.73,
-        533.47,
+        522.47,
         418.27,
-        33
+        30
       ],
       "state": {
         "focus": true,
@@ -85,7 +85,7 @@
       "selector": "h2",
       "box": [
         935.73,
-        256,
+        254,
         418.27,
         30.44
       ],
@@ -118,9 +118,9 @@
       "selector": "button",
       "box": [
         328,
-        45,
+        46.5,
         25.81,
-        19
+        16
       ],
       "style": 7
     },
@@ -196,7 +196,7 @@
       "box": [
         65,
         264,
-        26.02,
+        26,
         13
       ],
       "style": 11
@@ -329,11 +329,22 @@
       "style": 15
     },
     {
+      "label": "批量上传中断",
+      "selector": "button.thread",
+      "box": [
+        51,
+        484,
+        239,
+        30
+      ],
+      "style": 15
+    },
+    {
       "label": "展开Orbit Web的历史会话",
       "selector": "button",
       "box": [
         61,
-        484,
+        514,
         27,
         29
       ],
@@ -347,7 +358,7 @@
       "selector": "button",
       "box": [
         88,
-        484,
+        514,
         202,
         29
       ],
@@ -358,7 +369,7 @@
       "selector": "button.wExp",
       "box": [
         51,
-        516,
+        546,
         27,
         34
       ],
@@ -372,7 +383,7 @@
       "selector": "button.wName",
       "box": [
         78,
-        516,
+        546,
         180,
         34
       ],
@@ -383,7 +394,7 @@
       "selector": "button.wEdit",
       "box": [
         258,
-        516,
+        546,
         32,
         34
       ],
@@ -391,17 +402,6 @@
     },
     {
       "label": "退出登录后无法返回首页",
-      "selector": "button.thread",
-      "box": [
-        51,
-        550,
-        239,
-        30
-      ],
-      "style": 15
-    },
-    {
-      "label": "批量上传中断",
       "selector": "button.thread",
       "box": [
         51,
@@ -441,9 +441,9 @@
       "selector": "button.side-summary",
       "box": [
         52,
-        718,
+        722,
         237,
-        53
+        49
       ],
       "style": 18
     },
@@ -496,9 +496,9 @@
       "selector": "button.anchor-link",
       "box": [
         822.48,
-        246.5,
+        247.5,
         65.25,
-        17
+        15
       ],
       "style": 23
     },
@@ -730,9 +730,9 @@
       "selector": "button.mini.next-file",
       "box": [
         751.42,
-        816.5,
+        818,
         136.31,
-        33
+        30
       ],
       "state": {
         "disabled": true
@@ -755,9 +755,9 @@
       "selector": "button.adjust",
       "box": [
         935.73,
-        683.47,
+        666.47,
         418.27,
-        19
+        16
       ],
       "style": 29
     },
@@ -766,9 +766,9 @@
       "selector": "button.later",
       "box": [
         933.73,
-        781,
+        784.5,
         35.81,
-        33
+        30
       ],
       "style": 30
     },
@@ -777,9 +777,9 @@
       "selector": "button.reject",
       "box": [
         979.55,
-        781,
+        784.5,
         35.81,
-        33
+        30
       ],
       "style": 30
     },
@@ -788,7 +788,7 @@
       "selector": "button.primary.allow",
       "box": [
         1214.69,
-        780,
+        782,
         141.31,
         35
       ],
@@ -799,9 +799,9 @@
       "selector": "button",
       "box": [
         1307.39,
-        839,
+        841,
         47.61,
-        17
+        15
       ],
       "style": 32
     },
@@ -843,9 +843,9 @@
       "selector": "div.winCaption",
       "box": [
         328,
-        45,
+        46.5,
         197.38,
-        19
+        16
       ],
       "style": 36
     },
@@ -878,7 +878,7 @@
         38,
         234,
         265,
-        481
+        485
       ],
       "style": 39
     },
@@ -938,13 +938,13 @@
       "style": 44
     },
     {
-      "label": "Orbit Web 弱网下重复提交订单 订单列表翻页后筛选丢失 历史会话",
+      "label": "Orbit Web 弱网下重复提交订单 订单列表翻页后筛选丢失 批量上传",
       "selector": "div.project",
       "box": [
         51,
         390,
         239,
-        123
+        153
       ],
       "style": 41
     },
@@ -982,11 +982,22 @@
       "style": 44
     },
     {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        82,
+        491,
+        16,
+        16
+      ],
+      "style": 44
+    },
+    {
       "label": "历史会话 12",
       "selector": "div.wHistory",
       "box": [
         51,
-        484,
+        514,
         239,
         29
       ],
@@ -997,20 +1008,20 @@
       "selector": "div.wHistLink",
       "box": [
         61,
-        484,
+        514,
         229,
         29
       ],
       "style": 45
     },
     {
-      "label": "Nova API 退出登录后无法返回首页 批量上传中断 历史会话 1",
+      "label": "Nova API 退出登录后无法返回首页 历史会话 1",
       "selector": "div.project",
       "box": [
         51,
-        516,
+        546,
         239,
-        123
+        93
       ],
       "style": 41
     },
@@ -1019,22 +1030,11 @@
       "selector": "div.winProject",
       "box": [
         51,
-        516,
+        546,
         239,
         34
       ],
       "style": 42
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        82,
-        557,
-        16,
-        16
-      ],
-      "style": 44
     },
     {
       "label": "img",
@@ -1074,7 +1074,7 @@
       "selector": "img",
       "box": [
         63,
-        730,
+        732,
         29,
         29
       ],
@@ -1107,9 +1107,9 @@
       "selector": "div.popover",
       "box": [
         1130.69,
-        89.5,
+        91,
         104.7,
-        33
+        30
       ],
       "style": 49
     },
@@ -1118,9 +1118,9 @@
       "selector": "div.popover",
       "box": [
         1245.39,
-        89.5,
+        91,
         109.61,
-        33
+        30
       ],
       "style": 49
     },
@@ -1252,7 +1252,7 @@
         911.73,
         195,
         466.27,
-        569
+        571
       ],
       "style": 59
     },
@@ -1263,7 +1263,7 @@
         935.73,
         213,
         418.27,
-        25
+        23
       ],
       "style": 60
     }

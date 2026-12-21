@@ -4,7 +4,7 @@
   "title": "整理首页示例",
   "section": "我的 Bot",
   "baseline": "../screenshots/40-bot-cards.png",
-  "sha256": "06eb78f2e5cc001a1f5bcfd6ad5d1d4cd7fa145ffa490064fe1196cf0eb6a95a",
+  "sha256": "47eb4f96c58e1e22356651fbdce3a745409382786c09dc97fb9bc76c06f354e9",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -82,7 +82,7 @@
       "selector": "h1",
       "box": [
         448,
-        308.41,
+        310.41,
         786,
         43.19
       ],
@@ -93,7 +93,7 @@
       "selector": "div.bs-composer.rl-compose",
       "box": [
         448,
-        413.59,
+        411.59,
         786,
         132
       ],
@@ -126,9 +126,9 @@
       "selector": "button",
       "box": [
         328,
-        45,
+        46.5,
         25.81,
-        19
+        16
       ],
       "style": 8
     },
@@ -137,9 +137,9 @@
       "selector": "button",
       "box": [
         387.81,
-        45,
+        46.5,
         49.66,
-        19
+        16
       ],
       "style": 8
     },
@@ -204,7 +204,7 @@
       "box": [
         65,
         264,
-        26.02,
+        26,
         13
       ],
       "style": 12
@@ -474,7 +474,7 @@
       "selector": "textarea",
       "box": [
         466,
-        432.59,
+        430.59,
         750,
         56
       ],
@@ -485,19 +485,19 @@
       "selector": "button.rl-clip",
       "box": [
         466,
-        498.09,
+        496.09,
         30,
         31
       ],
       "style": 24
     },
     {
-      "label": "选择项目",
+      "label": "查看绑定项目",
       "selector": "button.qb-trigger",
       "box": [
         512,
-        497.59,
-        127.63,
+        495.59,
+        126.06,
         32
       ],
       "state": {
@@ -509,9 +509,9 @@
       "label": "选择子 Agent",
       "selector": "button.qb-trigger",
       "box": [
-        656.63,
-        497.59,
-        187.52,
+        655.06,
+        495.59,
+        187.56,
         32
       ],
       "state": {
@@ -520,192 +520,181 @@
       "style": 25
     },
     {
-      "label": "从会话添加",
-      "selector": "button.rl-from",
-      "box": [
-        1063,
-        498.09,
-        108,
-        31
-      ],
-      "style": 26
-    },
-    {
       "label": "发送",
       "selector": "button.bs-send",
       "box": [
         1180,
-        495.59,
+        493.59,
         36,
         36
       ],
       "state": {
         "disabled": true
       },
-      "style": 27
+      "style": 26
     },
     {
       "label": "新增示例",
       "selector": "button",
       "box": [
         1092.58,
-        572.59,
+        570.59,
         83.61,
         28
       ],
-      "style": 28
+      "style": 27
     },
     {
       "label": "完成编辑",
       "selector": "button.be-done",
       "box": [
         1185.19,
-        572.59,
+        570.59,
         48.81,
         28
+      ],
+      "style": 28
+    },
+    {
+      "label": "移动同项目并行",
+      "selector": "button.be-grip",
+      "box": [
+        459,
+        619.59,
+        29,
+        29
       ],
       "style": 29
     },
     {
-      "label": "移动本地文档",
-      "selector": "button.be-grip",
+      "label": "同项目并行 分别处理两个页面问题",
+      "selector": "button.be-line",
       "box": [
-        459,
-        621.59,
-        29,
-        29
+        496,
+        607.59,
+        650,
+        53
       ],
       "style": 30
     },
     {
-      "label": "本地文档 收集已有会话的分析报告",
-      "selector": "button.be-line",
-      "box": [
-        496,
-        609.59,
-        650,
-        53
-      ],
-      "style": 31
-    },
-    {
-      "label": "本地文档首页显示",
+      "label": "同项目并行首页显示",
       "selector": "button.be-visibility",
       "box": [
         1154,
-        621.59,
+        619.59,
         29,
         29
       ],
       "state": {
         "pressed": "true"
       },
-      "style": 32
+      "style": 31
     },
     {
-      "label": "编辑本地文档",
+      "label": "编辑同项目并行",
       "selector": "button.be-rename",
       "box": [
         1191,
-        621.59,
+        619.59,
         29,
         29
       ],
-      "style": 32
+      "style": 31
     },
     {
       "label": "移动按标题分析",
       "selector": "button.be-grip",
       "box": [
         459,
-        675.09,
+        673.09,
         29,
         29
       ],
-      "style": 30
+      "style": 29
     },
     {
       "label": "按标题分析 先分别分析，等我确认再改",
       "selector": "button.be-line",
       "box": [
         496,
-        663.59,
+        661.59,
         650,
         52
       ],
-      "style": 31
+      "style": 30
     },
     {
       "label": "按标题分析首页显示",
       "selector": "button.be-visibility",
       "box": [
         1154,
-        675.09,
+        673.09,
         29,
         29
       ],
       "state": {
         "pressed": "true"
       },
-      "style": 32
+      "style": 31
     },
     {
       "label": "编辑按标题分析",
       "selector": "button.be-rename",
       "box": [
         1191,
-        675.09,
+        673.09,
         29,
         29
-      ],
-      "style": 32
-    },
-    {
-      "label": "移动收集结果",
-      "selector": "button.be-grip",
-      "box": [
-        459,
-        728.09,
-        29,
-        29
-      ],
-      "style": 30
-    },
-    {
-      "label": "收集结果 看看哪些方案还需要我确认",
-      "selector": "button.be-line",
-      "box": [
-        496,
-        716.59,
-        650,
-        52
       ],
       "style": 31
     },
     {
-      "label": "收集结果首页显示",
+      "label": "移动查看进度",
+      "selector": "button.be-grip",
+      "box": [
+        459,
+        726.09,
+        29,
+        29
+      ],
+      "style": 29
+    },
+    {
+      "label": "查看进度 汇总本项目的任务进度",
+      "selector": "button.be-line",
+      "box": [
+        496,
+        714.59,
+        650,
+        52
+      ],
+      "style": 30
+    },
+    {
+      "label": "查看进度首页显示",
       "selector": "button.be-visibility",
       "box": [
         1154,
-        728.09,
+        726.09,
         29,
         29
       ],
       "state": {
         "pressed": "true"
       },
-      "style": 32
+      "style": 31
     },
     {
-      "label": "编辑收集结果",
+      "label": "编辑查看进度",
       "selector": "button.be-rename",
       "box": [
         1191,
-        728.09,
+        726.09,
         29,
         29
       ],
-      "style": 32
+      "style": 31
     },
     {
       "label": "Argus 项目 我的 Bot 小汐 新建会话 搜索 待处理 我的 Bo",
@@ -716,7 +705,7 @@
         1416,
         900
       ],
-      "style": 33
+      "style": 32
     },
     {
       "label": "Argus",
@@ -727,7 +716,7 @@
         266,
         28
       ],
-      "style": 34
+      "style": 33
     },
     {
       "label": "img",
@@ -738,18 +727,18 @@
         25,
         25
       ],
-      "style": 35
+      "style": 34
     },
     {
       "label": "项目 我的 Bot 小汐",
       "selector": "div.winCaption",
       "box": [
         328,
-        45,
+        46.5,
         169.28,
-        19
+        16
       ],
-      "style": 36
+      "style": 35
     },
     {
       "label": "winBtns",
@@ -771,7 +760,7 @@
         265,
         156
       ],
-      "style": 37
+      "style": 36
     },
     {
       "label": "项目 Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据",
@@ -782,7 +771,7 @@
         265,
         532
       ],
-      "style": 38
+      "style": 37
     },
     {
       "label": "项目",
@@ -793,7 +782,7 @@
         231,
         46
       ],
-      "style": 39
+      "style": 38
     },
     {
       "label": "Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据 历史",
@@ -804,7 +793,7 @@
         239,
         123
       ],
-      "style": 40
+      "style": 39
     },
     {
       "label": "Orbit Web",
@@ -815,7 +804,7 @@
         239,
         34
       ],
-      "style": 41
+      "style": 40
     },
     {
       "label": "img",
@@ -826,7 +815,7 @@
         16,
         16
       ],
-      "style": 42
+      "style": 41
     },
     {
       "label": "img",
@@ -837,7 +826,7 @@
         16,
         16
       ],
-      "style": 42
+      "style": 41
     },
     {
       "label": "历史会话 12",
@@ -848,7 +837,7 @@
         239,
         29
       ],
-      "style": 40
+      "style": 39
     },
     {
       "label": "历史会话 12",
@@ -859,7 +848,7 @@
         229,
         29
       ],
-      "style": 43
+      "style": 42
     },
     {
       "label": "Nova API 退出登录后无法返回首页 历史会话 1",
@@ -870,7 +859,7 @@
         239,
         93
       ],
-      "style": 40
+      "style": 39
     },
     {
       "label": "Nova API",
@@ -881,7 +870,7 @@
         239,
         34
       ],
-      "style": 41
+      "style": 40
     },
     {
       "label": "img",
@@ -892,7 +881,7 @@
         16,
         16
       ],
-      "style": 42
+      "style": 41
     },
     {
       "label": "历史会话 1",
@@ -903,7 +892,7 @@
         239,
         29
       ],
-      "style": 40
+      "style": 39
     },
     {
       "label": "历史会话 1",
@@ -914,7 +903,7 @@
         229,
         29
       ],
-      "style": 43
+      "style": 42
     },
     {
       "label": "Atlas Docs 新建会话",
@@ -925,7 +914,7 @@
         239,
         66
       ],
-      "style": 40
+      "style": 39
     },
     {
       "label": "Atlas Docs",
@@ -936,7 +925,7 @@
         239,
         34
       ],
-      "style": 41
+      "style": 40
     },
     {
       "label": "Alex Chen",
@@ -947,7 +936,7 @@
         227,
         57
       ],
-      "style": 44
+      "style": 43
     },
     {
       "label": "小汐 宿主 Codex 专注中 历史任务",
@@ -958,7 +947,7 @@
         1074,
         57
       ],
-      "style": 45
+      "style": 44
     },
     {
       "label": "img",
@@ -969,7 +958,7 @@
         32,
         29.77
       ],
-      "style": 46
+      "style": 45
     },
     {
       "label": "img",
@@ -980,7 +969,7 @@
         16,
         16
       ],
-      "style": 47
+      "style": 46
     },
     {
       "label": "专注中",
@@ -991,27 +980,27 @@
         104.7,
         32
       ],
-      "style": 48
+      "style": 47
     },
     {
-      "label": "你好，Alex 发来本地报告或问题标题，我来分发任务、收集结果。 项目 ",
+      "label": "你好，Alex Orbit Web 的问题交给我，逐项确认后再修改。 O",
       "selector": "div.bs-inner",
       "box": [
         448,
-        185.41,
+        187.41,
         786,
-        584.19
+        580.19
       ],
       "style": 2
     },
     {
-      "label": "你好，Alex 发来本地报告或问题标题，我来分发任务、收集结果。",
+      "label": "你好，Alex Orbit Web 的问题交给我，逐项确认后再修改。",
       "selector": "div.bs-greeting",
       "box": [
         448,
-        185.41,
+        187.41,
         786,
-        197.19
+        193.19
       ],
       "style": 2
     },
@@ -1020,7 +1009,7 @@
       "selector": "div.bs-hero",
       "box": [
         762.5,
-        185.41,
+        187.41,
         157,
         110
       ],
@@ -1031,121 +1020,121 @@
       "selector": "img",
       "box": [
         790,
-        185.41,
+        187.41,
         102,
         94.91
       ],
       "style": 2
     },
     {
-      "label": "项目 可选 子 Agent OpenCode 从会话添加",
+      "label": "Orbit Web 子 Agent OpenCode",
       "selector": "div.bs-controls",
       "box": [
         466,
-        495.59,
+        493.59,
         750,
         36
+      ],
+      "style": 48
+    },
+    {
+      "label": "Orbit Web 子 Agent OpenCode",
+      "selector": "div.qb-choices",
+      "box": [
+        512,
+        495.59,
+        330.63,
+        32
       ],
       "style": 49
     },
     {
-      "label": "项目 可选 子 Agent OpenCode",
-      "selector": "div.qb-choices",
+      "label": "Orbit Web",
+      "selector": "div.qb-picker.qb-project",
       "box": [
         512,
-        497.59,
-        332.14,
+        495.59,
+        126.06,
         32
       ],
       "style": 50
     },
     {
-      "label": "项目 可选",
-      "selector": "div.qb-picker.qb-project",
-      "box": [
-        512,
-        497.59,
-        127.63,
-        32
-      ],
-      "style": 51
-    },
-    {
       "label": "子 Agent OpenCode",
       "selector": "div.qb-picker.qb-worker",
       "box": [
-        656.63,
-        497.59,
-        187.52,
+        655.06,
+        495.59,
+        187.56,
         32
       ],
-      "style": 51
+      "style": 50
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
-        723.77,
-        505.59,
+        722.25,
+        503.59,
         16,
         16
       ],
-      "style": 46
+      "style": 45
     },
     {
       "label": "首页示例 拖动排序 新增示例 完成",
       "selector": "div.bs-example-title.be-title",
       "box": [
         450,
-        574.59,
+        572.59,
         784,
         24
+      ],
+      "style": 51
+    },
+    {
+      "label": "同项目并行 分别处理两个页面问题 按标题分析 先分别分析，等我确认再改 ",
+      "selector": "div.be-list",
+      "box": [
+        448,
+        606.59,
+        786,
+        161
       ],
       "style": 52
     },
     {
-      "label": "本地文档 收集已有会话的分析报告 按标题分析 先分别分析，等我确认再改 ",
-      "selector": "div.be-list",
-      "box": [
-        448,
-        608.59,
-        786,
-        161
-      ],
-      "style": 53
-    },
-    {
-      "label": "本地文档 收集已有会话的分析报告",
+      "label": "同项目并行 分别处理两个页面问题",
       "selector": "div.be-row",
       "box": [
         449,
-        609.59,
+        607.59,
         784,
         53
       ],
-      "style": 54
+      "style": 53
     },
     {
       "label": "按标题分析 先分别分析，等我确认再改",
       "selector": "div.be-row",
       "box": [
         449,
-        662.59,
+        660.59,
         784,
         53
       ],
-      "style": 55
+      "style": 54
     },
     {
-      "label": "收集结果 看看哪些方案还需要我确认",
+      "label": "查看进度 汇总本项目的任务进度",
       "selector": "div.be-row",
       "box": [
         449,
-        715.59,
+        713.59,
         784,
         53
       ],
-      "style": 55
+      "style": 54
     }
   ],
   "styles": [
@@ -1437,17 +1426,6 @@
       "background": "rgba(0, 0, 0, 0)",
       "radius": "10px",
       "padding": "0px 8px",
-      "gap": "7px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
-      "weight": "475",
-      "line": "normal",
-      "color": "rgb(99, 113, 136)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "9px",
-      "padding": "0px 9px",
       "gap": "7px"
     },
     {

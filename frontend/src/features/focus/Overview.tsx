@@ -93,9 +93,9 @@ export function Overview({
               {alert
                 ? '所有未完成任务都在等待你的决定。'
                 : routeCount > 1
-                  ? '先指定项目，' + routeCount + ' 项分析可以一起继续。'
+                  ? '先确认项目，' + routeCount + ' 项分析可以一起继续。'
                   : routeCount
-                    ? '还有 1 项分析需要指定本地项目。'
+                    ? '还有 1 项分析需要确认所属项目。'
                     : decisions
                       ? '需修改的任务分别等待审批。'
                       : '后台结果会统一收集，随时可以回来查看。'}
@@ -137,12 +137,12 @@ export function Overview({
                 <FolderGit2 size={19} />
               </span>
               <div>
-                <b>为“客户门户”选择项目</b>
+                <b>确认“客户门户”属于 Orbit Web</b>
                 <small>影响 {routeCount} 个会话　·　只读分析</small>
               </div>
               {pad}
               <b className="smalllink">
-                选择项目
+                确认项目
                 <ChevronRight size={14} />
               </b>
             </button>
@@ -280,7 +280,7 @@ export function MergeReview() {
     <div className="bot-page mr-page">
       <div className="bot-sheet">
         <div className="mr-chat">
-          <div>帮我检视所有待审的 MR，按项目汇总，先别发评论。</div>
+          <div>帮我检视 Orbit Web 待审的 MR，先别发评论。</div>
         </div>
         <div className="mr-author">
           {logo(robot, 32)}
@@ -298,7 +298,7 @@ export function MergeReview() {
         </div>
         <p className="mr-answer">
           {done
-            ? '4 项检视已结束。Orbit Web 有两处需要关注，Nova API 暂未发现阻塞问题。未发布评论。'
+            ? '4 项检视已结束。Orbit Web 有两处需要关注，其余两项未发现阻塞问题。未发布评论。'
             : '找到 4 个待审的 MR，已交给 4 个独立会话检视。你可以继续其他工作，结果会在这里汇总。'}
         </p>
         <div className="mr-list">
@@ -319,7 +319,7 @@ export function MergeReview() {
                 <span className="mr-id">!{id}</span>
                 <b>{title}</b>
                 {pad}
-                {proj(projects[k])}
+                {proj(projects[0])}
                 <span className={done && !k ? 'mr-warn' : done ? 'mr-checked' : 'mr-doing'}>
                   {done ? (k ? '未发现阻塞' : '需关注') : '查看进度'}
                 </span>
@@ -376,7 +376,7 @@ export function MergeReview() {
           <div>
             <Paperclip size={16} />
             <Folder size={15} />
-            项目　不限　{logo(opencode, 14)}子 Agent　OpenCode{pad}
+            项目　Orbit Web　{logo(opencode, 14)}子 Agent　OpenCode{pad}
             <button className="send" disabled={!draft.trim()} onClick={send}>
               <ArrowUp size={16} />
             </button>

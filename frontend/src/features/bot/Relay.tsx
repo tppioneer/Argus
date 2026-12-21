@@ -13,14 +13,12 @@ import {
   ChevronRight,
   FileText,
   History,
-  Link2,
   MessageSquare,
   MessageSquarePlus,
   Network,
   Paperclip,
   SquarePen,
   ShieldCheck,
-  FolderOpen,
 } from 'lucide-react'
 import { BotSwitch, TaskChoices, CreateBot, firstSelection } from './BotFlow'
 import BotExamples from './BotExamples'
@@ -29,7 +27,7 @@ import { analyses } from './analysisFixtures'
 import {
   seed,
   byId,
-  byPath,
+  parallelExample,
   todo,
   readInput,
   route,
@@ -52,7 +50,7 @@ import {
   Menu,
   Modal,
 } from './RelayFrame'
-import { Download, ReportPicker, Result, Attachment } from './Reports'
+import { Download, Result, Attachment } from './Reports'
 import { Session, SessionList, ReviewInbox } from './TaskSession'
 import { BotSummary } from './BotSummary'
 import { isBotProfile } from './botPreferences'
@@ -65,12 +63,11 @@ import { enterprise, hostModel, assignedRoute } from './guardedRoutes'
 
 // Keep sample preferences separate. Enabling the enterprise fixture does not
 // rewrite the user's saved hosts or grant access through a cached selection.
-const storageKey = guardrailsEnabled
-  ? 'argus.reports.profiles.guarded.v1'
-  : 'argus.reports.profiles.v2'
+const storageKey = guardrailsEnabled ? 'argus.reports.profiles.guarded.v1' : 'argus.bot.profiles.v3'
 const defaultBot = {
   name: '小汐',
   id: 'default',
+  projectId: projects[0].id,
   prefs: guardrailsEnabled
     ? {
         ...localPrefs,
@@ -97,9 +94,9 @@ function initialProfiles(): BotProfile[] {
   return [defaultBot]
 }
 const listTitle = (batch: Batch, sessions: Report[]) =>
-  batch.note || rowsOf(batch, sessions)[0]?.title || '问题分析'
+  rowsOf(batch, sessions)[0]?.title || batch.note || '问题分析'
 // Refresh idle selections before a project is confirmed or a slot opens.
-// Never reassign active sessions or reports attached by their original path.
+// Never reassign active sessions.
 function refreshWorkers(state: DispatchState): DispatchState {
   if (state.policy) return state
   const models = workerModels()
@@ -134,6 +131,7 @@ export default function Relay() {
   const [profiles, saveProfiles] = useState(initialProfiles)
   const [currentId, current] = useState(profiles[0].id)
   const bot = profiles.find((b) => b.id === currentId) ?? profiles[0]
+  const project = projects.find((p) => p.id === bot.projectId) ?? projects[0]
   const [view, page] = useState<BotView>(location.hash === '#session' ? 'session' : 'bot'),
     [active, show] = useState<string | null>(null),
     [focus, see] = useState<string | null>(
@@ -162,10 +160,10 @@ export default function Relay() {
   const input = useRef<HTMLTextAreaElement>(null),
     file = useRef<HTMLInputElement>(null),
     scroll = useRef<HTMLDivElement>(null)
-  const thread = batches.find((t) => t.id === active)
+  const thread = batches.find((t) => t.id === active && t.botId === currentId)
   const rows: Report[] = thread ? rowsOf(thread, sessions) : []
   const row = focus ? byId(focus, sessions) : undefined
-  const history = batches.filter((t) => t.botId === currentId)
+  const history = batches.filter((t) => t.botId === currentId && t.choice.projectId === project.id)
   const group = !focus
     ? undefined
     : thread?.ids.includes(focus)
@@ -175,11 +173,6 @@ export default function Relay() {
     .filter(todo)
     .sort((a, b) => Number(b.phase === 'project') - Number(a.phase === 'project'))
   const isNew = view === 'new'
-  const matched =
-    paths.length > 0 &&
-    !uploads.length &&
-    paths.every((p) => !!byPath(p, sessions)) &&
-    !readInput(text).titles.length
   const dispatch: Dispatch = (ids, event) => {
     if (event.type === 'internal') {
       const next = act(data, ids, event)
@@ -251,34 +244,19 @@ export default function Relay() {
       note('本机存储不可用，示例仅本次有效。')
     }
   }
-  const addPaths = (list: string[], replace = false) => {
-    attach((prev) => [
-      ...new Set([
-        ...prev.filter((p) => !replace || byPath(p, sessions)?.phase !== 'ready'),
-        ...list,
-      ]),
-    ])
-    pop('')
+  const addPaths = (list: string[]) => {
+    attach((prev) => [...new Set([...prev, ...list])])
     note('')
-    if (!text.trim()) edit('请收集这些报告里的修改方案，等我确认后再改。')
-  }
-  const add: OpenSession = (s) => {
-    if (!s.path) return
-    if (thread) show(null)
-    page('bot')
-    see(null)
-    select(firstSelection())
-    addPaths([s.path])
   }
   function choose(text: string) {
-    if (text === localPrefs.cards[0].text) {
-      const available = sessions.filter(
-        (r): r is Report & { path: string } => r.phase === 'ready' && !!r.path,
-      )
-      if (available.length) addPaths(available.map((r) => r.path))
-      else pop('artifacts')
-    } else if (text === localPrefs.cards[1].text) edit(titleExample, true)
-    else edit(text)
+    const examples =
+      project.id === 'orbit'
+        ? [parallelExample, titleExample]
+        : project.id === 'nova'
+          ? ['退出登录后无法返回首页\n鉴权令牌刷新异常', '批量导入超时\n订单查询超时']
+          : ['手册目录链接失效\n手册搜索异常', '侧栏标题截断\n代码示例缺失']
+    const index = localPrefs.cards.findIndex((card) => card.text === text)
+    edit(examples[index] ?? text, true)
     requestAnimationFrame(() => input.current?.focus())
   }
   async function read(files: FileList | null) {
@@ -306,14 +284,14 @@ export default function Relay() {
       // A browser File exposes only the basename. Never clear multiple candidate paths.
       const replaced = new Set<string>()
       for (const name of new Set(records.map((f) => f.name))) {
-        const candidates = paths.filter((p) => nameOf(p) === name && !byPath(p, sessions))
+        const candidates = paths.filter((p) => nameOf(p) === name)
         if (!candidates.length) continue
         if (candidates.length === 1 && records.filter((f) => f.name === name).length === 1)
           replaced.add(candidates[0])
         else errors.push(name + ' 对应多份文件，请核对已选文件，逐一移除未关联的路径。')
       }
       attach((previous) => previous.filter((p) => !replaced.has(p)))
-      if (!text.trim()) edit('请收集这些报告里的修改方案，等我确认后再改。')
+      if (!text.trim()) edit('请根据附件分析问题，先给方案。')
     }
     note(errors.join(' '))
   }
@@ -329,7 +307,11 @@ export default function Relay() {
   const canSubmit = !!text.trim() || (!isNew && (uploads.length > 0 || paths.length > 0))
   function submit() {
     if (!canSubmit) return
-    const selected = { ...choice, models: workerModels().get(choice.worker) }
+    const selected = {
+      ...choice,
+      projectId: isNew ? choice.projectId : project.id,
+      models: workerModels().get(choice.worker),
+    }
     const disconnected = selected.models?.length === 0
     const unavailable = choice.worker + ' 已断开，请选择其他子 Agent 或在设置中重新接入。'
     if (isNew) {
@@ -342,48 +324,47 @@ export default function Relay() {
     }
     const parsed = readInput(text)
     const documents = [...new Set([...paths, ...parsed.paths])]
-    const unknown = documents.filter((p) => !byPath(p, sessions))
-    if (unknown.length) {
+    if (documents.length) {
       attach(documents)
       edit([parsed.note, ...parsed.titles].filter(Boolean).join('\n'))
-      note('有 ' + unknown.length + ' 份文档未关联会话。请从本机选择对应文件，或移除路径。')
+      note('有 ' + documents.length + ' 个路径未关联文件。请从本机选择对应附件，或移除路径。')
       return
     }
-    if (!documents.length && !uploads.length && !parsed.titles.length) {
-      if (/待确认|还需要我确认|等我确认/.test(text)) {
-        navigate('inbox')
-        edit('')
-        return
-      }
-      if (/进度|汇总|收集|结果|哪些|完成|状态/.test(text)) {
-        const list = thread ? rows : sessions.filter((r) => r.submitted)
+    if (!uploads.length && !parsed.titles.length) {
+      if (/待确认|还需要我确认|等我确认|进度|汇总|收集|结果|哪些|完成|状态/.test(text)) {
+        const list =
+          thread && !/本项目|全部/.test(text)
+            ? rows
+            : history.flatMap((batch) => rowsOf(batch, sessions))
         note(
-          list.length ? '当前共 ' + list.length + ' 项，' + stats(list) + '。' : '还没有派发任务。',
+          list.length
+            ? '当前共 ' + list.length + ' 项，' + stats(list) + '。'
+            : '当前项目还没有任务。',
         )
         edit('')
         return
       }
-      if (history.length && /同意|确认|继续修改/.test(text)) {
+      if (thread && /同意|确认|继续修改/.test(text)) {
         note('请展开对应方案，核对范围后点「仅允许此项修改」。')
         return
       }
       if (text.trim() && !/[?？]|^(?:https?:|DTS\s*\d|追加\s*\d|\d+$)/i.test(text.trim()))
         parsed.titles = [text.trim()]
       else {
-        note('请粘贴本地 Markdown 路径或具体问题标题。此对话不会查询线上问题单。')
+        note('请输入问题标题或选择本机文件。此对话不会查询线上问题单。')
         return
       }
       parsed.note = ''
     }
     if (disconnected && (uploads.length || parsed.titles.length)) return note(unavailable)
     const result = route(refreshWorkers(data), {
-      paths: documents,
       draftScope,
       uploads,
       titles: parsed.titles,
       note: parsed.note,
-      choice: matched ? { ...selected, projectId: null } : selected,
+      choice: selected,
       botId: bot.id,
+      boundProjectId: project.id,
       host: { worker: bot.prefs.lead, model: bot.prefs.leadModel },
       appendTo: thread?.id,
     })
@@ -394,6 +375,7 @@ export default function Relay() {
     setData(result.state)
     show(result.batch.id)
     clear()
+    if (result.outside?.length) edit(result.outside.join('\n'))
     if (thread)
       requestAnimationFrame(() =>
         scroll.current
@@ -435,8 +417,8 @@ export default function Relay() {
           isNew
             ? '输入要分析的问题标题…'
             : thread
-              ? '追加报告或问题标题，也可以询问进度…'
-              : '粘贴本地 .md 路径，或输入问题标题，每行一项…'
+              ? '追加问题，或询问本次对话的进度…'
+              : '输入问题标题，每行一项…'
         }
       />
       {(paths.length > 0 || uploads.length > 0) && (
@@ -445,7 +427,6 @@ export default function Relay() {
             <Attachment
               key={p}
               path={p}
-              row={byPath(p, sessions)}
               drop={() => {
                 attach(paths.filter((path) => path !== p))
                 note('')
@@ -488,21 +469,12 @@ export default function Relay() {
             <i />
           </>
         )}
-        {matched ? (
-          <span className="rl-preserve">
-            <Link2 size={15} />
-            沿用原会话的项目和 Agent
-          </span>
-        ) : (
-          <TaskChoices value={choice} change={select} />
-        )}
+        <TaskChoices
+          locked={!isNew}
+          value={isNew ? choice : { ...choice, projectId: project.id }}
+          change={select}
+        />
         <div className="push" />
-        {!isNew && (
-          <button className="rl-from" onClick={() => pop('artifacts')}>
-            <FolderOpen size={16} />
-            从会话添加
-          </button>
-        )}
         <button aria-label="发送" className="bs-send" onClick={submit} disabled={!canSubmit}>
           <ArrowUp size={19} />
         </button>
@@ -582,8 +554,8 @@ export default function Relay() {
               <h1>{isNew ? '先分析一个问题' : '你好，Alex'}</h1>
               <p>
                 {isNew
-                  ? '分析完成后可把本地报告交给 Bot。'
-                  : '发来本地报告或问题标题，我来分发任务、收集结果。'}
+                  ? '在当前会话查看方案，确认后再修改。'
+                  : project.name + ' 的问题交给我，逐项确认后再修改。'}
               </p>
             </div>
             {composer}
@@ -652,7 +624,7 @@ export default function Relay() {
             }
             page={
               {
-                bot: '小汐',
+                bot: bot.name,
                 session: '独立会话',
                 new: '新建会话',
                 search: '搜索',
@@ -669,15 +641,13 @@ export default function Relay() {
                 row={row}
                 dispatch={(event) => dispatch([row.sessionId], event)}
                 goBack={() => (group ? goBatch(group) : page('bot'))}
-                add={add}
-                preview={inspect}
                 group={group}
                 botName={profiles.find((p) => p.id === group?.botId)?.name || bot.name}
               />
             ) : view === 'inbox' ? (
               <ReviewInbox
                 inbox={pending}
-                closed={sessions.filter((t) => t.submitted && ['fix', 'done'].includes(t.phase))}
+                closed={sessions.filter((t) => ['fix', 'done'].includes(t.phase))}
                 back={() => page('bot')}
                 open={open}
                 dispatch={dispatch}
@@ -706,15 +676,6 @@ export default function Relay() {
               app
             )}
           </div>
-          {dialog === 'artifacts' && (
-            <ReportPicker
-              sessions={sessions}
-              chosen={paths}
-              close={() => pop('')}
-              preview={inspect}
-              select={(list) => addPaths(list, true)}
-            />
-          )}
           {dialog === 'history' && (
             <Modal title="历史任务" close={() => pop('')}>
               <div className="rl-modal-content">

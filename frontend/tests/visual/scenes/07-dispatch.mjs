@@ -1,37 +1,80 @@
 import assert from 'node:assert/strict'
 
-// 报告交接、按标题分发、原会话续接、追加、汇总及外部 Markdown。
-export const ids = ['39', '44', '45', '46', '47', '49', '50', '51', '52', '53', '55', '58', '59', '60']
+// 独立会话就地审批，同项目并行工作区，以及当前对话的追加和汇总。
+export const ids = [
+  '39',
+  '44',
+  '45',
+  '46',
+  '47',
+  '48',
+  '49',
+  '50',
+  '51',
+  '52',
+  '53',
+  '55',
+  '58',
+  '59',
+  '60',
+]
 
 export default async function run({ page, open, shot }) {
   const el = (selector) => page.locator(selector),
     click = (selector) => el(selector).click()
   await open('argus-bot.html')
   await el('.bs-start').waitFor()
+  assert.equal(await el('.rl-from').count(), 0)
   await shot('39')
   await el('.rl-thread').first().click()
+  assert.ok(await el('.rl-approve').isEnabled())
   await shot('44')
-  await click('.rl-artifact .rl-soft')
-  await click('.rl-from')
-  await click('.rl-modal footer .rl-link')
-  await shot('45')
-  await click('.rl-modal .primary')
-  assert.equal(await el('.rl-attachment').count(), 3)
-  await shot('46')
-  const send = () => click('.rl-compose .bs-send')
-  await send()
-  assert.equal(await el('.rl-line .rl-review').count(), 3)
-  await shot('47')
-  const expand = (id) => click('[data-session="S-' + id + '"] .rl-item')
-  await expand(1042)
-  await shot('49')
   await click('.rl-approve')
-  assert.equal(await el('.rl-line .rl-review').count(), 2)
-  await expand(1042)
-  await click('.rl-open')
-  assert.match(await el('.rl-session-line').innerText(), /S-1042/)
+  await el('.rl-tree').waitFor()
+  await click('.rl-step')
+  assert.match(await el('.rl-approval').innerText(), /本会话/)
+  assert.equal(await el('.rl-artifact, .rl-from').count(), 0)
+  await open('argus-bot.html')
+  const send = () => click('.rl-compose .bs-send')
+  const expand = (id) => click('[data-session="S-' + id + '"] .rl-item')
+  await el('.be-pick').first().click()
+  await shot('45')
+  await send()
+  assert.equal(await el('.rl-analysis').count(), 2)
+  assert.equal(await el('.rl-tree').count(), 0)
+  await shot('46')
+  await click('.rl-board .rl-step')
+  await shot('47')
+  await expand(1050)
+  await shot('48')
+  await click('.rl-approve')
+  assert.equal(await el('.rl-tree').count(), 1)
+  assert.equal(await el('.rl-review').count(), 1)
+  await shot('49')
+  await expand(1053)
+  await click('.rl-approve')
+  assert.equal(await el('.rl-fix').count(), 2)
+  const paths = await el('.rl-tree').evaluateAll((nodes) => nodes.map((n) => n.title))
+  assert.equal(new Set(paths).size, 2)
+  assert.ok(paths.every((path) => path.includes('orbit-web')))
   await shot('50')
+  await expand(1053)
+  await click('.rl-open')
+  assert.equal(await el('.rl-tree').getAttribute('title'), paths[1])
+  await shot('51')
   await click('.rl-back')
+  await el('.rl-compose textarea').fill('批量上传在第十个文件处中断')
+  await send()
+  assert.equal(await el('.rl-fix').count(), 2)
+  assert.equal(await el('.rl-analysis').count(), 1)
+  await shot('59')
+  await click('.bs-new')
+  await el('.rl-compose textarea').fill('查看进度')
+  await send()
+  assert.match(await el('.rl-compose [role=status]').innerText(), /当前共 3 项/)
+  await click('.bs-history')
+  await click('.rl-history')
+  assert.equal(await el('.rl-line').count(), 3)
   await open('argus-bot.html')
   await el('.be-pick').nth(1).click()
   await shot('52')
@@ -60,53 +103,4 @@ export default async function run({ page, open, shot }) {
   assert.equal(await el('.rl-done').count(), 2)
   await expand(1050)
   await shot('60')
-  await open('argus-bot.html')
-  const paste = async (text) =>
-    el('.rl-compose textarea').evaluate((field, t) => {
-      const clipboardData = new DataTransfer()
-      clipboardData.setData('text/plain', t)
-      field.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }))
-    }, text)
-  await paste(
-    'D:\\Reports\\Orbit\\80632517.md\nD:\\Reports\\Nova\\80632608.md\nD:\\Reports\\Orbit\\80632517.md',
-  )
-  await el('.rl-attachment').nth(1).waitFor()
-  assert.equal(await el('.rl-attachment').count(), 2)
-  await send()
-  assert.equal(await el('.rl-review').count(), 2)
-  await expand(1042)
-  await click('.rl-open')
-  await el('.rl-feedback textarea').fill('补充超时后重试的用例')
-  await click('.rl-feedback .bs-send')
-  assert.equal(await el('.rl-approve').count(), 0)
-  await click('.rl-step')
-  assert.match(await el('.rl-findings').innerText(), /补充超时后重试的用例/)
-  await click('.rl-approve')
-  await click('.rl-back')
-  await el('.rl-compose textarea').fill('小屏幕下表头遮挡第一行')
-  await send()
-  assert.equal(await el('.rl-fix').count(), 1)
-  assert.equal(await el('.rl-analysis').count(), 1)
-  assert.equal(await el('.rl-review').count(), 1)
-  await shot('59')
-  await open('argus-bot.html')
-  await paste('D:\\Other\\80632517.md')
-  await el('.rl-unlinked').waitFor()
-  await send()
-  assert.match(await el('.rl-compose [role=status]').innerText(), /未关联/)
-  await el('input[type=file]').setInputFiles({
-    name: '80632517.md',
-    mimeType: 'text/markdown',
-    buffer: Buffer.from(
-      '# 上传后未收到回执\n## 问题原因\n未监听响应。\n## 修改方案\n修复回执监听。\n## 验证方法\n检查响应。',
-    ),
-  })
-  await el('.rl-unlinked').filter({ hasText: '新会话' }).waitFor()
-  await send()
-  await el('.rl-question').waitFor()
-  assert.equal(await el('.rl-approve').count(), 0)
-  await el('.rl-question button').first().click()
-  assert.match(await el('.rl-findings').innerText(), /修复回执监听/)
-  assert.doesNotMatch(await el('.rl-board').innerText(), /S-1042/)
-  await shot('51')
 }

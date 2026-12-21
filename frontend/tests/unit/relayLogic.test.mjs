@@ -13,7 +13,7 @@ import {
   route,
   rowsOf,
   seed,
-  tag,
+  parallelExample,
   titleExample,
   todo,
   transition,
@@ -33,22 +33,58 @@ const approve = (revision) => ({ type: 'approve', revision })
 const finish = { type: 'finish' }
 const returned = { type: 'returned' }
 
-test('本地模式默认无需 MCP，粘贴多项目报告时复用各自的会话、Agent 和模型', () => {
+function reviewed(titles = readInput(parallelExample).titles) {
+  const group = dispatch(seed(), { titles })
+  return { ...group, state: act(group.state, group.added, returned) }
+}
+
+test('同一 Bot 可在不同对话中处理同一项目，其他项目交由另一个 Bot', () => {
+  const start = dispatch(seed(), {
+    boundProjectId: 'orbit',
+    titles: ['小屏幕下表头遮挡第一行', '退出登录后无法返回首页'],
+  })
+  assert.deepEqual(start.outside, ['退出登录后无法返回首页'])
+  assert.equal(start.added.length, 1)
+  const next = dispatch(start.state, { titles: ['订单列表翻页后筛选条件丢失'] })
+  assert.equal(next.state.batches.length, 2)
+  assert.equal(children(next)[0].projectId, 'orbit')
+  const other = dispatch(next.state, {
+    botId: 'api',
+    boundProjectId: 'nova',
+    titles: start.outside,
+  })
+  assert.equal(children(other)[0].projectId, 'nova')
+})
+
+test('本地模式按对话分发，已有路径不关联其他会话', () => {
   assert.ok(Object.values(localPrefs.tools).every((tool) => !tool.lead && !tool.worker))
-  const state = seed()
-  const parsed = readInput(reportExample.join('\n'))
-  assert.deepEqual(parsed.paths, reportExample)
-  assert.deepEqual(parsed.titles, [])
-  const result = dispatch(state, parsed)
-  const rows = children(result)
-  assert.deepEqual(rows.map(identity), state.sessions.map(identity))
-  assert.ok(rows.every((s) => s.submitted && s.phase === 'review' && todo(s)))
-  assert.ok(state.sessions.every((s) => !s.submitted && s.phase === 'ready'))
-  assert.equal(result.state.serial, state.serial)
+  const first = reviewed()
+  const another = dispatch(first.state, readInput(parallelExample))
+  assert.equal(another.state.batches.length, 2)
+  assert.ok(another.added.every((id) => !first.added.includes(id)))
+  const skipped = dispatch(another.state, readInput(reportExample.join('\n')))
+  assert.equal(skipped.state, another.state)
+  assert.deepEqual(skipped.added, [])
+})
+
+test('同项目逐项确认后分配两个独立工作区，原目录不参与修改', () => {
+  const group = reviewed()
+  const [a, b] = children(group)
+  assert.equal(a.projectId, b.projectId)
+  const first = act(group.state, [a.sessionId], approve(a.revision))
+  assert.equal(byId(b.sessionId, first.sessions).worktree, undefined)
+  const both = act(first, [b.sessionId], approve(b.revision))
+  const [one, two] = rowsOf(group.batch, both.sessions)
+  assert.equal(one.phase, 'fix')
+  assert.equal(two.phase, 'fix')
+  assert.notEqual(one.worktree.path, two.worktree.path)
+  assert.notEqual(one.worktree.branch, two.worktree.branch)
+  assert.deepEqual(one.worktree, byId(a.sessionId, first.sessions).worktree)
+  assert.deepEqual(transition(one, finish).worktree, one.worktree)
 })
 
 test('仅对已确认的一条下发修改，重复确认和重复回传均不重复执行', () => {
-  const group = dispatch(seed(), { paths: reportExample })
+  const group = reviewed()
   const [first, second] = children(group)
   assert.equal(transition(first, finish), first)
   assert.equal(transition(first, approve()), first)
@@ -74,7 +110,7 @@ test('标题示例只派发两个分析任务，按项目分配会话，分析�
   const models = ['GPT-5.4', 'GPT-5.3-Codex', 'GPT-5.4 mini']
   const [first, second] = children(dispatch(seed(), { ...parsed, choice: { ...choice, models } }))
   assert.ok(models.includes(first.model) && models.includes(second.model))
-  assert.deepEqual([first.projectId, second.projectId], ['orbit', 'nova'])
+  assert.deepEqual([first.projectId, second.projectId], ['orbit', 'orbit'])
   assert.notEqual(first.sessionId, second.sessionId)
   assert.notEqual(first.model, second.model)
   for (const row of [first, second]) {
@@ -83,7 +119,8 @@ test('标题示例只派发两个分析任务，按项目分配会话，分析�
     assert.equal(transition(row, finish), row)
     const review = transition(row, returned)
     assert.equal(review.phase, 'review')
-    assert.ok(review.body.includes(review.plan))
+    assert.ok(review.plan)
+    assert.equal(review.path, null)
     assert.equal(transition(review, finish), review)
     const fix = transition(review, approve(review.revision))
     assert.equal(fix.phase, 'fix')
@@ -93,24 +130,18 @@ test('标题示例只派发两个分析任务，按项目分配会话，分析�
   }
 })
 
-test('独立会话生成 Markdown 后交给 Bot，确认后继续同一会话', () => {
+test('独立会话就地确认，不生成分析文件', () => {
   const state = independent(seed(), '购物车数量异常', { projectId: 'orbit', worker: 'OpenCode' })
   const row = state.sessions.at(-1)
   assert.equal(row.submitted, false)
   assert.equal(row.phase, 'analysis')
   const analyzed = act(state, [row.sessionId], returned)
   const ready = byId(row.sessionId, analyzed.sessions)
-  assert.match(ready.path, /\.md$/)
-  assert.ok(ready.body.includes(ready.sessionId))
-  assert.equal(ready.phase, 'ready')
-  assert.equal(transition(ready, approve(ready.revision)), ready)
-  const group = dispatch(analyzed, readInput(ready.path))
-  assert.deepEqual(group.added, [row.sessionId])
-  assert.equal(group.state.sessions.length, analyzed.sessions.length)
-  const [review] = children(group)
-  assert.equal(review.phase, 'review')
-  assert.equal(tag(review), '原会话')
-  const done = transition(transition(review, approve(review.revision)), finish)
+  assert.equal(ready.path, null)
+  assert.equal(ready.body, '')
+  assert.equal(ready.phase, 'review')
+  assert.equal(analyzed.batches.length, 0)
+  const done = transition(transition(ready, approve(ready.revision)), finish)
   assert.equal(done.phase, 'done')
   assert.deepEqual(identity(done), identity(ready))
 })
@@ -118,7 +149,10 @@ test('独立会话生成 Markdown 后交给 Bot，确认后继续同一会话', 
 test('上传文件即便同名且内容含真实会话 ID，也不能接管来源会话', () => {
   const state = seed()
   const origin = state.sessions[0]
-  const file = { name: origin.path.split(/[\\/]/).at(-1), body: origin.body }
+  const file = {
+    name: origin.id + '.md',
+    body: '# ' + origin.title + '\n' + origin.sessionId + '\n## 修改方案\n' + origin.plan,
+  }
   const group = dispatch(state, {
     uploads: [file, file],
     choice: { ...choice, projectId: origin.projectId },
@@ -165,7 +199,7 @@ test('外部文档已有方案时，选定项目后仍需确认', () => {
 })
 
 test('修订期间不可修改，旧确认不能授权新方案', () => {
-  const [review] = children(dispatch(seed(), { paths: [reportExample[0]] }))
+  const [review] = children(reviewed())
   assert.equal(transition(review, { type: 'revise', content: ' ' }), review)
   const revision = transition(review, { type: 'revise', content: '补充并发场景' })
   assert.equal(revision.phase, 'analysis')
@@ -185,19 +219,17 @@ test('修订期间不可修改，旧确认不能授权新方案', () => {
 })
 
 test('追加只加入新问题单，不打断正在修改的子会话，整次重复追加无副作用', () => {
-  const [path, nextPath] = reportExample
-  const initial = dispatch(seed(), { paths: [path, path] })
+  const initial = reviewed()
   const [first] = children(initial)
   const state = act(initial.state, [first.sessionId], approve(first.revision))
   const request = {
     appendTo: initial.batch.id,
-    paths: [path, nextPath],
     titles: [first.title, '前端筛选失败', '1. 前端筛选失败。'],
   }
   const extended = dispatch(state, request)
   assert.equal(extended.batch.id, initial.batch.id)
   assert.equal(extended.state.batches.length, 1)
-  assert.equal(extended.added.length, 2)
+  assert.equal(extended.added.length, 1)
   assert.deepEqual(
     children(extended).map((s) => s.phase),
     ['fix', 'review', 'analysis'],
@@ -219,11 +251,12 @@ test('未关联路径、空文件和指定项目冲突不创建任务', () => {
   assert.deepEqual(result.added, [])
 })
 
-test('首次混合粘贴原报告和对应标题，不重复派发', () => {
+test('与已有会话同标题的问题在当前对话独立分析', () => {
   const state = seed()
   const [origin] = state.sessions
-  const result = dispatch(state, { paths: [origin.path], titles: [origin.title] })
-  assert.deepEqual(result.added, [origin.sessionId])
+  const result = dispatch(state, { paths: [reportExample[0]], titles: [origin.title] })
+  assert.equal(result.added.length, 1)
+  assert.notEqual(result.added[0], origin.sessionId)
 })
 
 test('两个上传文档同名而内容不同，单凭文件名不能选择任一会话', () => {

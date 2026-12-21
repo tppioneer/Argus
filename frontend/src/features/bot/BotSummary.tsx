@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { todo, projectName, sourceLabel } from './relayLogic'
 import { nameOf, logo, avatar, Project, Flag, RouteBadge, Waiting, revision } from './RelayFrame'
-import { Summary, Result, ProjectQuestion, Approve, InternalRestart } from './Reports'
+import { Worktree, Summary, Result, ProjectQuestion, Approve, InternalRestart } from './Reports'
 
 function Collect({
   rows,
@@ -35,7 +35,9 @@ function Collect({
   const fixing = rows.filter((r) => r.phase === 'fix')
   const awaiting = rows.filter((r) => r.phase === 'project')
   const allDone = done.length === rows.length
-  const linked = rows.filter((r) => r.kind === 'report').length
+  const parallel = rows.some(
+    (r, i) => r.projectId && rows.slice(i + 1).some((other) => other.projectId === r.projectId),
+  )
   const fresh = rows.filter((r) => r.kind === 'external').length
   const needs = ready.length + awaiting.length + blocked.length
   const running = analyzing.length + fixing.length
@@ -47,24 +49,29 @@ function Collect({
         ' 项已暂停，需改用内部模型。' +
         (rows.length > blocked.length ? '其他任务不受影响。' : '')
       : awaiting.length
-        ? '请先为 ' + awaiting.length + ' 项选择项目。' + (running ? '其余任务继续执行。' : '')
+        ? '请先确认 ' +
+          awaiting.length +
+          ' 项附件的项目归属。' +
+          (running ? '其余任务继续执行。' : '')
         : queued.length
           ? queued.length +
             ' 项排队中，有空闲名额后自动继续。' +
             (running ? '其他任务照常执行。' : '')
           : fresh && ready.length
-            ? '外部文档已交给新会话。仅凭同名文件无法续接原会话。'
-            : linked && ready.length === rows.length
-              ? '已关联 ' + linked + ' 个原会话，分别核对方案后再修改。'
-              : ready.length && running
-                ? '有 ' + ready.length + ' 份方案等你确认，另有 ' + running + ' 项在后台继续。'
-                : ready.length
-                  ? '已收到 ' + ready.length + ' 份方案，确认哪一项就由对应会话继续修改。'
-                  : analyzing.length === rows.length
-                    ? '已派发 ' +
-                      analyzing.length +
-                      ' 项只读分析。你可以继续追加任务，方案会集中回传。'
-                    : '已授权的会话会继续执行，结果会集中回传。'
+            ? '已根据附件创建新任务，请核对方案和写入范围。'
+            : parallel && fixing.length === rows.length
+              ? '每项修改都在独立的 Worktree 中进行，项目原目录保持不变。'
+              : parallel && ready.length === rows.length
+                ? '请逐项核对方案。确认后，每项修改都会使用独立的 Worktree。'
+                : ready.length && running
+                  ? '有 ' + ready.length + ' 份方案等你确认，另有 ' + running + ' 项在后台继续。'
+                  : ready.length
+                    ? '已收到 ' + ready.length + ' 份方案，确认哪一项就由对应会话继续修改。'
+                    : analyzing.length === rows.length
+                      ? '已派发 ' +
+                        analyzing.length +
+                        ' 项只读分析。你可以继续追加任务，方案会集中回传。'
+                      : '已授权的会话会继续执行，结果会集中回传。'
   const ordered = [...awaiting, ...blocked, ...ready, ...rows.filter((r) => !todo(r))]
   return (
     <div className="rl-collect">
@@ -109,6 +116,7 @@ function Collect({
                       </>
                     )}
                   </div>
+                  <Worktree row={s} compact />
                 </div>
                 <RouteBadge row={s} />
                 <Flag row={s} />
@@ -118,7 +126,7 @@ function Collect({
                     : s.phase === 'review'
                       ? '查看方案'
                       : s.phase === 'project'
-                        ? '选择项目'
+                        ? '确认项目'
                         : s.phase === 'done'
                           ? '查看结果'
                           : '查看进度'}
@@ -130,7 +138,7 @@ function Collect({
                   {s.phase === 'blocked' ? (
                     <InternalRestart action={action} />
                   ) : s.phase === 'project' ? (
-                    <ProjectQuestion action={action} />
+                    <ProjectQuestion boundProjectId={s.boundProjectId} action={action} />
                   ) : s.phase === 'queued' ? (
                     <Waiting row={s} />
                   ) : s.phase === 'analysis' ? (
@@ -149,7 +157,7 @@ function Collect({
                     </>
                   )}
                   <div className="rl-actions">
-                    {s.path && (
+                    {s.kind === 'external' && s.path && (
                       <button onClick={() => preview(s)} className="rl-file-link">
                         <FileText size={14} />
                         {nameOf(s.path)}
@@ -197,6 +205,7 @@ function Collect({
                         s.sessionId +
                         ' · ' +
                         s.worker +
+                        (s.worktree ? '\n' + s.worktree.branch + ' · ' + s.worktree.path : '') +
                         '\n' +
                         s.history.at(-1)?.text +
                         '\n' +
@@ -255,9 +264,7 @@ export function BotSummary({
       <div className="rl-request">
         <div>
           {thread.note ||
-            (docs.length
-              ? '请收集这些报告里的方案，等我确认后再改。'
-              : '按标题分析，先给我修改方案。')}
+            (docs.length ? '请根据附件分析问题，先给方案。' : '按标题分析，先给我修改方案。')}
         </div>
         {docs.length > 0 && (
           <div className="rl-inline-files">

@@ -60,8 +60,8 @@ export const analyses = [
   {
     id: 'upload-limit',
     title: '批量上传在第十个文件处中断',
-    projectId: 'nova',
-    cause: '第十次请求触发限流，上传服务收到 429 后直接终止了整批任务。',
+    projectId: 'orbit',
+    cause: '第十次请求触发限流，上传组件收到 429 后直接终止了整批任务。',
     plan: '按响应头指定的间隔重试受限文件，最多三次，其余文件继续上传。',
     check: '上传十二个文件，模拟第十次请求被限流，核对成功数和重试次数。',
     files: ['src/uploads/batchUpload.ts', 'tests/uploads/batchUpload.test.ts'],

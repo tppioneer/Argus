@@ -24,13 +24,11 @@ import { assignedRoute, mayContinue } from './guardedRoutes'
 import { Dialog } from './TaskTypes'
 import { ProjectIcon } from '../../components/shell/kit'
 import { projects } from './hostPlan'
-import { markdownFor } from './analysisFixtures'
 import { names, todo, projectName } from './relayLogic'
 import robot from '../../assets/brand/argusBot.svg'
 
 export const nameOf = (p?: string | null) => p?.split(/[\\/]/).pop() ?? ''
-export const bodyOf = (document: PreviewDocument) =>
-  document.body || ('sessionId' in document ? markdownFor(document) : '')
+export const bodyOf = (document: PreviewDocument) => document.body
 export const logo = (name: string, size = 17) => (
   <img width={size} height={size} src={agent(name)?.icon} alt="" />
 )
@@ -95,7 +93,7 @@ export const reviewable = (row?: Report) =>
   row?.projectId &&
   row.plan &&
   row.files?.length &&
-  row.phase === 'review' &&
+  (row.phase === 'review' || (row.phase === 'ready' && !row.submitted)) &&
   (!row.scope || mayContinue(row))
 export function stats(rows: Pick<Report, 'phase'>[]) {
   const phases: Phase[] = [

@@ -1,21 +1,15 @@
-import { useState } from 'react'
 import type { Session as Report } from './dispatch'
-import type { PreviewDocument, OpenSession, PreviewFile, Respond } from './relayTypes'
+import type { PreviewDocument, Respond } from './relayTypes'
 import {
-  ArrowUpRight,
-  Check,
+  GitBranch,
   CheckCircle2,
-  Copy,
   CornerDownRight,
   Download as DownloadIcon,
-  Link2,
   LockKeyhole,
   X,
-  Eye,
 } from 'lucide-react'
 import { projects } from './hostPlan'
-import { sourceLabel } from './relayLogic'
-import { nameOf, bodyOf, avatar, Project, MD, revision, reviewable, Modal } from './RelayFrame'
+import { nameOf, bodyOf, Project, MD, revision, reviewable } from './RelayFrame'
 
 export function Download({ row }: { row: PreviewDocument }) {
   return (
@@ -29,123 +23,16 @@ export function Download({ row }: { row: PreviewDocument }) {
     </a>
   )
 }
-export function FilePane({
-  row,
-  add,
-  preview,
-}: {
-  row: Report
-  add: OpenSession | null
-  preview: PreviewFile
-}) {
-  const [copied, copy] = useState('')
-  async function copyPath() {
-    try {
-      await navigator.clipboard.writeText(row.path ?? '')
-      copy('已复制')
-      setTimeout(() => copy(''), 1600)
-    } catch {
-      copy('请手动复制下方路径')
-    }
-  }
+export function Worktree({ row, compact = false }: { row: Report; compact?: boolean }) {
+  if (!row.worktree) return null
+  const { branch, path } = row.worktree
   return (
-    <>
-      <div className="rl-artifact">
-        <button className="rl-doc-label" onClick={() => preview(row)}>
-          <MD size={22} />
-          <div>
-            <b>{nameOf(row.path)}</b>
-            <small>{row.path}</small>
-          </div>
-        </button>
-        <div className="push" />
-        <Download row={row} />
-        <button className="rl-copy" onClick={copyPath}>
-          {copied === '已复制' ? <Check size={15} /> : <Copy size={15} />}
-          {copied === '已复制' ? '已复制' : '复制路径'}
-        </button>
-        {add && (
-          <button className="rl-soft" onClick={() => add(row)}>
-            {avatar(21)}交给 Bot
-            <ArrowUpRight size={14} />
-          </button>
-        )}
-      </div>
-      {copied.startsWith('请') && (
-        <input
-          className="rl-copy-fallback"
-          aria-label="复制本地路径"
-          readOnly
-          autoFocus
-          onFocus={(e) => e.target.select()}
-          value={row.path ?? ''}
-        />
-      )}
-    </>
-  )
-}
-export function ReportPicker({
-  sessions,
-  select,
-  close,
-  chosen,
-  preview,
-}: {
-  sessions: Report[]
-  select: (paths: string[]) => void
-  close: () => void
-  chosen: string[]
-  preview: PreviewFile
-}) {
-  const rows = sessions.filter(
-    (r): r is Report & { path: string } => !!r.path && r.phase === 'ready',
-  )
-  const [checked, tick] = useState(chosen.filter((path) => rows.some((r) => r.path === path)))
-  return (
-    <Modal title="从独立会话添加" close={close}>
-      <div className="rl-modal-content">
-        <p>选择已有分析报告，确认方案后可在来源会话继续修改。</p>
-        {rows.map((r) => {
-          const on = checked.includes(r.path)
-          return (
-            <div key={r.sessionId} className="rl-pick-row">
-              <button
-                role="checkbox"
-                aria-checked={on}
-                onClick={() =>
-                  tick(on ? checked.filter((p) => p !== r.path) : [...checked, r.path])
-                }
-              >
-                <span className="rl-box">{on && <Check size={13} />}</span>
-                <MD />
-                <div>
-                  <b>{r.title}</b>
-                  <small>{r.path}</small>
-                </div>
-              </button>
-              <Project id={r.projectId} />
-              <button aria-label={'查看 ' + nameOf(r.path)} onClick={() => preview(r)}>
-                <Eye size={16} />
-              </button>
-            </div>
-          )
-        })}
-        {!rows.length && <p>暂无新报告。可以粘贴已有文档路径，或先按标题发起分析。</p>}
-      </div>
-      <footer>
-        <button
-          className="rl-link"
-          onClick={() => tick(checked.length === rows.length ? [] : rows.map((r) => r.path))}
-        >
-          {checked.length === rows.length ? '取消全选' : '全选'}
-        </button>
-        <div className="push" />
-        <button onClick={close}>取消</button>
-        <button className="primary" disabled={!checked.length} onClick={() => select(checked)}>
-          添加 {checked.length || ''} 份报告
-        </button>
-      </footer>
-    </Modal>
+    <span className={'rl-tree' + (compact ? ' rl-tree-mini' : '')} title={path}>
+      <GitBranch size={14} />
+      <span>独立 Worktree</span>
+      <code>{branch}</code>
+      <code>{path}</code>
+    </span>
   )
 }
 export function Summary({ row }: { row: Report }) {
@@ -167,7 +54,7 @@ export function Summary({ row }: { row: Report }) {
           <p>{row.check}</p>
         </div>
       )}
-      {row.phase === 'review' && (
+      {(row.phase === 'review' || row.phase === 'ready') && (
         <div className="rl-write-scope">
           <b>写入范围</b>
           {row.files?.length ? (
@@ -215,16 +102,26 @@ export function InternalRestart({ action }: { action: Respond }) {
     </div>
   )
 }
-export function ProjectQuestion({ action }: { action: Respond }) {
+export function ProjectQuestion({
+  action,
+  boundProjectId,
+}: {
+  action: Respond
+  boundProjectId?: string
+}) {
   return (
     <div className="rl-question">
-      <p>请选择这项任务的所属项目。</p>
+      <p>
+        {boundProjectId ? '请确认附件属于当前项目，再继续处理。' : '请选择这项任务的所属项目。'}
+      </p>
       <div>
-        {projects.map((p) => (
-          <button key={p.id} onClick={() => action({ type: 'assign', projectId: p.id })}>
-            <Project id={p.id} />
-          </button>
-        ))}
+        {projects
+          .filter((p) => !boundProjectId || p.id === boundProjectId)
+          .map((p) => (
+            <button key={p.id} onClick={() => action({ type: 'assign', projectId: p.id })}>
+              <Project id={p.id} />
+            </button>
+          ))}
       </div>
     </div>
   )
@@ -252,12 +149,10 @@ export function Approve({
 }
 export function Attachment({
   path,
-  row,
   drop,
   file,
 }: {
   path: string
-  row?: Report
   drop: () => void
   file?: boolean
 }) {
@@ -267,14 +162,7 @@ export function Attachment({
       <div>
         <span>{path}</span>
       </div>
-      {row ? (
-        <small>
-          <Link2 size={13} />
-          {sourceLabel(row)} {row.sessionId}
-        </small>
-      ) : (
-        <small className="rl-unlinked">{file ? '外部文档 · 新会话' : '未关联 · 请选择文件'}</small>
-      )}
+      <small className="rl-unlinked">{file ? '外部文档 · 新会话' : '未关联 · 请选择文件'}</small>
       <button onClick={drop} aria-label={'移除 ' + path}>
         <X size={14} />
       </button>

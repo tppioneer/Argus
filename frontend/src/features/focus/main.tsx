@@ -64,7 +64,7 @@ function Demo({ reset }: { reset: () => void }) {
       'S-1051 已回传 7 项测试结果',
       'S-1050 已回传 5 项测试结果',
       'S-1042 已提交订单方案 v2，等待授权',
-      '三个客户门户问题需要指定项目',
+      '三个客户门户问题需要确认项目',
     ])
   const input = useRef<HTMLTextAreaElement>(null),
     sel = useRef<[number, number]>([original.length, original.length]),

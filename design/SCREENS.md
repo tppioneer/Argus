@@ -94,30 +94,30 @@
 
 | 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
 | --- | --- | --- | --- |
-| [35 · 创建 Bot](screenshots/35-bot-create.png) | `/argus-bot.html` | 切换 Bot → 新建 Bot，填巡检助手并选 Claude Code | 为巡检助手选择宿主 Agent。创建时可展开高级选项，无需再打开单独配置页。 |
+| [35 · 创建项目 Bot](screenshots/35-bot-create.png) | `/argus-bot.html` | 创建巡检助手，选择 Nova API 和 Claude Code | 一个 Bot 绑定一个项目，所有对话共用此项目。 |
 | [36 · 宿主 Agent 的高级选项](screenshots/36-bot-lead.png) | `/argus-bot.html` | 展开「高级选项」，停在宿主 Agent | 提示词限定分发和收集职责。Argus 提供内置调度工具，外部业务 MCP 默认关闭。 |
 | [37 · 子 Agent 的高级选项](screenshots/37-bot-worker-prompt.png) | `/argus-bot.html` | 切换到子 Agent 页签，核对工具与提示词 | 分别配置子 Agent 的工具权限和提示词，约定先分析，等你确认后再改。 |
-| [38 · 切换 Bot](screenshots/38-bot-switch.png) | `/argus-bot.html` | 创建后再打开「切换 Bot」 | 从左上角切换回小汐，顶栏会显示所选 Bot 的宿主 Agent。 |
-| [39 · 从示例或自由对话开始](screenshots/39-relay-home.png) | `/argus-bot.html` | 选择小汐，回到未输入内容的首页 | 本地报告、按标题分析和收集结果都从小汐的对话发起。主控只负责任务分发和收集结果。 |
+| [38 · 按项目切换 Bot](screenshots/38-bot-switch.png) | `/argus-bot.html` | 创建巡检助手后打开切换菜单 | 通过项目名和宿主区分 Bot，切换回 Orbit Web 的小汐。 |
+| [39 · 从项目内发起任务](screenshots/39-relay-home.png) | `/argus-bot.html` | 切换回小汐，打开新对话 | 输入问题或选择外部文件。小汐只处理 Orbit Web 的任务，可查询本项目的历史进度。 |
 | [40 · 整理首页示例](screenshots/40-bot-cards.png) | `/argus-bot.html` | 点击「编辑示例」 | 在首页调整卡片顺序、显示状态，或新增常用问法。 |
 | [41 · 编辑示例卡片](screenshots/41-bot-card-editor.png) | `/argus-bot.html` | 点击「按标题分析」卡片的编辑按钮 | 为“按标题分析”选择图标、标题和填入对话框的文字。 |
-| [42 · 可选项目范围](screenshots/42-bot-project.png) | `/argus-bot.html` | 退出编辑，打开输入框下的「选择项目」 | 可以指定一个项目，也可以留空，交给各任务根据来源匹配项目。 |
-| [43 · 选择子 Agent](screenshots/43-bot-worker.png) | `/argus-bot.html` | 填入第二张示例，打开「选择子 Agent」 | 在输入框下方选择执行新任务的 Agent。已关联的会话沿用自己的 Agent。 |
+| [42 · 查看绑定项目](screenshots/42-bot-project.png) | `/argus-bot.html` | 点击输入框下方的 Orbit Web | 展示小汐的项目范围。处理其他项目时，请切换或创建对应的 Bot。 |
+| [43 · 选择子 Agent](screenshots/43-bot-worker.png) | `/argus-bot.html` | 点击「按标题分析」并打开子 Agent 菜单 | 为当前对话的新任务选择执行者。 |
 
 <a id="m07"></a>
-## 07　本地报告 · 44–51A
+## 07　会话与工作区 · 44–51A
 
 | 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
 | --- | --- | --- | --- |
-| [44 · 从独立会话交接](screenshots/44-relay-session.png) | `/argus-bot.html#session` | 打开 S-1042 的报告消息，查看交接入口 | Claude Code 在 S-1042 生成 80632517.md。可复制路径或点“交给 Bot”。 |
-| [45 · 从会话添加报告](screenshots/45-relay-pick.png) | `/argus-bot.html` | 在 Bot 中打开「从会话添加」，勾选报告 | 勾选多份已有报告，发送前可逐个预览文件内容。 |
-| [46 · 一次粘贴多条路径](screenshots/46-relay-files.png) | `/argus-bot.html` | 将三条示例报告路径填入对话框，暂不发送 | 三份报告分别关联 S-1042、S-1046 和 S-1048，保留各自的项目和执行 Agent。 |
-| [47 · 核对三个来源会话](screenshots/47-relay-linked.png) | `/argus-bot.html` | 发送三份报告，查看关联结果 | 三份报告都已有方案。各自等待授权，保留原项目与执行者，无需重新拉取或分析。 |
-| [48 · 查看 Markdown 原文](screenshots/48-report.png) | `/argus-bot.html` | 展开首项，打开报告文件 | 核对报告中的项目、来源会话、根因、方案和验证建议。 |
-| [49 · 只授权当前方案](screenshots/49-relay-plan.png) | `/argus-bot.html` | 关闭原文，展开首项方案，检查范围，暂不批准 | 核对 S-1042 的根因、改法、验证方式与文件范围。允许后仅这一项进入修改。 |
-| [50 · 回到来源会话修改](screenshots/50-relay-original.png) | `/argus-bot.html` | 仅批准首项并进入 S-1042 | 确认后仍由 Claude Code 在 S-1042 中修改，前面的分析和报告都保留。 |
-| [51 · 外部文件重新关联](screenshots/51-relay-external.png) | `/argus-bot.html` | 粘贴外部同名路径，补选文件后发送，指定项目 | 同名文件不能证明来源。创建独立会话，缺少写入范围时，先补充方案再批准。 |
-| [51A · 外来报告先确认项目](screenshots/51A-report-project.png) | `/argus-bot.html` | 不指定项目，选择含修改方案的 API报告.md 后发送 | 文件名不能决定所属项目。用户选定项目后在新会话处理，不沿用同名文件的授权。 |
+| [44 · 独立会话内确认](screenshots/44-relay-session.png) | `/argus-bot.html#session` | 打开 S-1042 的订单问题 | 直接核对原因、方案、测试和文件范围，可在本会话补充要求或授权修改。 |
+| [45 · 同项目双单](screenshots/45-parallel-draft.png) | `/argus-bot.html` | 点击首页「同项目并行」示例 | 订单筛选与小屏表头都属于 Orbit Web。按行输入两个问题，发送前可以编辑。 |
+| [46 · 并行只读分析](screenshots/46-parallel-analysis.png) | `/argus-bot.html` | 发送两项问题 | 两项在本对话内分别分析，未授权前不创建写入目录。 |
+| [47 · 两项方案分别确认](screenshots/47-parallel-approval.png) | `/argus-bot.html` | 模拟两项分析完成 | 同一项目的两份方案独立等待确认。修改时默认分别使用独立 worktree。 |
+| [48 · 检查第一项写入范围](screenshots/48-parallel-scope.png) | `/argus-bot.html` | 展开订单筛选问题 | 核对订单筛选的方案和文件，另一项仍待确认。 |
+| [49 · 先允许一项修改](screenshots/49-parallel-first.png) | `/argus-bot.html` | 仅批准订单筛选方案 | S-1050 在自己的 worktree 修改，表头问题仍等待确认。 |
+| [50 · 同项目并行修改](screenshots/50-parallel-worktrees.png) | `/argus-bot.html` | 再批准表头方案并收起详情 | Orbit Web 的两项修改分别进入独立 worktree，分支与目录各自可见。 |
+| [51 · 查看任务工作区](screenshots/51-task-worktree.png) | `/argus-bot.html` | 展开小屏表头任务，进入对应会话 | 核对 S-1053 的分支和目录，仅在该工作区修改和验证。 |
+| [51A · 确认附件所属项目](screenshots/51A-report-project.png) | `/argus-bot.html` | 选择外部 Markdown 后发送 | 附件只能作为新任务输入，先确认是否属于该 Bot 绑定的项目。 |
 
 <a id="m08"></a>
 ## 08　任务分发 · 52–62A
@@ -125,18 +125,18 @@
 | 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
 | --- | --- | --- | --- |
 | [52 · 按标题下发分析](screenshots/52-relay-titles.png) | `/argus-bot.html` | 在小汐首页点「按标题分析」，暂不发送 | 每行输入一个问题，要求先给方案。此时无需报告文件或线上问题单。 |
-| [53 · 按项目并发分析](screenshots/53-relay-analysis.png) | `/argus-bot.html` | 发送两条示例标题，检查独立子会话 | 两个问题分别进入 Orbit Web 与 Nova API。每项都有自己的子会话，主控仍可接收消息。 |
+| [53 · 同项目并发分析](screenshots/53-relay-analysis.png) | `/argus-bot.html` | 发送两条示例标题，检查独立子会话 | 两项都在 Orbit Web 内只读分析，每项有自己的子会话。 |
 | [53A · 轮询池满载时排队](screenshots/53A-model-queue.png) | `/argus-bot.html` | 在设置的轮询池将 OpenCode 并发设为 1，保存后发送按标题分析示例，展开 S-1051 | S-1050 只读分析，S-1051 等待空位。首项回传后自动分配下一项。 |
-| [54 · 只追问缺少的信息](screenshots/54-bot-question.png) | `/argus-bot.html` | 另开对话，发送导出 CSV 和小屏表头两条标题 | 另一批任务中，导出 CSV 的问题缺少项目归属。选择项目时，其他子会话照常分析。 |
+| [54 · 只派发当前项目的问题](screenshots/54-bot-question.png) | `/argus-bot.html` | 另开对话，输入退出登录与小屏表头问题 | 小汐只派发 Orbit Web 的表头问题，Nova API 的问题保留在输入框并提示切换 Bot。 |
 | [55 · 查看回传的修改方案](screenshots/55-relay-approval.png) | `/argus-bot.html` | 回到 53 的演示，模拟分析完成并展开 S-1050 | 回到订单列表问题，核对 S-1050 的原因、改法、验证方式和写入范围。 |
 | [56 · 在待处理里核对写入](screenshots/56-plan-inbox.png) | `/argus-bot.html` | 从「待处理」选择订单列表的写入请求 | 同一个方案在 Bot 和待处理中共用一个决定。每项写入独立授权，也可以回原会话调整。 |
 | [57 · 回到原会话补充要求](screenshots/57-adjust.png) | `/argus-bot.html` | 从待处理返回原会话，输入翻页多选的补测要求 | 请 S-1050 补测翻页后保留多选状态。补充要求会交给原来的子 Agent。 |
 | [57A · 方案更新，旧版失效](screenshots/57A-adjusted.png) | `/argus-bot.html` | 发出补充要求，模拟更新方案 | S-1050 已返回 v2。旧版不能继续批准，核对新的验证条件和文件范围后再决定。 |
 | [58 · 批准新版，续接原会话](screenshots/58-relay-resume.png) | `/argus-bot.html` | 核对并仅批准 v2，打开 S-1050 | 仅 S-1050 按确认后的 v2 方案继续修改和验证，S-1051 仍在等待。 |
-| [59 · 执行中追加任务](screenshots/59-relay-append.png) | `/argus-bot.html` | 切至本地报告批次，在首项修改时追加一条标题 | 另一批本地报告正在处理。给小汐追加一个标题，另开会话做只读分析，已有任务保持原状态。 |
+| [59 · 执行中追加任务](screenshots/59-relay-append.png) | `/argus-bot.html` | 两项修改期间追加批量上传问题 | 本对话新增一项只读分析。正在修改的两项继续使用各自的工作区。 |
 | [60 · 一次查看执行结果](screenshots/60-relay-results.png) | `/argus-bot.html` | 回到 58 的批次，单独批准第二项，模拟两项执行完毕 | 切回两条标题的批次。结果按任务汇总，保留变更文件、测试结果和子会话入口。 |
 | [61 · 导出执行结果](screenshots/61-export.png) | `/argus-bot.html` | 打开「查看全部结果」，预览 `results.md` | 打开 results.md，按任务核对会话编号、变更文件与测试结果，可将报告下载到本地。 |
-| [62 · 可选扩展 · 只读 MR 检视](screenshots/62-flow-review.png) | `/argus-focus.html#mr` | 打开 GitLab MCP 的只读检视示例 | 启用 GitLab MCP 后，四个 MR 交给四个独立会话。检视期间可以继续对话，不会自动发布评论。 |
+| [62 · 项目内只读 MR 检视](screenshots/62-flow-review.png) | `/argus-focus.html#mr` | 打开 GitLab MCP 的只读检视示例 | 小汐只检视 Orbit Web 的四个 MR，分别交给独立会话。不会自动发布评论。 |
 | [62A · 按风险查看检视结果](screenshots/62A-mr-result.png) | `/argus-focus.html#mr` | 模拟检视完成，展开 !1186 | 四项结果合并回传。展开 !1186，定位到刷新令牌的代码行，检视意见保留在本地。 |
 
 <a id="m09"></a>
@@ -144,14 +144,14 @@
 
 | 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
 | --- | --- | --- | --- |
-| [F01 · 8 项任务，2 个决定](screenshots/F01-overview.png) | `/argus-focus.html#overview` | 打开小汐的并发概览 | 另一个批次里有 4 个会话等人。3 个共用一次项目选择，另 1 个需要写入授权。试用开关只调节新派发。 |
+| [F01 · 8 项任务，2 个决定](screenshots/F01-overview.png) | `/argus-focus.html#overview` | 打开小汐的并发概览 | 另一个批次里有 4 个会话等人。3 个共用一次项目确认，另 1 个需要写入授权。试用开关只调节新派发。 |
 | [F02 · 按需展开 8 项任务](screenshots/F02-all.png) | `/argus-focus.html#overview` | 展开全部 8 项 | 对照会话、项目和阶段。只要还有独立工作就继续推进，等待中的会话不会阻塞整个 Bot。 |
 | [F03 · 静默收集后台结果](screenshots/F03-events.png) | `/argus-focus.html#overview` | 打开「活动记录」 | 小汐把回传、测试与授权请求记录在这里。打开活动记录即可追溯，普通进度不逐条推送。 |
 | [F04 · 回到单项代码审查](screenshots/F04-focus.png) | `/argus-focus.html` | 切至 Atlas Docs 的邀请链接审查 | 当前正在审查 Atlas Docs 的邀请链接。标记第 42 行并保留草稿，侧栏只显示 2 个决定。 |
 | [F05 · 自己选择提醒时机](screenshots/F05-policy.png) | `/argus-focus.html` | 点「专注中」，查看两种提醒时机 | 等待明确的工作间隙，或持续显示摘要。单纯停止打字可能是在思考，不触发提示。 |
 | [F06 · 标记已查看后再提醒](screenshots/F06-pause.png) | `/argus-focus.html` | 选择工作间隙，在当前文件点「标记已查看」 | 一段审查刚结束，摘要出现在输入框上方。选择现在处理或稍后再看，焦点仍由你控制。 |
-| [F07 · 为三项只读分析选择项目](screenshots/F07-scope.png) | `/argus-focus.html` | 点「现在处理」，核对三项，选择首个项目 | 先核对标题和会话，跨项目的条目可取消勾选。只对选中项使用本次选择，不授予写入权。 |
-| [F08 · 单独核对订单方案](screenshots/F08-plan.png) | `/argus-focus.html` | 开始三项只读分析，再展开 S-1042 的目标文件 | 回到 S-1042 的 v2 方案。展开写入文件，核对来源报告、分支和基线，授权只对这一项生效。 |
+| [F07 · 确认三项只读分析的范围](screenshots/F07-scope.png) | `/argus-focus.html` | 点「现在处理」，核对三项，确认 Orbit Web | 仅确认属于 Orbit Web 的条目，只对勾选项授权只读分析。 |
+| [F08 · 单独核对订单方案](screenshots/F08-plan.png) | `/argus-focus.html` | 开始三项只读分析，再展开 S-1042 的目标文件 | 回到 S-1042 的 v2 方案。展开写入文件，核对来源会话、分支和基线，授权只对这一项生效。 |
 | [F09 · 审批时收到新版](screenshots/F09-stale.png) | `/argus-focus.html` | 在演示场景中模拟审批前方案更新 | 子会话返回 v3，新增重试次数限制。旧版审批失效，核对新版前无法批准。 |
 | [F10 · 核对最新范围后决定](screenshots/F10-new.png) | `/argus-focus.html` | 切到新版方案，重新展开文件范围 | 确认重试最多两次，重新展开两个目标文件。可以允许、拒绝、稍后处理或补充要求。 |
 | [F11 · 区分已授权与已完成](screenshots/F11-done.png) | `/argus-focus.html` | 点「仅允许此项修改」，查看本轮决定 | 三项进入只读分析，一项按 v3 获得修改授权。这里只汇总本轮决定，执行结果稍后回传。 |

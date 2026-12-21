@@ -20,7 +20,6 @@ import {
   ArrowUp,
   CheckCircle2,
   ChevronRight,
-  FolderOpen,
   History,
   MessageSquarePlus,
   Network,
@@ -40,7 +39,8 @@ import Reclaim, { initialState } from './Reclaim'
 
 type ArchiveSample = Pick<Analysis, 'title' | 'projectId'> & Partial<Analysis>
 const sample: ArchiveSample[] = [
-  ...analyses.slice(0, 5),
+  ...analyses.slice(0, 4),
+  { ...analyses[4], projectId: 'nova' },
   { title: '导出 CSV 时列顺序错误', projectId: 'orbit', worker: 'Codex' },
   { title: '小屏幕下表头遮挡第一行', projectId: 'orbit', worker: 'Claude Code' },
   { title: '鉴权令牌刷新异常', projectId: 'nova', worker: 'OpenCode' },
@@ -108,8 +108,9 @@ const records = sample.map((r, i) => {
 })
 type ArchiveRow = (typeof records)[number]
 // Relay shows a model name, while the recovery view also needs its provider icon.
-const summaryRows: Session[] = records.slice(3, 5).map((row) => ({
+const summaryRows: Session[] = [records[3], records[6]].map((row) => ({
   ...row,
+  worktree: { branch: row.branch, path: row.path },
   model: row.model.name,
   body: '',
   submitted: true,
@@ -121,14 +122,14 @@ function canResume(row: ArchiveRow) {
 
 const story = {
   initialPaths: [],
-  initialTitles: sample.slice(3, 5).map((r) => r.title),
+  initialTitles: [sample[3], sample[6]].map((r) => r.title),
   note: '按标题分析以下问题，先给方案',
   skipped: [],
 }
 const groups: [string, number[]][] = [
-  ['导出、表格与鉴权问题', [5, 6, 7]],
-  ['订单筛选与批量上传', [3, 4]],
-  ['本地报告 · 订单、退出登录与租户切换', [0, 1, 2]],
+  ['导出问题', [5]],
+  ['订单筛选与表头问题', [3, 6]],
+  ['订单与租户切换', [0, 2]],
 ]
 function Demo() {
   const [state, set] = useState(() => initialState(records, 'batch-space'))
@@ -228,18 +229,18 @@ function Demo() {
                   </div>
                   <div className="bs-follow">
                     <div className="bs-composer rl-compose">
-                      <textarea rows={2} placeholder="追加报告或问题标题，也可以询问进度…" />
+                      <textarea rows={2} placeholder="追加问题，或询问本次对话的进度…" />
                       <div className="bs-controls">
                         <button>
                           <Paperclip size={18} />
                         </button>
                         <i />
-                        <TaskChoices value={firstSelection()} change={() => {}} />
+                        <TaskChoices
+                          locked
+                          value={{ ...firstSelection(), projectId: 'orbit' }}
+                          change={() => {}}
+                        />
                         <div className="push" />
-                        <button className="rl-from">
-                          <FolderOpen size={16} />
-                          从会话添加
-                        </button>
                         <button className="bs-send" disabled>
                           <ArrowUp size={19} />
                         </button>

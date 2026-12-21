@@ -72,7 +72,7 @@ type OptionProps = {
   selected: boolean
   choose: () => void
 }
-type ChoiceProps = { value: Choice; change: (choice: Choice) => void }
+type ChoiceProps = { locked?: boolean; value: Choice; change: (choice: Choice) => void }
 
 const key = 'argus.bot.profiles.v2'
 export const firstSelection = (): Choice => ({
@@ -216,6 +216,7 @@ function Advanced({ config, patch, role, setRole }: AdvanceProps) {
 }
 export function CreateBot({ profiles, cancel, create, defaults = defaultPrefs }: CreateProps) {
   const [name, setName] = useState(profiles.length ? '' : '小汐')
+  const [project, bindProject] = useState(projects[0])
   const [config, set] = useState(() => structuredClone(defaults))
   const [more, expand] = useState(false)
   const [role, setRole] = useState<BotRole>('lead')
@@ -235,7 +236,7 @@ export function CreateBot({ profiles, cancel, create, defaults = defaultPrefs }:
       setRole(invalid.includes('主控') ? 'lead' : 'worker')
       return fail(invalid.replace('主控', '宿主'))
     }
-    create({ id: 'bot-' + Date.now(), name: title, prefs: config })
+    create({ id: 'bot-' + Date.now(), name: title, projectId: project.id, prefs: config })
   }
   return (
     <>
@@ -262,19 +263,44 @@ export function CreateBot({ profiles, cancel, create, defaults = defaultPrefs }:
             </div>
             <h1>创建 Bot</h1>
           </div>
-          <label className="qb-label" htmlFor="qb-name">
-            Bot 名称
-          </label>
-          <input
-            id="qb-name"
-            placeholder="给 Bot 起个名字"
-            autoComplete="off"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value)
-              fail('')
-            }}
-          />
+          <div className="qb-identity">
+            <label className="qb-label" htmlFor="qb-name">
+              Bot 名称
+            </label>
+            <input
+              id="qb-name"
+              placeholder="给 Bot 起个名字"
+              autoComplete="off"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value)
+                fail('')
+              }}
+            />
+            <div className="qb-label">
+              绑定项目 <small>每个 Bot 仅处理一个项目</small>
+            </div>
+            <Chooser
+              kind="project"
+              label="绑定项目"
+              trigger={
+                <>
+                  <ProjectIcon icon={project.icon} />
+                  <b>{project.name}</b>
+                </>
+              }
+            >
+              {projects.map((p) => (
+                <Option
+                  key={p.id}
+                  icon={<ProjectIcon icon={p.icon} />}
+                  title={p.name}
+                  selected={project.id === p.id}
+                  choose={() => bindProject(p)}
+                />
+              ))}
+            </Chooser>
+          </div>
           <div className="qb-label qb-lead">
             宿主 Agent{' '}
             <small>
@@ -462,7 +488,11 @@ export function BotSwitch({ profiles, current, switchTo, create }: SwitchProps) 
           key={profile.id}
           icon={<img src={robot} width={30} alt="" />}
           title={profile.name}
-          subtitle={'宿主 · ' + profile.prefs.lead}
+          subtitle={
+            (projects.find((p) => p.id === profile.projectId)?.name ?? projects[0].name) +
+            ' · ' +
+            profile.prefs.lead
+          }
           selected={profile.id === current.id}
           choose={() => {
             if (profile.id !== current.id) switchTo(profile.id)
@@ -477,7 +507,7 @@ export function BotSwitch({ profiles, current, switchTo, create }: SwitchProps) 
     </Chooser>
   )
 }
-export function TaskChoices({ value, change }: ChoiceProps) {
+export function TaskChoices({ value, change, locked }: ChoiceProps) {
   const project = projects.find((p) => p.id === value.projectId)
   const worker = agent(value.worker) ?? agents[0]
   const models = workerModels()
@@ -485,7 +515,7 @@ export function TaskChoices({ value, change }: ChoiceProps) {
   return (
     <div className="qb-choices">
       <Chooser
-        label="选择项目"
+        label={locked ? '查看绑定项目' : '选择项目'}
         kind="project"
         trigger={
           project ? (
@@ -501,24 +531,38 @@ export function TaskChoices({ value, change }: ChoiceProps) {
           )
         }
       >
-        <div className="qb-section-name">选择项目</div>
-        <Option
-          icon={<Sparkles size={18} color="#087cf3" />}
-          title="不指定项目"
-          subtitle="由宿主按任务识别所属项目"
-          selected={!project}
-          choose={() => selectProject(null)}
-        />
-        <div className="qb-rule" />
-        {projects.map((p) => (
-          <Option
-            key={p.id}
-            icon={<ProjectIcon icon={p.icon} />}
-            title={p.name}
-            selected={p.id === project?.id}
-            choose={() => selectProject(p.id)}
-          />
-        ))}
+        {locked && project ? (
+          <div className="qb-binding">
+            <div className="qb-section-name">当前 Bot 的绑定项目</div>
+            <div>
+              <ProjectIcon icon={project.icon} />
+              <b>{project.name}</b>
+              <Check size={16} />
+            </div>
+            <p>所有对话都在这个项目内处理。其他项目请切换或创建 Bot。</p>
+          </div>
+        ) : (
+          <>
+            <div className="qb-section-name">选择项目</div>
+            <Option
+              icon={<Sparkles size={18} color="#087cf3" />}
+              title="不指定项目"
+              subtitle="由宿主按任务识别所属项目"
+              selected={!project}
+              choose={() => selectProject(null)}
+            />
+            <div className="qb-rule" />
+            {projects.map((p) => (
+              <Option
+                key={p.id}
+                icon={<ProjectIcon icon={p.icon} />}
+                title={p.name}
+                selected={p.id === project?.id}
+                choose={() => selectProject(p.id)}
+              />
+            ))}
+          </>
+        )}
       </Chooser>
       <i />
       <Chooser

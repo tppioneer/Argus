@@ -18,7 +18,7 @@ export type BotPreferences = {
   workerPrompt: string
   cards: ExampleCard[]
 }
-export type BotProfile = { id: string; name: string; prefs: BotPreferences }
+export type BotProfile = { projectId?: string; id: string; name: string; prefs: BotPreferences }
 
 const storageKey = 'argus.bot.preferences.v1'
 const agents = ['企业 Agent', 'Codex', 'Claude Code', 'OpenCode', 'ZCode', 'DeepSeek Harness']

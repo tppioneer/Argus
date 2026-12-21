@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 
 // 从待处理进入子会话，补充要求后校验旧版失效、批量导出与报告内容。
-export const ids = ['48', '56', '57', '57A', '61']
+export const ids = ['56', '57', '57A', '61']
 
 export default async function run({ page, open, shot }) {
   const el = (selector) => page.locator(selector),
@@ -29,10 +29,4 @@ export default async function run({ page, open, shot }) {
   await click('.rl-board-footer .rl-link')
   await shot('61')
   await click('.rl-modal .primary')
-  await click('.bs-new')
-  await el('.be-pick').first().click()
-  await click('.bs-send')
-  await el('.rl-line .rl-item').first().click()
-  await click('.rl-file-link')
-  await shot('48')
 }

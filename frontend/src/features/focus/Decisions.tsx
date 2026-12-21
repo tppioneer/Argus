@@ -39,9 +39,11 @@ export function Routing({ rows, proceed, later }: RoutingProps) {
           </span>
         </div>
         <h2>
-          {rows.length > 1 ? '这 ' + rows.length + ' 项属于哪个项目？' : '这项任务属于哪个项目？'}
+          {rows.length > 1
+            ? '这 ' + rows.length + ' 项都属于 Orbit Web 吗？'
+            : '这项任务属于 Orbit Web 吗？'}
         </h2>
-        <p>这批问题标为「客户门户」，尚未关联本地仓库。只对勾选项使用这次选择。</p>
+        <p>小汐仅处理 Orbit Web 的问题。请勾选属于本项目的任务。</p>
         <div className="targets">
           {rows.map((t) => (
             <button
@@ -59,7 +61,7 @@ export function Routing({ rows, proceed, later }: RoutingProps) {
         </div>
         <h4>分析范围</h4>
         <div className="pick" role="radiogroup">
-          {projects.map((p, i) => (
+          {projects.slice(0, 1).map((p, i) => (
             <button role="radio" aria-checked={target === i} key={p} onClick={() => choose(i)}>
               {proj(p)}
               {pad}
@@ -117,7 +119,7 @@ export function Plan({ task, ver, stale, renew, approve, later, decline, adjust 
         <div className="pl-meta">
           {proj('Orbit Web')}
           <i />
-          方案 v{ver} <i /> 80632517.md
+          方案 v{ver} <i /> 仅本次写入
         </div>
         {stale && (
           <div className="stale">

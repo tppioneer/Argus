@@ -28,15 +28,15 @@ export const localPrefs = {
     Object.keys(defaultPrefs.tools).map((key) => [key, { lead: false, worker: false }]),
   ),
   leadPrompt:
-    '只分发任务、收集各会话回传的方案和执行结果。\n本地报告优先沿用原会话。问题标题分别交给独立会话只读分析。\n集中呈现待决定的问题。逐项确认后再通知原会话修改，不主动查询线上问题单。',
+    '只处理绑定项目中的问题，按需汇总本 Bot 的历史任务。\n每个问题独立分析。其他项目的任务提示用户切换 Bot。\n集中呈现待决定的问题。逐项确认后再通知原会话修改，不主动查询线上问题单。',
   workerPrompt:
-    '在 {{project}} 中分析「{{title}}」，说明根因、修改方案和验证方法。\n先只读分析，列出目标文件。等待用户确认当前版本后在本会话修改。\n方案有变化时重新确认。完成后回传文件和验证结果。',
+    '在 {{project}} 中分析「{{title}}」，说明根因、修改方案和验证方法。\n先只读分析，列出目标文件。确认当前版本后，在独立 worktree 中修改。\n方案有变化时重新确认。完成后回传文件和验证结果。',
   cards: [
     {
-      id: 'local',
-      icon: 'doc',
-      title: '本地文档',
-      text: '收集已有会话的分析报告',
+      id: 'parallel',
+      icon: 'spark',
+      title: '同项目并行',
+      text: '分别处理两个页面问题',
       visible: true,
     },
     {
@@ -49,8 +49,8 @@ export const localPrefs = {
     {
       id: 'results',
       icon: 'query',
-      title: '收集结果',
-      text: '看看哪些方案还需要我确认',
+      title: '查看进度',
+      text: '汇总本项目的任务进度',
       visible: true,
     },
   ],
@@ -69,6 +69,8 @@ export const projectName = (id: string | null | undefined) =>
   projects.find((p) => p.id === id)?.name
 export const titleExample =
   '按标题分析以下问题，先给方案\n1. ' + analyses[3].title + '\n2. ' + analyses[4].title
+export const parallelExample =
+  '按标题分析以下问题，先给方案\n1. ' + analyses[3].title + '\n2. ' + analyses[5].title
 export const reportExample = analyses.flatMap((r) => (r.path ? [r.path] : []))
 export function seed(policy?: Policy): DispatchState {
   const existing: Session[] = analyses.flatMap((r) =>
@@ -78,9 +80,10 @@ export function seed(policy?: Policy): DispatchState {
             ...r,
             ...(policy && { scope: scopeForProject(r.projectId) }),
             phase: 'ready',
-            kind: 'report',
+            kind: policy ? 'report' : 'title',
+            path: policy ? r.path : null,
             submitted: false,
-            body: markdownFor(r),
+            body: policy ? markdownFor(r) : '',
             history: [],
             revision: 0,
           },
@@ -223,6 +226,7 @@ export function independent(
 export function route(
   state: DispatchState,
   {
+    boundProjectId,
     paths = [],
     uploads = [],
     titles = [],
@@ -236,6 +240,12 @@ export function route(
 ): DispatchResult {
   let sessions = state.sessions.slice(),
     serial = state.serial
+  const outside: string[] = []
+  const previous = state.batches.find((b) => b.botId === botId && b.choice.projectId)
+  const bound = previous?.choice.projectId ?? boundProjectId
+  if (bound && (!projectName(bound) || (choice.projectId && choice.projectId !== bound)))
+    return { state, added: [], skipped: ['该 Bot 只处理 ' + projectName(bound) + '，请切换 Bot。'] }
+  if (bound) choice = { ...choice, projectId: bound }
   const old = state.batches.find((b) => b.id === appendTo && b.botId === botId)
   const host = state.policy
     ? (old?.host ?? requested ?? { worker: enterprise, model: hostModel(enterprise) ?? '' })
@@ -254,10 +264,12 @@ export function route(
       ids.some((id) => byId(id, sessions)?.origin?.sessionId === r.sessionId)
     )
       return
+    if (bound && r.projectId && bound !== r.projectId) return
     ids.push(r.sessionId)
     added.push(r.sessionId)
     const active: Session = {
       ...r,
+      ...(bound && { boundProjectId: bound }),
       kind: !r.submitted && r.phase === 'ready' ? 'report' : r.kind,
       submitted: true,
       phase: r.phase === 'ready' ? 'review' : r.phase,
@@ -277,7 +289,7 @@ export function route(
     else sessions.push(active)
   }
   for (const path of new Set(paths)) {
-    const existing = byPath(path, sessions)
+    const existing = state.policy ? byPath(path, sessions) : undefined
     if (!existing) {
       skipped.push(
         path +
@@ -314,7 +326,7 @@ export function route(
     const row = makeSession(
       sessions,
       serial++,
-      choice,
+      bound ? { ...choice, projectId: null } : choice,
       {
         title: file.name.replace(/\.m(arkdown|d)$/i, ''),
         body: file.body,
@@ -326,14 +338,18 @@ export function route(
   }
   for (const title of new Set(titles.map(cleanTitle).filter(Boolean))) {
     if (ids.some((id) => byId(id, sessions)?.title === title)) continue
-    const sample = analyses.find((s) => s.title === title)
-    if (choice.projectId && sample && choice.projectId !== sample.projectId) {
-      skipped.push('「' + title + '」属于 ' + projectName(sample.projectId) + '，未派发。')
+    const inferred =
+      analyses.find((s) => s.title === title)?.projectId ??
+      projects.find((p) => title.toLowerCase().includes(p.name.toLowerCase()))?.id ??
+      inferProject(title)
+    if (choice.projectId && inferred && choice.projectId !== inferred) {
+      outside.push(title)
+      skipped.push('「' + title + '」属于 ' + projectName(inferred) + '，请切换 Bot 后处理。')
       continue
     }
     include(makeSession(sessions, serial++, choice, { title, draftScope }, state.policy))
   }
-  if (!added.length) return { state, skipped, added, batch: old }
+  if (!added.length) return { state, skipped, added, outside, batch: old }
   const batch: Batch = old
     ? {
         ...old,
@@ -349,7 +365,7 @@ export function route(
         skipped,
         choice,
         note,
-        initialTitles: titles,
+        initialTitles: titles.filter((t) => !outside.includes(cleanTitle(t))),
         initialPaths: [...paths, ...uploads.map((f) => f.name)],
       }
   return {
@@ -360,6 +376,7 @@ export function route(
       batches: [batch, ...state.batches.filter((b) => b.id !== batch.id)],
     },
     added,
+    outside,
     skipped,
     batch,
   }
@@ -372,6 +389,7 @@ export function transition(
   const s = item
   if (!s) return s
   if (action.type === 'assign' && s.phase === 'project' && projectName(action.projectId)) {
+    if (s.boundProjectId && action.projectId !== s.boundProjectId) return s
     const assigned: Session = {
       ...s,
       projectId: action.projectId,
@@ -390,16 +408,8 @@ export function transition(
       cause: s.cause || '需要结合实际项目复现问题，核对触发条件与相关日志。',
       plan: s.plan || '先增加覆盖「' + s.title + '」的复现用例，再修正触发问题的处理逻辑。',
       check: s.check || '运行复现用例和相邻模块的回归测试。',
-      phase: s.submitted ? 'review' : 'ready',
-      path:
-        s.path ||
-        'D:\\Reports\\' +
-          (s.projectId === 'orbit' ? 'Orbit' : s.projectId === 'nova' ? 'Nova' : 'Atlas') +
-          '\\' +
-          s.sessionId +
-          '.md',
+      phase: 'review',
     }
-    if (!s.body || s.kind !== 'external') record.body = markdownFor(record)
     return record
   }
   if (action.type === 'revise' && ['review', 'ready'].includes(s.phase) && action.content?.trim()) {
@@ -424,10 +434,9 @@ export function transition(
   }
   if (
     action.type === 'approve' &&
-    s.phase === 'review' &&
+    (s.phase === 'review' || (s.phase === 'ready' && !s.submitted)) &&
     s.plan &&
     s.projectId &&
-    s.submitted &&
     action.revision === s.revision
   ) {
     return {

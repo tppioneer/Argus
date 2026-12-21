@@ -4,7 +4,7 @@
   "title": "标记已查看后再提醒",
   "section": "专注调度",
   "baseline": "../screenshots/F06-pause.png",
-  "sha256": "3cabbfdee133e7e03b63add46f2377c82f8cf8ff4ecbf9ddd109d2fe73481a9a",
+  "sha256": "10e19ad264eda3ea86f60fa89da86f2e1c73510b424ba458bc9f51eff085f80a",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -37,9 +37,9 @@
       "selector": "button.mini.next-file",
       "box": [
         751.42,
-        816.5,
+        818,
         136.31,
-        33
+        30
       ],
       "state": {
         "focus": true
@@ -106,9 +106,9 @@
       "selector": "button",
       "box": [
         328,
-        45,
+        46.5,
         25.81,
-        19
+        16
       ],
       "style": 6
     },
@@ -184,7 +184,7 @@
       "box": [
         65,
         264,
-        26.02,
+        26,
         13
       ],
       "style": 9
@@ -317,11 +317,22 @@
       "style": 13
     },
     {
+      "label": "批量上传中断",
+      "selector": "button.thread",
+      "box": [
+        51,
+        484,
+        239,
+        30
+      ],
+      "style": 13
+    },
+    {
       "label": "展开Orbit Web的历史会话",
       "selector": "button",
       "box": [
         61,
-        484,
+        514,
         27,
         29
       ],
@@ -335,7 +346,7 @@
       "selector": "button",
       "box": [
         88,
-        484,
+        514,
         202,
         29
       ],
@@ -346,7 +357,7 @@
       "selector": "button.wExp",
       "box": [
         51,
-        516,
+        546,
         27,
         34
       ],
@@ -360,7 +371,7 @@
       "selector": "button.wName",
       "box": [
         78,
-        516,
+        546,
         180,
         34
       ],
@@ -371,7 +382,7 @@
       "selector": "button.wEdit",
       "box": [
         258,
-        516,
+        546,
         32,
         34
       ],
@@ -379,17 +390,6 @@
     },
     {
       "label": "退出登录后无法返回首页",
-      "selector": "button.thread",
-      "box": [
-        51,
-        550,
-        239,
-        30
-      ],
-      "style": 13
-    },
-    {
-      "label": "批量上传中断",
       "selector": "button.thread",
       "box": [
         51,
@@ -429,9 +429,9 @@
       "selector": "button.side-summary",
       "box": [
         52,
-        718,
+        722,
         237,
-        53
+        49
       ],
       "style": 16
     },
@@ -484,9 +484,9 @@
       "selector": "button.anchor-link",
       "box": [
         822.48,
-        246.5,
+        247.5,
         65.25,
-        17
+        15
       ],
       "style": 21
     },
@@ -718,9 +718,9 @@
       "selector": "button.dismiss",
       "box": [
         947.73,
-        680,
+        681.5,
         51.61,
-        31
+        28
       ],
       "style": 25
     },
@@ -795,9 +795,9 @@
       "selector": "div.winCaption",
       "box": [
         328,
-        45,
+        46.5,
         210.28,
-        19
+        16
       ],
       "style": 32
     },
@@ -830,7 +830,7 @@
         38,
         234,
         265,
-        481
+        485
       ],
       "style": 35
     },
@@ -890,13 +890,13 @@
       "style": 40
     },
     {
-      "label": "Orbit Web 弱网下重复提交订单 订单列表翻页后筛选丢失 历史会话",
+      "label": "Orbit Web 弱网下重复提交订单 订单列表翻页后筛选丢失 批量上传",
       "selector": "div.project",
       "box": [
         51,
         390,
         239,
-        123
+        153
       ],
       "style": 37
     },
@@ -934,11 +934,22 @@
       "style": 40
     },
     {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        82,
+        491,
+        16,
+        16
+      ],
+      "style": 40
+    },
+    {
       "label": "历史会话 12",
       "selector": "div.wHistory",
       "box": [
         51,
-        484,
+        514,
         239,
         29
       ],
@@ -949,20 +960,20 @@
       "selector": "div.wHistLink",
       "box": [
         61,
-        484,
+        514,
         229,
         29
       ],
       "style": 41
     },
     {
-      "label": "Nova API 退出登录后无法返回首页 批量上传中断 历史会话 1",
+      "label": "Nova API 退出登录后无法返回首页 历史会话 1",
       "selector": "div.project",
       "box": [
         51,
-        516,
+        546,
         239,
-        123
+        93
       ],
       "style": 37
     },
@@ -971,22 +982,11 @@
       "selector": "div.winProject",
       "box": [
         51,
-        516,
+        546,
         239,
         34
       ],
       "style": 38
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        82,
-        557,
-        16,
-        16
-      ],
-      "style": 40
     },
     {
       "label": "img",
@@ -1026,7 +1026,7 @@
       "selector": "img",
       "box": [
         63,
-        730,
+        732,
         29,
         29
       ],
@@ -1059,9 +1059,9 @@
       "selector": "div.popover",
       "box": [
         1130.69,
-        89.5,
+        91,
         104.7,
-        33
+        30
       ],
       "style": 45
     },
@@ -1070,9 +1070,9 @@
       "selector": "div.popover",
       "box": [
         1245.39,
-        89.5,
+        91,
         109.61,
-        33
+        30
       ],
       "style": 45
     },
@@ -1204,7 +1204,7 @@
         911.73,
         195,
         466.27,
-        382.47
+        384.47
       ],
       "style": 55
     },
@@ -1242,24 +1242,24 @@
       "style": 58
     },
     {
-      "label": "2 个决定待处理 小汐 · 后台 指定一次项目，3 项只读分析就能继续。",
+      "label": "2 个决定待处理 小汐 · 后台 确认所属项目，3 项只读分析就能继续。",
       "selector": "div.lower",
       "box": [
         911.73,
-        577.47,
+        579.47,
         466.27,
-        290.53
+        288.53
       ],
       "style": 59
     },
     {
-      "label": "2 个决定待处理 小汐 · 后台 指定一次项目，3 项只读分析就能继续。",
+      "label": "2 个决定待处理 小汐 · 后台 确认所属项目，3 项只读分析就能继续。",
       "selector": "div.pulse",
       "box": [
         931.73,
-        584.47,
+        586.47,
         426.27,
-        140.53
+        138.53
       ],
       "style": 60
     }

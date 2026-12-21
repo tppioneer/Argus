@@ -226,15 +226,10 @@ export function Sidebar({ home, queue, decisionCount, open, go, close, alert }: 
               [
                 ['弱网下重复提交订单', claude],
                 ['订单列表翻页后筛选丢失', opencode],
-              ],
-            ],
-            [
-              1,
-              [
-                ['退出登录后无法返回首页', opencode],
                 ['批量上传中断', opencode],
               ],
             ],
+            [1, [['退出登录后无法返回首页', opencode]]],
           ] as const
         ).map(([k, threads]) => (
           <div key={k} className="project">

@@ -1,10 +1,10 @@
 {
   "version": "0.0.1",
   "id": "51",
-  "title": "外部文件重新关联",
-  "section": "本地报告",
-  "baseline": "../screenshots/51-relay-external.png",
-  "sha256": "757f667f51d9fa49ff29aac994cc7e0bc490b3e7ce1f4951612e93573c1ad0f4",
+  "title": "查看任务工作区",
+  "section": "会话与工作区",
+  "baseline": "../screenshots/51-task-worktree.png",
+  "sha256": "cda1b4b90b25cfc738a7a9bfda0a83b562378087a20c22052e4f5db4aa1a2167",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -18,8 +18,8 @@
     ]
   },
   "route": "/argus-bot.html",
-  "action": "粘贴外部同名路径，补选文件后发送，指定项目",
-  "expected": "同名文件不能证明来源。创建独立会话，缺少写入范围时，先补充方案再批准。",
+  "action": "展开小屏表头任务，进入对应会话",
+  "expected": "核对 S-1053 的分支和目录，仅在该工作区修改和验证。",
   "source": "../../frontend/src/features/bot/Relay.tsx",
   "related": [
     "../../frontend/src/features/bot/Reports.tsx",
@@ -35,17 +35,6 @@
   "scene": "../../frontend/tests/visual/scenes/07-dispatch.mjs",
   "elements": [
     {
-      "label": "任务面板",
-      "selector": "div.rl-board",
-      "box": [
-        488,
-        310.78,
-        746,
-        330.13
-      ],
-      "style": 0
-    },
-    {
       "label": "窗口",
       "selector": "div.app",
       "box": [
@@ -54,7 +43,7 @@
         1340,
         836
       ],
-      "style": 1
+      "style": 0
     },
     {
       "label": "窗口标题栏",
@@ -65,7 +54,7 @@
         1340,
         46
       ],
-      "style": 2
+      "style": 1
     },
     {
       "label": "工作区",
@@ -76,18 +65,7 @@
         1074,
         790
       ],
-      "style": 3
-    },
-    {
-      "label": "任务输入区",
-      "selector": "div.bs-composer.rl-compose",
-      "box": [
-        448,
-        743,
-        786,
-        101
-      ],
-      "style": 4
+      "style": 2
     },
     {
       "label": "侧栏",
@@ -98,7 +76,7 @@
         266,
         790
       ],
-      "style": 5
+      "style": 3
     },
     {
       "label": "显示或隐藏项目栏",
@@ -109,29 +87,29 @@
         28,
         28
       ],
-      "style": 6
+      "style": 4
     },
     {
       "label": "管理项目",
       "selector": "button",
       "box": [
         328,
-        45,
+        46.5,
         25.81,
-        19
+        16
       ],
-      "style": 7
+      "style": 5
     },
     {
-      "label": "我的 Bot",
+      "label": "Orbit Web",
       "selector": "button",
       "box": [
         387.81,
-        45,
-        49.66,
-        19
+        46.5,
+        61.25,
+        16
       ],
-      "style": 7
+      "style": 5
     },
     {
       "label": "最大化或还原",
@@ -142,7 +120,7 @@
         48,
         45
       ],
-      "style": 8
+      "style": 6
     },
     {
       "label": "新建会话",
@@ -153,7 +131,7 @@
         231,
         37
       ],
-      "style": 9
+      "style": 7
     },
     {
       "label": "搜索",
@@ -164,10 +142,10 @@
         231,
         37
       ],
-      "style": 9
+      "style": 7
     },
     {
-      "label": "待处理 1",
+      "label": "待处理",
       "selector": "button",
       "box": [
         55,
@@ -175,18 +153,18 @@
         231,
         37
       ],
-      "style": 9
+      "style": 7
     },
     {
       "label": "我的 Bot",
-      "selector": "button.active",
+      "selector": "button",
       "box": [
         55,
         197,
         231,
         37
       ],
-      "style": 10
+      "style": 7
     },
     {
       "label": "项目",
@@ -194,10 +172,10 @@
       "box": [
         65,
         264,
-        26.02,
+        26,
         13
       ],
-      "style": 11
+      "style": 8
     },
     {
       "label": "新建独立会话",
@@ -208,7 +186,7 @@
         16,
         16
       ],
-      "style": 11
+      "style": 8
     },
     {
       "label": "折叠Orbit Web",
@@ -217,12 +195,12 @@
         51,
         293,
         27,
-        34
+        32
       ],
       "state": {
         "expanded": "true"
       },
-      "style": 12
+      "style": 9
     },
     {
       "label": "查看 Orbit Web 的全部会话",
@@ -231,9 +209,9 @@
         78,
         293,
         180,
-        34
+        32
       ],
-      "style": 13
+      "style": 10
     },
     {
       "label": "新建项目会话",
@@ -242,186 +220,197 @@
         258,
         293,
         32,
-        34
+        32
       ],
-      "style": 12
+      "style": 9
     },
     {
       "label": "弱网下重复提交订单",
       "selector": "button.thread.rl-thread",
       "box": [
         51,
-        327,
+        325,
         239,
-        30
+        28
       ],
-      "style": 14
+      "style": 11
     },
     {
       "label": "切换租户后仍显示原账号数据",
       "selector": "button.thread.rl-thread",
       "box": [
         51,
-        357,
+        353,
         239,
-        30
+        28
       ],
-      "style": 14
+      "style": 11
     },
     {
-      "label": "上传后未收到回执",
+      "label": "订单列表翻页后筛选条件丢失",
       "selector": "button.thread.rl-thread",
       "box": [
         51,
-        387,
+        381,
         239,
-        30
+        28
       ],
-      "style": 14
+      "style": 11
+    },
+    {
+      "label": "小屏幕下表头遮挡第一行",
+      "selector": "button.thread.rl-thread",
+      "box": [
+        51,
+        409,
+        239,
+        28
+      ],
+      "style": 12
     },
     {
       "label": "展开Orbit Web的历史会话",
       "selector": "button",
       "box": [
         61,
-        417,
+        437,
         27,
-        29
+        26
       ],
       "state": {
         "expanded": "false"
       },
-      "style": 15
+      "style": 13
     },
     {
       "label": "历史会话 12",
       "selector": "button",
       "box": [
         88,
-        417,
+        437,
         202,
-        29
+        26
       ],
-      "style": 16
+      "style": 14
     },
     {
       "label": "折叠Nova API",
       "selector": "button.wExp",
       "box": [
         51,
-        453,
+        467,
         27,
-        34
+        32
       ],
       "state": {
         "expanded": "true"
       },
-      "style": 12
+      "style": 9
     },
     {
       "label": "查看 Nova API 的全部会话",
       "selector": "button.wName",
       "box": [
         78,
-        453,
+        467,
         180,
-        34
+        32
       ],
-      "style": 13
+      "style": 10
     },
     {
       "label": "新建项目会话",
       "selector": "button.wEdit",
       "box": [
         258,
-        453,
+        467,
         32,
-        34
+        32
       ],
-      "style": 12
+      "style": 9
     },
     {
       "label": "退出登录后无法返回首页",
       "selector": "button.thread.rl-thread",
       "box": [
         51,
-        487,
+        499,
         239,
-        30
+        28
       ],
-      "style": 14
+      "style": 11
     },
     {
       "label": "展开Nova API的历史会话",
       "selector": "button",
       "box": [
         61,
-        517,
+        527,
         27,
-        29
+        26
       ],
       "state": {
         "expanded": "false"
       },
-      "style": 15
+      "style": 13
     },
     {
       "label": "历史会话 1",
       "selector": "button",
       "box": [
         88,
-        517,
+        527,
         202,
-        29
+        26
       ],
-      "style": 16
+      "style": 14
     },
     {
       "label": "折叠Atlas Docs",
       "selector": "button.wExp",
       "box": [
         51,
-        553,
+        557,
         27,
-        34
+        32
       ],
       "state": {
         "expanded": "true"
       },
-      "style": 12
+      "style": 9
     },
     {
       "label": "查看 Atlas Docs 的全部会话",
       "selector": "button.wName",
       "box": [
         78,
-        553,
+        557,
         180,
-        34
+        32
       ],
-      "style": 13
+      "style": 10
     },
     {
       "label": "新建项目会话",
       "selector": "button.wEdit",
       "box": [
         258,
-        553,
+        557,
         32,
-        34
+        32
       ],
-      "style": 12
+      "style": 9
     },
     {
       "label": "新建会话",
       "selector": "button.rl-blank",
       "box": [
         51,
-        587,
+        589,
         239,
         32
       ],
-      "style": 17
+      "style": 15
     },
     {
       "label": "已归档",
@@ -432,7 +421,7 @@
         239,
         39
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "设置",
@@ -443,171 +432,32 @@
         25,
         25
       ],
+      "style": 17
+    },
+    {
+      "label": "返回 小汐",
+      "selector": "button.rl-back",
+      "box": [
+        327,
+        90,
+        90.17,
+        32
+      ],
+      "style": 18
+    },
+    {
+      "label": "模拟修改完成",
+      "selector": "button.rl-soft.rl-step",
+      "box": [
+        1093.59,
+        784,
+        124.41,
+        34
+      ],
       "style": 19
     },
     {
-      "label": "切换 Bot",
-      "selector": "button.qb-trigger",
-      "box": [
-        323,
-        86.5,
-        99.41,
-        39
-      ],
-      "state": {
-        "expanded": "false"
-      },
-      "style": 20
-    },
-    {
-      "label": "历史任务",
-      "selector": "button.bs-history",
-      "box": [
-        1171.69,
-        90,
-        85.61,
-        32
-      ],
-      "style": 21
-    },
-    {
-      "label": "新对话",
-      "selector": "button.bs-new",
-      "box": [
-        1268.3,
-        89.5,
-        86.7,
-        33
-      ],
-      "style": 22
-    },
-    {
-      "label": "上传后未收到回执 Orbit Web OpenCode 新会话 S-10",
-      "selector": "button.rl-item",
-      "box": [
-        489,
-        354.78,
-        744,
-        69
-      ],
-      "state": {
-        "expanded": "true"
-      },
-      "style": 23
-    },
-    {
-      "label": "80632517.md",
-      "selector": "button.rl-file-link",
-      "box": [
-        552,
-        566.91,
-        98.91,
-        15
-      ],
-      "style": 24
-    },
-    {
-      "label": "去会话调整",
-      "selector": "button.rl-link.rl-open",
-      "box": [
-        972.17,
-        564.91,
-        85.52,
-        19
-      ],
-      "style": 25
-    },
-    {
-      "label": "仅允许此项修改",
-      "selector": "button.primary.rl-approve",
-      "box": [
-        1073.69,
-        556.91,
-        141.31,
-        35
-      ],
-      "state": {
-        "disabled": true
-      },
-      "style": 26
-    },
-    {
-      "label": "任务输入",
-      "selector": "textarea",
-      "box": [
-        464,
-        758,
-        754,
-        32
-      ],
-      "style": 27
-    },
-    {
-      "label": "选择本地 Markdown 文件",
-      "selector": "button.rl-clip",
-      "box": [
-        464,
-        799,
-        30,
-        31
-      ],
-      "style": 28
-    },
-    {
-      "label": "选择项目",
-      "selector": "button.qb-trigger",
-      "box": [
-        510,
-        798.5,
-        127.63,
-        32
-      ],
-      "state": {
-        "expanded": "false"
-      },
-      "style": 29
-    },
-    {
-      "label": "选择子 Agent",
-      "selector": "button.qb-trigger",
-      "box": [
-        654.63,
-        798.5,
-        187.52,
-        32
-      ],
-      "state": {
-        "expanded": "false"
-      },
-      "style": 29
-    },
-    {
-      "label": "从会话添加",
-      "selector": "button.rl-from",
-      "box": [
-        1068,
-        799,
-        108,
-        31
-      ],
-      "style": 30
-    },
-    {
-      "label": "发送",
-      "selector": "button.bs-send",
-      "box": [
-        1185,
-        798,
-        33,
-        33
-      ],
-      "state": {
-        "disabled": true
-      },
-      "style": 31
-    },
-    {
-      "label": "Argus 项目 我的 Bot 小汐 新建会话 搜索 待处理 1 我的 ",
+      "label": "Argus 项目 Orbit Web 独立会话 新建会话 搜索 待处理 ",
       "selector": "div.desk.rl-desktop",
       "box": [
         0,
@@ -615,7 +465,7 @@
         1416,
         900
       ],
-      "style": 32
+      "style": 20
     },
     {
       "label": "Argus",
@@ -626,7 +476,7 @@
         266,
         28
       ],
-      "style": 33
+      "style": 21
     },
     {
       "label": "img",
@@ -637,18 +487,18 @@
         25,
         25
       ],
-      "style": 34
+      "style": 22
     },
     {
-      "label": "项目 我的 Bot 小汐",
+      "label": "项目 Orbit Web 独立会话",
       "selector": "div.winCaption",
       "box": [
         328,
-        45,
-        169.28,
-        19
+        46.5,
+        206.67,
+        16
       ],
-      "style": 35
+      "style": 23
     },
     {
       "label": "winBtns",
@@ -659,10 +509,10 @@
         142,
         45
       ],
-      "style": 8
+      "style": 6
     },
     {
-      "label": "新建会话 搜索 待处理 1 我的 Bot",
+      "label": "新建会话 搜索 待处理 我的 Bot",
       "selector": "div.navlist",
       "box": [
         38,
@@ -670,7 +520,7 @@
         265,
         156
       ],
-      "style": 36
+      "style": 24
     },
     {
       "label": "项目 Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据",
@@ -681,7 +531,7 @@
         265,
         532
       ],
-      "style": 37
+      "style": 25
     },
     {
       "label": "项目",
@@ -692,18 +542,18 @@
         231,
         46
       ],
-      "style": 38
+      "style": 26
     },
     {
-      "label": "Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据 上传",
+      "label": "Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据 订单",
       "selector": "div.project",
       "box": [
         51,
         293,
         239,
-        153
+        170
       ],
-      "style": 39
+      "style": 27
     },
     {
       "label": "Orbit Web",
@@ -712,141 +562,152 @@
         51,
         293,
         239,
-        34
+        32
       ],
-      "style": 40
+      "style": 28
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         82,
-        334,
+        331,
         16,
         16
       ],
-      "style": 41
+      "style": 29
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         82,
-        364,
+        359,
         16,
         16
       ],
-      "style": 41
+      "style": 29
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         82,
-        394,
+        387,
         16,
         16
       ],
-      "style": 41
+      "style": 29
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        82,
+        415,
+        16,
+        16
+      ],
+      "style": 30
     },
     {
       "label": "历史会话 12",
       "selector": "div.wHistory",
       "box": [
         51,
-        417,
+        437,
         239,
-        29
+        26
       ],
-      "style": 39
+      "style": 27
     },
     {
       "label": "历史会话 12",
       "selector": "div.wHistLink",
       "box": [
         61,
-        417,
+        437,
         229,
-        29
+        26
       ],
-      "style": 42
+      "style": 31
     },
     {
       "label": "Nova API 退出登录后无法返回首页 历史会话 1",
       "selector": "div.project",
       "box": [
         51,
-        453,
+        467,
         239,
-        93
+        86
       ],
-      "style": 39
+      "style": 27
     },
     {
       "label": "Nova API",
       "selector": "div.winProject",
       "box": [
         51,
-        453,
+        467,
         239,
-        34
+        32
       ],
-      "style": 40
+      "style": 28
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         82,
-        494,
+        505,
         16,
         16
       ],
-      "style": 41
+      "style": 29
     },
     {
       "label": "历史会话 1",
       "selector": "div.wHistory",
       "box": [
         51,
-        517,
+        527,
         239,
-        29
+        26
       ],
-      "style": 39
+      "style": 27
     },
     {
       "label": "历史会话 1",
       "selector": "div.wHistLink",
       "box": [
         61,
-        517,
+        527,
         229,
-        29
+        26
       ],
-      "style": 42
+      "style": 31
     },
     {
       "label": "Atlas Docs 新建会话",
       "selector": "div.project",
       "box": [
         51,
-        553,
+        557,
         239,
-        66
+        64
       ],
-      "style": 39
+      "style": 27
     },
     {
       "label": "Atlas Docs",
       "selector": "div.winProject",
       "box": [
         51,
-        553,
+        557,
         239,
-        34
+        32
       ],
-      "style": 40
+      "style": 28
     },
     {
       "label": "Alex Chen",
@@ -857,10 +718,10 @@
         227,
         57
       ],
-      "style": 43
+      "style": 32
     },
     {
-      "label": "小汐 宿主 Codex 专注中 历史任务 新对话",
+      "label": "返回 小汐 Orbit Web 小屏幕下表头遮挡第一行 专注中",
       "selector": "div.topbar.bs-top",
       "box": [
         304,
@@ -868,320 +729,164 @@
         1074,
         57
       ],
-      "style": 44
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        327,
-        91.11,
-        32,
-        29.77
-      ],
-      "style": 45
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        486.22,
-        98,
-        16,
-        16
-      ],
-      "style": 46
+      "style": 33
     },
     {
       "label": "专注中",
       "selector": "div.rl-quiet",
       "box": [
-        1035.98,
+        1250.3,
         90,
         104.7,
         32
       ],
-      "style": 47
+      "style": 34
     },
     {
-      "label": "请收集这些报告里的修改方案，等我确认后再改。 80632517.md 小",
-      "selector": "div.bs-live",
+      "label": "独立会话 S-1053 按标题派发 修改中 分析「小屏幕下表头遮挡第一行",
+      "selector": "section.rl-session",
       "box": [
         304,
         135,
         1074,
         733
       ],
-      "style": 3
+      "style": 2
     },
     {
-      "label": "请收集这些报告里的修改方案，等我确认后再改。 80632517.md 小",
-      "selector": "div.bs-scroll.rl-scroll",
+      "label": "独立会话 S-1053 按标题派发 修改中 分析「小屏幕下表头遮挡第一行",
+      "selector": "div.rl-stream",
       "box": [
         304,
         135,
         1074,
-        600
+        626
       ],
-      "style": 3
+      "style": 2
     },
     {
-      "label": "请收集这些报告里的修改方案，等我确认后再改。 80632517.md 小",
-      "selector": "div.bs-convo",
+      "label": "独立会话 S-1053 按标题派发 修改中 分析「小屏幕下表头遮挡第一行",
+      "selector": "div.rl-session-inner",
       "box": [
         448,
         135,
         786,
-        510.91
+        474.97
       ],
-      "style": 48
+      "style": 35
     },
     {
-      "label": "请收集这些报告里的修改方案，等我确认后再改。 80632517.md 小",
-      "selector": "div.rl-transcript",
+      "label": "独立会话 S-1053 按标题派发 修改中",
+      "selector": "div.rl-session-line",
       "box": [
         448,
-        147,
+        152,
         786,
-        493.91
+        16
       ],
-      "style": 3
+      "style": 36
     },
     {
-      "label": "请收集这些报告里的修改方案，等我确认后再改。 80632517.md",
-      "selector": "div.rl-request",
+      "label": "分析「小屏幕下表头遮挡第一行」，先给出修改方案，等我确认。",
+      "selector": "div.bs-user",
       "box": [
-        894.19,
-        147,
-        339.81,
-        83.14
+        782.39,
+        192,
+        451.61,
+        45.92
       ],
-      "style": 49
+      "style": 37
     },
     {
-      "label": "80632517.md",
-      "selector": "div.rl-inline-files",
-      "box": [
-        911.19,
-        189.23,
-        305.81,
-        29.91
-      ],
-      "style": 50
-    },
-    {
-      "label": "小汐",
+      "label": "OpenCode Claude Sonnet 4.6",
       "selector": "div.rl-speaker",
       "box": [
         448,
-        243.14,
+        263.92,
         786,
-        28.84
+        22
       ],
-      "style": 51
+      "style": 38
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         448,
-        243.14,
-        31,
-        28.84
+        263.92,
+        22,
+        22
       ],
-      "style": 3
+      "style": 2
     },
     {
-      "label": "外部文档已交给新会话。仅凭同名文件无法续接原会话。 待你决定 · 1 1",
-      "selector": "div.rl-collect",
-      "box": [
-        488,
-        273.98,
-        746,
-        366.92
-      ],
-      "style": 3
-    },
-    {
-      "label": "待你决定 · 1 1 个会话",
-      "selector": "div.rl-board-head",
-      "box": [
-        489,
-        311.78,
-        744,
-        42
-      ],
-      "style": 52
-    },
-    {
-      "label": "上传后未收到回执 Orbit Web OpenCode 新会话 S-10",
-      "selector": "div.rl-line.rl-expanded",
-      "box": [
-        489,
-        353.78,
-        744,
-        238.13
-      ],
-      "style": 53
-    },
-    {
-      "label": "上传后未收到回执 Orbit Web OpenCode 新会话 S-10",
-      "selector": "div.rl-desc",
-      "box": [
-        553,
-        367.28,
-        505.44,
-        44
-      ],
-      "style": 3
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        649.58,
-        395.78,
-        14,
-        14
-      ],
-      "style": 54
-    },
-    {
-      "label": "问题原因 未监听响应。 修改方案 修复回执监听。 验证方法 检查响应。 ",
-      "selector": "div.rl-more",
-      "box": [
-        552,
-        423.78,
-        663,
-        168.13
-      ],
-      "style": 3
-    },
-    {
-      "label": "问题原因 未监听响应。 修改方案 修复回执监听。 验证方法 检查响应。 ",
+      "label": "问题原因 窄屏下表头文字换行，表格仍按单行高度预留顶部空间。 修改方案 ",
       "selector": "div.rl-findings",
       "box": [
-        552,
-        423.78,
-        663,
-        122.13
+        479,
+        299.92,
+        755,
+        104.05
       ],
-      "style": 55
+      "style": 39
     },
     {
-      "label": "写入范围 请在会话中补充目标文件路径后再确认。",
-      "selector": "div.rl-write-scope",
+      "label": "已确认方案 v1 仅允许 S-1053 继续修改",
+      "selector": "div.rl-confirmed",
       "box": [
-        568,
-        514.13,
-        631,
-        21.78
+        479,
+        480.97,
+        755,
+        38
       ],
-      "style": 56
+      "style": 40
     },
     {
-      "label": "80632517.md 去会话调整 仅允许此项修改",
-      "selector": "div.rl-actions",
-      "box": [
-        552,
-        556.91,
-        663,
-        35
-      ],
-      "style": 57
-    },
-    {
-      "label": "未确认的任务保持只读，修改需逐项授权",
-      "selector": "div.rl-board-footer",
-      "box": [
-        489,
-        600.91,
-        744,
-        39
-      ],
-      "style": 58
-    },
-    {
-      "label": "项目 可选 子 Agent OpenCode 从会话添加",
-      "selector": "div.bs-follow",
+      "label": "OpenCode Claude Sonnet 4.6",
+      "selector": "div.rl-speaker",
       "box": [
         448,
-        735,
+        544.97,
         786,
-        133
+        21
       ],
-      "style": 59
-    },
-    {
-      "label": "项目 可选 子 Agent OpenCode 从会话添加",
-      "selector": "div.bs-controls",
-      "box": [
-        464,
-        797,
-        754,
-        35
-      ],
-      "style": 60
-    },
-    {
-      "label": "项目 可选 子 Agent OpenCode",
-      "selector": "div.qb-choices",
-      "box": [
-        510,
-        798.5,
-        332.14,
-        32
-      ],
-      "style": 61
-    },
-    {
-      "label": "项目 可选",
-      "selector": "div.qb-picker.qb-project",
-      "box": [
-        510,
-        798.5,
-        127.63,
-        32
-      ],
-      "style": 62
-    },
-    {
-      "label": "子 Agent OpenCode",
-      "selector": "div.qb-picker.qb-worker",
-      "box": [
-        654.63,
-        798.5,
-        187.52,
-        32
-      ],
-      "style": 62
+      "style": 38
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
-        721.77,
-        806.5,
-        16,
-        16
+        448,
+        544.97,
+        21,
+        21
       ],
-      "style": 45
+      "style": 2
+    },
+    {
+      "label": "方案已确认 模拟修改完成",
+      "selector": "div.rl-session-bottom",
+      "box": [
+        448,
+        761,
+        786,
+        107
+      ],
+      "style": 41
+    },
+    {
+      "label": "方案已确认 模拟修改完成",
+      "selector": "div.rl-approval",
+      "box": [
+        448,
+        773,
+        786,
+        56
+      ],
+      "style": 42
     }
   ],
   "styles": [
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(32, 35, 43)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "17px",
-      "padding": "0px",
-      "gap": "normal",
-      "border": "1px solid rgb(224, 230, 239)",
-      "shadow": "rgba(28, 74, 128, 0.016) 0px 2px 5px 0px"
-    },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "14px",
@@ -1215,19 +920,6 @@
       "radius": "0px",
       "padding": "0px",
       "gap": "normal"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(32, 35, 43)",
-      "background": "rgb(255, 255, 255)",
-      "radius": "20px",
-      "padding": "14px 15px 11px",
-      "gap": "normal",
-      "border": "1px solid rgb(217, 224, 235)",
-      "shadow": "rgba(38, 79, 135, 0.03) 0px 1px 4px 0px, rgba(39, 76, 142, 0.125) 0px 8px 24px -9px"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
@@ -1287,17 +979,6 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "490",
-      "line": "normal",
-      "color": "rgb(9, 100, 216)",
-      "background": "rgb(226, 237, 255)",
-      "radius": "7px",
-      "padding": "0px 12px",
-      "gap": "13px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "13px",
       "weight": "480",
       "line": "13px",
@@ -1336,6 +1017,17 @@
       "line": "normal",
       "color": "color(srgb 0.200196 0.247922 0.333529)",
       "background": "rgba(0, 0, 0, 0)",
+      "radius": "8px",
+      "padding": "0px 4px 0px 31px",
+      "gap": "10px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "435",
+      "line": "normal",
+      "color": "rgb(7, 107, 224)",
+      "background": "rgb(222, 235, 255)",
       "radius": "8px",
       "padding": "0px 4px 0px 31px",
       "gap": "10px"
@@ -1397,17 +1089,6 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(79, 97, 123)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "10px",
-      "padding": "0px 7px 0px 4px",
-      "gap": "8px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "13px",
       "weight": "400",
       "line": "normal",
@@ -1420,112 +1101,13 @@
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "13px",
-      "weight": "520",
-      "line": "normal",
-      "color": "rgb(7, 111, 230)",
-      "background": "rgb(238, 245, 255)",
-      "radius": "18px",
-      "padding": "0px 13px",
-      "gap": "6px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(32, 35, 43)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "12px 17px",
-      "gap": "12px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "12.5px",
-      "weight": "480",
-      "line": "normal",
-      "color": "rgb(97, 114, 139)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "6px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
       "weight": "480",
       "line": "normal",
       "color": "rgb(20, 117, 220)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
+      "background": "rgb(228, 240, 255)",
+      "radius": "18px",
+      "padding": "0px 13px",
       "gap": "6px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
-      "weight": "530",
-      "line": "normal",
-      "color": "rgb(255, 255, 255)",
-      "background": "rgb(182, 194, 209)",
-      "radius": "22px",
-      "padding": "0px 15px",
-      "gap": "6px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14.5px",
-      "weight": "420",
-      "line": "23.2px",
-      "color": "rgb(26, 41, 61)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px 4px",
-      "gap": "normal"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
-      "weight": "475",
-      "line": "normal",
-      "color": "rgb(99, 113, 136)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "9px",
-      "padding": "0px 6px",
-      "gap": "7px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(79, 97, 123)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "10px",
-      "padding": "0px 8px",
-      "gap": "7px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
-      "weight": "475",
-      "line": "normal",
-      "color": "rgb(99, 113, 136)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "9px",
-      "padding": "0px 9px",
-      "gap": "7px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(255, 255, 255)",
-      "background": "rgb(220, 227, 237)",
-      "radius": "50%",
-      "padding": "0px",
-      "gap": "normal"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
@@ -1640,6 +1222,17 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "435",
+      "line": "normal",
+      "color": "rgb(7, 107, 224)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "13px",
       "weight": "400",
       "line": "normal",
@@ -1674,28 +1267,6 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(79, 97, 123)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "normal"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(126, 139, 160)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "normal"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "14px",
       "weight": "400",
       "line": "normal",
@@ -1713,16 +1284,27 @@
       "color": "rgb(32, 35, 43)",
       "background": "rgba(0, 0, 0, 0)",
       "radius": "0px",
-      "padding": "12px 0px 5px",
+      "padding": "17px 0px 12px",
       "gap": "normal"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
+      "size": "13px",
       "weight": "400",
-      "line": "23.24px",
-      "color": "rgb(36, 52, 73)",
-      "background": "rgb(241, 244, 249)",
+      "line": "normal",
+      "color": "rgb(120, 134, 155)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "9px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14.5px",
+      "weight": "400",
+      "line": "23.925px",
+      "color": "rgb(37, 52, 75)",
+      "background": "rgb(242, 245, 249)",
       "radius": "18px",
       "padding": "11px 17px",
       "gap": "normal"
@@ -1731,17 +1313,6 @@
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "14px",
       "weight": "400",
-      "line": "23.24px",
-      "color": "rgb(36, 52, 73)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "7px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "400",
       "line": "normal",
       "color": "rgb(32, 35, 43)",
       "background": "rgba(0, 0, 0, 0)",
@@ -1751,58 +1322,24 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "12.5px",
+      "size": "14.7px",
       "weight": "400",
-      "line": "normal",
-      "color": "rgb(118, 132, 155)",
-      "background": "rgb(247, 249, 252)",
-      "radius": "0px",
-      "padding": "0px 17px",
-      "gap": "8px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(32, 35, 43)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "normal",
-      "border": "1px solid rgb(233, 237, 243)"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "12px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(118, 133, 154)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "normal"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.2px",
-      "weight": "400",
-      "line": "21.78px",
+      "line": "26.019px",
       "color": "rgb(52, 66, 89)",
-      "background": "rgb(246, 249, 253)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "13px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(6, 132, 99)",
+      "background": "rgb(237, 250, 246)",
       "radius": "12px",
-      "padding": "10px 16px",
-      "gap": "5px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.2px",
-      "weight": "400",
-      "line": "21.78px",
-      "color": "rgb(52, 66, 89)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
+      "padding": "11px 16px",
       "gap": "8px"
     },
     {
@@ -1813,64 +1350,20 @@
       "color": "rgb(32, 35, 43)",
       "background": "rgba(0, 0, 0, 0)",
       "radius": "0px",
-      "padding": "0px",
-      "gap": "16px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "12.5px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(118, 132, 155)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px 17px",
-      "gap": "8px",
-      "border": "1px solid rgb(233, 237, 243)"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(32, 35, 43)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "8px 0px 24px",
+      "padding": "12px 0px 29px",
       "gap": "normal"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
+      "size": "13px",
       "weight": "400",
       "line": "normal",
-      "color": "rgb(99, 113, 136)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "9px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(99, 113, 136)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "8px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(99, 113, 136)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "normal"
+      "color": "rgb(79, 100, 128)",
+      "background": "rgb(248, 251, 255)",
+      "radius": "15px",
+      "padding": "10px 15px",
+      "gap": "7px",
+      "border": "1px solid rgb(224, 235, 245)"
     }
   ]
 }

@@ -26,11 +26,13 @@ export interface Analysis {
   tests?: number
 }
 export interface Session extends Analysis {
+  boundProjectId?: string
   scope?: Scope
   origin?: Pick<Analysis, 'sessionId' | 'path'>
   kind: 'report' | 'title' | 'external'
   phase: Phase
   waitingFor?: 'analysis' | 'fix'
+  worktree?: { branch: string; path: string }
   assignment?: number
   models?: string[]
   body: string
@@ -60,6 +62,7 @@ export interface DispatchState {
   serial: number
 }
 export interface DispatchInput {
+  boundProjectId?: string
   draftScope?: Scope
   host?: Host
   paths?: string[]
@@ -71,6 +74,7 @@ export interface DispatchInput {
   appendTo?: string | null
 }
 export interface DispatchResult {
+  outside?: string[]
   state: DispatchState
   added: string[]
   skipped: string[]
