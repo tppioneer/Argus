@@ -142,6 +142,25 @@ func (s *Service) wake() {
 	s.wg.Add(1)
 	go s.dispatchReady()
 }
+func (b *Batch) dispatchCard() *DispatchCard {
+	if b == nil || b.launch == 0 {
+		return nil
+	}
+	t := b.Tasks[b.launch-1]
+	card := &DispatchCard{Checks: append([]string(nil), t.Checks...)}
+	for _, n := range t.Sources {
+		card.Sources = append(card.Sources, b.Sources[n-1])
+	}
+	for _, n := range t.Depends {
+		if summary := b.Tasks[n-1].Summary; summary != "" {
+			card.Dependencies = append(card.Dependencies, summary)
+		}
+	}
+	if t.Rule != nil {
+		card.Decision = t.Rule.Answers["rule"]
+	}
+	return card
+}
 func (b Batch) eligible(t Task) bool {
 	if t.State != "ready" {
 		return false

@@ -478,6 +478,10 @@ func TestCodexConversation(t *testing.T) {
 		if task.ResultID == "" || task.State != "analyzed" || ids[task.SessionID] {
 			t.Fatal("task receipt")
 		}
+		card := wait(task.SessionID, ready).Messages[0].Assignment
+		if card == nil || len(card.Sources) != len(task.Sources) || len(card.Dependencies) != len(task.Depends) {
+			t.Fatal("dispatch card")
+		}
 		ids[task.SessionID] = true
 	}
 	pool, e := s.ModelPool()

@@ -6,7 +6,14 @@ export type LiveProject = {
   Branch: string
   Available: boolean
 }
+export type DispatchCard = {
+  Sources: string[]
+  Checks: string[]
+  Dependencies: string[] | null
+  Decision: string
+}
 export type LiveItem = {
+  Assignment?: DispatchCard
   ExecutionID: string
   ID: string
   Turn: string

@@ -143,7 +143,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	}
 	text := strings.TrimSpace(c.Text)
 	idx := slices.IndexFunc(a.Queue, func(it Item) bool { return it.ID == c.Target })
-	it := Item{ID: c.ID, Role: "user", Text: c.Text}
+	it := Item{ID: c.ID, Role: "user", Text: c.Text, Assignment: batch.dispatchCard()}
 	if c.Action == "new" || c.Action == "send" || c.Action == "enqueue" {
 		it.ExecutionID = uid()
 		if batch != nil && batch.launch != 0 {

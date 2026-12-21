@@ -19,7 +19,14 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-type Item struct{ ID, Native, Turn, Role, Text, State, ExecutionID string }
+type DispatchCard struct {
+	Sources, Checks, Dependencies []string
+	Decision                      string
+}
+type Item struct {
+	ID, Native, Turn, Role, Text, State, ExecutionID string
+	Assignment                                       *DispatchCard `json:",omitempty"`
+}
 type Session struct {
 	Ship                                                                                          *GitReceipt
 	Deliveries                                                                                    []GitReceipt
@@ -229,6 +236,9 @@ func (a *session) remember(it Item, i int) {
 }
 func (a *session) put(it Item) {
 	i, ok := a.index[it.ID]
+	if ok && it.Assignment == nil {
+		it.Assignment = a.Items[i].Assignment
+	}
 	if it.ExecutionID == "" {
 		if ok {
 			it.ExecutionID = a.Items[i].ExecutionID

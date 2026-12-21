@@ -490,3 +490,7 @@ PlanDelivery(batchID, revision) 在本版只读计划待核对时返回 Root、R
 ### ISSUE-05 验证范围
 
 Task.ScopeRevision 与 ScopeCount 固定本次修改前的批次修订和来源前缀。例：1051、1056 验证后关联 1058，ScopeCount 仍为 2，来源 3 待核对。ControlBatch 的 supplement 在用户确认后按 ReviewedUntil 创建 RelatedTask 的独立只读分析。原回执不重写，独立项没有原交付授权。
+
+### ISSUE-08 派发原文
+
+LiveItem.Assignment 为只读快照。Sources、Checks、Dependencies、Decision 用于分组显示，例如原文 [“#1051 上传”]、验收点 [“新旧版本均可上传”]、依赖 null、决定空。Text 保存原协议输入。用户输入没有此字段。

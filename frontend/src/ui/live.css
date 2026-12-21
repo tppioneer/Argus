@@ -537,3 +537,20 @@ dialog:has(.live-center) {
   color: var(--accent);
   font-size: 13px;
 }
+.dispatch-summary {
+  border: var(--rule);
+  border-radius: 14px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.dispatch-summary article,
+.dispatch-summary details {
+  margin-top: 12px;
+}
+.dispatch-summary summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+.dispatch-summary pre {
+  white-space: pre-wrap;
+}

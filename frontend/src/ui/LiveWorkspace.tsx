@@ -1,3 +1,4 @@
+import { DispatchSummary, legacyCard } from './DispatchSummary.js'
 import { LiveSettings } from './LiveSettings.js'
 import { LiveReply, CodePreview, type CodePage } from './LiveReply.js'
 import { ArchiveSpace } from './ArchiveSpace.js'
@@ -629,8 +630,15 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   }}
                 >
                   <div className="live-stream">
-                    {messages.map((m) =>
-                      m.Role === 'answer' ? (
+                    {messages.map((m, index) => {
+                      const assignment =
+                        m.Assignment ??
+                        (index === 0 && session?.TaskID && m.Role === 'user'
+                          ? legacyCard(m.Text)
+                          : undefined)
+                      if (assignment)
+                        return <DispatchSummary key={m.ID} card={assignment} text={m.Text} />
+                      return m.Role === 'answer' ? (
                         <AnswerReceipt
                           key={m.ID}
                           d={session!.Decisions!.find((d) => d.ID === m.ID)!}
@@ -684,8 +692,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                             </button>
                           )}
                         </section>
-                      ),
-                    )}
+                      )
+                    })}
                   </div>
                 </div>
               )}

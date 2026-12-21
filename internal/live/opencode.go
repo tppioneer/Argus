@@ -123,7 +123,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		a.Turn = uid()
 		a.State = "running"
 		a.Notice = ""
-		a.put(Item{ID: c.ID, ExecutionID: a.ExecutionID, Role: "user", State: "complete", Text: c.Text, Turn: a.Turn})
+		a.put(Item{ID: c.ID, ExecutionID: a.ExecutionID, Role: "user", State: "complete", Assignment: batch.dispatchCard(), Text: c.Text, Turn: a.Turn})
 		a.transition(a.ExecutionID, "running")
 	default:
 		return "", stale
