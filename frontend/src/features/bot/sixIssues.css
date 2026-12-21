@@ -519,3 +519,285 @@ button.six-row:hover {
   white-space: nowrap;
   color: white;
 }
+
+.six-flow {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.six-flow .six {
+  padding-bottom: 14px;
+}
+.six-running .six {
+  padding-top: 10px;
+}
+.six-running .six header {
+  margin: 13px 0;
+}
+.six-running .six header h1 {
+  font-size: 19px;
+}
+.six-running .six header button,
+.six-running .six footer button + button {
+  margin-left: auto;
+}
+.six-running .six-steps {
+  padding-bottom: 9px;
+}
+.six-running .six-bar {
+  padding: 9px 16px;
+}
+.six-running .six footer {
+  margin-top: 12px;
+}
+.six-running .six-task,
+.six-running .six-branch,
+.six-running .six-tree {
+  padding: 6px 16px;
+  gap: 12px;
+  min-height: 55px;
+}
+.six-task > div {
+  min-width: 166px;
+}
+.six-task small,
+.six-branch small {
+  margin: 0;
+  font-size: 12px;
+  line-height: 17px;
+  white-space: nowrap;
+}
+.six-task small em {
+  color: #097e66;
+  margin-left: 6px;
+}
+.six-task > p {
+  font-size: 12.5px;
+}
+.six-no {
+  display: grid;
+  place-items: center;
+  background: #eff6ff;
+  color: #1d67bb;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 12px;
+  width: 29px;
+  height: 29px;
+}
+.six-state[data-phase='排队中'] {
+  color: #7153a5;
+  background: #f2ecfc;
+}
+.six-ask {
+  color: #9a5707;
+}
+.six-dock {
+  width: min(818px, 100% - 64px);
+  margin: 0 auto 16px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.six-last,
+.six-history p,
+.six-chatbox > div,
+.six-branch button,
+.six-delta,
+.six-branch b,
+.six-git label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.six-last {
+  color: #385375;
+  font-size: 13px;
+  padding: 6px 0 9px;
+  overflow-wrap: anywhere;
+}
+.six-last img,
+.six-history img {
+  flex: none;
+}
+.six-chatbox {
+  background: white;
+  border-radius: 17px;
+  border: 1px solid #cbd9ea;
+  box-shadow: 0 4px 14px #0736720e;
+  padding: 12px 14px 9px;
+}
+.six-chatbox:focus-within {
+  border-color: #7db8ff;
+  box-shadow: 0 0 0 3px #127cff10;
+}
+.six-chatbox textarea {
+  display: block;
+  padding: 0 2px 2px;
+  width: 100%;
+  resize: none;
+  outline: 0;
+  border: 0;
+  line-height: 1.6;
+  font: inherit;
+  font-size: 14px;
+  color: #1c304a;
+  field-sizing: content;
+  max-height: 76px;
+}
+.six-chatbox > div {
+  margin-top: 6px;
+  gap: 6px;
+}
+.six-chatbox button {
+  font-size: 12.5px;
+  border-radius: 16px;
+  color: #4a6686;
+  padding: 5px 10px;
+  background: #f2f6fb;
+  gap: 4px;
+}
+.six-chatbox button:hover {
+  background: #e5f1ff;
+  color: #056acb;
+}
+.six-chatbox .six-send {
+  color: white;
+  background: #0877ed;
+  margin-left: auto;
+  padding: 8px;
+}
+.six-chatbox .six-send:disabled {
+  background: #dce5f1;
+  color: white;
+}
+.six-history p {
+  align-items: flex-start;
+  gap: 12px;
+  margin: 13px 0 17px;
+  line-height: 1.75;
+}
+.six-running .six-git input {
+  accent-color: #0976ea;
+  cursor: pointer;
+  width: 15px;
+  height: 15px;
+}
+.six-git .six-branch button {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-size: 14px;
+  gap: 12px;
+}
+.six-branch button > div:first-child {
+  min-width: 180px;
+}
+.six-git-ref {
+  flex: 1;
+  font-size: 13px;
+  color: #47617f;
+}
+.six-git-ref small {
+  font-family: Consolas, monospace;
+}
+.six-branch b {
+  font-size: 13px;
+  color: #0563c3;
+  font-weight: 500;
+}
+.six-branch svg:last-child {
+  color: #8a9eb8;
+}
+.six-branch:hover {
+  background: #f6faff;
+}
+.six-delta {
+  font-size: 12.5px;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #586e89;
+}
+.six-delta i {
+  color: #138161;
+  font-style: normal;
+}
+.six-delta i + i {
+  color: #bb424a;
+}
+.six footer select[aria-label='交付方式'] {
+  margin-left: auto;
+  padding: 6px 9px;
+  border: 1px solid #d6e0ee;
+  border-radius: 9px;
+  background: white;
+  color: #294461;
+}
+.six footer select[aria-label='交付方式'] + .six-primary {
+  margin-left: 2px;
+}
+.six-confirm strong {
+  min-width: 140px;
+}
+.six-confirm small {
+  margin-left: auto;
+  color: #1269c7;
+}
+.six-diff {
+  padding: 16px 18px;
+}
+.six-diff code {
+  display: block;
+  overflow-wrap: anywhere;
+  padding: 6px 10px;
+  background: #fff0ef;
+  color: #9f3c41;
+  font-family: Consolas, monospace;
+}
+.six-diff code + code {
+  color: #126749;
+  background: #e7f8ef;
+}
+.six-check svg {
+  color: #12886c;
+}
+@media (max-width: 1180px) {
+  .six-dock {
+    width: calc(100% - 36px);
+  }
+  .six-task > div,
+  .six-branch button > div:first-child {
+    min-width: 140px;
+  }
+  .six-running .six-task,
+  .six-running .six-branch {
+    padding: 6px 10px;
+    gap: 8px;
+  }
+  .six-delta {
+    gap: 6px;
+  }
+  .six-git-ref,
+  .six-delta {
+    font-size: 12px;
+  }
+  .six-chatbox button {
+    padding-inline: 7px;
+  }
+}
+
+.six-input footer select {
+  border-radius: 8px;
+  padding: 6px 7px;
+  border: 1px solid #dce6f2;
+  background: #f6f9fd;
+}
+.six-input footer select + select {
+  margin-left: 2px;
+}
+.six-input footer select:first-of-type {
+  margin-right: 10px;
+}
+.six-history p {
+  overflow-wrap: anywhere;
+}

@@ -4,7 +4,7 @@
   "title": "在待处理决定退款规则",
   "section": "任务分发",
   "baseline": "../screenshots/B07-six-decision.png",
-  "sha256": "ebb477f8bc6587c4f166c6fd10402f1948dc5372e59011ecf1d41fde58ff7702",
+  "sha256": "1781474eae1f8f92cbc4bf7deaea17d68ab45b661424caafc2edee2c606d8835",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -23,6 +23,7 @@
   "source": "../../frontend/src/features/bot/Relay.tsx",
   "related": [
     "../../frontend/src/features/bot/SixIssues.tsx",
+    "../../frontend/src/features/bot/SixLive.tsx",
     "../../frontend/src/features/bot/sixPlan.ts",
     "../../frontend/src/features/bot/sixIssues.css",
     "../../frontend/src/features/bot/TaskSession.tsx",
@@ -316,7 +317,7 @@
       "style": 15
     },
     {
-      "label": "弱网下重复提交订单",
+      "label": "W-06 · 修复导出中文乱码",
       "selector": "button.thread.rl-thread",
       "box": [
         51,
@@ -327,7 +328,7 @@
       "style": 15
     },
     {
-      "label": "切换租户后仍显示原账号数据",
+      "label": "弱网下重复提交订单",
       "selector": "button.thread.rl-thread",
       "box": [
         51,
@@ -338,11 +339,22 @@
       "style": 15
     },
     {
+      "label": "切换租户后仍显示原账号数据",
+      "selector": "button.thread.rl-thread",
+      "box": [
+        51,
+        521,
+        239,
+        28
+      ],
+      "style": 15
+    },
+    {
       "label": "展开Orbit Web的历史会话",
       "selector": "button",
       "box": [
         61,
-        521,
+        549,
         27,
         26
       ],
@@ -356,7 +368,7 @@
       "selector": "button",
       "box": [
         88,
-        521,
+        549,
         202,
         26
       ],
@@ -367,7 +379,7 @@
       "selector": "button.wExp",
       "box": [
         51,
-        551,
+        579,
         27,
         32
       ],
@@ -381,7 +393,7 @@
       "selector": "button.wName",
       "box": [
         78,
-        551,
+        579,
         180,
         32
       ],
@@ -392,7 +404,7 @@
       "selector": "button.wEdit",
       "box": [
         258,
-        551,
+        579,
         32,
         32
       ],
@@ -403,7 +415,7 @@
       "selector": "button.thread.rl-thread",
       "box": [
         51,
-        583,
+        611,
         239,
         28
       ],
@@ -414,7 +426,7 @@
       "selector": "button",
       "box": [
         61,
-        611,
+        639,
         27,
         26
       ],
@@ -428,7 +440,7 @@
       "selector": "button",
       "box": [
         88,
-        611,
+        639,
         202,
         26
       ],
@@ -439,7 +451,7 @@
       "selector": "button.wExp",
       "box": [
         51,
-        641,
+        669,
         27,
         32
       ],
@@ -453,7 +465,7 @@
       "selector": "button.wName",
       "box": [
         78,
-        641,
+        669,
         180,
         32
       ],
@@ -464,7 +476,7 @@
       "selector": "button.wEdit",
       "box": [
         258,
-        641,
+        669,
         32,
         32
       ],
@@ -475,7 +487,7 @@
       "selector": "button.rl-blank",
       "box": [
         51,
-        673,
+        701,
         239,
         32
       ],
@@ -695,7 +707,7 @@
         51,
         293,
         239,
-        254
+        282
       ],
       "style": 36
     },
@@ -788,11 +800,22 @@
       "style": 38
     },
     {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        82,
+        527,
+        16,
+        16
+      ],
+      "style": 38
+    },
+    {
       "label": "历史会话 12",
       "selector": "div.wHistory",
       "box": [
         51,
-        521,
+        549,
         239,
         26
       ],
@@ -803,7 +826,7 @@
       "selector": "div.wHistLink",
       "box": [
         61,
-        521,
+        549,
         229,
         26
       ],
@@ -814,7 +837,7 @@
       "selector": "div.project",
       "box": [
         51,
-        551,
+        579,
         239,
         86
       ],
@@ -825,7 +848,7 @@
       "selector": "div.winProject",
       "box": [
         51,
-        551,
+        579,
         239,
         32
       ],
@@ -836,7 +859,7 @@
       "selector": "img",
       "box": [
         82,
-        589,
+        617,
         16,
         16
       ],
@@ -847,7 +870,7 @@
       "selector": "div.wHistory",
       "box": [
         51,
-        611,
+        639,
         239,
         26
       ],
@@ -858,7 +881,7 @@
       "selector": "div.wHistLink",
       "box": [
         61,
-        611,
+        639,
         229,
         26
       ],
@@ -869,7 +892,7 @@
       "selector": "div.project",
       "box": [
         51,
-        641,
+        669,
         239,
         64
       ],
@@ -880,7 +903,7 @@
       "selector": "div.winProject",
       "box": [
         51,
-        641,
+        669,
         239,
         32
       ],
@@ -975,7 +998,7 @@
       "style": 45
     },
     {
-      "label": "Orbit Web 六张问题单 查看批次 #1053 · 任务 04 /",
+      "label": "Orbit Web 8 张问题单 查看批次 #1053 · 任务 04 ",
       "selector": "section.request.six-inbox",
       "box": [
         619,
@@ -986,7 +1009,7 @@
       "style": 3
     },
     {
-      "label": "Orbit Web 六张问题单 查看批次",
+      "label": "Orbit Web 8 张问题单 查看批次",
       "selector": "div.breadcrumb",
       "box": [
         619,

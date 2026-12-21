@@ -6,7 +6,12 @@ import {
   decide,
   delivery,
   directory,
-  exportText,
+  message,
+  batch,
+  hasTree,
+  publish,
+  gitState,
+  schedule,
   initialPlan,
   jobs,
   questions,
@@ -34,7 +39,7 @@ test('六单拆解 · 原单不丢失，反复调整不自动派发', () => {
     )
     assert.equal(new Set(states(p)).has('未派发'), true)
     assert.equal(advance(p), p)
-    assert.equal(exportText(p), '')
+    assert.deepEqual(p.git, {})
   }
   for (const text of ['把 #1050 和 #1051 拆开', '不要拆开订单', '未知调整'])
     assert.equal(revise(first, text), first)
@@ -58,8 +63,8 @@ test('自主执行 · 两个独立决定，前置验证和三个并行修复互�
   assert.equal(delivery(done)[0].job.id, delivery(done)[5].job.id)
   assert.equal(new Set(jobs(true).map(branch)).size, 5)
   assert.equal(new Set(jobs(true).map(directory)).size, 5)
-  assert.equal(exportText(done).match(/## #105/g).length, 6)
-  assert.match(exportText(done), /提示重复提交/)
+  assert.equal(delivery(done).length, 6)
+  assert.equal(delivery(done)[4].decision, '提示重复提交')
 })
 test('四任务和五任务两条路径均可逐项批准并交付', () => {
   for (const split of [false, true]) {
@@ -67,9 +72,45 @@ test('四任务和五任务两条路径均可逐项批准并交付', () => {
     assert.equal(advance(p), p)
     assert.equal(remaining(p).length, jobs(split).length + 2)
     for (const q of questions(p)) p = decide(p, q.key, q.choices[0])
-    const done = advance(advance(p))
+    const done = advance(advance(advance(p)))
     assert.equal(done.finished.length, jobs(split).length)
     assert.equal(new Set(delivery(done).map((i) => i.job.id)).size, jobs(split).length)
-    assert.match(exportText(done), /测试|验证通过/)
+    assert.deepEqual(done.git, {})
   }
+})
+
+test('追加与优先不抢占，暂停保留工作区，其他项目不能进入本批', () => {
+  const p = schedule(start)
+  const appended = message(p, '再帮我处理 #1056 和 #1057')
+  assert.deepEqual(batch(appended)[1].tickets, [1051, 1056])
+  assert.equal(batch(appended).length, 6)
+  assert.equal(delivery(appended).length, 8)
+  assert.equal(batch(message(appended, '追加 #1056 和 #1057')).length, 6)
+  assert.equal(batch(message(p, '追加 Nova API #1057')).length, 5)
+  const both = decide(appended, 'refund', '原路自动退款')
+  const priority = message(both, '#1057 优先')
+  assert.deepEqual(priority.active, [1, 2, 3])
+  assert.equal(hasTree(priority, batch(priority)[5]), false)
+  const paused = message(priority, '暂停 #1052')
+  assert.deepEqual(paused.active, [1, 2, 6])
+  assert.equal(hasTree(paused, batch(paused)[2]), true)
+  const resumed = message(paused, '恢复 #1052')
+  assert.equal(status(resumed, batch(resumed)[2]), '排队中')
+  assert.deepEqual(advance(resumed).active, [3, 4])
+})
+test('仅分析不写入，默认不提交；按分支单独确认，已完成步骤不可回退', () => {
+  const readOnly = schedule({ ...start, scope: 0 })
+  assert.deepEqual(readOnly.started, [])
+  const p = advance(schedule(start))
+  assert.deepEqual(p.git, {})
+  assert.deepEqual(message(p, '提交代码').git, {})
+  assert.equal(publish(p, [2, 4], 4), p)
+  const one = publish(p, [2], 2)
+  assert.equal(gitState(one, batch(p)[0]), 1)
+  assert.equal(gitState(one, batch(p)[1]), 2)
+  const combined = publish(one, [1, 2, 3], 4)
+  assert.deepEqual(combined.git, { 1: 4, 2: 4, 3: 4 })
+  assert.deepEqual(publish(combined, [2], 3).git, combined.git)
+  for (const scope of [2, 3, 4])
+    assert.deepEqual(advance(schedule({ ...start, scope })).git, { 1: scope, 2: scope, 3: scope })
 })

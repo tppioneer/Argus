@@ -1,4 +1,4 @@
-# Argus Windows · 169 个界面状态
+# Argus Windows · 175 个界面状态
 
 按原型顺序编排。点首列打开原始 PNG，核对关键操作后的画面。编号含前导零、字母或前缀 B、F、S、P、C、H，与 [screens.json](screens.json) 的 `no` 一致。界面行为和反例见 [交互与验收](INTERACTIONS.md)。
 
@@ -120,7 +120,7 @@
 | [51A · 确认附件所属项目](screenshots/51A-report-project.png) | `/argus-bot.html` | 选择外部 Markdown 后发送 | 附件只能作为新任务输入，先确认是否属于该 Bot 绑定的项目。 |
 
 <a id="m08"></a>
-## 08　任务分发 · B01–B10、52–62A
+## 08　任务分发 · B01–B13、52–62A
 
 | 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
 | --- | --- | --- | --- |
@@ -129,11 +129,17 @@
 | [B03 · 六张单拆成四个任务](screenshots/B03-six-plan.png) | `/argus-bot.html#six` | 查看拆解方案 | 保留全部单号，显示优先级、合并理由与可并行范围，允许直接确认或调整。 |
 | [B04 · 用自然语言调整拆分](screenshots/B04-six-revision.png) | `/argus-bot.html#six` | 发送「#1053 和 #1054 分开处理，其他按你的建议来」 | 更新为 5 项，搜索两单仍联合修复。订单拆成两个任务，保留执行依赖。 |
 | [B05 · 三项并行，两项待决策](screenshots/B05-six-dispatch.png) | `/argus-bot.html#six` | 确认拆分并开始执行 | 授权范围内的三项各有独立工作区，两个业务问题进入待处理。 |
-| [B06 · 核对任务与工作区](screenshots/B06-six-worktrees.png) | `/argus-bot.html#six` | 查看各项工作区 | 一个执行任务对应一个会话，明确工作区与分支。未开始修改的任务不预建目录。 |
+| [B05A · 执行中追加两张单](screenshots/B05A-six-append.png) | `/argus-bot.html#six` | 点「追加两单」或发送「再帮我处理 #1056 和 #1057」 | 根据原单引用，#1056 补入上传任务。#1057 新建任务，已有的 3 项继续执行。 |
+| [B05B · 对话调整优先级](screenshots/B05B-six-priority.png) | `/argus-bot.html#six` | 发送「#1057 优先处理，客户催得比较急」 | 新任务占用下一空闲名额，运行中的任务不被抢占。 |
+| [B05C · 折叠任务面板继续对话](screenshots/B05C-six-chat.png) | `/argus-bot.html#six` | 折叠面板，询问整体进度 | 回看追加与调度对话，核对 8 张单、6 个任务及等待原因。 |
+| [B06 · 核对任务与工作区](screenshots/B06-six-worktrees.png) | `/argus-bot.html#six` | 展开面板，查看各项工作区 | 一个执行任务对应一个会话，明确工作区与分支。未开始修改的任务不预建目录。 |
 | [B07 · 在待处理决定退款规则](screenshots/B07-six-decision.png) | `/argus-bot.html#six` | 返回进度，推进演示，打开侧栏待处理，选择人工审核 | 同一份决定可从两处处理。针对 #1053 展示一项明确选择及影响。 |
 | [B08 · 在 Bot 内处理第二个问题](screenshots/B08-six-followup.png) | `/argus-bot.html#six` | 确认退款规则，返回 Bot，查看 #1054 | 前一决定生效，其余修复可独立完成。请用户选择重复提交的处理方式。 |
 | [B09 · 按依赖继续执行](screenshots/B09-six-dependency.png) | `/argus-bot.html#six` | 确认重复提交规则，推进至取消逻辑验证完成 | #1054 沿用 #1053 的验证结果，独立分支执行，已完成任务保留结果。 |
-| [B10 · 六张原单逐项交付](screenshots/B10-six-delivery.png) | `/argus-bot.html#six` | 推进至全部完成，核对交付清单 | 逐单回溯任务与 MR，搜索两单共用一次修复。可查看验证详情、导出本批结果。 |
+| [B10 · 按执行分支选择待提交变更](screenshots/B10-six-delivery.png) | `/argus-bot.html#six` | 推进至全部验证，勾选需要交付的分支 | 默认仅修改与测试。8 张单对应 6 条分支，可单独选择或批量交付。 |
+| [B11 · 检视变更和验证结果](screenshots/B11-six-review.png) | `/argus-bot.html#six` | 查看上传任务的变更与测试 | 核对原单 #1051 与 #1056、代码差异和兼容性验证，尚未提交。 |
+| [B12 · 确认 Git 交付范围](screenshots/B12-six-confirm.png) | `/argus-bot.html#six` | 返回清单，全选后点「提交并创建 MR」 | 确认目标分支、每个来源分支和将执行的步骤，取消不会变更交付状态。 |
+| [B13 · 分支交付与 MR 回执](screenshots/B13-six-published.png) | `/argus-bot.html#six` | 确认提交、推送并创建 MR | 按分支查看模拟提交号和 MR，均待人工检视。仍可发消息查询原单。 |
 | [52 · 按标题下发分析](screenshots/52-relay-titles.png) | `/argus-bot.html` | 在小汐首页点「按标题分析」，暂不发送 | 每行输入一个问题，要求先给方案。此时无需报告文件或线上问题单。 |
 | [53 · 同项目并发分析](screenshots/53-relay-analysis.png) | `/argus-bot.html` | 发送两条示例标题，检查独立子会话 | 两项都在 Orbit Web 内只读分析，每项有自己的子会话。 |
 | [53A · 轮询池满载时排队](screenshots/53A-model-queue.png) | `/argus-bot.html` | 在设置的轮询池将 OpenCode 并发设为 1，保存后发送按标题分析示例，展开 S-1051 | S-1050 只读分析，S-1051 等待空位。首项回传后自动分配下一项。 |

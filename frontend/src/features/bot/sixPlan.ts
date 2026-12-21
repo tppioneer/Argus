@@ -91,6 +91,16 @@ export interface Plan {
   adjustment: string
   answers: Record<string, string>
   finished: number[]
+  scope: number
+  added: number[]
+  priority?: number
+  paused: number[]
+  active?: number[]
+  started: number[]
+  log: { request: string; reply: string }[]
+  notice?: string
+  git: Record<number, number>
+  selected?: number[]
 }
 export function initialPlan(prompt = instruction): Plan {
   return {
@@ -102,6 +112,12 @@ export function initialPlan(prompt = instruction): Plan {
     adjustment: '',
     answers: {},
     finished: [],
+    scope: 1,
+    added: [],
+    paused: [],
+    started: [],
+    log: [],
+    git: {},
   }
 }
 export function revise(plan: Plan, text: string): Plan {
@@ -153,7 +169,7 @@ export function questions(p: Plan): Decision[] {
   return [
     ...rules,
     ...(p.manual
-      ? jobs(p.split).map((j) => ({
+      ? batch(p).map((j) => ({
           key: 'approve' + j.id,
           job: j.id,
           ref: refs(j),
@@ -170,49 +186,188 @@ export function remaining(p: Plan) {
 }
 export function decide(p: Plan, key: string, answer: string): Plan {
   const d = remaining(p).find((q) => q.key === key)
-  return d?.choices.includes(answer) ? { ...p, answers: { ...p.answers, [key]: answer } } : p
+  return d?.choices.includes(answer)
+    ? schedule({ ...p, answers: { ...p.answers, [key]: answer } })
+    : p
 }
 export const two = (n: number) => String(n).padStart(2, '0')
 export const refs = (job: Job) => job.tickets.map((t) => '#' + t).join('  ')
 export const branch = (job: Job) => 'fix/orbit-' + job.tickets[0]
 export const directory = (job: Job) => 'D:\\Argus\\worktrees\\orbit-web\\' + branch(job).slice(4)
 export const mr = (job: Job) => '!' + (200 + job.id)
-export function status(p: Plan, j: Job) {
-  if (p.stage !== 'run') return '未派发'
-  if (p.finished.includes(j.id)) return '已验证'
-  const pending = remaining(p).find((q) => q.job === j.id)
-  if (pending) return pending.key.startsWith('approve') ? '待批准' : '待决策'
-  if (j.depends && !p.finished.includes(j.depends)) return '等待 04'
-  return '执行中'
-}
-export function advance(p: Plan): Plan {
-  const ready = jobs(p.split).filter((j) => status(p, j) === '执行中')
-  return ready.length ? { ...p, finished: [...p.finished, ...ready.map((j) => j.id)] } : p
+
+export const scopes = ['仅分析', '修改与测试', '自动提交', '自动推送', '自动创建 MR']
+export const extraIssues = [
+  { id: 1056, title: '旧版文件上传失败', check: '旧版客户端上传后能读取文件地址' },
+  { id: 1057, title: '导出中文乱码', check: '中文列名与内容在 Excel 中显示正常' },
+]
+export function batch(p: Plan): Job[] {
+  const all = jobs(p.split)
+  if (p.added.includes(1056)) {
+    all[1] = {
+      ...all[1],
+      tickets: [1051, 1056],
+      reason: '原单明确引用 #1051，旧版上传已在本次兼容范围内。复用原分支并分别验收。',
+    }
+  }
+  if (p.added.includes(1057))
+    all.push({
+      id: 6,
+      title: '修复导出中文乱码',
+      file: 'export/csv.ts',
+      tickets: [1057],
+      tests: 3,
+      reason: '导出编码与当前改动无关，独立验证中文表头和数据。',
+    })
+  return all
 }
 export function delivery(p: Plan) {
-  return issues.map((i) => ({
+  const all = batch(p)
+  return [...issues, ...extraIssues.filter((i) => p.added.includes(i.id))].map((i) => ({
     ...i,
-    job: jobs(p.split).find((j) => j.tickets.includes(i.id))!,
+    job: all.find((j) => j.tickets.includes(i.id))!,
     decision: p.answers[i.id === 1053 ? 'refund' : i.id === 1054 ? 'repeat' : ''],
   }))
 }
-export function exportText(p: Plan) {
-  if (p.finished.length !== jobs(p.split).length) return ''
-  return [
-    '# Orbit Web · 六单交付（模拟）',
-    p.prompt,
-    ...delivery(p).map(
-      (i) =>
-        '## #' +
-        i.id +
-        ' ' +
-        i.title +
-        ' · 任务 ' +
-        two(i.job.id) +
-        ' · MR ' +
-        mr(i.job) +
-        '\n' +
-        [i.decision, i.check + ' · 验证通过', branch(i.job), i.job.file].filter(Boolean).join('\n'),
-    ),
-  ].join('\n\n')
+function waiting(p: Plan, j: Job) {
+  if (p.stage !== 'run' || !p.scope) return '未派发'
+  if (p.finished.includes(j.id)) return '已验证'
+  if (p.paused.includes(j.id)) return '已暂停'
+  const q = remaining(p).find((d) => d.job === j.id)
+  if (q) return q.key.startsWith('approve') ? '待批准' : '待决策'
+  if (j.depends && !p.finished.includes(j.depends)) return '等待 04'
+  return ''
+}
+function slots(p: Plan) {
+  const candidates = batch(p)
+    .filter((j) => !waiting(p, j))
+    .map((j) => j.id)
+  const retained = (p.active ?? []).filter((id) => candidates.includes(id))
+  const free = candidates
+    .filter((id) => !retained.includes(id))
+    .sort((a, b) => Number(b === p.priority) - Number(a === p.priority))
+  return [...retained, ...free].slice(0, 3)
+}
+export function schedule(p: Plan): Plan {
+  const active = slots(p)
+  return { ...p, active, started: [...new Set([...p.started, ...active])] }
+}
+export function status(p: Plan, j: Job) {
+  return waiting(p, j) || ((p.active ?? slots(p)).includes(j.id) ? '执行中' : '排队中')
+}
+export function hasTree(p: Plan, j: Job) {
+  return p.started.includes(j.id) || ['执行中', '已验证'].includes(status(p, j))
+}
+export function gitState(p: Plan, j: Job) {
+  return p.git[j.id] ?? 1
+}
+export function receipt(p: Plan, j: Job) {
+  return ['', '待提交', '已提交', '已推送', 'MR ' + mr(j) + ' 待检视'][gitState(p, j)]
+}
+export function publish(p: Plan, ids: number[], level: number): Plan {
+  if (![2, 3, 4].includes(level) || !ids.length || ids.some((id) => !p.finished.includes(id)))
+    return p
+  const git = { ...p.git }
+  for (const id of ids) git[id] = Math.max(level, git[id] ?? 1)
+  return {
+    ...p,
+    git,
+    selected: undefined,
+    notice:
+      ids.length +
+      ' 条分支已' +
+      ['', '', '提交到本地', '推送至远程', '创建 MR，等待人工检视'][level] +
+      '。',
+  }
+}
+export function advance(p: Plan): Plan {
+  const ready = p.active ?? slots(p)
+  if (!ready.length) return p
+  const next = schedule({ ...p, finished: [...p.finished, ...ready] })
+  next.notice =
+    next.finished.length === batch(next).length
+      ? '所有任务已通过验证。可以分批交付，也可以选择全部分支。'
+      : ready.length + ' 项通过验证。' + (next.active?.includes(6) ? '#1057 已获得执行名额。' : '')
+  return p.scope > 1 ? publish(next, ready, p.scope) : next
+}
+export function progress(p: Plan) {
+  const counts = new Map<string, number>()
+  for (const j of batch(p)) {
+    const state = status(p, j)
+    counts.set(state, (counts.get(state) || 0) + 1)
+  }
+  return [...counts].map(([k, n]) => n + ' 项' + k).join('，')
+}
+export function message(p: Plan, text: string): Plan {
+  const request = text.trim()
+  if (!request || p.stage !== 'run') return p
+  function respond(reply: string, next = p): Plan {
+    return { ...next, notice: undefined, log: [...p.log, { request, reply }] }
+  }
+  if (/Nova|Atlas|跨项目|其他项目/i.test(request))
+    return respond('这里只跟进 Orbit Web。其他项目请切换 Bot。')
+  const ids = [...new Set(Array.from(request.matchAll(/#?\b(\d{4})\b/g), (m) => Number(m[1])))]
+  const all = batch(p)
+  const task = all.find((j) => j.tickets.includes(ids[0]))
+  const add = ids.filter((id) => extraIssues.some((i) => i.id === id) && !p.added.includes(id))
+  if (/提交代码|提交并|推送|创建\s*MR|合并分支/i.test(request))
+    return respond('请在验证后的交付清单选择分支并确认 Git 操作。聊天消息不会直接修改仓库。')
+  if (
+    add.length &&
+    !/不要|取消|不再|先不|不用/.test(request) &&
+    (/追加|再.{0,8}处理|加上|新增|处理|加入|加进|安排|接着做/.test(request) ||
+      /^([#\d\s、,，和]+)$/.test(request))
+  ) {
+    const next = schedule({ ...p, added: [...p.added, ...add], selected: undefined })
+    const replies = []
+    if (add.includes(1056)) replies.push('#1056 引用了 #1051，复用上传任务 02 和旧版验收。')
+    if (add.includes(1057)) {
+      const extra = batch(next).find((j) => j.id === 6)!
+      replies.push(
+        '#1057 独立建项，' +
+          (status(next, extra) === '排队中'
+            ? '3 个名额已满，正在排队。'
+            : status(next, extra) + '。'),
+      )
+    }
+    if (ids.some((id) => !delivery(next).some((i) => i.id === id)))
+      replies.push('其余编号不在示例中，未派发。')
+    return respond(replies.join(''), next)
+  }
+  if (task && /暂停|恢复|继续执行|优先|加急/.test(request)) {
+    if (p.finished.includes(task.id)) return respond('该任务已经验证完成。')
+    if (ids.length !== 1 || /不要|取消|不用/.test(request))
+      return respond('请指定一张单和一项操作，例如「暂停 #1052」。')
+    if (/暂停/.test(request))
+      return respond(
+        '已暂停任务 ' + two(task.id) + '，保留已有工作区。',
+        schedule({ ...p, paused: [...new Set([...p.paused, task.id])] }),
+      )
+    if (/恢复|继续执行/.test(request))
+      return respond(
+        '已恢复调度，仍按授权与依赖顺序执行。',
+        schedule({ ...p, paused: p.paused.filter((id) => id !== task.id) }),
+      )
+    if (status(p, task) === '执行中') return respond('#' + ids[0] + ' 正在执行，无需调整队列。')
+    return respond(
+      '#' + ids[0] + ' 已优先。具备执行条件后使用下一个空闲名额，当前任务继续运行。',
+      schedule({ ...p, priority: task.id }),
+    )
+  }
+  if (task) {
+    return respond(
+      '任务 ' +
+        two(task.id) +
+        ' · ' +
+        refs(task) +
+        ' · ' +
+        status(p, task) +
+        (p.finished.includes(task.id) ? ' · ' + receipt(p, task) : '') +
+        '。' +
+        task.reason,
+    )
+  }
+  if (/进度|状态|哪些|结果|汇总|怎么样|多少/.test(request) && !ids.length)
+    return respond(delivery(p).length + ' 张单，' + all.length + ' 个任务。' + progress(p) + '。')
+  return respond('本次演练支持追加 #1056、#1057，查询进度，以及按单号优先、暂停或恢复任务。')
 }

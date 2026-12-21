@@ -4,7 +4,7 @@
   "title": "一句话交办六张问题单",
   "section": "任务分发",
   "baseline": "../screenshots/B01-six-intake.png",
-  "sha256": "9a363dd264fb8e03437fdcb977459b365860c88a98cb006a9a316217e06209f2",
+  "sha256": "17911369642fa6343a7d96c7fe4e1e235b6cddbd9113ef0c3bf6b604e0a6f29e",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -23,6 +23,7 @@
   "source": "../../frontend/src/features/bot/Relay.tsx",
   "related": [
     "../../frontend/src/features/bot/SixIssues.tsx",
+    "../../frontend/src/features/bot/SixLive.tsx",
     "../../frontend/src/features/bot/sixPlan.ts",
     "../../frontend/src/features/bot/sixIssues.css",
     "../../frontend/src/features/bot/TaskSession.tsx",
@@ -507,9 +508,20 @@
       "selector": "select",
       "box": [
         550.61,
-        576.36,
-        155,
-        28
+        574.36,
+        127,
+        32
+      ],
+      "style": 26
+    },
+    {
+      "label": "交付授权",
+      "selector": "select",
+      "box": [
+        757.22,
+        574.36,
+        112,
+        32
       ],
       "style": 26
     },
@@ -812,7 +824,7 @@
     },
     {
       "label": "Orbit Web 1 提出目标 2 核对上下文 3 确认拆分 4 并行",
-      "selector": "div.six-scroll",
+      "selector": "div.six-flow",
       "box": [
         304,
         135,
@@ -828,7 +840,7 @@
         432,
         135,
         818,
-        568.2
+        552.2
       ],
       "style": 44
     },
@@ -866,7 +878,7 @@
       "style": 47
     },
     {
-      "label": "本批授权 授权范围内自主处理 逐项确认 发送目标",
+      "label": "修改方式 授权内自主处理 逐项确认 交付权限 仅分析 修改与测试 自动提",
       "selector": "div.six-input",
       "box": [
         449,
@@ -1185,10 +1197,11 @@
       "weight": "400",
       "line": "normal",
       "color": "rgb(18, 105, 200)",
-      "background": "rgb(238, 246, 255)",
+      "background": "rgb(246, 249, 253)",
       "radius": "8px",
-      "padding": "5px 9px",
-      "gap": "normal"
+      "padding": "6px 7px",
+      "gap": "normal",
+      "border": "1px solid rgb(220, 230, 242)"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
@@ -1387,7 +1400,7 @@
       "color": "rgb(37, 50, 73)",
       "background": "rgba(0, 0, 0, 0)",
       "radius": "0px",
-      "padding": "16px 0px 30px",
+      "padding": "16px 0px 14px",
       "gap": "normal"
     },
     {

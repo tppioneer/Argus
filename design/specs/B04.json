@@ -4,7 +4,7 @@
   "title": "用自然语言调整拆分",
   "section": "任务分发",
   "baseline": "../screenshots/B04-six-revision.png",
-  "sha256": "c3f14daf64234ba05e35cf78fe310a25f3877aedd11795314e4f6c389c7c9bf4",
+  "sha256": "950e5ed1fee3ef20c18b5408461450f854cffd0823c7e348ec9a599576f3d4cf",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -23,6 +23,7 @@
   "source": "../../frontend/src/features/bot/Relay.tsx",
   "related": [
     "../../frontend/src/features/bot/SixIssues.tsx",
+    "../../frontend/src/features/bot/SixLive.tsx",
     "../../frontend/src/features/bot/sixPlan.ts",
     "../../frontend/src/features/bot/sixIssues.css",
     "../../frontend/src/features/bot/TaskSession.tsx",
@@ -837,7 +838,7 @@
     },
     {
       "label": "Orbit Web 提出目标 核对上下文 3 确认拆分 4 并行执行 5",
-      "selector": "div.six-scroll",
+      "selector": "div.six-flow",
       "box": [
         304,
         135,
@@ -853,7 +854,7 @@
         432,
         135,
         818,
-        711.86
+        695.86
       ],
       "style": 46
     },
@@ -1535,7 +1536,7 @@
       "color": "rgb(37, 50, 73)",
       "background": "rgba(0, 0, 0, 0)",
       "radius": "0px",
-      "padding": "16px 0px 30px",
+      "padding": "16px 0px 14px",
       "gap": "normal"
     },
     {

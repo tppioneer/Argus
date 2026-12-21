@@ -4,7 +4,7 @@
   "title": "三项并行，两项待决策",
   "section": "任务分发",
   "baseline": "../screenshots/B05-six-dispatch.png",
-  "sha256": "c349e91e4b5d614e53a85d62aa7855261fc201da901c919c3499de068196c462",
+  "sha256": "f6ba6690ef72b8378de524adfa713939829f49ccdb476b508a3d2befbf139ade",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -23,6 +23,7 @@
   "source": "../../frontend/src/features/bot/Relay.tsx",
   "related": [
     "../../frontend/src/features/bot/SixIssues.tsx",
+    "../../frontend/src/features/bot/SixLive.tsx",
     "../../frontend/src/features/bot/sixPlan.ts",
     "../../frontend/src/features/bot/sixIssues.css",
     "../../frontend/src/features/bot/TaskSession.tsx",
@@ -34,14 +35,15 @@
   "scene": "../../frontend/tests/visual/scenes/23-six.mjs",
   "elements": [
     {
-      "label": "执行任务",
-      "selector": "button.six-row.six-task",
+      "label": "已派发 5 个任务。执行期间可以继续提问或追加问题单。",
+      "selector": "div.six-last",
       "box": [
-        433,
-        418.63,
-        816,
-        65.06
+        432,
+        729.98,
+        818,
+        37.33
       ],
+      "role": "status",
       "style": 0
     },
     {
@@ -49,9 +51,9 @@
       "selector": "button.six-row.six-task",
       "box": [
         433,
-        483.69,
+        299.56,
         816,
-        66.06
+        55
       ],
       "style": 1
     },
@@ -60,33 +62,44 @@
       "selector": "button.six-row.six-task",
       "box": [
         433,
-        549.75,
+        354.56,
         816,
-        66.06
+        55
       ],
-      "style": 1
+      "style": 2
     },
     {
       "label": "执行任务",
       "selector": "button.six-row.six-task",
       "box": [
         433,
-        615.81,
+        409.56,
         816,
-        66.06
+        55
       ],
-      "style": 1
+      "style": 2
     },
     {
       "label": "执行任务",
       "selector": "button.six-row.six-task",
       "box": [
         433,
-        681.88,
+        464.56,
         816,
-        66.06
+        55
       ],
-      "style": 1
+      "style": 2
+    },
+    {
+      "label": "执行任务",
+      "selector": "button.six-row.six-task",
+      "box": [
+        433,
+        519.56,
+        816,
+        55
+      ],
+      "style": 2
     },
     {
       "label": "窗口",
@@ -97,7 +110,7 @@
         1340,
         836
       ],
-      "style": 2
+      "style": 3
     },
     {
       "label": "窗口标题栏",
@@ -108,7 +121,7 @@
         1340,
         46
       ],
-      "style": 3
+      "style": 4
     },
     {
       "label": "工作区",
@@ -119,40 +132,40 @@
         1074,
         790
       ],
-      "style": 4
+      "style": 5
     },
     {
       "label": "六单处理阶段",
       "selector": "div.six-steps",
       "box": [
         432,
-        151,
+        145,
         818,
-        41
-      ],
-      "style": 5
-    },
-    {
-      "label": "0 / 5 项已验证，3 项执行中",
-      "selector": "h1",
-      "box": [
-        492,
-        214,
-        260.05,
-        31.5
+        35
       ],
       "style": 6
+    },
+    {
+      "label": "6 张问题单 · 5 个执行任务",
+      "selector": "h1",
+      "box": [
+        488,
+        193,
+        215.09,
+        28.5
+      ],
+      "style": 7
     },
     {
       "label": "批次明细",
       "selector": "div.six-panel",
       "box": [
         432,
-        373.7,
+        258.64,
         818,
-        375.23
+        316.92
       ],
-      "style": 7
+      "style": 8
     },
     {
       "label": "侧栏",
@@ -163,18 +176,18 @@
         266,
         790
       ],
-      "style": 8
+      "style": 9
     },
     {
       "label": "标题栏",
       "selector": "header",
       "box": [
         432,
-        214,
+        193,
         818,
-        55.64
+        52.64
       ],
-      "style": 9
+      "style": 10
     },
     {
       "label": "显示或隐藏项目栏",
@@ -185,7 +198,7 @@
         28,
         28
       ],
-      "style": 10
+      "style": 11
     },
     {
       "label": "管理项目",
@@ -196,7 +209,7 @@
         25.81,
         16
       ],
-      "style": 11
+      "style": 12
     },
     {
       "label": "我的 Bot",
@@ -207,7 +220,7 @@
         49.66,
         16
       ],
-      "style": 11
+      "style": 12
     },
     {
       "label": "最大化或还原",
@@ -218,7 +231,7 @@
         48,
         45
       ],
-      "style": 12
+      "style": 13
     },
     {
       "label": "新建会话",
@@ -229,7 +242,7 @@
         231,
         37
       ],
-      "style": 13
+      "style": 14
     },
     {
       "label": "搜索",
@@ -240,7 +253,7 @@
         231,
         37
       ],
-      "style": 13
+      "style": 14
     },
     {
       "label": "待处理 2",
@@ -251,7 +264,7 @@
         231,
         37
       ],
-      "style": 13
+      "style": 14
     },
     {
       "label": "我的 Bot",
@@ -262,7 +275,7 @@
         231,
         37
       ],
-      "style": 14
+      "style": 15
     },
     {
       "label": "项目",
@@ -273,7 +286,7 @@
         26,
         13
       ],
-      "style": 15
+      "style": 16
     },
     {
       "label": "新建独立会话",
@@ -284,7 +297,7 @@
         16,
         16
       ],
-      "style": 15
+      "style": 16
     },
     {
       "label": "折叠Orbit Web",
@@ -298,7 +311,7 @@
       "state": {
         "expanded": "true"
       },
-      "style": 16
+      "style": 17
     },
     {
       "label": "查看 Orbit Web 的全部会话",
@@ -309,7 +322,7 @@
         180,
         32
       ],
-      "style": 17
+      "style": 18
     },
     {
       "label": "新建项目会话",
@@ -320,7 +333,7 @@
         32,
         32
       ],
-      "style": 16
+      "style": 17
     },
     {
       "label": "W-01 · 保留列表搜索状态",
@@ -331,7 +344,7 @@
         239,
         28
       ],
-      "style": 18
+      "style": 19
     },
     {
       "label": "W-02 · 兼容新旧上传接口",
@@ -342,7 +355,7 @@
         239,
         28
       ],
-      "style": 18
+      "style": 19
     },
     {
       "label": "W-03 · 修正末页页码",
@@ -353,7 +366,7 @@
         239,
         28
       ],
-      "style": 18
+      "style": 19
     },
     {
       "label": "W-04 · 取消已支付订单",
@@ -364,7 +377,7 @@
         239,
         28
       ],
-      "style": 18
+      "style": 19
     },
     {
       "label": "W-05 · 防止重复提交",
@@ -375,7 +388,7 @@
         239,
         28
       ],
-      "style": 18
+      "style": 19
     },
     {
       "label": "弱网下重复提交订单",
@@ -386,7 +399,7 @@
         239,
         28
       ],
-      "style": 18
+      "style": 19
     },
     {
       "label": "切换租户后仍显示原账号数据",
@@ -397,7 +410,7 @@
         239,
         28
       ],
-      "style": 18
+      "style": 19
     },
     {
       "label": "展开Orbit Web的历史会话",
@@ -411,7 +424,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 19
+      "style": 20
     },
     {
       "label": "历史会话 12",
@@ -422,7 +435,7 @@
         202,
         26
       ],
-      "style": 20
+      "style": 21
     },
     {
       "label": "折叠Nova API",
@@ -436,7 +449,7 @@
       "state": {
         "expanded": "true"
       },
-      "style": 16
+      "style": 17
     },
     {
       "label": "查看 Nova API 的全部会话",
@@ -447,7 +460,7 @@
         180,
         32
       ],
-      "style": 17
+      "style": 18
     },
     {
       "label": "新建项目会话",
@@ -458,7 +471,7 @@
         32,
         32
       ],
-      "style": 16
+      "style": 17
     },
     {
       "label": "退出登录后无法返回首页",
@@ -469,7 +482,7 @@
         239,
         28
       ],
-      "style": 18
+      "style": 19
     },
     {
       "label": "展开Nova API的历史会话",
@@ -483,7 +496,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 19
+      "style": 20
     },
     {
       "label": "历史会话 1",
@@ -494,7 +507,7 @@
         202,
         26
       ],
-      "style": 20
+      "style": 21
     },
     {
       "label": "折叠Atlas Docs",
@@ -508,7 +521,7 @@
       "state": {
         "expanded": "true"
       },
-      "style": 16
+      "style": 17
     },
     {
       "label": "查看 Atlas Docs 的全部会话",
@@ -519,7 +532,7 @@
         180,
         32
       ],
-      "style": 17
+      "style": 18
     },
     {
       "label": "新建项目会话",
@@ -530,7 +543,7 @@
         32,
         32
       ],
-      "style": 16
+      "style": 17
     },
     {
       "label": "新建会话",
@@ -541,7 +554,7 @@
         239,
         32
       ],
-      "style": 21
+      "style": 22
     },
     {
       "label": "已归档",
@@ -552,7 +565,7 @@
         239,
         39
       ],
-      "style": 22
+      "style": 23
     },
     {
       "label": "设置",
@@ -563,7 +576,7 @@
         25,
         25
       ],
-      "style": 23
+      "style": 24
     },
     {
       "label": "切换 Bot",
@@ -577,7 +590,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 24
+      "style": 25
     },
     {
       "label": "历史任务",
@@ -588,7 +601,7 @@
         85.61,
         32
       ],
-      "style": 25
+      "style": 26
     },
     {
       "label": "新对话",
@@ -599,40 +612,112 @@
         86.7,
         33
       ],
-      "style": 26
+      "style": 27
     },
     {
-      "label": "#1053 取消已支付订单后，如何处理退款？ 也可前往「待处理」集中决定",
-      "selector": "button.six-callout",
+      "label": "折叠任务",
+      "selector": "button.six-link",
       "box": [
-        432,
-        287.64,
-        818,
-        71.06
+        1177.39,
+        209.25,
+        72.61,
+        20.14
       ],
-      "style": 27
+      "state": {
+        "expanded": "true"
+      },
+      "style": 28
     },
     {
       "label": "查看工作区",
       "selector": "button.six-link",
       "box": [
-        1146.48,
-        386.09,
-        84.52,
+        1149.48,
+        269.03,
+        83.52,
         20.14
       ],
       "style": 28
+    },
+    {
+      "label": "处理 2 项决定",
+      "selector": "button.six-link.six-ask",
+      "box": [
+        432,
+        595.95,
+        98.17,
+        20.14
+      ],
+      "style": 29
     },
     {
       "label": "推进演示",
       "selector": "button.six-primary",
       "box": [
         1140.39,
-        766.94,
+        587.56,
         109.61,
         36.92
       ],
-      "style": 29
+      "style": 30
+    },
+    {
+      "label": "继续对话",
+      "selector": "textarea",
+      "box": [
+        447,
+        780.31,
+        788,
+        23.69
+      ],
+      "style": 31
+    },
+    {
+      "label": "对话记录",
+      "selector": "button.six-link",
+      "box": [
+        447,
+        811.31,
+        88.61,
+        29.38
+      ],
+      "style": 32
+    },
+    {
+      "label": "追加两单",
+      "selector": "button",
+      "box": [
+        541.61,
+        811.31,
+        69.61,
+        29.38
+      ],
+      "style": 33
+    },
+    {
+      "label": "问进度",
+      "selector": "button",
+      "box": [
+        617.22,
+        811.31,
+        57.2,
+        29.38
+      ],
+      "style": 33
+    },
+    {
+      "label": "发送对话",
+      "selector": "button.six-send",
+      "box": [
+        1203,
+        810,
+        32,
+        32
+      ],
+      "state": {
+        "disabled": true
+      },
+      "style": 34
     },
     {
       "label": "Argus 项目 我的 Bot 小汐 新建会话 搜索 待处理 2 我的 ",
@@ -643,7 +728,7 @@
         1416,
         900
       ],
-      "style": 30
+      "style": 35
     },
     {
       "label": "Argus",
@@ -654,7 +739,7 @@
         266,
         28
       ],
-      "style": 31
+      "style": 36
     },
     {
       "label": "img",
@@ -665,7 +750,7 @@
         25,
         25
       ],
-      "style": 32
+      "style": 37
     },
     {
       "label": "项目 我的 Bot 小汐",
@@ -676,7 +761,7 @@
         169.28,
         16
       ],
-      "style": 33
+      "style": 38
     },
     {
       "label": "winBtns",
@@ -687,7 +772,7 @@
         142,
         45
       ],
-      "style": 12
+      "style": 13
     },
     {
       "label": "新建会话 搜索 待处理 2 我的 Bot",
@@ -698,7 +783,7 @@
         265,
         156
       ],
-      "style": 34
+      "style": 39
     },
     {
       "label": "项目 Orbit Web 保留列表搜索状态 兼容新旧上传接口 修正末页页",
@@ -709,7 +794,7 @@
         265,
         532
       ],
-      "style": 35
+      "style": 40
     },
     {
       "label": "项目",
@@ -720,7 +805,7 @@
         231,
         46
       ],
-      "style": 36
+      "style": 41
     },
     {
       "label": "Orbit Web 保留列表搜索状态 兼容新旧上传接口 修正末页页码 取",
@@ -731,7 +816,7 @@
         239,
         254
       ],
-      "style": 37
+      "style": 42
     },
     {
       "label": "Orbit Web",
@@ -742,7 +827,7 @@
         239,
         32
       ],
-      "style": 38
+      "style": 43
     },
     {
       "label": "img",
@@ -753,7 +838,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 44
     },
     {
       "label": "img",
@@ -764,7 +849,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 44
     },
     {
       "label": "img",
@@ -775,7 +860,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 44
     },
     {
       "label": "img",
@@ -786,7 +871,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 44
     },
     {
       "label": "img",
@@ -797,7 +882,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 44
     },
     {
       "label": "img",
@@ -808,7 +893,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 44
     },
     {
       "label": "img",
@@ -819,7 +904,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 44
     },
     {
       "label": "历史会话 12",
@@ -830,7 +915,7 @@
         239,
         26
       ],
-      "style": 37
+      "style": 42
     },
     {
       "label": "历史会话 12",
@@ -841,7 +926,7 @@
         229,
         26
       ],
-      "style": 40
+      "style": 45
     },
     {
       "label": "Nova API 退出登录后无法返回首页 历史会话 1",
@@ -852,7 +937,7 @@
         239,
         86
       ],
-      "style": 37
+      "style": 42
     },
     {
       "label": "Nova API",
@@ -863,7 +948,7 @@
         239,
         32
       ],
-      "style": 38
+      "style": 43
     },
     {
       "label": "img",
@@ -874,7 +959,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 44
     },
     {
       "label": "历史会话 1",
@@ -885,7 +970,7 @@
         239,
         26
       ],
-      "style": 37
+      "style": 42
     },
     {
       "label": "历史会话 1",
@@ -896,7 +981,7 @@
         229,
         26
       ],
-      "style": 40
+      "style": 45
     },
     {
       "label": "Atlas Docs 新建会话",
@@ -907,7 +992,7 @@
         239,
         64
       ],
-      "style": 37
+      "style": 42
     },
     {
       "label": "Atlas Docs",
@@ -918,7 +1003,7 @@
         239,
         32
       ],
-      "style": 38
+      "style": 43
     },
     {
       "label": "Alex Chen",
@@ -929,7 +1014,7 @@
         227,
         57
       ],
-      "style": 41
+      "style": 46
     },
     {
       "label": "小汐 宿主 Codex 专注中 历史任务 新对话",
@@ -940,7 +1025,7 @@
         1074,
         57
       ],
-      "style": 42
+      "style": 47
     },
     {
       "label": "img",
@@ -951,7 +1036,7 @@
         32,
         29.77
       ],
-      "style": 43
+      "style": 48
     },
     {
       "label": "img",
@@ -962,7 +1047,7 @@
         16,
         16
       ],
-      "style": 44
+      "style": 49
     },
     {
       "label": "专注中",
@@ -973,130 +1058,119 @@
         104.7,
         32
       ],
-      "style": 45
+      "style": 50
     },
     {
-      "label": "Orbit Web 提出目标 核对上下文 确认拆分 4 并行执行 5 交",
-      "selector": "div.six-scroll",
+      "label": "Orbit Web 提出目标 核对上下文 确认拆分 4 并行执行 5 G",
+      "selector": "div.six-flow.six-running",
       "box": [
         304,
         135,
         1074,
         733
       ],
-      "style": 4
+      "style": 5
     },
     {
-      "label": "Orbit Web 提出目标 核对上下文 确认拆分 4 并行执行 5 交",
+      "label": "Orbit Web 提出目标 核对上下文 确认拆分 4 并行执行 5 G",
+      "selector": "div.six-scroll",
+      "box": [
+        304,
+        135,
+        1074,
+        594.98
+      ],
+      "style": 5
+    },
+    {
+      "label": "Orbit Web 提出目标 核对上下文 确认拆分 4 并行执行 5 G",
       "selector": "div.six",
       "box": [
         432,
         135,
         818,
-        698.86
+        503.48
       ],
-      "style": 46
+      "style": 51
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         432,
-        220.42,
-        46,
-        42.8
+        199.78,
+        42,
+        39.08
       ],
-      "style": 47
+      "style": 52
     },
     {
-      "label": "任务进度 5 查看工作区",
+      "label": "Orbit Web 并发 3 / 3 查看工作区",
       "selector": "div.six-bar",
       "box": [
         433,
-        374.7,
+        259.64,
         816,
-        43.92
+        39.92
       ],
-      "style": 48
-    },
-    {
-      "label": "01 保留列表搜索状态 #1050 #1055",
-      "selector": "div.six-job",
-      "box": [
-        451,
-        429.63,
-        185,
-        43.06
-      ],
-      "style": 49
-    },
-    {
-      "label": "02 兼容新旧上传接口 #1051",
-      "selector": "div.six-job",
-      "box": [
-        451,
-        495.69,
-        185,
-        43.06
-      ],
-      "style": 49
-    },
-    {
-      "label": "03 修正末页页码 #1052",
-      "selector": "div.six-job",
-      "box": [
-        451,
-        561.75,
-        185,
-        43.06
-      ],
-      "style": 49
-    },
-    {
-      "label": "04 取消已支付订单 #1053",
-      "selector": "div.six-job",
-      "box": [
-        451,
-        627.81,
-        185,
-        43.06
-      ],
-      "style": 49
-    },
-    {
-      "label": "05 防止重复提交 #1054",
-      "selector": "div.six-job",
-      "box": [
-        451,
-        693.88,
-        185,
-        43.06
-      ],
-      "style": 49
+      "style": 53
     },
     {
       "label": "底部操作",
       "selector": "footer",
       "box": [
         432,
-        766.94,
+        587.56,
         818,
         36.92
       ],
-      "style": 50
+      "style": 54
+    },
+    {
+      "label": "已派发 5 个任务。执行期间可以继续提问或追加问题单。 对话记录 追加两",
+      "selector": "div.six-dock",
+      "box": [
+        432,
+        729.98,
+        818,
+        122.02
+      ],
+      "style": 55
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        432,
+        735.98,
+        24,
+        22.33
+      ],
+      "style": 56
+    },
+    {
+      "label": "对话记录 追加两单 问进度",
+      "selector": "div.six-chatbox",
+      "box": [
+        432,
+        767.31,
+        818,
+        84.69
+      ],
+      "style": 57
     }
   ],
   "styles": [
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
+      "size": "13px",
       "weight": "400",
-      "line": "21.7px",
-      "color": "rgb(37, 50, 73)",
+      "line": "20.15px",
+      "color": "rgb(56, 83, 117)",
       "background": "rgba(0, 0, 0, 0)",
       "radius": "0px",
-      "padding": "11px 18px",
-      "gap": "16px"
+      "padding": "6px 0px 9px",
+      "gap": "8px"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
@@ -1106,8 +1180,19 @@
       "color": "rgb(37, 50, 73)",
       "background": "rgba(0, 0, 0, 0)",
       "radius": "0px",
-      "padding": "11px 18px",
-      "gap": "16px",
+      "padding": "6px 16px",
+      "gap": "12px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "21.7px",
+      "color": "rgb(37, 50, 73)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "6px 16px",
+      "gap": "12px",
       "border": "1px solid rgb(229, 235, 243)"
     },
     {
@@ -1152,14 +1237,14 @@
       "color": "rgb(118, 131, 152)",
       "background": "rgba(0, 0, 0, 0)",
       "radius": "0px",
-      "padding": "3px 0px 15px",
+      "padding": "3px 0px 9px",
       "gap": "17px"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "21px",
+      "size": "19px",
       "weight": "620",
-      "line": "31.5px",
+      "line": "28.5px",
       "color": "rgb(23, 38, 59)",
       "background": "rgba(0, 0, 0, 0)",
       "radius": "0px",
@@ -1391,22 +1476,21 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "400",
-      "line": "21.7px",
-      "color": "rgb(96, 65, 24)",
-      "background": "rgb(255, 251, 243)",
-      "radius": "13px",
-      "padding": "13px 17px",
-      "gap": "12px",
-      "border": "1px solid rgb(245, 223, 189)"
+      "size": "13px",
+      "weight": "500",
+      "line": "20.15px",
+      "color": "rgb(7, 109, 219)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "5px"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "13px",
       "weight": "500",
       "line": "20.15px",
-      "color": "rgb(7, 109, 219)",
+      "color": "rgb(154, 87, 7)",
       "background": "rgba(0, 0, 0, 0)",
       "radius": "0px",
       "padding": "0px",
@@ -1422,6 +1506,50 @@
       "radius": "20px",
       "padding": "8px 17px",
       "gap": "8px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "21.7px",
+      "color": "rgb(28, 48, 74)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "0px",
+      "padding": "0px 2px 2px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "12.5px",
+      "weight": "500",
+      "line": "19.375px",
+      "color": "rgb(74, 102, 134)",
+      "background": "rgb(242, 246, 251)",
+      "radius": "16px",
+      "padding": "5px 10px",
+      "gap": "4px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "12.5px",
+      "weight": "400",
+      "line": "19.375px",
+      "color": "rgb(74, 102, 134)",
+      "background": "rgb(242, 246, 251)",
+      "radius": "16px",
+      "padding": "5px 10px",
+      "gap": "4px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "12.5px",
+      "weight": "400",
+      "line": "19.375px",
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(220, 229, 241)",
+      "radius": "16px",
+      "padding": "8px",
+      "gap": "4px"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
@@ -1609,7 +1737,7 @@
       "color": "rgb(37, 50, 73)",
       "background": "rgba(0, 0, 0, 0)",
       "radius": "0px",
-      "padding": "16px 0px 30px",
+      "padding": "10px 0px 14px",
       "gap": "normal"
     },
     {
@@ -1631,19 +1759,8 @@
       "color": "rgb(37, 50, 73)",
       "background": "rgb(246, 249, 253)",
       "radius": "0px",
-      "padding": "11px 18px",
+      "padding": "9px 16px",
       "gap": "8px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "400",
-      "line": "21.7px",
-      "color": "rgb(37, 50, 73)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "12px"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
@@ -1655,6 +1772,41 @@
       "radius": "0px",
       "padding": "0px",
       "gap": "8px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "20.15px",
+      "color": "rgb(32, 35, 43)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "20.15px",
+      "color": "rgb(56, 83, 117)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "20.15px",
+      "color": "rgb(32, 35, 43)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "17px",
+      "padding": "12px 14px 9px",
+      "gap": "normal",
+      "border": "1px solid rgb(203, 217, 234)",
+      "shadow": "rgba(7, 54, 114, 0.055) 0px 4px 14px 0px"
     }
   ]
 }

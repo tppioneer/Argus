@@ -1,5 +1,5 @@
 import { SixIssues } from './SixIssues'
-import { initialPlan, remaining, jobs, status, two } from './sixPlan'
+import { initialPlan, remaining, batch, status, two } from './sixPlan'
 import { enterToSend } from '../../components/chat/enterToSend'
 import { useFocusMode } from '../../components/shell/preferences'
 import { WinBar, link } from '../../components/shell/Windows'
@@ -142,7 +142,7 @@ export default function Relay() {
   const sixSummary =
     '六单演练 · ' +
     (six.stage === 'run'
-      ? six.finished.length + '/' + jobs(six.split).length + ' 项已验证，' + sixCount + ' 项待决定'
+      ? six.finished.length + '/' + batch(six).length + ' 项已验证，' + sixCount + ' 项待决定'
       : '等待确认拆分')
   const bot = profiles.find((b) => b.id === currentId) ?? profiles[0]
   const project = projects.find((p) => p.id === bot.projectId) ?? projects[0]
@@ -698,7 +698,7 @@ export default function Relay() {
             extraPending={sixCount}
             orbitJobs={
               six.stage === 'run' &&
-              jobs(six.split).map((j) => (
+              batch(six).map((j) => (
                 <button
                   key={j.id}
                   title={'W-' + two(j.id) + ' · ' + j.title}
@@ -772,7 +772,7 @@ export default function Relay() {
                   <button className="rl-history" onClick={enterSix}>
                     <Network size={17} />
                     <div>
-                      <b>Orbit Web · 六张问题单</b>
+                      <b>Orbit Web · {6 + six.added.length} 张问题单</b>
                       <small>{sixSummary}</small>
                     </div>
                     <ChevronRight size={15} />
