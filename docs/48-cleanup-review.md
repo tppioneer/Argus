@@ -21,3 +21,16 @@ V0.4 H02。参考冻结版 [66 回收选项](https://github.com/tppioneer/Argus/
 - 重新安装依赖后通过 TypeScript 构建、26 个主流程单测和 13 个连续事件回放。Go 与 SQLite 主流程、go vet、计划和冻结版 39 份参考校验通过。Windows x64 交叉构建的便携包已检查资源、ZIP 和 SHA-256。
 - Chromium 隔离存储下[同时选中两条同名会话](evidence/q25-browser/cleanup-list.png)，核对[完整清单](evidence/q25-browser/cleanup-review.png)和[小窗口的确认操作](evidence/q25-browser/cleanup-compact.png)。第一次返回后勾选仍保留，快照未变化。再次确认后[归档两条，清理一个，保留一个](evidence/q25-browser/cleanup-complete.png)。Codex 原分支保留，OpenCode 独立工作区引用已清除。
 - [从已归档列表恢复](evidence/q25-browser/cleanup-archive.png)后，按会话 ID 找回[重开后的新工作区](evidence/q25-browser/cleanup-restored.png)。原交接卡保留发生交接时的分支和目录，顶部显示当前恢复分支。原消息逐条一致，系统追加一条工作区说明。
+
+## Windows 桌面结果
+
+[Windows 回归 a644338](https://github.com/tppioneer/Argus/actions/runs/50717732929)通过安装、升级、重开及 WebView2 与 SQLite 主流程。已核对 [181 张截图的归档](https://github.com/tppioneer/Argus/actions/runs/50717732929/artifacts/17403372870)，SHA-256 为 `7ce5ac8e7f06798bde385a8ab1d361988ae84fad7ed7f95840b64a4ca4cd3b40`。安装包与便携包见[交付记录](21-windows-release.md)。
+
+| 冻结设计 | Windows WebView2 · 单项目模拟工作区 |
+| --- | --- |
+| ![66A](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/66A-space-confirm.png?raw=true) | ![回收前复核](evidence/q25-windows/cleanup-review.png) |
+| ![67](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/67-space-done.png?raw=true) | ![实际回执](evidence/q25-windows/cleanup-complete.png) |
+
+从[项目清单](evidence/q25-windows/cleanup-list.png)选中两个同名会话，返回后再次打开[1000 × 600 窗口的复核弹窗](evidence/q25-windows/cleanup-compact.png)，确认操作完整可见。回执显示归档 2 条、清理 1 个、保留 1 个。[已归档列表](evidence/q25-windows/cleanup-archive.png)标明各自恢复方式。恢复时检查 Codex 原分支未变。[重开 OpenCode](evidence/q25-windows/cleanup-restored.png)核对原对话和新工作区路径。只验证本地 SQLite 内的模拟记录。未运行 Git、删除真实目录或测量释放空间。未开展实体键盘或跨屏测试。
+
+下一步按 V0.4 复核独立会话从归档查阅原记录的路径。
