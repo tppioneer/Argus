@@ -25,3 +25,21 @@ V0.3 要求同一项目能并发处理多条任务，修复和验证各自在自
 
 - 主流程单测核实同项目同时运行的两条会话分别使用两个模型、两个工作区。仅批准其中一条任务后，另一会话与项目基线未改变。
 - Chromium 分别运行 `npm run verify:preview -- --worktree` 和 `npm run verify:preview -- --allocation`。检查[返回编辑保留选择](evidence/q21-browser/worktree-preview.png)、[本次分支与目录](evidence/q21-browser/worktree-branch.png)、[授权目录](evidence/q21-browser/worktree-permission.png)和[重开结果](evidence/q21-browser/worktree-restored.png)。初次检查发现重开时占用窗口显示了选择题答案，已修正并重跑。默认使用项目目录的分配与释放流程也已通过。本地浏览器仅使用隔离存储。
+
+## Windows 原生实拍与对照
+
+[fa1768e 的 Windows 回归](https://github.com/tppioneer/Argus/actions/runs/50703408133)通过安装升级、WebView2 主流程和 SQLite 重开。[截图归档](https://github.com/tppioneer/Argus/actions/runs/50703408133/artifacts/17397384831)包含 158 张图，SHA-256 为 `5e1aa1616545db16b7b1c261bf88181af0c02a08d9801a69e194ef3af9452e83`。以下前三张实拍为 1340 × 836 客户区。
+
+| 冻结原型 V0.0.1 | Windows 0.6.0.20 |
+|---|---|
+| ![15 预览本次分配](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/15-auto-preview.png?raw=true) | ![首条任务勾选工作区](evidence/q21-windows/worktree-preview.png) |
+| ![17 运行中的模型](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/17-release.png?raw=true) | ![第二条任务的分支和路径](evidence/q21-windows/worktree-branch.png) |
+| ![23 命令授权](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/23-permission.png?raw=true) | ![核对目录并单独决定](evidence/q21-windows/worktree-permission.png) |
+
+首条任务预览使用 GPT-5.4，第二条使用 GPT-5.3-Codex。复选框和目录是本项对分配弹窗的扩展。命令卡展示登录样例的验证命令。第二条任务完成模拟修复后，工作区基线单独更新。原项目和第一条任务的工作区保持不变。
+
+重开后在 1000 × 600 客户区核对第二条的任务正文、分支 `argus/session-6` 和目录 `C:\ArgusMock\worktrees\session-6`。此时模型名额已释放，单次命令仍在等待授权。核对两条会话的 SQLite 快照后，仅允许第二条模拟验证，第一条保留在原问题上。
+
+![重开后仍可核对第二条任务及其工作区](evidence/q21-windows/worktree-restored.png)
+
+以上用 Windows CI 主机验证桌面行为。实际 Git 工作树、外部模型、真实命令执行、实体键盘中文输入及跨屏缩放不在本次验证范围内。
