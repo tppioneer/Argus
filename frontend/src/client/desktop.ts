@@ -1,6 +1,7 @@
 import type { LocalData, Preferences } from '../contracts/local.js'
 
 interface Runtime {
+  Clipboard: { SetText(text: string): Promise<void> }
   Call: { ByName<T>(method: string, ...args: unknown[]): Promise<T> }
   Window: { Minimise(): void; ToggleMaximise(): void; Close(): void }
 }

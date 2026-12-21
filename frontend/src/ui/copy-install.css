@@ -1,0 +1,18 @@
+button.copy-install {
+  color: var(--accent);
+  min-width: 128px;
+  padding: 5px 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+button.copy-install[data-state='copied'] {
+  color: var(--argus-success);
+}
+button.copy-install[data-state='failed'] {
+  color: var(--argus-warning);
+}
+.agent-device .copy-install {
+  margin: 6px 0 -3px -8px;
+  font-size: 12px;
+  min-width: 0;
+}

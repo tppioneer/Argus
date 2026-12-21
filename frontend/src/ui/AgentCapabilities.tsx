@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { nativeAgents } from '../client/capabilities.js'
 import { Check, ChevronDown, Minus, RefreshCw } from 'lucide-react'
 import { useInstallation, type Features, type Installation } from '../client/capabilities.js'
+import { CopyInstallPrompt } from './CopyInstallPrompt.js'
 import { Dropdown } from './Dropdown.js'
 import './capabilities.css'
 
@@ -107,6 +108,7 @@ export function InstallationPanel({ name, probe, expanded = false, busy = false 
         <p className="agent-warning">无法打开安装位置，请重新检测。</p>
       )}
       {error && <p className="agent-warning">{error}</p>}
+      {name === 'Codex' && !loading && !list.length && <CopyInstallPrompt />}
       {info && (
         <>
           <code title={info.Path}>{info.Path}</code>

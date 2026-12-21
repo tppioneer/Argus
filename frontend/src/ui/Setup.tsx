@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowRight, Check, RefreshCw, ShieldCheck } from 'lucide-react'
 import type { Snapshot } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
+import { CopyInstallPrompt } from './CopyInstallPrompt.js'
 import { Dropdown } from './Dropdown.js'
 import { CodexIcon } from './Workspace.js'
 import brand from './Argus.svg'
@@ -187,18 +188,21 @@ export function Setup({
               <ArrowRight size={17} />
             </button>
           )}
-          <button
-            className="rescan"
-            disabled={nav.busy}
-            onClick={() => {
-              nav.clearDetectionError()
-              scan(true)
-              refresh()
-            }}
-          >
-            <RefreshCw size={14} />
-            重新检测
-          </button>
+          <div className="setup-helpers">
+            <button
+              className="rescan"
+              disabled={nav.busy}
+              onClick={() => {
+                nav.clearDetectionError()
+                scan(true)
+                refresh()
+              }}
+            >
+              <RefreshCw size={14} />
+              重新检测
+            </button>
+            <CopyInstallPrompt />
+          </div>
         </section>
       )}
       <footer>

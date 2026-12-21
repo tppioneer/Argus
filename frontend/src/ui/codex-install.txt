@@ -1,0 +1,14 @@
+请帮我在本机全局安装 Codex CLI，执行以下操作：
+
+1. 检查 Node.js、npm 和现有 Codex CLI 版本，如已安装目标版本则跳过安装。
+2. 如果本机需要代理访问外网，优先检测并复用现有代理，必要时为当前终端临时配置 HTTP_PROXY 和 HTTPS_PROXY，确保 npm 安装及 OpenAI 登录正常联网，不修改系统全局代理设置。
+3. 执行全局安装：
+   npm install -g @openai/codex@0.179.0
+4. 兼容已安装 Codex 桌面版的情况，保留现有配置及登录凭据。必须先执行 codex login status：
+   - 已登录：直接复用，禁止重复登录或执行 logout。
+   - 明确未登录：执行 codex login，打开浏览器授权。
+   - 回调端口冲突：改用 codex login --device-auth。
+   - 状态检查异常：优先排查网络及代理，禁止盲目重新登录。
+5. 最后验证 codex --version 和 codex login status，汇报安装及登录结果。
+
+请直接在本机执行，确保不影响已有 Codex 桌面版的正常使用和登录状态。

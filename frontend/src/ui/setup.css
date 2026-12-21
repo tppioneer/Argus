@@ -142,8 +142,20 @@
   height: 43px;
   font-size: 15px;
 }
-.rescan {
-  margin: 10px auto 0;
+.setup-helpers {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+}
+.setup-helpers .rescan {
+  margin: 0;
+}
+.setup-helpers .rescan::after {
+  content: '';
+  height: 13px;
+  border-right: var(--rule);
+  transform: translateX(8px);
 }
 .setup > footer {
   flex: none;
