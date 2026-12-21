@@ -24,3 +24,20 @@ V0.5，依据 [C11 行内链接](https://github.com/tppioneer/Argus/blob/design-
 - 范围差异见截图。沿用当前会话的模型、状态、报告入口及悬浮球，缩略图用本地样式绘制。默认工具位于独立的设置子对话框，仅覆盖 P04 的默认打开方式。停止服务与文件清理的显示按 C14 设计，未加入主流程验收。
 - [首次 Windows 运行](https://github.com/tppioneer/Argus/actions/runs/50728883074)发现点击 Markdown 后浮层遮挡相邻的放大图片操作。改为点击、选择路径或 Escape 收起，键盘聚焦与再次悬停显示。更新主流程确认点击后浮层收起，重新生成便携包。
 - [第二轮 Windows 回归](https://github.com/tppioneer/Argus/actions/runs/50730577468)通过。人工核对截图发现打开右侧脚本后收起的浮层仍会扩大消息区滚动范围。改为仅在浮层可见时允许其超出链接，补充分栏阅读时聊天区内容宽度与可用宽度相等的主流程检查。
+
+## Windows 实拍与设计对照
+
+[8bb9e7a 的 Windows 回归](https://github.com/tppioneer/Argus/actions/runs/50732243813)通过。工作流在 Windows 上安装、升级和重开生产包，另用 Wails 验收宿主与 WebView2 检查会话和 SQLite 恢复。两种默认打开方式、消息路径和站点信息重开后一致。浮层收起后可以放大相邻图片。脚本分栏时聊天区无水平滚动，输入框保留草稿。[安装包和校验值](21-windows-release.md)对应 0.6.0.27，未签名。
+
+[截图归档](https://github.com/tppioneer/Argus/actions/runs/50732243813/artifacts/17409805257)含 205 张 PNG，ZIP 的 SHA-256 为 `a5d3c518ab2aef62bc35f4b5af869ef5e18fbb5c9e22c07af28350eec0d73c9e`。表中直接引用冻结版本的图稿，右列采用 1340 × 836 客户区实拍。设计图包含桌面背景，实拍仅包含应用窗口。
+
+| 冻结原型 | Windows WebView2 |
+| --- | --- |
+| ![C11](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/C11-inline.png?raw=true) | ![行内链接](evidence/q28-windows/links-inline.png) |
+| ![C12](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/C12-website.png?raw=true) | ![本机与局域网](evidence/q28-windows/links-site.png) |
+| ![C13](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/C13-markdown.png?raw=true) | ![悬停 Markdown](evidence/q28-windows/links-md.png) |
+| ![P04](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/P04-open-with.png?raw=true) | ![打开方式](evidence/q28-windows/links-tools.png) |
+
+[查看右侧脚本和草稿](evidence/q28-windows/links-script.png) · [1000 × 600 重开会话](evidence/q28-windows/links-reopened.png)
+
+本轮业务使用 Mock，未连接真实 Agent、外部服务或 IDE。主流程没有访问示例路径、启动站点或写入剪贴板。Windows 运行器的截图不涉及实体键盘和多屏缩放验收。

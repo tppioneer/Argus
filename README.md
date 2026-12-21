@@ -1,10 +1,10 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.26 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.26/Argus-Setup-Windows-x64.zip) · [0.6.0.27 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.27 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.27/Argus-Setup-Windows-x64.zip) · [0.6.0.27 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
 [当前工作范围](docs/02-roadmap.md#当前工作范围)　Bot 已移交用户重构，以下相关内容仅保留历史交付记录。
 
-**Q28 · 聊天链接**　0.6.0.27 便携版。显示本机与局域网地址、Markdown 目标和消息附带的脚本。保存默认工具后可在原会话模拟打开。[设计与验收](docs/51-chat-links.md)
+**Q28 · 聊天链接**　0.6.0.27 安装版和便携版。显示本机与局域网地址、Markdown 目标和消息附带的脚本。保存默认工具后可在原会话模拟打开。[设计与验收](docs/51-chat-links.md)
 
 **Q27 · 快捷提交**　0.6.0.26 安装版和便携版。支持只保存配置、选择或输入目标分支、预览提示词，再向当前会话模拟发送。[设计与验收](docs/50-quick-submit.md)
 
