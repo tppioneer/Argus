@@ -2,6 +2,7 @@ package live
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -46,7 +47,14 @@ func samePath(p, q string) bool {
 	p = filepath.Clean(strings.TrimPrefix(p, `\\?\`))
 	q = filepath.Clean(strings.TrimPrefix(q, `\\?\`))
 	if runtime.GOOS == "windows" {
-		return strings.EqualFold(p, q)
+		// The Windows thread store can expand a short TEMP path or normalize a junction.
+		// Compare directory identity, including when textual aliases differ.
+		if !filepath.IsAbs(p) || !filepath.IsAbs(q) {
+			return false
+		}
+		x, err1 := os.Stat(p)
+		y, err2 := os.Stat(q)
+		return err1 == nil && err2 == nil && x.IsDir() && y.IsDir() && os.SameFile(x, y)
 	}
 	return p == q
 }
@@ -130,8 +138,14 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 		}
 		return a.threadCall(), true, ""
 	case "thread/read":
-		if r.Thread.ID != a.Thread || !samePath(r.Thread.Cwd, a.Directory) || r.Thread.ModelProvider != a.Provider {
-			return none, true, "原生线程与项目或提供方不匹配"
+		if r.Thread.ID != a.Thread {
+			return none, true, "原生线程标识不匹配"
+		}
+		if !samePath(r.Thread.Cwd, a.Directory) {
+			return none, true, "原线程工作目录不匹配"
+		}
+		if r.Thread.ModelProvider != a.Provider {
+			return none, true, "原线程模型提供方不匹配"
 		}
 		return a.threadCall(), false, ""
 	case "thread/start", "thread/resume":

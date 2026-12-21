@@ -52,15 +52,20 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 	if err != nil {
 		return
 	}
+	// EOF asks Codex to finish its local rollout before the job is reclaimed.
+	cmd.Cancel = in.Close
+	cmd.WaitDelay = 3 * time.Second
 	if err = cmd.Start(); err != nil {
 		return
 	}
-	defer func() { l.cancel(); in.Close(); out.Close(); cmd.Wait() }()
 	release, err := supervise(cmd)
 	if err != nil {
+		cmd.Process.Kill()
+		cmd.Wait()
 		return
 	}
-	defer release()
+	// Release only after cmd.Wait. A forced Job close can lose the last metadata write.
+	defer func() { l.cancel(); in.Close(); cmd.Wait(); release() }()
 	l.pid.Store(int64(cmd.Process.Pid))
 	frames := make(chan frame, 32)
 	go func() {
