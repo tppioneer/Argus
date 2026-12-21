@@ -74,6 +74,7 @@ export function ProjectBots(props: Props) {
     .flatMap((s) => s.Decisions ?? [])
     .find((d) => d.State === 'pending' && batch?.Tasks?.some((t) => t.SessionID === d.SessionID))
   const request = rule ?? pendingAction
+  const [link, linkTo] = useState('')
   if (!visible) return null
   const options = programs.map((value, i) => ({
     value,
@@ -147,7 +148,6 @@ export function ProjectBots(props: Props) {
     },
     [[], []],
   )
-  const [link, linkTo] = useState('')
   const live = !!batch?.Authorization
   async function ask() {
     if (!batch || busy || !draft.trim()) return
