@@ -12,3 +12,11 @@
 ## 本地验收
 
 官方 Codex 0.179.0 独立进程连接本地 Responses 服务。使用真实临时项目完成流式、引导、队列、重连、原生问题、两版方案和一次 node --test 后重开 SQLite。核对同一执行关联两个原生轮次、三次决定和一条通过结果。两个独立消费者分别按七条分页，各自仅处理目标结果一次。全程不需要真实账号额度。
+
+## Windows 与 V0.1 结论
+
+[f0bdd5a](https://github.com/tppioneer/Argus/commit/f0bdd5a) 已用 [0.172.0](https://github.com/tppioneer/Argus/actions/runs/50819312379/job/156837405604) 和 [0.179.0](https://github.com/tppioneer/Argus/actions/runs/50819312379/job/156837404872) 的 Windows 原生进程及 WebView2 验证上述主流程。[安装与升级](https://github.com/tppioneer/Argus/actions/runs/50819312379/job/156837405601)另行核对。[Windows 安装包](../releases/0.6.0.41/Argus-Setup-Windows-x64.zip)。
+
+- [验证后查看](evidence/live08/codex-records.png)与[退出再开查看来源](evidence/live08/codex-records-reopen.png)。结果仅一份，sum.js v2 的测试输出、退出码 0、两轮决定来源可读，模型请求总数仍为 8。首次脚本漏关弹窗，已更正退出顺序并复跑。
+- 本地前端 32 项、契约连续回放 13 个事件、冻结基线 39 份、9 个 OpenSpec、Go 主流程与 vet 通过。V0.1 的 LIVE-05 至 LIVE-08 已完成受控主流程。写入限定可信项目内指定的单个现有源文件。命令限单次许可的测试，普通对话只读。
+- 当前用户此前实测覆盖连接和收发。模型响应使用本地服务，未复验付费账号的端到端修复质量。真实 Bot、跨任务交付和外部服务验收仍按后续里程碑执行。
