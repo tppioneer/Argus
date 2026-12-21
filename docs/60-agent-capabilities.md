@@ -41,3 +41,23 @@
 ## 本地验证
 
 Linux 临时目录使用官方原生程序 0.172.0-alpha.2、0.172.0、0.179.0。三份程序均在无版本替换的情况下完成检测、双进程流式会话、排队、同轮引导、重开与续聊、中断和手工继续。模型侧为固定回环 Responses 服务。前端 32 项主流程、13 项事件回放、39 份冻结参考、Go 主流程和 Windows 编译检查通过。只运行主流程，未构造缺失能力、协议错误或护栏测试。在线模型成功回复不在本次记录中。
+
+## Windows 验收
+
+[762eeb2 的 Windows 工作流](https://github.com/tppioneer/Argus/actions/runs/50787497618)分别使用官方 x64 npm 平台包，启动前核对 SHA-512。两组在独立临时环境使用相同的 Go 与 React 代码，完成本机检测、设置中心重新检测、双进程与实际 WebView2 对话。检测期间模型请求数为零。新会话流式显示并接收引导，队列自动开始下一轮，共 3 次测试服务请求。重开与恢复后仍为 3 次，明确续聊后为 4 次。
+
+| Codex CLI | Go 与 WebView2 | 截图 ZIP 的 SHA-256 |
+| --- | --- | --- |
+| [0.172.0](https://github.com/tppioneer/Argus/actions/runs/50787497618/job/156729154974) | [通过，6 张](https://github.com/tppioneer/Argus/actions/runs/50787497618/artifacts/17431564705) | `1fbd71a9def385dcdf1c66d8ecac61e05069b6f5d68cefd5023638aa48f309b1` |
+| [0.179.0](https://github.com/tppioneer/Argus/actions/runs/50787497618/job/156729155347) | [通过，6 张](https://github.com/tppioneer/Argus/actions/runs/50787497618/artifacts/17431262650) | `070e0bf8ac53e4a2c893b231e11dd03a1f58ca1a91fce887d891b34422540889` |
+
+截图中的 Agent 进程与连接均为真实 Windows 程序，回复由固定的本地测试服务提供。两个版本均声明了本阶段使用的主要能力。未将未演练的降级路径或在线账号状态计为实测。Linux 三版的主流程另通过 Go 竞态检测。[安装包与校验值](21-windows-release.md)。
+
+| 操作 | 0.172.0 | 0.179.0 |
+| --- | --- | --- |
+| 设置检测 | ![172 设置](evidence/r02-windows/172-settings.png) | ![179 设置](evidence/r02-windows/179-settings.png) |
+| 新建 | ![172 新建](evidence/r02-windows/172-start.png) | ![179 新建](evidence/r02-windows/179-start.png) |
+| 连接能力 | ![172 能力](evidence/r02-windows/172-negotiated.png) | ![179 能力](evidence/r02-windows/179-negotiated.png) |
+| 流式回复 | ![172 流式](evidence/r02-windows/172-stream.png) | ![179 流式](evidence/r02-windows/179-stream.png) |
+| 排队 | ![172 排队](evidence/r02-windows/172-queued.png) | ![179 排队](evidence/r02-windows/179-queued.png) |
+| 续聊 | ![172 续聊](evidence/r02-windows/172-resume.png) | ![179 续聊](evidence/r02-windows/179-resume.png) |

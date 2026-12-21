@@ -1,6 +1,6 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.34 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.34/Argus-Setup-Windows-x64.zip) · [0.6.0.35 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
+[下载 0.6.0.35 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.35/Argus-Setup-Windows-x64.zip) · [0.6.0.35 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
 
 [当前工作范围](docs/02-roadmap.md#当前工作范围)　Bot 已移交用户重构，以下相关内容仅保留历史交付记录。
 
