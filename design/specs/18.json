@@ -4,7 +4,7 @@
   "title": "配置轮询池",
   "section": "模型调度",
   "baseline": "../screenshots/18-pool.png",
-  "sha256": "69ae41707b375914ad54ecc4af3b4319a21e1a6ee4d85de519de34376cb58aec",
+  "sha256": "dbcea7a0a846e6fb4a4d3ec717fdd3772ef7730aa161235434884842cf4a0c62",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -19,7 +19,7 @@
   },
   "route": "/argus-modes.html#batch-pool",
   "action": "进入「设置 → Agent 与模型 → 轮询池」",
-  "expected": "按活跃会话数分配模型，不限制模型会话数。各模型请求速率独立，收到 429 后冷却并尝试其他可用模型。",
+  "expected": "按活跃会话数均衡分配，不预判服务商限流。模型会话数不设上限，任务并发仍由 Bot 控制。",
   "source": "../../frontend/src/features/modes/multi.tsx",
   "related": [
     "../../frontend/src/features/settings/AgentSettings.tsx",
@@ -390,7 +390,7 @@
         483,
         191,
         680,
-        448.92
+        428.13
       ],
       "style": 2
     },
@@ -413,7 +413,7 @@
         483,
         246,
         680,
-        393.92
+        373.13
       ],
       "style": 2
     },
@@ -451,7 +451,7 @@
       "style": 2
     },
     {
-      "label": "GPT-5.4 OpenAI 2 个会话 下次优先 Claude Son",
+      "label": "GPT-5.4 OpenAI 1 个会话 可用 Claude Sonne",
       "selector": "div.ap-lines",
       "box": [
         483,
@@ -462,7 +462,7 @@
       "style": 23
     },
     {
-      "label": "GPT-5.4 OpenAI 2 个会话 下次优先",
+      "label": "GPT-5.4 OpenAI 1 个会话 可用",
       "selector": "div.ap-pool-model",
       "box": [
         484,
@@ -495,7 +495,7 @@
       "style": 2
     },
     {
-      "label": "Claude Sonnet 4.6 Anthropic 0 个会话 冷却",
+      "label": "Claude Sonnet 4.6 Anthropic 1 个会话 可用",
       "selector": "div.ap-pool-model",
       "box": [
         484,
@@ -528,7 +528,7 @@
       "style": 2
     },
     {
-      "label": "Gemini 3.1 Pro Google 2 个会话 可用",
+      "label": "Gemini 3.1 Pro Google 1 个会话 下次优先",
       "selector": "div.ap-pool-model",
       "box": [
         484,
@@ -561,13 +561,13 @@
       "style": 2
     },
     {
-      "label": "请求限流 不同模型的请求速率限制由服务商决定。首个请求收到 429 时，",
+      "label": "服务商限流 请求速率由模型服务商限制。收到 HTTP 429 时，Arg",
       "selector": "div.ap-rate-note",
       "box": [
         483,
         546.09,
         680,
-        93.83
+        73.03
       ],
       "style": 27
     },

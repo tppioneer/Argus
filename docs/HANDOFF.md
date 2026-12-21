@@ -29,7 +29,7 @@
 | --- | --- | --- | --- |
 | 01–05 首次接入 | `/argus-modes.html#onboard` | `features/modes/DirectSetup.tsx`、`SetupShell.tsx`、`features/settings/AgentSettings.tsx` | 首次检测与选择，接入后在设置中管理模型、默认 Agent 和历史索引 |
 | 06–11 项目会话 | `/argus-home.html`、`/argus-history.html#project`、`/argus-thread.html#projects` | `features/history`、`features/thread/search.ts`、`Manager.tsx`、`features/modes/Home.tsx` | 多 Agent 混排、项目与历史计数、偏好、预览、撤销、搜索与统一新建入口 |
-| 12–19 模型调度 | `/argus-thread.html#models`、`/argus-modes.html#select`、`/argus-modes.html#batch-pool` | `features/thread/Manager.tsx`、`features/modes/ModelPicker.tsx`、`sessionPool.ts`、`poolScheduler.ts`、`ModelPool.tsx` | 在设置中管理模型目录与轮询池，先预览再占用、按负载轮询、结束释放、限流后切换 |
+| 12–19 模型调度 | `/argus-thread.html#models`、`/argus-modes.html#select`、`/argus-modes.html#batch-pool` | `features/thread/Manager.tsx`、`features/modes/ModelPicker.tsx`、`sessionPool.ts`、`poolScheduler.ts`、`ModelPool.tsx` | 在设置中管理模型目录与轮询池，先预览再占用、按负载轮询、结束释放、原样显示 429 |
 | 20–28 对话审查 | `/argus-thread.html` | `features/thread/Chat.tsx`、`ThreadInbox.tsx`、`Changes.tsx`、`store.ts` | 当前问题就地选择、待处理、终端、差异、快捷提交与设置中的主题切换 |
 | 29–34A 多 Agent | `/argus-modes.html#team-new`、`#team`、`#compare-new` | `features/modes/SessionModes.tsx`、`multi.tsx`、`Parallel.tsx` | 团队分工、主控提交、独立上下文、局部等待、证据与采纳 |
 | 35–43 我的 Bot | `/argus-bot.html` | `features/bot/BotFlow.tsx`、`BotExamples.tsx`、`botPreferences.ts` | 创建时选择宿主和高级项，首页管理示例，发送时选执行者 |
@@ -52,7 +52,7 @@
 | 连接和项目 | 接入、项目与偏好使用样例和浏览器本机存储。不同演练入口可以独立重置 | 区分探测到的可执行程序、认证状态、可用模型和授权的项目范围 |
 | 设置 | `features/settings/preferences.ts` 管理本机偏好。`AgentSettings.tsx` 汇合 `agentProfile.ts`、`features/thread/store.ts` 和 `features/modes/poolPreferences.ts` 的草稿 | 「完成」应用更改。区分已接入的 Agent、每个 Agent 启用的模型、模型目录和轮询池。界面偏好不能代替 Agent 的真实认证和配置 |
 | 会话 | `features/history/launchPreferences.ts` 读取工作模式与历史展开偏好。普通入口沿用已保存的选择，指定模式的演练可覆盖默认模式 | 以项目、Agent 及原生会话 ID 共同识别来源。先展示元数据，需要时读取消息。移动到项目列表不迁移或删除原始存储 |
-| 模型 | 新会话预览和释放走本地算法。18 编辑 OpenCode 子 Agent 轮询池，不限模型会话数。38 在当前 Bot 空闲时调整任务数，53B 展示执行中的锁定。19 按 `replay.ts` 的固定时序回放一批任务 | 真正派发时才占用名额。请求级限流由适配层报告。已有会话保持原归属 |
+| 模型 | 新会话预览和释放走本地算法。18 编辑 OpenCode 子 Agent 轮询池，不限模型会话数。38 在当前 Bot 空闲时调整任务数，53B 展示执行中的锁定。19 按 `replay.ts` 的固定时序回放一批任务 | 真正派发时才占用名额。HTTP 429 仅记录服务商响应，不干预后续调度。已有会话保持原归属 |
 | 聊天与链接 | `features/thread/rich` 使用本地回复、图表和网站缩略图。浏览器与预置链接仅提示目标应用 | 真实链接只在用户点击后经 `services/openWith.ts` 交给 Windows 宿主的 [internal/openwith](../internal/openwith)。网页和 Markdown 各有一项偏好。会话内代码和脚本由 `rich/SourcePane.tsx` 只读显示，只用当前会话的文件内容，不访问磁盘 |
 | 切换 Agent | `sourceAgentId` 表示会话来源，`agentId` 表示执行者，`botId` 和 `modelId` 分别表示角色与模型。C01 直接追问仍由 Claude Code 署名。独立演练的审批与普通工作台隔离 | 核验项目、实际工作区、分支、权限与模型状态。原生 Agent 会话 ID 不能跨提供方直接复用 |
 | 快捷提交 | `handoff/publish.ts` 生成和预览同一条提示词，`main.tsx` 复用当前会话发送逻辑 | 工作区文件数仅供参考。由 Agent 预检、隔离改动、生成提交说明并报告结果。未得到真实执行结果时不可清空工作区状态 |

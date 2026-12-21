@@ -53,8 +53,8 @@
 | [15 · 预览本次分配](screenshots/15-auto-preview.png) | `/argus-modes.html#select` | 选择「自动轮询」，发送任务，停在分配预览 | GPT-5.3-Codex 当前空闲。预览阶段还没有占用模型。 |
 | [16 · 下一项任务如何分配](screenshots/16-auto-next.png) | `/argus-modes.html#select` | 确认分配，输入下一条注册验证码任务，重开选择器 | 上一项任务开始运行后，模型占用随之更新。下一次轮到 GPT-5.4 mini。 |
 | [17 · 结束会话，释放占用](screenshots/17-release.png) | `/argus-modes.html#select` | 从左侧打开刚启动的会话，检查结束入口 | 从左侧打开运行中的会话，查看它占用的模型。结束后，模型可供其他任务使用。 |
-| [18 · 配置轮询池](screenshots/18-pool.png) | `/argus-modes.html#batch-pool` | 进入「设置 → Agent 与模型 → 轮询池」 | 按活跃会话数分配模型，不限制模型会话数。各模型请求速率独立，收到 429 后冷却并尝试其他可用模型。 |
-| [19 · 查看调度记录](screenshots/19-log.png) | `/argus-modes.html#batch-log` | 打开调度记录，定位 ORB-245 | 首个请求收到 429 后暂停分配 30 秒，继续轮询，跳过当前请求速率已达上限的模型。 |
+| [18 · 配置轮询池](screenshots/18-pool.png) | `/argus-modes.html#batch-pool` | 进入「设置 → Agent 与模型 → 轮询池」 | 按活跃会话数均衡分配，不预判服务商限流。模型会话数不设上限，任务并发仍由 Bot 控制。 |
+| [19 · 查看调度记录](screenshots/19-log.png) | `/argus-modes.html#batch-log` | 打开调度记录，定位 ORB-245 | ORB-245 保留原分配模型和 HTTP 429 响应。仅记录本次请求结果，不重试、不换模型、不冷却。 |
 
 <a id="m04"></a>
 ## 04　对话审查 · 20–28

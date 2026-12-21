@@ -5,23 +5,16 @@ export type Model = {
   name: string
   icon: IconKey
   vendor: string
-  qps: number
   color: string
-  trace: number[]
   enabled: boolean
 }
 export type Occupancy = Model & {
   active: number
-  requests: number[]
-  cooldownUntil: number
-  remaining: number
 }
 export type AttemptEvent = {
   index: number
-  reason: SkipReason | '429' | 'ready'
-  rate: number
+  reason: SkipReason | 'ready'
   active: number
-  remaining: number
 }
 export interface Decision {
   id: string
@@ -29,7 +22,8 @@ export interface Decision {
   title: string
   sessionId: string
   branch: string
-  state: 'running' | 'done'
+  state: 'running' | 'done' | 'failed'
+  response?: string
   start: number
   end?: number
   attempts: AttemptEvent[]
@@ -37,7 +31,7 @@ export interface Decision {
   worker: number
   seq: number
 }
-export type Snapshot = { cursor: number; now: number; models: Occupancy[]; decisions: Decision[] }
+export type Snapshot = { cursor: number; models: Occupancy[]; decisions: Decision[] }
 export const templates: Model[] = (
   [
     {
@@ -45,27 +39,21 @@ export const templates: Model[] = (
       name: 'GPT-5.4',
       icon: 'openai',
       vendor: 'OpenAI',
-      qps: 6,
       color: '#2181ff',
-      trace: [1, 1, 2, 2, 1, 2, 3, 2, 3, 4, 2, 2, 3, 2, 2, 4, 5, 3, 3, 4, 3, 5, 4, 3, 4],
     },
     {
       id: 'claude',
       name: 'Claude Sonnet 4.6',
       icon: 'claude',
       vendor: 'Anthropic',
-      qps: 3,
       color: '#f19923',
-      trace: [1, 2, 1, 2, 2, 1, 0, 1, 1, 2, 2, 1, 2, 2, 3, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0],
     },
     {
       id: 'gemini',
       name: 'Gemini 3.1 Pro',
       icon: 'gemini',
       vendor: 'Google',
-      qps: 5,
       color: '#12b598',
-      trace: [0, 1, 1, 2, 1, 1, 2, 3, 2, 1, 2, 2, 1, 3, 3, 4, 5, 3, 2, 3, 2, 1, 1, 3, 2],
     },
   ] satisfies Omit<Model, 'enabled'>[]
 ).map((m) => ({ ...m, enabled: true }))
@@ -90,9 +78,7 @@ export const extras: Model[] = [
     vendor: 'DeepSeek',
     icon: 'deepseek',
     color: '#5368fa',
-    qps: 4,
     enabled: true,
-    trace: [0, 1, 1, 2, 1, 2, 3, 2, 3, 2, 2, 1, 0, 0, 1, 3, 3, 1, 2, 0, 0, 1, 0, 1, 2],
   },
   {
     id: 'qwen',
@@ -100,29 +86,21 @@ export const extras: Model[] = [
     vendor: 'Alibaba',
     icon: 'qwen',
     color: '#8972f4',
-    qps: 4,
     enabled: true,
-    trace: [2, 1, 1, 2, 2, 3, 2, 1, 2, 1, 0, 2, 1, 1, 1, 2, 3, 1, 1, 2, 2, 1, 2, 1, 1],
   },
 ]
 
-function recent(count: number, t: number) {
-  return Array.from({ length: count }, (_, i) => t - Math.round((900 * (i + 1)) / count))
-}
-// 18 / 19 use a fixed trace, not a local clock or the user's real limits.
+// Fixed provider responses for the offline log, independent of the model picker.
+const responses: Record<string, string | undefined> = { 'ORB-245': 'HTTP 429 Too Many Requests' }
 export function recentRun(): Snapshot {
   const workers: (string | null)[] = Array(4).fill(null)
   const models: Occupancy[] = templates.map((m) => ({
     ...m,
     active: 0,
-    requests: [],
-    cooldownUntil: 0,
-    remaining: 0,
   }))
   const decisions: Decision[] = []
   let cursor = 0
-  for (const sec of [0, 2, 5, 8, 11, 14, 17, 20, 120, 136, 138]) {
-    const now = sec * 1000
+  for (const sec of [0, 2, 5, 8, 11, 14, 17, 20, 120, 136]) {
     for (const row of decisions) {
       if (
         row.state === 'running' &&
@@ -134,49 +112,20 @@ export function recentRun(): Snapshot {
         models[row.model].active--
       }
     }
-    for (const m of models) {
-      const rates: Record<string, number> =
-        sec === 120
-          ? { gemini: 5, gpt: 2, claude: 1 }
-          : sec === 136
-            ? { gemini: 1, gpt: 4, claude: 0 }
-            : {}
-      const n = sec === 138 ? m.trace.at(-1) : (rates[m.id] ?? (m.active > 0 ? 1 : 0))
-      m.requests = recent(m.enabled && now >= m.cooldownUntil ? Math.min(m.qps, n ?? 0) : 0, now)
-    }
     const seq = decisions.length,
       worker = workers.indexOf(null)
     if (!issues[seq] || worker < 0) continue
     const [title, priority] = issues[seq]
     const id = 'ORB-' + (241 + seq)
-    const pool = models.map((m) => ({ ...m }))
-    const first = pickModel(pool, cursor, now)
-    const step = ({ index, reason }: Pick<AttemptEvent, 'index' | 'reason'>): AttemptEvent => ({
-      index,
-      reason,
-      rate: pool[index].requests.length,
-      active: pool[index].active,
-      remaining: Math.ceil((pool[index].cooldownUntil - now) / 1000),
-    })
-    let decision = first,
-      attempts = first.skipped.map(step)
-    // A rate limit on the first request, before a worktree has been modified.
-    if (sec === 120 && pool[first.index]?.id === 'claude') {
-      attempts.push(step({ index: first.index, reason: '429' }))
-      models[first.index].cooldownUntil = now + 30000
-      models[first.index].requests.push(now)
-      pool[first.index].cooldownUntil = now + 30000
-      decision = pickModel(pool, first.nextCursor, now)
-      attempts.push(
-        ...decision.skipped
-          .filter((d) => d.index !== first.index && !first.skipped.some((s) => s.index === d.index))
-          .map(step),
-      )
-    }
+    const decision = pickModel(models, cursor)
     if (decision.index === -1) continue
     const index = decision.index
-    attempts.push(step({ index, reason: 'ready' }))
-
+    const attempts: AttemptEvent[] = decision.skipped.map((skip) => ({
+      ...skip,
+      active: models[skip.index].active,
+    }))
+    attempts.push({ index, reason: 'ready', active: models[index].active })
+    const response = responses[id]
     const row: Decision = {
       id,
       title,
@@ -186,23 +135,18 @@ export function recentRun(): Snapshot {
       start: sec,
       attempts,
       model: index,
-      state: 'running',
+      ...(response
+        ? { state: 'failed' as const, response, end: sec }
+        : { state: 'running' as const }),
       sessionId: 'B01-' + String(seq + 1).padStart(2, '0'),
       branch: 'fix/' + id.toLowerCase(),
     }
-    models[index].active++
-    models[index].requests.push(now)
-    workers[worker] = row.id
+    if (row.state === 'running') {
+      models[index].active++
+      workers[worker] = row.id
+    }
     decisions.unshift(row)
     cursor = decision.nextCursor
   }
-  return {
-    cursor,
-    now: 138,
-    models: models.map((m) => ({
-      ...m,
-      remaining: Math.max(0, (m.cooldownUntil - 138000) / 1000),
-    })),
-    decisions,
-  }
+  return { cursor, models, decisions }
 }

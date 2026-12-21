@@ -4,7 +4,7 @@
   "title": "查看调度记录",
   "section": "模型调度",
   "baseline": "../screenshots/19-log.png",
-  "sha256": "892c895d0a956cb710d27f941144073c6587450b05133248078a5c705c406d11",
+  "sha256": "f26622a4f76794afd7f4f709fdcc243e18bda8a3b289a0a35fb5a180695216b7",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -19,7 +19,7 @@
   },
   "route": "/argus-modes.html#batch-log",
   "action": "打开调度记录，定位 ORB-245",
-  "expected": "首个请求收到 429 后暂停分配 30 秒，继续轮询，跳过当前请求速率已达上限的模型。",
+  "expected": "ORB-245 保留原分配模型和 HTTP 429 响应。仅记录本次请求结果，不重试、不换模型、不冷却。",
   "source": "../../frontend/src/features/modes/multi.tsx",
   "related": [
     "../../frontend/src/features/modes/ModelPool.tsx",
@@ -520,7 +520,7 @@
       "style": 21
     },
     {
-      "label": "ORB-246 14:32:16 导出 CSV 时中文乱码 Gemini",
+      "label": "ORB-246 14:32:16 导出 CSV 时中文乱码 Claude",
       "selector": "button.b-record",
       "box": [
         318,
@@ -531,7 +531,7 @@
       "style": 22
     },
     {
-      "label": "ORB-245 14:32:00 移动端弹窗遮挡确认按钮 GPT-5.4",
+      "label": "ORB-245 14:32:00 移动端弹窗遮挡确认按钮 Claude ",
       "selector": "button.b-record.current",
       "box": [
         318,
@@ -850,7 +850,7 @@
       "style": 38
     },
     {
-      "label": "ORB-246 14:32:16 导出 CSV 时中文乱码 Gemini",
+      "label": "ORB-246 14:32:16 导出 CSV 时中文乱码 Claude",
       "selector": "div.b-record-list",
       "box": [
         318,
@@ -872,7 +872,7 @@
       "style": 39
     },
     {
-      "label": "Gemini 3.1 Pro 跳过 1 个模型",
+      "label": "Claude Sonnet 4.6 跳过 2 个模型",
       "selector": "div.b-log-when",
       "box": [
         334,
@@ -905,7 +905,7 @@
       "style": 39
     },
     {
-      "label": "GPT-5.4 跳过 2 个模型",
+      "label": "Claude Sonnet 4.6 请求失败",
       "selector": "div.b-log-when",
       "box": [
         334,
@@ -1059,7 +1059,7 @@
       "style": 41
     },
     {
-      "label": "P1 ORB-245 执行中 移动端弹窗遮挡确认按钮 14:32:00 ",
+      "label": "P1 ORB-245 请求失败 移动端弹窗遮挡确认按钮 14:32:00",
       "selector": "div.b-detail",
       "box": [
         670,
@@ -1070,7 +1070,7 @@
       "style": 42
     },
     {
-      "label": "P1 ORB-245 执行中",
+      "label": "P1 ORB-245 请求失败",
       "selector": "div.b-log-title",
       "box": [
         720,
@@ -1114,29 +1114,18 @@
       "style": 46
     },
     {
-      "label": "1 Claude Sonnet 4.6 收到 429 首个请求被限流，该",
+      "label": "Claude Sonnet 4.6 已分配 分配前有 1 个会话，是当前",
       "selector": "div.b-attempts",
       "box": [
         720,
         365.5,
         608,
-        299.83
+        90.61
       ],
       "style": 2
     },
     {
-      "label": "1 Claude Sonnet 4.6 收到 429 首个请求被限流，该",
-      "selector": "div.b-attempt",
-      "box": [
-        720,
-        365.5,
-        608,
-        104.61
-      ],
-      "style": 47
-    },
-    {
-      "label": "Claude Sonnet 4.6 收到 429",
+      "label": "Claude Sonnet 4.6 已分配",
       "selector": "div.b-attempt-head",
       "box": [
         785,
@@ -1144,7 +1133,7 @@
         522,
         23
       ],
-      "style": 48
+      "style": 47
     },
     {
       "label": "img",
@@ -1158,18 +1147,18 @@
       "style": 2
     },
     {
-      "label": "2 Gemini 3.1 Pro 暂时限流 请求频率已达上限，自动尝试下",
-      "selector": "div.b-attempt",
+      "label": "服务商响应 请求失败 HTTP 429 Too Many Request",
+      "selector": "div.b-attempt.b-response",
       "box": [
         720,
         470.11,
         608,
-        104.61
+        106.39
       ],
-      "style": 47
+      "style": 48
     },
     {
-      "label": "Gemini 3.1 Pro 暂时限流",
+      "label": "服务商响应 请求失败",
       "selector": "div.b-attempt-head",
       "box": [
         785,
@@ -1177,62 +1166,18 @@
         522,
         23
       ],
-      "style": 48
+      "style": 47
     },
     {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        785,
-        488.61,
-        22,
-        22
-      ],
-      "style": 2
-    },
-    {
-      "label": "GPT-5.4 已分配 分配前有 1 个会话，是当前占用最少的可用模型。",
-      "selector": "div.b-attempt.accepted",
-      "box": [
-        720,
-        574.72,
-        608,
-        90.61
-      ],
-      "style": 49
-    },
-    {
-      "label": "GPT-5.4 已分配",
-      "selector": "div.b-attempt-head",
-      "box": [
-        785,
-        592.72,
-        522,
-        23
-      ],
-      "style": 48
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        785,
-        593.22,
-        22,
-        22
-      ],
-      "style": 2
-    },
-    {
-      "label": "B01-05 · GPT-5.4 fix/orb-245 独立工作区",
+      "label": "B01-05 · Claude Sonnet 4.6 fix/orb-2",
       "selector": "div.b-success",
       "box": [
         764,
-        689.33,
+        600.5,
         564,
         76
       ],
-      "style": 50
+      "style": 49
     }
   ],
   "styles": [
@@ -1768,17 +1713,6 @@
       "color": "rgb(32, 35, 43)",
       "background": "rgba(0, 0, 0, 0)",
       "radius": "0px",
-      "padding": "0px 0px 14px",
-      "gap": "18px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(32, 35, 43)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
       "padding": "0px",
       "gap": "10px"
     },
@@ -1790,7 +1724,7 @@
       "color": "rgb(32, 35, 43)",
       "background": "rgba(0, 0, 0, 0)",
       "radius": "0px",
-      "padding": "0px",
+      "padding": "0px 0px 14px",
       "gap": "18px"
     },
     {

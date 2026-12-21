@@ -99,10 +99,6 @@ dialog.ag-prefs .ap-pool {
   & .ap-pool-free {
     color: var(--argus-success);
   }
-  & .ap-pool-wait,
-  & .ap-pool-capped {
-    color: var(--argus-warning);
-  }
   & .ap-rate-note {
     display: flex;
     align-items: flex-start;
@@ -157,4 +153,28 @@ dialog.ag-prefs[data-argus-theme='dark'] .ap-pool img:is([src*='opencode'], [src
       display: none;
     }
   }
+}
+
+.b-log .b-status.b-failed,
+.b-log .b-log-when .b-request-error {
+  color: #ac5108;
+}
+.b-log .b-response {
+  margin-top: 14px;
+}
+.b-log .b-response > i {
+  background: #fff3dc;
+  color: #ae5108;
+}
+.b-log .b-response > div {
+  background: #fffcf6;
+  border-color: #f3debd;
+}
+.b-log .b-response code {
+  display: block;
+  margin-top: 10px;
+  color: #934907;
+  font:
+    14px/1.6 Consolas,
+    monospace;
 }

@@ -10,7 +10,7 @@ import {
   CircleDashed,
   ChevronLeft,
   Repeat2,
-  TimerReset,
+  CircleAlert,
   Check,
   Info,
   X,
@@ -48,28 +48,12 @@ export default function ModelPoolLog({ back }: { back: () => void }) {
 
 const mark = (src: string, size = 17) => <img width={size} height={size} src={src} alt="" />
 function ModelStatus({ model: m, next }: { model: Occupancy; next: boolean }) {
-  const state = !m.enabled
-    ? 'disabled'
-    : m.remaining
-      ? 'wait'
-      : m.requests.length >= m.qps
-        ? 'capped'
-        : next
-          ? 'next'
-          : 'free'
+  const state = !m.enabled ? 'disabled' : next ? 'next' : 'free'
   return (
     <span className={'ap-pool-health ap-pool-' + state}>
-      {state === 'wait' ? (
-        <TimerReset size={13} />
-      ) : state === 'next' ? (
-        <Repeat2 size={14} />
-      ) : (
-        <i />
-      )}
+      {state === 'next' ? <Repeat2 size={14} /> : <i />}
       {
         {
-          wait: '冷却 ' + m.remaining + ' 秒',
-          capped: '暂时限流',
           free: '可用',
           disabled: '已关闭',
           next: '下次优先',
@@ -82,9 +66,6 @@ function withOccupancy(config: Model[], models: Occupancy[]): Occupancy[] {
   const current = new Map(models.map((m) => [m.id, m]))
   return config.map((m) => ({
     active: 0,
-    remaining: 0,
-    requests: [],
-    cooldownUntil: 0,
     ...current.get(m.id),
     ...m,
   }))
@@ -99,7 +80,7 @@ export function PoolEditor({ value, onChange }: PoolEditorProps) {
     (candidate) => !config.some((m) => m.id === candidate.id),
   )
   const pool = withOccupancy(config, snap.models)
-  const { index } = pickModel(pool, snap.cursor, snap.now * 1000)
+  const { index } = pickModel(pool, snap.cursor)
   const enabled = config.filter((m) => m.enabled).length
   function toggle(id: string, checked: boolean) {
     const next = config.map((m) => (m.id === id ? { ...m, enabled: checked } : m))
@@ -178,13 +159,10 @@ export function PoolEditor({ value, onChange }: PoolEditorProps) {
           : '模型不设会话数上限。并发任务数在「我的 Bot」中按 Bot 设置。'}
       </p>
       <div className="ap-rate-note">
-        <TimerReset size={17} />
+        <Info size={17} />
         <div>
-          <b>请求限流</b>
-          <p>
-            不同模型的请求速率限制由服务商决定。首个请求收到 429 时，该模型冷却 30
-            秒，任务自动尝试其他可用模型。
-          </p>
+          <b>服务商限流</b>
+          <p>请求速率由模型服务商限制。收到 HTTP 429 时，Argus 只记录响应，后续任务照常轮询。</p>
         </div>
       </div>
     </div>
@@ -200,18 +178,12 @@ function Attempt({
   order: number
 }) {
   const ok = a.reason === 'ready'
-  const descriptions: Partial<Record<AttemptEvent['reason'], string[]>> = {
-    '429': ['收到 429', '首个请求被限流，该模型冷却 30 秒，继续尝试其他模型。'],
-    qps: ['暂时限流', '请求频率已达上限，自动尝试下一个模型。'],
+  const descriptions: Record<AttemptEvent['reason'], string[]> = {
     load: ['会话较多', '已有 ' + a.active + ' 个会话，优先选择占用更少的模型。'],
-    cooldown: ['冷却中', '距恢复派单还有 ' + a.remaining + ' 秒，继续轮询下一个模型。'],
     disabled: ['已关闭', '此模型未启用。'],
     ready: ['已分配', '分配前有 ' + a.active + ' 个会话，是当前占用最少的可用模型。'],
   }
-  const [label, detail] = descriptions[a.reason] || [
-    '共享额度不足',
-    '同组模型正在等待共享额度恢复。',
-  ]
+  const [label, detail] = descriptions[a.reason]
   return (
     <div className={'b-attempt ' + (ok ? 'accepted' : '')}>
       <i>{ok ? <Check size={14} /> : order + 1}</i>
@@ -287,6 +259,7 @@ function DecisionLog({
                 <div className="b-log-when">
                   {mark(icons[models[d.model].icon], 16)}
                   {models[d.model].name}
+                  {d.response && <span className="b-request-error">请求失败</span>}
                   {d.attempts.length > 1 && (
                     <span>
                       <Repeat2 size={13} />
@@ -325,6 +298,20 @@ function DecisionLog({
               <Attempt key={i} attempt={a} order={i} model={models[a.index]} />
             ))}
           </div>
+          {r.response && (
+            <div className="b-attempt b-response">
+              <i>
+                <CircleAlert size={16} />
+              </i>
+              <div>
+                <div className="b-attempt-head">
+                  <strong>服务商响应</strong>
+                  <span>请求失败</span>
+                </div>
+                <code>{r.response}</code>
+              </div>
+            </div>
+          )}
           <div className="b-success">
             <div className="b-branchmark">
               <GitBranch size={21} />
@@ -348,11 +335,14 @@ const filters = [
   ['running', '执行中'],
   ['queued', '排队中'],
   ['done', '已完成'],
+  ['failed', '请求失败'],
 ]
 function Status({ s }: { s: string }) {
   return (
     <span className={'b-status b-' + s}>
-      {s === 'done' ? (
+      {s === 'failed' ? (
+        <CircleAlert size={15} />
+      ) : s === 'done' ? (
         <CircleCheck size={15} />
       ) : s === 'queued' ? (
         <CircleDashed size={15} />

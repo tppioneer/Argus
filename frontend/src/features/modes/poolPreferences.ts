@@ -5,7 +5,7 @@ export type PoolSettings = { config: Model[] }
 const key = 'argus.settings.opencode.pool.v1'
 const catalog = new Map([...templates, ...extras].map((m) => [m.id, m]))
 
-// Restore only selections. Discard the legacy shared task limit. Rate data comes from the provider.
+// Restore only selections. Discard the legacy shared task limit.
 function validate(input: unknown): PoolSettings | undefined {
   if (!input || typeof input !== 'object' || !('config' in input)) return
   const { config } = input

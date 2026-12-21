@@ -4,7 +4,7 @@
 
 本分支为设计演练。一个 Bot 绑定一个项目，可在不同对话中跟进该项目的任务，每个执行任务开始修改时分配独立的模拟 worktree。
 
-**[Bot 并发设置](design/screenshots/38-bot-switch.png)**　点击 Bot 名称调整并发任务数（1–8，默认 3）。[执行中锁定](design/screenshots/53B-bot-limit-locked.png)，空闲后可改。模型不设会话数上限，各模型的请求限流与 429 切换见[调度记录](design/screenshots/19-log.png)。
+**[Bot 并发设置](design/screenshots/38-bot-switch.png)**　点击 Bot 名称调整并发任务数（1–8，默认 3）。[执行中锁定](design/screenshots/53B-bot-limit-locked.png)，空闲后可改。模型不设会话数上限，服务商返回的 HTTP 429 仅在[调度记录](design/screenshots/19-log.png)中展示。
 
 **从 6 张问题单到 Git 交付**　打开[离线原型](design/prototypes/Argus-Windows.html)，选择「六张问题单 · 智能拆解」。发送目标，查看方案，试着拆开订单任务并派发。在对话框选择「追加两单」，推进演示，观察 #1057 在出现空位后自动开始，再回答两项业务问题。验证完成后可按分支检视、提交、推送并创建 MR。
 
