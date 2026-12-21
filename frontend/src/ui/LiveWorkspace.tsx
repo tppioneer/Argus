@@ -3,7 +3,7 @@ import { LiveSettings } from './LiveSettings.js'
 import { LiveReply, CodePreview, type CodePage } from './LiveReply.js'
 import { ArchiveSpace } from './ArchiveSpace.js'
 import { LiveWheel } from './LiveWheel.js'
-import { AgentHistory, type AgentSettings } from './AgentHistory.js'
+import { programNames, AgentHistory, type AgentSettings } from './AgentHistory.js'
 import { host } from '../client/projectBots.js'
 import { LiveModels, type Pool } from './LiveModels.js'
 import { ProjectBots } from './ProjectBots.js'
@@ -167,9 +167,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       .then(setPreferences)
       .catch(() => report('接入偏好读取失败'))
   }, [])
-  const isOpen = session ? session.Installation?.Agent === 'opencode' : selected === 'opencode'
-  const agentId = isOpen ? 'opencode' : 'codex'
-  const agentLabel = isOpen ? 'OpenCode' : 'Codex'
+  const agentId = session ? session.Installation?.Agent || 'codex' : selected
+  const isOpen = agentId !== 'codex'
+  const agentLabel = programNames[agentId] || agentId
   const codex = useInstallation(
     'codex',
     isOpen ? undefined : session?.Program,
@@ -177,10 +177,15 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   )
   const openCode = useInstallation(
     'opencode',
-    isOpen ? session?.Program : undefined,
-    (isOpen && (!session || offline)) || dialog === 'settings',
+    agentId === 'opencode' ? session?.Program : undefined,
+    (agentId === 'opencode' && (!session || offline)) || dialog === 'settings',
   )
-  const probe = isOpen ? openCode : codex
+  const native = useInstallation(
+    agentId,
+    session?.Program,
+    isOpen && agentId !== 'opencode' && (!session || offline),
+  )
+  const probe = !isOpen ? codex : agentId === 'opencode' ? openCode : native
   const installation = session && !offline ? session.Installation : probe.info
   const program = session?.Program || installation?.Path || ''
   const features = installation?.Features
@@ -223,7 +228,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   }
   const reviewing = session?.Changes?.find((x) => x.CommandID === side)
   const canEdit = features?.StructuredEdit && (!id || (ready && !queueing))
-  const path = canEdit ? (paths[key] ?? '') : ''
+  const canRead =
+    !canEdit && features?.ProjectRead && !session?.TaskID && (!id || (ready && !queueing))
+  const fileAction = canRead ? '查阅文件' : '修改文件'
+  const path = canEdit || canRead ? (paths[key] ?? '') : ''
   const planning = change?.State === 'planning' && change.ExecutionID === session?.ExecutionID
   const canSend =
     !busy &&
@@ -426,7 +434,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         Agent: agentId,
         Model: action === 'new' ? model : '',
         Action: action,
-        EditPath: action === 'new' || action === 'send' ? path : '',
+        ReadPath: canRead && (action === 'new' || action === 'send') ? path : '',
+        EditPath: canEdit && (action === 'new' || action === 'send') ? path : '',
         Session: id,
         Text: include ? text : '',
         Target: target,
@@ -817,7 +826,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         label="会话 Agent"
                         options={[
                           { value: 'codex', label: 'Codex' },
-                          { value: 'opencode', label: 'OpenCode' },
+                          {
+                            value: 'opencode-acp',
+                            label: 'OpenCode ACP',
+                            description: '可附加指定源码',
+                          },
+                          { value: 'opencode', label: 'OpenCode · 兼容模式' },
                         ]}
                         value={agentId}
                         select={setAgent}
@@ -860,17 +874,17 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           ))}
                       </span>
                     )}
-                    {canEdit && (
+                    {(canEdit || canRead) && (
                       <button
                         type="button"
                         disabled={busy}
                         className="edit-trigger"
-                        aria-label="修改文件"
-                        title={path || '修改文件'}
+                        aria-label={fileAction}
+                        title={path || fileAction}
                         onClick={() => open('edit')}
                       >
                         <FilePenLine size={15} />
-                        <span>{path || '修改文件'}</span>
+                        <span>{path || fileAction}</span>
                       </button>
                     )}
                     {queueing ? (
@@ -932,7 +946,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   <span>
                     <ShieldCheck size={14} />
                     {path
-                      ? '发送时读取文件 · 确认后写入'
+                      ? canRead
+                        ? '发送时仅附加所选源码'
+                        : '发送时读取文件 · 确认后写入'
                       : state === 'testing'
                         ? '验证中'
                         : pending?.Kind === 'plan'
@@ -976,6 +992,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       )}
       {dialog === 'edit' && (
         <EditFile
+          readOnly={!!canRead}
           path={path}
           close={() => open('')}
           save={(value) => {

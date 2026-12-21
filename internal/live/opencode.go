@@ -14,6 +14,8 @@ import (
 	"time"
 )
 
+func external(id string) bool { return id == "opencode" || id == "opencode-acp" }
+
 type openAdapter struct{}
 
 func (openAdapter) ID() string { return "opencode" }
@@ -61,6 +63,22 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 	if _, e := s.bind(c.ProjectID, c.Directory); e != nil {
 		return "", e
 	}
+	text := c.Text
+	native := c.Agent != "opencode"
+	if c.ReadPath != "" {
+		f := info.Features
+		if a != nil {
+			f = a.Installation.Features
+		}
+		if !f.ProjectRead || !native || c.Action != "new" && c.Action != "send" || a != nil && a.TaskID != "" {
+			return "", stale
+		}
+		ref, e := loadChange(c.Directory, c.ReadPath, "", "")
+		if e != nil {
+			return "", e
+		}
+		text += "\n指定文件（仅供阅读） " + ref.Path + "\n" + ref.Before
+	}
 	if c.Action == "new" {
 		pref, err := s.preferences()
 		if err != nil || pref.OpenModel == "" {
@@ -70,11 +88,11 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			return "", stale
 		}
 		a = newSession()
-		a.Session = Session{ID: uid(), Profile: "opencode", Program: info.Path, ProjectID: c.ProjectID, Directory: c.Directory, Installation: info, Version: info.Version, Title: string([]rune(c.Text)[:min(32, len([]rune(c.Text)))]), Model: pref.OpenModel, Provider: strings.Split(pref.OpenModel, "/")[0], State: "ready"}
+		a.Session = Session{ID: uid(), Profile: info.Agent, Program: info.Path, ProjectID: c.ProjectID, Directory: c.Directory, Installation: info, Version: info.Version, Title: string([]rune(c.Text)[:min(32, len([]rune(c.Text)))]), Model: pref.OpenModel, Provider: strings.Split(pref.OpenModel, "/")[0], State: "ready"}
 		a.inherit(source)
 		if batch != nil {
 			current, e := batchFrom(s.db, batch.ID)
-			if e != nil || current.Revision != batch.Revision || batch.Worker != "opencode" {
+			if e != nil || current.Revision != batch.Revision || batch.Worker != info.Agent {
 				return "", stale
 			}
 			t := &batch.Tasks[batch.launch-1]
@@ -91,11 +109,39 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		a.assignment = "OpenCode 默认"
 		s.sessions[a.ID] = a
 		s.order = append([]string{a.ID}, s.order...)
-	} else if a == nil || a.Installation.Agent != "opencode" || a.ProjectID != c.ProjectID || a.Directory != c.Directory || a.Program != c.Program {
+	} else if a == nil || a.Installation.Agent != c.Agent || a.ProjectID != c.ProjectID || a.Directory != c.Directory || a.Program != c.Program {
 		return "", stale
 	}
 	switch c.Action {
+	case "enqueue":
+		if !a.Installation.Features.Queue || a.State != "running" && len(a.Queue) == 0 || strings.TrimSpace(c.Text) == "" {
+			return "", stale
+		}
+		a.Queue = append(a.Queue, Item{ID: c.ID, ExecutionID: uid(), Role: "user", Text: c.Text, State: "queued"})
+	case "remove":
+		found := false
+		for _, q := range a.Queue {
+			if q.ID == c.Target {
+				a.transition(q.ExecutionID, "removed")
+				found = true
+			}
+		}
+		if !found {
+			return "", stale
+		}
+		a.dropQueue(c.Target)
+	case "continue":
+		if !native || len(a.Queue) == 0 || a.State != "ready" || !a.Paused {
+			return "", stale
+		}
+		if e := s.commit(a, &c); e != nil {
+			return "", e
+		}
+		return a.ID, s.nextNative(a)
 	case "resume":
+		if native && (a.Thread == "" || a.Version != info.Version || a.Installation.Protocol != info.Protocol) {
+			return "", errors.New("请核对原程序、协议与线程，保留本地回看")
+		}
 		if a.State != "offline" {
 			return "", stale
 		}
@@ -111,9 +157,15 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		if a.State != "running" || a.checkCancel == nil || a.Turn != c.Turn {
 			return "", stale
 		}
-		a.checkCancel()
+		if native {
+			a.State = "stopping"
+			a.Paused = len(a.Queue) > 0
+			close(a.stopNative)
+		} else {
+			a.checkCancel()
+		}
 	case "new", "send":
-		if a.State != "ready" || strings.TrimSpace(c.Text) == "" {
+		if a.State != "ready" || len(a.Queue) > 0 || strings.TrimSpace(c.Text) == "" {
 			return "", stale
 		}
 		a.ExecutionID = uid()
@@ -132,6 +184,10 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		return "", e
 	}
 	if c.Action == "new" || c.Action == "send" {
+		if native {
+			s.startNative(a, text)
+			return a.ID, nil
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		a.checkCancel = cancel
 		s.wg.Add(1)

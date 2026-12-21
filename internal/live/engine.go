@@ -26,7 +26,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		// Do not suspend other threads while the selected CLI exports its schema.
 		var probeErr error
 		id := "codex"
-		if c.Agent == "opencode" {
+		if c.Agent != "" {
 			id = c.Agent
 		}
 		info, probeErr = s.InspectAgent(id, c.Program, false)
@@ -75,8 +75,8 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	if a != nil && (a.Imported || a.Archived) {
 		return "", stale
 	}
-	if c.Agent == "opencode" || a != nil && a.Installation.Agent == "opencode" {
-		if batch != nil && batch.launch == 0 || c.Agent != "opencode" {
+	if external(c.Agent) || a != nil && external(a.Installation.Agent) {
+		if batch != nil && batch.launch == 0 || !external(c.Agent) {
 			return "", stale
 		}
 		return s.openCommand(c, a, info, source, batch)

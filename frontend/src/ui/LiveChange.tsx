@@ -130,17 +130,19 @@ export function ChangeApproval({
 }
 
 export function EditFile({
+  readOnly,
   path,
   close,
   save,
 }: {
+  readOnly: boolean
   path: string
   close: () => void
   save: (value: string) => void
 }) {
   const [value, set] = useState(path)
   return (
-    <Dialog title="修改文件" close={close}>
+    <Dialog title={readOnly ? '查阅文件' : '修改文件'} close={close}>
       <div className="live-edit">
         <label>
           项目相对路径
@@ -155,7 +157,9 @@ export function EditFile({
           发送时会将指定文件全文和你的要求交给当前模型。支持 64 KiB 以内的
           Go、JavaScript、TypeScript 和 Python 源码。请勿发送凭据。
         </p>
-        <p>先看方案和差异。写入与测试分别确认。</p>
+        <p>
+          {readOnly ? '仅此条消息附加快照，工具保持关闭。' : '先看方案和差异。写入与测试分别确认。'}
+        </p>
         <div className="decision-buttons">
           <button className="secondary" onClick={() => save('')}>
             仅分析

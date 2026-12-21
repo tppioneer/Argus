@@ -63,6 +63,7 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	ReadPath                                                    string `json:",omitempty"`
 	Origin, TransferScope                                       string `json:",omitempty"`
 	Agent                                                       string `json:",omitempty"`
 	Model                                                       string `json:",omitempty"`
@@ -71,6 +72,7 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	prepareProvider    func(string)
 	export             func() (string, error)
 	loaded, scheduling bool
 	mu                 sync.Mutex
@@ -88,6 +90,7 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	stopNative                     chan struct{}
 	assignment, limited, limitNote string
 	nextCursor                     int
 	initialBatch                   *Batch

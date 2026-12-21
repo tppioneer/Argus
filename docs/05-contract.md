@@ -498,3 +498,7 @@ LiveItem.Assignment 为只读快照。Sources、Checks、Dependencies、Decision
 ### AG-04 安装与交接
 DiscoverAgents() 仅枚举，PickProgram(id) 使用原生文件选择器，DesktopPresent(id) 只查桌面安装目录。InspectAgent(id,path,force) 返回 Installation，增加 Protocol、Account、Reply、Tools 和 Features.ProjectRead、Propose、Apply、Verify、Permission。未知值不授予能力。例子为 {"Agent":"agy","Transport":"ACP","Features":{"Text":false},"Reason":"已定位程序，暂未核验协议与工具权限"}。
 HandoffTargets(source) 只列出本机可对话候选。HandoffFor(source,target,path) 将摘要版本、目标和程序路径绑定在 Scope 内，执行时重新核对。原有 HandoffPreview 保留兼容。恢复使用原 ProjectID、Program、Thread、ExecutionID、Turn，NativeCursor 和 NativeRequest 可选。原生请求无游标时显示本地历史。
+
+### AG-05 会话传输
+
+Dispatch 仍使用原 Command。Agent=opencode 保留 run，opencode-acp 使用 ACP v1。例子为 {"Agent":"opencode-acp","Action":"send","ReadPath":"src/sum.js","Text":"解释求和过程"}，其他身份字段沿用已绑定会话。ReadPath 只用于当前输入，后续排队不继承。session/update 在确认 Thread 后写入本地序号，end_turn/取消/未核实分开处理。

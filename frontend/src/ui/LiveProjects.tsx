@@ -181,10 +181,7 @@ export function LiveProjects({
                         disabled={busy}
                         title={s.Title}
                       >
-                        <AgentIcon
-                          id={s.Installation?.Agent === 'opencode' ? 'opencode' : 'codex'}
-                          size={16}
-                        />
+                        <AgentIcon id={s.Installation?.Agent || 'codex'} size={16} />
                         <span>{s.Title}</span>
                         {waiting.some((d) => d.SessionID === s.ID) && <i aria-label="待处理" />}
                         {s.Queue?.length ? (

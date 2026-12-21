@@ -79,6 +79,7 @@ type Command = {
   TransferScope?: string
   Agent?: string
   Model?: string
+  ReadPath?: string
   EditPath?: string
   ID: string
   ProjectID: string

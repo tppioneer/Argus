@@ -1,0 +1,285 @@
+package live
+
+import (
+	"argus.local/desktop/internal/agent"
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+func isolatedEnv(keys ...string) []string {
+	var env []string
+outer:
+	for _, v := range os.Environ() {
+		for _, k := range keys {
+			if strings.HasPrefix(strings.ToUpper(v), k) {
+				continue outer
+			}
+		}
+		env = append(env, v)
+	}
+	return env
+}
+func cliOutput(ctx context.Context, path string, args ...string) string {
+	cmd := exec.CommandContext(ctx, path, args...)
+	prepare(cmd)
+	cmd.WaitDelay = time.Second
+	b, e := cmd.CombinedOutput()
+	if e != nil || len(b) > 65536 {
+		return ""
+	}
+	return strings.TrimSpace(string(b))
+}
+
+func openACPCommand(ctx context.Context, path, root string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, path, "acp", "--pure", "--cwd", root)
+	cmd.Dir = root
+	cmd.Env = append(isolatedEnv("OPENCODE_", "XDG_CONFIG_HOME="), "XDG_CONFIG_HOME="+filepath.Join(root, "config"), "OPENCODE_DISABLE_PROJECT_CONFIG=1", "OPENCODE_DISABLE_AUTOUPDATE=1", "OPENCODE_DISABLE_DEFAULT_PLUGINS=1", "OPENCODE_DISABLE_MODELS_FETCH=1", "OPENCODE_DISABLE_CLAUDE_CODE=1", "OPENCODE_DISABLE_EXTERNAL_SKILLS=1", "OPENCODE_DISABLE_LSP_DOWNLOAD=1", `OPENCODE_CONFIG_CONTENT={"permission":{"*":"deny"},"mcp":{},"share":"disabled","autoupdate":false}`)
+	return cmd
+}
+func inspectOpenACP(ctx context.Context, i agent.Installation) agent.Installation {
+	i.Version = cliOutput(ctx, i.Path, "--version")
+	i.Reason = "请安装支持 acp --pure 的 OpenCode CLI"
+	if i.Version == "" || !strings.Contains(cliOutput(ctx, i.Path, "acp", "--help"), "--pure") {
+		return i
+	}
+	dir, e := os.MkdirTemp("", "argus-probe-")
+	if e != nil {
+		return i
+	}
+	defer os.RemoveAll(dir)
+	h, e := probeACP(ctx, openACPCommand(ctx, i.Path, dir))
+	if e != nil || !strings.EqualFold(h.AgentInfo.Name, "OpenCode") {
+		return i
+	}
+	i.Protocol = "ACP v1"
+	i.Features = agent.Features{Text: true, ReadOnly: true, Queue: true, Interrupt: true, Resume: h.resume() || h.AgentCapabilities.LoadSession, Stream: true, ProjectRead: true}
+	i.Tools = "工具关闭 · 仅附加用户指定的源码"
+	i.Reason = ""
+	return i
+}
+
+type nativeTurn struct {
+	identity, thread, model, root, program, agent, text string
+	stop                                                chan struct{}
+}
+
+func (s *Service) startNative(a *session, text string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	a.checkCancel = cancel
+	n := nativeTurn{a.ExecutionID, a.Thread, a.Model, filepath.Join(filepath.Dir(s.directory), "sessions", a.ID), a.Program, a.Installation.Agent, text, make(chan struct{})}
+	a.stopNative = n.stop
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		defer cancel()
+		state, err := s.speakACP(ctx, cancel, a, &n)
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if s.closed || s.broken || a.ExecutionID != n.identity {
+			return
+		}
+		a.checkCancel = nil
+		a.stopNative = nil
+		if err != nil || state == "" {
+			state = "failed"
+			a.Notice = "未取得完整回执，请核对本机登录、模型和会话。未自动重发。"
+			var rpc *rpcFailure
+			if errors.As(err, &rpc) {
+				a.Notice = rpc.Error()
+			}
+			if err != nil && strings.Contains(err.Error(), "模型") {
+				a.Notice = err.Error()
+			}
+		} else if state == "stopped" {
+			a.Notice = "已确认停止"
+		} else {
+			a.Installation.Reply = "已收到模型回复"
+			a.Installation.Account = "当前会话可用"
+		}
+		a.transition(a.ExecutionID, state)
+		a.ExecutionID = ""
+		a.Turn = ""
+		a.State = "ready"
+		if state != "completed" {
+			a.Paused = len(a.Queue) > 0
+		}
+		if s.commit(a, nil) != nil {
+			return
+		}
+		if len(a.Queue) > 0 && !a.Paused && a.State == "ready" {
+			s.nextNative(a)
+		}
+	}()
+}
+func (s *Service) nextNative(a *session) error {
+	it := a.Queue[0]
+	a.Queue = a.Queue[1:]
+	a.Paused = false
+	a.ExecutionID = it.ExecutionID
+	a.Turn = uid()
+	a.State = "running"
+	a.Notice = ""
+	it.Turn = a.Turn
+	it.State = "complete"
+	a.put(it)
+	if e := s.commit(a, nil); e != nil {
+		return e
+	}
+	s.startNative(a, it.Text)
+	return nil
+}
+func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *session, n *nativeTurn) (string, error) {
+	if err := os.MkdirAll(n.root, 0700); err != nil {
+		return "", err
+	}
+	if s.prepareProvider != nil {
+		s.prepareProvider(n.root)
+	}
+	cmd := openACPCommand(ctx, n.program, n.root)
+	c, e := startACP(cmd)
+	if e != nil {
+		return "", e
+	}
+	defer c.close()
+	h, e := c.initialize()
+	if e != nil {
+		return "", e
+	}
+	params := object{"cwd": n.root, "mcpServers": []object{}}
+	start := "session/new"
+	if n.thread != "" {
+		params["sessionId"] = n.thread
+		if h.resume() {
+			start = "session/resume"
+		} else if h.AgentCapabilities.LoadSession {
+			start = "session/load"
+		} else {
+			return "", stale
+		}
+	}
+	var data struct {
+		SessionID     string
+		ConfigOptions []struct {
+			ID, CurrentValue string
+			Options          []struct{ Value string }
+		}
+	}
+	if e = c.call(start, params, &data); e != nil {
+		return "", e
+	}
+	if n.thread == "" {
+		n.thread = data.SessionID
+	}
+	if n.thread == "" || data.SessionID != "" && data.SessionID != n.thread {
+		return "", stale
+	}
+	if n.model != "" {
+		current := ""
+		for _, opt := range data.ConfigOptions {
+			if opt.ID == "model" {
+				current = opt.CurrentValue
+			}
+		}
+		if current != n.model {
+			var answer struct {
+				ConfigOptions []struct{ ID, CurrentValue string }
+			}
+			if e = c.call("session/set_config_option", object{"sessionId": n.thread, "configId": "model", "value": n.model}, &answer); e != nil {
+				return "", e
+			}
+			for _, opt := range answer.ConfigOptions {
+				if opt.ID == "model" {
+					current = opt.CurrentValue
+				}
+			}
+			if current != n.model {
+				return "", errors.New("请核对 ACP 中可用的模型名称")
+			}
+		}
+	}
+	s.mu.Lock()
+	if s.closed || s.broken || a.ExecutionID != n.identity {
+		s.mu.Unlock()
+		return "", stale
+	}
+	a.Thread = n.thread
+	if a.State == "stopping" {
+		s.mu.Unlock()
+		return "stopped", nil
+	}
+	e = s.commit(a, nil)
+	s.mu.Unlock()
+	if e != nil {
+		return "", e
+	}
+	var b strings.Builder
+	item := uid()
+	c.event = func(method string, id, p json.RawMessage) any {
+		var u struct {
+			SessionID string
+			Update    struct {
+				SessionUpdate, ToolCallID, Status, Title string
+				Content                                  struct{ Type, Text string }
+			}
+		}
+		if method != "session/update" || json.Unmarshal(p, &u) != nil || u.SessionID != n.thread {
+			return nil
+		}
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if s.closed || s.broken || a.ExecutionID != n.identity {
+			return nil
+		}
+		switch u.Update.SessionUpdate {
+		case "agent_message_chunk":
+			if u.Update.Content.Type != "text" {
+				return nil
+			}
+			b.WriteString(u.Update.Content.Text)
+			a.put(Item{ID: item, Role: "assistant", Turn: a.Turn, Text: b.String(), State: "streaming"})
+		case "tool_call", "tool_call_update":
+			a.put(Item{ID: digest(encode([]string{a.ExecutionID, u.Update.ToolCallID})), Role: "tool", Text: strings.TrimSpace(u.Update.Title + " " + u.Update.Status), State: "recorded", Turn: a.Turn})
+		default:
+			return nil
+		}
+		a.NativeCursor++
+		if s.commit(a, nil) != nil {
+			kill()
+		}
+		return nil
+	}
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		select {
+		case <-done:
+			return
+		case <-n.stop:
+		}
+		timeout := time.AfterFunc(4*time.Second, kill)
+		defer timeout.Stop()
+		c.cancel(n.thread)
+		<-done
+	}()
+	var result struct{ StopReason string }
+	e = c.call("session/prompt", object{"sessionId": n.thread, "prompt": []object{{"type": "text", "text": n.text}}}, &result)
+	if e != nil {
+		return "", e
+	}
+	if result.StopReason == "cancelled" {
+		return "stopped", nil
+	}
+	if result.StopReason != "end_turn" || b.Len() == 0 {
+		return "", errors.New("未收到完整模型答复")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a.put(Item{ID: item, Role: "assistant", Turn: a.Turn, Text: b.String(), State: "complete"})
+	return "completed", nil
+}

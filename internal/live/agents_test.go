@@ -2,9 +2,11 @@ package live
 
 import (
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
+
 	"path/filepath"
 	"strings"
 	"testing"
@@ -142,5 +144,107 @@ func TestImportHistory(t *testing.T) {
 	}
 	if e = s.PinHistory(s.order[0], true); e != nil {
 		t.Fatal(e)
+	}
+}
+
+func TestOpenCodeACP(t *testing.T) {
+	exe := os.Getenv("ARGUS_TEST_OPENCODE")
+	if exe == "" {
+		t.Skip("set ARGUS_TEST_OPENCODE to an official OpenCode executable")
+	}
+	root := t.TempDir()
+	for _, k := range []string{"HOME", "USERPROFILE", "XDG_CACHE_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"} {
+		t.Setenv(k, root)
+	}
+	t.Setenv("PATH", filepath.Dir(exe)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	seen := make(chan bool, 6)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		seen <- strings.Contains(string(raw), "source-witness")
+		if strings.Contains(string(raw), "cancel-now") {
+			select {
+			case <-r.Context().Done():
+				return
+			case <-time.After(12 * time.Second):
+			}
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprintln(w, `data: {"id":"fixture","object":"chat.completion.chunk","model":"tiny","created":12345,"choices":[{"index":0,"delta":{"role":"assistant","content":"read ok"},"finish_reason":"stop"}],"usage":{"prompt_tokens":4,"completion_tokens":2,"total_tokens":6}}`)
+		fmt.Fprint(w, "\ndata: [DONE]\n\n")
+	}))
+	defer srv.Close()
+	s, e := open(root, []string{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer Close(s)
+	if e = s.SavePreferences(AgentPreferences{OpenModel: "local/tiny"}); e != nil {
+		t.Fatal(e)
+	}
+	if e = os.WriteFile(filepath.Join(s.directory, "sum.js"), []byte("// source-witness"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	// Seed only the loopback provider in the isolated configuration directory.
+	s.prepareProvider = func(root string) {
+		dir := filepath.Join(root, "config", "opencode")
+		os.MkdirAll(dir, 0700)
+		cfg := fmt.Sprintf(`{"enabled_providers":["local"],"provider":{"local":{"npm":"@ai-sdk/openai-compatible","name":"local","options":{"baseURL":"%s/v1","apiKey":"demo"},"models":{"tiny":{"name":"tiny"}}}}}`, srv.URL)
+		os.WriteFile(filepath.Join(dir, "opencode.json"), []byte(cfg), 0600)
+	}
+	c := Command{Agent: "opencode-acp", Program: exe, Directory: s.directory, ProjectID: s.projects[0].ID}
+	act := func(action, text string) {
+		c.Action = action
+		c.Text = text
+		c.ID = uid()
+		id, e := s.Dispatch(c)
+		if e != nil {
+			t.Fatal(action, e)
+		}
+		c.Session = id
+		c.ReadPath = ""
+	}
+	wait := func(count int) View {
+		for end := time.Now().Add(55 * time.Second); time.Now().Before(end); {
+			data, e := s.Snapshot()
+			if e != nil {
+				t.Fatal(e)
+			}
+			a := data.Sessions[0]
+			if a.State == "ready" && len(a.Queue) == 0 {
+				if len(a.Messages) < count || a.Thread == "" {
+					t.Fatal(a.State, a.Notice, len(a.Messages))
+				}
+				return a
+			}
+			if a.Notice != "" && a.Paused {
+				t.Fatal(a.Notice)
+			}
+			time.Sleep(80 * time.Millisecond)
+		}
+		t.Fatal("waiting for ACP")
+		return View{}
+	}
+	c.ReadPath = "sum.js"
+	act("new", "read")
+	act("enqueue", "continue")
+	first := wait(4)
+	if !<-seen {
+		t.Fatal("missing attached source")
+	}
+	<-seen
+	act("close", "")
+	act("resume", "")
+	act("send", "cancel-now")
+	select {
+	case <-seen:
+	case <-time.After(35 * time.Second):
+		t.Fatal("awaiting prompt")
+	}
+	snap, _ := s.Snapshot()
+	c.Turn = snap.Sessions[0].Turn
+	act("stop", "")
+	last := wait(5)
+	if first.Thread != last.Thread || last.Notice != "已确认停止" {
+		t.Fatal(last.Notice)
 	}
 }
