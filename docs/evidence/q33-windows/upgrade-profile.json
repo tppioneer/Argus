@@ -1,0 +1,52 @@
+{
+  "version": "0.6.0.32",
+  "installed": true,
+  "launches": 3,
+  "profilesPreserved": true,
+  "checks": [
+    {
+      "checkpoint": true,
+      "messages": 8,
+      "outcomes": 1,
+      "phase": "seed",
+      "preferences": true,
+      "receipts": 8,
+      "reports": 1,
+      "schema": 2,
+      "sessions": 1
+    },
+    {
+      "checkpoint": true,
+      "messages": 8,
+      "outcomes": 1,
+      "phase": "upgrade",
+      "preferences": true,
+      "receipts": 8,
+      "reports": 1,
+      "schema": 3,
+      "sessions": 1
+    },
+    {
+      "checkpoint": true,
+      "messages": 8,
+      "outcomes": 1,
+      "phase": "backup",
+      "preferences": true,
+      "receipts": 8,
+      "reports": 1,
+      "schema": 2,
+      "sessions": 1
+    },
+    {
+      "checkpoint": true,
+      "messages": 8,
+      "outcomes": 1,
+      "phase": "restore",
+      "preferences": true,
+      "receipts": 8,
+      "reports": 1,
+      "schema": 3,
+      "sessions": 1
+    }
+  ]
+}

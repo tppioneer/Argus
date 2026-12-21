@@ -1,10 +1,10 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.31 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.31/Argus-Setup-Windows-x64.zip) · [0.6.0.32 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.32 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.32/Argus-Setup-Windows-x64.zip) · [0.6.0.32 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
 [当前工作范围](docs/02-roadmap.md#当前工作范围)　Bot 已移交用户重构，以下相关内容仅保留历史交付记录。
 
-**Q33 · Windows 升级和恢复**　0.6.0.32 便携版。使用含偏好与完整会话的旧版样例核对迁移和从快照重开。[设计与验收](docs/56-upgrade-profile.md)
+**Q33 · Windows 升级和恢复**　0.6.0.32 安装版和便携版。使用含偏好与完整会话的旧版样例核对迁移和从快照重开。[设计与验收](docs/56-upgrade-profile.md)
 
 **Q32 · 会话整理**　0.6.0.31 安装版和便携版。点会话标题可置顶、改名、移至其他项目列表、移回历史或归档。移动后保留原工作项目。[设计与验收](docs/55-session-menu.md)
 
