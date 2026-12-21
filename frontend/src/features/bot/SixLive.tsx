@@ -20,6 +20,7 @@ import { avatar } from './RelayFrame'
 import type { Controller } from './SixIssues'
 import {
   batch,
+  concurrency,
   status,
   delivery,
   initialPlan,
@@ -40,7 +41,6 @@ import {
 
 type Props = Controller & { view: string; show: (v: string) => void }
 const append = '再帮我处理 #1056 和 #1057。'
-const prioritize = '#1057 优先处理，客户催得比较急。'
 export function ChatDock({ plan: p, update, view, show }: Props) {
   const [draft, edit] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
@@ -82,7 +82,7 @@ export function ChatDock({ plan: p, update, view, show }: Props) {
         <textarea
           ref={input}
           rows={1}
-          placeholder={live ? '继续对话、追加问题单或调整优先级…' : '询问接下来的安排…'}
+          placeholder={live ? '继续对话、追加问题单或查询进度…' : '询问接下来的安排…'}
           aria-label="继续对话"
           value={draft}
           onChange={(e) => edit(e.target.value)}
@@ -97,9 +97,6 @@ export function ChatDock({ plan: p, update, view, show }: Props) {
             </button>
           )}
           {live && p.added.length < 2 && <button onClick={() => send(append)}>追加两单</button>}
-          {live && p.added.includes(1057) && p.priority !== 6 && !p.finished.includes(6) && (
-            <button onClick={() => send(prioritize)}>优先 #1057</button>
-          )}
           {live && (
             <button onClick={() => send(done ? '#1056 的结果呢？' : '整体进度怎么样？')}>
               {done ? '查上传结果' : '问进度'}
@@ -132,7 +129,7 @@ export function Board({ plan: p, update, view, show }: Props) {
     const state = status(p, j)
     if (state === '已验证') return j.tests + ' 项测试通过 · ' + receipt(p, j)
     if (state === '执行中') return j.depends ? '任务 04 已验证 · 独立分支继续' : branch(j)
-    if (state === '排队中') return p.priority === j.id ? '优先 · 下一个空闲名额' : '等待空闲名额'
+    if (state === '排队中') return '有空位时自动开始'
     if (state === '等待 04') return '等待订单状态校验通过'
     if (state === '已暂停') return '发消息恢复 #' + j.tickets[0]
     if (state === '待批准') return '仅此项写入授权'
@@ -178,7 +175,10 @@ export function Board({ plan: p, update, view, show }: Props) {
         <div className="six-panel">
           <div className="six-bar">
             <GitBranch size={16} />
-            Orbit Web <b>并发 {running.length} / 3</b>
+            Orbit Web{' '}
+            <b>
+              并发 {running.length} / {concurrency}
+            </b>
             <button className="six-link" onClick={() => show('trees')}>
               查看工作区 <ChevronRight size={14} />
             </button>

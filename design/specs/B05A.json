@@ -4,7 +4,7 @@
   "title": "执行中追加两张单",
   "section": "任务分发",
   "baseline": "../screenshots/B05A-six-append.png",
-  "sha256": "03696a3f4f658fd9d69a4ebc9a09e7b7c8ae3ae868c357140df2ea1c3e457ec3",
+  "sha256": "30faa4c9182b84dde4e82000c7f28ac2439204743b5a5ca9b8050fb6237d3f9b",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -709,21 +709,10 @@
       "style": 32
     },
     {
-      "label": "优先 #1057",
-      "selector": "button",
-      "box": [
-        556.86,
-        811.31,
-        83.09,
-        29.38
-      ],
-      "style": 33
-    },
-    {
       "label": "问进度",
       "selector": "button",
       "box": [
-        645.95,
+        556.86,
         811.31,
         57.2,
         29.38
@@ -1185,7 +1174,7 @@
       "style": 56
     },
     {
-      "label": "对话记录 · 1 优先 #1057 问进度",
+      "label": "对话记录 · 1 问进度",
       "selector": "div.six-chatbox",
       "box": [
         432,

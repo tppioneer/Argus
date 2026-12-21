@@ -4,9 +4,9 @@
 
 本分支为设计演练。一个 Bot 绑定一个项目，可在不同对话中跟进该项目的任务，每个执行任务开始修改时分配独立的模拟 worktree。
 
-**从 6 张问题单到 Git 交付**　打开[离线原型](design/prototypes/Argus-Windows.html)，选择「六张问题单 · 智能拆解」。发送目标，查看方案，试着拆开订单任务并派发。在对话框选择「追加两单」，让 #1057 优先，推进演示并回答两项业务问题。验证完成后可按分支检视、提交、推送并创建 MR。
+**从 6 张问题单到 Git 交付**　打开[离线原型](design/prototypes/Argus-Windows.html)，选择「六张问题单 · 智能拆解」。发送目标，查看方案，试着拆开订单任务并派发。在对话框选择「追加两单」，推进演示，观察 #1057 在出现空位后自动开始，再回答两项业务问题。验证完成后可按分支检视、提交、推送并创建 MR。
 
-[核对依据](design/screenshots/B02-six-analysis.png) · [初版方案](design/screenshots/B03-six-plan.png) · [调整分组](design/screenshots/B04-six-revision.png) · [并行执行](design/screenshots/B05-six-dispatch.png) · [追加任务](design/screenshots/B05A-six-append.png) · [继续对话](design/screenshots/B05C-six-chat.png) · [业务决策](design/screenshots/B07-six-decision.png) · [Git 交付](design/screenshots/B10-six-delivery.png) · [MR 回执](design/screenshots/B13-six-published.png)
+[核对依据](design/screenshots/B02-six-analysis.png) · [初版方案](design/screenshots/B03-six-plan.png) · [调整分组](design/screenshots/B04-six-revision.png) · [并行执行](design/screenshots/B05-six-dispatch.png) · [追加任务](design/screenshots/B05A-six-append.png) · [并发补位](design/screenshots/B05B-six-refill.png) · [继续对话](design/screenshots/B05C-six-chat.png) · [业务决策](design/screenshots/B07-six-decision.png) · [Git 交付](design/screenshots/B10-six-delivery.png) · [MR 回执](design/screenshots/B13-six-published.png)
 
 演练使用固定样例模拟 Agent 判断、验证与 MR，未连接线上问题单或真实仓库。以下版本资料保留原始设计基线。
 
@@ -48,7 +48,7 @@ npm.cmd run dev
 | `/argus-thread.html#reply` | C01 从「优化首页加载性能」查看回复、切换结果和追问链接 |
 | `/argus-thread.html#handoff` | H01 独立演练。Codex 套餐额度用尽后，悬停右侧圆球，通过扇形菜单切换 Agent，或先保存提交配置 |
 | `/argus-thread.html#publish` | [H02 快捷提交](docs/CHAT.md#h02-快捷提交)。选择 git push 或企业 git mr、目标分支和可选的提交前同步。单击向当前会话发送提示词，Agent 预检并生成提交说明。Ctrl + 鼠标左键重新配置 |
-| `/argus-bot.html#six` | 六单演练 · 确认拆解 → 对话追加两单 → 调整优先级 → 处理业务决定 → 核对分支并交付 |
+| `/argus-bot.html#six` | 六单演练 · 确认拆解 → 对话追加两单 → 并行执行与自动补位 → 处理业务决定 → 核对分支并交付 |
 | `/argus-bot.html` | Bot 创建、按标题分析、逐项授权与同项目并行修改 |
 | `/argus-focus.html#overview` | 并发概览和需要用户决定的事项 |
 | `/argus-space.html#history` | 从历史任务进入工作区回收 |

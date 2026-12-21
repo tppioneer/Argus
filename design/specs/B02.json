@@ -4,7 +4,7 @@
   "title": "主 Agent 核对上下文",
   "section": "任务分发",
   "baseline": "../screenshots/B02-six-analysis.png",
-  "sha256": "ba65e0935a9905f64b8898a2eda1202faec725d7d13ed0cfd7c03c6ae65aa1f6",
+  "sha256": "fbe8b9ffeec96eef66ec99166992b5ccda05cbe2a9ca7f3a417bf7d4ebbe1af8",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -859,12 +859,12 @@
       "style": 45
     },
     {
-      "label": "帮我处理这 6 张问题单，优先解决影响客户使用的，上传相关的问题注意兼容",
+      "label": "帮我处理这 6 张问题单，上传功能需要兼容旧版本。",
       "selector": "div.six-goal",
       "box": [
-        687.44,
+        895.94,
         210,
-        562.56,
+        354.06,
         41.69
       ],
       "style": 46
@@ -925,7 +925,7 @@
       "style": 50
     },
     {
-      "label": "提取交付要求 搜索和上传影响客户，优先处理。#1051 需要覆盖新旧版接",
+      "label": "提取交付要求 搜索、上传和分页可并行修改。#1051 需要同时验证新旧版",
       "selector": "div.six-evidence",
       "box": [
         433,

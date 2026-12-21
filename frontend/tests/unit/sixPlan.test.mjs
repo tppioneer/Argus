@@ -79,7 +79,7 @@ test('四任务和五任务两条路径均可逐项批准并交付', () => {
   }
 })
 
-test('追加与优先不抢占，暂停保留工作区，其他项目不能进入本批', () => {
+test('按就绪顺序自动补位，暂停保留工作区，其他项目不能进入本批', () => {
   const p = schedule(start)
   const appended = message(p, '再帮我处理 #1056 和 #1057')
   assert.deepEqual(batch(appended)[1].tickets, [1051, 1056])
@@ -88,15 +88,19 @@ test('追加与优先不抢占，暂停保留工作区，其他项目不能进�
   assert.equal(batch(message(appended, '追加 #1056 和 #1057')).length, 6)
   assert.equal(batch(message(p, '追加 Nova API #1057')).length, 5)
   const both = decide(appended, 'refund', '原路自动退款')
-  const priority = message(both, '#1057 优先')
-  assert.deepEqual(priority.active, [1, 2, 3])
-  assert.equal(hasTree(priority, batch(priority)[5]), false)
-  const paused = message(priority, '暂停 #1052')
+  assert.deepEqual(both.queued, [6, 4])
+  assert.deepEqual(both.active, [1, 2, 3])
+  assert.equal(hasTree(both, batch(both)[5]), false)
+  const paused = message(both, '暂停 #1052')
   assert.deepEqual(paused.active, [1, 2, 6])
   assert.equal(hasTree(paused, batch(paused)[2]), true)
   const resumed = message(paused, '恢复 #1052')
   assert.equal(status(resumed, batch(resumed)[2]), '排队中')
-  assert.deepEqual(advance(resumed).active, [3, 4])
+  assert.deepEqual(resumed.queued, [4, 3])
+  const refill = advance(resumed)
+  assert.deepEqual(refill.active, [2, 6, 4])
+  assert.deepEqual(advance(refill).active, [6, 4, 3])
+  assert.deepEqual(advance(both).active, [2, 3, 6])
 })
 test('仅分析不写入，默认不提交；按分支单独确认，已完成步骤不可回退', () => {
   const readOnly = schedule({ ...start, scope: 0 })

@@ -4,7 +4,7 @@
   "title": "按执行分支选择待提交变更",
   "section": "任务分发",
   "baseline": "../screenshots/B10-six-delivery.png",
-  "sha256": "cb86939cb1af5d0d69332bafcfdfc30c32c7cf9e9bd5e04b2907b727f6d98e6f",
+  "sha256": "9119115ed9fe1b578783a2cc6fafe461cc8b410cf18336f9e8b33c07473eafcc",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -747,12 +747,12 @@
       "style": 30
     },
     {
-      "label": "对话记录 · 3",
+      "label": "对话记录 · 2",
       "selector": "button.six-link",
       "box": [
         447,
         811.31,
-        106.52,
+        106.38,
         29.38
       ],
       "style": 31
@@ -761,7 +761,7 @@
       "label": "查上传结果",
       "selector": "button",
       "box": [
-        559.52,
+        559.38,
         811.31,
         82.02,
         29.38

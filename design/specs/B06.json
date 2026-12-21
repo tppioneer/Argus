@@ -4,7 +4,7 @@
   "title": "核对任务与工作区",
   "section": "任务分发",
   "baseline": "../screenshots/B06-six-worktrees.png",
-  "sha256": "9134af93c7a9725361040753a03800dc59e58532ebfbdf7bf5c0488848a56a51",
+  "sha256": "c432867399b7d6e68b9accac24e632c3c419f4b1ea2a56d2b5b29169b09d2985",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -19,7 +19,7 @@
   },
   "route": "/argus-bot.html#six",
   "action": "展开面板，查看各项工作区",
-  "expected": "一个执行任务对应一个会话，明确工作区与分支。未开始修改的任务不预建目录。",
+  "expected": "已启动的 4 个任务各有独立分支和目录，等待业务决定的 2 项尚未创建工作区。",
   "source": "../../frontend/src/features/bot/Relay.tsx",
   "related": [
     "../../frontend/src/features/bot/SixIssues.tsx",
@@ -35,7 +35,7 @@
   "scene": "../../frontend/tests/visual/scenes/23-six.mjs",
   "elements": [
     {
-      "label": "8 张单，6 个任务。3 项执行中，2 项待决策，1 项排队中。",
+      "label": "8 张单，6 个任务。1 项已验证，3 项执行中，2 项待决策。",
       "selector": "div.six-last",
       "box": [
         432,
@@ -96,7 +96,7 @@
       "box": [
         492,
         193,
-        317.03,
+        317.39,
         28.5
       ],
       "style": 5
@@ -593,12 +593,12 @@
       "style": 27
     },
     {
-      "label": "对话记录 · 3",
+      "label": "对话记录 · 2",
       "selector": "button.six-link",
       "box": [
         447,
         811.31,
-        106.52,
+        106.38,
         29.38
       ],
       "style": 28
@@ -607,7 +607,7 @@
       "label": "问进度",
       "selector": "button",
       "box": [
-        559.52,
+        559.38,
         811.31,
         57.2,
         29.38
@@ -1146,7 +1146,7 @@
       "style": 51
     },
     {
-      "label": "06 修复导出中文乱码 #1057 W-06 未分配 等待空闲名额 排队",
+      "label": "06 修复导出中文乱码 #1057 W-06 fix/orbit-105",
       "selector": "div.six-row.six-tree",
       "box": [
         433,
@@ -1179,7 +1179,7 @@
       "style": 53
     },
     {
-      "label": "8 张单，6 个任务。3 项执行中，2 项待决策，1 项排队中。 对话记",
+      "label": "8 张单，6 个任务。1 项已验证，3 项执行中，2 项待决策。 对话记",
       "selector": "div.six-dock",
       "box": [
         432,
@@ -1201,7 +1201,7 @@
       "style": 55
     },
     {
-      "label": "对话记录 · 3 问进度",
+      "label": "对话记录 · 2 问进度",
       "selector": "div.six-chatbox",
       "box": [
         432,

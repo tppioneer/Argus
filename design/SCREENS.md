@@ -126,13 +126,13 @@
 | --- | --- | --- | --- |
 | [B01 · 一句话交办六张问题单](screenshots/B01-six-intake.png) | `/argus-bot.html#six` | 在小汐首页选择「拆解 6 张问题单」，检查可编辑的目标和授权 | 确认 Orbit Web 的 6 张原单和本批权限。常规修复可自主进行，业务规则需要人决定。 |
 | [B02 · 主 Agent 核对上下文](screenshots/B02-six-analysis.png) | `/argus-bot.html#six` | 发送目标，查看只读分析 | 从原单、复现路径和已有任务核对分组依据，尚未启动执行会话。 |
-| [B03 · 六张单拆成四个任务](screenshots/B03-six-plan.png) | `/argus-bot.html#six` | 查看拆解方案 | 保留全部单号，显示优先级、合并理由与可并行范围，允许直接确认或调整。 |
+| [B03 · 六张单拆成四个任务](screenshots/B03-six-plan.png) | `/argus-bot.html#six` | 查看拆解方案 | 保留全部单号，说明分组依据和依赖关系，可独立修改的任务默认并行。 |
 | [B04 · 用自然语言调整拆分](screenshots/B04-six-revision.png) | `/argus-bot.html#six` | 发送「#1053 和 #1054 分开处理，其他按你的建议来」 | 更新为 5 项，搜索两单仍联合修复。订单拆成两个任务，保留执行依赖。 |
 | [B05 · 三项并行，两项待决策](screenshots/B05-six-dispatch.png) | `/argus-bot.html#six` | 确认拆分并开始执行 | 授权范围内的三项各有独立工作区，两个业务问题进入待处理。 |
 | [B05A · 执行中追加两张单](screenshots/B05A-six-append.png) | `/argus-bot.html#six` | 点「追加两单」或发送「再帮我处理 #1056 和 #1057」 | 根据原单引用，#1056 补入上传任务。#1057 新建任务，已有的 3 项继续执行。 |
-| [B05B · 对话调整优先级](screenshots/B05B-six-priority.png) | `/argus-bot.html#six` | 发送「#1057 优先处理，客户催得比较急」 | 新任务占用下一空闲名额，运行中的任务不被抢占。 |
-| [B05C · 折叠任务面板继续对话](screenshots/B05C-six-chat.png) | `/argus-bot.html#six` | 折叠面板，询问整体进度 | 回看追加与调度对话，核对 8 张单、6 个任务及等待原因。 |
-| [B06 · 核对任务与工作区](screenshots/B06-six-worktrees.png) | `/argus-bot.html#six` | 展开面板，查看各项工作区 | 一个执行任务对应一个会话，明确工作区与分支。未开始修改的任务不预建目录。 |
+| [B05B · 有空位时自动启动下一项](screenshots/B05B-six-refill.png) | `/argus-bot.html#six` | 点击「推进演示」模拟一项验证完成 | 一项验证完成，#1057 自动开始，其他两项继续执行。3 个并发名额保持占满。 |
+| [B05C · 折叠任务面板继续对话](screenshots/B05C-six-chat.png) | `/argus-bot.html#six` | 折叠面板，询问整体进度 | 回看追加记录，核对 8 张单、6 个任务和当前并发进度。 |
+| [B06 · 核对任务与工作区](screenshots/B06-six-worktrees.png) | `/argus-bot.html#six` | 展开面板，查看各项工作区 | 已启动的 4 个任务各有独立分支和目录，等待业务决定的 2 项尚未创建工作区。 |
 | [B07 · 在待处理决定退款规则](screenshots/B07-six-decision.png) | `/argus-bot.html#six` | 返回进度，推进演示，打开侧栏待处理，选择人工审核 | 同一份决定可从两处处理。针对 #1053 展示一项明确选择及影响。 |
 | [B08 · 在 Bot 内处理第二个问题](screenshots/B08-six-followup.png) | `/argus-bot.html#six` | 确认退款规则，返回 Bot，查看 #1054 | 前一决定生效，其余修复可独立完成。请用户选择重复提交的处理方式。 |
 | [B09 · 按依赖继续执行](screenshots/B09-six-dependency.png) | `/argus-bot.html#six` | 确认重复提交规则，推进至取消逻辑验证完成 | #1054 沿用 #1053 的验证结果，独立分支执行，已完成任务保留结果。 |

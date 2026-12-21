@@ -1,6 +1,5 @@
 // Offline examples only. Tickets retain their individual acceptance criteria after grouping.
-export const instruction =
-  '帮我处理这 6 张问题单，优先解决影响客户使用的，上传相关的问题注意兼容旧版本。'
+export const instruction = '帮我处理这 6 张问题单，上传功能需要兼容旧版本。'
 export const splitRequest = '#1053 和 #1054 分开处理，其他按你的建议来。'
 export const issues = [
   ['搜索条件丢失', '重载列表后仍保留已选筛选条件'],
@@ -93,7 +92,7 @@ export interface Plan {
   finished: number[]
   scope: number
   added: number[]
-  priority?: number
+  queued: number[]
   paused: number[]
   active?: number[]
   started: number[]
@@ -115,6 +114,7 @@ export function initialPlan(prompt = instruction): Plan {
     scope: 1,
     added: [],
     paused: [],
+    queued: [],
     started: [],
     log: [],
     git: {},
@@ -238,22 +238,23 @@ function waiting(p: Plan, j: Job) {
   if (j.depends && !p.finished.includes(j.depends)) return '等待 04'
   return ''
 }
-function slots(p: Plan) {
-  const candidates = batch(p)
+export const concurrency = 3
+// Running jobs keep their slots. Only ready jobs enter the queue, in arrival order.
+function allocate(p: Plan) {
+  const eligible = batch(p)
     .filter((j) => !waiting(p, j))
     .map((j) => j.id)
-  const retained = (p.active ?? []).filter((id) => candidates.includes(id))
-  const free = candidates
-    .filter((id) => !retained.includes(id))
-    .sort((a, b) => Number(b === p.priority) - Number(a === p.priority))
-  return [...retained, ...free].slice(0, 3)
+  const ordered = [...new Set([...(p.active ?? []), ...p.queued, ...eligible])].filter((id) =>
+    eligible.includes(id),
+  )
+  return { active: ordered.slice(0, concurrency), queued: ordered.slice(concurrency) }
 }
 export function schedule(p: Plan): Plan {
-  const active = slots(p)
-  return { ...p, active, started: [...new Set([...p.started, ...active])] }
+  const { active, queued } = allocate(p)
+  return { ...p, active, queued, started: [...new Set([...p.started, ...active])] }
 }
 export function status(p: Plan, j: Job) {
-  return waiting(p, j) || ((p.active ?? slots(p)).includes(j.id) ? '执行中' : '排队中')
+  return waiting(p, j) || ((p.active ?? allocate(p).active).includes(j.id) ? '执行中' : '排队中')
 }
 export function hasTree(p: Plan, j: Job) {
   return p.started.includes(j.id) || ['执行中', '已验证'].includes(status(p, j))
@@ -281,14 +282,19 @@ export function publish(p: Plan, ids: number[], level: number): Plan {
   }
 }
 export function advance(p: Plan): Plan {
-  const ready = p.active ?? slots(p)
-  if (!ready.length) return p
-  const next = schedule({ ...p, finished: [...p.finished, ...ready] })
+  const { active, queued } = allocate(p)
+  if (!active.length) return p
+  // Show a single completion when there is a queue so the refill is visible.
+  const finished = queued.length ? active.slice(0, 1) : active
+  const next = schedule({ ...p, finished: [...p.finished, ...finished] })
+  const started = batch(next).filter((j) => next.active?.includes(j.id) && !active.includes(j.id))
   next.notice =
     next.finished.length === batch(next).length
       ? '所有任务已通过验证。可以分批交付，也可以选择全部分支。'
-      : ready.length + ' 项通过验证。' + (next.active?.includes(6) ? '#1057 已获得执行名额。' : '')
-  return p.scope > 1 ? publish(next, ready, p.scope) : next
+      : finished.length +
+        ' 项通过验证。' +
+        (started.length ? started.map(refs).join('、') + ' 已自动开始执行。' : '')
+  return p.scope > 1 ? publish(next, finished, p.scope) : next
 }
 export function progress(p: Plan) {
   const counts = new Map<string, number>()
@@ -326,7 +332,7 @@ export function message(p: Plan, text: string): Plan {
       replies.push(
         '#1057 独立建项，' +
           (status(next, extra) === '排队中'
-            ? '3 个名额已满，正在排队。'
+            ? concurrency + ' 个名额已满，有空位时自动开始。'
             : status(next, extra) + '。'),
       )
     }
@@ -334,7 +340,7 @@ export function message(p: Plan, text: string): Plan {
       replies.push('其余编号不在示例中，未派发。')
     return respond(replies.join(''), next)
   }
-  if (task && /暂停|恢复|继续执行|优先|加急/.test(request)) {
+  if (task && /暂停|恢复|继续执行/.test(request)) {
     if (p.finished.includes(task.id)) return respond('该任务已经验证完成。')
     if (ids.length !== 1 || /不要|取消|不用/.test(request))
       return respond('请指定一张单和一项操作，例如「暂停 #1052」。')
@@ -343,15 +349,9 @@ export function message(p: Plan, text: string): Plan {
         '已暂停任务 ' + two(task.id) + '，保留已有工作区。',
         schedule({ ...p, paused: [...new Set([...p.paused, task.id])] }),
       )
-    if (/恢复|继续执行/.test(request))
-      return respond(
-        '已恢复调度，仍按授权与依赖顺序执行。',
-        schedule({ ...p, paused: p.paused.filter((id) => id !== task.id) }),
-      )
-    if (status(p, task) === '执行中') return respond('#' + ids[0] + ' 正在执行，无需调整队列。')
     return respond(
-      '#' + ids[0] + ' 已优先。具备执行条件后使用下一个空闲名额，当前任务继续运行。',
-      schedule({ ...p, priority: task.id }),
+      '已恢复调度，满足授权与依赖条件后自动使用空闲名额。',
+      schedule({ ...p, paused: p.paused.filter((id) => id !== task.id) }),
     )
   }
   if (task) {
@@ -369,5 +369,5 @@ export function message(p: Plan, text: string): Plan {
   }
   if (/进度|状态|哪些|结果|汇总|怎么样|多少/.test(request) && !ids.length)
     return respond(delivery(p).length + ' 张单，' + all.length + ' 个任务。' + progress(p) + '。')
-  return respond('本次演练支持追加 #1056、#1057，查询进度，以及按单号优先、暂停或恢复任务。')
+  return respond('本次演练支持追加 #1056、#1057，查询进度，以及按单号暂停或恢复任务。')
 }

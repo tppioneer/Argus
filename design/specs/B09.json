@@ -4,7 +4,7 @@
   "title": "按依赖继续执行",
   "section": "任务分发",
   "baseline": "../screenshots/B09-six-dependency.png",
-  "sha256": "bd74bdfd1ab8c38b89bf3d2bcf86c9923d907a8612a1b1773bdad864eb183fc8",
+  "sha256": "eeafce44f2f4bd0ba4a92285ed9aef11c3a94fcceeb6a12b37f777ecf878f16d",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -35,7 +35,7 @@
   "scene": "../../frontend/tests/visual/scenes/23-six.mjs",
   "elements": [
     {
-      "label": "2 项通过验证。",
+      "label": "1 项通过验证。#1054 已自动开始执行。",
       "selector": "div.six-last",
       "box": [
         432,
@@ -687,12 +687,12 @@
       "style": 30
     },
     {
-      "label": "对话记录 · 3",
+      "label": "对话记录 · 2",
       "selector": "button.six-link",
       "box": [
         447,
         811.31,
-        106.52,
+        106.38,
         29.38
       ],
       "style": 31
@@ -701,7 +701,7 @@
       "label": "问进度",
       "selector": "button",
       "box": [
-        559.52,
+        559.38,
         811.31,
         57.2,
         29.38
@@ -1141,7 +1141,7 @@
       "style": 53
     },
     {
-      "label": "2 项通过验证。 对话记录 · 3 问进度",
+      "label": "1 项通过验证。#1054 已自动开始执行。 对话记录 · 2 问进度",
       "selector": "div.six-dock",
       "box": [
         432,
@@ -1163,7 +1163,7 @@
       "style": 55
     },
     {
-      "label": "对话记录 · 3 问进度",
+      "label": "对话记录 · 2 问进度",
       "selector": "div.six-chatbox",
       "box": [
         432,

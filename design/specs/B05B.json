@@ -1,10 +1,10 @@
 {
   "version": "0.0.1",
   "id": "B05B",
-  "title": "对话调整优先级",
+  "title": "有空位时自动启动下一项",
   "section": "任务分发",
-  "baseline": "../screenshots/B05B-six-priority.png",
-  "sha256": "636fdfe1cb59330e8f88d83a9ce72caa44432725e5bf9f4713bb8a135230e3d9",
+  "baseline": "../screenshots/B05B-six-refill.png",
+  "sha256": "902d76f7a9dcafe3bdf0cd1ade289c764cff5194ebec988e7dfe8325bb5fcfa2",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -18,8 +18,8 @@
     ]
   },
   "route": "/argus-bot.html#six",
-  "action": "发送「#1057 优先处理，客户催得比较急」",
-  "expected": "新任务占用下一空闲名额，运行中的任务不被抢占。",
+  "action": "点击「推进演示」模拟一项验证完成",
+  "expected": "一项验证完成，#1057 自动开始，其他两项继续执行。3 个并发名额保持占满。",
   "source": "../../frontend/src/features/bot/Relay.tsx",
   "related": [
     "../../frontend/src/features/bot/SixIssues.tsx",
@@ -35,7 +35,7 @@
   "scene": "../../frontend/tests/visual/scenes/23-six.mjs",
   "elements": [
     {
-      "label": "#1057 已优先。具备执行条件后使用下一个空闲名额，当前任务继续运行。",
+      "label": "1 项通过验证。#1057 已自动开始执行。",
       "selector": "div.six-last",
       "box": [
         432,
@@ -113,13 +113,13 @@
       "style": 2
     },
     {
-      "label": "继续对话",
-      "selector": "textarea",
+      "label": "推进演示",
+      "selector": "button.six-primary",
       "box": [
-        447,
-        780.31,
-        788,
-        23.69
+        1140.39,
+        642.56,
+        109.61,
+        36.92
       ],
       "state": {
         "focus": true
@@ -687,23 +687,23 @@
       "style": 30
     },
     {
-      "label": "推进演示",
-      "selector": "button.six-primary",
+      "label": "继续对话",
+      "selector": "textarea",
       "box": [
-        1140.39,
-        642.56,
-        109.61,
-        36.92
+        447,
+        780.31,
+        788,
+        23.69
       ],
       "style": 31
     },
     {
-      "label": "对话记录 · 2",
+      "label": "对话记录 · 1",
       "selector": "button.six-link",
       "box": [
         447,
         811.31,
-        106.38,
+        103.86,
         29.38
       ],
       "style": 32
@@ -712,7 +712,7 @@
       "label": "问进度",
       "selector": "button",
       "box": [
-        559.38,
+        556.86,
         811.31,
         57.2,
         29.38
@@ -1152,7 +1152,7 @@
       "style": 54
     },
     {
-      "label": "#1057 已优先。具备执行条件后使用下一个空闲名额，当前任务继续运行。",
+      "label": "1 项通过验证。#1057 已自动开始执行。 对话记录 · 1 问进度",
       "selector": "div.six-dock",
       "box": [
         432,
@@ -1174,7 +1174,7 @@
       "style": 56
     },
     {
-      "label": "对话记录 · 2 问进度",
+      "label": "对话记录 · 1 问进度",
       "selector": "div.six-chatbox",
       "box": [
         432,
@@ -1222,14 +1222,14 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "400",
-      "line": "21.7px",
-      "color": "rgb(28, 48, 74)",
-      "background": "rgb(255, 255, 255)",
-      "radius": "0px",
-      "padding": "0px 2px 2px",
-      "gap": "normal"
+      "size": "13.5px",
+      "weight": "550",
+      "line": "20.925px",
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(8, 119, 234)",
+      "radius": "20px",
+      "padding": "8px 17px",
+      "gap": "8px"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
@@ -1534,14 +1534,14 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
-      "weight": "550",
-      "line": "20.925px",
-      "color": "rgb(255, 255, 255)",
-      "background": "rgb(8, 119, 234)",
-      "radius": "20px",
-      "padding": "8px 17px",
-      "gap": "8px"
+      "size": "14px",
+      "weight": "400",
+      "line": "21.7px",
+      "color": "rgb(28, 48, 74)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "0px",
+      "padding": "0px 2px 2px",
+      "gap": "normal"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
@@ -1830,8 +1830,8 @@
       "radius": "17px",
       "padding": "12px 14px 9px",
       "gap": "normal",
-      "border": "1px solid rgb(125, 184, 255)",
-      "shadow": "rgba(18, 124, 255, 0.063) 0px 0px 0px 3px"
+      "border": "1px solid rgb(203, 217, 234)",
+      "shadow": "rgba(7, 54, 114, 0.055) 0px 4px 14px 0px"
     }
   ]
 }

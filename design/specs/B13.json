@@ -4,7 +4,7 @@
   "title": "分支交付与 MR 回执",
   "section": "任务分发",
   "baseline": "../screenshots/B13-six-published.png",
-  "sha256": "05cbdadafaa8e67b2cad78b32bfb60a049b08dbbb00460d5ee8a436f19de9891",
+  "sha256": "de697b826409cb9eba9e9bb9ac7b3204dec2723b35651b22bb4d5fc793fb510f",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -659,12 +659,12 @@
       "style": 28
     },
     {
-      "label": "对话记录 · 3",
+      "label": "对话记录 · 2",
       "selector": "button.six-link",
       "box": [
         447,
         811.31,
-        106.52,
+        106.38,
         29.38
       ],
       "style": 29
@@ -673,7 +673,7 @@
       "label": "查上传结果",
       "selector": "button",
       "box": [
-        559.52,
+        559.38,
         811.31,
         82.02,
         29.38
@@ -1245,7 +1245,7 @@
       "style": 54
     },
     {
-      "label": "6 条分支已创建 MR，等待人工检视。 对话记录 · 3 查上传结果",
+      "label": "6 条分支已创建 MR，等待人工检视。 对话记录 · 2 查上传结果",
       "selector": "div.six-dock",
       "box": [
         432,

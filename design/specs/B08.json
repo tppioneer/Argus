@@ -4,7 +4,7 @@
   "title": "在 Bot 内处理第二个问题",
   "section": "任务分发",
   "baseline": "../screenshots/B08-six-followup.png",
-  "sha256": "3417912e7e6fae771e32076c69795612ac5b4464bca2858dfd2065334036b53f",
+  "sha256": "2635087ca4f6e13b68fcec40a506072807bf453c716153ddf96c484cc6bcfb44",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -35,7 +35,7 @@
   "scene": "../../frontend/tests/visual/scenes/23-six.mjs",
   "elements": [
     {
-      "label": "3 项通过验证。#1057 已获得执行名额。",
+      "label": "3 项通过验证。",
       "selector": "div.six-last",
       "box": [
         432,
@@ -111,7 +111,7 @@
       "box": [
         492,
         193,
-        298.75,
+        296.47,
         28.5
       ],
       "style": 6
@@ -655,12 +655,12 @@
       "style": 32
     },
     {
-      "label": "对话记录 · 3",
+      "label": "对话记录 · 2",
       "selector": "button.six-link",
       "box": [
         447,
         811.31,
-        106.52,
+        106.38,
         29.38
       ],
       "style": 33
@@ -669,7 +669,7 @@
       "label": "问进度",
       "selector": "button",
       "box": [
-        559.52,
+        559.38,
         811.31,
         57.2,
         29.38
@@ -1120,7 +1120,7 @@
       "style": 55
     },
     {
-      "label": "3 项通过验证。#1057 已获得执行名额。 对话记录 · 3 问进度",
+      "label": "3 项通过验证。 对话记录 · 2 问进度",
       "selector": "div.six-dock",
       "box": [
         432,
@@ -1142,7 +1142,7 @@
       "style": 57
     },
     {
-      "label": "对话记录 · 3 问进度",
+      "label": "对话记录 · 2 问进度",
       "selector": "div.six-chatbox",
       "box": [
         432,

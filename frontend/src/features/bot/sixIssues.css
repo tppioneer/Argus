@@ -319,7 +319,6 @@
 .six-job small {
   word-spacing: 5px;
 }
-.six-priority,
 .six-state {
   font-size: 12px;
   color: #546881;
@@ -328,7 +327,6 @@
   padding: 2px 8px;
   white-space: nowrap;
 }
-.six-priority[data-high='true'],
 .six-state:is([data-phase='待决策'], [data-phase='待批准']) {
   background: #fff3df;
   color: #a65908;

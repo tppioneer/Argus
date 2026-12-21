@@ -4,7 +4,7 @@
   "title": "六张单拆成四个任务",
   "section": "任务分发",
   "baseline": "../screenshots/B03-six-plan.png",
-  "sha256": "83015a02b7d55ccaa44a4645835e0be14b1f3fb7cfdf13ab9bb15904b085b110",
+  "sha256": "54c1829c3dd90766655db9ebcadabc1a566571080bad6ce38651911491effe37",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -19,7 +19,7 @@
   },
   "route": "/argus-bot.html#six",
   "action": "查看拆解方案",
-  "expected": "保留全部单号，显示优先级、合并理由与可并行范围，允许直接确认或调整。",
+  "expected": "保留全部单号，说明分组依据和依赖关系，可独立修改的任务默认并行。",
   "source": "../../frontend/src/features/bot/Relay.tsx",
   "related": [
     "../../frontend/src/features/bot/SixIssues.tsx",
@@ -859,12 +859,12 @@
       "style": 46
     },
     {
-      "label": "帮我处理这 6 张问题单，优先解决影响客户使用的，上传相关的问题注意兼容",
+      "label": "帮我处理这 6 张问题单，上传功能需要兼容旧版本。",
       "selector": "div.six-goal",
       "box": [
-        687.44,
+        895.94,
         204,
-        562.56,
+        354.06,
         41.69
       ],
       "style": 47
@@ -881,7 +881,7 @@
       "style": 48
     },
     {
-      "label": "拆分方案 v1 确认前不写入代码",
+      "label": "拆分方案 v1 独立任务默认并行执行",
       "selector": "div.six-bar",
       "box": [
         433,
@@ -892,7 +892,7 @@
       "style": 49
     },
     {
-      "label": "01 保留列表搜索状态 #1050 #1055 P1 两条复现路径都触发",
+      "label": "01 保留列表搜索状态 #1050 #1055 两条复现路径都触发同一次",
       "selector": "div.six-row",
       "box": [
         433,
@@ -914,7 +914,7 @@
       "style": 51
     },
     {
-      "label": "02 兼容新旧上传接口 #1051 P1 客户上传受阻。保留旧版响应解析",
+      "label": "02 兼容新旧上传接口 #1051 客户上传受阻。保留旧版响应解析，并覆",
       "selector": "div.six-row",
       "box": [
         433,
@@ -936,7 +936,7 @@
       "style": 51
     },
     {
-      "label": "03 修正末页页码 #1052 P2 分页组件可独立修改，与搜索状态无写",
+      "label": "03 修正末页页码 #1052 分页组件可独立修改，与搜索状态无写入冲突",
       "selector": "div.six-row",
       "box": [
         433,
@@ -958,7 +958,7 @@
       "style": 51
     },
     {
-      "label": "04 统一订单状态校验 #1053 #1054 P2 共用订单状态校验。",
+      "label": "04 统一订单状态校验 #1053 #1054 共用订单状态校验。建议一",
       "selector": "div.six-row",
       "box": [
         433,

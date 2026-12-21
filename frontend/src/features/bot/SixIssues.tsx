@@ -242,7 +242,7 @@ export function SixIssues({
             <>
               {headline(
                 '这 6 张问题单，想怎么处理？',
-                '告诉我优先级和约束，我会先核对问题之间的关系。',
+                '告诉我需要注意的事项，我会先核对任务之间的依赖。',
               )}
               <div className="six-panel">
                 <div className="six-bar">
@@ -337,7 +337,7 @@ export function SixIssues({
                   ],
                   [
                     '提取交付要求',
-                    '搜索和上传影响客户，优先处理。#1051 需要覆盖新旧版接口。#1052 可独立验证。',
+                    '搜索、上传和分页可并行修改。#1051 需要同时验证新旧版上传接口。',
                   ],
                 ].map(([title, body]) => (
                   <div className="six-evidence" key={title}>
@@ -372,14 +372,11 @@ export function SixIssues({
                 <div className="six-bar">
                   <Network size={16} />
                   拆分方案 <b>v{p.revision}</b>
-                  <em>确认前不写入代码</em>
+                  <em>独立任务默认并行执行</em>
                 </div>
                 {all.map((j) => (
                   <div className="six-row" key={j.id}>
                     <JobTitle job={j} />
-                    <span className="six-priority" data-high={j.id < 3}>
-                      P{j.id < 3 ? 1 : 2}
-                    </span>
                     <p>{j.reason}</p>
                   </div>
                 ))}

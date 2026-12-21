@@ -4,7 +4,7 @@
   "title": "一句话交办六张问题单",
   "section": "任务分发",
   "baseline": "../screenshots/B01-six-intake.png",
-  "sha256": "17911369642fa6343a7d96c7fe4e1e235b6cddbd9113ef0c3bf6b604e0a6f29e",
+  "sha256": "e06ed431ff462cba994931eed9374562ba4c397d092374b556d29da71a8ecdac",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -84,7 +84,7 @@
       "box": [
         492,
         214,
-        296.7,
+        309.61,
         31.5
       ],
       "style": 4

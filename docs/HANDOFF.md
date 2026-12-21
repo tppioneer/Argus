@@ -34,7 +34,7 @@
 | 29–34A 多 Agent | `/argus-modes.html#team-new`、`#team`、`#compare-new` | `features/modes/SessionModes.tsx`、`multi.tsx`、`Parallel.tsx` | 团队分工、主控提交、独立上下文、局部等待、证据与采纳 |
 | 35–43 我的 Bot | `/argus-bot.html` | `features/bot/BotFlow.tsx`、`BotExamples.tsx`、`botPreferences.ts` | 创建时选择宿主和高级项，首页管理示例，发送时选执行者 |
 | 44–51A 会话与工作区 | `/argus-bot.html#session`，51A 使用 `/argus-bot.html` | `features/bot/Reports.tsx`、`localIntake.ts`、`TaskSession.tsx` | 独立会话就地审批，一个 Bot 绑定一个项目，按问题分配 worktree |
-| B01–B13 六单拆解 | `/argus-bot.html#six` | `features/bot/SixIssues.tsx`、`sixPlan.ts` | 对话追加、队列调度、人工决定与 Git 交付，参见 `SixLive.tsx` |
+| B01–B13 六单拆解 | `/argus-bot.html#six` | `features/bot/SixIssues.tsx`、`sixPlan.ts` | 对话追加、并行执行与自动补位、人工决定与 Git 交付，参见 `SixLive.tsx` |
 | 52–62A 任务分发 | `/argus-bot.html`、`/argus-focus.html#mr` | `features/bot/Relay.tsx`、`dispatch.ts`、`relayLogic.ts`、`workerPool.ts`、`BotSummary.tsx` | 按标题分析、并发排队、补问、追加、旧版审批失效、原会话续改、汇总 |
 | F01–F13 专注调度 | `/argus-focus.html#overview` | `features/focus/queue.ts`、`Decisions.tsx`、`Overview.tsx`、`Review.tsx` | 按决定聚合、静默返回、范围授权、恢复第 42 行与草稿 |
 | 63–69A 空间回收 | `/argus-space.html#history`、`#open` | `features/bot/Space.tsx`、`Reclaim.tsx`、`reclaimRules.ts` | 预检、仅归档、清理、跳过保护项和恢复 |
