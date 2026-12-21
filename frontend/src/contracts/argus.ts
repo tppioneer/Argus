@@ -24,6 +24,23 @@ export interface Report {
 export type CommitPlan = { method: 'git push' | 'git mr'; branch: string; sync: boolean }
 export type OpenWith = { web: string; md: string }
 export type SourceReference = { path: string; text?: string }
+export interface PerformanceReply {
+  kind: 'performance'
+  summary: string
+  seconds: number
+  tools: {
+    name: string
+    target: string
+    seconds: number
+    args: string
+    output: string
+    source?: number
+  }[]
+  runs: [number, number][]
+  image: 'orbit-v1'
+  small: string
+  large: string
+}
 export interface TransferInfo {
   from: string
   agentId: Session['agentId']
@@ -53,7 +70,7 @@ export interface Message {
   transfer?: TransferInfo
   sources?: SourceReference[]
   site?: { name: string; local: string; lan?: string; stopped?: boolean }
-  rich?: 'login-example'
+  rich?: 'login-example' | PerformanceReply | { kind: 'explanation' }
   decision?: {
     request: Exclude<Pending, { kind: 'question' }>
     value: 'allowOnce' | 'deny' | 'approve' | 'reject' | 'revise'

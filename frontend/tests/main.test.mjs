@@ -1052,3 +1052,32 @@ test('会话重开后按已选应用显示访问地址、Markdown 路径和消�
   assert.equal(reply.sources[script.source].path, script.target)
   assert.match(reply.sources[script.source].text, /Get-Median/)
 })
+
+test('重开首屏性能回复，图表、数据表、CSV 和流程图沿用原消息数据', async () => {
+  const { createMock, projects } = await import('../dist/mock/index.js')
+  const { statistics, measurements, csv, mermaid } = await import('../dist/client/performance.js')
+  const app = createMock({ agentStatus: 'connected' })
+  await app.port.dispatch({ type: 'openProject', commandId: 'open', path: projects[0].path })
+  const { sessionId, turnId } = (
+    await app.port.dispatch({
+      type: 'startAuto',
+      commandId: 'ask',
+      projectId: projects[0].id,
+      text: '首页打开有点慢，帮我优化首屏加载，对比一下改动前后的效果。',
+    })
+  ).value
+  for (let i = 0; i < 3; i++) await app.tick(sessionId, turnId)
+  const restored = createMock({ checkpoint: app.dump() })
+  const state = (await restored.port.snapshot()).value
+  const message = state.sessions.find((s) => s.id === sessionId).messages.at(-1)
+  const { runs, tools } = message.rich
+  assert.equal(runs.length, 7)
+  assert.deepEqual(statistics(runs), { before: '3.20', after: '1.84', drop: '42.5' })
+  assert.match(message.text, /42\.5%/)
+  assert.equal(tools.length, 4)
+  assert.match(message.sources[tools[0].source].text, /fetchPriority="high"/)
+  assert.match(tools[2].output, /1\.84 s/)
+  assert.deepEqual(measurements(runs)[2], ['3', '3.20', '1.84', '1.36'])
+  assert.equal(csv(runs).split('\r\n')[3], '3,3.20,1.84,1.36')
+  assert.match(mermaid(message.rich), /小屏示例\| C\[hero-800.webp\]/)
+})

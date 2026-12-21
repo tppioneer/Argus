@@ -1,4 +1,4 @@
-import { ReplyBody } from './ReplyBody.js'
+import { AgentReply } from './PerformanceReply.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Archive, Eye, GitBranch, Search } from 'lucide-react'
 import { agentName } from '../client/agents.js'
@@ -81,7 +81,7 @@ function ArchiveRecord({
                         {agentName(s.agentId)}
                         <small>{s.modelId}</small>
                       </h3>
-                      <ReplyBody
+                      <AgentReply
                         message={m}
                         apps={apps}
                         reveal={(index) => {

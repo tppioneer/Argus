@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="640" viewBox="0 0 1440 640">
+<defs>
+<linearGradient id="sky" x2=".2" y2="1"><stop stop-color="#24425c"/><stop offset=".36" stop-color="#eaa88f"/><stop offset=".76" stop-color="#ffe1aa"/><stop offset="1" stop-color="#abe1d7"/></linearGradient>
+<radialGradient id="sun"><stop stop-color="#fff9b7"/><stop offset="1" stop-color="#ffdfa4" stop-opacity="0"/></radialGradient>
+<linearGradient id="water" x2="0" y2="1"><stop stop-color="#ffdeac"/><stop offset="1" stop-color="#35899a"/></linearGradient>
+<linearGradient id="shade"><stop stop-color="#072f42"/><stop offset="1" stop-color="#072f42" stop-opacity="0"/></linearGradient>
+<path id="fir" d="M0 0L-5 18L-2 16L-8 33L-4 31L-12 48L-6 46L-16 63H-2V71H2V63H16L6 46L12 48L4 31L8 33L2 16L5 18Z"/>
+<g id="forest"><use href="#fir" transform="translate(0 24)"/><use href="#fir" transform="translate(17 0) scale(1.5)"/><use href="#fir" transform="translate(37 27)"/><use href="#fir" transform="translate(49 18) scale(1.2)"/><use href="#fir" transform="translate(68 20)"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0H1440V640H0Z"/>
+<circle cx="935" cy="277" r="350" fill="url(#sun)"/><circle cx="935" cy="277" r="84" fill="#fff7c7"/>
+<path d="M804 185q10 -4 18 6q6 -10 18 -8M757 212q8 -3 13 5q5 -8 14 -5M872 147q6 -2 9 3q5 -6 9 -4" stroke="#46505b" fill="none" stroke-width="2"/>
+<path d="M0 84L160 128L315 90L483 230L542 167L720 294L762 264L880 343L941 385L1135 261L1160 286L1306 138L1440 210V456H0Z" fill="#b49c89"/>
+<path d="M0 49L215 195L273 164L414 266L578 128L664 240L683 226L781 339L912 413L990 386L1095 286L1136 299L1242 190L1280 220L1359 79L1403 136L1440 109V466H0Z" fill="#597684"/>
+<path d="M578 128L565 190L587 167L616 218L604 196L664 240ZM1359 79L1280 220L1337 168L1346 176L1361 126L1403 136Z" fill="#ffdcb5"/>
+<path d="M0 164L226 256L326 237L469 347L568 281L747 387L915 446L1119 351L1210 288L1250 291L1440 163V470H0Z" fill="#2e5d70"/>
+<path d="M0 252L379 342L618 369L889 458H978L1156 393L1440 227V479H0Z" fill="#154959"/>
+<path d="M0 461H1440V640H0Z" fill="url(#water)"/>
+<path d="M891 466h91m-73 6h52m-80 6h142m-117 4h57m-102 8h137m-67 7h51m-91 9h113m-63 10h49m-90 10h78m-119 11h127m-63 20h67m-181 9h115m-60 19h146" stroke="#fff4bb" stroke-width="3" opacity=".85"/>
+<g fill="#0b3545"><path d="M0 318L650 448L833 510L463 546L768 600L905 640H0ZM1440 292L1280 406L1097 478L1277 514L1010 640H1440Z"/>
+<use href="#forest" transform="translate(1325 201) scale(2.4)"/><use href="#forest" transform="translate(1252 325) scale(1.3)"/><use href="#forest" transform="translate(1199 380)"/><use href="#forest" transform="translate(1139 413) scale(.8)"/>
+<use href="#forest" transform="translate(544 314) scale(1.7)"/><use href="#forest" transform="translate(675 386) scale(1.2)"/><use href="#forest" transform="translate(741 437) scale(.8)"/>
+</g>
+<path fill="url(#shade)" d="M0 0H850V640H0Z"/>
+<g font-family="Arial,sans-serif" fill="white"><circle cx="100" cy="60" r="17" fill="none" stroke="white" stroke-width="3"/><ellipse cx="100" cy="60" rx="30" ry="7" transform="rotate(-31 100 60)" fill="none" stroke="white" stroke-width="3"/><text x="136" y="72" font-size="35" font-weight="bold">Orbit</text>
+<text x="600" y="66" font-size="18" word-spacing="44">Journeys Stories About</text><rect x="1230" y="39" width="121" height="42" rx="21" stroke="white" fill="none"/><text x="1258" y="67" font-size="18">Join us</text>
+<text x="86" y="184" font-size="16" letter-spacing="5">THE ALPINE EDITION</text>
+<text x="78" y="306" font-family="Georgia,serif" font-size="127" letter-spacing="-6">Beyond<tspan x="78" dy="115">the <tspan font-style="italic">usual.</tspan></tspan></text>
+<rect x="84" y="478" width="222" height="60" rx="30" fill="white"/><text x="116" y="515" fill="#082e41" font-size="21">Explore trails</text><path d="M258 517l17-17m-15 0h15v15" stroke="#082e41" stroke-width="2.5" fill="none"/></g>
+</svg>

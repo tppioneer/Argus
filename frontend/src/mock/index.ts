@@ -1,3 +1,4 @@
+import { performanceSample } from './performance.js'
 import { captureOrigin } from '../client/handoff-history.js'
 import { currentChoice, handoffContext, handoffTargets, handoffText } from '../client/handoff.js'
 import { batchOverview } from '../client/overview.js'
@@ -236,7 +237,11 @@ export function createMock(options: MockOptions = {}) {
     const user = append(s, 'user', text)
     if (transfer) user.transfer = transfer
     const links = linkSample(text, projectOf(s).name)
-    if (links) {
+    const sample = performanceSample(text)
+    if (sample) {
+      db.clocks[s.id]!.reply = sample.reply
+      s.messages.push({ id: next('message'), role: 'agent', text: '', ...sample.attachments })
+    } else if (links) {
       db.clocks[s.id]!.reply = links.reply
       s.messages.push({ id: next('message'), role: 'agent', text: '', ...links.attachments })
     } else if (/代码文件|涉及哪些文件/.test(text)) {

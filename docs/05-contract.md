@@ -327,3 +327,7 @@ Session.archivedBranch 是可选字符串。manageSpace 执行 archive 或 clean
 ### Q28 · 消息中的链接与服务
 
 可选的 Message.site 示例为 `{"name":"Orbit Web","local":"http://127.0.0.1:5173","lan":"http://192.168.1.36:5173"}`。lan 可省略，stopped 为可选布尔值，表示该示例服务已结束且相关临时文件已清理。消息正文可含 `[首屏复测.md](<C:\ArgusMock\Temp\首屏复测.md>)`。脚本引用只匹配同条消息的 sources。网页和 Markdown 使用快照 openWith.web 和 openWith.md。未配置时沿用系统默认。无链接访问或剪贴板命令。
+
+### Q29 · 消息的结构化结果
+
+Message.rich 保留原有 'login-example'，另可为对象。kind 为 'performance' 时含 summary、seconds、tools、runs、image、small、large。每个工具含 name、target、seconds、args、output，source 可选，仅引用本条消息 sources 的下标。runs 每行是 [优化前秒数, 优化后秒数]，如 [3.44, 2.02]。image 固定为本地 'orbit-v1'。small 与 large 是流程图展示的文件名，不作为 URL 使用。kind 为 'explanation' 时，text 按标题、段落、编号列表、引用及行内强调子集显示。无新增命令和事件，样例在 frontend/src/mock/performance.ts。

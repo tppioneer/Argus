@@ -1,3 +1,4 @@
+import { checkPerformance } from './performance-journey.mjs'
 // Continue from the ordinary two-project journey. Never open a file on the host.
 import assert from 'node:assert/strict'
 import { checkpoint } from './desktop-journey.mjs'
@@ -160,4 +161,5 @@ export async function checkMessageSources(run) {
     await capture('links-reopened')
     console.log('Chat link preferences, both addresses and message script verified.')
   })
+  await checkPerformance(run)
 }

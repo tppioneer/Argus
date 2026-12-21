@@ -1,4 +1,4 @@
-import { ReplyBody } from './ReplyBody.js'
+import { AgentReply } from './PerformanceReply.js'
 import { Allocation } from './Allocation.js'
 import { changedFiles, destination } from '../client/actions.js'
 import { waitingFor } from '../client/pool.js'
@@ -85,7 +85,9 @@ export function Thread({
     el.scrollTop = positions.get(id) ?? el.scrollHeight
     track()
     const observer = new ResizeObserver(() => {
-      if (follow.current) jump()
+      // Expanding a trace is a reading action. Keep its trigger in view.
+      if (follow.current && !el.querySelector('.work-trace button[aria-expanded=true]:focus'))
+        jump()
       else track()
     })
     observer.observe(el)
@@ -278,15 +280,15 @@ export function Thread({
                     <AgentIcon id={session.agentId} size={23} />
                     {agentName(session.agentId)} <small>{session.modelId}</small>
                   </h3>
-                  <ReplyBody
+                  <AgentReply
                     streaming={active}
                     message={m}
                     apps={nav.state.openWith}
                     reveal={(index) => openResult({ messageId: m.id, index })}
                     active={attachment?.messageId === m.id ? attachment.index : undefined}
                   >
-                    {m.rich && <RichReply nav={nav} />}
-                  </ReplyBody>
+                    {m.rich === 'login-example' && <RichReply nav={nav} />}
+                  </AgentReply>
                 </section>
               )
             })}
