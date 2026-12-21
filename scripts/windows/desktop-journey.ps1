@@ -1,5 +1,6 @@
 #Requires -Version 7
 # Runs only on the disposable GitHub desktop. No registry update, DPI or language change.
+param([switch]$CheckDeviceKit)
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows -or $env:GITHUB_ACTIONS -ne 'true') { throw 'Requires Windows CI' }
 Add-Type -TypeDefinition @'
@@ -53,6 +54,14 @@ public static class TestDesktop {
 '@
 try {
     if ($env:RUNNER_ENVIRONMENT -eq 'github-hosted') { [TestDesktop]::Prepare() }
+    if ($CheckDeviceKit) {
+        $kit = Join-Path $PSScriptRoot '../../build/device'
+        $evidence = Join-Path $PSScriptRoot '../../build/native-display'
+        New-Item -ItemType Directory -Force -Path $evidence | Out-Null
+        powershell.exe -NoProfile -NonInteractive -File (Join-Path $kit 'Check-Argus.ps1') -Smoke
+        if ($LASTEXITCODE -ne 0) { throw 'Device kit startup failed' }
+        Copy-Item -LiteralPath (Join-Path $kit 'startup.json') -Destination $evidence
+    }
     & node (Join-Path $PSScriptRoot '../../frontend/scripts/windows-walkthrough.mjs') --native-display
     if ($LASTEXITCODE -ne 0) { throw "Windows journey failed ($LASTEXITCODE)" }
 } finally {
