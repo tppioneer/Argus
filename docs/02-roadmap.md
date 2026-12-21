@@ -18,13 +18,13 @@ T01–T22 已提供模拟主流程和 [31 条逐项验收记录](15-acceptance.m
 
 | 范围 | 可复核的交付 | 正式验收依赖 |
 | --- | --- | --- |
-| T01–T22 | [31 条验收](15-acceptance.md)中 29 条具备 Mock 交互证据，R12-A 和 R12-B 为部分验收 | [实体键盘与显示器](57-device-release.md)，真实 Codex 按原决定暂缓 |
+| T01–T22 | [31 项 Mock 验收](15-acceptance.md#当前验收结论)已通过，29 项有交互记录，R12-A、R12-B 由产品负责人手动确认 | 真实 Codex 接入仍暂缓 |
 | V0.3 | [双模型池](42-agent-pools.md)、[分配](43-session-allocation.md)、[独立工作树](44-session-worktree.md)、[通知](31-focus.md) | 实际限流、并发目录和恢复 |
 | V0.4 | [历史索引](29-history-preview.md)、[交接](45-session-handoff.md)、[交接记录](46-handoff-history.md)、[额度](47-plan-pause.md)、[回收](48-cleanup-review.md)、[归档](49-archive-reader.md) | 第二种实际执行者、原生历史和真实仓库 |
 | V0.5 | [快捷提交](50-quick-submit.md)、[链接](51-chat-links.md)、[富文本](52-rich-results.md)、[设置中心](53-settings-center.md) | 真实外部程序、消息投递及执行反馈 |
 | V1.0 | [项目与搜索](54-project-catalog.md)、[会话整理](55-session-menu.md)、[安装升级和备份恢复](56-upgrade-profile.md)、[启动提示](58-startup-recovery.md) | 真实多项目数据与失败后的恢复。当前仅核对正常升级与还原 |
 
-当前为 Windows 模拟版。以上按已实现范围记账，未发布正式 V1.0。现场证据和真实接入仍按下方依赖顺序补齐，未变更测试范围。
+当前为 Windows 模拟版。以上按已实现范围记账，未发布正式 V1.0。两项 Windows 手动验收已完成。后续仍按下方依赖顺序评估真实接入。
 
 ## 节奏与范围
 

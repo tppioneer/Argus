@@ -2,7 +2,9 @@
 
 [交付记录](22-mock-delivery.md)按版本归档了预览。[补验](15-acceptance.md)按首版需求计数。T01–T22 已有可运行的 Mock 包，保留模拟标识。在 V0.1 的正式验收完成前，B01 到 M02 的工作仅记交互预研。
 
-## 仍需 Windows 桌面确认
+## Windows 桌面复验
+
+R12-A 和 R12-B 已由产品负责人手动确认通过，见[验收结论](15-acceptance.md#当前验收结论)。以下步骤保留供后续版本复验。
 
 [Q12](35-native-display.md) 和 [Q13](36-wheel-clearance.md) 已在 Windows CI 实测三个 100% 窗口和 WebView2 合成输入。下列步骤供实体设备验收使用，可通过 [当前离线工具](57-device-release.md)记录窗口实际尺寸及样例消息计数。使用空白测试用户和[当前预览版](21-windows-release.md)，记录系统版本、WebView2 版本、输入法和每台显示器的实际缩放。使用模拟项目，保留默认设置，不导入用户项目或真实账号。
 
