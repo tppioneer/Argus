@@ -1,3 +1,4 @@
+import { MockReview } from './MockReview.js'
 import { LiveWorkspace, liveMemory } from './LiveWorkspace.js'
 import { SearchAll, ProjectName, ProjectManager } from './ProjectCatalog.js'
 import { currentBot } from '../client/bots.js'
@@ -51,6 +52,7 @@ export function Workbench({
   candidates,
   covers,
 }: Props) {
+  const [review, setReview] = useState<Preferences['theme']>()
   const [live, setLive] = useState(false)
   const [memory] = useState(liveMemory)
   const nav = useNavigation(workspace, state, transport === 'online', covers)
@@ -74,7 +76,7 @@ export function Workbench({
   const [queries] = useState(() => new Map<string, string>())
   const [preview, setPreview] = useState<Preferences['theme']>()
   const settings = panel === 'settings' || panel === 'profile'
-  useTheme(settings ? (preview ?? prefs.theme) : prefs.theme)
+  useTheme(review ?? (settings ? (preview ?? prefs.theme) : prefs.theme))
   useLayoutEffect(() => {
     if (!settings) setPreview(undefined)
   }, [settings])
@@ -163,88 +165,102 @@ export function Workbench({
       />
     )
   return (
-    <DesktopFrame
-      switchMode={() => setLive(true)}
-      minimize={!!state.desktop?.minimize}
-      reminder={prefs.continuousSummary}
-      setReminder={(continuousSummary) => configure({ continuousSummary })}
-      controls={controls}
-      page={inbox ? '待处理' : nav.bot ? '我的 Bot · ' + currentBot(state).name : page}
-      project={inbox || nav.bot ? undefined : project?.name}
-      collapsed={prefs.sidebarCollapsed}
-      busy={busy}
-      toggle={() => configure({ sidebarCollapsed: !prefs.sidebarCollapsed })}
-      pick={pick}
-      overview={overview}
-      setup={setup}
-    >
-      {setup ? (
-        <Setup codex={state.codex} nav={nav} refresh={reconnect} offline={offline} />
-      ) : (
-        <div className="body">
-          {!prefs.sidebarCollapsed && <Sidebar nav={nav} pending={pending.length} state={state} />}
-          <main>
-            <div
-              className="work-content"
-              inert={inbox}
-              onFocus={(e) => {
-                focus.current = e.target
-              }}
-            >
-              {!inbox && notice}
-              {nav.bot ? (
-                <Relay key={currentBot(state).id} nav={nav} />
-              ) : !project ? (
-                <Welcome connected={connected} pick={pick} agent={agent} />
-              ) : session?.turnId || session?.assignment ? (
-                <Thread
-                  key={session.id}
-                  session={session}
-                  project={session.workspace ?? project}
-                  positions={positions}
-                  nav={nav}
-                />
-              ) : session || nav.drafting ? (
-                <Draft state={state} project={project} nav={nav} />
-              ) : (
-                <ProjectPage
-                  key={project.id}
-                  project={project}
-                  nav={nav}
-                  positions={positions}
-                  queries={queries}
-                  offline={offline}
-                />
-              )}
-            </div>
-            {inbox && <InboxView nav={nav} state={state} notice={notice} />}
-          </main>
-        </div>
+    <>
+      <DesktopFrame
+        obscured={!!review}
+        rehearsal={() => setReview(prefs.theme)}
+        switchMode={() => setLive(true)}
+        minimize={!!state.desktop?.minimize}
+        reminder={prefs.continuousSummary}
+        setReminder={(continuousSummary) => configure({ continuousSummary })}
+        controls={controls}
+        page={inbox ? '待处理' : nav.bot ? '我的 Bot · ' + currentBot(state).name : page}
+        project={inbox || nav.bot ? undefined : project?.name}
+        collapsed={prefs.sidebarCollapsed}
+        busy={busy}
+        toggle={() => configure({ sidebarCollapsed: !prefs.sidebarCollapsed })}
+        pick={pick}
+        overview={overview}
+        setup={setup}
+      >
+        {setup ? (
+          <Setup codex={state.codex} nav={nav} refresh={reconnect} offline={offline} />
+        ) : (
+          <div className="body">
+            {!prefs.sidebarCollapsed && (
+              <Sidebar nav={nav} pending={pending.length} state={state} />
+            )}
+            <main>
+              <div
+                className="work-content"
+                inert={inbox}
+                onFocus={(e) => {
+                  focus.current = e.target
+                }}
+              >
+                {!inbox && notice}
+                {nav.bot ? (
+                  <Relay key={currentBot(state).id} nav={nav} />
+                ) : !project ? (
+                  <Welcome connected={connected} pick={pick} agent={agent} />
+                ) : session?.turnId || session?.assignment ? (
+                  <Thread
+                    key={session.id}
+                    session={session}
+                    project={session.workspace ?? project}
+                    positions={positions}
+                    nav={nav}
+                  />
+                ) : session || nav.drafting ? (
+                  <Draft state={state} project={project} nav={nav} />
+                ) : (
+                  <ProjectPage
+                    key={project.id}
+                    project={project}
+                    nav={nav}
+                    positions={positions}
+                    queries={queries}
+                    offline={offline}
+                  />
+                )}
+              </div>
+              {inbox && <InboxView nav={nav} state={state} notice={notice} />}
+            </main>
+          </div>
+        )}
+        {panel === 'space' && <Space nav={nav} />}
+        {panel === 'projects' && <ProjectManager nav={nav} />}
+        {panel === 'search' && <SearchAll nav={nav} />}
+        {(panel === 'projectName' || panel === 'rename') && (
+          <ProjectName nav={nav} project={panel === 'rename' ? project : undefined} />
+        )}
+        {settings && <SettingsCenter nav={nav} preview={setPreview} />}
+        {panel === 'picker' && (
+          <Dialog title="打开项目" close={close} busy={busy}>
+            {error && <p role="alert">{error}</p>}
+            <ProjectList
+              candidates={[
+                ...candidates.map((p) => state.projects.find((s) => s.id === p.id) ?? p),
+                ...state.projects.filter((s) => !candidates.some((p) => p.id === s.id)),
+              ]}
+              choose={nav.choose}
+              active={project?.id}
+              busy={disabled || transport !== 'online'}
+            />
+            <button className="new-project" onClick={() => nav.show('projectName')}>
+              新建模拟项目
+            </button>
+          </Dialog>
+        )}
+      </DesktopFrame>
+      {review && (
+        <MockReview
+          theme={review}
+          setTheme={setReview}
+          controls={controls}
+          exit={() => setReview(undefined)}
+        />
       )}
-      {panel === 'space' && <Space nav={nav} />}
-      {panel === 'projects' && <ProjectManager nav={nav} />}
-      {panel === 'search' && <SearchAll nav={nav} />}
-      {(panel === 'projectName' || panel === 'rename') && (
-        <ProjectName nav={nav} project={panel === 'rename' ? project : undefined} />
-      )}
-      {settings && <SettingsCenter nav={nav} preview={setPreview} />}
-      {panel === 'picker' && (
-        <Dialog title="打开项目" close={close} busy={busy}>
-          {error && <p role="alert">{error}</p>}
-          <ProjectList
-            candidates={[
-              ...candidates.map((p) => state.projects.find((s) => s.id === p.id) ?? p),
-              ...state.projects.filter((s) => !candidates.some((p) => p.id === s.id)),
-            ]}
-            choose={nav.choose}
-            active={project?.id}
-            busy={disabled || transport !== 'online'}
-          />
-          <button className="new-project" onClick={() => nav.show('projectName')}>
-            新建模拟项目
-          </button>
-        </Dialog>
-      )}
-    </DesktopFrame>
+    </>
   )
 }

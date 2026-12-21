@@ -71,6 +71,7 @@ export function Dropdown({
         move(values.length - 1)
         break
       case 'Escape':
+        if (!open) return
         setCursor(null)
         break
       case 'Enter':

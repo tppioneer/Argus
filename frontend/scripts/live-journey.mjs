@@ -1,3 +1,4 @@
+import { reviewMock } from './mock-review.mjs'
 // Normal Windows flow. Pin the Codex binary, isolate its profile, and serve
 // deterministic SSE on loopback. Never send a test message to a paid endpoint.
 import assert from 'node:assert/strict'
@@ -362,6 +363,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.keyboard.press('Escape')
       await page.locator('.execution-records').waitFor({ state: 'detached' })
     })
+    await run(reviewMock)
+    assert.equal(calls, 8)
     assert.equal(mcpCalls, 0)
     assert.equal(readFileSync(configPath, 'utf8'), config)
     console.log('Windows MCP isolation confirmed. No MCP requests. Original config.toml preserved.')

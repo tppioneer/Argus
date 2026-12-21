@@ -149,7 +149,7 @@ export function DecisionInbox({
   error,
   busy,
 }: {
-  list: LiveSession[]
+  list: Pick<LiveSession, 'Title' | 'Decisions' | 'Directory'>[]
   close: () => void
   render: (d: LiveDecision, later: () => void) => React.ReactNode
   error: string

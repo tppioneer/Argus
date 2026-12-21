@@ -7,6 +7,9 @@ import brand from './Argus.svg'
 
 export type Controls = Awaited<ReturnType<typeof desktop>>['controls']
 type HeaderProps = {
+  obscured?: boolean
+  rehearsal?: () => void
+  rehearsing?: boolean
   switchMode?: () => void
   live?: boolean
   minimize: boolean
@@ -25,6 +28,7 @@ type HeaderProps = {
 export function DesktopFrame({ children, ...header }: HeaderProps & { children: ReactNode }) {
   return (
     <div
+      hidden={header.obscured}
       className={header.live ? 'window live' : 'window'}
       aria-busy={header.busy}
       data-host={header.controls ? 'windows' : 'preview'}
@@ -37,6 +41,8 @@ export function DesktopFrame({ children, ...header }: HeaderProps & { children: 
 }
 
 function Titlebar({
+  rehearsal,
+  rehearsing,
   switchMode,
   live,
   minimize,
@@ -83,8 +89,13 @@ function Titlebar({
           <b>{page}</b>
         </div>
       )}
-      {!setup && !live && (
+      {!setup && !live && !rehearsing && (
         <FocusPolicy continuous={reminder} change={setReminder} busy={busy} compact />
+      )}
+      {rehearsal && (
+        <button className="rehearsal-toggle" disabled={busy} onClick={rehearsal}>
+          {rehearsing ? '退出体验' : 'Mock 体验'}
+        </button>
       )}
       {controls && switchMode ? (
         <button
