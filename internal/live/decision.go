@@ -149,7 +149,10 @@ func (s *Service) ResolveDecision(r Resolution) (string, error) {
 	if d == nil || d.State != "pending" || d.Scope != r.Scope || d.Revision != r.Revision || d.ExecutionID != r.ExecutionID || a.ExecutionID != r.ExecutionID {
 		return "", stale
 	}
-	if d.Kind != "question" || a.link == nil || a.Turn != d.Turn || a.State != "running" {
+	if d.Kind != "question" {
+		return s.resolveChange(a, d, r, cmd)
+	}
+	if a.link == nil || a.Turn != d.Turn || a.State != "running" {
 		return "", stale
 	}
 	var native string

@@ -274,6 +274,13 @@ func (a *session) notify(method string, e event) (action, bool, string) {
 		for _, it := range e.Turn.Items {
 			a.merge(e.Turn.ID, it, true)
 		}
+		if x := a.change(); x != nil && x.State == "planning" {
+			if e.Turn.Status == "completed" && !stopping {
+				a.proposal(x)
+				return none, true, ""
+			}
+			x.State = "stopped"
+		}
 		a.ExecutionID = ""
 		a.State = "ready"
 		a.Turn = ""
@@ -357,6 +364,7 @@ func (a *session) merge(turnID string, n nativeItem, done bool) bool {
 	default:
 		return false
 	}
+	a.restoreChange(&it)
 	a.put(it)
 	return true
 }

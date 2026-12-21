@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowUp,
+  FilePenLine,
   FolderOpen,
   ListPlus,
   Bot,
@@ -26,10 +27,14 @@ import brand from './Argus.svg'
 import type { Preferences } from '../contracts/local.js'
 import { resolveDecision, type LiveDecision } from '../client/live.js'
 import { AnswerReceipt, LiveDecisionCard, DecisionInbox, type Choices } from './LiveDecision.js'
+import { ChangeApproval, ChangeReview, EditFile } from './LiveChange.js'
 import './live.css'
 import './scrollbars.css'
 
 const label: Record<string, string> = {
+  testing: '运行测试',
+  review: '等待确认',
+  applying: '写入中',
   connecting: '正在连接',
   offline: '本地历史',
   ready: '已连接',
@@ -64,6 +69,8 @@ export function liveMemory() {
     session: '',
     drafts: new Map<string, string>(),
     choices: {} as Choices,
+    paths: {} as Record<string, string>,
+    notes: {} as Record<string, string>,
     positions: new Map<string, Position>(),
   }
 }
@@ -79,9 +86,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const { drafts } = memory
   const [data, update] = useState<Awaited<ReturnType<typeof livePort.snapshot>>>()
   const [id, select] = useState(memory.session)
-  const [projectID, change] = useState(memory.project)
+  const [projectID, selectProject] = useState(memory.project)
   const [collapsed, collapse] = useState(false)
-  const [dialog, open] = useState<'settings' | 'projects' | 'inbox' | ''>('')
+  const [dialog, open] = useState<'settings' | 'projects' | 'inbox' | 'edit' | ''>('')
   const key = projectID + '/' + id
   const [busy, lock] = useState(false)
   const [error, report] = useState('')
@@ -119,6 +126,16 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const queueing = active || state === 'starting' || queue.length > 0
   const unconfirmed = busyItem(session)
   const ready = state === 'ready'
+  const [paths, modify] = useState(memory.paths)
+  const [notes, setNotes] = useState(memory.notes)
+  const [side, inspect] = useState('')
+  const [wide, enlarge] = useState(false)
+  const [viewed, mark] = useState(new Set<string>())
+  const change = session?.Changes?.at(-1)
+  const reviewing = session?.Changes?.find((x) => x.CommandID === side)
+  const canEdit = features?.StructuredEdit && (!id || (ready && !queueing))
+  const path = canEdit ? (paths[key] ?? '') : ''
+  const planning = change?.State === 'planning' && change.ExecutionID === session?.ExecutionID
   const canSend =
     !busy &&
     !!project?.Available &&
@@ -159,6 +176,37 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     }
   }
   function renderDecision(d: LiveDecision, later?: () => void) {
+    if (d.Kind === 'plan' || d.Kind === 'command') {
+      const owner = sessions.find((x) => x.ID === d.SessionID)
+      const review = owner?.Changes?.find(
+        (x) => x.ExecutionID === d.ExecutionID && x.Turn === d.Turn,
+      )
+      if (!owner || !review) return null
+      return (
+        <ChangeApproval
+          key={d.ID}
+          owner={owner}
+          review={review}
+          command={d.Kind === 'command'}
+          note={notes[d.ID] ?? ''}
+          edit={(text) => {
+            const n = { ...notes, [d.ID]: text }
+            memory.notes = n
+            setNotes(n)
+          }}
+          preview={() => {
+            if (later) pick(owner.ProjectID, owner.ID)
+            inspect(review.CommandID)
+          }}
+          later={later}
+          busy={busy || failure}
+          submit={(action, text = '') => {
+            if (action === 'revise') inspect('')
+            void answer(d, { action, text })
+          }}
+        />
+      )
+    }
     const value = choices[d.ID] ?? {}
     return (
       <LiveDecisionCard
@@ -177,7 +225,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     )
   }
   const canGuide =
-    !pending?.Blocking && !!features?.Steer && !busy && active && !unconfirmed && !failure
+    !planning &&
+    !pending?.Blocking &&
+    !!features?.Steer &&
+    !busy &&
+    active &&
+    !unconfirmed &&
+    !failure
   const messages = session?.Messages ?? []
   const connected = !!features?.Text && !!features?.ReadOnly
   const showing = !!data && !!(project || id)
@@ -221,9 +275,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     if (sending.current) return
     save()
     open('')
+    inspect('')
+    enlarge(false)
     memory.project = pid
     memory.session = sid
-    change(pid)
+    selectProject(pid)
     select(sid)
     edit(drafts.get(pid + '/' + sid) ?? '')
     report('')
@@ -243,6 +299,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         ID: crypto.randomUUID(),
         ProjectID: projectID,
         Action: action,
+        EditPath: action === 'new' || action === 'send' ? path : '',
         Session: id,
         Text: include ? text : '',
         Target: target,
@@ -252,6 +309,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       })
       if (include) {
         drafts.delete(key)
+        memory.paths = { ...paths, [key]: '' }
+        modify(memory.paths)
         memory.positions.delete(key)
         edit('')
         follow.current = true
@@ -347,6 +406,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 <span>
                   {pending?.Blocking ? '等待答复' : state === 'ready' ? '' : label[state]}
                 </span>
+                {change?.After && (
+                  <button className="guide" onClick={() => inspect(change.CommandID)}>
+                    文件变更
+                  </button>
+                )}
                 {(ready || (offline && canResume)) && (
                   <button
                     className="guide"
@@ -383,6 +447,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                               <AgentIcon id="codex" />
                               Codex
                             </>
+                          ) : m.Role === 'result' ? (
+                            '执行结果'
                           ) : m.Role === 'tool' ? (
                             '工具活动'
                           ) : m.Role === 'guide' ? (
@@ -394,7 +460,23 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                             <small>{label[m.State]}</small>
                           )}
                         </div>
-                        <p>{m.Text}</p>
+                        <p>
+                          {planning &&
+                          m.Role === 'assistant' &&
+                          m.ExecutionID === change.ExecutionID
+                            ? '正在准备方案…'
+                            : m.Text}
+                        </p>
+                        {m.Role === 'assistant' &&
+                          session?.Changes?.filter((x) => x.After && x.Turn === m.Turn).map((x) => (
+                            <button
+                              key={x.CommandID}
+                              className="guide"
+                              onClick={() => inspect(x.CommandID)}
+                            >
+                              {x.Path} · v{x.Version} · 查看差异
+                            </button>
+                          ))}
                         {m.State === 'unknown' && ready && (
                           <button
                             className="guide"
@@ -520,6 +602,19 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                       {session?.Model || '本机默认模型'}
                     </span>
                   )}
+                  {canEdit && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="edit-trigger"
+                      aria-label="修改文件"
+                      title={path || '修改文件'}
+                      onClick={() => open('edit')}
+                    >
+                      <FilePenLine size={15} />
+                      <span>{path || '修改文件'}</span>
+                    </button>
+                  )}
                   {queueing ? (
                     <>
                       <button disabled={!canSend} className="add-next" onClick={send}>
@@ -544,6 +639,16 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                       </button>
                     </>
                   )}
+                  {state === 'testing' && (
+                    <button
+                      className="send stop"
+                      aria-label="停止测试"
+                      disabled={busy}
+                      onClick={() => submit('stop', session?.ExecutionID)}
+                    >
+                      <Square size={12} fill="currentColor" />
+                    </button>
+                  )}
                   {active && features?.Interrupt && (
                     <button
                       className="send stop"
@@ -563,13 +668,50 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 </button>
                 <span>
                   <ShieldCheck size={14} />
-                  只读
+                  {path
+                    ? '发送时读取文件 · 确认后写入'
+                    : state === 'testing'
+                      ? '验证中'
+                      : pending?.Kind === 'plan'
+                        ? '等待写入许可'
+                        : '只读'}
                 </span>
               </footer>
             </div>
+            {change?.Exit != null && (
+              <details className="check-output">
+                <summary>测试输出 · 退出码 {change.Exit}</summary>
+                <pre>{change.Output}</pre>
+              </details>
+            )}
           </main>
         )}
+        {reviewing && (
+          <ChangeReview
+            x={reviewing}
+            close={() => {
+              inspect('')
+              enlarge(false)
+            }}
+            wide={wide}
+            expand={() => enlarge(!wide)}
+            seen={viewed.has(reviewing.CommandID)}
+            mark={() => mark(new Set(viewed).add(reviewing.CommandID))}
+          />
+        )}
       </div>
+      {dialog === 'edit' && (
+        <EditFile
+          path={path}
+          close={() => open('')}
+          save={(value) => {
+            memory.paths = { ...paths, [key]: value }
+            modify(memory.paths)
+            open('')
+            requestAnimationFrame(() => input.current?.focus())
+          }}
+        />
+      )}
       {dialog === 'inbox' && (
         <DecisionInbox
           list={sessions}
@@ -601,8 +743,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             <h3>Agent 与模型</h3>
             <InstallationPanel name="Codex" probe={probe} busy={busy} expanded />
             <p className="agent-hint">
-              使用本机账号和默认模型，发送消息可能消耗额度。请仅选择可信安装和项目。只读会话禁用
-              MCP，不改变本机配置。
+              使用本机账号和默认模型，发送消息可能消耗额度。请仅选择可信安装和项目。仅显式指定文件后才发送源码。宿主写入和测试需分别确认。
             </p>
           </div>
         </Dialog>

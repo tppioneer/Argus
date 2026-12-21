@@ -35,12 +35,18 @@ export async function liveJourney(run) {
     } // Drain without persisting the prompts.
     const n = ++calls
     const sample =
-      [
-        '正在整理登录超时的排查步骤',
-        '先检查网关响应时间，再核对登录服务的超时设置。',
-        '验证登录超时后的重试提示',
-        '补充检查重试次数和用户提示是否一致。',
-      ][n - 1] || '已收到。'
+      n >= 7
+        ? JSON.stringify({
+            summary: '将误用的减法改成加法，保留两个参数。',
+            verification: '运行项目中的求和测试。',
+            content: 'module.exports = (a,b) => a+b;\n',
+          })
+        : [
+            '正在整理登录超时的排查步骤',
+            '先检查网关响应时间，再核对登录服务的超时设置。',
+            '验证登录超时后的重试提示',
+            '补充检查重试次数和用户提示是否一致。',
+          ][n - 1] || '已收到。'
     const message = { id: 'msg_' + n, type: 'message', role: 'assistant', content: [] }
     const response = { id: 'resp_' + n, status: 'in_progress', output: [] }
     res.writeHead(200, { 'Content-Type': 'text/event-stream' })
@@ -283,6 +289,49 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.equal(calls, 6)
       assert.equal(await page.locator('.live-receipt').count(), 1)
       await capture('codex-decision-reopen')
+      const { Directory } = await page.evaluate(() =>
+        window.wails.Call.ByName('argus.local/desktop/internal/live.Service.Snapshot'),
+      )
+      const file = join(Directory, 'sum.js')
+      const original = 'module.exports = (a,b) => a-b;\n'
+      writeFileSync(file, original)
+      writeFileSync(
+        join(Directory, 'sum.test.js'),
+        "require('node:test')('sum',()=>require('node:assert').strictEqual(require('./sum')(2,3),5));",
+      )
+      await click('修改文件')
+      await page.getByRole('textbox', { name: '项目相对路径' }).fill('sum.js')
+      await click('选择文件')
+      const input = page.getByRole('textbox', { name: 'Codex 消息' })
+      await input.fill('修正求和方法。')
+      await input.press('Enter')
+      await page.getByText('确认修改方案 v1').waitFor()
+      await page.getByRole('textbox', { name: '调整方案' }).fill('保持原函数的两个入参。')
+      await capture('codex-revision')
+      await click('发送调整')
+      await page.getByText('确认修改方案 v2').waitFor()
+      assert.equal(readFileSync(file, 'utf8'), original)
+      await click('文件变更')
+      await page.locator('.live-diff .added').waitFor()
+      await click('放大查看')
+      await capture('codex-diff-wide')
+      await click('退出放大')
+      await click('标记已查看')
+      await capture('codex-proposal')
+      await click('开始修复')
+      await page.getByText('允许在此项目运行测试吗？').waitFor()
+      await click('待处理')
+      await page.getByRole('dialog').getByText('允许在此项目运行测试吗？').waitFor()
+      await capture('codex-command')
+      await page.getByRole('dialog').getByRole('button', { name: '仅允许本次' }).click()
+      await page
+        .locator('[data-role=result]')
+        .getByText(/测试通过/)
+        .waitFor()
+      await page.locator('.check-output summary').click()
+      assert.equal(readFileSync(file, 'utf8'), 'module.exports = (a,b) => a+b;\n')
+      assert.equal(calls, 8)
+      await capture('codex-verified')
     })
     assert.equal(mcpCalls, 0)
     assert.equal(readFileSync(configPath, 'utf8'), config)

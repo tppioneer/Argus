@@ -125,3 +125,7 @@ LocalData 新增 SaveSettings(Preferences, string)。含业务配置的保存操
 ### LIVE-06 的实际表
 
 真实库 v3 增加 decisions，按 request_id 唯一保存决定、版本、范围摘要、问题与答案。按执行及状态索引，与消息、操作和 executions 同事务更新。原生请求与管道映射只在内存中存在。备份按升级前版本命名。
+
+### LIVE-07 的实际表
+
+真实库 v4 将 native_turns 主键扩充为执行、线程及轮次，迁移保留已有映射。版本化方案和测试证据保存在 live_sessions 的 Changes 投影，决定和执行状态与原消息共用事务。先记录写入或执行意图，再执行一次外部操作并另存结果。未确认操作不自动重发。

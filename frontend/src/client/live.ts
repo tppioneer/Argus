@@ -15,6 +15,7 @@ export type LiveItem = {
   State: string
 }
 export type LiveSession = {
+  Changes: ChangeRecord[] | null
   Decisions: LiveDecision[] | null
   Seq: number
   ProjectID: string
@@ -55,6 +56,7 @@ export type Intent =
   | 'close'
   | 'review'
 type Command = {
+  EditPath?: string
   ID: string
   ProjectID: string
   Action: Intent
@@ -152,4 +154,23 @@ export async function resolveDecision(d: LiveDecision, Answers: Record<string, s
     if (id) return id
     throw error
   }
+}
+
+export type ChangeRecord = {
+  ExecutionID: string
+  CommandID: string
+  Turn: string
+  Path: string
+  Branch: string
+  Base: string
+  Before: string
+  After: string
+  Summary: string
+  Check: string
+  State: string
+  Version: number
+  Program: string
+  Args: string[] | null
+  Output: string
+  Exit: number | null
 }

@@ -69,8 +69,7 @@ func (s *Service) Dispatch(c Command) (string, error) {
 		title := []rune(strings.TrimSpace(c.Text))
 		a = newSession()
 		a.Session = Session{ProjectID: project, ID: uid(), Title: string(title[:min(32, len(title))]), Directory: c.Directory, Program: c.Program}
-		s.sessions[a.ID] = a
-		s.order = append([]string{a.ID}, s.order...)
+
 	} else if a == nil {
 		return "", stale
 	}
@@ -92,6 +91,20 @@ func (s *Service) Dispatch(c Command) (string, error) {
 	if c.Action == "new" || c.Action == "send" || c.Action == "enqueue" {
 		it.ExecutionID = uid()
 	}
+	var change Change
+	if c.EditPath != "" {
+		features := a.Installation.Features
+		if c.Action == "new" {
+			features = info.Features
+		}
+		if !features.StructuredEdit || !(c.Action == "new" || c.Action == "send") {
+			return "", errors.New("当前连接仅支持只读对话")
+		}
+		change, err = loadChange(a.Directory, c.EditPath, it.ExecutionID, c.ID)
+		if err != nil {
+			return "", err
+		}
+	}
 	var call action
 	var start bool
 	switch c.Action {
@@ -104,6 +117,11 @@ func (s *Service) Dispatch(c Command) (string, error) {
 		a.Notice = ""
 		start = true
 		if c.Action == "new" {
+			s.sessions[a.ID] = a
+			s.order = append([]string{a.ID}, s.order...)
+			if change.Path != "" {
+				a.Changes = append(a.Changes, change)
+			}
 			a.ExecutionID = it.ExecutionID
 			a.transition(it.ExecutionID, "connecting")
 			it.State = "prepared"
@@ -117,6 +135,9 @@ func (s *Service) Dispatch(c Command) (string, error) {
 	case "send":
 		if text == "" || a.State != "ready" || len(a.Queue) > 0 || a.unconfirmed() {
 			return "", stale
+		}
+		if change.Path != "" {
+			a.Changes = append(a.Changes, change)
 		}
 		call = a.start(it)
 	case "enqueue":
@@ -165,6 +186,10 @@ func (s *Service) Dispatch(c Command) (string, error) {
 		call = action{"turn/steer", it.ID, a.input(it)}
 		call.params["expectedTurnId"] = a.Turn
 	case "stop":
+		if a.State == "testing" && a.checkCancel != nil && a.ExecutionID == c.Target {
+			a.checkCancel()
+			break
+		}
 		if !a.Installation.Features.Interrupt {
 			return "", errors.New("当前会话不支持中断")
 		}
@@ -220,6 +245,9 @@ func (a *session) start(it Item) action {
 	if a.Installation.Features.Questions {
 		params["collaborationMode"] = object{"mode": "plan", "settings": object{"model": a.Model, "reasoning_effort": nil, "developer_instructions": clarifyInstructions}}
 	}
+	if x := a.change(); x != nil && x.State == "planning" {
+		x.plan(params, it)
+	}
 	return action{"turn/start", it.ID, params}
 }
 func (a *session) dropQueue(id string) {
@@ -269,6 +297,19 @@ func (a *session) disconnect(msg string) {
 	if a.link != nil {
 		a.link.cancel()
 		a.link = nil
+	}
+	if a.checkCancel != nil {
+		a.checkCancel()
+	}
+	for i := range a.Decisions {
+		d := &a.Decisions[i]
+		if d.Kind != "question" && d.State == "pending" {
+			d.State = "expired"
+			d.Revision++
+		}
+	}
+	if x := a.change(); x != nil {
+		x.State = "unverified"
 	}
 	a.transition(a.ExecutionID, "disconnected")
 	a.ExecutionID = ""

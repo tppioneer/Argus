@@ -29,6 +29,11 @@ func (a *session) persistExecution(tx *sql.Tx, c *Command) error {
 	}
 	if c != nil {
 		id := a.ExecutionID
+		if c.Action == "answer" {
+			if d := a.decision(c.Target); d != nil {
+				id = d.ExecutionID
+			}
+		}
 		switch c.Action {
 		case "new", "send", "enqueue":
 			if c.Action == "enqueue" {
@@ -45,7 +50,7 @@ func (a *session) persistExecution(tx *sql.Tx, c *Command) error {
 		}
 	}
 	if a.ExecutionID != "" && a.Turn != "" {
-		if _, err := tx.Exec("INSERT INTO native_turns VALUES(?,?,?) ON CONFLICT(execution_id) DO NOTHING", a.ExecutionID, a.Thread, a.Turn); err != nil {
+		if _, err := tx.Exec("INSERT INTO native_turns VALUES(?,?,?) ON CONFLICT(execution_id,thread_id,turn_id) DO NOTHING", a.ExecutionID, a.Thread, a.Turn); err != nil {
 			return err
 		}
 		if a.waiting() {

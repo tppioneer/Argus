@@ -10,7 +10,7 @@ import (
 )
 
 type Features struct {
-	Text, Stream, Queue, Steer, Interrupt, Resume, Pagination, Questions, ReadOnly bool
+	Text, Stream, Queue, Steer, Interrupt, Resume, Pagination, Questions, ReadOnly, StructuredEdit bool
 }
 type Installation struct {
 	Agent, Path, Source, Version, Transport string

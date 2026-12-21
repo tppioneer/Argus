@@ -416,3 +416,7 @@ sessionTitle 携带 sessionId、title，listSession 携带 sessionId、listProje
 ### LIVE-06 的一次性决定
 
 [原生提问](66-live-decisions.md)使用 live.Service.ResolveDecision。传入 ID、Session、ExecutionID、RequestID、Revision、Scope 和按问题 ID 索引的 Answers。成功返回原会话 ID。会话 Decisions 投影含 Blocking、Questions、Answers 和 State。pending 等待选择，submitted 表示本地消费，delivered 有服务端解决通知，expired 表示请求失效，unverified 表示回送待核对。新连接无权答复旧请求。执行等待态为 waiting_input，连接仍保持 running。能力以实际请求和回答结构为准。
+
+### LIVE-07 的受控修改
+
+新建或就绪会话的 Dispatch 可附 EditPath，必须支持 StructuredEdit。Changes 按版本保存 ExecutionID、Turn、CommandID、Path、Base、Before、After、Summary、Check、Program、Args、State、Exit 和 Output。计划与命令复用 ResolveDecision，Answers.action 取 revise、approve、reject 或 run。只有 revise 传 text。最新决定、执行、项目与基线均需匹配。运行测试时 stop 的 Target 绑定当前执行。详见[受控修改](67-controlled-edits.md)。

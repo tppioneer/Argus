@@ -1,0 +1,155 @@
+.live-approval {
+  border: var(--rule);
+  border-radius: 17px;
+  background: var(--argus-chat-bg);
+  padding: 12px 16px;
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.approval-context {
+  max-height: 20vh;
+  overflow: auto;
+}
+.approval-context b,
+.approval-context button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.approval-context b svg {
+  color: var(--accent);
+}
+.approval-context small,
+.approval-context code {
+  display: block;
+  margin: 3px 0;
+  user-select: text;
+}
+.approval-context code {
+  background: var(--argus-chat-surface);
+  padding: 7px;
+  border-radius: 8px;
+}
+.live-approval input,
+.live-edit input {
+  border: var(--rule);
+  border-radius: 9px;
+  padding: 8px 10px;
+  display: block;
+  font: inherit;
+  width: 100%;
+  margin: 6px 0;
+  background: var(--argus-chat-bg);
+  color: inherit;
+}
+.live-approval .reject {
+  color: #cf5757;
+  border-color: #d7737359;
+  margin-left: auto;
+}
+.live .live-approval .primary {
+  margin-left: 0;
+}
+.live-edit p {
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 13px 0;
+  color: var(--muted);
+}
+.live-inbox .live-approval {
+  margin-top: 18px;
+}
+.live-inbox .approval-context {
+  max-height: 34vh;
+}
+.live-diff {
+  flex: 0 0 min(34vw, 520px);
+  overflow: hidden;
+  user-select: text;
+}
+.live-diff header b {
+  margin-right: auto;
+}
+.live-diff header {
+  padding: 0 12px;
+}
+.live dialog:has(.live-diff) {
+  width: 92vw;
+  height: 88vh;
+  padding: 0;
+  overflow: hidden;
+}
+.live dialog .live-diff {
+  height: 100%;
+}
+.live .review-toggle {
+  margin: 5px 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.live .write-space:has(.live-approval) textarea {
+  max-height: 52px;
+}
+.live .write-space:has(.live-approval) .queued > div {
+  max-height: 6vh;
+}
+.live .write-space:has(.live-approval) .live-alert {
+  max-height: 32px;
+}
+.live .edit-trigger {
+  padding: 5px;
+  max-width: 34%;
+  color: var(--accent);
+  font-size: 13px;
+  gap: 4px;
+}
+.live .edit-trigger span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.live .edit-trigger svg {
+  flex: none;
+}
+.check-output {
+  overflow: auto;
+  max-height: 17vh;
+  border-top: var(--rule);
+  background: var(--argus-chat-surface);
+  margin-top: 6px;
+  font-size: 12px;
+  padding: 8px 12px;
+  user-select: text;
+}
+.check-output summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.check-output pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 6px 0;
+  margin: 0;
+}
+.live .conversation:has(.live-approval) .fixed-agent {
+  overflow: hidden;
+}
+@container (width < 1170px) {
+  .live .body:has(.live-diff) .fixed-agent {
+    font-size: 0;
+    gap: 0;
+  }
+  .live .body:has(.live-diff) .fixed-agent i {
+    display: none;
+  }
+  .live .body:has(.live-diff) .decision-buttons button {
+    padding: 6px 9px;
+  }
+  .live .body:has(.live-diff) .edit-trigger {
+    max-width: 45%;
+  }
+}

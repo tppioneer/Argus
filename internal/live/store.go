@@ -3,6 +3,7 @@ package live
 
 import (
 	"argus.local/desktop/internal/agent"
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
@@ -20,6 +21,7 @@ import (
 
 type Item struct{ ID, Native, Turn, Role, Text, State, ExecutionID string }
 type Session struct {
+	Changes                                                                                       []Change
 	Decisions                                                                                     []Decision
 	ProjectID, ExecutionID                                                                        string
 	Installation                                                                                  agent.Installation
@@ -41,6 +43,7 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	EditPath                                                    string `json:",omitempty"`
 	ProjectID                                                   string `json:",omitempty"`
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
@@ -59,7 +62,8 @@ type Service struct {
 	wg             sync.WaitGroup
 }
 type session struct {
-	requests map[string]string
+	checkCancel context.CancelFunc
+	requests    map[string]string
 	Session
 	states map[string]string
 	link   *link
@@ -121,7 +125,7 @@ func (s *Service) load() error {
 		s.directory = path
 	}
 	var version int
-	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 3 {
+	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 4 {
 		return unavailable
 	}
 	if err := s.migrate(version); err != nil {
@@ -289,6 +293,7 @@ func (s *Service) ReadEvents(after int64) (Snapshot, error) {
 		}
 		v := View{a.seq, a.Session, slices.Clone(a.Items)}
 		v.Queue = slices.Clone(a.Queue)
+		v.Changes = slices.Clone(a.Changes)
 		v.Decisions = slices.Clone(a.Decisions)
 		snap.Sessions = append(snap.Sessions, v)
 	}
@@ -323,6 +328,9 @@ func Close(s *Service) {
 	s.mu.Lock()
 	s.closed = true
 	for _, a := range s.sessions {
+		if a.checkCancel != nil {
+			a.checkCancel()
+		}
 		if a.link != nil {
 			a.link.cancel()
 		}

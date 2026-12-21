@@ -179,7 +179,11 @@ export function DecisionInbox({
                 onClick={() => select(d.ID)}
               >
                 <small>{s.Title}</small>
-                {d.Questions[0]?.Question}
+                {d.Kind === 'plan'
+                  ? '核对修改方案'
+                  : d.Kind === 'command'
+                    ? '请求执行测试命令'
+                    : d.Questions[0]?.Question}
               </button>
             ))}
           </div>

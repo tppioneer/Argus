@@ -9,6 +9,7 @@ export type Features = Record<
   | 'Resume'
   | 'Pagination'
   | 'Questions'
+  | 'StructuredEdit'
   | 'ReadOnly',
   boolean
 >

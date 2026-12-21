@@ -29,7 +29,7 @@ func TestCodexConversation(t *testing.T) {
 	t.Setenv("OPENAI_API_KEY", "")
 	t.Setenv("CODEX_API_KEY", "")
 	gate := make(chan struct{})
-	var interrupt, ask, answerSeen atomic.Bool
+	var interrupt, ask, answerSeen, plan atomic.Bool
 	var calls atomic.Int32
 	var guideSeen atomic.Bool
 	var mcpCalls atomic.Int32
@@ -50,6 +50,9 @@ func TestCodexConversation(t *testing.T) {
 		}
 		n := calls.Add(1)
 		text := fmt.Sprintf("OK-%d", n)
+		if plan.Load() {
+			text = string(encode(object{"summary": "修复求和", "verification": "运行求和测试", "content": "module.exports = (a,b) => a+b;\n"}))
+		}
 		id := fmt.Sprintf("msg_%d", n)
 		w.Header().Set("Content-Type", "text/event-stream")
 		emit := func(name string, data object) {
@@ -73,7 +76,7 @@ func TestCodexConversation(t *testing.T) {
 		delta := func(t string) {
 			emit("response.output_text.delta", object{"item_id": id, "output_index": 0, "content_index": 0, "delta": t})
 		}
-		delta("OK")
+		delta(text[:2])
 		if interrupt.Swap(false) {
 			select {
 			case <-r.Context().Done():
@@ -264,6 +267,37 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("native answer receipt", replied.Decisions[0].State)
 	}
 	t.Log("blocking native question and user reply confirmed")
+	plan.Store(true)
+	if e := os.WriteFile(filepath.Join(s.directory, "sum.js"), []byte("module.exports = (a,b) => a-b;\n"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.WriteFile(filepath.Join(s.directory, "sum.test.js"), []byte("require('node:test')('sum',()=>require('node:assert').strictEqual(require('./sum')(2,3),5));"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	_, err = s.Dispatch(Command{ID: uid(), Session: a, Action: "send", Text: "修复求和", EditPath: "sum.js", Directory: s.directory})
+	if err != nil {
+		t.Fatal(err)
+	}
+	decision := func(kind, op, txt string) {
+		v := wait(a, func(v View) bool { return v.State == "review" || v.State == "ready" })
+		d := v.Decisions[len(v.Decisions)-1]
+		if d.Kind != kind || d.State != "pending" {
+			t.Fatal(kind, d.State, v.State, v.Notice)
+		}
+		_, e := s.ResolveDecision(Resolution{ID: uid(), Session: a, ExecutionID: v.ExecutionID, RequestID: d.ID, Revision: d.Revision, Scope: d.Scope, Answers: map[string]string{"action": op, "text": txt}})
+		if e != nil {
+			t.Fatal(e)
+		}
+	}
+	decision("plan", "revise", "保留两个入参")
+	decision("plan", "approve", "")
+	decision("command", "run", "")
+	checked := wait(a, ready)
+	x := checked.Changes[len(checked.Changes)-1]
+	if x.Version != 2 || x.State != "verified" || x.Exit == nil || *x.Exit != 0 {
+		t.Fatal("project verification", x.State, x.Output)
+	}
+	t.Log("proposed, revised, applied and ran node --test on a real temporary project")
 	Close(s)
 	s = nil
 	onDisk, err := os.ReadFile(filepath.Join(home, "config.toml"))

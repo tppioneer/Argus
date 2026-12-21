@@ -15,6 +15,7 @@ const names: [keyof Features, string][] = [
   ['Resume', '会话恢复'],
   ['Pagination', '分页历史'],
   ['Questions', '交互式提问'],
+  ['StructuredEdit', '生成修改方案'],
 ]
 function status(info: Installation) {
   const f = info.Features
