@@ -186,6 +186,13 @@ export interface Snapshot {
   projects: Project[]
   sessions: Session[]
 }
+export type CleanupTarget = Pick<Project, 'branch' | 'path' | 'baseRevision'> & {
+  sessionId: string
+}
+export type SpaceOperation =
+  | { action: 'archive' | 'restore' }
+  | { action: 'cleanup'; targets: CleanupTarget[] }
+
 type TurnRef = { sessionId: string; turnId: string }
 export type Command = { commandId: string } & (
   | { type: 'createBot'; name: string; host: Session['agentId']; instructions: BotInstruction[] }
@@ -220,12 +227,7 @@ export type Command = { commandId: string } & (
       target?: { sessionId: string; previousTurnId: string }
       note?: string
     }
-  | {
-      type: 'manageSpace'
-      projectId: string
-      ids: string[]
-      action: 'archive' | 'cleanup' | 'restore'
-    }
+  | ({ type: 'manageSpace'; projectId: string; ids: string[] } & SpaceOperation)
   | { type: 'openWith'; apps: OpenWith }
   | { type: 'quickCommit'; sessionId: string; previousTurnId: string; plan?: CommitPlan }
   | { type: 'relayPace'; botId: string; enabled: boolean }

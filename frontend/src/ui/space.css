@@ -74,3 +74,86 @@
   justify-content: center;
   margin: 18px;
 }
+
+dialog:has(.space-review) {
+  width: min(588px, 100% - 48px);
+  padding: 24px;
+}
+dialog:has(.space-review) h2 {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.space-review h3 {
+  font-size: 21px;
+  font-weight: 600;
+}
+.space-review p,
+.space-review small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.space-review p,
+.space-group strong,
+.space-branch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.space-review p {
+  margin-top: 10px;
+}
+.space-review svg {
+  flex: none;
+}
+.space-review p svg,
+.space-review .space-clear {
+  color: var(--accent);
+}
+.space-group {
+  margin: 20px 0;
+  border: var(--rule);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.space-group strong {
+  background: var(--argus-chat-tint);
+  padding: 11px 15px;
+  font-weight: 560;
+}
+.space-group strong small {
+  margin-left: auto;
+}
+.space-group ul {
+  max-height: min(37vh, 335px);
+  overflow: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0 15px;
+}
+.space-group li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
+  gap: 16px;
+  align-items: center;
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+.space-group li + li {
+  border-top: var(--rule);
+}
+.space-group b {
+  font-weight: 520;
+}
+.space-group li small {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+}
+.space-group li > span + span {
+  text-align: right;
+}
+.space-branch {
+  justify-content: flex-end;
+  font-size: 13px;
+}

@@ -71,7 +71,7 @@ export async function allocationJourney(run) {
 }
 
 export async function worktreeJourney(run) {
-  let pending, parallel
+  let pending, parallel, restoredSession
   await run(async (page, click, capture) => {
     await openAutoDraft(page, click)
     const project = (await checkpoint(page)).projects[0]
@@ -243,6 +243,55 @@ export async function worktreeJourney(run) {
       before.sessions.find((s) => s.id === pending.id).planPausedUntil,
     )
     await capture('quota-reopened')
+    const handoff = before.sessions.find((s) => s.agentId === 'opencode')
+    await click('归档与回收')
+    const all = page.getByRole('checkbox', { name: '全选可用会话' })
+    await all.check()
+    await page.getByRole('checkbox', { name: '同时清理未更改的独立模拟工作区' }).check()
+    await capture('cleanup-list')
+    await click('归档并清理')
+    const review = page.getByRole('dialog', { name: '核对回收范围' })
+    await review.waitFor()
+    assert.equal(await review.getByRole('listitem').count(), 2)
+    await review.getByText(handoff.workspace.branch, { exact: true }).waitFor()
+    await review.getByText(paused.workspace.branch, { exact: true }).waitFor()
+    assert.equal(await review.locator('button:focus').innerText(), '返回清单')
+    await capture('cleanup-review')
+    await click('返回清单')
+    assert(await all.isChecked())
+    assert.deepEqual(await checkpoint(page), before)
+    await page.setViewportSize({ width: 1000, height: 600 })
+    await click('归档并清理')
+    const confirm = review.getByRole('button', { name: '确认回收' })
+    const box = await confirm.boundingBox()
+    assert(box && box.y + box.height <= 600)
+    await capture('cleanup-compact')
+    await confirm.click()
+    const result = page.locator('.space-outcome')
+    await result.waitFor()
+    assert.equal(await result.innerText(), '已归档 2 个会话 · 清理 1 个模拟工作区 · 保留 1 个')
+    await capture('cleanup-complete')
+    const stored = (await checkpoint(page)).sessions
+    const cleared = stored.find((s) => s.id === handoff.id)
+    assert(cleared.archived && cleared.reclaimed && !cleared.workspace)
+    assert.deepEqual(
+      stored.find((s) => s.id === paused.id),
+      { ...paused, archived: true },
+    )
+    await click('已归档会话')
+    await all.check()
+    await capture('cleanup-archive')
+    await click('恢复所选')
+    await result.waitFor()
+    await click('完成')
+    const active = (await checkpoint(page)).sessions
+    restoredSession = active.find((s) => s.id === handoff.id)
+    assert.equal(restoredSession.archived, false)
+    assert.notEqual(restoredSession.workspace.path, handoff.workspace.path)
+    assert.deepEqual(restoredSession.messages.slice(0, -1), handoff.messages)
+    assert.equal(restoredSession.messages.at(-1).role, 'system')
+    assert.deepEqual(active.find((s) => s.id === paused.id).workspace, paused.workspace)
+    await page.setViewportSize({ width: 1340, height: 836 })
     if (await page.locator('[data-host=preview]').count()) {
       await page.clock.install()
       await page.reload()
@@ -265,5 +314,17 @@ export async function worktreeJourney(run) {
         1,
       )
     }
+  })
+  await run(async (page, click, capture) => {
+    await page.setViewportSize({ width: 1340, height: 836 })
+    const stored = (await checkpoint(page)).sessions.find((s) => s.id === restoredSession.id)
+    assert.deepEqual(stored, restoredSession)
+    await page.locator('aside button.thread[data-session-id="' + stored.id + '"]').click()
+    await page.locator('.thread-title').filter({ hasText: stored.workspace.branch }).waitFor()
+    await page
+      .locator('article')
+      .getByText('已恢复会话，分配新的模拟工作区。已清理的文件未恢复。')
+      .waitFor()
+    await capture('cleanup-restored')
   })
 }

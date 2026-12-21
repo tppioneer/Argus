@@ -559,7 +559,25 @@ export function createMock(options: MockOptions = {}) {
         sessions.some((s) => !!s.archived !== restore || archiveReason(s))
       )
         return fail('BUSY', '任务状态已变化，请重新核对。')
-      let reclaimed = 0
+      // Check all targets against the same snapshot before dropping any workspace references.
+      const reclaim = new Set<Session>()
+      if (c.action === 'cleanup') {
+        const targets = new Map(c.targets?.map((target) => [target.sessionId, target]))
+        for (const session of sessions) {
+          const target = targets.get(session.id)
+          const workspace = session.workspace
+          if (
+            target &&
+            workspace &&
+            workspace.path === target.path &&
+            workspace.branch === target.branch &&
+            workspace.baseRevision === target.baseRevision &&
+            !cleanupReason(session, state)
+          ) {
+            reclaim.add(session)
+          }
+        }
+      }
       for (const s of sessions) {
         s.archived = !restore
         if (restore && s.reclaimed) {
@@ -570,14 +588,13 @@ export function createMock(options: MockOptions = {}) {
           }
           delete s.reclaimed
           append(s, 'system', '已恢复会话，分配新的模拟工作区。已清理的文件未恢复。')
-        } else if (c.action === 'cleanup' && !cleanupReason(s, state)) {
+        } else if (reclaim.has(s)) {
           delete s.workspace
           s.reclaimed = true
-          reclaimed++
         }
       }
       changed()
-      return ok({ affected: sessions.length, reclaimed })
+      return ok({ affected: sessions.length, reclaimed: reclaim.size })
     }
     if (c.type === 'handoff' && find(c.sessionId)?.archived) return stale()
     if (c.type === 'connectOpenCode') {

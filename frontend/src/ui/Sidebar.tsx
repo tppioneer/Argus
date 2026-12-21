@@ -133,6 +133,7 @@ export function Sidebar({
                         (!nav.bot && nav.panel !== 'inbox' && s.id === session?.id ? 'active' : '')
                       }
                       onClick={() => locate(s)}
+                      data-session-id={s.id}
                       title={s.title}
                       disabled={disabled}
                     >

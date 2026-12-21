@@ -948,3 +948,39 @@ test('交接后在原会话完成验证，重开只读回看保留当时的轮�
   assert.equal(history.result.status, 'waiting')
   assert.equal(history.result.verification.status, 'notRun')
 })
+
+test('核对独立工作区后归档清理，重开后在新工作区恢复原会话', async () => {
+  const { createMock, projects } = await import('../dist/mock/index.js')
+  const app = createMock({ agentStatus: 'connected' })
+  const projectId = projects[0].id
+  await app.port.dispatch({ type: 'openProject', commandId: 'open', path: projects[0].path })
+  const { sessionId, turnId } = (
+    await app.port.dispatch({
+      type: 'startAuto',
+      commandId: 'read',
+      projectId,
+      isolated: true,
+      text: '分析登录回调',
+    })
+  ).value
+  await app.port.dispatch({ type: 'endAuto', commandId: 'done', sessionId, turnId })
+  const original = (await app.port.snapshot()).value.sessions[0]
+  const { branch, path, baseRevision } = original.workspace
+  const manage = { type: 'manageSpace', projectId, ids: [sessionId] }
+  const result = await app.port.dispatch({
+    ...manage,
+    commandId: 'clean',
+    action: 'cleanup',
+    targets: [{ sessionId, branch, path, baseRevision }],
+  })
+  assert.equal(result.value.reclaimed, 1)
+  const reopened = createMock({ checkpoint: app.dump() })
+  const archived = (await reopened.port.snapshot()).value.sessions[0]
+  assert(archived.archived && archived.reclaimed)
+  assert.equal(archived.workspace, undefined)
+  await reopened.port.dispatch({ ...manage, commandId: 'restore', action: 'restore' })
+  const restored = (await reopened.port.snapshot()).value.sessions[0]
+  assert.equal(restored.threadId, original.threadId)
+  assert.deepEqual(restored.messages.slice(0, -1), original.messages)
+  assert.equal(restored.workspace.branch, 'argus/' + sessionId + '-restored')
+})

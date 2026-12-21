@@ -312,7 +312,9 @@ export function Thread({
             <button
               className="primary"
               disabled={nav.disabled}
-              onClick={() => nav.manageSpace(project.id, [session.id], 'restore', () => {})}
+              onClick={() =>
+                nav.manageSpace(project.id, [session.id], { action: 'restore' }, () => {})
+              }
             >
               恢复会话
             </button>

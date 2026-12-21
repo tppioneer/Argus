@@ -19,6 +19,7 @@ import { useRef, useState } from 'react'
 import type { openWorkspace } from '../client/workspace.js'
 import type {
   Project,
+  SpaceOperation,
   PoolSettings,
   Session,
   Snapshot,
@@ -564,7 +565,7 @@ export function useNavigation(
   function manageSpace(
     projectId: string,
     ids: string[],
-    action: 'archive' | 'cleanup' | 'restore',
+    operation: SpaceOperation,
     done: (text: string) => void,
   ) {
     void change(async () => {
@@ -572,15 +573,19 @@ export function useNavigation(
         type: 'manageSpace',
         projectId,
         ids,
-        action,
+        ...operation,
         commandId: crypto.randomUUID(),
       })
-      done(
-        (action === 'restore' ? '已恢复 ' : '已归档 ') +
-          receipt.affected +
-          ' 个会话' +
-          (action === 'cleanup' ? '，清理 ' + receipt.reclaimed + ' 个模拟工作区' : ''),
-      )
+      const count = receipt.affected ?? 0
+      const removed = receipt.reclaimed ?? 0
+      const result = operation.action === 'restore' ? '已恢复 ' : '已归档 '
+      const detail =
+        operation.action === 'cleanup'
+          ? ' · 清理 ' + removed + ' 个模拟工作区 · 保留 ' + (count - removed) + ' 个'
+          : operation.action === 'archive'
+            ? ' · 工作区已保留'
+            : ''
+      done(result + count + ' 个会话' + detail)
     }, true)
   }
   function connectOpenCode(indexHistory: boolean) {

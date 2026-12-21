@@ -289,3 +289,29 @@ Session 的可选 reportInterrupted 只记录显式生成报告被中断。状�
 ## Q24 套餐额度暂停
 
 [套餐暂停与交接](47-plan-pause.md)。模拟提供方用 Session.planPausedUntil 保存当前会话可恢复的 UTC 毫秒时间。示例 `{"status":"completed","planPausedUntil":1798761600000}` 表示上轮完成、当前暂停。到期由现有 expireLimits 清除字段，不重发消息。没有新的用户命令。模型级限流继续使用 ModelPool.retryAt。
+
+### Q25 · manageSpace 回收范围
+
+archive 与 restore 保持原参数。cleanup 在 projectId、ids 之外携带用户核对过的 targets 数组，每项为 { sessionId, branch, path, baseRevision }。ids 定义归档范围，targets 定义其中允许清理的最大范围。处理前按同一快照复核归属、共享与改动状态并核对目标四项，未匹配的工作区予以保留。回执 affected 为归档会话数，reclaimed 为实际移除的模拟引用数。保留数为两者之差。清理与恢复均不触碰真实文件。
+
+例如，模拟项目 Orbit Web 中的两个同名会话同时归档。其中一条有待合入改动，只有另一条进入清理清单。
+
+```json
+{
+  "type": "manageSpace",
+  "commandId": "cleanup-orbit-1",
+  "action": "cleanup",
+  "projectId": "orbit",
+  "ids": ["session-27", "session-6"],
+  "targets": [
+    {
+      "sessionId": "session-27",
+      "branch": "argus/session-27",
+      "path": "C:\\ArgusMock\\worktrees\\session-27",
+      "baseRevision": "orbit-1"
+    }
+  ]
+}
+```
+
+本例回执中 affected 为 2，reclaimed 为 1。
