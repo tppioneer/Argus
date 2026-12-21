@@ -84,7 +84,7 @@ export function MessageInspector({
 }: {
   file: SourceReference
   close: () => void
-  review: FileReview
+  review?: FileReview
 }) {
   const dismiss = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
@@ -121,19 +121,21 @@ export function MessageInspector({
         <small>{language}</small>
       </div>
       <SourceLines text={file.text} language={language} />
-      {file.text && <ReviewButton file={review} />}
+      {file.text && review && <ReviewButton file={review} />}
     </section>
   )
 }
 
 export function Inspector({
   review,
+  readOnlyLabel = '交接时的变更',
   result,
   view,
   onChange,
   close,
 }: {
   review?: FileReview
+  readOnlyLabel?: string
   result: Repair
   view: InspectorView
   onChange: (view: InspectorView) => void
@@ -154,7 +156,7 @@ export function Inspector({
   return (
     <section
       className="inspector"
-      aria-label={review ? '修复详情' : '交接时的变更'}
+      aria-label={review ? '修复详情' : readOnlyLabel}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !e.defaultPrevented) {
           e.preventDefault()
@@ -186,7 +188,7 @@ export function Inspector({
         </button>
       </header>
       <div className="inspector-context">
-        {review ? '报告' : '交接时的变更 · 报告'} v{report.version} · {result.turnId} ·{' '}
+        {review ? '报告' : readOnlyLabel + ' · 报告'} v{report.version} · {result.turnId} ·{' '}
         {report.baseRevision}
         <span>
           <Eye size={14} />
@@ -197,7 +199,7 @@ export function Inspector({
         <div className="source-path">
           <Dropdown
             label="变更文件"
-            heading={review ? '当前修复轮次' : '交接时的变更'}
+            heading={review ? '当前修复轮次' : readOnlyLabel}
             busy={false}
             value={path}
             select={(path) => onChange({ ...view, path })}

@@ -978,9 +978,11 @@ test('核对独立工作区后归档清理，重开后在新工作区恢复原�
   const archived = (await reopened.port.snapshot()).value.sessions[0]
   assert(archived.archived && archived.reclaimed)
   assert.equal(archived.workspace, undefined)
+  assert.equal(archived.archivedBranch, branch)
   await reopened.port.dispatch({ ...manage, commandId: 'restore', action: 'restore' })
   const restored = (await reopened.port.snapshot()).value.sessions[0]
   assert.equal(restored.threadId, original.threadId)
   assert.deepEqual(restored.messages.slice(0, -1), original.messages)
+  assert.equal(restored.archivedBranch, undefined)
   assert.equal(restored.workspace.branch, 'argus/' + sessionId + '-restored')
 })

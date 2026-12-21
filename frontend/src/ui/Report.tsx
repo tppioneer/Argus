@@ -10,7 +10,7 @@ type Props = { report: Report; project: Project; nav: Navigation }
 
 // The Mock report contract emits only headings, lists and paragraphs. All
 // content remains text; no HTML, image fetches, links or local file reads.
-function Markdown({ report }: { report: Report }) {
+export function Markdown({ report }: { report: Report }) {
   const text = report.markdown
   const lines = text.split(/\r?\n/)
   const nodes = []

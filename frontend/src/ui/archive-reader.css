@@ -1,0 +1,195 @@
+dialog[open]:has(> .archive-library) {
+  display: flex;
+  flex-direction: column;
+  width: min(1180px, 100% - 48px);
+  height: min(770px, 100% - 48px);
+  padding: 0;
+  overflow: hidden;
+}
+dialog:has(> .archive-library) > header {
+  padding: 14px 21px;
+  margin: 0;
+  border-bottom: var(--rule);
+}
+.archive-library {
+  flex: 1;
+  display: grid;
+  min-height: 0;
+  grid-template-columns: minmax(288px, 29%) minmax(0, 1fr);
+}
+.archive-column,
+.archive-record {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.archive-column {
+  padding: 18px 12px 0;
+  border-right: var(--rule);
+}
+.archive-column > strong,
+.archive-query,
+.archive-rows small,
+.archive-heading small,
+.archive-heading span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.archive-column > strong {
+  margin: 0 8px 15px;
+  font-weight: 600;
+}
+.archive-column > strong small {
+  font-weight: 500;
+  background: var(--argus-chat-surface);
+  color: var(--muted);
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.archive-query {
+  padding: 0 10px;
+  margin: 0 4px;
+  border-radius: 10px;
+  height: 36px;
+  flex: none;
+  background: var(--argus-chat-surface);
+  color: var(--muted);
+}
+.archive-query input {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--argus-chat-ink);
+}
+.archive-query:focus-within {
+  outline: var(--argus-focus-ring);
+}
+.archive-column .select-all {
+  padding-left: 11px;
+  margin: 13px 0;
+}
+.archive-rows {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.archive-rows > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  margin-bottom: 4px;
+}
+.archive-rows > div:hover {
+  background: var(--hover);
+}
+.archive-rows > .selected {
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  background: var(--argus-chat-tint);
+}
+.archive-rows button {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  padding: 12px 0;
+  text-align: left;
+}
+.archive-rows small,
+.archive-rows span,
+.archive-heading small,
+.archive-heading span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.archive-rows span,
+.archive-rows strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.archive-rows strong {
+  font-size: 14px;
+  margin: 6px 0;
+  font-weight: 550;
+}
+.archive-rows .selected small,
+.archive-heading small,
+.archive-actions button:first-child {
+  color: var(--accent);
+}
+.archive-library > p {
+  margin: auto;
+  color: var(--muted);
+}
+.archive-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9px 14px;
+  padding: 19px 26px 17px;
+  border-bottom: var(--rule);
+  overflow-wrap: anywhere;
+  max-height: 30%;
+  overflow: auto;
+}
+.archive-heading strong {
+  font-size: 17px;
+}
+.archive-heading span {
+  grid-column: 1/-1;
+}
+.archive-report {
+  background: var(--argus-chat-surface);
+  padding: 10px 13px;
+  margin-top: 12px;
+  border-radius: 10px;
+}
+.archive-report summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 13px;
+}
+.archive-record .inspector {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-left: 0;
+}
+.archive-record .conversation:has(+ .inspector) {
+  visibility: hidden;
+}
+.archive-record .inspector header {
+  margin: 0;
+  justify-content: flex-start;
+}
+.archive-record .inspector header button {
+  width: auto;
+  background: transparent;
+}
+.archive-record article {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.archive-record article p {
+  white-space: pre-wrap;
+}
+.archive-actions {
+  display: flex;
+  align-items: center;
+  border-top: var(--rule);
+  padding: 12px 18px;
+  margin: 0;
+  font-size: 13px;
+}
+.archive-actions button:first-child {
+  margin-right: auto;
+}
+.archive-actions span:not(.space-outcome) {
+  color: var(--muted);
+}

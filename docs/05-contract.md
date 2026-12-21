@@ -315,3 +315,7 @@ archive 与 restore 保持原参数。cleanup 在 projectId、ids 之外携带�
 ```
 
 本例回执中 affected 为 2，reclaimed 为 1。
+
+### Q26 · 归档分支与查阅
+
+Session.archivedBranch 是可选字符串。manageSpace 执行 archive 或 cleanup 时在变更工作区前记录归档时分支，例如 `"archivedBranch": "argus/session-27"`。restore 删除该字段，工作区恢复规则沿用 Q25。只读查询从当前项目的已归档会话读取，无额外请求。旧数据未保存原分支且工作区已清理时不推测归档分支。

@@ -103,7 +103,7 @@ export function Thread({
         <header className="toolbar thread-title">
           <strong>{session.title}</strong>
           <GitBranch size={15} />
-          {project.branch}
+          {session.archivedBranch ?? (session.reclaimed ? '原分支未记录' : project.branch)}
           {session.planPausedUntil ? (
             <span className="status waiting">额度暂停</span>
           ) : session.assignment ? (

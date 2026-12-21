@@ -127,6 +127,7 @@ export interface Session {
   agentId: 'codex' | 'opencode'
   history?: boolean
   archived?: boolean
+  archivedBranch?: string
   reclaimed?: boolean
   sourceKey?: string
   pinned?: boolean

@@ -580,6 +580,8 @@ export function createMock(options: MockOptions = {}) {
       }
       for (const s of sessions) {
         s.archived = !restore
+        if (restore) delete s.archivedBranch
+        else s.archivedBranch = projectOf(s).branch
         if (restore && s.reclaimed) {
           s.workspace = {
             ...project,

@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Archive, CircleCheck, GitBranch, HardDrive, ShieldCheck } from 'lucide-react'
+import { CircleCheck, GitBranch, HardDrive, ShieldCheck } from 'lucide-react'
 import { agentName } from '../client/agents.js'
 import { archiveReason, cleanupReason } from '../client/space.js'
 import type { CleanupTarget, Session, Snapshot } from '../contracts/argus.js'
 import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
 import type { Navigation } from './useNavigation.js'
+import { ArchiveReader } from './ArchiveReader.js'
 import './space.css'
 
 function reviewRows(chosen: Session[], state: Snapshot) {
@@ -37,9 +38,7 @@ export function Space({ nav }: { nav: Navigation }) {
   const [message, note] = useState('')
   const [review, setReview] = useState<ReturnType<typeof reviewRows>>()
   const current = state.projects.find((p) => p.id === project)
-  const items = state.sessions.filter(
-    (s) => s.projectId === project && !s.history && !!s.archived === past,
-  )
+  const items = state.sessions.filter((s) => s.projectId === project && !s.history && !s.archived)
   const available = items.filter((s) => !archiveReason(s))
   const chosen = available.filter((s) => ids.includes(s.id))
   const rows = review ?? reviewRows(chosen, state)
@@ -61,6 +60,7 @@ export function Space({ nav }: { nav: Navigation }) {
     note(text)
   }
 
+  if (past && current) return <ArchiveReader nav={nav} project={current} back={() => show(false)} />
   if (review) {
     const back = () => setReview(undefined)
     return (
@@ -138,12 +138,13 @@ export function Space({ nav }: { nav: Navigation }) {
           }}
         />
         <button
+          disabled={!current || nav.busy}
           onClick={() => {
             reset()
-            show(!past)
+            show(true)
           }}
         >
-          {past ? '返回项目' : '已归档会话'}
+          已归档会话
         </button>
       </div>
       <section className="space-summary">
@@ -154,28 +155,24 @@ export function Space({ nav }: { nav: Navigation }) {
               <strong className="space-outcome" role="status">
                 {message}
               </strong>
-              <small>
-                {past ? '会话已回到项目列表。' : '可在「已归档会话」中恢复对话和变更记录。'}
-              </small>
+              <small>可在「已归档会话」中恢复对话和变更记录。</small>
             </div>
           </>
         ) : (
           <>
-            {past ? <Archive size={22} /> : <HardDrive size={22} />}
+            <HardDrive size={22} />
             <div>
               <strong>
-                {past ? '恢复归档会话' : cleanup ? '归档并清理' : '仅归档'} · {chosen.length} 个会话
+                {cleanup ? '归档并清理' : '仅归档'} · {chosen.length} 个会话
               </strong>
               <small>
-                {past
-                  ? '恢复消息和结果，不恢复已清理的工作文件。'
-                  : clean
-                    ? '可清理 ' +
-                      targets.length +
-                      ' 个模拟工作区 · 保留 ' +
-                      keep +
-                      ' 个 · 清理前可核对'
-                    : '只从项目列表收起，保留工作区和所有记录。'}
+                {clean
+                  ? '可清理 ' +
+                    targets.length +
+                    ' 个模拟工作区 · 保留 ' +
+                    keep +
+                    ' 个 · 清理前可核对'
+                  : '只从项目列表收起，保留工作区和所有记录。'}
               </small>
             </div>
           </>
@@ -193,7 +190,7 @@ export function Space({ nav }: { nav: Navigation }) {
         </label>
       )}
       <div className="space-list">
-        {!items.length && <p>{past ? '还没有已归档会话。' : '暂无项目会话。'}</p>}
+        {!items.length && <p>暂无项目会话。</p>}
         {items.map((s) => (
           <label key={s.id}>
             <input
@@ -212,31 +209,25 @@ export function Space({ nav }: { nav: Navigation }) {
               </small>
             </span>
             <small>
-              {past
-                ? s.reclaimed
-                  ? '恢复时新建工作区'
-                  : '保留原工作区'
-                : archiveReason(s) ||
-                  cleanupReason(s, state) ||
-                  (clean && ids.includes(s.id) ? '将清理' : '保留工作区')}
+              {archiveReason(s) ||
+                cleanupReason(s, state) ||
+                (clean && ids.includes(s.id) ? '将清理' : '保留工作区')}
             </small>
           </label>
         ))}
       </div>
-      {!past && (
-        <label className="clean-option">
-          <input
-            type="checkbox"
-            disabled={disabled}
-            checked={clean}
-            onChange={(e) => {
-              note('')
-              select(e.target.checked)
-            }}
-          />
-          同时清理未更改的独立模拟工作区
-        </label>
-      )}
+      <label className="clean-option">
+        <input
+          type="checkbox"
+          disabled={disabled}
+          checked={clean}
+          onChange={(e) => {
+            note('')
+            select(e.target.checked)
+          }}
+        />
+        同时清理未更改的独立模拟工作区
+      </label>
       <footer>
         <button disabled={nav.busy} onClick={nav.close}>
           完成
@@ -250,12 +241,12 @@ export function Space({ nav }: { nav: Navigation }) {
               nav.manageSpace(
                 project,
                 chosen.map((s) => s.id),
-                { action: past ? 'restore' : 'archive' },
+                { action: 'archive' },
                 finish,
               )
           }}
         >
-          {past ? '恢复所选' : cleanup ? '归档并清理' : '仅归档'}
+          {cleanup ? '归档并清理' : '仅归档'}
         </button>
       </footer>
     </Dialog>
