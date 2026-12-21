@@ -155,6 +155,39 @@ function Program({ id }: { id: string }) {
                 : '未检测到 CLI'}
       </summary>
       <InstallationPanel name={programNames[id] || id} probe={probe} />
+      {id === 'agy' && probe.info?.Protocol && (
+        <>
+          <p>使用独立的 ~/.gemini/argus-acp 配置，仅对该 CLI 生效。不会覆盖现有设置。</p>
+          <button
+            className="guide"
+            onClick={async () => {
+              try {
+                await host('PrepareAntigravity', probe.info?.Path)
+                tell('已准备专用权限配置。在终端登录后重新检测。')
+                await probe.scan(true)
+              } catch (e) {
+                tell(String(e))
+              }
+            }}
+          >
+            准备专用配置
+          </button>
+          <button
+            className="guide"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText('agy acp --app-data-dir argus-acp --login')
+                tell('已复制官方登录命令')
+              } catch {
+                tell('agy acp --app-data-dir argus-acp --login')
+              }
+            }}
+          >
+            复制登录命令
+          </button>
+          {probe.info.Models?.length ? <p>可用模型 · {probe.info.Models.join('、')}</p> : null}
+        </>
+      )}
       <button className="guide" onClick={choose}>
         指定 CLI 路径
       </button>
@@ -164,7 +197,7 @@ function Program({ id }: { id: string }) {
           {
             (
               {
-                agy: '从 antigravity.google/cli 安装官方 agy.exe，在终端运行 agy acp --login。',
+                agy: '从 antigravity.google/cli 安装官方 agy.exe，先准备专用配置，再在终端运行 agy acp --app-data-dir argus-acp --login。',
                 zcode: '从 zai-org/ZCode 的独立命令行发行包安装 zcode。桌面应用不作为 CLI。',
                 dsh: '使用官方 @deepseek-ai/dsh 的 acp profile。',
                 'opencode-acp': '请安装支持 acp --pure 的 OpenCode 本机程序。',

@@ -66,16 +66,19 @@ func inspectOpenACP(ctx context.Context, i agent.Installation) agent.Installatio
 
 type nativeTurn struct {
 	identity, thread, model, root, program, agent, text string
+	attachment                                          *Change
+	guide                                               chan Item
 	stop                                                chan struct{}
 }
 
 func (s *Service) startNative(a *session, text string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	a.checkCancel = cancel
-	n := nativeTurn{a.ExecutionID, a.Thread, a.Model, filepath.Join(filepath.Dir(s.directory), "sessions", a.ID), a.Program, a.Installation.Agent, text, make(chan struct{})}
+	n := nativeTurn{a.ExecutionID, a.Thread, a.Model, filepath.Join(filepath.Dir(s.directory), "sessions", a.ID), a.Program, a.Installation.Agent, text, a.attachment, make(chan Item, 1), make(chan struct{})}
 	if n.agent == "dsh" {
 		n.model = dshModel
 	}
+	a.attachment = nil
 	a.stopNative = n.stop
 	s.wg.Add(1)
 	go func() {
@@ -88,6 +91,10 @@ func (s *Service) startNative(a *session, text string) {
 			return
 		}
 		a.checkCancel = nil
+		a.nativeGuide = nil
+		a.expireRequests()
+		a.pendingAnswer = nil
+		a.NativeRequest = ""
 		a.stopNative = nil
 		if err != nil || state == "" {
 			state = "failed"
@@ -150,6 +157,20 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		s.prepareProvider(n.root)
 	}
 	cmd := openACPCommand(ctx, n.program, n.root)
+	if n.agent == "agy" {
+		if e := agySettings(false); e != nil {
+			return "", e
+		}
+		cmd = agyCommand(ctx, n.program, n.root)
+		if n.attachment != nil {
+			name := filepath.Join(n.root, "source-"+uid()+filepath.Ext(n.attachment.Path))
+			if e := os.WriteFile(name, []byte(n.attachment.Before), 0600); e != nil {
+				return "", e
+			}
+			defer os.Remove(name)
+			n.text += "\n本轮可申请读取用户选择的源码副本 " + name
+		}
+	}
 	if n.agent == "dsh" {
 		if !dshBundles(n.program) {
 			return "", stale
@@ -160,11 +181,15 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 			return "", err
 		}
 	}
+	if s.connection != nil {
+		cmd = s.connection(ctx, n)
+	}
 	c, e := startACP(cmd)
 	if e != nil {
 		return "", e
 	}
 	defer c.close()
+	c.forms = n.agent == "agy"
 	h, e := c.initialize()
 	if e != nil {
 		return "", e
@@ -238,7 +263,11 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	}
 	var b strings.Builder
 	item := uid()
+	c.written = func(key string) { s.nativeWritten(a, key) }
 	c.event = func(method string, id, p json.RawMessage) any {
+		if len(id) > 0 && n.agent == "agy" {
+			return s.nativeRequest(ctx, a, n, method, id, p)
+		}
 		var u struct {
 			SessionID string
 			Update    struct {
@@ -285,6 +314,27 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		c.cancel(n.thread)
 		<-done
 	}()
+	if n.agent == "agy" {
+		c.promptSent = func() { s.mu.Lock(); a.nativeGuide = n.guide; s.mu.Unlock() }
+		go func() {
+			select {
+			case <-done:
+				return
+			case it := <-n.guide:
+				err := c.send(object{"id": it.ID, "method": "session/prompt", "params": object{"sessionId": n.thread, "prompt": []object{{"type": "text", "text": it.Text}}}})
+				s.mu.Lock()
+				defer s.mu.Unlock()
+				if a.ExecutionID == n.identity && !s.closed && !s.broken {
+					it.State = "recorded"
+					if err != nil {
+						it.State = "unconfirmed"
+					}
+					a.put(it)
+					s.commit(a, nil)
+				}
+			}
+		}()
+	}
 	var result struct{ StopReason string }
 	e = c.call("session/prompt", object{"sessionId": n.thread, "prompt": []object{{"type": "text", "text": n.text}}}, &result)
 	if e != nil {

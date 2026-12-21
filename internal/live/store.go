@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -73,6 +74,7 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	connection         func(context.Context, *nativeTurn) *exec.Cmd
 	prepareProvider    func(string)
 	export             func() (string, error)
 	loaded, scheduling bool
@@ -91,6 +93,9 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	pendingAnswer                  *nativeAnswer
+	nativeGuide                    chan Item
+	attachment                     *Change
 	stopNative                     chan struct{}
 	assignment, limited, limitNote string
 	nextCursor                     int

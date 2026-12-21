@@ -10,11 +10,14 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 )
 
-func external(id string) bool { return id == "opencode" || id == "opencode-acp" || id == "dsh" }
+func external(id string) bool {
+	return id == "opencode" || id == "opencode-acp" || id == "dsh" || id == "agy"
+}
 
 type openAdapter struct{}
 
@@ -64,6 +67,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		return "", e
 	}
 	text := c.Text
+	var attachment *Change
 	native := c.Agent != "opencode"
 	if c.ReadPath != "" {
 		f := info.Features
@@ -77,10 +81,20 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		if e != nil {
 			return "", e
 		}
-		text += "\n指定文件（仅供阅读） " + ref.Path + "\n" + ref.Before
+		if c.Agent == "agy" {
+			attachment = &ref
+		} else {
+			text += "\n指定文件（仅供阅读） " + ref.Path + "\n" + ref.Before
+		}
 	}
 	if c.Action == "new" {
 		pref, err := s.preferences()
+		if c.Agent == "agy" {
+			pref.OpenModel = info.DefaultModel
+			if c.Model != "" && c.Model != "auto" && slices.Contains(info.Models, c.Model) {
+				pref.OpenModel = c.Model
+			}
+		}
 		if c.Agent == "dsh" {
 			pref.OpenModel = dshModel
 		}
@@ -110,6 +124,10 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			t.SessionID = a.ID
 		}
 		a.assignment = "OpenCode 默认"
+		if c.Agent == "agy" {
+			a.assignment = "Antigravity CLI"
+			a.Provider = "Google"
+		}
 		if c.Agent == "dsh" {
 			a.Provider = "deepseek-official"
 			a.Model = "deepseek-v4-flash"
@@ -121,6 +139,34 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		return "", stale
 	}
 	switch c.Action {
+	case "steer", "promote":
+		if a.State != "running" || !a.Installation.Features.Steer || a.nativeGuide == nil || a.Turn != c.Turn || a.waiting() {
+			return "", stale
+		}
+		guide := Item{ID: c.ID, Text: c.Text}
+		if c.Action == "promote" {
+			i := slices.IndexFunc(a.Queue, func(q Item) bool { return q.ID == c.Target })
+			if i < 0 {
+				return "", stale
+			}
+			guide = a.Queue[i]
+			a.dropQueue(c.Target)
+			a.transition(guide.ExecutionID, "promoted")
+		}
+		if strings.TrimSpace(guide.Text) == "" {
+			return "", stale
+		}
+		guide.Role = "guide"
+		guide.State = "sending"
+		guide.ExecutionID = a.ExecutionID
+		guide.Turn = a.Turn
+		a.put(guide)
+		if e := s.commit(a, &c); e != nil {
+			return "", e
+		}
+		a.nativeGuide <- guide
+		a.nativeGuide = nil
+		return a.ID, nil
 	case "enqueue":
 		if !a.Installation.Features.Queue || a.State != "running" && len(a.Queue) == 0 || strings.TrimSpace(c.Text) == "" {
 			return "", stale
@@ -196,6 +242,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 	}
 	if c.Action == "new" || c.Action == "send" {
 		if native {
+			a.attachment = attachment
 			s.startNative(a, text)
 			return a.ID, nil
 		}

@@ -20,6 +20,7 @@ type Question struct {
 	Options              []Option
 }
 type Decision struct {
+	Permission                                           bool
 	ID, Kind, SessionID, ExecutionID, Scope, Turn, State string
 	Revision                                             int
 	Blocking                                             bool
@@ -167,7 +168,7 @@ func (s *Service) ResolveDecision(r Resolution) (string, error) {
 	if d.Kind != "question" {
 		return s.resolveChange(a, d, r, cmd)
 	}
-	if a.link == nil || a.Turn != d.Turn || a.State != "running" {
+	if (a.link == nil && a.pendingAnswer == nil) || a.Turn != d.Turn || a.State != "running" {
 		return "", stale
 	}
 	var native string
@@ -197,6 +198,10 @@ func (s *Service) ResolveDecision(r Resolution) (string, error) {
 	if err = s.commit(a, &cmd); err != nil {
 		return "", err
 	}
-	a.post(action{"@reply", native, object{"answers": answers}})
+	if a.pendingAnswer != nil && a.pendingAnswer.key == native {
+		a.pendingAnswer.answers <- dAnswers
+	} else {
+		a.post(action{"@reply", native, object{"answers": answers}})
+	}
 	return a.ID, nil
 }

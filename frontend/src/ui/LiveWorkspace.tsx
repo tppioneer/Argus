@@ -826,6 +826,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         label="会话 Agent"
                         options={[
                           { value: 'codex', label: 'Codex' },
+                          { value: 'agy', label: 'Antigravity', description: 'CLI · 专用权限配置' },
                           {
                             value: 'dsh',
                             label: 'DeepSeek Harness',
@@ -839,7 +840,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           { value: 'opencode', label: 'OpenCode · 兼容模式' },
                         ]}
                         value={agentId}
-                        select={setAgent}
+                        select={(v) => {
+                          setAgent(v)
+                          chooseModel('auto')
+                        }}
                         busy={busy}
                       />
                     )}
@@ -857,11 +861,27 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           </>
                         )}
                         {session?.Model ||
-                          (agentId === 'dsh'
-                            ? 'deepseek-v4-flash'
-                            : isOpen
-                              ? preferences.OpenModel || '请配置模型'
-                              : null) ||
+                          (agentId === 'agy' ? (
+                            installation?.Models?.length ? (
+                              <Dropdown
+                                label="Antigravity 模型"
+                                heading="当前 CLI 账号"
+                                busy={busy}
+                                value={model === 'auto' ? installation.DefaultModel || '' : model}
+                                options={installation.Models.map((value) => ({
+                                  value,
+                                  label: value,
+                                }))}
+                                select={chooseModel}
+                              />
+                            ) : (
+                              installation?.DefaultModel || '登录后选择'
+                            )
+                          ) : agentId === 'dsh' ? (
+                            'deepseek-v4-flash'
+                          ) : isOpen ? (
+                            preferences.OpenModel || '请配置模型'
+                          ) : null) ||
                           (!pool.Models.length ? (
                             '本机默认模型'
                           ) : (

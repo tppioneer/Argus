@@ -38,7 +38,7 @@ func (s *Service) registerPrograms(root string, paths []string) {
 	s.catalog = agent.New(codexAdapter{paths: paths}, openAdapter{},
 		nativeProgram{b, "opencode-acp", "opencode", "ACP", inspectOpenACP},
 		nativeProgram{b, "dsh", "dsh", "ACP", inspectDSH},
-		nativeProgram{b, "agy", "agy", "ACP", nil},
+		nativeProgram{b, "agy", "agy", "ACP", inspectAgy},
 		nativeProgram{b, "zcode", "zcode", "ZCode Protocol", nil})
 }
 func ConfigurePrograms(s *Service, choose func() (string, error)) {

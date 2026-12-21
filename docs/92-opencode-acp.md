@@ -21,3 +21,5 @@ ACP 使用独立目录、关闭项目配置、插件、工具与 MCP。每轮取
 Linux 官方 OpenCode 1.19.6 与回环 OpenAI compatible 响应服务已完成 TestOpenCodeACP。会话使用独立配置根和持久工作目录，关闭项目配置、自动更新、外部插件及原生工具，宿主按单条用户选择读取 64 KiB 内源码。会话按需加载或续接，历史用本机记录，不将旧消息重发。TestOpenCodeSession 覆盖原 run 路径和 Bot。Windows 验证单列，真实计费账号未使用。工具都被禁用，因此此通道无可批准的原生写操作。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 17a6fc850ca2f9d2cd0ba88d93c7072c0664a40816a2084322e9e21f7f725461。
+
+Windows 官方 OpenCode 1.19.6 包经 npm SHA-512 验证，使用本机模拟模型的 [Windows 适配器测试](https://github.com/tppioneer/Argus/actions/runs/50853100314) 通过。此测试覆盖宿主与 CLI，不代表用户的付费服务。

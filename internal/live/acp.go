@@ -15,13 +15,16 @@ import (
 // Each child has one reader and a single owner of the request loop.
 // Cancellation is a notification and may be sent during an outstanding call.
 type acpClient struct {
-	proc    *exec.Cmd
-	release func()
-	in      io.WriteCloser
-	out     *bufio.Scanner
-	mu      sync.Mutex
-	serial  int
-	event   func(string, json.RawMessage, json.RawMessage) any
+	promptSent func()
+	proc       *exec.Cmd
+	release    func()
+	in         io.WriteCloser
+	out        *bufio.Scanner
+	mu         sync.Mutex
+	serial     int
+	written    func(string)
+	forms      bool
+	event      func(string, json.RawMessage, json.RawMessage) any
 }
 type acpHello struct {
 	ProtocolVersion   int
@@ -86,6 +89,9 @@ func (c *acpClient) call(method string, p object, out any) error {
 	if err := c.send(object{"id": c.serial, "method": method, "params": p}); err != nil {
 		return err
 	}
+	if method == "session/prompt" && c.promptSent != nil {
+		c.promptSent()
+	}
 	for c.out.Scan() {
 		var f struct {
 			JSONRPC, Method    string
@@ -113,6 +119,9 @@ func (c *acpClient) call(method string, p object, out any) error {
 				if err := c.send(m); err != nil {
 					return err
 				}
+				if c.written != nil {
+					c.written(string(f.ID))
+				}
 			}
 			continue
 		}
@@ -131,7 +140,11 @@ func (c *acpClient) call(method string, p object, out any) error {
 }
 func (c *acpClient) initialize() (acpHello, error) {
 	var h acpHello
-	err := c.call("initialize", object{"protocolVersion": 1, "clientInfo": object{"name": "argus", "version": "0.6"}, "clientCapabilities": object{"fs": object{"readTextFile": false, "writeTextFile": false}, "terminal": false}}, &h)
+	capabilities := object{"fs": object{"readTextFile": false, "writeTextFile": false}, "terminal": false}
+	if c.forms {
+		capabilities["elicitation"] = object{"form": object{}}
+	}
+	err := c.call("initialize", object{"protocolVersion": 1, "clientInfo": object{"name": "argus", "version": "0.6"}, "clientCapabilities": capabilities}, &h)
 	if err == nil && h.ProtocolVersion != 1 {
 		err = errors.New("未协商 ACP v1")
 	}

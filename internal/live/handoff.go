@@ -58,7 +58,7 @@ func (s *Service) handoffLocked(id string) (Handoff, error) {
 	}
 	fmt.Fprintln(&buf, "进度 ·", short(result))
 	for _, d := range a.Decisions {
-		if d.Kind == "question" && d.State == "delivered" {
+		if !d.Permission && d.Kind == "question" && d.State == "delivered" {
 			for _, q := range d.Questions {
 				if !q.IsSecret {
 					fmt.Fprintln(&buf, "业务选择 ·", q.Question, d.Answers[q.ID])

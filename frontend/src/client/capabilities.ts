@@ -19,6 +19,8 @@ export type Features = Partial<
 export type Installation = {
   Protocol?: string
   Account?: string
+  DefaultModel?: string
+  Models?: string[] | null
   Reply?: string
   Tools?: string
   Agent: string

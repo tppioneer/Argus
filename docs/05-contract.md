@@ -505,3 +505,6 @@ Dispatch 仍使用原 Command。Agent=opencode 保留 run，opencode-acp 使用 
 
 ### AG-06 只读执行者
 WorkerPrograms() 返回可派发的本机安装。PlanIntent.Program 支持 dsh、opencode-acp、opencode，主控继续由 bot.Program 指定。示例为 {"Agent":"dsh","Profile":"dsh","Model":"deepseek-v4-flash","PendingNative":false}。会话失败标记 PendingNative 时只回看，对应 Task.State=unconfirmed，禁止自动重排。确认取消后回到 interrupted，手动重试使用原 Task.ID、新会话和新 ExecutionID。
+
+### AG-07 请求与回执
+PrepareAntigravity(path) 仅接受已检测的 agy 安装。Installation 增加 DefaultModel、Models。例子为 {"Agent":"agy","Protocol":"ACP v1","Features":{"Text":false},"Account":"请在终端登录"}。可用时，session/request_permission 与 elicitation/create 生成 Decision，前者 Permission=true，禁止跨会话转发。ResolveDecision 复用请求版本和 Scope，写入原管道后记录 delivered，不等同于工具执行成功。steer 和 promote 明确送入当前轮，enqueue 不调用活动轮。
