@@ -534,3 +534,9 @@ BatchReport 与 SaveBatchPreview 沿用现有参数。首段记录批次修订�
 - 对已写入工作树的 Node 任务，命令决定可携带 `Answers.test`。空值保留原全量命令。其余值作为至多 120 字的名称片段，转义后以独立 argv 参数传给已检测程序。仅本次允许三次运行，均以 TAP 记录。
 - `Change.Tests` 包含 Baseline、Related、Full 原始输出、命令、退出码及 Existing、Added。主回执保留本树全量退出码。相关通过但只剩基线失败为 scoped，单独不能交付。改动依赖可进入下一项验证，集成时必须同时选中待集成依赖。
 - `ControlBatch` 的 integrate 动作要求 BatchID、Revision、Text（显式任务 ID 数组的 JSON 字符串）。至少两项，限定同提交、同 Node、未变动的已确认文件。仅在独立 Git 副本执行三方合并与全量测试。结果写入 Batch.Integrations，绑定当时的回执及修订。成功后原 scoped 的任务保留原始证据，后续仅能另外确认分支交付。
+
+### GA-01 · 本机目录
+
+- SetProjectDisplay(id, name, icon, hidden) 仅修改已登记项目的显示信息。ReadEvents 总是包含项目快照，项目变化独立于会话序号。
+- OrganizeSession(id, action, value) 支持 pin、unpin、rename、history、list、move。move 的 value 是展示项目 ID，写入 ListProjectID，保留 ProjectID、Directory、Workspace、Thread、TaskID。历史会话返回原项目。归档复用 ArchivePreview 与 Archive，标题操作固定 Clean=false。
+- SearchCatalog(query) 返回 ID、Kind、Excerpt 列表。按会话去重，大小写无关，空查询列出可见会话。跳转仅使用 ID 关联本机快照，不修改执行或发起连接。执行记录展示测试、决定和 Git 交付记录。

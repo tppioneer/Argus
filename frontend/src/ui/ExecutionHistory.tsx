@@ -78,6 +78,20 @@ export function ExecutionHistory({ session, close }: { session: LiveSession; clo
     <Dialog title="执行记录" close={close}>
       <div className="execution-records">
         {error && <p role="alert">{error}</p>}
+        {[
+          ...(session.Ship ? [session.Ship] : []),
+          ...(session.Deliveries ?? []).slice().reverse(),
+        ].map((r, i) => (
+          <details key={'delivery' + i}>
+            <summary>交付记录 · {r.Commit?.slice(0, 12) || r.Stage}</summary>
+            <p>
+              {r.Note} {r.Plan?.Target}
+            </p>
+            <p>
+              {r.Commit} {r.Push && ' · origin/' + r.Push} {r.MR}
+            </p>
+          </details>
+        ))}
         {records?.length === 0 && <p>此会话还没有执行记录。</p>}
         {records?.map(
           (

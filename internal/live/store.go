@@ -29,6 +29,8 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	Pinned, History                                                                               bool   `json:",omitempty"`
+	ListProjectID                                                                                 string `json:",omitempty"`
 	PendingNative                                                                                 bool
 	NativeCursor                                                                                  int64
 	NativeRequest                                                                                 string
@@ -170,7 +172,7 @@ func (s *Service) load() error {
 		s.directory = path
 	}
 	var version int
-	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 9 {
+	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 10 {
 		return unavailable
 	}
 	if err := s.migrate(version); err != nil {
@@ -392,6 +394,16 @@ func (s *Service) ChooseDirectory() (string, error) {
 	p, err := s.register(path)
 	if err != nil {
 		return "", err
+	}
+	if p.Hidden {
+		for i, v := range s.projects {
+			if v.ID == p.ID {
+				if err = s.updateDisplay(i, p.Name, p.Icon, false); err != nil {
+					return "", err
+				}
+				break
+			}
+		}
 	}
 	return p.Directory, nil
 }

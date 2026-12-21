@@ -10,6 +10,8 @@ import (
 )
 
 type Project struct {
+	Icon                        string
+	Hidden                      bool
 	ID, Name, Directory, Branch string
 	Available                   bool
 	key                         string
@@ -23,7 +25,7 @@ CREATE TABLE command_bindings(command_id TEXT PRIMARY KEY,execution_id TEXT NOT 
 `
 
 func (s *Service) migrate(version int) error {
-	if version == 9 {
+	if version == 10 {
 		return nil
 	}
 	if version != 0 {
@@ -59,7 +61,10 @@ func (s *Service) migrate(version int) error {
 	if version < 8 {
 		migrations += allocationSchema
 	}
-	migrations += agentPrefsSchema
+	if version < 9 {
+		migrations += agentPrefsSchema
+	}
+	migrations += catalogSchema
 	if _, err = tx.Exec(migrations); err != nil {
 		return err
 	}
@@ -67,7 +72,7 @@ func (s *Service) migrate(version int) error {
 	if err = tx.QueryRow("PRAGMA quick_check").Scan(&check); err != nil || check != "ok" {
 		return unavailable
 	}
-	if _, err = tx.Exec("PRAGMA user_version=9"); err != nil {
+	if _, err = tx.Exec("PRAGMA user_version=10"); err != nil {
 		return err
 	}
 	return tx.Commit()
@@ -121,17 +126,19 @@ func branch(dir string) string {
 	return ""
 }
 func (s *Service) projectsLoad() error {
-	rows, err := s.db.Query("SELECT id,directory,identity FROM live_projects ORDER BY rowid DESC")
+	rows, err := s.db.Query("SELECT p.id,p.directory,p.identity,coalesce(d.name,''),coalesce(d.icon,'orbit'),coalesce(d.hidden,0) FROM live_projects p LEFT JOIN project_display d ON d.project_id=p.id ORDER BY p.rowid DESC")
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var p Project
-		if err = rows.Scan(&p.ID, &p.Directory, &p.key); err != nil {
+		if err = rows.Scan(&p.ID, &p.Directory, &p.key, &p.Name, &p.Icon, &p.Hidden); err != nil {
 			return err
 		}
-		p.Name = filepath.Base(p.Directory)
+		if p.Name == "" {
+			p.Name = filepath.Base(p.Directory)
+		}
 		p.Available = p.key != "" && identity(p.Directory) == p.key
 		if p.Available {
 			p.Branch = branch(p.Directory)
@@ -153,7 +160,7 @@ func (s *Service) register(dir string) (Project, error) {
 			return p, nil
 		}
 	}
-	p := Project{ID: uid(), Name: filepath.Base(dir), Directory: dir, key: key, Available: true, Branch: branch(dir)}
+	p := Project{Icon: "orbit", ID: uid(), Name: filepath.Base(dir), Directory: dir, key: key, Available: true, Branch: branch(dir)}
 	if _, err := s.db.Exec("INSERT INTO live_projects VALUES(?,?,?)", p.ID, dir, key); err != nil {
 		return Project{}, unavailable
 	}

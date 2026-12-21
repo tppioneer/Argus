@@ -12,7 +12,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowUp,
   FilePenLine,
-  FolderOpen,
   ListPlus,
   Bot,
   GitBranch,
@@ -28,7 +27,7 @@ import { DesktopFrame, type Controls } from './Controls.js'
 import { AgentIcon } from './Agent.js'
 
 import { useInstallation } from '../client/capabilities.js'
-import { Dialog } from './Controls.js'
+import { SearchCatalog, ManageProjects, SessionActions } from './LiveCatalog.js'
 import { enterToSend } from './enterToSend.js'
 import { Dropdown } from './Dropdown.js'
 import { ProjectIcon, Welcome } from './Workspace.js'
@@ -123,7 +122,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   }, [epoch])
 
   const [dialog, open] = useState<
-    'space' | 'settings' | 'projects' | 'inbox' | 'edit' | 'records' | ''
+    'space' | 'search' | 'settings' | 'projects' | 'inbox' | 'edit' | 'records' | ''
   >('')
   const [pool, updatePool] = useState<Pool>({ Models: [], Loads: {}, Recent: [] })
   const [model, chooseModel] = useState('auto')
@@ -515,6 +514,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         {!collapsed && (
           <LiveProjects
             botPage={bots}
+            search={() => open('search')}
+            pendingProjects={rules.map((r) => r.Directory)}
             displayName={preferences.DisplayName || '本地项目'}
             space={() => open('space')}
             rules={rules.length}
@@ -581,6 +582,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
               )}
               {id && (
                 <div className="live-bar">
+                  {session && (
+                    <SessionActions key={session.ID} s={session} projects={projects} busy={busy} />
+                  )}
                   <small title={session?.Workspace || directory}>
                     {project?.Name ?? '本地历史'}
                     {session?.TaskBranch &&
@@ -608,18 +612,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                       }
                     >
                       {session.Cleaned ? '已清理 · 只读' : '恢复归档'}
-                    </button>
-                  )}
-                  {session?.Imported && (
-                    <button
-                      className="guide"
-                      onClick={() =>
-                        host('PinHistory', session.ID, !session.Promoted).catch((e) =>
-                          report(String(e)),
-                        )
-                      }
-                    >
-                      {session.Promoted ? '放回历史会话' : '移到项目列表'}
                     </button>
                   )}
                   {(ready || (offline && canResume)) && (
@@ -727,7 +719,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                             value: p.ID,
                             label: p.Name,
                             description: p.Directory,
-                            icon: <ProjectIcon id="orbit" />,
+                            icon: <ProjectIcon id={p.Icon || 'orbit'} />,
                           }))}
                         select={pick}
                         busy={busy}
@@ -1099,29 +1091,18 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           </p>
         </LiveSettings>
       )}
+      {dialog === 'search' && (
+        <SearchCatalog projects={projects} sessions={sessions} pick={pick} close={() => open('')} />
+      )}
       {dialog === 'projects' && (
-        <Dialog title="项目管理" close={() => open('')} busy={busy}>
-          <div className="live-list">
-            {projects.map((p) => (
-              <button key={p.ID} disabled={busy || !p.Available} onClick={() => pick(p.ID)}>
-                <ProjectIcon id="orbit" />
-                <span>
-                  {p.Name}
-                  <small>{p.Directory}</small>
-                </span>
-                <small>
-                  {p.Available
-                    ? sessions.filter((s) => s.ProjectID === p.ID).length + ' 个会话'
-                    : '仅历史'}
-                </small>
-              </button>
-            ))}
-          </div>
-          <button className="primary" disabled={busy} onClick={folder}>
-            <FolderOpen size={16} />
-            打开本地项目
-          </button>
-        </Dialog>
+        <ManageProjects
+          projects={projects}
+          sessions={sessions}
+          pick={pick}
+          close={() => open('')}
+          folder={folder}
+          busy={busy}
+        />
       )}
     </DesktopFrame>
   )

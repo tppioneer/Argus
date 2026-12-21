@@ -1,5 +1,7 @@
 import type { Installation } from './capabilities.js'
 export type LiveProject = {
+  Icon?: string
+  Hidden?: boolean
   ID: string
   Directory: string
   Name: string
@@ -22,6 +24,10 @@ export type LiveItem = {
   State: string
 }
 export type LiveSession = {
+  ListProjectID?: string
+  Pinned?: boolean
+  History?: boolean
+  Deliveries?: import('../ui/GitDelivery.js').Receipt[] | null
   Ship: import('../ui/GitDelivery.js').Receipt | null
   SubmitPlan: import('../ui/GitDelivery.js').Plan | null
   Archived: boolean
@@ -111,14 +117,17 @@ export const livePort = {
   subscribe(update: (data: Snapshot) => void, failed: () => void) {
     let timer = 0,
       closed = false,
-      cursor = -1
+      cursor = -1,
+      projectStamp = ''
     const sessions = new Map<string, LiveSession>()
     async function read() {
       try {
         const snap: Snapshot =
           cursor < 0 ? await livePort.snapshot() : await call<Snapshot>('ReadEvents', cursor)
         if (closed) return
-        if (cursor !== snap.Seq) {
+        const stamp = JSON.stringify(snap.Projects)
+        if (cursor !== snap.Seq || stamp !== projectStamp) {
+          projectStamp = stamp
           if (cursor > snap.Seq) sessions.clear()
           for (const s of snap.Sessions) sessions.set(s.ID, s)
           const list = [...sessions.values()].sort((a, b) => b.Seq - a.Seq)

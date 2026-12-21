@@ -163,6 +163,10 @@ func (s *Service) PinHistory(id string, show bool) error {
 	if s.closed || s.broken || a == nil || !a.Imported {
 		return stale
 	}
+	if !show {
+		a.Pinned = false
+		a.ListProjectID = ""
+	}
 	a.Promoted = show
 	return s.commit(a, nil)
 }

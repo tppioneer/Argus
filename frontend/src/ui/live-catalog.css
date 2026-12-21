@@ -1,0 +1,75 @@
+.live .live-list .managed-projects button {
+  width: auto;
+  border: 0;
+  padding: 6px;
+}
+.live .live-list .managed-projects button:first-child {
+  padding: 12px 6px;
+}
+.live .live-list .managed-projects button + button {
+  width: 30px;
+}
+.catalog-hint {
+  color: var(--muted);
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+.live .live-session-menu {
+  max-width: 32%;
+  min-width: 0;
+}
+.live .live-session-menu .dropdown,
+.live .live-session-menu .dropdown-trigger {
+  max-width: 100%;
+  min-width: 0;
+}
+.live-bar .live-session-menu span {
+  font-size: 13px;
+  color: inherit;
+  margin-left: 0;
+  flex: 1;
+}
+.live-session-menu .dropdown.inline .dropdown-menu {
+  left: 0;
+  right: auto;
+  min-width: 208px;
+  max-height: 48vh;
+  overflow: auto;
+}
+.live .live-session-menu .dropdown-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.live-session-menu .catalog-form p {
+  overflow-wrap: anywhere;
+}
+.live .catalog-results section button {
+  width: 100%;
+}
+.live .live-history .thread .source-tag {
+  font-size: 11px;
+  max-width: 85px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  flex-shrink: 0;
+  margin: 0;
+}
+.live .live-history .thread .lucide-pin {
+  color: var(--accent);
+  flex: none;
+}
+@media (max-width: 1050px) {
+  .live .live-bar {
+    gap: 6px;
+    padding-inline: 12px;
+  }
+  .live .live-bar > small {
+    max-width: 15%;
+  }
+  .live .live-session-menu {
+    max-width: 25%;
+  }
+}
