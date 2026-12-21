@@ -125,7 +125,7 @@ function Sample({ notify, inboxVisit }: Props) {
           <small>模拟演练</small>
         </div>
       )}
-      <div ref={scroll} className="sample-reader">
+      <div ref={scroll} className={step === 4 ? 'sample-reader sample-execution' : 'sample-reader'}>
         <div className="sample-center">
           {step === 0 && (
             <section className="sample-home">
@@ -321,53 +321,6 @@ function Sample({ notify, inboxVisit }: Props) {
                   </div>
                 </>
               )}
-              {step === 4 && (
-                <div className="review-actions">
-                  {!verified && (
-                    <>
-                      <button onClick={() => pause(!paused)}>
-                        {paused ? '恢复执行' : '暂停执行'}
-                      </button>
-                      {!added && (
-                        <button disabled={paused} onClick={add}>
-                          追加两单
-                        </button>
-                      )}
-                      {pending > 0 && (
-                        <button onClick={() => open('decide')}>处理 {pending} 项决定</button>
-                      )}
-                      {added && !advanced ? (
-                        <button
-                          className="primary"
-                          disabled={paused}
-                          onClick={() => {
-                            advance(true)
-                            reply('搜索已验证，空位交给 #1057 只读分析。上传和分页继续执行。')
-                          }}
-                        >
-                          推进演示
-                        </button>
-                      ) : (
-                        <button
-                          className="primary"
-                          disabled={paused || pending > 0}
-                          onClick={() => {
-                            complete(true)
-                            move(5)
-                          }}
-                        >
-                          完成验证
-                        </button>
-                      )}
-                    </>
-                  )}
-                  {verified && (
-                    <button className="primary" onClick={() => move(5)}>
-                      交付预览
-                    </button>
-                  )}
-                </div>
-              )}
             </>
           )}
           {verified && (
@@ -385,6 +338,51 @@ function Sample({ notify, inboxVisit }: Props) {
       </div>
       {step >= 3 && (
         <div className="sample-compose">
+          {step === 4 && (
+            <div className="review-actions">
+              {!verified && (
+                <>
+                  <button onClick={() => pause(!paused)}>{paused ? '恢复执行' : '暂停执行'}</button>
+                  {!added && (
+                    <button disabled={paused} onClick={add}>
+                      追加两单
+                    </button>
+                  )}
+                  {pending > 0 && (
+                    <button onClick={() => open('decide')}>处理 {pending} 项决定</button>
+                  )}
+                  {added && !advanced ? (
+                    <button
+                      className="primary"
+                      disabled={paused}
+                      onClick={() => {
+                        advance(true)
+                        reply('搜索已验证，空位交给 #1057 只读分析。上传和分页继续执行。')
+                      }}
+                    >
+                      推进演示
+                    </button>
+                  ) : (
+                    <button
+                      className="primary"
+                      disabled={paused || pending > 0}
+                      onClick={() => {
+                        complete(true)
+                        move(5)
+                      }}
+                    >
+                      完成验证
+                    </button>
+                  )}
+                </>
+              )}
+              {verified && (
+                <button className="primary" onClick={() => move(5)}>
+                  交付预览
+                </button>
+              )}
+            </div>
+          )}
           {note && <p className="sample-reply">{note}</p>}
           <div className="review-input">
             <textarea

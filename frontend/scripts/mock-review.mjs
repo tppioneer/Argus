@@ -57,7 +57,33 @@ export async function reviewMock(page, click, capture) {
   const sample = page.locator('.sample-home button')
   const rows = page.locator('.sample-task')
   const message = page.getByRole('textbox', { name: '小汐消息' })
+  const desktop = { width: 1340, height: 836 }
+  // Measure before click() can scroll a clipped button into view.
+  async function checkActions() {
+    for (const name of ['暂停执行', '处理 3 项决定', '推进演示']) {
+      const hit = await button(name).evaluate((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect()
+        return (
+          !el.disabled &&
+          [2, height / 2, height - 2].every((dy) =>
+            el.contains(document.elementFromPoint(x + width / 2, y + dy)),
+          )
+        )
+      })
+      assert(hit, name + ' 应完整可点击')
+    }
+    const layout = await page.locator('.review-main:not([hidden])').evaluate((root) =>
+      ['.sample-execution', '.review-actions', '.sample-reply', '.review-input'].map((selector) => {
+        const { top, bottom } = root.querySelector(selector).getBoundingClientRect()
+        return [top, bottom]
+      }),
+    )
+    for (let i = 1; i < layout.length; i++) assert(layout[i - 1][1] <= layout[i][0])
+    assert(layout.at(-1)[1] <= (await page.evaluate(() => innerHeight)))
+    return layout
+  }
   async function plan(automatic) {
+    await page.setViewportSize(desktop)
     await sample.click()
     if (automatic) await choose('交付权限', '自动创建 MR')
     else await shot('goal')
@@ -88,14 +114,40 @@ export async function reviewMock(page, click, capture) {
       await shot('automatic')
     }
     await click('确认拆分并派发')
-    await click('折叠任务')
-    await message.fill('再帮我处理 #1056 和 #1057')
-    await message.press('Enter')
+    await page.getByText('小汐 · 3 / 3').waitFor()
+    if (automatic) await click('追加两单')
+    else {
+      await message.fill('再帮我处理 #1056 和 #1057')
+      await message.press('Enter')
+    }
     await page.getByText(/#1057 单独排队/).waitFor()
-    await click('展开任务')
     assert.equal(await rows.count(), 6)
     assert.match(await rows.nth(1).innerText(), /#1056/)
     assert.match(await rows.last().innerText(), /仅限只读分析/)
+    assert.match(await rows.last().innerText(), /排队中/)
+    await page.evaluate(() => document.fonts.ready)
+    await checkActions()
+    await shot(automatic ? 'queued-mr' : 'queued-manual')
+    await click('暂停执行')
+    await click('恢复执行')
+    await click('折叠任务')
+    await click('展开任务')
+    await page.setViewportSize({ width: 1000, height: 600 })
+    const fixed = await checkActions()
+    const list = page.locator('.sample-execution .review-card')
+    const scrolled = await list.evaluate((el) => {
+      el.scrollTop = el.scrollHeight
+      const last = el.lastElementChild.getBoundingClientRect()
+      return (
+        el.scrollTop > 0 &&
+        last.top >= el.firstElementChild.getBoundingClientRect().bottom &&
+        last.bottom <= el.getBoundingClientRect().bottom + 1
+      )
+    })
+    assert(scrolled, '任务清单应能独立滚动到 #1057')
+    assert.deepEqual(await checkActions(), fixed)
+    if (!automatic) await shot('queued-scroll')
+    await page.setViewportSize(desktop)
     await click('推进演示')
     assert.match(await rows.last().innerText(), /分析中/)
     if (!automatic) await shot('added')

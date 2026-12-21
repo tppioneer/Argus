@@ -49,3 +49,5 @@ Windows 10/11 x64 需要 WebView2 Runtime。先退出旧版，解压 ZIP，运�
 | 自动交付 | [分支回执](evidence/mock-ui/codex-mock-receipt.png) | 初始五条待人工检视，新增独立分支未交付 |
 
 本地 32 项前端主流程、13 个契约回放事件、39 份冻结参考、10 个 OpenSpec、Go 主流程与 vet 均通过。安装包和便携包的独立校验值见[交付记录](21-windows-release.md)。
+
+第 4、6 步的布局修订与复验见 [Issue #2](84-mock-task-actions.md)。体验版 0.6.0.42 与原实拍作为历史记录保留。
