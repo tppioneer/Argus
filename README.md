@@ -1,10 +1,10 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.22 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.22/Argus-Setup-Windows-x64.zip) · [0.6.0.23 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.23 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.23/Argus-Setup-Windows-x64.zip) · [0.6.0.23 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
 [当前工作范围](docs/02-roadmap.md#当前工作范围)　Bot 已移交用户重构，以下相关内容仅保留历史交付记录。
 
-**Q24 · 套餐额度暂停**　0.6.0.23 便携版。模拟套餐暂停时可写草稿、查看变更或切换 Agent。恢复后手动发送。[设计与验收](docs/47-plan-pause.md)
+**Q24 · 套餐额度暂停**　0.6.0.23 安装版和便携版。模拟套餐暂停时可写草稿、查看变更或切换 Agent。恢复后手动发送。[设计与验收](docs/47-plan-pause.md)
 
 **Q23 · 交接回看**　0.6.0.22 安装版和便携版。从新交接卡回看原会话、当时的文件差异和验证状态，返回接手线程继续对话。[设计与验收](docs/46-handoff-history.md)
 

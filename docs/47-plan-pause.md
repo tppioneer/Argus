@@ -22,3 +22,16 @@
 - npm ci 后重新构建。25 项前端主流程通过，连续 13 个契约事件回放一致。Go 与 SQLite 主流程、go vet、计划和冻结版 39 份参考校验通过。
 - Chromium 独立存储下走通[小窗口](evidence/q24-browser/quota-compact.png)、[套餐提示](evidence/q24-browser/quota-paused.png)、[代码预览与悬浮球](evidence/q24-browser/quota-code.png)、[切换 Agent](evidence/q24-browser/quota-switch.png)与[重开来源](evidence/q24-browser/quota-reopened.png)。在该预览里通过受控时钟推进五分钟，核对到期后保留草稿，不追加消息，手动发送一次后[继续对话](evidence/q24-browser/quota-resumed.png)。
 - Windows x64 便携包交叉构建通过，检查了 GUI 子系统、图标、清单、ZIP 和 SHA-256。以上不涉及真实账号、额度或 Git 操作。
+
+## Windows 桌面复核
+
+[2938628 的 Windows 回归](https://github.com/tppioneer/Argus/actions/runs/50714011475)通过安装、升级、重开及 WebView2 主流程。已核对[截图归档](https://github.com/tppioneer/Argus/actions/runs/50714011475/artifacts/17402252269)的 SHA-256（`8a6769600e90b5fb3dd0acfcfd5326a6a5b2b7f7ad6586b7537491b9ed1eb0d6`），175 张中本项取 5 张。安装包与便携包见[交付记录](21-windows-release.md)。
+
+| 冻结设计 | Windows WebView2 · 模拟会话 |
+| --- | --- |
+| ![H01](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/H01-quota.png?raw=true) | ![额度暂停](evidence/q24-windows/quota-paused.png) |
+| ![H01F](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/H01F-source.png?raw=true) | ![查看代码与交接](evidence/q24-windows/quota-code.png) |
+
+[1000 × 600 窗口](evidence/q24-windows/quota-compact.png)保留输入框和恢复提示。1340 × 836 同屏查看 TSX 并打开[切换 Agent](evidence/q24-windows/quota-switch.png)，接手方使用 OpenCode 模拟会话。交接后[重开来源会话](evidence/q24-windows/quota-reopened.png)，原结果和暂停提示仍可见。草稿只在当前窗口保留。画面采用模拟登录任务、当前分支和系统时间，保留 Mock 标记。到期恢复仅在 Chromium 用受控时钟验证。未测试真实服务、实体键盘或多屏缩放。
+
+后续按 V0.4 继续核对独立会话归档和回收前的分支复核。
