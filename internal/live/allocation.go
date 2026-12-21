@@ -138,6 +138,7 @@ func (a *session) recordAllocation(tx *sql.Tx) error {
 		if _, e := tx.Exec("UPDATE allocations SET response=? WHERE execution=?", a.limitNote, a.limited); e != nil {
 			return e
 		}
+		a.LimitReason = a.limitNote
 		a.limited = ""
 	}
 	return nil

@@ -454,6 +454,10 @@ func TestCodexConversation(t *testing.T) {
 	if len(observed) != 2 {
 		t.Fatal("model rotation", observed)
 	}
+	transfer, e := s.HandoffPreview(final.Tasks[3].SessionID)
+	if e != nil || !strings.Contains(transfer.Prompt, "原路退款") || transfer.Target != "opencode" || transfer.Scope == "" {
+		t.Fatal("handoff", e)
+	}
 	t.Log("independent child sessions returned five durable results")
 	t.Log("native read-only planner preserved six sources through two revisions and scoped approval")
 	Close(s)

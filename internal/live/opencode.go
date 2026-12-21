@@ -54,7 +54,7 @@ func (openAdapter) Inspect(ctx context.Context, i agent.Installation) agent.Inst
 	i.Features = agent.Features{Text: true, ReadOnly: true, Interrupt: true, Resume: strings.Contains(help, "--session")}
 	return i
 }
-func (s *Service) openCommand(c Command, a *session, info agent.Installation) (string, error) {
+func (s *Service) openCommand(c Command, a *session, info agent.Installation, source *session) (string, error) {
 	if c.EditPath != "" || c.Directory == "" {
 		return "", stale
 	}
@@ -71,6 +71,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation) (s
 		}
 		a = newSession()
 		a.Session = Session{ID: uid(), Profile: "opencode", Program: info.Path, ProjectID: c.ProjectID, Directory: c.Directory, Installation: info, Version: info.Version, Title: string([]rune(c.Text)[:min(32, len([]rune(c.Text)))]), Model: pref.OpenModel, Provider: strings.Split(pref.OpenModel, "/")[0], State: "ready"}
+		a.inherit(source)
 		a.assignment = "OpenCode 默认"
 		s.sessions[a.ID] = a
 		s.order = append([]string{a.ID}, s.order...)
@@ -202,6 +203,7 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 	if s.closed || s.broken {
 		return
 	}
+	a.LimitReason = ""
 	state := "completed"
 	if ctx.Err() != nil {
 		state = "stopped"

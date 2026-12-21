@@ -65,6 +65,10 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			return "", errors.New("无法用当前安装恢复原线程，历史记录仍可查看")
 		}
 	}
+	source, e := s.transferFrom(c)
+	if e != nil {
+		return "", e
+	}
 	if a != nil && a.Imported {
 		return "", stale
 	}
@@ -72,7 +76,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		if batch != nil || c.Agent != "opencode" {
 			return "", stale
 		}
-		return s.openCommand(c, a, info)
+		return s.openCommand(c, a, info, source)
 	}
 	if c.Action == "new" {
 		project, err := s.bind(c.ProjectID, c.Directory)
@@ -86,6 +90,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		a = newSession()
 		a.Session = Session{ProjectID: project, ID: uid(), Title: string(title[:min(32, len(title))]), Directory: c.Directory, Program: c.Program}
 
+		a.inherit(source)
 		if err = s.allocate(a, c.Model); err != nil {
 			return "", err
 		}

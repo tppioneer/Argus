@@ -460,3 +460,7 @@ ControlBatch(group) 将待派发的同项目只读项转成共享 project 决定
 ### AG-01
 
 DiscoverAgents、InspectAgent 按 codex、opencode 标识提供原生能力。Dispatch.Agent 沿用现有会话，省略时沿用旧 Codex 契约。OpenCode 支持 new/send/stop/close/resume，不提供引导、并发排队和结构化改写。Preferences / SavePreferences 读取或替换 OpenModel、Index、Scope。LoginState 仅读取 Codex 登录状态。ImportHistory(project) 手动导入、PinHistory(id,show) 调整历史入口。Imported 会话仅供查阅。
+
+### AG-02
+
+HandoffPreview(source) 返回目标 Agent、摘要和基于来源版本的 Scope。确认后 Dispatch(new) 增加 Origin、TransferScope。服务重新生成上下文校验来源、目标与完整摘要，接手会话只保存 Origin 和不可写的 Snapshots，不复用执行、决定、队列或任务的权限。LimitReason 来自执行回执，成功回复后清除。

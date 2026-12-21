@@ -1,3 +1,4 @@
+import { LiveWheel } from './LiveWheel.js'
 import { AgentHistory, type AgentSettings } from './AgentHistory.js'
 import { host } from '../client/projectBots.js'
 import { LiveModels, type Pool } from './LiveModels.js'
@@ -521,6 +522,14 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             </main>
           ) : (
             <main className={'conversation ' + (!id ? 'live-draft' : '')}>
+              {session && !reviewing && (
+                <LiveWheel
+                  key={session.ID}
+                  session={session}
+                  settings={settings}
+                  pick={(sid) => pick(projectID, sid)}
+                />
+              )}
               {id && (
                 <div className="live-bar">
                   <small title={session?.Workspace || directory}>

@@ -44,6 +44,17 @@ func TestOpenCodeSession(t *testing.T) {
 		t.Fatal(e)
 	}
 	c := Command{ID: uid(), Action: "new", Agent: "opencode", Program: exe, Text: "hello", Directory: s.directory, ProjectID: s.projects[0].ID}
+	origin := newSession()
+	origin.Session = Session{ID: uid(), Title: "Issue 1051", ProjectID: c.ProjectID, Directory: s.directory, State: "offline", Changes: []Change{{Path: "sum.js", Before: "previous", After: "edited", Version: 1}}}
+	origin.put(Item{ID: uid(), Role: "user", Text: "fix sum", State: "recorded"})
+	s.sessions[origin.ID] = origin
+	preview, e := s.HandoffPreview(origin.ID)
+	if e != nil {
+		t.Fatal(e)
+	}
+	c.Origin = origin.ID
+	c.TransferScope = preview.Scope
+	c.Text = preview.Prompt + "next step"
 	var thread string
 	for _, action := range []string{"new", "close", "resume", "send"} {
 		c.Action = action
@@ -53,6 +64,9 @@ func TestOpenCodeSession(t *testing.T) {
 			t.Fatal(action, e)
 		}
 		c.Session = id
+		c.Origin = ""
+		c.TransferScope = ""
+		c.Text = "continue"
 		if action == "close" || action == "resume" {
 			continue
 		}
@@ -66,6 +80,9 @@ func TestOpenCodeSession(t *testing.T) {
 			if v.State == "ready" {
 				if v.Thread == "" || thread != "" && thread != v.Thread || v.Messages[len(v.Messages)-1].Text != "local reply" {
 					t.Fatal("open reply", v.Notice)
+				}
+				if v.Origin != origin.ID || len(v.Snapshots) != 1 {
+					t.Fatal("handoff origin")
 				}
 				thread = v.Thread
 				break

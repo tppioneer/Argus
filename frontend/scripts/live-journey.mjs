@@ -353,6 +353,12 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await capture('codex-records')
       await page.keyboard.press('Escape')
       await page.locator('.execution-records').waitFor({ state: 'detached' })
+      if (await page.locator('.live-diff').count()) await click('关闭差异')
+      await click('会话操作')
+      await click('切换 Agent')
+      await page.locator('.transfer-review pre').waitFor()
+      await capture('codex-transfer')
+      await page.keyboard.press('Escape')
     })
     await run(async (page, click, capture) => {
       await enter(page)

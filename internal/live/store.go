@@ -21,6 +21,8 @@ import (
 
 type Item struct{ ID, Native, Turn, Role, Text, State, ExecutionID string }
 type Session struct {
+	Origin, LimitReason                                                                           string
+	Snapshots                                                                                     []Change
 	Imported, Promoted                                                                            bool
 	Workspace, TreeKey, TaskBranch                                                                string
 	BatchID, TaskID                                                                               string
@@ -47,6 +49,7 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	Origin, TransferScope                                       string `json:",omitempty"`
 	Agent                                                       string `json:",omitempty"`
 	Model                                                       string `json:",omitempty"`
 	EditPath                                                    string `json:",omitempty"`

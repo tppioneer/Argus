@@ -271,6 +271,7 @@ func (a *session) notify(method string, e event) (action, bool, string) {
 		return none, false, ""
 	}
 	if method == "turn/completed" && a.Turn == e.Turn.ID {
+		a.LimitReason = ""
 		stopping := a.State == "stopping"
 		a.expireRequests()
 		if e.Turn.Error != nil && e.Turn.Status == "failed" {

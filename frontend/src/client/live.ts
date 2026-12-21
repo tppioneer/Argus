@@ -15,6 +15,9 @@ export type LiveItem = {
   State: string
 }
 export type LiveSession = {
+  Origin: string
+  LimitReason: string
+  Snapshots: ChangeRecord[] | null
   Imported: boolean
   Promoted: boolean
   TaskBranch: string
@@ -61,6 +64,8 @@ export type Intent =
   | 'close'
   | 'review'
 type Command = {
+  Origin?: string
+  TransferScope?: string
   Agent?: string
   Model?: string
   EditPath?: string

@@ -344,3 +344,32 @@
   cursor: pointer;
   padding: 6px;
 }
+.live .conversation {
+  position: relative;
+  container-type: inline-size;
+}
+.live .wheel-hub {
+  display: grid;
+  place-items: center;
+}
+.transfer-review {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  overflow: auto;
+  max-height: 70vh;
+}
+.transfer-review pre,
+.transfer-review textarea {
+  padding: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--argus-chat-bg);
+  border: var(--rule);
+  border-radius: 9px;
+  color: inherit;
+}
+.transfer-review textarea {
+  min-height: 70px;
+  resize: vertical;
+}
