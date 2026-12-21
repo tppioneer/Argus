@@ -30,3 +30,21 @@ V0.5 对照冻结 [P01–P07](https://github.com/tppioneer/Argus/tree/design-v0.
 Chromium 的独立预览存储完成历史会话及通知主流程。取消深色预览后原快照不变。跨页选择 Chrome、Visual Studio Code、提醒、星标、索引及工作树偏好，用「显示名称」搜索个人资料，编辑时工作区快照不变。完成后原问题、会话和输入草稿保留。重开核对偏好与历史默认展开，1000 × 600 下窗口行为下拉框完整位于底栏上方。
 
 [常规](evidence/q30-browser/settings-general.png) · [专注](evidence/q30-browser/settings-focus.png) · [模型](evidence/q30-browser/settings-models.png) · [项目](evidence/q30-browser/settings-projects.png) · [资料](evidence/q30-browser/settings-profile.png) · [保存后](evidence/q30-browser/settings-applied.png) · [小窗口下拉菜单](evidence/q30-browser/settings-dropdown.png)
+
+## Windows 验收与设计对照
+
+[f746618 的 Windows 回归](https://github.com/tppioneer/Argus/actions/runs/50741819451)通过。Windows 生产包完成安装、升级和重开。Wails 验收宿主使用 WebView2 和 SQLite 核对跨页编辑、取消预览、确认保存、显示名、原会话和重启恢复。版本为 0.6.0.29，未签名。[安装包和校验值](21-windows-release.md)。
+
+[完整截图归档](https://github.com/tppioneer/Argus/actions/runs/50741819451/artifacts/17413051852)共 228 张 PNG，ZIP 的 SHA-256 为 `9045606cd0c9c3781703723b61bcd21a329b778bbffc804414b8442678905585`。左列是冻结图稿，右列是 1340 × 836 的应用客户区。单独查看[保存后的侧栏](evidence/q30-windows/settings-applied.png)、[1000 × 600 小窗口](evidence/q30-windows/settings-compact.png)及[下拉菜单](evidence/q30-windows/settings-dropdown.png)。
+
+| 冻结原型 | Windows WebView2 |
+| --- | --- |
+| ![P01](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/P01-notifications.png?raw=true) | ![通知与专注](evidence/q30-windows/settings-focus.png) |
+| ![P02](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/P02-codex.png?raw=true) | ![Agent 与模型](evidence/q30-windows/settings-models.png) |
+| ![P03](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/P03-projects.png?raw=true) | ![项目与会话](evidence/q30-windows/settings-projects.png) |
+| ![P04](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/P04-open-with.png?raw=true) | ![常规](evidence/q30-windows/settings-general.png) |
+| ![P05](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/P05-dark.png?raw=true) | ![深色](evidence/q30-windows/settings-dark.png) |
+| ![P06](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/P06-about.png?raw=true) | ![关于](evidence/q30-windows/settings-about.png) |
+| ![P07](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/P07-profile.png?raw=true) | ![个人资料](evidence/q30-windows/settings-profile.png) |
+
+Agent 页沿用现有双执行者轮询池，使用两个 Codex 模拟模型。应用内提醒按待处理项目合并或逐项显示。关闭按钮可设为最小化到任务栏，当前未提供托盘驻留。Windows 主流程使用默认退出选项，未实测手动最小化。没有启动真实 Agent、读取用户项目或改动系统默认关联。实体键盘及多显示器缩放仍需单独验证。
