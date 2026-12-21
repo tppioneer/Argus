@@ -5,3 +5,11 @@ Windows x64 0.6.0.37 在「接入本机 Agent」主按钮下方提供「复制�
 提示词保留用户指定的安装目标 0.179.0。若用户在其他工具中执行这段提示词，可能改变全局 npm 安装版本。Argus 只负责复制文本，不安装软件、不改代理、不读取凭据或自动发送消息，也不会把这个版本作为接入限制。兼容性仍由[本机能力检测](60-agent-capabilities.md)判断。
 
 [OpenSpec](../openspec/changes/copy-codex-install-prompt/design.md) · [React 组件](../frontend/src/ui/CopyInstallPrompt.tsx) · [Windows 验收流程](../frontend/scripts/live-journey.mjs)
+
+## Windows 实测
+
+[0.172.0 环境](https://github.com/tppioneer/Argus/actions/runs/50798036518/job/156764774260) 和 [0.179.0 环境](https://github.com/tppioneer/Argus/actions/runs/50798036518/job/156764774287) 均在 Windows WebView2 的接入页点击复制。两组均在隔离的 CI 机器上回读 Windows 剪贴板，仅统一系统换行，正文、命令与缩进全部相符。确认复制后继续原有接入、只读对话和重启续聊流程，未执行安装提示词。前端通过 32 项主流程、13 项事件回放与 39 份冻结参考核对。
+
+| 点击前 | 复制成功 |
+| --- | --- |
+| ![接入本机 Agent](evidence/r04-windows/codex-install.png) | ![已复制](evidence/r04-windows/codex-copied.png) |

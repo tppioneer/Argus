@@ -1,6 +1,6 @@
 # Windows x64 安装与恢复
 
-当前便携版和安装版均为 0.6.0.36。Mock 数据库保持版本 3，独立 Codex 会话库使用版本 1。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
+当前便携版和安装版均为 0.6.0.37。Mock 数据库保持版本 3，独立 Codex 会话库使用版本 1。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
 
 ## 安装和升级
 
@@ -19,6 +19,17 @@
 - Go 主流程用临时目录生成含项目、会话、消息、偏好的 schema 1 库。核对迁移后的记录和独立备份，从备份恢复到另一临时目录后再读取。
 - Windows CI 用固定的 M01 便携包作为旧版程序，套用同一安装模板，在临时目录安装、启动、退出，再写入模拟会话和偏好并覆盖升级到当前编译的生产宿主。另在全新目录恢复 v2 快照。核对完整检查点，卸载后检查两份用户数据仍在。另用验收宿主演练 WebView2 工作台与持久化。只走正常流程。
 - 在 Windows 上使用 PowerShell 7 运行 scripts/windows/build.ps1，然后使用 Inno Setup 6 和 scripts/windows/installer.ps1 打包。标准安装向导为英文。输出在 build/installer，保留主程序及两份第三方声明。未做代码签名、应用商店分发和自动更新。
+
+## R04 · 0.6.0.37 交付文件
+
+[安装 ZIP](../releases/0.6.0.37/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.37/Argus-Setup-Windows-x64.zip.sha256) 来自 [2af408c 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50798036518/artifacts/17435064685)。解压运行 Argus-Setup-Windows-x64.exe。安装目录与应用标识沿用旧版。Argus 使用已安装的本机 CLI，不随安装器分发或替换模型程序。详见[复制安装提示词](62-install-prompt.md)。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 安装 ZIP | `625cb130a14939987cf5684393c985e25fe23949324eeba327c616d9cd49b9d4` |
+| 压缩包内安装程序 | `4b99f664d5434e1a0bf6f23c575335b6901fbd1fda7a87e2bdfbe945c9f651e6` |
+| [便携 ZIP](https://github.com/tppioneer/Argus/raw/2af408c4975a66be6d6b130cd00a4b63d30755e4/releases/Argus-Windows-x64.zip) | `5b994f2e5d0f47354b2108aa8c84cfda5bde8760cea4ea4b534531e0fbe31718` |
+| [现场 ZIP](https://github.com/tppioneer/Argus/raw/2af408c4975a66be6d6b130cd00a4b63d30755e4/releases/Argus-Device-Check.zip) | `98f2c5d5254ba8c4f90342ba57e215d8c8c7fa41c7d147470a1642ce35b5b3f3` |
 
 ## R03 · 0.6.0.36 交付文件
 
