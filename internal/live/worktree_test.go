@@ -86,6 +86,11 @@ func TestTaskWorkspace(t *testing.T) {
 	if e = s.commit(a, nil); e != nil {
 		t.Fatal(e)
 	}
+	a.Changes = []Change{x}
+	ref, err := s.OpenReference(a.ID, x.Path)
+	if err != nil || ref.Text != x.After {
+		t.Fatal("read changed source", err)
+	}
 	rows, e := s.ArchivePreview()
 	if e != nil {
 		t.Fatal(e)

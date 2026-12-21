@@ -386,3 +386,89 @@
 .archive-project {
   overflow-wrap: anywhere;
 }
+.live-rich {
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+  font-size: 15px;
+}
+.live-rich pre,
+.live-rich table {
+  display: block;
+  max-width: 100%;
+  overflow: auto;
+  border: var(--rule);
+  border-radius: 9px;
+  padding: 10px;
+  background: var(--argus-chat-surface);
+}
+.live-rich code {
+  font-family: Consolas, monospace;
+  font-size: 13px;
+}
+.live-rich th,
+.live-rich td {
+  border: var(--rule);
+  padding: 4px 10px;
+}
+.live-rich ul,
+.live-rich ol {
+  padding-left: 22px;
+}
+.live-rich > * + * {
+  margin-top: 9px;
+}
+.live-rich .guide {
+  display: inline;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+dialog:has(.live-center) {
+  width: min(820px, 95vw);
+  max-width: 95vw;
+}
+.live-center {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  height: min(60vh, 620px);
+}
+.live-center nav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border-right: var(--rule);
+  padding: 14px 10px;
+  overflow: auto;
+}
+.live-center nav button {
+  padding: 9px 12px;
+  border-radius: 7px;
+  justify-content: start;
+}
+.live-center nav [aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+.live-center input:not([type='checkbox']) {
+  border: var(--rule);
+  border-radius: 6px;
+  padding: 7px;
+  color: inherit;
+  background: var(--argus-chat-bg);
+  max-width: 100%;
+}
+.live-center .live-config {
+  margin: 0;
+  border: none;
+  overflow: auto;
+  max-width: 100%;
+  width: 100%;
+  border-radius: 0;
+}
+.live-center .live-config > * + * {
+  margin-top: 15px;
+}
+.center-footer {
+  border-top: var(--rule);
+  padding: 12px 20px;
+}

@@ -17,8 +17,10 @@ const agentPrefsSchema = `CREATE TABLE agent_preferences(id INTEGER PRIMARY KEY 
 INSERT INTO agent_preferences VALUES(1,'{}');`
 
 type AgentPreferences struct {
-	OpenModel, Scope string
-	Index            bool
+	Web, Markdown, DisplayName string
+	ExpandHistory              bool
+	OpenModel, Scope           string
+	Index                      bool
 }
 
 func (s *Service) preferences() (AgentPreferences, error) {
@@ -138,7 +140,7 @@ func (s *Service) ImportHistory(project string) (int, error) {
 			}
 			a := newSession()
 			title := []rune(items[0].Text)
-			a.Session = Session{ID: uid(), Directory: pr.Directory, Title: string(title[:min(len(title), 32)]), Thread: sid, Profile: "local-index", ProjectID: pr.ID, Imported: true, State: "offline", Notice: "本地导入 · 只读副本"}
+			a.Session = Session{ID: uid(), Directory: pr.Directory, Title: string(title[:min(len(title), 32)]), Thread: sid, Profile: "local-index", ProjectID: pr.ID, Imported: true, Promoted: p.ExpandHistory, State: "offline", Notice: "本地导入 · 只读副本"}
 			for _, it := range items {
 				a.put(it)
 			}

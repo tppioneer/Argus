@@ -19,6 +19,31 @@ export function LiveModels({
   const [models, edit] = useState<string>()
   const [error, report] = useState('')
   const [history, open] = useState(false)
+  const [filter, search] = useState('')
+  const [extra, add] = useState('')
+  const [provider, brand] = useState('')
+  const [form, show] = useState(false)
+  const [providers, remember] = useState<Record<string, string>>(() =>
+    JSON.parse(localStorage.getItem('argus-vendors') || '{}'),
+  )
+  const found = pool.Models.filter((m) =>
+    (m + ' ' + (providers[m] || 'Codex')).toLowerCase().includes(filter.toLowerCase().trim()),
+  )
+  async function insert() {
+    const value = extra.trim()
+    try {
+      await host('SetPool', [...pool.Models, value])
+      update(await host<Pool>('ModelPool'))
+      const data = { ...providers, [value]: provider.trim() || 'Codex' }
+      localStorage.setItem('argus-vendors', JSON.stringify(data))
+      remember(data)
+      show(false)
+      report('')
+      search('')
+    } catch (e) {
+      report(String(e))
+    }
+  }
   async function save() {
     try {
       await host('SetPool', models?.split('\n') ?? [])
@@ -43,9 +68,53 @@ export function LiveModels({
       </p>
       {models === undefined ? (
         <>
+          <input
+            aria-label="搜索模型"
+            value={filter}
+            placeholder="名称或服务商"
+            onChange={(e) => search(e.target.value)}
+          />
+          <button
+            className="guide"
+            onClick={() => {
+              add('')
+              brand('')
+              show(true)
+            }}
+          >
+            添加模型
+          </button>
+          {form && (
+            <Dialog title="添加模型" close={() => show(false)}>
+              <div className="transfer-review">
+                <label>
+                  模型 ID <input value={extra} onChange={(e) => add(e.target.value)} />
+                </label>
+                <label>
+                  服务商 <input value={provider} onChange={(e) => brand(e.target.value)} />
+                </label>
+                <small>服务商用于查找，请先在 Codex 配置此模型。</small>
+                {error}
+                <div className="review-actions">
+                  <button onClick={() => show(false)}>取消</button>
+                  <button className="primary" disabled={!extra.trim()} onClick={insert}>
+                    保存模型
+                  </button>
+                </div>
+              </div>
+            </Dialog>
+          )}
           <p>
-            {pool.Models.map((m) => m + ' · 占用 ' + (pool.Loads[m] ?? 0)).join('　') ||
-              '本机默认模型'}
+            {!pool.Models.length
+              ? '模型目录为空 · 使用本机默认模型'
+              : !found.length
+                ? '未找到匹配的模型'
+                : found
+                    .map(
+                      (m) =>
+                        m + ' · ' + (providers[m] || 'Codex') + ' · 占用 ' + (pool.Loads[m] ?? 0),
+                    )
+                    .join('　')}
           </p>
           <button className="secondary" onClick={() => edit(pool.Models.join('\n'))}>
             编辑模型池

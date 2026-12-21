@@ -1,6 +1,6 @@
 {
   "name": "@argus/windows-client",
-  "version": "0.6.0-live.52",
+  "version": "0.6.0-live.53",
   "private": true,
   "type": "module",
   "engines": {
@@ -31,6 +31,8 @@
     "@lobehub/icons-static-svg": "1.107.0",
     "lucide-react": "0.577.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1"
   }
 }

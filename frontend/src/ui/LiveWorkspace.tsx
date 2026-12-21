@@ -1,3 +1,5 @@
+import { LiveSettings } from './LiveSettings.js'
+import { LiveReply, CodePreview, type CodePage } from './LiveReply.js'
 import { ArchiveSpace } from './ArchiveSpace.js'
 import { LiveWheel } from './LiveWheel.js'
 import { AgentHistory, type AgentSettings } from './AgentHistory.js'
@@ -203,6 +205,19 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const [wide, enlarge] = useState(false)
   const [viewed, mark] = useState(new Set<string>())
   const change = session?.Changes?.at(-1)
+  const [code, readCode] = useState<CodePage>()
+  const latest = useRef(id)
+  latest.current = id
+  function visit(path: string) {
+    host<CodePage>('OpenReference', id, path)
+      .then((page) => {
+        if (!page.External && latest.current === id) {
+          readCode(page)
+          enlarge(false)
+        }
+      })
+      .catch((e) => report(String(e)))
+  }
   const reviewing = session?.Changes?.find((x) => x.CommandID === side)
   const canEdit = features?.StructuredEdit && (!id || (ready && !queueing))
   const path = canEdit ? (paths[key] ?? '') : ''
@@ -383,6 +398,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     inspect('')
     enlarge(false)
     showBots(false)
+    readCode(undefined)
     memory.project = pid
     memory.session = sid
     selectProject(pid)
@@ -475,6 +491,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       <div className="body">
         {!collapsed && (
           <LiveProjects
+            displayName={preferences.DisplayName || '本地项目'}
             space={() => open('space')}
             rules={rules.length}
             bots={() => {
@@ -628,13 +645,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                               <small>{label[m.State]}</small>
                             )}
                           </div>
-                          <p>
-                            {planning &&
-                            m.Role === 'assistant' &&
-                            m.ExecutionID === change.ExecutionID
-                              ? '正在准备方案…'
-                              : m.Text}
-                          </p>
+                          {m.Role === 'assistant' &&
+                          !(planning && m.ExecutionID === change.ExecutionID) ? (
+                            <LiveReply text={m.Text} visit={visit} />
+                          ) : (
+                            <p>{planning && m.Role === 'assistant' ? '正在准备方案…' : m.Text}</p>
+                          )}
                           {m.Role === 'assistant' &&
                             session?.Changes?.filter((x) => x.After && x.Turn === m.Turn).map(
                               (x) => (
@@ -914,8 +930,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
               )}
             </main>
           ))}
-        {reviewing && (
+        {code && !bots && (
+          <CodePreview page={code} close={() => readCode(undefined)} back={!!reviewing} />
+        )}
+        {reviewing && !code && (
           <ChangeReview
+            code={() => visit(reviewing.Path)}
             x={reviewing}
             close={() => {
               inspect('')
@@ -957,62 +977,35 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         />
       )}
       {dialog === 'settings' && (
-        <Dialog title="设置" close={() => open('')}>
-          <div className="live-config">
-            <div>
-              外观
-              <Dropdown
-                label="主题"
-                heading="外观"
-                value={theme}
-                options={[
-                  { value: 'system', label: '跟随系统' },
-                  { value: 'light', label: '浅色' },
-                  { value: 'dark', label: '深色' },
-                ]}
-                select={(x) => setTheme(x as Theme)}
-                busy={busy}
-                placement="below"
-              />
-            </div>
-            <div>
-              专注提醒
-              <Dropdown
-                label="提醒时机"
-                heading="待处理摘要"
-                value={timing}
-                options={[
-                  { value: 'gap', label: '工作间隙' },
-                  { value: 'always', label: '持续显示' },
-                ]}
-                select={(v) => {
-                  localStorage.setItem('argus-focus', v)
-                  setTiming(v)
-                }}
-                busy={busy}
-              />
-            </div>
-            <LiveModels
-              pool={pool}
-              sessions={sessions}
-              update={(p) => {
-                chooseModel('auto')
-                updatePool(p)
-              }}
-            />
-            <h3>Agent 与模型</h3>
-            <AgentHistory
-              codex={codex}
-              open={openCode}
-              project={projectID}
-              preferences={preferences}
-              save={setPreferences}
-            />
-            <p className="agent-hint">
-              使用本机账号和默认模型，发送消息可能消耗额度。请仅选择可信安装和项目。仅显式指定文件后才发送源码。宿主写入和测试需分别确认。
-            </p>
-          </div>
-        </Dialog>
+        <LiveSettings
+          preferences={preferences}
+          save={setPreferences}
+          theme={theme}
+          apply={setTheme}
+          timing={timing}
+          reminder={setTiming}
+          close={() => open('')}
+        >
+          <LiveModels
+            pool={pool}
+            sessions={sessions}
+            update={(p) => {
+              chooseModel('auto')
+              updatePool(p)
+            }}
+          />
+
+          <AgentHistory
+            codex={codex}
+            open={openCode}
+            project={projectID}
+            preferences={preferences}
+            save={setPreferences}
+          />
+          <p className="agent-hint">
+            使用本机账号和默认模型，发送消息可能消耗额度。请仅选择可信安装和项目。仅显式指定文件后才发送源码。宿主写入和测试需分别确认。
+          </p>
+        </LiveSettings>
       )}
       {dialog === 'projects' && (
         <Dialog title="项目管理" close={() => open('')} busy={busy}>

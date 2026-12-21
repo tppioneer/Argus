@@ -468,3 +468,7 @@ HandoffPreview(source) 返回目标 Agent、摘要和基于来源版本的 Scope
 ### AG-03
 
 ArchivePreview 按会话返回归档限制、工作树保护原因、预计字节数和核对 Token。Archive 接收显式 ID、Token 与 Clean，逐项报告。归档记录可查，RestoreArchive 恢复保留目录的会话，已清理的会话仍保留证据副本。
+
+### GIT-01
+
+OpenReference(sessionID,reference) 处理会话正文或已提议变更出现的项目文件与 HTTP(S) 链接。返回 External 或 Path、Text。代码读取限项目目录内普通 UTF-8 文件，最多 512 KiB，不提供全局浏览。AgentPreferences 增加 Web、Markdown、DisplayName、ExpandHistory，默认跟随 Windows、历史折叠。接入、模型池有独立保存按钮，常规偏好以完成提交。

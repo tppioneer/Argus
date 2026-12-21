@@ -19,3 +19,9 @@ UI-17、H01G 要求额度不足时保留原线程和已确认业务约束。额�
 已确认业务问题、任务验收点及前后文按摘要预览，用户可补充下一步。已有变更正文作为本地只读快照，默认不把其文件全文发送给接手方。当前执行结束后才可以切换，队列不迁移。通过临时本机 OpenCode 会话核对来源引用、只读快照及恢复，通过真实 Codex 子任务核对业务决定。没有主动耗尽外部套餐。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 ca88ad7c4924b41e7ff9ff763e1fcf8bc959bf4fc0f420cd960fb1f7316d2840。
+
+## Windows 交付
+
+[构建 265a278](https://github.com/tppioneer/Argus/actions/runs/50836469518) · [安装包](../releases/0.6.0.51/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.51/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[transfer](evidence/ag-02/codex-transfer.png)。模型响应由本地测试服务提供。

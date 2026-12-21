@@ -4,7 +4,15 @@ import { Dropdown } from './Dropdown.js'
 import { InstallationPanel } from './AgentCapabilities.js'
 import type { useInstallation } from '../client/capabilities.js'
 type Probe = ReturnType<typeof useInstallation>
-export type AgentSettings = { OpenModel: string; Index: boolean; Scope: string }
+export type AgentSettings = {
+  Web?: string
+  Markdown?: string
+  DisplayName?: string
+  ExpandHistory?: boolean
+  OpenModel: string
+  Index: boolean
+  Scope: string
+}
 export function AgentHistory({
   codex,
   open,

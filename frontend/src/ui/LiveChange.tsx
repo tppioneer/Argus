@@ -170,6 +170,7 @@ export function EditFile({
 }
 
 export function ChangeReview({
+  code,
   x,
   close,
   wide,
@@ -177,6 +178,7 @@ export function ChangeReview({
   seen,
   mark,
 }: {
+  code: () => void
   x: ChangeRecord
   close: () => void
   wide: boolean
@@ -192,6 +194,7 @@ export function ChangeReview({
     <section className="inspector live-diff">
       <header>
         <b>文件变更</b>
+        <button onClick={code}>查看代码</button>
         <button onClick={mark} aria-pressed={seen}>
           {seen ? '已查看' : '标记已查看'}
         </button>

@@ -14,6 +14,7 @@ import { ProjectIcon } from './Workspace.js'
 import { AgentIcon } from './Agent.js'
 
 type Props = {
+  displayName: string
   space: () => void
   rules: number
   bots: () => void
@@ -29,6 +30,7 @@ type Props = {
   settings: () => void
 }
 export function LiveProjects({
+  displayName,
   space,
   rules,
   bots,
@@ -190,7 +192,7 @@ export function LiveProjects({
       <footer className="profile">
         <button className="user-name" onClick={manage}>
           <FolderOpen size={17} />
-          本地项目
+          {displayName}
         </button>
         <button aria-label="设置" title="设置" onClick={settings}>
           <Settings size={18} />

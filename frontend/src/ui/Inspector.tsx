@@ -51,7 +51,7 @@ function LineNumber({ value, active, mark }: { value: number; active: boolean; m
     </span>
   )
 }
-function SourceLines({ text, language }: { text?: string; language: string }) {
+export function SourceLines({ text, language }: { text?: string; language: string }) {
   const [marked, mark] = useState(0)
   return (
     <div className="source-viewport" tabIndex={0}>
