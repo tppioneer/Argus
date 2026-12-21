@@ -198,7 +198,8 @@ function Program({ id }: { id: string }) {
             (
               {
                 agy: '从 antigravity.google/cli 安装官方 agy.exe，先准备专用配置，再在终端运行 agy acp --app-data-dir argus-acp --login。',
-                zcode: '从 zai-org/ZCode 的独立命令行发行包安装 zcode。桌面应用不作为 CLI。',
+                zcode:
+                  '安装 Node.js，指定 zai-org/ZCode 独立包中的 bin/zcode.mjs。通过官方 CLI 使用用户目录中 .argus/zcode 作为 ZCODE_DATA_BASE_DIR 配置模型。',
                 dsh: '使用官方 @deepseek-ai/dsh 的 acp profile。',
                 'opencode-acp': '请安装支持 acp --pure 的 OpenCode 本机程序。',
               } as Record<string, string>

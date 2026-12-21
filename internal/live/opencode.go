@@ -16,7 +16,7 @@ import (
 )
 
 func external(id string) bool {
-	return id == "opencode" || id == "opencode-acp" || id == "dsh" || id == "agy"
+	return id == "opencode" || id == "opencode-acp" || id == "dsh" || id == "agy" || id == "zcode"
 }
 
 type openAdapter struct{}
@@ -89,7 +89,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 	}
 	if c.Action == "new" {
 		pref, err := s.preferences()
-		if c.Agent == "agy" {
+		if c.Agent == "agy" || c.Agent == "zcode" {
 			pref.OpenModel = info.DefaultModel
 			if c.Model != "" && c.Model != "auto" && slices.Contains(info.Models, c.Model) {
 				pref.OpenModel = c.Model
@@ -124,6 +124,9 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			t.SessionID = a.ID
 		}
 		a.assignment = "OpenCode 默认"
+		if c.Agent == "zcode" {
+			a.assignment = "ZCode CLI"
+		}
 		if c.Agent == "agy" {
 			a.assignment = "Antigravity CLI"
 			a.Provider = "Google"

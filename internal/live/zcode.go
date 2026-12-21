@@ -1,0 +1,357 @@
+package live
+
+import (
+	"argus.local/desktop/internal/agent"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+// ZCode uses strict NDJSON envelopes. Only the child lifecycle is shared
+// with ACP. A jsonrpc property would invalidate a ZCode request.
+type zPeer struct {
+	pipe    *acpClient
+	event   func(zEvent) error
+	ask     func(string, json.RawMessage, json.RawMessage) any
+	written func(string)
+}
+type zSnapshot struct {
+	Protocol struct {
+		Name    string
+		Version int
+	}
+	Session struct {
+		SessionID, Mode, Status string
+		Workspace               struct{ WorkspacePath, WorkspaceKey string }
+	}
+	Settings struct {
+		Model struct {
+			Current struct{ ProviderID, ModelID string }
+		}
+	}
+	Runtime struct {
+		EventSeq     int64
+		ActiveTurnID string
+	}
+}
+type zEvent struct {
+	EventID, SessionID, TurnID, Type string
+	Seq                              int64
+	Payload                          struct {
+		Delta, Field, Response, ResultType string
+		ToolCallCount                      int
+	}
+}
+
+func zLayout(path string) bool {
+	dir := filepath.Dir(filepath.Dir(path))
+	var pkg struct{ Name, Version string }
+	b, e := os.ReadFile(filepath.Join(dir, "package.json"))
+	return e == nil && json.Unmarshal(b, &pkg) == nil && pkg.Name == "zcode-runtime" && pkg.Version != "" && regularProgram(filepath.Join(dir, "agent", "zcode.cjs")) && filepath.Base(filepath.Dir(path)) == "bin" && filepath.Base(path) == "zcode.mjs"
+}
+func zCommand(ctx context.Context, path, dir string) *exec.Cmd {
+	node, _ := exec.LookPath("node")
+	cmd := exec.CommandContext(ctx, node, path, "app-server", "--stdio")
+	cmd.Dir = dir
+	home, _ := os.UserHomeDir()
+	cmd.Env = append(isolatedEnv("ZCODE_", "NODE_OPTIONS=", "NODE_PATH="), "ZCODE_DATA_BASE_DIR="+filepath.Join(home, ".argus", "zcode"))
+	return cmd
+}
+func (p *zPeer) write(v object) error {
+	p.pipe.mu.Lock()
+	defer p.pipe.mu.Unlock()
+	return json.NewEncoder(p.pipe.in).Encode(v)
+}
+func (p *zPeer) read(id string, result any) error {
+	for p.pipe.out.Scan() {
+		var f frame
+		if json.Unmarshal(p.pipe.out.Bytes(), &f) != nil {
+			return stale
+		}
+		if f.Method == "session/event" {
+			var ev zEvent
+			if json.Unmarshal(f.Params, &ev) != nil {
+				return stale
+			}
+			if p.event != nil {
+				if e := p.event(ev); e != nil {
+					return e
+				}
+			}
+			if id == "" {
+				return nil
+			}
+			continue
+		}
+		if f.Method != "" {
+			if len(f.ID) == 0 {
+				continue
+			}
+			var answer any
+			if f.Method == "interaction/requestPermission" {
+				answer = object{"decision": "deny", "reason": "Argus text only"}
+			}
+			if p.ask != nil && f.Method == "interaction/requestUserInput" {
+				answer = p.ask(f.Method, f.ID, f.Params)
+			}
+			m := object{"id": f.ID}
+			if answer == nil {
+				m["error"] = object{"code": -32601, "message": "unsupported"}
+			} else {
+				m["result"] = answer
+			}
+			if e := p.write(m); e != nil {
+				return e
+			}
+			if p.written != nil {
+				p.written(string(f.ID))
+			}
+			continue
+		}
+		if id == "" || string(f.ID) != string(encode(id)) {
+			continue
+		}
+		if len(f.Error) > 0 {
+			return errors.New("ZCode 请求未完成，请核对账号与默认模型")
+		}
+		return json.Unmarshal(f.Result, result)
+	}
+	return io.ErrUnexpectedEOF
+}
+func (p *zPeer) call(method string, params object, r any) error {
+	id := uid()
+	if e := p.write(object{"method": method, "id": id, "params": params}); e != nil {
+		return e
+	}
+	return p.read(id, r)
+}
+func (p *zPeer) connect(dir, thread string, after int64) (zSnapshot, error) {
+	var snap zSnapshot
+	method := "session/create"
+	args := object{"workspace": object{"workspacePath": dir, "workspaceKey": digest([]byte(dir))}, "mcpServers": []string{}, "toolAllowlist": []string{"ArgusNoTools"}, "dynamicWorkflowEnabled": false, "offPeakToolEnabled": false}
+	if thread == "" {
+		args["mode"] = "plan"
+		args["titleGenerationEnabled"] = false
+	} else {
+		method = "session/resume"
+		args["sessionId"] = thread
+	}
+	if e := p.call(method, args, &snap); e != nil {
+		return snap, e
+	}
+	if thread == "" {
+		thread = snap.Session.SessionID
+	}
+	valid := func() bool {
+		return snap.Protocol.Name == "ZCode Protocol" && snap.Protocol.Version == 1 && thread != "" && snap.Session.SessionID == thread && snap.Session.Mode == "plan" && samePath(snap.Session.Workspace.WorkspacePath, dir) && snap.Runtime.ActiveTurnID == ""
+	}
+	if !valid() {
+		return snap, stale
+	}
+	var sub struct {
+		SessionID string
+		EventSeq  int64
+		Events    []zEvent
+		Snapshot  *zSnapshot
+	}
+	e := p.call("session/subscribe", object{"sessionId": thread, "afterSeq": after, "includeSnapshot": true, "deliveryKind": "desktop-continuous"}, &sub)
+	if e != nil {
+		return snap, e
+	}
+	if sub.SessionID != thread || sub.Snapshot == nil || sub.EventSeq < after {
+		return snap, stale
+	}
+	snap = *sub.Snapshot
+	if !valid() {
+		return snap, stale
+	}
+	// A completed local transcript is authoritative. Ignore replay before
+	// the subscription watermark, never attribute it to the new turn.
+	snap.Runtime.EventSeq = sub.EventSeq
+	return snap, nil
+}
+func inspectZ(ctx context.Context, i agent.Installation) agent.Installation {
+	i.Reason = "请选择独立包 bin/zcode.mjs，桌面程序不作 CLI"
+	node, e := exec.LookPath("node")
+	if e != nil || !zLayout(i.Path) {
+		return i
+	}
+	i.Version = cliOutput(ctx, node, i.Path, "--version")
+	if i.Version == "" {
+		return i
+	}
+	i.Reason = "无法核对 ZCode Protocol 1 快照和模型"
+	dir, e := os.MkdirTemp("", "argus-zcode-")
+	if e != nil {
+		return i
+	}
+	defer os.RemoveAll(dir)
+	c, e := startACP(zCommand(ctx, i.Path, dir))
+	if e != nil {
+		return i
+	}
+	defer c.close()
+	z := zPeer{pipe: c}
+	snap, e := z.connect(dir, "", 0)
+	if e != nil {
+		return i
+	}
+	i.Protocol = "ZCode Protocol 1 · NDJSON"
+	i.Tools = "独立配置 · 禁用工具和 MCP · 仅分析"
+	model := snap.Settings.Model.Current
+	if model.ModelID == "" || model.ProviderID == "" {
+		return i
+	}
+	i.DefaultModel = model.ProviderID + "/" + model.ModelID
+	i.Account = "当前模型 · " + i.DefaultModel
+	i.Reason = "此独立包的工具清单待核验，仅提供诊断"
+	if i.Version != "4.2.0" {
+		return i
+	}
+	i.Features = agent.Features{Text: true, Stream: true, ReadOnly: true, Resume: true, Interrupt: true, Questions: true, Queue: true}
+	i.Reason = ""
+	return i
+}
+func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *session, n *nativeTurn) (string, error) {
+	if err := os.MkdirAll(n.root, 0700); err != nil {
+		return "", err
+	}
+	cmd := zCommand(ctx, n.program, n.root)
+	if s.connection != nil {
+		cmd = s.connection(ctx, n)
+	} else if !zLayout(n.program) {
+		return "", stale
+	}
+	c, e := startACP(cmd)
+	if e != nil {
+		return "", e
+	}
+	defer c.close()
+	z := zPeer{pipe: c}
+	s.mu.Lock()
+	cursor := a.NativeCursor
+	s.mu.Unlock()
+	snap, e := z.connect(n.root, n.thread, cursor)
+	if e != nil {
+		return "", e
+	}
+	model := snap.Settings.Model.Current
+	if model.ProviderID+"/"+model.ModelID != n.model {
+		return "", errors.New("ZCode 模型已变化，请核对原模型")
+	}
+	n.thread = snap.Session.SessionID
+	s.mu.Lock()
+	if a.State == "stopping" {
+		s.mu.Unlock()
+		return "stopped", nil
+	}
+	a.Thread = n.thread
+	a.NativeCursor = snap.Runtime.EventSeq
+	e = s.commit(a, nil)
+	s.mu.Unlock()
+	if e != nil {
+		return "", e
+	}
+	var turn, terminal string
+	var body strings.Builder
+	item := uid()
+	z.event = func(ev zEvent) error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if s.closed || s.broken || a.ExecutionID != n.identity {
+			return stale
+		}
+		if ev.SessionID != n.thread || ev.Seq <= a.NativeCursor {
+			return nil
+		}
+		if ev.EventID == "" || ev.Seq != a.NativeCursor+1 {
+			return stale
+		}
+		a.NativeCursor = ev.Seq
+		if ev.Type == "turn.started" && turn == "" {
+			turn = ev.TurnID
+		}
+		if turn != "" && turn == ev.TurnID {
+			switch ev.Type {
+			case "part.delta":
+				if ev.Payload.Field == "text" {
+					body.WriteString(ev.Payload.Delta)
+					a.put(Item{ID: item, Role: "assistant", Text: body.String(), Turn: a.Turn, State: "streaming"})
+				}
+			case "turn.failed":
+				return errors.New("ZCode 模型未完成")
+			case "turn.completed":
+				if ev.Payload.ResultType == "cancelled" {
+					terminal = "stopped"
+					break
+				}
+				if ev.Payload.ResultType != "success" || ev.Payload.ToolCallCount != 0 || ev.Payload.Response == "" {
+					return stale
+				}
+				terminal = "completed"
+				a.put(Item{ID: item, Native: turn, Role: "assistant", Text: ev.Payload.Response, Turn: a.Turn, State: "complete"})
+			}
+		}
+		return s.commit(a, nil)
+	}
+	z.ask = func(_ string, id, p json.RawMessage) any {
+		var req struct {
+			SessionID, TurnID, RequestID string
+			Questions                    []struct {
+				Header, Question string
+				Options          []Option
+				MultiSelect      bool
+			}
+		}
+		decline := object{"action": "decline"}
+		if json.Unmarshal(p, &req) != nil || req.SessionID != n.thread || req.TurnID != "" && req.TurnID != turn || req.RequestID == "" || len(req.Questions) == 0 {
+			return decline
+		}
+		var qs []Question
+		for _, q := range req.Questions {
+			if q.MultiSelect || len(q.Options) == 0 || q.Question == "" {
+				return decline
+			}
+			qs = append(qs, Question{ID: q.Question, Header: q.Header, Question: q.Question, Options: q.Options})
+		}
+		answers := s.awaitAnswer(ctx, a, n, string(id), qs, false)
+		if answers == nil {
+			return decline
+		}
+		return object{"action": "accept", "content": object{"answers": answers}}
+	}
+	z.written = func(key string) { s.nativeWritten(a, key) }
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		select {
+		case <-done:
+			return
+		case <-n.stop:
+		}
+		timer := time.AfterFunc(5*time.Second, kill)
+		defer timer.Stop()
+		z.write(object{"id": uid(), "method": "session/stop", "params": object{"sessionId": n.thread}})
+		<-done
+	}()
+	var ack struct {
+		SessionID string
+		Accepted  bool
+	}
+	e = z.call("session/send", object{"sessionId": n.thread, "content": n.text, "inputId": n.identity}, &ack)
+	if e != nil || !ack.Accepted || ack.SessionID != n.thread {
+		return "", stale
+	}
+	for terminal == "" {
+		if e = z.read("", nil); e != nil {
+			return "", e
+		}
+	}
+	return terminal, nil
+}

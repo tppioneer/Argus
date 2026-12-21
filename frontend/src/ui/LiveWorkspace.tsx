@@ -826,6 +826,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         label="会话 Agent"
                         options={[
                           { value: 'codex', label: 'Codex' },
+                          { value: 'zcode', label: 'ZCode', description: '独立发行版 · 文本分析' },
                           { value: 'agy', label: 'Antigravity', description: 'CLI · 专用权限配置' },
                           {
                             value: 'dsh',
@@ -861,7 +862,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           </>
                         )}
                         {session?.Model ||
-                          (agentId === 'agy' ? (
+                          (agentId === 'zcode' ? (
+                            installation?.DefaultModel || '核对 CLI 模型'
+                          ) : agentId === 'agy' ? (
                             installation?.Models?.length ? (
                               <Dropdown
                                 label="Antigravity 模型"

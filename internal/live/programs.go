@@ -39,7 +39,7 @@ func (s *Service) registerPrograms(root string, paths []string) {
 		nativeProgram{b, "opencode-acp", "opencode", "ACP", inspectOpenACP},
 		nativeProgram{b, "dsh", "dsh", "ACP", inspectDSH},
 		nativeProgram{b, "agy", "agy", "ACP", inspectAgy},
-		nativeProgram{b, "zcode", "zcode", "ZCode Protocol", nil})
+		nativeProgram{b, "zcode", "zcode", "ZCode Protocol", inspectZ})
 }
 func ConfigurePrograms(s *Service, choose func() (string, error)) {
 	if s.book != nil {
@@ -56,7 +56,7 @@ func regularProgram(p string) bool {
 }
 func (s *Service) PickProgram(id string) (string, error) {
 	b := s.book
-	name := map[string]string{"opencode-acp": "opencode.exe", "agy": "agy.exe", "dsh": "dsh.exe", "zcode": "zcode.exe"}[id]
+	name := map[string]string{"opencode-acp": "opencode.exe", "agy": "agy.exe", "dsh": "dsh.exe", "zcode": "zcode.mjs"}[id]
 	if b == nil || b.choose == nil || name == "" {
 		return "", unavailable
 	}
@@ -64,7 +64,7 @@ func (s *Service) PickProgram(id string) (string, error) {
 	if e != nil || p == "" {
 		return "", e
 	}
-	if !regularProgram(p) || !strings.EqualFold(filepath.Base(p), name) {
+	if !regularProgram(p) || !strings.EqualFold(filepath.Base(p), name) || id == "zcode" && !zLayout(p) {
 		return "", errors.New("请指定独立 CLI " + name)
 	}
 	b.mu.Lock()
@@ -95,6 +95,9 @@ func (n nativeProgram) Discover() []agent.Installation {
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
+	if n.id == "zcode" {
+		name = "zcode.mjs"
+	}
 	path, _ := exec.LookPath(name)
 	candidates := []string{manual, path, filepath.Join(os.Getenv("LOCALAPPDATA"), n.name, "bin", name)}
 	if n.id == "opencode-acp" {
@@ -102,12 +105,17 @@ func (n nativeProgram) Discover() []agent.Installation {
 			candidates = append(candidates, i.Path)
 		}
 	}
+	if n.id == "zcode" {
+		for _, d := range filepath.SplitList(os.Getenv("PATH")) {
+			candidates = append(candidates, filepath.Join(d, name))
+		}
+	}
 	var found []agent.Installation
 	for j, p := range candidates {
 		if !regularProgram(p) || !strings.EqualFold(filepath.Base(p), name) || slices.ContainsFunc(found, func(x agent.Installation) bool { return x.Path == p }) {
 			continue
 		}
-		if n.id == "zcode" && strings.EqualFold(filepath.Base(filepath.Dir(p)), "ZCode") && regularProgram(filepath.Join(filepath.Dir(p), "resources", "app.asar")) {
+		if n.id == "zcode" && !zLayout(p) {
 			continue
 		}
 		src := "本机"

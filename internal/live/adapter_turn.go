@@ -84,7 +84,11 @@ func (s *Service) startNative(a *session, text string) {
 	go func() {
 		defer s.wg.Done()
 		defer cancel()
-		state, err := s.speakACP(ctx, cancel, a, &n)
+		speak := s.speakACP
+		if n.agent == "zcode" {
+			speak = s.speakZ
+		}
+		state, err := speak(ctx, cancel, a, &n)
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		if s.closed || s.broken || a.ExecutionID != n.identity {

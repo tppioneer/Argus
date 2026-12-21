@@ -1,8 +1,8 @@
 # Argus · Windows 客户端
 
-**AG-07 · Windows 0.6.0.67**　[Antigravity 独立登录与原会话交互](docs/94-antigravity-acp.md)
+**AG-08 · Windows 0.6.0.68**　[独立 ZCode Protocol 的订阅和恢复](docs/95-zcode-stdio.md)
 
-[下载 0.6.0.63 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.63/Argus-Setup-Windows-x64.zip) · [0.6.0.67 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
+[下载 0.6.0.63 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.63/Argus-Setup-Windows-x64.zip) · [0.6.0.68 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
 
 **体验入口**　从标题栏点「Mock 体验」。[九页截图指南](releases/0.6.0.42/Argus-Mock-UI.pdf) · [演练与验收](docs/69-mock-ui.md)。产品负责人已确认体验通过。
 
@@ -119,7 +119,7 @@
 ./build/windows/Argus.exe
 ```
 
-[下载 Windows x67 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip.sha256)。在 [Windows CI](https://github.com/tppioneer/Argus/actions/workflows/contracts.yml) 的成功运行中也可下载 Argus-Windows-x64，解压后启动 Argus.exe。便携程序未签名。界面开发可在 frontend 下执行 `npm.cmd ci` 和 `npm.cmd run dev`，浏览器使用独立模拟存储，原生窗控仅在 Windows 客户端可用。
+[下载 Windows x68 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip.sha256)。在 [Windows CI](https://github.com/tppioneer/Argus/actions/workflows/contracts.yml) 的成功运行中也可下载 Argus-Windows-x64，解压后启动 Argus.exe。便携程序未签名。界面开发可在 frontend 下执行 `npm.cmd ci` 和 `npm.cmd run dev`，浏览器使用独立模拟存储，原生窗控仅在 Windows 客户端可用。
 
 ## 开发入口
 
