@@ -103,6 +103,11 @@ func (s *Service) editTask(a *session, x *Change) (*Batch, error) {
 		if err != nil {
 			return nil, err
 		}
+		if t.pending() {
+			return nil, errors.New("新增要求待核对，请从任务详情发起补充分析")
+		}
+		t.ScopeCount = len(t.Sources)
+		t.ScopeRevision = b.Revision + 1
 		x.Commit = head
 		x.Requirements = append([]string(nil), t.Checks...)
 		if t.ResultID != "" {
@@ -146,6 +151,22 @@ func (b *Batch) amend(c BatchAction) error {
 			t.Sources = append(t.Sources, len(b.Sources))
 			t.Checks = append(t.Checks, "同范围补充 · "+c.Text)
 			b.Notice = "已关联原任务。保留当前执行，未扩大授权。"
+			if t.pending() {
+				b.Notice = "新增验收点待核对。原验证与交付仅覆盖原范围。"
+			}
+		case "supplement":
+			offset := max(t.ScopeCount, t.ReviewedUntil)
+			if !t.pending() || offset >= len(t.Sources) {
+				return stale
+			}
+			id := uid()
+			follow := Task{ID: id, RelatedTask: t.ID, Title: "补充分析 · " + t.Title, Reason: "用户单独确认，仅分析新增要求", Mode: "read", State: "ready", Sources: append([]int(nil), t.Sources[offset:]...), Checks: append([]string(nil), t.Checks[offset:]...), Branch: "fix/argus-" + strings.ToLower(id[:12])}
+			t.ReviewedUntil = len(t.Sources)
+			b.Tasks = append(b.Tasks, follow)
+			if b.State == "done" {
+				b.State = "running"
+			}
+			b.Notice = "已单独安排只读分析，原修改与交付范围保持不变。"
 		case "verify":
 			if t.Mode != "read" || t.State != "analyzed" {
 				return stale

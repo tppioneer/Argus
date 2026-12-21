@@ -486,3 +486,7 @@ GitPreview 的 Branches 为候选分支名列表，可为空。最多读取本�
 ### V0.5 自动交付上限
 
 PlanDelivery(batchID, revision) 在本版只读计划待核对时返回 Root、Remote、Head、Token。ApprovePlan 的 Approval.Scope 在 commit、push、mr 模式下必须绑定该 Token，自动交付时再次核对 Baseline 及 Origin。read 与 verify 不启动交付。commit 不推送，push 只推任务同名分支，mr 在推送同名分支后使用 Target 为合入目标。手动 SubmitGit 保持逐分支核对。新增独立任务只读，只有该项后续明确授权才允许修改。详见[动作范围](83-delivery-scope.md)。
+
+### ISSUE-05 验证范围
+
+Task.ScopeRevision 与 ScopeCount 固定本次修改前的批次修订和来源前缀。例：1051、1056 验证后关联 1058，ScopeCount 仍为 2，来源 3 待核对。ControlBatch 的 supplement 在用户确认后按 ReviewedUntil 创建 RelatedTask 的独立只读分析。原回执不重写，独立项没有原交付授权。

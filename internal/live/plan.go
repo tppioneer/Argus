@@ -16,6 +16,8 @@ CREATE TABLE bot_revisions(batch TEXT NOT NULL REFERENCES bot_batches(id),revisi
 `
 
 type Task struct {
+	ScopeRevision, ScopeCount, ReviewedUntil              int
+	RelatedTask                                           string
 	Workspace, TreeKey                                    string
 	Previous, Results                                     []string
 	Requeued                                              int
@@ -49,12 +51,31 @@ type Approval struct {
 }
 type dbReader interface{ QueryRow(string, ...any) *sql.Row }
 
+func (t Task) pending() bool { return t.State == "verified" && t.ScopeCount < len(t.Sources) }
+
+// Legacy verified tasks may have gained sources since the edit was proposed.
+// The earliest immutable revision for that execution is the approved input.
+func (b *Batch) restoreScope(db dbReader) {
+	for i := range b.Tasks {
+		t := &b.Tasks[i]
+		if t.State != "verified" || t.ScopeRevision != 0 || t.ExecutionID == "" {
+			continue
+		}
+		var rev, count int
+		if db.QueryRow(`SELECT r.revision,json_array_length(t.value,'$.Sources') FROM bot_revisions r,json_each(r.data,'$.Tasks') t
+ WHERE r.batch=? AND json_extract(t.value,'$.ID')=? AND json_extract(t.value,'$.ExecutionID')=? ORDER BY r.revision LIMIT 1`, b.ID, t.ID, t.ExecutionID).Scan(&rev, &count) == nil {
+			t.ScopeRevision = rev
+			t.ScopeCount = min(count, len(t.Sources))
+		}
+	}
+}
 func batchFrom(db dbReader, id string) (Batch, error) {
 	var b Batch
 	var raw []byte
 	if db.QueryRow("SELECT data FROM bot_batches WHERE id=?", id).Scan(&raw) != nil || json.Unmarshal(raw, &b) != nil {
 		return b, stale
 	}
+	b.restoreScope(db)
 	return b, nil
 }
 func (b *Batch) save(tx *sql.Tx) error {
@@ -101,7 +122,13 @@ func (s *Service) BotBatches(bot string) ([]Batch, error) {
 		}
 		out = append(out, b)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for i := range out {
+		out[i].restoreScope(s.db)
+	}
+	return out, nil
 }
 func (s *Service) preparePlan(c PlanIntent) (Batch, Command, error) {
 	s.mu.Lock()

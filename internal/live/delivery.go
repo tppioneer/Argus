@@ -407,7 +407,7 @@ func (s *Service) authorizedDelivery(a *session) {
 		return
 	}
 	for _, t := range b.Tasks {
-		if t.SessionID != a.ID || t.Mode != b.Mode || t.State != "verified" || t.Branch != a.TaskBranch {
+		if t.SessionID != a.ID || t.pending() || t.Mode != b.Mode || t.State != "verified" || t.Branch != a.TaskBranch {
 			continue
 		}
 		row, _ := s.gitScope(a)

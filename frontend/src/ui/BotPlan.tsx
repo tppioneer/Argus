@@ -145,7 +145,12 @@ export function BotPlan({
               {i + 1}　{task.Title}　
               <small>
                 {task.Depends?.length ? '依赖 ' + task.Depends.join('、') : '独立'} ·{' '}
-                {task.Sources.length} 条 · {labels[task.State] ?? task.State}
+                {task.State === 'verified' && task.ScopeCount < task.Sources.length
+                  ? task.ScopeCount +
+                    ' 条已验证 · ' +
+                    (task.Sources.length - task.ScopeCount) +
+                    ' 条待核对'
+                  : task.Sources.length + ' 条 · ' + (labels[task.State] ?? task.State)}
               </small>
             </summary>
             <p>{task.Reason}</p>
@@ -179,6 +184,24 @@ export function BotPlan({
                 允许本项修改与测试
               </button>
             )}
+            {task.State === 'verified' && (
+              <p>
+                修订 {task.ScopeRevision} · 测试与交付回执仅覆盖已验证的 {task.ScopeCount} 条来源
+              </p>
+            )}
+            {task.State === 'verified' &&
+              task.ScopeCount < task.Sources.length &&
+              (task.ReviewedUntil < task.Sources.length ? (
+                <button
+                  className="guide"
+                  disabled={busy}
+                  onClick={() => control('supplement', '', task.ID)}
+                >
+                  确认新建补充分析 · 仅只读
+                </button>
+              ) : (
+                <p>补充内容已单独派发，分析结果不代替验证。</p>
+              ))}
             {task.Summary && <p>{task.Summary}</p>}
             {task.SessionID && (
               <button className="guide" onClick={() => visit(task.SessionID)}>
@@ -187,6 +210,9 @@ export function BotPlan({
             )}
             {task.Sources.map((n, j) => (
               <p key={n}>
+                {task.State === 'verified' && (
+                  <strong>{j < task.ScopeCount ? '已验证' : '待核对'} · </strong>
+                )}
                 <b>{b.Sources[n - 1]}</b>　{task.Checks[j]}
               </p>
             ))}

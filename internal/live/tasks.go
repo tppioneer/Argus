@@ -87,7 +87,7 @@ func (s *Service) ControlBatch(c BatchAction) (Batch, error) {
 			return Batch{}, stale
 		}
 		b.State = "paused"
-	case "verify", "retry", "link":
+	case "verify", "retry", "link", "supplement":
 		if b.Worker == "opencode" && c.Action == "verify" {
 			return Batch{}, stale
 		}
@@ -352,12 +352,20 @@ func (s *Service) AskBot(c BatchAction) (string, error) {
 				break
 			}
 			var sources []string
-			for _, k := range t.Sources {
+			for j, k := range t.Sources {
 				v := []rune(item.Sources[k-1])
-				sources = append(sources, string(v[:min(200, len(v))]))
+				tag := ""
+				if t.pending() && j >= t.ScopeCount {
+					tag = "待核对，不属于原结果 · "
+				}
+				sources = append(sources, tag+string(v[:min(200, len(v))]))
 			}
 			summary := []rune(t.Summary)
-			fact := brief{item.ID, t.Title, t.State, string(summary[:min(600, len(summary))]), sources}
+			state := t.State
+			if t.pending() {
+				state = "新增范围待核对"
+			}
+			fact := brief{item.ID, t.Title, state, string(summary[:min(600, len(summary))]), sources}
 			facts = append(facts, fact)
 			used += len(encode(fact))
 		}
@@ -389,9 +397,22 @@ func (s *Service) BatchReport(id string, rev int, save bool) (string, error) {
 	fmt.Fprintf(&text, "# 项目结果 · %s\n\n%d 条来源 · %d 项任务 · v%d\n", project, len(b.Sources), len(b.Tasks), b.Version)
 	for _, t := range b.Tasks {
 		status := map[string]string{"verified": "已验证", "analyzed": "已分析", "ready": "待派发", "decision": "等待决定", "scope": "核对范围", "running": "执行中", "interrupted": "中断"}[t.State]
+		if t.State == "verified" {
+			status = fmt.Sprintf("修订 %d 已验证 %d 条，待核对 %d 条", t.ScopeRevision, t.ScopeCount, len(t.Sources)-t.ScopeCount)
+		}
 		fmt.Fprintf(&text, "\n## %s\n\n%s\n", t.Title, status)
 		for j, k := range t.Sources {
-			fmt.Fprintf(&text, "\n- %s · %s\n", b.Sources[k-1], t.Checks[j])
+			tag := ""
+			if t.State == "verified" {
+				tag = "已验证 · "
+				if j >= t.ScopeCount {
+					tag = "待核对 · "
+				}
+			}
+			fmt.Fprintf(&text, "\n- %s%s · %s\n", tag, b.Sources[k-1], t.Checks[j])
+		}
+		if t.pending() {
+			text.WriteString("\n以下结果和交付仅覆盖原验证范围。\n")
 		}
 		fmt.Fprintf(&text, "\n%s\n", t.Summary)
 		if a := s.sessions[t.SessionID]; a != nil {

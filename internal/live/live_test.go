@@ -525,7 +525,27 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("verified branch delivery", shipped.Ship, shipped.Notice, shipped.Workspace, shipped.Changes)
 	}
 	t.Log("approved task worktree edited, tested, committed, pushed to local origin, and recorded the enterprise fixture MR")
-	t.Log("independent child sessions returned five durable results")
+	verifiedBatch := awaitBatch(final.ID)
+	late, e := s.ControlBatch(BatchAction{BatchID: final.ID, Revision: verifiedBatch.Revision, Action: "link", TaskID: verifiedBatch.Tasks[1].ID, Text: "#1058 confirm acceptance for #1051"})
+	if e != nil || !late.Tasks[1].pending() || late.Tasks[1].ScopeCount != 2 {
+		t.Fatal("verified input snapshot", e)
+	}
+	Close(s)
+	s = start()
+	restored := awaitBatch(final.ID)
+	report, e := s.BatchReport(restored.ID, restored.Revision, false)
+	if e != nil || !strings.Contains(report, "待核对 · #1058") || !strings.Contains(report, shipped.Ship.Commit) {
+		t.Fatal("supplement after reopen", e, report)
+	}
+	_, e = s.ControlBatch(BatchAction{BatchID: restored.ID, Revision: restored.Revision, Action: "supplement", TaskID: restored.Tasks[1].ID})
+	if e != nil {
+		t.Fatal(e)
+	}
+	reviewed := awaitBatch(final.ID)
+	if len(reviewed.Tasks) != 7 || reviewed.Tasks[6].Mode != "read" || reviewed.Tasks[6].RelatedTask != restored.Tasks[1].ID {
+		t.Fatal("read supplement")
+	}
+	t.Log("restored original coverage and explicitly requested read-only supplement")
 	t.Log("native read-only planner preserved six sources through two revisions and scoped approval")
 	Close(s)
 	s = nil
