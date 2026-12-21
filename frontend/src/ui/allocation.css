@@ -1,0 +1,68 @@
+.thread-title .allocation-link {
+  flex: none;
+  color: var(--accent);
+  padding: 5px 9px;
+  font-size: 13px;
+}
+.thread-title .allocation-link:hover {
+  background: var(--argus-chat-surface);
+}
+dialog[open]:has(.allocation) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: min(556px, 100vw - 48px);
+  padding: 26px;
+}
+.allocation {
+  min-height: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.allocation-project {
+  font-size: 13px;
+  color: var(--muted);
+}
+.allocation-task {
+  max-height: 24vh;
+  white-space: pre-wrap;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  background: var(--argus-chat-surface);
+  border-radius: 12px;
+  margin: 16px 0 9px;
+  padding: 14px;
+}
+.allocation-model {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border-bottom: var(--rule);
+  padding: 14px 2px;
+  margin-bottom: 15px;
+}
+.allocation-model small,
+.allocation > small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.allocation-model b {
+  border-radius: 7px;
+  padding: 2px 7px;
+  color: var(--accent);
+  background: var(--argus-chat-tint);
+  font-size: 12px;
+  font-weight: 550;
+}
+.allocation-model span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+.allocation p {
+  margin: 0 0 6px;
+}

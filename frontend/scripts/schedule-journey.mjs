@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { reviewAllocation } from './allocation-journey.mjs'
 import { checkpoint } from './desktop-journey.mjs'
 
 const combo = (page, name) => page.getByRole('combobox', { name, exact: true })
@@ -122,14 +123,10 @@ export async function scheduleJourney(run) {
     await page.getByRole('option', { name: /自动轮询.*OpenCode/ }).click()
     await page.locator('.draft footer').getByText('DeepSeek V3.2', { exact: true }).waitFor()
     await capture('opencode-prediction')
-    const box = page.getByRole('textbox', { name: '任务草稿' })
-    await box.fill('检查凭据刷新流程')
-    await box.press('Enter')
-    await page.locator('.thread-title .running').waitFor()
-    const session = (await checkpoint(page)).sessions[0]
-    assert.equal(session.agentId, 'opencode')
-    assert.equal(session.modelId, 'DeepSeek V3.2')
-    assert.equal(session.automatic, true)
+    assert.equal(
+      await reviewAllocation(page, click, capture, 'opencode', 'DeepSeek V3.2'),
+      'Claude Sonnet 4.6',
+    )
   })
 }
 
@@ -171,6 +168,7 @@ export async function providerDelay(run) {
     const box = page.getByRole('textbox', { name: '任务草稿' })
     await box.fill('登录失效后恢复页面')
     await box.press('Enter')
+    await click('确认排队')
     await page
       .locator('article')
       .getByText(/模型受限/)

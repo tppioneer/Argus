@@ -393,13 +393,13 @@ export function useNavigation(
       setBusy(false)
     }
   }
-  function stop() {
+  function requestStop(type: 'stop' | 'endAuto') {
     if (!session?.turnId || session.status !== 'running') return
     const { id: sessionId, turnId } = session
     void change(async () => {
       setStopping(true)
       try {
-        await dispatch({ type: 'stop', commandId: crypto.randomUUID(), sessionId, turnId })
+        await dispatch({ type, commandId: crypto.randomUUID(), sessionId, turnId })
       } finally {
         setStopping(false)
       }
@@ -695,7 +695,8 @@ export function useNavigation(
     unverified,
     inspect,
     online,
-    stop,
+    stop: () => requestStop('stop'),
+    endAuto: () => requestStop('endAuto'),
     stopping,
     retry,
     choices,

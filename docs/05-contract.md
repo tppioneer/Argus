@@ -253,3 +253,11 @@ Session 的可选 reportInterrupted 只记录显式生成报告被中断。状�
   {"type":"startAuto","commandId":"s19","projectId":"orbit","text":"检查凭据刷新流程","agentId":"opencode"}
 ]
 ```
+
+## Q20 · 独立会话模型占用
+
+[分配预览与释放](43-session-allocation.md)。预览为本地视图，确认时使用 startAuto。endAuto 只处理已分配模型且正在只读分析的独立自动会话，携带本次轮次，原子写入 stopped 状态和收据，释放名额后推进已确认的等待队列。历史消息保留，当前会话尚未发送的排队消息暂停。无新增快照字段。
+
+```json
+{"type":"endAuto","commandId":"end-20","sessionId":"session-1","turnId":"turn-3"}
+```

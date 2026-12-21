@@ -856,7 +856,17 @@ export function createMock(options: MockOptions = {}) {
     if (c.type === 'removeQueued') {
       if (!s.queue?.some((item) => item.id === c.itemId)) return stale()
       removeQueued(s, c.itemId)
-    } else if (c.type === 'stop') {
+    } else if (c.type === 'stop' || c.type === 'endAuto') {
+      if (
+        c.type === 'endAuto' &&
+        (!s.automatic ||
+          !s.schedule?.assigned ||
+          s.phase !== 'analysis' ||
+          s.preparingReport ||
+          s.status !== 'running' ||
+          s.pending)
+      )
+        return fail('STALE_TURN', '本次分析已结束，请查看会话状态。')
       if (!s.turnId || s.turnId !== c.turnId || !['running', 'waiting'].includes(s.status))
         return fail('STALE_TURN', '该轮已结束。')
       s.pending = null
@@ -864,7 +874,13 @@ export function createMock(options: MockOptions = {}) {
       keepOutcome(s, 'stopped')
       if (s.queue?.length) s.queuePaused = true
       s.status = 'stopped'
-      append(s, 'system', '已停止。已接收的内容和已有变更保留。')
+      append(
+        s,
+        'system',
+        c.type === 'endAuto'
+          ? '本次分析已结束，模型占用已释放。'
+          : '已停止。已接收的内容和已有变更保留。',
+      )
     } else {
       if (state.codex.status !== 'connected') return fail('NOT_CONNECTED', '连接 Codex 后再试。')
       if (!allModels(state).includes(s.modelId))

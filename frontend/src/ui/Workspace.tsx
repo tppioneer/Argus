@@ -1,3 +1,5 @@
+import { useRef, useState } from 'react'
+import { Allocation } from './Allocation.js'
 import { AgentIcon } from './Agent.js'
 import {
   agentName,
@@ -147,6 +149,40 @@ export function Draft({
   nav: Navigation
 }) {
   const { model, connected, session, select, text, edit, busy, agent, send, canSend, blocked } = nav
+  const editor = useRef<HTMLTextAreaElement>(null)
+  const [preview, showPreview] = useState(false)
+  const selection = useRef<{
+    start: number
+    end: number
+    direction: HTMLTextAreaElement['selectionDirection']
+    scrollTop: number
+  } | null>(null)
+  function submit() {
+    if (!canSend) return
+    if (session || !isAutomatic(model)) return send()
+    const el = editor.current
+    if (el)
+      selection.current = {
+        start: el.selectionStart,
+        end: el.selectionEnd,
+        direction: el.selectionDirection,
+        scrollTop: el.scrollTop,
+      }
+    showPreview(true)
+  }
+  function back() {
+    showPreview(false)
+    requestAnimationFrame(() => {
+      const el = editor.current
+      if (!el) return
+      el.focus({ preventScroll: true })
+      const saved = selection.current
+      if (saved) {
+        el.setSelectionRange(saved.start, saved.end, saved.direction)
+        el.scrollTop = saved.scrollTop
+      }
+    })
+  }
   const now = Date.now()
   const estimate = inspectPool(state, now, agentFor(model))
   function choices(agent: Agent) {
@@ -202,12 +238,13 @@ export function Draft({
       </div>
       <section className="composer">
         <textarea
+          ref={editor}
           aria-label="任务草稿"
           placeholder="输入任务，按 Enter 发送，Shift + Enter 换行…"
           value={text}
           readOnly={busy}
           onChange={(e) => edit(e.target.value)}
-          onKeyDown={(e) => enterToSend(e, send)}
+          onKeyDown={(e) => enterToSend(e, submit)}
         />
         <div>
           {!connected ? (
@@ -234,7 +271,7 @@ export function Draft({
               }
             />
           )}
-          <button className="send" aria-label="发送" disabled={!canSend} onClick={send}>
+          <button className="send" aria-label="发送" disabled={!canSend} onClick={submit}>
             <ArrowUp size={19} />
           </button>
         </div>
@@ -249,7 +286,7 @@ export function Draft({
         ) : (
           <span>
             {isAutomatic(model) && !estimate.model ? (
-              waitingFor(estimate.checks) + '，发送后排队'
+              waitingFor(estimate.checks) + '，确认后排队'
             ) : (
               <>
                 预计使用 <b>{isAutomatic(model) ? estimate.model : model}</b>
@@ -258,6 +295,9 @@ export function Draft({
           </span>
         )}
       </footer>
+      {preview && !session && (
+        <Allocation nav={nav} project={project} close={back} estimate={estimate} />
+      )}
     </div>
   )
 }

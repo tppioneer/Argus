@@ -207,6 +207,7 @@ export type Command = { commandId: string } & (
   | { type: 'removeQueued'; sessionId: string; itemId: string }
   | ({ type: 'resumeQueue' } & TurnRef)
   | { type: 'stop'; sessionId: string; turnId: string }
+  | { type: 'endAuto'; sessionId: string; turnId: string }
   | ({ type: 'answer'; optionId: string; replyOnly?: boolean } & RequestRef)
   | ({ type: 'revisePlan'; files: string[]; note: string } & RequestRef & ProposalRef)
   | ({ type: 'decideProposal'; files?: string[]; decision: 'approve' | 'reject' } & RequestRef &

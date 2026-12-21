@@ -701,3 +701,28 @@ test('两个 Agent 各自按轮询池派发，OpenCode 空位释放后接续下�
   assert.equal(next.pool.last, start.codex.models[0])
   assert.equal(new Set(next.sessions.map((s) => s.workspace.path)).size, 3)
 })
+
+test('独立会话确认轮询后结束只读分析，等待中的下一条任务获得名额', async () => {
+  const { createMock, projects } = await import('../dist/mock/index.js')
+  const service = createMock({ agentStatus: 'connected' })
+  const send = async (commandId, command) => {
+    const result = await service.port.dispatch({ ...command, commandId })
+    assert(result.ok)
+    return result.value
+  }
+  const projectId = projects[0].id
+  await send('open', { type: 'openProject', path: projects[0].path })
+  await send('save', { type: 'poolSave', enabled: ['GPT-5.4', 'GPT-5.3-Codex'], limit: 1 })
+  const first = await send('first', { type: 'startAuto', projectId, text: '检查登录超时' })
+  const second = await send('second', { type: 'startAuto', projectId, text: '检查注册验证码' })
+  await send('release', { type: 'endAuto', sessionId: first.sessionId, turnId: first.turnId })
+  const restored = createMock({ checkpoint: service.dump() })
+  const { sessions } = (await restored.port.snapshot()).value
+  const released = sessions.find((s) => s.id === first.sessionId)
+  const active = sessions.find((s) => s.id === second.sessionId)
+  assert.equal(released.status, 'stopped')
+  assert.equal(released.messages[0].text, '检查登录超时')
+  assert.equal(active.status, 'running')
+  assert.equal(active.modelId, 'GPT-5.3-Codex')
+  assert.equal(active.messages[0].text, '检查注册验证码')
+})

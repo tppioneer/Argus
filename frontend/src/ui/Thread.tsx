@@ -1,3 +1,4 @@
+import { Allocation } from './Allocation.js'
 import { waitingFor } from '../client/pool.js'
 import { AgentIcon } from './Agent.js'
 import { agentName } from '../client/agents.js'
@@ -38,6 +39,7 @@ export function Thread({
 }) {
   const { pending, status, id, messages } = session
   const history = repairs(session, project)
+  const [allocation, showAllocation] = useState(false)
   type Attachment = { messageId: string; index: number }
   const [panel, setView] = useState<InspectorView | Attachment | null>(null)
   const view = panel && 'turnId' in panel ? panel : null
@@ -107,7 +109,20 @@ export function Thread({
           ) : (
             <Status status={status} />
           )}
+          {session.automatic && session.schedule?.assigned && (
+            <button className="allocation-link" onClick={() => showAllocation(true)}>
+              模型占用
+            </button>
+          )}
         </header>
+        {allocation && (
+          <Allocation
+            nav={nav}
+            project={project}
+            session={session}
+            close={() => showAllocation(false)}
+          />
+        )}
         <div className="reader" ref={reader} onScroll={track}>
           <article>
             {session.assignment && (

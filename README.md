@@ -1,6 +1,10 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.18 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.18/Argus-Setup-Windows-x64.zip) · [0.6.0.18 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.18 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.18/Argus-Setup-Windows-x64.zip) · [0.6.0.19 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+
+[当前工作范围](docs/02-roadmap.md#当前工作范围)　Bot 已移交用户重构，以下相关内容仅保留历史交付记录。
+
+**Q20 · 独立会话分配**　0.6.0.19 便携版。自动轮询的首条任务可预览并确认模型，运行时可在标题栏查看和释放占用。固定模型仍按 Enter 发送。[设计与验收](docs/43-session-allocation.md)
 
 **Q19 · 独立轮询池**　0.6.0.18 安装版和便携版。接入模拟 OpenCode 后可分别设置两个 Agent 的模型和并发数。新会话和 Bot 均可选择自动轮询。[设计与验收](docs/42-agent-pools.md)
 
