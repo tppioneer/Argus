@@ -4,7 +4,9 @@ import { ArrowRightLeft, Zap, History, GitCommitHorizontal } from 'lucide-react'
 import { Dialog } from './Controls.js'
 import { host } from '../client/projectBots.js'
 import { livePort, type LiveSession } from '../client/live.js'
-import { useInstallation } from '../client/capabilities.js'
+import type { Installation } from '../client/capabilities.js'
+import { programNames } from './AgentHistory.js'
+import { Dropdown } from './Dropdown.js'
 import './actions.css'
 type Preview = { Source: string; Revision: number; Target: string; Scope: string; Prompt: string }
 export function LiveWheel({
@@ -22,9 +24,22 @@ export function LiveWheel({
   const [summary, set] = useState<Preview>(),
     [note, edit] = useState(''),
     [error, report] = useState('')
-  const agent = s.Installation.Agent === 'opencode' ? 'codex' : 'opencode',
-    name = agent === 'codex' ? 'Codex' : 'OpenCode'
-  const probe = useInstallation(agent, '', dialog === 'transfer')
+  const [targets, options] = useState<Installation[]>([])
+  const [idx, choose] = useState(0)
+  const target = targets[idx]
+  async function select(items: Installation[], i: number) {
+    set(undefined)
+    choose(i)
+    lock(true)
+    try {
+      const t = items[i]
+      if (t) set(await host<Preview>('HandoffFor', s.ID, t.Agent, t.Path))
+    } catch (e) {
+      report(String(e))
+    } finally {
+      lock(false)
+    }
+  }
   const [row, load] = useState<Scope>()
   const plan = s.SubmitPlan
   const shortcut = !s.TaskID && !s.Imported && !s.Archived
@@ -53,13 +68,19 @@ export function LiveWheel({
     set(undefined)
     report('')
     try {
-      set(await host<Preview>('HandoffPreview', s.ID))
+      edit('')
+      options([])
+      lock(true)
+      const list = (await host<Installation[] | null>('HandoffTargets', s.ID)) ?? []
+      options(list)
+      await select(list, 0)
     } catch (e) {
       report(String(e))
+      lock(false)
     }
   }
   async function confirm() {
-    if (!summary || !probe.info?.Path || busy) return
+    if (!summary || !target || busy) return
     lock(true)
     try {
       const id = await livePort.dispatch({
@@ -67,8 +88,8 @@ export function LiveWheel({
         Action: 'new',
         ProjectID: s.ProjectID,
         Directory: s.Directory,
-        Program: probe.info.Path,
-        Agent: agent,
+        Program: target.Path,
+        Agent: target.Agent,
         Text: summary.Prompt + '下一步 · ' + (note.trim() || '请核对现有进度，继续分析。'),
         Session: '',
         Target: '',
@@ -141,9 +162,7 @@ export function LiveWheel({
           </div>
         )}
         {open && s.LimitReason && (
-          <div className="submit-tip">
-            {s.LimitReason} · 可交接给 {name}
-          </div>
+          <div className="submit-tip">{s.LimitReason} · 选择其他可用 Agent</div>
         )}
       </div>
       {s.Origin && (
@@ -160,7 +179,23 @@ export function LiveWheel({
       {dialog === 'transfer' && (
         <Dialog title="切换 Agent" close={() => show('')} busy={busy}>
           <div className="transfer-review">
-            <b>转到 {name} · 新会话</b>
+            <b>同项目交接 · 新会话</b>
+            {target ? (
+              <Dropdown
+                label="接手 Agent"
+                heading="同项目可用程序"
+                options={targets.map((x, i) => ({
+                  value: String(i),
+                  label: programNames[x.Agent] || x.Agent,
+                  description: x.Path,
+                }))}
+                value={String(idx)}
+                select={(v) => void select(targets, Number(v))}
+                busy={busy}
+              />
+            ) : busy ? (
+              <small>核对本机程序…</small>
+            ) : null}
             <small>{s.Directory}</small>
             <p>仅发送下方内容。未发草稿、队列和旧权限留在原会话。</p>
             {summary && <pre>{summary.Prompt}</pre>}
@@ -170,7 +205,7 @@ export function LiveWheel({
               onChange={(e) => edit(e.target.value)}
             />
             {error && <p role="alert">{error}</p>}
-            {(probe.error || probe.info?.Reason) && (
+            {!busy && !target && (
               <button
                 className="guide"
                 onClick={() => {
@@ -178,16 +213,12 @@ export function LiveWheel({
                   settings()
                 }}
               >
-                检查接入 · {probe.error || probe.info?.Reason}
+                暂无可用目标 · 检查接入和默认模型
               </button>
             )}
             <div className="review-actions">
               <button onClick={() => show('')}>取消</button>
-              <button
-                className="primary"
-                disabled={busy || !summary || probe.loading || !probe.info?.Features.Text}
-                onClick={confirm}
-              >
+              <button className="primary" disabled={busy || !summary || !target} onClick={confirm}>
                 确认交接并发送
               </button>
             </div>

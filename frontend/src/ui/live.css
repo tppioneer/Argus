@@ -554,3 +554,13 @@ dialog:has(.live-center) {
 .dispatch-summary pre {
   white-space: pre-wrap;
 }
+.native-program {
+  padding: 10px 0;
+  border-bottom: var(--rule);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.native-program summary {
+  cursor: pointer;
+  padding: 4px 0;
+}

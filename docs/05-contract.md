@@ -494,3 +494,7 @@ Task.ScopeRevision 与 ScopeCount 固定本次修改前的批次修订和来源�
 ### ISSUE-08 派发原文
 
 LiveItem.Assignment 为只读快照。Sources、Checks、Dependencies、Decision 用于分组显示，例如原文 [“#1051 上传”]、验收点 [“新旧版本均可上传”]、依赖 null、决定空。Text 保存原协议输入。用户输入没有此字段。
+
+### AG-04 安装与交接
+DiscoverAgents() 仅枚举，PickProgram(id) 使用原生文件选择器，DesktopPresent(id) 只查桌面安装目录。InspectAgent(id,path,force) 返回 Installation，增加 Protocol、Account、Reply、Tools 和 Features.ProjectRead、Propose、Apply、Verify、Permission。未知值不授予能力。例子为 {"Agent":"agy","Transport":"ACP","Features":{"Text":false},"Reason":"已定位程序，暂未核验协议与工具权限"}。
+HandoffTargets(source) 只列出本机可对话候选。HandoffFor(source,target,path) 将摘要版本、目标和程序路径绑定在 Scope 内，执行时重新核对。原有 HandoffPreview 保留兼容。恢复使用原 ProjectID、Program、Thread、ExecutionID、Turn，NativeCursor 和 NativeRequest 可选。原生请求无游标时显示本地历史。

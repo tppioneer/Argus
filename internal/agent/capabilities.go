@@ -10,9 +10,11 @@ import (
 )
 
 type Features struct {
+	ProjectRead, Propose, Apply, Verify, Permission                                                bool
 	Text, Stream, Queue, Steer, Interrupt, Resume, Pagination, Questions, ReadOnly, StructuredEdit bool
 }
 type Installation struct {
+	Protocol, Account, Reply, Tools         string
 	Agent, Path, Source, Version, Transport string
 	Features                                Features
 	// Declared denotes native support that the product may not yet expose.

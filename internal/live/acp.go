@@ -1,0 +1,150 @@
+package live
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"os/exec"
+	"strconv"
+	"sync"
+	"time"
+)
+
+// Each child has one reader and a single owner of the request loop.
+// Cancellation is a notification and may be sent during an outstanding call.
+type acpClient struct {
+	proc    *exec.Cmd
+	release func()
+	in      io.WriteCloser
+	out     *bufio.Scanner
+	mu      sync.Mutex
+	serial  int
+	event   func(string, json.RawMessage, json.RawMessage) any
+}
+type acpHello struct {
+	ProtocolVersion   int
+	AgentInfo         struct{ Name, Version string }
+	AgentCapabilities struct {
+		LoadSession         bool
+		SessionCapabilities struct{ Resume json.RawMessage }
+	}
+}
+
+func (h acpHello) resume() bool {
+	return len(h.AgentCapabilities.SessionCapabilities.Resume) > 0 && string(h.AgentCapabilities.SessionCapabilities.Resume) != "null"
+}
+func startACP(cmd *exec.Cmd) (*acpClient, error) {
+	prepare(cmd)
+	cmd.WaitDelay = 2 * time.Second
+	w, err := cmd.StdinPipe()
+	if err != nil {
+		return nil, err
+	}
+	r, err := cmd.StdoutPipe()
+	if err != nil {
+		w.Close()
+		return nil, err
+	}
+	if err = cmd.Start(); err != nil {
+		return nil, err
+	}
+	release, err := supervise(cmd)
+	if err != nil {
+		cmd.Process.Kill()
+		cmd.Wait()
+		return nil, err
+	}
+	sc := bufio.NewScanner(r)
+	sc.Buffer(nil, 8<<20)
+	return &acpClient{proc: cmd, release: release, in: w, out: sc}, nil
+}
+func (c *acpClient) close() {
+	c.in.Close()
+	c.release()
+	c.proc.Process.Kill()
+	c.proc.Wait()
+}
+func (c *acpClient) send(m object) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	m["jsonrpc"] = "2.0"
+	return json.NewEncoder(c.in).Encode(m)
+}
+func (c *acpClient) cancel(thread string) error {
+	return c.send(object{"method": "session/cancel", "params": object{"sessionId": thread}})
+}
+
+type rpcFailure struct{ Code int }
+
+func (e *rpcFailure) Error() string {
+	return "协议请求未完成，请检查登录与模型（" + strconv.Itoa(e.Code) + "）"
+}
+func (c *acpClient) call(method string, p object, out any) error {
+	c.serial++
+	if err := c.send(object{"id": c.serial, "method": method, "params": p}); err != nil {
+		return err
+	}
+	for c.out.Scan() {
+		var f struct {
+			JSONRPC, Method    string
+			ID, Params, Result json.RawMessage
+			Error              *rpcFailure
+		}
+		if err := json.Unmarshal(c.out.Bytes(), &f); err != nil || f.JSONRPC != "2.0" {
+			return errors.New("未识别的 ACP 消息")
+		}
+		if f.Method != "" {
+			var result any
+			if c.event != nil {
+				result = c.event(f.Method, f.ID, f.Params)
+			}
+			if len(f.ID) > 0 {
+				m := object{"id": f.ID}
+				if result == nil && f.Method == "session/request_permission" {
+					result = object{"outcome": object{"outcome": "cancelled"}}
+				}
+				if result != nil {
+					m["result"] = result
+				} else {
+					m["error"] = object{"code": -32601, "message": "unsupported"}
+				}
+				if err := c.send(m); err != nil {
+					return err
+				}
+			}
+			continue
+		}
+		if string(f.ID) != strconv.Itoa(c.serial) {
+			continue
+		}
+		if f.Error != nil {
+			return f.Error
+		}
+		if out != nil {
+			return json.Unmarshal(f.Result, out)
+		}
+		return nil
+	}
+	return io.ErrUnexpectedEOF
+}
+func (c *acpClient) initialize() (acpHello, error) {
+	var h acpHello
+	err := c.call("initialize", object{"protocolVersion": 1, "clientInfo": object{"name": "argus", "version": "0.6"}, "clientCapabilities": object{"fs": object{"readTextFile": false, "writeTextFile": false}, "terminal": false}}, &h)
+	if err == nil && h.ProtocolVersion != 1 {
+		err = errors.New("未协商 ACP v1")
+	}
+	return h, err
+}
+func probeACP(ctx context.Context, cmd *exec.Cmd) (acpHello, error) {
+	c, e := startACP(cmd)
+	if e != nil {
+		return acpHello{}, e
+	}
+	defer c.close()
+	if ctx.Err() != nil {
+		return acpHello{}, ctx.Err()
+	}
+	return c.initialize()
+}

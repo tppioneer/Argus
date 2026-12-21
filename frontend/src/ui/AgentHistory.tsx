@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { host } from '../client/projectBots.js'
 import { Dropdown } from './Dropdown.js'
 import { InstallationPanel } from './AgentCapabilities.js'
-import type { useInstallation } from '../client/capabilities.js'
+import { useInstallation } from '../client/capabilities.js'
 type Probe = ReturnType<typeof useInstallation>
 export type AgentSettings = {
   Web?: string
@@ -98,6 +98,11 @@ export function AgentHistory({
         />
       </label>
       <small>使用 OpenCode 本机授权。仅发送对话文本，不启用工具。</small>
+      {Object.keys(programNames)
+        .slice(2)
+        .map((id) => (
+          <Program key={id} id={id} />
+        ))}
       <div>
         <button onClick={() => edit(preferences)}>取消更改</button>{' '}
         <button className="guide" onClick={() => persist()}>
@@ -106,5 +111,70 @@ export function AgentHistory({
         {note}
       </div>
     </section>
+  )
+}
+
+export const programNames: Record<string, string> = {
+  codex: 'Codex',
+  opencode: 'OpenCode',
+  'opencode-acp': 'OpenCode ACP',
+  dsh: 'DeepSeek Harness',
+  agy: 'Antigravity',
+  zcode: 'ZCode',
+}
+function Program({ id }: { id: string }) {
+  const probe = useInstallation(id)
+  const [desktop, set] = useState(false),
+    [note, tell] = useState('')
+  useEffect(() => {
+    void host<boolean>('DesktopPresent', id)
+      .then(set)
+      .catch(() => set(false))
+  }, [id, probe.list])
+  async function choose() {
+    tell('')
+    try {
+      const p = await host<string>('PickProgram', id)
+      if (p) await probe.scan(true, p)
+    } catch (e) {
+      tell(String(e))
+    }
+  }
+  return (
+    <details className="native-program">
+      <summary>
+        {programNames[id]} ·{' '}
+        {probe.loading
+          ? '检测中'
+          : probe.info?.Features.Text
+            ? '支持对话'
+            : probe.info
+              ? '查看诊断'
+              : desktop
+                ? '已安装桌面版，未检测到 ' + programNames[id] + ' CLI'
+                : '未检测到 CLI'}
+      </summary>
+      <InstallationPanel name={programNames[id] || id} probe={probe} />
+      <button className="guide" onClick={choose}>
+        指定 CLI 路径
+      </button>
+      <details>
+        <summary>查看安装指引</summary>
+        <p>
+          {
+            (
+              {
+                agy: '从 antigravity.google/cli 安装官方 agy.exe，在终端运行 agy acp --login。',
+                zcode: '从 zai-org/ZCode 的独立命令行发行包安装 zcode。桌面应用不作为 CLI。',
+                dsh: '使用官方 @deepseek-ai/dsh 的 acp profile。',
+                'opencode-acp': '请安装支持 acp --pure 的 OpenCode 本机程序。',
+              } as Record<string, string>
+            )[id]
+          }{' '}
+          完成后重新检测。
+        </p>
+      </details>
+      {note}
+    </details>
   )
 }

@@ -89,11 +89,31 @@ func (s *Service) handoffLocked(id string) (Handoff, error) {
 	h.Scope = digest(encode(h))
 	return h, nil
 }
+func (s *Service) HandoffFor(source, target, path string) (Handoff, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.targetLocked(source, target, path)
+}
+func (s *Service) targetLocked(source, target, path string) (Handoff, error) {
+	h, e := s.handoffLocked(source)
+	if e != nil {
+		return h, e
+	}
+	if target == s.sessions[source].Installation.Agent || target == "" || path == "" {
+		return Handoff{}, stale
+	}
+	h.Target = target
+	h.Scope = digest(encode([]any{h, path}))
+	return h, nil
+}
 func (s *Service) transferFrom(c Command) (*session, error) {
 	if c.Origin == "" {
 		return nil, nil
 	}
 	h, e := s.handoffLocked(c.Origin)
+	if e == nil && h.Scope != c.TransferScope {
+		h, e = s.targetLocked(c.Origin, c.Agent, c.Program)
+	}
 	a := s.sessions[c.Origin]
 	if e != nil || h.Scope != c.TransferScope || h.Target != c.Agent || c.Action != "new" || c.ProjectID != a.ProjectID || c.Directory != a.Directory || !strings.HasPrefix(c.Text, h.Prompt) || c.EditPath != "" {
 		return nil, stale

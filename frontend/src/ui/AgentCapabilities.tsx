@@ -15,6 +15,11 @@ const names: [keyof Features, string][] = [
   ['Resume', '会话恢复'],
   ['Pagination', '分页历史'],
   ['Questions', '交互式提问'],
+  ['ProjectRead', '项目查阅'],
+  ['Propose', '变更建议'],
+  ['Apply', '宿主修改'],
+  ['Verify', '命令验证'],
+  ['Permission', '单次许可'],
   ['StructuredEdit', '生成修改方案'],
 ]
 function status(info: Installation) {
@@ -120,6 +125,11 @@ export function InstallationPanel({ name, probe, expanded = false, busy = false 
               <span data-available={!!info.Features.Text}>{status(info)}</span>
               <ChevronDown size={14} />
             </summary>
+            <p>
+              {info.Protocol || info.Transport} · {info.Account || '登录待核对'} ·{' '}
+              {info.Reply || '模型未验证'}
+            </p>
+            {info.Tools && <p>{info.Tools}</p>}
             <FeatureList info={info} />
           </details>
         </>

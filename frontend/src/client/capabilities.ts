@@ -1,19 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export type Features = Record<
-  | 'Text'
-  | 'Stream'
-  | 'Queue'
-  | 'Steer'
-  | 'Interrupt'
-  | 'Resume'
-  | 'Pagination'
-  | 'Questions'
-  | 'StructuredEdit'
-  | 'ReadOnly',
-  boolean
->
+export type Features = Partial<
+  Record<'ProjectRead' | 'Propose' | 'Apply' | 'Verify' | 'Permission', boolean>
+> &
+  Record<
+    | 'Text'
+    | 'Stream'
+    | 'Queue'
+    | 'Steer'
+    | 'Interrupt'
+    | 'Resume'
+    | 'Pagination'
+    | 'Questions'
+    | 'StructuredEdit'
+    | 'ReadOnly',
+    boolean
+  >
 export type Installation = {
+  Protocol?: string
+  Account?: string
+  Reply?: string
+  Tools?: string
   Agent: string
   Path: string
   Source: string
@@ -77,6 +84,11 @@ export function useInstallation(agent: string, pinned = '', enabled = true, port
     },
     [agent, pinned, port],
   )
+  useEffect(() => {
+    selected.current = ''
+    setList([])
+    setCurrent(undefined)
+  }, [agent, pinned])
   useEffect(() => {
     if (!enabled) return
     void scan()

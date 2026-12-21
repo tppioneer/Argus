@@ -28,6 +28,8 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	NativeCursor                                                                                  int64
+	NativeRequest                                                                                 string
 	Ship                                                                                          *GitReceipt
 	Deliveries                                                                                    []GitReceipt
 	SavedBranch, SavedOrigin                                                                      string
@@ -75,6 +77,7 @@ type Service struct {
 	db                 *sql.DB
 	pick               func() (string, error)
 	programs           []string
+	book               *programBook
 	catalog            *agent.Catalog
 	projects           []Project
 	directory          string
@@ -135,7 +138,8 @@ func open(root string, programs []string) (*Service, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
-	s := &Service{db: db, catalog: agent.New(codexAdapter{paths: programs}, openAdapter{}), sessions: make(map[string]*session), directory: filepath.Join(root, "conversation")}
+	s := &Service{db: db, sessions: make(map[string]*session), directory: filepath.Join(root, "conversation")}
+	s.registerPrograms(root, programs)
 	s.DiscoverAgents()
 	if err = s.load(); err != nil {
 		db.Close()
