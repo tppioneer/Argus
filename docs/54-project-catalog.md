@@ -19,3 +19,17 @@
 Chromium 使用独立开发存储，核对新建 Slate Desktop、选图标和模拟路径、改名、隐藏和恢复、搜索「登录」及「建议保存登录之前」。核对回到 Orbit Web 的原待处理会话，内容不变。1000 × 600 重开后用完整工作区快照核对保存结果。
 
 [新建项目](evidence/q31-browser/catalog-new.png) · [管理项目](evidence/q31-browser/catalog-projects.png) · [分组搜索](evidence/q31-browser/catalog-search.png) · [正文摘录](evidence/q31-browser/catalog-text.png) · [小窗口重开](evidence/q31-browser/catalog-reopened.png)
+
+## Windows 验收与原型对照
+
+[4c88f2f 的 Windows 回归](https://github.com/tppioneer/Argus/actions/runs/50744683638)通过。生产安装包完成安装、覆盖升级和重开。[下载与校验值](21-windows-release.md)。Windows Wails 验收宿主用临时用户目录、真实 SQLite 与 WebView2 重复上述项目主流程，核对原会话及恢复快照。[完整截图归档](https://github.com/tppioneer/Argus/actions/runs/50744683638/artifacts/17415130007)共 233 张 PNG，ZIP 的 SHA-256 为 `d8d15e3f635879dbccd70976d74fb6ac8a1be320622c217d24a1011b01160fba`。
+
+| 冻结原型 | Windows 客户区 1340 × 836 |
+| --- | --- |
+| ![07](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/07-projects.png?raw=true) | ![管理](evidence/q31-windows/catalog-projects.png) |
+| ![08](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/08-new-project.png?raw=true) | ![新建](evidence/q31-windows/catalog-new.png) |
+| ![11](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/11-search.png?raw=true) | ![搜索](evidence/q31-windows/catalog-search.png) |
+
+[消息正文匹配](evidence/q31-windows/catalog-text.png) · [1000 × 600 重开](evidence/q31-windows/catalog-reopened.png)
+
+保留的差异包括隐藏和重新显示操作、列表中的 Agent 来源和正文摘要。图中数据来自模拟会话，背景是操作发生时的实际页面。仅在已加载的数据内搜索，不读取本机目录。未连接外部 Agent 或真实仓库。未进行实体键盘和多屏缩放验收。
