@@ -181,6 +181,9 @@ func (s *Service) nextLocked() (Batch, Command, bool) {
 				context = append(context, b.Tasks[n-1].Summary)
 			}
 			prompt := fmt.Sprintf("%s\n只分析以下任务，不调用工具，不修改文件。项目 %s\n原文 %s\n验收点 %s\n依赖结论 %s", bot.Worker.Prompt, p.Name, encode(lines), encode(t.Checks), encode(context))
+			if t.Rule != nil {
+				prompt += "\n已确认业务选择：" + t.Rule.Answers["rule"]
+			}
 			b.launch = i + 1
 			return b, Command{ID: uid(), Action: "new", ProjectID: p.ID, Directory: p.Directory, Program: b.Program, Text: prompt}, true
 		}

@@ -1,3 +1,4 @@
+import { host } from '../client/projectBots.js'
 import { ProjectBots } from './ProjectBots.js'
 import { ExecutionHistory } from './ExecutionHistory.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -89,6 +90,29 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const [data, update] = useState<Awaited<ReturnType<typeof livePort.snapshot>>>()
   const [id, select] = useState(memory.session)
   const [projectID, selectProject] = useState(memory.project)
+  const [rules, updateRules] = useState<
+    { Title: string; Directory: string; Decisions: LiveDecision[] }[]
+  >([])
+  const [epoch, bump] = useState(0)
+  useEffect(() => {
+    let closed = false,
+      timer = 0
+    const read = async () => {
+      try {
+        const items = await host<typeof rules>('BotDecisions')
+        if (!closed) updateRules(items)
+      } catch {
+        if (!closed) report('业务决定读取失败')
+      }
+      if (!closed) timer = window.setTimeout(read, 1200)
+    }
+    void read()
+    return () => {
+      closed = true
+      clearTimeout(timer)
+    }
+  }, [epoch])
+
   const [bots, showBots] = useState(false)
   const [collapsed, collapse] = useState(false)
   const [dialog, open] = useState<'settings' | 'projects' | 'inbox' | 'edit' | 'records' | ''>('')
@@ -169,6 +193,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     report('')
     try {
       await resolveDecision(d, answers)
+      if (d.Kind === 'business') {
+        updateRules((prev) => prev.filter((x) => x.Decisions[0]?.ID !== d.ID))
+        bump((n) => n + 1)
+      }
       if (dialog === 'inbox') back()
       else input.current?.focus({ preventScroll: true })
     } catch (e) {
@@ -371,6 +399,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       <div className="body">
         {!collapsed && (
           <LiveProjects
+            rules={rules.length}
             bots={() => {
               save()
               inspect('')
@@ -392,6 +421,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           />
         )}
         <ProjectBots
+          renderDecision={renderDecision}
+          rules={rules.flatMap((r) => r.Decisions)}
           visible={bots}
           projects={projects}
           initial={projectID}
@@ -746,7 +777,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       )}
       {dialog === 'inbox' && (
         <DecisionInbox
-          list={sessions}
+          list={[...rules, ...sessions]}
           close={back}
           render={renderDecision}
           error={error}

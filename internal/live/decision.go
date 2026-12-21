@@ -158,7 +158,7 @@ func (s *Service) ResolveDecision(r Resolution) (string, error) {
 	}
 	a := s.sessions[r.Session]
 	if a == nil {
-		return "", stale
+		return s.resolveRule(r, cmd)
 	}
 	d := a.decision(r.RequestID)
 	if d == nil || d.State != "pending" || d.Scope != r.Scope || d.Revision != r.Revision || d.ExecutionID != r.ExecutionID || a.ExecutionID != r.ExecutionID {

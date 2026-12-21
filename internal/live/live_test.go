@@ -69,7 +69,7 @@ func TestCodexConversation(t *testing.T) {
 				if i == 4 {
 					dep = []int{4}
 				}
-				tasks = append(tasks, object{"Sources": g, "Title": fmt.Sprint("work ", i), "Checks": checks, "Reason": "linked", "Depends": dep, "Question": ""})
+				tasks = append(tasks, object{"Sources": g, "Title": fmt.Sprint("work ", i), "Checks": checks, "Reason": "linked", "Depends": dep, "Question": map[bool]string{true: "退款方式？"}[i == 3], "Options": []string{"原路退款", "人工核对"}})
 			}
 			text = string(encode(object{"Tasks": tasks}))
 		}
@@ -396,6 +396,20 @@ func TestCodexConversation(t *testing.T) {
 	if e != nil || approved.Authorization == "" || approved.Tasks[4].Depends[0] != 4 {
 		t.Fatal("approval", e)
 	}
+	requests, e := s.BotDecisions()
+	if e != nil || len(requests) != 1 {
+		t.Fatal("business", e)
+	}
+	rule := requests[0].Decisions[0]
+	_, e = s.ResolveDecision(Resolution{ID: uid(), Session: rule.SessionID, ExecutionID: rule.ExecutionID, RequestID: rule.ID, Scope: rule.Scope, Revision: rule.Revision, Answers: map[string]string{"rule": "原路退款"}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	updated, e := s.BotBatches(bot.ID)
+	if e != nil {
+		t.Fatal(e)
+	}
+	approved = updated[0]
 	_, e = s.ControlBatch(BatchAction{BatchID: approved.ID, Revision: approved.Revision, Action: "start"})
 	if e != nil {
 		t.Fatal(e)

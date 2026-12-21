@@ -19,3 +19,9 @@ UI-06 要求把用户来源、模型建议和执行许可分开，保留每次�
 以真实 Codex CLI 0.179.0、本地 Responses 和 SQLite 完成两次只读规划，验证六条来源、四项合并、五项拆分和第五项依赖第四项。目标 release/next 的模拟输入只形成许可摘要，没有发起任何 Git 操作。分组质量需另用实际模型评估。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 9a44701daed6ac32cf275a8d83b4f197f3d7486b8f0d2b9e6cccd75540e95cfa。
+
+## Windows 交付
+
+[构建 e510d81](https://github.com/tppioneer/Argus/actions/runs/50832523110) · [安装包](../releases/0.6.0.44/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.44/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[bot-plan](evidence/bot-02/codex-bot-plan.png) · [bot-scope](evidence/bot-02/codex-bot-scope.png)。模型响应由本地测试服务提供。

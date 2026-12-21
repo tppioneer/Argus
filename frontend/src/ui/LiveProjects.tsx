@@ -14,6 +14,7 @@ import { ProjectIcon } from './Workspace.js'
 import { AgentIcon } from './Agent.js'
 
 type Props = {
+  rules: number
   bots: () => void
   inbox: () => void
   projects: LiveProject[]
@@ -27,6 +28,7 @@ type Props = {
   settings: () => void
 }
 export function LiveProjects({
+  rules,
   bots,
   inbox,
   projects,
@@ -60,7 +62,7 @@ export function LiveProjects({
         </button>
         <button onClick={inbox} disabled={busy} aria-label="待处理">
           <Inbox size={18} />
-          待处理{waiting.length > 0 && <b>{waiting.length}</b>}
+          待处理{waiting.length + rules > 0 && <b>{waiting.length + rules}</b>}
         </button>
         <button onClick={bots} disabled={busy}>
           <Bot size={18} />

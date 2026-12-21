@@ -44,7 +44,8 @@ export async function liveJourney(run) {
               Sources,
               Checks: Sources.map((n) => '核对第 ' + n + ' 条'),
               Depends: i === 4 ? [4] : [],
-              Question: '',
+              Question: i === 3 ? '退款方式？' : '',
+              Options: ['原路退回', '人工审核'],
               Reason: '按复现路径分组',
             })),
           })
@@ -409,6 +410,17 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('确认本版')
       await page.getByText(/本版已确认/).waitFor()
       await capture('codex-bot-plan')
+      await page.locator('.bot-question').getByText('人工审核').click()
+      await click('待处理')
+      await page.getByRole('dialog').getByText('退款方式？').first().waitFor()
+      await capture('codex-bot-rule')
+      await page.getByRole('dialog').getByRole('button', { name: '确认并继续' }).click()
+      await page.getByRole('dialog').waitFor({ state: 'detached' })
+      await page
+        .locator('.bot-task')
+        .getByText(/退款方式.*人工审核/)
+        .first()
+        .waitFor({ state: 'attached' })
       await click('开始分析')
       await page.getByText('已完成分析', { exact: true }).waitFor({ timeout: 60000 })
       await click('查看全部结果')

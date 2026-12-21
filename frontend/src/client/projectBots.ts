@@ -33,6 +33,7 @@ export const newBot = (project: string, program: string): ProjectBot => ({
   ],
 })
 export type BotTask = {
+  Rule: import('./live.js').LiveDecision | null
   Summary: string
   ExecutionID: string
   ResultID: string

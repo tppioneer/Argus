@@ -120,7 +120,11 @@ export function BotPlan({
                 <b>{b.Sources[n - 1]}</b>　{task.Checks[j]}
               </p>
             ))}
-            {task.Question && <p>待决定 · {task.Question}</p>}
+            {task.Question && (
+              <p>
+                {task.Question} · {task.Rule?.Answers?.rule ?? '待决定'}
+              </p>
+            )}
           </details>
         ))}
       {b.State === 'review' && (

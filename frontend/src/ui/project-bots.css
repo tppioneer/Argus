@@ -164,3 +164,10 @@
 .bot-input .review-row {
   flex-wrap: wrap;
 }
+.bot-question {
+  width: min(800px, 94%);
+  margin: 6px auto;
+  max-height: 43vh;
+  overflow: auto;
+  flex: none;
+}

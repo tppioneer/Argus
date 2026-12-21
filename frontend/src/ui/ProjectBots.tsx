@@ -10,6 +10,11 @@ import { Dropdown } from './Dropdown.js'
 import './project-bots.css'
 
 type Props = {
+  rules: import('../client/live.js').LiveDecision[]
+  renderDecision: (
+    d: import('../client/live.js').LiveDecision,
+    later?: () => void,
+  ) => React.ReactNode
   visible: boolean
   projects: LiveProject[]
   initial: string
@@ -63,6 +68,12 @@ export function ProjectBots(props: Props) {
     }
   }, [visible, botID, current])
   const [attachment, attach] = useState<{ name: string; text: string }>()
+  const [deferred, defer] = useState('')
+  const rule = props.rules.find((r) => r.SessionID === current)
+  const pendingAction = props.sessions
+    .flatMap((s) => s.Decisions ?? [])
+    .find((d) => d.State === 'pending' && batch?.Tasks?.some((t) => t.SessionID === d.SessionID))
+  const request = rule ?? pendingAction
   if (!visible) return null
   const options = programs.map((value, i) => ({
     value,
@@ -292,6 +303,22 @@ export function ProjectBots(props: Props) {
                 确认填入
               </button>
             </Dialog>
+          )}
+          {request && (
+            <div className="bot-question">
+              {deferred !== request.ID ? (
+                <>
+                  {props.renderDecision(request, () => defer(request.ID))}
+                  {pendingAction === request && (
+                    <button onClick={() => props.pick(batch!.ProjectID, request.SessionID)}>
+                      回到来源会话
+                    </button>
+                  )}
+                </>
+              ) : (
+                <button onClick={() => defer('')}>继续处理决定</button>
+              )}
+            </div>
           )}
           <div className="review-input bot-input">
             <textarea

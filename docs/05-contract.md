@@ -440,3 +440,7 @@ PlanBot(PlanIntent) 传 ID、BotID、Program、Text，新建返回批次 ID。�
 ### BOT-03 · 批次控制
 
 ControlBatch({BatchID, Revision, Action, Text?, TaskID?}) 执行 start、pause 或 append。AskBot 使用同一批次内的事实启动独立主控查询，返回真实会话 ID。BotBatches 的 Tasks 返回来源行号、执行、回执及摘要。BatchReport(id, revision, save) 读取选定快照，save 仅通过原生另存为新建 Markdown，不覆盖已有文件。
+
+### BOT-04 · 业务请求
+
+BotDecisions() 提供批次下未决业务问题。每个 business 决定用 SessionID 定位批次，ExecutionID 定位尚未启动的任务。ResolveDecision 复核 ID、Revision、Scope 与任务身份，仅接受 Answers.rule。其他请求沿用原生会话和真实执行。两类标识不可互换。

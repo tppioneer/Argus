@@ -23,7 +23,7 @@ T01–T22 已提供模拟主流程和 [31 条逐项验收记录](15-acceptance.m
 | 范围 | 可复核的交付 | 正式验收依赖 |
 | --- | --- | --- |
 | T01–T22 | [31 项 Mock 验收](15-acceptance.md#当前验收结论)已通过，29 项有交互记录，R12-A、R12-B 由产品负责人手动确认 | 已接入 [R01 独立进程对话](59-codex-live.md)、[R02 本机能力适配](60-agent-capabilities.md) 和 [R03 只读会话 MCP 隔离](61-codex-mcp-isolation.md)，用户已在本机确认 Codex 可连接并成功收发消息。该反馈只覆盖文本对话，不代表审批、真实修改或完整 V0.1 已通过 |
-| V0.2 | [Bot 设计与分期](63-my-bot-architecture.md)，旧 [B01](16-bot.md) 仅作模拟记录 | V0.1 与 [Mock 客户端](#mock-ui-review) 已交付，用户已确认，开始正式实施 |
+| V0.2 | [Bot 设计与分期](63-my-bot-architecture.md)，旧 [B01](16-bot.md) 仅作模拟记录 | V0.1 与 [Mock 客户端](#mock-ui-review) 已交付，用户已确认，BOT-01 至 BOT-04 已交付本地串行主流程 |
 | V0.3 | [双模型池](42-agent-pools.md)、[分配](43-session-allocation.md)、[独立工作树](44-session-worktree.md)、[通知](31-focus.md) | 按 Bot 并发、429 记录、并发目录和恢复 |
 | V0.4 | [历史索引](29-history-preview.md)、[交接](45-session-handoff.md)、[交接记录](46-handoff-history.md)、[额度](47-plan-pause.md)、[回收](48-cleanup-review.md)、[归档](49-archive-reader.md) | 第二种实际执行者、原生历史和真实仓库 |
 | V0.5 | [快捷提交](50-quick-submit.md)、[链接](51-chat-links.md)、[富文本](52-rich-results.md)、[设置中心](53-settings-center.md) | 真实外部程序、消息投递及执行反馈 |
