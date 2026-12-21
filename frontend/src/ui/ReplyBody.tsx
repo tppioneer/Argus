@@ -54,7 +54,9 @@ function Reference({
 }) {
   const { target, label, kind } = part
   const ref = useRef<HTMLSpanElement>(null)
+  const [dismissed, dismiss] = useState(false)
   function position() {
+    dismiss(false)
     const host = ref.current
     const area = host?.closest('.reader')?.getBoundingClientRect()
     const info = host?.querySelector<HTMLElement>('.link-info')
@@ -74,7 +76,20 @@ function Reference({
       ? '在右侧只读查看'
       : '用 ' + apps[kind] + ' 打开'
   return (
-    <span className="link-reference" ref={ref} onMouseEnter={position} onFocus={position}>
+    <span
+      className="link-reference"
+      ref={ref}
+      data-dismissed={dismissed}
+      onMouseEnter={position}
+      onFocus={position}
+      onClick={() => dismiss(true)}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && !dismissed) {
+          event.stopPropagation()
+          dismiss(true)
+        }
+      }}
+    >
       <button
         className={'reply-link ' + (kind === 'source' ? 'internal' : 'external')}
         aria-disabled={expired}

@@ -111,6 +111,7 @@ export async function checkMessageSources(run) {
     await reply.locator('.link-info:visible').filter({ hasText: 'Visual Studio Code' }).waitFor()
     await capture('links-md', true)
     await md.click()
+    await reply.locator('.link-info').first().waitFor({ state: 'hidden' })
     const status = reply.getByRole('status')
     await status.filter({ hasText: /Visual Studio Code .*首屏复测\.md/ }).waitFor()
     await reply.locator('.site-url').first().click()

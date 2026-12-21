@@ -65,7 +65,7 @@
   bottom: auto;
   top: 100%;
 }
-.link-reference:is(:hover, :focus-within) .link-info {
+.link-reference[data-dismissed='false']:is(:hover, :has(:focus-visible)) .link-info {
   visibility: visible;
 }
 .link-info b,
