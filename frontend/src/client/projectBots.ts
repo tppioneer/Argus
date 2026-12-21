@@ -34,6 +34,9 @@ export const newBot = (project: string, program: string): ProjectBot => ({
   ],
 })
 export type BotTask = {
+  Workspace: string
+  Previous: string[] | null
+  Results: string[] | null
   Rule: import('./live.js').LiveDecision | null
   Summary: string
   ExecutionID: string

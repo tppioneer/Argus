@@ -188,10 +188,10 @@ func (s *Service) CompareFile(sessionID, executionID string) (string, error) {
 		if x.State != "unverified" || x.After == "" {
 			return "", stale
 		}
-		if _, err := s.bind(a.ProjectID, a.Directory); err != nil || branch(a.Directory) != x.Branch {
+		if _, err := s.bind(a.ProjectID, a.Directory); err != nil || !a.validTree() || branch(a.writeDir()) != x.Branch {
 			return "", baselineChanged
 		}
-		root, err := os.OpenRoot(a.Directory)
+		root, err := os.OpenRoot(a.writeDir())
 		if err != nil {
 			return "", baselineChanged
 		}

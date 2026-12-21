@@ -83,6 +83,15 @@ func (s *Service) ControlBatch(c BatchAction) (Batch, error) {
 			return Batch{}, stale
 		}
 		b.State = "paused"
+	case "verify", "retry", "link":
+		if c.Action == "link" {
+			if e = s.ownSources(p, []string{c.Text}); e != nil {
+				return Batch{}, e
+			}
+		}
+		if e = b.amend(c); e != nil {
+			return Batch{}, e
+		}
 	case "append":
 		if strings.TrimSpace(c.Text) == "" || len(c.Text) > 32000 {
 			return Batch{}, stale
@@ -175,7 +184,16 @@ func (s *Service) nextLocked() (Batch, Command, bool) {
 			s.saveBatch(&b)
 			continue
 		}
+		next := -1
+		for j, u := range b.Tasks {
+			if b.eligible(u) && (next < 0 || u.Requeued < b.Tasks[next].Requeued) {
+				next = j
+			}
+		}
 		for i, t := range b.Tasks {
+			if next != i {
+				continue
+			}
 			if !b.eligible(t) {
 				continue
 			}
@@ -187,6 +205,9 @@ func (s *Service) nextLocked() (Batch, Command, bool) {
 				context = append(context, b.Tasks[n-1].Summary)
 			}
 			prompt := fmt.Sprintf("%s\n只分析以下任务，不调用工具，不修改文件。项目 %s\n原文 %s\n验收点 %s\n依赖结论 %s", bot.Worker.Prompt, p.Name, encode(lines), encode(t.Checks), encode(context))
+			if t.Requeued > 0 {
+				prompt += "\n上次执行记录：" + t.Summary + "。保留已有修改。"
+			}
 			if t.Rule != nil {
 				prompt += "\n已确认业务选择：" + t.Rule.Answers["rule"]
 			}
@@ -240,6 +261,13 @@ func (a *session) finishTask(tx *sql.Tx) error {
 		if !ok {
 			return nil
 		}
+		if a.Workspace != "" && t.Workspace == "" {
+			t.Workspace = a.Workspace
+			t.TreeKey = a.TreeKey
+			if e = b.save(tx); e != nil {
+				return e
+			}
+		}
 		var result string
 		err := tx.QueryRow("SELECT result_id FROM execution_results WHERE execution_id=?", t.ExecutionID).Scan(&result)
 		if err == sql.ErrNoRows {
@@ -254,6 +282,10 @@ func (a *session) finishTask(tx *sql.Tx) error {
 		t.ResultID = result
 		t.State = "interrupted"
 		t.Summary = outcome
+		if outcome == "verified" {
+			t.State = "verified"
+			t.Summary = "测试通过 · " + a.Changes[len(a.Changes)-1].Path
+		}
 		if outcome == "completed" {
 			for j := len(a.Items) - 1; j >= 0; j-- {
 				m := a.Items[j]

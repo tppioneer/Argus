@@ -21,6 +21,7 @@ import (
 
 type Item struct{ ID, Native, Turn, Role, Text, State, ExecutionID string }
 type Session struct {
+	Workspace, TreeKey, TaskBranch                                                                string
 	BatchID, TaskID                                                                               string
 	Planner                                                                                       bool
 	Changes                                                                                       []Change

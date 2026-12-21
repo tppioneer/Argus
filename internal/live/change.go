@@ -23,6 +23,7 @@ DROP TABLE turn_v3;
 `
 
 type Change struct {
+	Commit                                                                                 string
 	ExecutionID, CommandID, Turn, Path, Branch, Base, Before, After, Summary, Check, State string
 	Version                                                                                int
 	Program                                                                                string
@@ -86,10 +87,10 @@ func loadChange(dir, path, execution, command string) (Change, error) {
 	return Change{Path: path, Before: text, Base: digest([]byte(text)), Version: 1, ExecutionID: execution, CommandID: command, Branch: branch(dir), State: "planning"}, nil
 }
 func (s *Service) checkSource(a *session, x *Change, expected string) (*os.Root, os.FileMode, error) {
-	if _, err := s.bind(a.ProjectID, a.Directory); err != nil || branch(a.Directory) != x.Branch {
+	if _, err := s.bind(a.ProjectID, a.Directory); err != nil || !a.validTree() || branch(a.writeDir()) != x.Branch {
 		return nil, 0, baselineChanged
 	}
-	root, err := os.OpenRoot(a.Directory)
+	root, err := os.OpenRoot(a.writeDir())
 	if err != nil {
 		return nil, 0, baselineChanged
 	}
@@ -103,6 +104,9 @@ func (s *Service) checkSource(a *session, x *Change, expected string) (*os.Root,
 
 // A same-directory replacement is staged only after the approval is durable.
 func (s *Service) apply(a *session, x *Change) error {
+	if err := s.createTree(a, x); err != nil {
+		return err
+	}
 	root, mode, err := s.checkSource(a, x, x.Before)
 	if err != nil {
 		return err
@@ -239,7 +243,7 @@ func (s *Service) resolveChange(a *session, d *Decision, r Resolution, cmd Comma
 		d.State = "superseded"
 		d.Revision++
 		x.State = "superseded"
-		v := Change{ExecutionID: x.ExecutionID, CommandID: r.ID, Version: x.Version + 1, Base: x.Base, Before: x.Before, Branch: x.Branch, Path: x.Path, State: "planning"}
+		v := Change{ExecutionID: x.ExecutionID, CommandID: r.ID, Version: x.Version + 1, Commit: x.Commit, Base: x.Base, Before: x.Before, Branch: x.Branch, Path: x.Path, State: "planning"}
 		a.Changes = append(a.Changes, v)
 		call := a.start(Item{ID: r.ID, Role: "user", ExecutionID: a.ExecutionID, Text: text})
 		if err = s.commit(a, &cmd); err != nil {
@@ -252,7 +256,7 @@ func (s *Service) resolveChange(a *session, d *Decision, r Resolution, cmd Comma
 		return "", stale
 	}
 	for _, other := range s.sessions {
-		if other != a && other.ProjectID == a.ProjectID && other.checkCancel != nil {
+		if other != a && other.writeDir() == a.writeDir() && other.checkCancel != nil {
 			return "", errors.New("项目正在验证，请稍后再试")
 		}
 	}
@@ -316,7 +320,7 @@ func (s *Service) runCheck(ctx context.Context, cancel context.CancelFunc, a *se
 	defer s.wg.Done()
 	defer cancel()
 	cmd := exec.CommandContext(ctx, review.Program, review.Args...)
-	cmd.Dir = a.Directory
+	cmd.Dir = a.writeDir()
 	prepare(cmd)
 	cmd.WaitDelay = 2 * time.Second
 	var log checkLog

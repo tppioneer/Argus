@@ -109,6 +109,36 @@ export function BotPlan({
               </small>
             </summary>
             <p>{task.Reason}</p>
+            <p>
+              {task.Workspace
+                ? task.Branch + ' · ' + task.Workspace
+                : task.Mode === 'read'
+                  ? '仅分析'
+                  : task.Branch + ' · 批准后创建工作树'}
+            </p>
+            {task.Previous?.map((s, k) => (
+              <button className="guide" key={s} onClick={() => visit(s)}>
+                查看第 {k + 1} 次执行
+              </button>
+            ))}
+            {task.State === 'interrupted' && (
+              <button
+                className="guide"
+                disabled={busy}
+                onClick={() => control('retry', '', task.ID)}
+              >
+                重试 · 回到队尾
+              </button>
+            )}
+            {task.State === 'analyzed' && task.Mode === 'read' && (
+              <button
+                className="guide"
+                disabled={busy}
+                onClick={() => control('verify', '', task.ID)}
+              >
+                允许本项修改与测试
+              </button>
+            )}
             {task.Summary && <p>{task.Summary}</p>}
             {task.SessionID && (
               <button className="guide" onClick={() => visit(task.SessionID)}>

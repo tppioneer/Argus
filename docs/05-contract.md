@@ -448,3 +448,7 @@ BotDecisions() 提供批次下未决业务问题。每个 business 决定用 Ses
 ### SCH-01（真实工作区）
 
 ModelPool 返回 Models、Loads、Cursor 及最近 100 条分配。SetPool 按输入顺序去重并重置游标。Dispatch 新会话的 Model 为 auto 或固定 ID，已有会话沿用原分配。BotLimit(botID,limit) 仅在无活动批次时可变更。详见 [分配与占用](74-model-scheduling.md)。
+
+### SCH-02
+
+ControlBatch 追加 link、verify、retry，均带 TaskID 与 Revision。link 仅将匹配原单号的补充加入来源和验收点，保留在途执行。verify 允许请求此项修改，实际文件和测试仍各自审批。retry 只重排中断项。任务的 Workspace、Branch 对应真实会话的 Workspace、TaskBranch，Previous 与 Results 保留重试前的会话与回执。

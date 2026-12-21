@@ -97,6 +97,10 @@ func identity(dir string) string {
 }
 func branch(dir string) string {
 	git := filepath.Join(dir, ".git")
+	if st, err := os.Lstat(git); err == nil && st.Mode().IsRegular() {
+		name, _ := gitAt(dir, "branch", "--show-current")
+		return name
+	}
 	if st, err := os.Lstat(git); err != nil || !st.IsDir() || st.Mode()&os.ModeSymlink != 0 {
 		return ""
 	}

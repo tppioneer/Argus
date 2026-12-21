@@ -467,7 +467,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             <main className={'conversation ' + (!id ? 'live-draft' : '')}>
               {id && (
                 <div className="live-bar">
-                  <small title={directory}>{project?.Name ?? '本地历史'}</small>
+                  <small title={session?.Workspace || directory}>
+                    {project?.Name ?? '本地历史'}
+                    {session?.TaskBranch &&
+                      ' · ' +
+                        session.TaskBranch +
+                        (session.Workspace ? ' · ' + session.Workspace : ' · 批准后创建')}
+                  </small>
                   <span>
                     {pending?.Blocking ? '等待答复' : state === 'ready' ? '' : label[state]}
                   </span>

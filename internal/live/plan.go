@@ -16,6 +16,9 @@ CREATE TABLE bot_revisions(batch TEXT NOT NULL REFERENCES bot_batches(id),revisi
 `
 
 type Task struct {
+	Workspace, TreeKey                                    string
+	Previous, Results                                     []string
+	Requeued                                              int
 	Rule                                                  *Decision
 	Options                                               []string
 	Mode, Summary, ExecutionID, ResultID                  string

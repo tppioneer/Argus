@@ -15,6 +15,9 @@ export type LiveItem = {
   State: string
 }
 export type LiveSession = {
+  TaskBranch: string
+  Workspace: string
+  TaskID: string
   Changes: ChangeRecord[] | null
   Decisions: LiveDecision[] | null
   Seq: number

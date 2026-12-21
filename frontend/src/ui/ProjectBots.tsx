@@ -147,6 +147,7 @@ export function ProjectBots(props: Props) {
     },
     [[], []],
   )
+  const [link, linkTo] = useState('')
   const live = !!batch?.Authorization
   async function ask() {
     if (!batch || busy || !draft.trim()) return
@@ -169,6 +170,20 @@ export function ProjectBots(props: Props) {
     (!batch || batch.State === 'review' || batch.State === 'incomplete')
   const send = () => {
     if (live) {
+      const retry = draft.trim().match(/^(?:帮我|请)?重试(?:一下)?\s*(#[0-9]+)$/)
+      if (retry) {
+        const matches = batch?.Tasks?.filter(
+          (t) =>
+            t.State === 'interrupted' &&
+            t.Sources.some((n) => batch.Sources[n - 1]?.match(/#[0-9]+/g)?.includes(retry[1]!)),
+        )
+        if (matches?.length === 1)
+          void control('retry', '', matches[0]!.ID).then((ok) => {
+            if (ok) put('')
+          })
+        else report('请在中断任务中选择要重试的单号')
+        return
+      }
       void ask()
       return
     }
@@ -382,12 +397,34 @@ export function ProjectBots(props: Props) {
                 </label>
               )}
               {live && (
-                <button
-                  disabled={busy || !local.join('').trim()}
-                  onClick={() => control('append', local.join('\n'))}
-                >
-                  追加只读分析
-                </button>
+                <>
+                  <Dropdown
+                    label="追加方式"
+                    heading="按原单号关联"
+                    busy={busy}
+                    value={link}
+                    options={[
+                      { value: '', label: '新任务' },
+                      ...(batch?.Tasks ?? []).map((t) => ({
+                        value: t.ID,
+                        label: t.Title,
+                        description: t.Sources.map((n) => batch!.Sources[n - 1]).join('、'),
+                      })),
+                    ]}
+                    select={linkTo}
+                  />
+                  <button
+                    disabled={busy || !local.join('').trim()}
+                    onClick={async () => {
+                      if (await control(link ? 'link' : 'append', local.join('\n'), link)) {
+                        linkTo('')
+                        if (link) put(foreign.join('\n'))
+                      }
+                    }}
+                  >
+                    {link ? '确认同范围补充' : '追加只读分析'}
+                  </button>
+                </>
               )}
               <button
                 className="primary"

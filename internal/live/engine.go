@@ -93,6 +93,12 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			} else {
 				t := &batch.Tasks[batch.launch-1]
 				a.TaskID = t.ID
+				a.Workspace = t.Workspace
+				a.TreeKey = t.TreeKey
+				a.TaskBranch = t.Branch
+				if !a.validTree() {
+					return "", baselineChanged
+				}
 				a.Title = t.Title
 				t.SessionID = a.ID
 				t.State = "running"
@@ -124,9 +130,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		}
 	}
 	var change Change
-	if c.EditPath != "" && a.TaskID != "" {
-		return "", errors.New("请从任务专属工作区申请修改")
-	}
+
 	if c.EditPath != "" {
 		features := a.Installation.Features
 		if c.Action == "new" {
@@ -135,7 +139,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		if !features.StructuredEdit || !(c.Action == "new" || c.Action == "send") {
 			return "", errors.New("当前连接仅支持只读对话")
 		}
-		change, err = loadChange(a.Directory, c.EditPath, it.ExecutionID, c.ID)
+		change, err = loadChange(a.writeDir(), c.EditPath, it.ExecutionID, c.ID)
 		if err != nil {
 			return "", err
 		}
@@ -172,6 +176,13 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			return "", stale
 		}
 		if change.Path != "" {
+			if a.TaskID != "" {
+				b, e := s.editTask(a, &change)
+				if e != nil {
+					return "", e
+				}
+				a.initialBatch = b
+			}
 			a.Changes = append(a.Changes, change)
 		}
 		call = a.start(it)

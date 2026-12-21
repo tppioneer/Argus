@@ -1,0 +1,170 @@
+package live
+
+import (
+	"context"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+)
+
+func gitAt(dir string, args ...string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.hooksPath=" + filepath.ToSlash(os.DevNull), "-c", "commit.gpgSign=false", "-C", dir}, args...)...)
+	prepare(cmd)
+	cmd.WaitDelay = 2 * time.Second
+	for _, v := range os.Environ() {
+		if !strings.HasPrefix(strings.ToUpper(v), "GIT_") {
+			cmd.Env = append(cmd.Env, v)
+		}
+	}
+	cmd.Env = append(cmd.Env, "GIT_TERMINAL_PROMPT=0", "GCM_INTERACTIVE=Never", "GIT_SSH_COMMAND=ssh -o BatchMode=yes")
+	out, e := cmd.Output()
+	if e != nil {
+		return "", errors.New("Git " + args[0] + " 未完成，请核对本地仓库与分支")
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+func (a *session) writeDir() string {
+	if a.Workspace != "" {
+		return a.Workspace
+	}
+	return a.Directory
+}
+func (a *session) validTree() bool {
+	if a.Workspace == "" {
+		return true
+	}
+	if a.TreeKey == "" || identity(a.Workspace) != a.TreeKey {
+		return false
+	}
+	name, e := gitAt(a.Workspace, "branch", "--show-current")
+	if e != nil || name != a.TaskBranch {
+		return false
+	}
+	common, e := gitAt(a.Workspace, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	orig, err := gitAt(a.Directory, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	return e == nil && err == nil && orig != "" && orig == common
+}
+func (s *Service) createTree(a *session, x *Change) error {
+	if a.TaskID == "" || a.Workspace != "" {
+		return nil
+	}
+	head, e := gitAt(a.Directory, "rev-parse", "HEAD")
+	if e != nil || x.Commit != head || !validBranch(a.TaskBranch) {
+		return baselineChanged
+	}
+	dir := filepath.Join(filepath.Dir(s.directory), "worktrees")
+	if os.MkdirAll(dir, 0700) != nil || identity(dir) == "" {
+		return baselineChanged
+	}
+	target := filepath.Join(dir, a.TaskID)
+	if _, e = os.Lstat(target); !os.IsNotExist(e) {
+		return baselineChanged
+	}
+	if _, e = gitAt(a.Directory, "worktree", "add", "-b", a.TaskBranch, target, head); e != nil {
+		return e
+	}
+	a.Workspace = target
+	a.TreeKey = identity(target)
+	x.Branch = a.TaskBranch
+	if !a.validTree() {
+		return baselineChanged
+	}
+	return nil
+}
+func (s *Service) editTask(a *session, x *Change) (*Batch, error) {
+	b, e := batchFrom(s.db, a.BatchID)
+	if e != nil || b.State == "paused" || !a.validTree() {
+		return nil, stale
+	}
+	for i := range b.Tasks {
+		t := &b.Tasks[i]
+		if t.ID != a.TaskID || t.SessionID != a.ID || t.State != "analyzed" && t.State != "verified" {
+			continue
+		}
+		if t.Mode == "read" {
+			return nil, errors.New("请先在任务详情中允许本项修改与测试")
+		}
+		for _, k := range t.Depends {
+			if b.Tasks[k-1].State != "verified" {
+				return nil, errors.New("请等待依赖任务验证通过")
+			}
+		}
+		head, err := gitAt(a.writeDir(), "rev-parse", "HEAD")
+		if err != nil {
+			return nil, err
+		}
+		x.Commit = head
+		if t.ResultID != "" {
+			t.Results = append(t.Results, t.ResultID)
+		}
+		t.ExecutionID = x.ExecutionID
+		t.State = "running"
+		t.ResultID = ""
+		b.State = "running"
+		return &b, nil
+	}
+	return nil, stale
+}
+
+var issueNumber = regexp.MustCompile(`#[0-9]+`)
+
+func (b *Batch) references(t Task, text string) bool {
+	for _, n := range t.Sources {
+		for _, k := range issueNumber.FindAllString(b.Sources[n-1], -1) {
+			for _, id := range issueNumber.FindAllString(text, -1) {
+				if id == k {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+func (b *Batch) amend(c BatchAction) error {
+	for i := range b.Tasks {
+		t := &b.Tasks[i]
+		if t.ID != c.TaskID {
+			continue
+		}
+		switch c.Action {
+		case "link":
+			if !b.references(*t, c.Text) || len(b.Sources) >= 100 || len(c.Text) > 32000 || strings.Contains(c.Text, "\n") {
+				return errors.New("请单行填写补充说明，包含所选原单号")
+			}
+			b.Sources = append(b.Sources, c.Text)
+			t.Sources = append(t.Sources, len(b.Sources))
+			t.Checks = append(t.Checks, "同范围补充 · "+c.Text)
+			b.Notice = "已关联原任务。保留当前执行，未扩大授权。"
+		case "verify":
+			if t.Mode != "read" || t.State != "analyzed" {
+				return stale
+			}
+			t.Mode = "verify"
+		case "retry":
+			if t.State != "interrupted" {
+				return stale
+			}
+			t.Previous = append(t.Previous, t.SessionID)
+			t.Results = append(t.Results, t.ResultID)
+			t.State = "ready"
+			t.SessionID = ""
+			t.ExecutionID = ""
+			t.ResultID = ""
+			t.Requeued = b.Revision + 1
+			if b.State == "done" {
+				b.State = "running"
+			}
+			b.Notice = "已回到队尾，将在原工作区继续"
+		default:
+			return stale
+		}
+		return nil
+	}
+	return stale
+}
