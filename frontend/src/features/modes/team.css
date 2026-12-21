@@ -1,4 +1,4 @@
-/* Screen 30. Keep both action bars outside the independently scrolling content. */
+/* Screen 30. Keep the composer separate from the scrolling chat and file diff. */
 .team-workspace {
   container: team / inline-size;
 }
@@ -8,8 +8,7 @@
   text-overflow: ellipsis;
 }
 .team-workspace .topbar label,
-.team-workspace .composer-wrap,
-.team-inspect .diff-actions {
+.team-workspace .composer-wrap {
   flex: none;
 }
 .team-workspace .collab,
@@ -28,10 +27,14 @@
 .team-inspect .line {
   min-width: max-content;
 }
-.team-inspect .diff-actions button:disabled,
 .team-workspace .buttons button:disabled {
   opacity: 0.52;
   cursor: default;
+}
+.team-workspace .under .team-publish {
+  min-height: 28px;
+  font-size: 12px;
+  padding: 3px 10px;
 }
 .team-workspace .composer textarea {
   display: block;

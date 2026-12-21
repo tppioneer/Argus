@@ -75,9 +75,9 @@
         "selector": ".team-workspace .composer",
         "box": [
           236.56,
-          456,
+          446,
           393.88,
-          107
+          105
         ]
       },
       {
@@ -90,16 +90,16 @@
         ]
       },
       {
-        "selector": ".team-inspect button.primary",
+        "selector": ".team-workspace .team-publish",
         "box": [
-          878.39,
-          550.5,
-          104.61,
-          35
+          241.56,
+          563,
+          91.61,
+          28
         ]
       }
     ],
-    "sha256": "ea8af15472a3e1362669f6e1d7726923fecfa6c99f317580f1358baa8a8d145d"
+    "sha256": "4261d0780612463cce4ff7d0f0951b0a170c423d7a3196fb9e98971ce17d020e"
   },
   {
     "id": "07A",
@@ -177,9 +177,9 @@
         "selector": ".team-workspace .composer",
         "box": [
           298.84,
-          569,
+          560,
           591.31,
-          107
+          105
         ]
       },
       {
@@ -192,16 +192,16 @@
         ]
       },
       {
-        "selector": ".team-inspect button.primary",
+        "selector": ".team-workspace .team-publish",
         "box": [
-          1158.39,
-          670.5,
-          104.61,
-          35
+          303.84,
+          677,
+          91.61,
+          28
         ]
       }
     ],
-    "sha256": "d9e34cf96524158c65cc59afa21dc614a2bff8d787d7c89db71d06a5a61f8b23"
+    "sha256": "fe25beb594228bffaebfb88af5a988721f0383d8b837c72b1d00dde2cdec0d02"
   },
   {
     "id": "07A",
@@ -279,9 +279,9 @@
         "selector": ".team-workspace .composer",
         "box": [
           301.84,
-          685,
+          676,
           645.31,
-          107
+          105
         ]
       },
       {
@@ -294,16 +294,16 @@
         ]
       },
       {
-        "selector": ".team-inspect button.primary",
+        "selector": ".team-workspace .team-publish",
         "box": [
-          1218.39,
-          786.5,
-          104.61,
-          35
+          306.84,
+          793,
+          91.61,
+          28
         ]
       }
     ],
-    "sha256": "cac83ecb5aa2e8756813e48eb61c9e00f6273721b05fae8b7bc49a4dac4bd2bc"
+    "sha256": "207ea4a09a1cbf07fb463f92c810248dd68bb55d6534a9098025ca8ea942e754"
   },
   {
     "id": "07A",
@@ -381,9 +381,9 @@
         "selector": ".team-workspace .composer",
         "box": [
           301.84,
-          685,
+          676,
           645.31,
-          107
+          105
         ]
       },
       {
@@ -396,16 +396,16 @@
         ]
       },
       {
-        "selector": ".team-inspect button.primary",
+        "selector": ".team-workspace .team-publish",
         "box": [
-          1218.39,
-          786.5,
-          104.61,
-          35
+          306.84,
+          793,
+          91.61,
+          28
         ]
       }
     ],
-    "sha256": "69318b5c1afc7b818984f186c22e6d4a51988a64182abbbd12c2ae7a150b2de4"
+    "sha256": "4eba053e0cdc601b03a4cb5ab58195354fef482d94480e36ad93be0e7567a403"
   },
   {
     "id": "07A",
@@ -483,9 +483,9 @@
         "selector": ".team-workspace .composer",
         "box": [
           301.84,
-          685,
+          676,
           645.31,
-          107
+          105
         ]
       },
       {
@@ -498,15 +498,15 @@
         ]
       },
       {
-        "selector": ".team-inspect button.primary",
+        "selector": ".team-workspace .team-publish",
         "box": [
-          1218.39,
-          786.5,
-          104.61,
-          35
+          306.84,
+          793,
+          91.61,
+          28
         ]
       }
     ],
-    "sha256": "58b56f53bf4b5bc9ba1af281f32e67c49e9b1216c235135703d7448b8497a6c3"
+    "sha256": "2a73c92e3a82538fb0ff906b48f7567f9218512fd007e3b5489f59f786497b45"
   }
 ]

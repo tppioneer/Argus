@@ -45,7 +45,7 @@ export function inspectLayout() {
     'six-result': '按原单交付',
     'bs-start': 'Bot 起始页',
     inspect: '变更侧栏',
-    'diff-actions': '提交操作区',
+    'team-publish': '团队主控提交',
     titlebar: '标题栏',
     drawer: '预览面板',
     list: '列表',
@@ -63,7 +63,7 @@ export function inspectLayout() {
   const candidates = []
   const unique = new Set()
   const priority =
-    'dialog,[role=dialog],[role=menu],[role=listbox],.qa-wheel,.qa-panel,.qa-summary,.qa-fab,.sp-lines,.rr-art,.qa-prompt-text,.rl-board,.drawer,.toast,.inspect,.diff-actions,.composer,.question,.pc-reply,.rl-approval,.rl-feedback,.six-question,.dr-input,.qa-received,.rc-menu,.rc-cheer,.rl-question,.graph,[role=status]'
+    'dialog,[role=dialog],[role=menu],[role=listbox],.qa-wheel,.qa-panel,.qa-summary,.qa-fab,.sp-lines,.rr-art,.qa-prompt-text,.rl-board,.drawer,.toast,.inspect,.team-publish,.composer,.question,.pc-reply,.rl-approval,.rl-feedback,.six-question,.dr-input,.qa-received,.rc-menu,.rc-cheer,.rl-question,.graph,[role=status]'
   const selectors =
     priority +
     ',header,footer,aside,main,nav,section,h1,h2,h3,button,select,input,textarea,pre,[role],[aria-label],div[class],form,table,img,figure'

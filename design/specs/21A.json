@@ -4,7 +4,7 @@
   "title": "在工作间隙提醒",
   "section": "对话审查",
   "baseline": "../screenshots/21A-checkpoint.png",
-  "sha256": "bbd5f0e2d4628a079d7ca4203af389b23bbacf6b0ff92b0a9902e377198d89bb",
+  "sha256": "845f75d5ca8a49cb9da16982cf22043df0afb95463019bdf66eb86d632598385",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -878,28 +878,6 @@
       "style": 42
     },
     {
-      "label": "撤销全部",
-      "selector": "button",
-      "box": [
-        997.69,
-        818,
-        103,
-        35
-      ],
-      "style": 44
-    },
-    {
-      "label": "提交更改",
-      "selector": "button.changes-primary",
-      "box": [
-        1255,
-        818,
-        105,
-        35
-      ],
-      "style": 45
-    },
-    {
       "label": "Argus",
       "selector": "div.winLogo",
       "box": [
@@ -908,7 +886,7 @@
         266,
         28
       ],
-      "style": 46
+      "style": 44
     },
     {
       "label": "img",
@@ -919,7 +897,7 @@
         25,
         25
       ],
-      "style": 47
+      "style": 45
     },
     {
       "label": "项目 Orbit Web 项目会话",
@@ -930,7 +908,7 @@
         208.14,
         16
       ],
-      "style": 48
+      "style": 46
     },
     {
       "label": "winBtns",
@@ -952,7 +930,7 @@
         231,
         46
       ],
-      "style": 49
+      "style": 47
     },
     {
       "label": "Orbit Web 接入 GitHub 登录 优化首页加载性能 重构侧边",
@@ -963,7 +941,7 @@
         265,
         473
       ],
-      "style": 50
+      "style": 48
     },
     {
       "label": "Orbit Web 接入 GitHub 登录 优化首页加载性能 重构侧边",
@@ -974,7 +952,7 @@
         239,
         235
       ],
-      "style": 51
+      "style": 49
     },
     {
       "label": "Orbit Web",
@@ -985,7 +963,7 @@
         239,
         37
       ],
-      "style": 52
+      "style": 50
     },
     {
       "label": "接入 GitHub 登录 优化首页加载性能 重构侧边栏组件 完善购物车单",
@@ -996,7 +974,7 @@
         239,
         198
       ],
-      "style": 51
+      "style": 49
     },
     {
       "label": "openai",
@@ -1007,7 +985,7 @@
         16,
         16
       ],
-      "style": 53
+      "style": 51
     },
     {
       "label": "img",
@@ -1018,7 +996,7 @@
         16,
         16
       ],
-      "style": 54
+      "style": 52
     },
     {
       "label": "img",
@@ -1029,7 +1007,7 @@
         16,
         16
       ],
-      "style": 54
+      "style": 52
     },
     {
       "label": "Codex",
@@ -1040,7 +1018,7 @@
         16,
         16
       ],
-      "style": 54
+      "style": 52
     },
     {
       "label": "Claude Code",
@@ -1051,7 +1029,7 @@
         16,
         16
       ],
-      "style": 54
+      "style": 52
     },
     {
       "label": "历史会话 12",
@@ -1062,7 +1040,7 @@
         239,
         33
       ],
-      "style": 51
+      "style": 49
     },
     {
       "label": "历史会话 12",
@@ -1073,7 +1051,7 @@
         229,
         33
       ],
-      "style": 55
+      "style": 53
     },
     {
       "label": "Nova API",
@@ -1084,7 +1062,7 @@
         239,
         37
       ],
-      "style": 51
+      "style": 49
     },
     {
       "label": "Atlas Docs",
@@ -1095,7 +1073,7 @@
         239,
         37
       ],
-      "style": 51
+      "style": 49
     },
     {
       "label": "Pixel Kit",
@@ -1106,7 +1084,7 @@
         239,
         37
       ],
-      "style": 51
+      "style": 49
     },
     {
       "label": "已归档 Alex Chen",
@@ -1117,7 +1095,7 @@
         265,
         102
       ],
-      "style": 51
+      "style": 49
     },
     {
       "label": "Alex Chen",
@@ -1128,7 +1106,7 @@
         227,
         57
       ],
-      "style": 56
+      "style": 54
     },
     {
       "label": "接入 GitHub 登录 main 专注中 帮我在登录页增加 GitHu",
@@ -1161,7 +1139,7 @@
         215,
         30
       ],
-      "style": 57
+      "style": 55
     },
     {
       "label": "帮我在登录页增加 GitHub 登录，和现有的 Google 登录保持一",
@@ -1194,7 +1172,7 @@
         598.75,
         29
       ],
-      "style": 58
+      "style": 56
     },
     {
       "label": "已运行 pnpm typecheck",
@@ -1216,7 +1194,7 @@
         593.75,
         50
       ],
-      "style": 59
+      "style": 57
     },
     {
       "label": "Codex 14:33",
@@ -1227,7 +1205,7 @@
         593.75,
         24
       ],
-      "style": 60
+      "style": 58
     },
     {
       "label": "openai",
@@ -1260,7 +1238,7 @@
         593.75,
         24
       ],
-      "style": 60
+      "style": 58
     },
     {
       "label": "openai",
@@ -1282,7 +1260,7 @@
         593.75,
         27.3
       ],
-      "style": 61
+      "style": 59
     },
     {
       "label": "2 个决定待处理 后台会话 Nova API 需要选择登录凭证。Orbi",
@@ -1293,7 +1271,7 @@
         674.69,
         321.86
       ],
-      "style": 62
+      "style": 60
     },
     {
       "label": "2 个决定待处理 后台会话 Nova API 需要选择登录凭证。Orbi",
@@ -1303,6 +1281,28 @@
         553.14,
         607.22,
         117.86
+      ],
+      "style": 61
+    },
+    {
+      "label": "2 个决定待处理 后台会话",
+      "selector": "div.th-line",
+      "box": [
+        354.73,
+        568.14,
+        573.22,
+        18
+      ],
+      "style": 62
+    },
+    {
+      "label": "稍后再看 现在处理",
+      "selector": "div.th-line",
+      "box": [
+        354.73,
+        625,
+        573.22,
+        32
       ],
       "style": 63
     }
@@ -1800,28 +1800,6 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
-      "weight": "500",
-      "line": "normal",
-      "color": "rgb(29, 30, 34)",
-      "background": "rgb(246, 247, 249)",
-      "radius": "100px",
-      "padding": "0px 15px",
-      "gap": "6px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
-      "weight": "500",
-      "line": "normal",
-      "color": "rgb(255, 255, 255)",
-      "background": "rgb(8, 122, 255)",
-      "radius": "100px",
-      "padding": "0px 15px",
-      "gap": "6px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "17px",
       "weight": "680",
       "line": "normal",
@@ -2022,6 +2000,28 @@
       "padding": "14px 16px 13px",
       "gap": "normal",
       "border": "1px solid color(srgb 0.835333 0.911333 1)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(8, 105, 218)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "8px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(88, 91, 99)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "8px"
     }
   ]
 }

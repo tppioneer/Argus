@@ -1158,10 +1158,6 @@ function App() {
                     <Changes
                       key={s.id}
                       session={s}
-                      onConfigure={() => {
-                        if (actions) actions.configure(true)
-                        else toast('请先回答当前会话中的问题')
-                      }}
                       focusFile={focusFile}
                       signal={signal}
                       toast={toast}

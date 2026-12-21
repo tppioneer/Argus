@@ -4,7 +4,7 @@
   "title": "团队主控接收提交请求",
   "section": "多 Agent",
   "baseline": "../screenshots/30B-team-receipt.png",
-  "sha256": "e85baf501e1580629d45595794f0fd8589e0344e702709422ebfac923d9ef54d",
+  "sha256": "abb2f874fc2c8a28c1d720bc8c8c8cf5e99d1db367367082afc3d81a3cde0f4a",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -35,15 +35,26 @@
   "scene": "../../frontend/tests/visual/scenes/21-team-fixes.mjs",
   "elements": [
     {
+      "label": "git mr → develop · rebase · Ctrl + 鼠",
+      "selector": "button.team-publish",
+      "box": [
+        344.84,
+        825,
+        125.14,
+        28
+      ],
+      "style": 0
+    },
+    {
       "label": "消息输入区",
       "selector": "div.composer",
       "box": [
         339.84,
-        721,
+        708,
         645.31,
         105
       ],
-      "style": 0
+      "style": 1
     },
     {
       "label": "变更侧栏",
@@ -53,17 +64,6 @@
         78,
         357,
         790
-      ],
-      "style": 1
-    },
-    {
-      "label": "提交操作区",
-      "selector": "div.diff-actions",
-      "box": [
-        1022,
-        803,
-        356,
-        65
       ],
       "style": 2
     },
@@ -98,7 +98,7 @@
         717,
         790
       ],
-      "style": 1
+      "style": 2
     },
     {
       "label": "对话区",
@@ -107,7 +107,7 @@
         304,
         135,
         717,
-        574
+        561
       ],
       "style": 5
     },
@@ -116,9 +116,9 @@
       "selector": "div.composer-wrap",
       "box": [
         304,
-        709,
+        696,
         717,
-        159
+        172
       ],
       "style": 6
     },
@@ -142,14 +142,14 @@
         717,
         733
       ],
-      "style": 1
+      "style": 2
     },
     {
       "label": "标题栏",
       "selector": "header",
       "box": [
         428.27,
-        375.2,
+        362.2,
         531.28,
         23.63
       ],
@@ -544,7 +544,7 @@
       "selector": "textarea",
       "box": [
         353.84,
-        738,
+        725,
         617.31,
         43
       ],
@@ -555,7 +555,7 @@
       "selector": "button.attach",
       "box": [
         353.84,
-        781,
+        768,
         32,
         32
       ],
@@ -569,7 +569,7 @@
       "selector": "button",
       "box": [
         390.84,
-        781.5,
+        768.5,
         108.41,
         31
       ],
@@ -580,7 +580,7 @@
       "selector": "button",
       "box": [
         518.25,
-        781.5,
+        768.5,
         125.97,
         31
       ],
@@ -591,7 +591,7 @@
       "selector": "button.send",
       "box": [
         939.16,
-        781,
+        768,
         32,
         32
       ],
@@ -609,31 +609,6 @@
       "style": 22
     },
     {
-      "label": "演示会话不撤销工作区变更",
-      "selector": "button",
-      "box": [
-        1039,
-        818.5,
-        102.61,
-        35
-      ],
-      "state": {
-        "disabled": true
-      },
-      "style": 27
-    },
-    {
-      "label": "git mr → develop · rebase · Ctrl + 鼠",
-      "selector": "button.primary",
-      "box": [
-        1220.05,
-        818.5,
-        140.95,
-        35
-      ],
-      "style": 28
-    },
-    {
       "label": "Argus 项目 Orbit Web 团队协作 新建会话 搜索 待处理 ",
       "selector": "div.desk",
       "box": [
@@ -642,7 +617,7 @@
         1416,
         900
       ],
-      "style": 29
+      "style": 27
     },
     {
       "label": "Argus",
@@ -653,7 +628,7 @@
         266,
         28
       ],
-      "style": 30
+      "style": 28
     },
     {
       "label": "img",
@@ -664,7 +639,7 @@
         25,
         25
       ],
-      "style": 31
+      "style": 29
     },
     {
       "label": "项目 Orbit Web 团队协作",
@@ -675,7 +650,7 @@
         206.67,
         16
       ],
-      "style": 32
+      "style": 30
     },
     {
       "label": "winBtns",
@@ -697,7 +672,7 @@
         265,
         156
       ],
-      "style": 33
+      "style": 31
     },
     {
       "label": "项目 Orbit Web 接入 GitHub 登录 优化首页加载性能 重",
@@ -708,7 +683,7 @@
         265,
         532
       ],
-      "style": 34
+      "style": 32
     },
     {
       "label": "项目",
@@ -719,7 +694,7 @@
         231,
         46
       ],
-      "style": 35
+      "style": 33
     },
     {
       "label": "Orbit Web 接入 GitHub 登录 优化首页加载性能 重构侧边",
@@ -730,7 +705,7 @@
         239,
         235
       ],
-      "style": 36
+      "style": 34
     },
     {
       "label": "Orbit Web",
@@ -741,7 +716,7 @@
         239,
         37
       ],
-      "style": 37
+      "style": 35
     },
     {
       "label": "Codex",
@@ -752,7 +727,7 @@
         16,
         16
       ],
-      "style": 38
+      "style": 36
     },
     {
       "label": "Claude Code",
@@ -763,7 +738,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 37
     },
     {
       "label": "Gemini CLI",
@@ -774,7 +749,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 37
     },
     {
       "label": "Codex",
@@ -785,7 +760,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 37
     },
     {
       "label": "Claude Code",
@@ -796,7 +771,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 37
     },
     {
       "label": "历史会话 12",
@@ -807,7 +782,7 @@
         239,
         33
       ],
-      "style": 36
+      "style": 34
     },
     {
       "label": "历史会话 12",
@@ -818,7 +793,7 @@
         229,
         33
       ],
-      "style": 40
+      "style": 38
     },
     {
       "label": "Nova API",
@@ -829,7 +804,7 @@
         239,
         37
       ],
-      "style": 36
+      "style": 34
     },
     {
       "label": "Atlas Docs",
@@ -840,7 +815,7 @@
         239,
         37
       ],
-      "style": 36
+      "style": 34
     },
     {
       "label": "Pixel Kit",
@@ -851,7 +826,7 @@
         239,
         37
       ],
-      "style": 36
+      "style": 34
     },
     {
       "label": "Alex Chen",
@@ -862,7 +837,7 @@
         227,
         57
       ],
-      "style": 41
+      "style": 39
     },
     {
       "label": "接入 GitHub 登录 main 专注中",
@@ -873,7 +848,7 @@
         717,
         57
       ],
-      "style": 42
+      "style": 40
     },
     {
       "label": "专注中",
@@ -924,7 +899,29 @@
       "selector": "div.agent-node.agent-1",
       "box": [
         401.47,
-        143.2,
+        130.2,
+        209,
+        65
+      ],
+      "style": 41
+    },
+    {
+      "label": "mark",
+      "selector": "img.mark",
+      "box": [
+        417.47,
+        150.2,
+        25,
+        25
+      ],
+      "style": 42
+    },
+    {
+      "label": "Gemini CLI 登录流程回归测试",
+      "selector": "div.agent-node.agent-2",
+      "box": [
+        714.52,
+        130.2,
         209,
         65
       ],
@@ -934,189 +931,167 @@
       "label": "mark",
       "selector": "img.mark",
       "box": [
-        417.47,
-        163.2,
-        25,
-        25
-      ],
-      "style": 44
-    },
-    {
-      "label": "Gemini CLI 登录流程回归测试",
-      "selector": "div.agent-node.agent-2",
-      "box": [
-        714.52,
-        143.2,
-        209,
-        65
-      ],
-      "style": 45
-    },
-    {
-      "label": "mark",
-      "selector": "img.mark",
-      "box": [
         730.52,
-        163.2,
+        150.2,
         25,
         25
       ],
-      "style": 44
+      "style": 42
     },
     {
       "label": "Gemini CLI 14:36",
       "selector": "div.sender",
       "box": [
         348.45,
-        259.2,
+        246.2,
         628.09,
         23
       ],
-      "style": 46
+      "style": 44
     },
     {
       "label": "mark",
       "selector": "img.mark",
       "box": [
         348.45,
-        259.2,
+        246.2,
         23,
         23
       ],
-      "style": 47
+      "style": 45
     },
     {
       "label": "正在验证登录流程 pnpm test auth",
       "selector": "div.test-status",
       "box": [
         348.45,
-        295.2,
+        282.2,
         628.09,
         20
       ],
-      "style": 48
+      "style": 46
     },
     {
       "label": "12 / 16",
       "selector": "div.test-meter",
       "box": [
         371.45,
-        325.2,
+        312.2,
         605.09,
         15
       ],
-      "style": 49
+      "style": 47
     },
     {
       "label": "主控会话",
       "selector": "div.team-turns",
       "box": [
         348.45,
-        362.2,
+        349.2,
         628.09,
         339.25
       ],
       "role": "log",
-      "style": 1
+      "style": 2
     },
     {
       "label": "git mr develop 先 rebase · 快捷提交 请确认当前",
       "selector": "div.user",
       "box": [
         348.45,
-        362.2,
+        349.2,
         628.09,
         204.63
       ],
-      "style": 1
+      "style": 2
     },
     {
       "label": "提交提示词",
       "selector": "section.qa-prompt",
       "box": [
         411.27,
-        362.2,
+        349.2,
         565.28,
         204.63
       ],
-      "style": 50
+      "style": 48
     },
     {
       "label": "Codex 主控 14:37",
       "selector": "div.sender",
       "box": [
         348.45,
-        584.83,
+        571.83,
         628.09,
         23
       ],
-      "style": 46
+      "style": 44
     },
     {
       "label": "mark",
       "selector": "img.mark",
       "box": [
         348.45,
-        584.83,
+        571.83,
         23,
         23
       ],
-      "style": 47
+      "style": 45
     },
     {
       "label": "我会先同步 origin/develop 并执行 rebase，再根据本",
       "selector": "div.qa-receipt",
       "box": [
         348.45,
-        617.83,
+        604.83,
         628.09,
         83.63
       ],
-      "style": 51
+      "style": 49
     },
     {
       "label": "团队协作 Codex 主控",
       "selector": "div.buttons",
       "box": [
         353.84,
-        781,
+        768,
         617.31,
         32
       ],
-      "style": 52
+      "style": 50
     },
     {
       "label": "团队协作",
       "selector": "div.agent-picker",
       "box": [
         390.84,
-        781.5,
+        768.5,
         108.41,
         31
       ],
-      "style": 1
+      "style": 2
     },
     {
       "label": "mark",
       "selector": "img.mark",
       "box": [
         525.25,
-        789,
+        776,
         16,
         16
       ],
-      "style": 53
+      "style": 51
     },
     {
-      "label": "34% 上下文",
+      "label": "提交并创建 MR 34% 上下文",
       "selector": "div.under",
       "box": [
         339.84,
-        826,
+        813,
         645.31,
-        27
+        40
       ],
-      "style": 54
+      "style": 52
     },
     {
       "label": "文件变更 5",
@@ -1127,7 +1102,7 @@
         356,
         63
       ],
-      "style": 55
+      "style": 53
     },
     {
       "label": "工作区 +146 −32 login-form.tsx M TS aut",
@@ -1138,7 +1113,7 @@
         356,
         252
       ],
-      "style": 56
+      "style": 54
     },
     {
       "label": "工作区 +146 −32",
@@ -1149,7 +1124,7 @@
         332,
         30
       ],
-      "style": 57
+      "style": 55
     },
     {
       "label": "login-form.tsx M",
@@ -1160,7 +1135,7 @@
         332,
         37
       ],
-      "style": 58
+      "style": 56
     },
     {
       "label": "mark",
@@ -1171,7 +1146,7 @@
         15,
         15
       ],
-      "style": 59
+      "style": 57
     },
     {
       "label": "TS auth.ts M",
@@ -1182,7 +1157,7 @@
         332,
         37
       ],
-      "style": 60
+      "style": 58
     },
     {
       "label": "mark",
@@ -1193,7 +1168,7 @@
         15,
         15
       ],
-      "style": 61
+      "style": 59
     },
     {
       "label": "TS providers.ts M",
@@ -1204,7 +1179,7 @@
         332,
         37
       ],
-      "style": 60
+      "style": 58
     },
     {
       "label": "mark",
@@ -1215,7 +1190,7 @@
         15,
         15
       ],
-      "style": 61
+      "style": 59
     },
     {
       "label": "✓ auth.test.ts A",
@@ -1226,7 +1201,7 @@
         332,
         37
       ],
-      "style": 60
+      "style": 58
     },
     {
       "label": "mark",
@@ -1237,7 +1212,7 @@
         15,
         15
       ],
-      "style": 61
+      "style": 59
     },
     {
       "label": "# .env.example M",
@@ -1248,7 +1223,7 @@
         332,
         37
       ],
-      "style": 60
+      "style": 58
     },
     {
       "label": "mark",
@@ -1259,7 +1234,7 @@
         15,
         15
       ],
-      "style": 61
+      "style": 59
     },
     {
       "label": "login-form.tsx src/components Claude",
@@ -1268,12 +1243,46 @@
         1022,
         393,
         356,
-        410
+        475
       ],
-      "style": 1
+      "style": 2
+    },
+    {
+      "label": "login-form.tsx src/components",
+      "selector": "div.df",
+      "box": [
+        1022,
+        393,
+        356,
+        36
+      ],
+      "style": 60
+    },
+    {
+      "label": "Claude Code +24 −4",
+      "selector": "div.df-sub",
+      "box": [
+        1042,
+        440,
+        316,
+        16
+      ],
+      "style": 61
     }
   ],
   "styles": [
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "12px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(88, 91, 99)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "18px",
+      "padding": "3px 10px",
+      "gap": "5px",
+      "border": "1px solid rgb(223, 225, 229)"
+    },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "14px",
@@ -1297,18 +1306,6 @@
       "radius": "0px",
       "padding": "0px",
       "gap": "normal"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(32, 35, 43)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px 17px",
-      "gap": "normal",
-      "border": "1px solid rgb(230, 232, 237)"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
@@ -1574,28 +1571,6 @@
       "background": "rgb(0, 122, 255)",
       "radius": "100%",
       "padding": "0px",
-      "gap": "6px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
-      "weight": "530",
-      "line": "normal",
-      "color": "rgb(32, 35, 43)",
-      "background": "rgb(245, 246, 249)",
-      "radius": "22px",
-      "padding": "0px 15px",
-      "gap": "6px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
-      "weight": "530",
-      "line": "normal",
-      "color": "rgb(255, 255, 255)",
-      "background": "rgb(0, 122, 255)",
-      "radius": "22px",
-      "padding": "0px 15px",
       "gap": "6px"
     },
     {
@@ -1966,6 +1941,28 @@
       "radius": "0px",
       "padding": "0px",
       "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "13.5px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(32, 35, 43)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "20px 20px 0px",
+      "gap": "8px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "12px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(133, 138, 148)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "8px"
     }
   ]
 }

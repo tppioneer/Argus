@@ -4,7 +4,7 @@
   "title": "团队主控配置提交",
   "section": "多 Agent",
   "baseline": "../screenshots/30A-team-publish.png",
-  "sha256": "7c03fc5e59de49fc7e0586ee78dc4602cc8ff666def1048425ff10a47ae06d2a",
+  "sha256": "ef5d02ae76ed9c3f3a7c3d2b84bd75a8de9417ebc7c69a4696f7c3964b0de171",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -18,7 +18,7 @@
     ]
   },
   "route": "/argus-modes.html#team",
-  "action": "在团队输入区保留草稿，点「提交更改」，选择 git mr，开启提交前同步目标分支",
+  "action": "在团队输入区保留草稿，点输入框下方的「提交代码」，选择 git mr，开启提交前同步目标分支",
   "expected": "核对 Orbit Web、当前分支 main、目标 develop 和工作区 5 个文件改动。只给当前团队的 Codex 主控发送提示词。",
   "source": "../../frontend/src/features/modes/multi.tsx",
   "related": [
@@ -46,15 +46,26 @@
       "style": 0
     },
     {
+      "label": "配置提交并发送给 Codex 主控",
+      "selector": "button.team-publish",
+      "box": [
+        344.84,
+        825,
+        91.61,
+        28
+      ],
+      "style": 1
+    },
+    {
       "label": "消息输入区",
       "selector": "div.composer",
       "box": [
         339.84,
-        721,
+        708,
         645.31,
         105
       ],
-      "style": 1
+      "style": 2
     },
     {
       "label": "变更侧栏",
@@ -64,17 +75,6 @@
         78,
         357,
         790
-      ],
-      "style": 2
-    },
-    {
-      "label": "提交操作区",
-      "selector": "div.diff-actions",
-      "box": [
-        1022,
-        803,
-        356,
-        65
       ],
       "style": 3
     },
@@ -362,7 +362,7 @@
         717,
         790
       ],
-      "style": 2
+      "style": 3
     },
     {
       "label": "对话区",
@@ -371,7 +371,7 @@
         304,
         135,
         717,
-        574
+        561
       ],
       "style": 27
     },
@@ -380,9 +380,9 @@
       "selector": "div.composer-wrap",
       "box": [
         304,
-        709,
+        696,
         717,
-        159
+        172
       ],
       "style": 28
     },
@@ -414,6 +414,18 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "12px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(88, 91, 99)",
+      "background": "rgb(255, 255, 255)",
+      "radius": "18px",
+      "padding": "3px 10px",
+      "gap": "5px",
+      "border": "1px solid rgb(223, 225, 229)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "14px",
       "weight": "400",
       "line": "normal",
@@ -435,18 +447,6 @@
       "radius": "0px",
       "padding": "0px",
       "gap": "normal"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(32, 35, 43)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px 17px",
-      "gap": "normal",
-      "border": "1px solid rgb(230, 232, 237)"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",

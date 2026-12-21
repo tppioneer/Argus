@@ -4,7 +4,7 @@
   "title": "深色模式",
   "section": "对话审查",
   "baseline": "../screenshots/28-dark.png",
-  "sha256": "756dddc7e43ec962980c05e0caac79e70440adbe98c2377ffffaf91f48c34f69",
+  "sha256": "adb47087d97e30adc3aa425daaa8a64ad4c3c0d82ff6dbc888cd958e364f0225",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -966,28 +966,6 @@
       "style": 45
     },
     {
-      "label": "撤销全部",
-      "selector": "button",
-      "box": [
-        997.69,
-        818,
-        103,
-        35
-      ],
-      "style": 47
-    },
-    {
-      "label": "提交更改",
-      "selector": "button.changes-primary",
-      "box": [
-        1255,
-        818,
-        105,
-        35
-      ],
-      "style": 48
-    },
-    {
       "label": "Argus",
       "selector": "div.winLogo",
       "box": [
@@ -996,7 +974,7 @@
         266,
         28
       ],
-      "style": 49
+      "style": 47
     },
     {
       "label": "img",
@@ -1007,7 +985,7 @@
         25,
         25
       ],
-      "style": 50
+      "style": 48
     },
     {
       "label": "项目 Orbit Web 项目会话",
@@ -1018,7 +996,7 @@
         208.14,
         16
       ],
-      "style": 51
+      "style": 49
     },
     {
       "label": "winBtns",
@@ -1040,7 +1018,7 @@
         231,
         46
       ],
-      "style": 52
+      "style": 50
     },
     {
       "label": "Orbit Web 接入 GitHub 登录 优化首页加载性能 重构侧边",
@@ -1051,7 +1029,7 @@
         265,
         473
       ],
-      "style": 53
+      "style": 51
     },
     {
       "label": "Orbit Web 接入 GitHub 登录 优化首页加载性能 重构侧边",
@@ -1062,7 +1040,7 @@
         239,
         235
       ],
-      "style": 54
+      "style": 52
     },
     {
       "label": "Orbit Web",
@@ -1073,7 +1051,7 @@
         239,
         37
       ],
-      "style": 55
+      "style": 53
     },
     {
       "label": "接入 GitHub 登录 优化首页加载性能 重构侧边栏组件 完善购物车单",
@@ -1084,7 +1062,7 @@
         239,
         198
       ],
-      "style": 54
+      "style": 52
     },
     {
       "label": "openai",
@@ -1095,7 +1073,7 @@
         16,
         16
       ],
-      "style": 56
+      "style": 54
     },
     {
       "label": "img",
@@ -1106,7 +1084,7 @@
         16,
         16
       ],
-      "style": 57
+      "style": 55
     },
     {
       "label": "img",
@@ -1117,7 +1095,7 @@
         16,
         16
       ],
-      "style": 57
+      "style": 55
     },
     {
       "label": "Codex",
@@ -1128,7 +1106,7 @@
         16,
         16
       ],
-      "style": 57
+      "style": 55
     },
     {
       "label": "Claude Code",
@@ -1139,7 +1117,7 @@
         16,
         16
       ],
-      "style": 57
+      "style": 55
     },
     {
       "label": "历史会话 12",
@@ -1150,7 +1128,7 @@
         239,
         33
       ],
-      "style": 54
+      "style": 52
     },
     {
       "label": "历史会话 12",
@@ -1161,7 +1139,7 @@
         229,
         33
       ],
-      "style": 58
+      "style": 56
     },
     {
       "label": "Nova API",
@@ -1172,7 +1150,7 @@
         239,
         37
       ],
-      "style": 54
+      "style": 52
     },
     {
       "label": "Atlas Docs",
@@ -1183,7 +1161,7 @@
         239,
         37
       ],
-      "style": 54
+      "style": 52
     },
     {
       "label": "Pixel Kit",
@@ -1194,7 +1172,7 @@
         239,
         37
       ],
-      "style": 54
+      "style": 52
     },
     {
       "label": "已归档 Alex Chen",
@@ -1205,7 +1183,7 @@
         265,
         102
       ],
-      "style": 54
+      "style": 52
     },
     {
       "label": "Alex Chen",
@@ -1216,7 +1194,7 @@
         227,
         57
       ],
-      "style": 59
+      "style": 57
     },
     {
       "label": "接入 GitHub 登录 main 专注中 帮我在登录页增加 GitHu",
@@ -1249,7 +1227,7 @@
         215,
         30
       ],
-      "style": 60
+      "style": 58
     },
     {
       "label": "帮我在登录页增加 GitHub 登录，和现有的 Google 登录保持一",
@@ -1271,7 +1249,7 @@
         674.69,
         358
       ],
-      "style": 61
+      "style": 59
     },
     {
       "label": "帮我在登录页增加 GitHub 登录，和现有的 Google 登录保持一",
@@ -1293,7 +1271,7 @@
         593.75,
         24
       ],
-      "style": 62
+      "style": 60
     },
     {
       "label": "openai",
@@ -1326,7 +1304,29 @@
         598.75,
         29
       ],
-      "style": 63
+      "style": 61
+    },
+    {
+      "label": "已查阅 4 个文件 已修改 3 个文件 +42 −8 已运行 pnpm ",
+      "selector": "div.steps",
+      "box": [
+        344.47,
+        329.19,
+        593.75,
+        82
+      ],
+      "style": 62
+    },
+    {
+      "label": "已查阅 4 个文件",
+      "selector": "div.activity",
+      "box": [
+        344.47,
+        329.19,
+        593.75,
+        26
+      ],
+      "style": 9
     }
   ],
   "styles": [
@@ -1856,28 +1856,6 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
-      "weight": "500",
-      "line": "normal",
-      "color": "rgb(236, 238, 243)",
-      "background": "rgb(40, 41, 46)",
-      "radius": "100px",
-      "padding": "0px 15px",
-      "gap": "6px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
-      "weight": "500",
-      "line": "normal",
-      "color": "rgb(255, 255, 255)",
-      "background": "rgb(41, 140, 255)",
-      "radius": "100px",
-      "padding": "0px 15px",
-      "gap": "6px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "17px",
       "weight": "680",
       "line": "normal",
@@ -2042,6 +2020,17 @@
       "radius": "0px",
       "padding": "0px",
       "gap": "2px 18px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(236, 238, 243)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "2px"
     }
   ]
 }

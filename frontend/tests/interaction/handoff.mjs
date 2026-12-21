@@ -281,10 +281,12 @@ export async function handoff({ page, open }) {
   assert.equal(await prompts.count(), 0)
   assert.equal(await receipts.count(), 0)
 
-  // The side panel always opens configuration. A saved target might change in another window.
+  // Ctrl-clicking the session shortcut always opens configuration. A saved target might change in another window.
   await open('argus-workbench.html#publish')
   await page.getByText('查看变更', { exact: true }).first().click()
-  await click('提交更改')
+  await page.locator('.changes-shell').waitFor()
+  assert.equal(await page.locator('.changes-actions').count(), 0)
+  await btn('快捷操作').click({ modifiers: ['Control'] })
   await config.waitFor()
   assert.equal(await target.inputValue(), mrBranch)
   await target.fill('release/2.4')
@@ -336,7 +338,9 @@ export async function handoff({ page, open }) {
   await click('确认选择')
   await btn('快捷操作').waitFor()
   await input.fill(draft)
-  await click('提交更改')
+  await page.locator('.changes-shell').waitFor()
+  assert.equal(await page.locator('.changes-actions').count(), 0)
+  await btn('快捷操作').click({ modifiers: ['Control'] })
   await config.waitFor()
   assert.equal(await config.locator('textarea, #qa-commit-title, .qa-review-files').count(), 0)
   assert.equal(await target.inputValue(), 'main')

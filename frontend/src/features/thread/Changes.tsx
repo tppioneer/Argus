@@ -1,14 +1,12 @@
-import { type FormEvent, type ReactNode, useState, useEffect, useRef } from 'react'
+import { type ReactNode, useState, useEffect, useRef } from 'react'
 import {
   Check,
   ChevronRight,
   FileCheck2,
   Files,
-  GitCommitHorizontal,
   Maximize2,
   Minimize2,
   RotateCcw,
-  Undo2,
   X,
 } from 'lucide-react'
 import type { Session } from './store'
@@ -20,11 +18,10 @@ type ChangesProps = {
   onClose: () => void
   onUpdate: (patch: Partial<Session>) => void
   toast: (message: string) => void
-  onConfigure: () => void
   focusFile?: { index: number; t: number } | null
   signal?: () => void
 }
-type ModalProps = { children: ReactNode; label: string; onClose: () => void; large?: boolean }
+type ModalProps = { children: ReactNode; label: string; onClose: () => void }
 
 const total = files.reduce((sum, x) => ({ add: sum.add + x.add, del: sum.del + x.del }), {
   add: 0,
@@ -115,19 +112,18 @@ function Patch({ index }: { index: number }) {
   )
 }
 
-function Modal({ children, label, onClose, large }: ModalProps) {
+function Modal({ children, label, onClose }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
     if (!d) return
     d.showModal()
-    d.querySelector('textarea')?.focus()
     return () => d.close()
   }, [])
   return (
     <dialog
       ref={ref}
-      className={'changes-modal ' + (large ? 'changes-large' : 'changes-small')}
+      className="changes-modal changes-large"
       aria-label={label}
       onCancel={onClose}
       onClick={(e) => {
@@ -139,15 +135,7 @@ function Modal({ children, label, onClose, large }: ModalProps) {
   )
 }
 
-function Panel({
-  session,
-  onClose,
-  onUpdate,
-  toast,
-  focusFile,
-  signal,
-  onConfigure,
-}: ChangesProps) {
+function Panel({ session, onClose, onUpdate, toast, focusFile, signal }: ChangesProps) {
   const viewed = session.viewed || []
   function toggleViewed(i: number) {
     if (viewed.includes(i)) onUpdate({ viewed: viewed.filter((j) => j !== i) })
@@ -158,7 +146,6 @@ function Panel({
   }
   const [expanded, setExpanded] = useState([true, false, false])
   const [zoom, setZoom] = useState(false)
-  const [discarding, setDiscarding] = useState(false)
   const rows = useRef<(HTMLDivElement | null)[]>([])
   const scroller = useRef<HTMLDivElement>(null)
   const snapshot = session.handoff?.stage === 'sent'
@@ -181,13 +168,6 @@ function Panel({
     return () => cancelAnimationFrame(handle)
   }, [focusFile, changes])
 
-  const apply = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    onUpdate({ discarded: true })
-    toast('已撤销全部变更')
-    setDiscarding(false)
-  }
-  const closeSheet = () => setDiscarding(false)
   const panel = (
     <div className="changes-shell">
       <div className="changes-top">
@@ -248,27 +228,7 @@ function Panel({
               </div>
             ))}
           </div>
-          {snapshot ? (
-            <p className="changes-snapshot">只读快照 · 后续改动请前往接手会话查看</p>
-          ) : (
-            <div className="changes-actions">
-              <button onClick={() => setDiscarding(true)}>
-                <Undo2 size={15} />
-                撤销全部
-              </button>
-              <button
-                className="changes-primary"
-                disabled={!!session.handoff && session.mode === '只读模式'}
-                onClick={() => {
-                  setZoom(false)
-                  onConfigure()
-                }}
-              >
-                <GitCommitHorizontal size={17} />
-                提交更改
-              </button>
-            </div>
-          )}
+          {snapshot && <p className="changes-snapshot">只读快照 · 后续改动请前往接手会话查看</p>}
         </>
       ) : (
         <div className="changes-empty">
@@ -295,25 +255,11 @@ function Panel({
   return (
     <section className="changes" aria-label="文件变更">
       {zoom ? (
-        <Modal large onClose={() => setZoom(false)} label="文件变更">
+        <Modal onClose={() => setZoom(false)} label="文件变更">
           {panel}
         </Modal>
       ) : (
         panel
-      )}
-      {discarding && (
-        <Modal onClose={closeSheet} label="撤销全部变更">
-          <form onSubmit={apply}>
-            <h2>撤销全部变更？</h2>
-            <p>将移除当前会话中 {files.length} 个文件的示例变更。</p>
-            <div className="changes-actions">
-              <button type="button" onClick={closeSheet}>
-                取消
-              </button>
-              <button className="changes-danger">确认撤销</button>
-            </div>
-          </form>
-        </Modal>
       )}
     </section>
   )

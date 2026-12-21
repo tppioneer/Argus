@@ -22,7 +22,7 @@ const cases = [
       '.team-workspace .topbar',
       '.team-workspace .composer',
       '.team-inspect',
-      '.team-inspect button.primary',
+      '.team-workspace .team-publish',
     ],
   ],
 ]

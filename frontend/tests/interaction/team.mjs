@@ -28,8 +28,7 @@ export async function teamWindow({ page, open }) {
         '.team-workspace .topbar',
         '.team-workspace .composer',
         '.team-workspace .buttons',
-        '.team-inspect .diff-actions',
-        '.team-inspect button.primary',
+        '.team-workspace .team-publish',
       ]) {
         const node = document.querySelector(selector)
         const rect = bounds(selector)
@@ -51,8 +50,10 @@ export async function teamWindow({ page, open }) {
         chat.right > bounds('.team-inspect').left
       )
         failures.push('对话遮挡')
-      if (bounds('.team-inspect .diff').bottom > bounds('.team-inspect .diff-actions').top)
-        failures.push('变更遮挡提交入口')
+      if (document.querySelector('.team-inspect .diff-actions, .team-inspect .team-publish'))
+        failures.push('文件变更中不应显示底部操作')
+      if (Math.abs(bounds('.team-inspect .diff').bottom - bounds('.team-inspect').bottom) > 1)
+        failures.push('文件差异没有占满面板')
       return failures
     })
     assert.deepEqual(issues, [], `${width}×${height} 出现裁切或重叠 ${issues}`)
@@ -72,7 +73,8 @@ export async function teamWindow({ page, open }) {
   assert.equal(await editor.inputValue(), '')
 
   await editor.fill('保留这条草稿')
-  await button('提交更改').click()
+  await button('关闭文件变更').click()
+  await button('提交代码').click()
   const dialog = page.getByRole('dialog', { name: '提交代码' })
   assert.match(await dialog.innerText(), /Codex 主控/)
   await button('仅保存配置').click()

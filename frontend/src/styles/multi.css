@@ -102,7 +102,6 @@ svg,
 .ft,
 .df,
 .df-sub,
-.diff-actions,
 .test-status,
 .test-meter,
 .breadcrumb,
@@ -395,8 +394,7 @@ svg,
 .stack span:last-child {
   background: #edf3ff;
 }
-.primary,
-.diff-actions button {
+.primary {
   height: 35px;
   padding: 0 15px;
   display: flex;
@@ -796,17 +794,6 @@ svg,
 .line .a {
   color: #b55b24;
 }
-.diff-actions {
-  margin-top: auto;
-  border-top: 1px solid var(--line);
-  height: 65px;
-  justify-content: space-between;
-  padding: 0 17px;
-}
-.diff-actions button:first-child {
-  background: var(--lite);
-}
-
 .new-chat {
   position: relative;
   align-items: center;

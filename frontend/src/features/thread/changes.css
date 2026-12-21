@@ -239,16 +239,6 @@
 .changes-comment {
   color: var(--chg-txt);
 }
-.changes-actions {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 15px 18px;
-  border-top: 1px solid var(--line);
-}
-.changes-actions button,
 .changes-empty button {
   padding: 0 15px;
   font-size: 13px;
@@ -257,27 +247,8 @@
   border-radius: 100px;
   background: var(--surface);
 }
-.changes-actions button:hover,
 .changes-empty button:hover {
   background: var(--hover);
-}
-.changes-actions .changes-primary {
-  color: white;
-  background: var(--blue);
-}
-.changes-actions .changes-primary:hover {
-  background: color-mix(in srgb, var(--blue) 92%, #000);
-}
-.changes-actions .changes-danger {
-  color: white;
-  background: #ef4941;
-}
-.changes-actions .changes-danger:hover {
-  background: #dd3730;
-}
-.changes-actions button:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 .changes-empty {
   margin: auto;
@@ -321,27 +292,6 @@
 .changes-large .changes-patch {
   font-size: 13px;
   line-height: 22px;
-}
-.changes-small {
-  width: min(402px, calc(100vw - 32px));
-  overflow-y: auto;
-}
-.changes-small form {
-  padding: 24px;
-}
-.changes-small h2 {
-  font-size: 17px;
-}
-.changes-small p {
-  font-size: 13px;
-  color: var(--muted);
-  line-height: 1.65;
-  padding-top: 10px;
-}
-.changes-small .changes-actions {
-  justify-content: flex-end;
-  padding: 22px 0 0;
-  border: none;
 }
 @container changes (max-width: 396px) {
   .changes-path {

@@ -4,7 +4,7 @@
   "title": "确认业务选择后交接",
   "section": "会话快捷操作",
   "baseline": "../screenshots/H01G-decision.png",
-  "sha256": "2363cb8dbd77c67d7b40688ab692454146d8022085859e568fdff2ea7a505c26",
+  "sha256": "7f878c92b3235310c32b561fc5794169bc2fde0e7e76729e102f28f6c1592fc1",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,

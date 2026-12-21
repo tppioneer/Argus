@@ -45,5 +45,6 @@ export default async function run({ page, open, shot }) {
     .waitFor()
   await click('前往接手会话')
   await click('查看 3 个文件的变更')
-  await btn('提交更改').waitFor()
+  await panel.locator('.th-seen').first().waitFor()
+  assert.equal(await panel.locator('.changes-actions').count(), 0)
 }

@@ -4,7 +4,7 @@
   "title": "逐文件审查差异",
   "section": "对话审查",
   "baseline": "../screenshots/25-diff.png",
-  "sha256": "7491973824e16ae7b5cf3542884035893e3773cd71e7427909b62578bab41815",
+  "sha256": "c931fce252b279ad66bbba39f35422a0ef7f64ad01553d6013ec40a2989edf20",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -88,9 +88,9 @@
       "selector": "h2",
       "box": [
         348,
-        94,
-        60.02,
-        21
+        95,
+        60,
+        19
       ],
       "style": 4
     },
@@ -135,9 +135,9 @@
       "selector": "button.th-seen",
       "box": [
         999.5,
-        151.5,
+        152,
         67.5,
-        24
+        23
       ],
       "state": {
         "pressed": "false"
@@ -173,28 +173,6 @@
       "style": 6
     },
     {
-      "label": "撤销全部",
-      "selector": "button",
-      "box": [
-        347,
-        774.5,
-        103.02,
-        35
-      ],
-      "style": 8
-    },
-    {
-      "label": "提交更改",
-      "selector": "button.changes-primary",
-      "box": [
-        963.98,
-        774.5,
-        105.02,
-        35
-      ],
-      "style": 9
-    },
-    {
       "label": "文件变更 3 +42 −8 login-form.tsx src/com",
       "selector": "div.changes-shell",
       "box": [
@@ -203,7 +181,7 @@
         758,
         749
       ],
-      "style": 10
+      "style": 8
     },
     {
       "label": "文件变更 3 +42 −8",
@@ -214,7 +192,7 @@
         758,
         59
       ],
-      "style": 11
+      "style": 9
     },
     {
       "label": "login-form.tsx src/components +18 −4",
@@ -223,9 +201,9 @@
         329,
         134.5,
         758,
-        624
+        690
       ],
-      "style": 12
+      "style": 10
     },
     {
       "label": "login-form.tsx src/components +18 −4",
@@ -236,7 +214,7 @@
         734,
         473
       ],
-      "style": 13
+      "style": 11
     },
     {
       "label": "login-form.tsx src/components +18 −4",
@@ -247,7 +225,7 @@
         732,
         38
       ],
-      "style": 14
+      "style": 12
     },
     {
       "label": "14 export function LoginForm() { 15 ",
@@ -258,7 +236,7 @@
         732,
         433
       ],
-      "style": 15
+      "style": 13
     },
     {
       "label": "14 export function LoginForm() {",
@@ -269,7 +247,7 @@
         732,
         16
       ],
-      "style": 16
+      "style": 14
     },
     {
       "label": "15 - const go = () => signIn('google",
@@ -280,7 +258,7 @@
         732,
         16
       ],
-      "style": 17
+      "style": 15
     },
     {
       "label": "15 + type Provider =",
@@ -291,7 +269,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "16 + | 'google'",
@@ -302,7 +280,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "17 + | 'github'",
@@ -313,7 +291,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "18 + const login = (id: Provider) =>",
@@ -324,7 +302,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "19 + () => signIn(id)",
@@ -335,7 +313,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "20 return (",
@@ -346,7 +324,7 @@
         732,
         16
       ],
-      "style": 16
+      "style": 14
     },
     {
       "label": "17 - <Button onClick={go}>",
@@ -357,7 +335,7 @@
         732,
         16
       ],
-      "style": 17
+      "style": 15
     },
     {
       "label": "18 - <Google /> 使用 Google 登录",
@@ -368,7 +346,7 @@
         732,
         16
       ],
-      "style": 17
+      "style": 15
     },
     {
       "label": "19 - </Button>",
@@ -379,7 +357,7 @@
         732,
         16
       ],
-      "style": 17
+      "style": 15
     },
     {
       "label": "21 + <div className=\"grid gap-3\">",
@@ -390,7 +368,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "22 + <Button",
@@ -401,7 +379,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "23 + onClick={login('google')}",
@@ -412,7 +390,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "24 + >",
@@ -423,7 +401,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "25 + <Google /> 使用 Google 登录",
@@ -434,7 +412,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "26 + </Button>",
@@ -445,7 +423,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "27 +",
@@ -456,7 +434,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "28 + <Button",
@@ -467,7 +445,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "29 + onClick={login('github')}",
@@ -478,7 +456,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "30 + >",
@@ -489,7 +467,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "31 + <GitHub /> 使用 GitHub 登录",
@@ -500,7 +478,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "32 + </Button>",
@@ -511,7 +489,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "33 + </div>",
@@ -522,7 +500,7 @@
         732,
         16
       ],
-      "style": 18
+      "style": 16
     },
     {
       "label": "34 )",
@@ -533,7 +511,7 @@
         732,
         16
       ],
-      "style": 16
+      "style": 14
     },
     {
       "label": "35 }",
@@ -544,7 +522,7 @@
         732,
         16
       ],
-      "style": 16
+      "style": 14
     },
     {
       "label": "TS auth.ts src/lib +16 −4",
@@ -555,7 +533,7 @@
         734,
         40
       ],
-      "style": 13
+      "style": 11
     },
     {
       "label": "TS auth.ts src/lib +16 −4",
@@ -566,7 +544,7 @@
         732,
         38
       ],
-      "style": 10
+      "style": 8
     },
     {
       "label": "# .env.example +8 −0",
@@ -577,7 +555,7 @@
         734,
         40
       ],
-      "style": 13
+      "style": 11
     },
     {
       "label": "# .env.example +8 −0",
@@ -588,18 +566,7 @@
         732,
         38
       ],
-      "style": 10
-    },
-    {
-      "label": "撤销全部 提交更改",
-      "selector": "div.changes-actions",
-      "box": [
-        329,
-        758.5,
-        758,
-        66
-      ],
-      "style": 19
+      "style": 8
     },
     {
       "label": "工作台",
@@ -610,7 +577,7 @@
         1340,
         836
       ],
-      "style": 20
+      "style": 17
     },
     {
       "label": "窗口标题栏",
@@ -621,7 +588,7 @@
         1340,
         46
       ],
-      "style": 21
+      "style": 18
     },
     {
       "label": "导航",
@@ -632,7 +599,7 @@
         265,
         156
       ],
-      "style": 22
+      "style": 19
     },
     {
       "label": "会话条目",
@@ -643,7 +610,7 @@
         239,
         33
       ],
-      "style": 23
+      "style": 20
     },
     {
       "label": "会话条目",
@@ -654,7 +621,7 @@
         239,
         33
       ],
-      "style": 24
+      "style": 21
     },
     {
       "label": "会话条目",
@@ -665,7 +632,7 @@
         239,
         33
       ],
-      "style": 24
+      "style": 21
     },
     {
       "label": "消息列表",
@@ -676,7 +643,7 @@
         674.69,
         540
       ],
-      "style": 10
+      "style": 8
     },
     {
       "label": "文件变更",
@@ -687,7 +654,7 @@
         398.31,
         790
       ],
-      "style": 25
+      "style": 22
     },
     {
       "label": "接入 GitHub 登录 main 专注中 帮我在登录页增加 GitHu",
@@ -698,7 +665,7 @@
         1074,
         790
       ],
-      "style": 10
+      "style": 8
     },
     {
       "label": "文件变更 3 +42 −8 login-form.tsx src/com",
@@ -709,7 +676,7 @@
         399.31,
         790
       ],
-      "style": 10
+      "style": 8
     },
     {
       "label": "文件变更 3 +42 −8 login-form.tsx src/com",
@@ -720,7 +687,7 @@
         398.31,
         790
       ],
-      "style": 10
+      "style": 8
     }
   ],
   "styles": [
@@ -817,28 +784,6 @@
       "background": "rgba(0, 0, 0, 0)",
       "radius": "6px",
       "padding": "4px 7px",
-      "gap": "6px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
-      "weight": "500",
-      "line": "normal",
-      "color": "rgb(29, 30, 34)",
-      "background": "rgb(246, 247, 249)",
-      "radius": "100px",
-      "padding": "0px 15px",
-      "gap": "6px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
-      "weight": "500",
-      "line": "normal",
-      "color": "rgb(255, 255, 255)",
-      "background": "rgb(8, 122, 255)",
-      "radius": "100px",
-      "padding": "0px 15px",
       "gap": "6px"
     },
     {
@@ -941,18 +886,6 @@
       "radius": "0px",
       "padding": "0px 7px 0px 0px",
       "gap": "normal"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(29, 30, 34)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "15px 18px",
-      "gap": "10px",
-      "border": "1px solid rgb(230, 231, 235)"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",

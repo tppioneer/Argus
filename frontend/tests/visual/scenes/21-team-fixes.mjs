@@ -9,7 +9,8 @@ export default async function run({ page, open, shot }) {
   const editor = page.getByLabel('给团队主控发消息')
   const draft = '请再检查一下登录回调的异常路径。'
   await editor.fill(draft)
-  await button('提交更改').click()
+  assert.equal(await page.locator('.team-inspect .diff-actions').count(), 0)
+  await button('提交代码').click()
   const panel = page.getByRole('dialog', { name: '提交代码' })
   await panel.waitFor()
   assert.match(await panel.innerText(), /Orbit Web/)

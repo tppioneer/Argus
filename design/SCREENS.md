@@ -68,7 +68,7 @@
 | [23 · 单独授权构建命令](screenshots/23-permission.png) | `/argus-thread.html#inbox` | 在待处理中选构建命令的授权项 | 先看 pnpm build 的用途、目录和影响，再选择稍后、拒绝或仅允许本次。 |
 | [24 · 会话内终端](screenshots/24-terminal.png) | `/argus-thread.html` | 返回登录会话，打开终端并输入 `git branch` | 在聊天区下方检查当前目录和 Git 分支，右侧保留文件变更。 |
 | [25 · 逐文件审查差异](screenshots/25-diff.png) | `/argus-thread.html` | 关闭终端，在变更区点「放大查看」 | 放大代码变更，查看增删并标记已读。标记只记录阅读进度，不会批准修改或提交。 |
-| [26 · 配置快捷提交](screenshots/26-commit.png) | `/argus-thread.html` | 从 25 退出放大，标记首个文件已查看，点「稍后再看」和「提交更改」 | 与悬浮球共用提交窗口。核对方式、目标分支与同步开关，工作区只显示改动文件数，提交说明交给 Agent 生成。 |
+| [26 · 配置快捷提交](screenshots/26-commit.png) | `/argus-thread.html` | 从 25 退出放大，标记首个文件已查看，点「稍后再看」，按住 Ctrl 单击悬浮球 | 从悬浮球核对提交方式、目标分支与同步开关。文件变更面板只用于审查差异，提交说明交给 Agent 生成。 |
 | [27 · 设置中心与常规偏好](screenshots/27-settings.png) | `/argus-thread.html#options` | 点击左下角「设置」，进入「常规」 | 调整外观、打开方式和启动行为。网页与 Markdown 初始跟随 Windows，点击「完成」保存。 |
 | [28 · 深色模式](screenshots/28-dark.png) | `/argus-thread.html#options` | 在「常规」里选深色并点击「完成」 | 回到登录会话，保留待回答的问题、未发送的草稿和代码差异。 |
 
@@ -79,7 +79,7 @@
 | --- | --- | --- | --- |
 | [29 · 配置团队协作](screenshots/29-team-start.png) | `/argus-modes.html#team-new` | 在新建会话中选「团队协作」 | 由 Codex 主控，Claude Code 与 Gemini CLI 参与，三个 Agent 共同完成登录功能。 |
 | [30 · 查看团队分工](screenshots/30-team.png) | `/argus-modes.html#team` | 打开已启动团队的进度视图 | Codex 负责认证，Claude Code 更新界面，Gemini CLI 验证登录流程。可向主控追加要求或发起快捷提交。 |
-| [30A · 团队主控配置提交](screenshots/30A-team-publish.png) | `/argus-modes.html#team` | 在团队输入区保留草稿，点「提交更改」，选择 git mr，开启提交前同步目标分支 | 核对 Orbit Web、当前分支 main、目标 develop 和工作区 5 个文件改动。只给当前团队的 Codex 主控发送提示词。 |
+| [30A · 团队主控配置提交](screenshots/30A-team-publish.png) | `/argus-modes.html#team` | 在团队输入区保留草稿，点输入框下方的「提交代码」，选择 git mr，开启提交前同步目标分支 | 核对 Orbit Web、当前分支 main、目标 develop 和工作区 5 个文件改动。只给当前团队的 Codex 主控发送提示词。 |
 | [30B · 团队主控接收提交请求](screenshots/30B-team-receipt.png) | `/argus-modes.html#team` | 在 30A 预览提示词，点「保存并发送」 | 主控会话显示提交提示词和模拟回复。原草稿保留，文件变更未清空。 |
 | [31 · 发起并行对比](screenshots/31-compare-start.png) | `/argus-modes.html#compare-new` | 切到「并行对比」，查看 API 用量卡片的任务设置 | 三个 Agent 从同一分支创建各自的 Git worktree，独立完成同一个 API 用量卡片需求。 |
 | [32 · 聚焦需要回答的一路](screenshots/32-compare-live.png) | `/argus-modes.html#compare-live` | 打开进行中的对比，查看 Claude Code 的问题 | 在输入框上方回答 Claude Code 的问题。展开三路执行记录后仍可直接确认，另外两路继续运行。 |

@@ -4,7 +4,7 @@
   "title": "整理会话",
   "section": "项目会话",
   "baseline": "../screenshots/10-sessions.png",
-  "sha256": "410554c0978db483c3502569839c987f8aa82c73d2d06d985d9827ec18899f33",
+  "sha256": "2913c666facce3d67a138b583206f7d26d12e397ca6ff20c3b03a7274866e1bb",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -947,28 +947,6 @@
       "style": 45
     },
     {
-      "label": "撤销全部",
-      "selector": "button",
-      "box": [
-        997.69,
-        818,
-        103,
-        35
-      ],
-      "style": 47
-    },
-    {
-      "label": "提交更改",
-      "selector": "button.changes-primary",
-      "box": [
-        1255,
-        818,
-        105,
-        35
-      ],
-      "style": 48
-    },
-    {
       "label": "置顶会话",
       "selector": "button",
       "box": [
@@ -978,7 +956,7 @@
         34
       ],
       "role": "menuitem",
-      "style": 49
+      "style": 47
     },
     {
       "label": "重命名",
@@ -990,7 +968,7 @@
         34
       ],
       "role": "menuitem",
-      "style": 49
+      "style": 47
     },
     {
       "label": "移回历史会话",
@@ -1002,7 +980,7 @@
         34
       ],
       "role": "menuitem",
-      "style": 49
+      "style": 47
     },
     {
       "label": "移至项目",
@@ -1014,7 +992,7 @@
         34
       ],
       "role": "menuitem",
-      "style": 49
+      "style": 47
     },
     {
       "label": "归档会话",
@@ -1026,7 +1004,7 @@
         34
       ],
       "role": "menuitem",
-      "style": 49
+      "style": 47
     },
     {
       "label": "删除会话",
@@ -1038,7 +1016,7 @@
         34
       ],
       "role": "menuitem",
-      "style": 50
+      "style": 48
     },
     {
       "label": "Argus",
@@ -1049,7 +1027,7 @@
         266,
         28
       ],
-      "style": 51
+      "style": 49
     },
     {
       "label": "img",
@@ -1060,7 +1038,7 @@
         25,
         25
       ],
-      "style": 52
+      "style": 50
     },
     {
       "label": "项目 Orbit Web 项目会话",
@@ -1071,7 +1049,7 @@
         208.14,
         16
       ],
-      "style": 53
+      "style": 51
     },
     {
       "label": "winBtns",
@@ -1093,7 +1071,7 @@
         231,
         46
       ],
-      "style": 54
+      "style": 52
     },
     {
       "label": "Orbit Web 接入 GitHub 登录 优化首页加载性能 重构侧边",
@@ -1104,7 +1082,7 @@
         265,
         473
       ],
-      "style": 55
+      "style": 53
     },
     {
       "label": "Orbit Web 接入 GitHub 登录 优化首页加载性能 重构侧边",
@@ -1115,7 +1093,7 @@
         239,
         235
       ],
-      "style": 56
+      "style": 54
     },
     {
       "label": "Orbit Web",
@@ -1126,7 +1104,7 @@
         239,
         37
       ],
-      "style": 57
+      "style": 55
     },
     {
       "label": "接入 GitHub 登录 优化首页加载性能 重构侧边栏组件 完善购物车单",
@@ -1137,7 +1115,7 @@
         239,
         198
       ],
-      "style": 56
+      "style": 54
     },
     {
       "label": "openai",
@@ -1148,7 +1126,7 @@
         16,
         16
       ],
-      "style": 58
+      "style": 56
     },
     {
       "label": "img",
@@ -1159,7 +1137,7 @@
         16,
         16
       ],
-      "style": 59
+      "style": 57
     },
     {
       "label": "img",
@@ -1170,7 +1148,7 @@
         16,
         16
       ],
-      "style": 59
+      "style": 57
     },
     {
       "label": "Codex",
@@ -1181,7 +1159,7 @@
         16,
         16
       ],
-      "style": 59
+      "style": 57
     },
     {
       "label": "Claude Code",
@@ -1192,7 +1170,7 @@
         16,
         16
       ],
-      "style": 59
+      "style": 57
     },
     {
       "label": "历史会话 12",
@@ -1203,7 +1181,7 @@
         239,
         33
       ],
-      "style": 56
+      "style": 54
     },
     {
       "label": "历史会话 12",
@@ -1214,7 +1192,7 @@
         229,
         33
       ],
-      "style": 60
+      "style": 58
     },
     {
       "label": "Nova API",
@@ -1225,7 +1203,7 @@
         239,
         37
       ],
-      "style": 56
+      "style": 54
     },
     {
       "label": "Atlas Docs",
@@ -1236,7 +1214,7 @@
         239,
         37
       ],
-      "style": 56
+      "style": 54
     },
     {
       "label": "Pixel Kit",
@@ -1247,7 +1225,7 @@
         239,
         37
       ],
-      "style": 56
+      "style": 54
     },
     {
       "label": "已归档 Alex Chen",
@@ -1258,7 +1236,7 @@
         265,
         102
       ],
-      "style": 56
+      "style": 54
     },
     {
       "label": "Alex Chen",
@@ -1269,7 +1247,7 @@
         227,
         57
       ],
-      "style": 61
+      "style": 59
     },
     {
       "label": "接入 GitHub 登录 main 专注中 帮我在登录页增加 GitHu",
@@ -1302,7 +1280,7 @@
         215,
         30
       ],
-      "style": 62
+      "style": 60
     },
     {
       "label": "帮我在登录页增加 GitHub 登录，和现有的 Google 登录保持一",
@@ -1324,7 +1302,29 @@
         674.69,
         358
       ],
-      "style": 63
+      "style": 61
+    },
+    {
+      "label": "帮我在登录页增加 GitHub 登录，和现有的 Google 登录保持一",
+      "selector": "div.user",
+      "box": [
+        344.47,
+        157,
+        593.75,
+        49.5
+      ],
+      "style": 10
+    },
+    {
+      "label": "Codex 14:32",
+      "selector": "div.sender",
+      "box": [
+        344.47,
+        224.5,
+        593.75,
+        24
+      ],
+      "style": 62
     }
   ],
   "styles": [
@@ -1856,28 +1856,6 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
-      "weight": "500",
-      "line": "normal",
-      "color": "rgb(29, 30, 34)",
-      "background": "rgb(246, 247, 249)",
-      "radius": "100px",
-      "padding": "0px 15px",
-      "gap": "6px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
-      "weight": "500",
-      "line": "normal",
-      "color": "rgb(255, 255, 255)",
-      "background": "rgb(8, 122, 255)",
-      "radius": "100px",
-      "padding": "0px 15px",
-      "gap": "6px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "13.5px",
       "weight": "400",
       "line": "normal",
@@ -2042,6 +2020,17 @@
       "radius": "0px",
       "padding": "20px 40.4813px 10px",
       "gap": "normal"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(29, 30, 34)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "9px"
     }
   ]
 }

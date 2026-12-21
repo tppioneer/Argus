@@ -18,7 +18,6 @@ import {
   Check,
   SquareTerminal,
   X,
-  Undo2,
   GitCommitHorizontal,
   Expand,
   Workflow,
@@ -206,9 +205,13 @@ function Heading({
 function TeamComposer({
   setPage,
   send,
+  saved,
+  publish,
   blocked,
 }: {
   setPage: OpenPage
+  saved?: PublishSettings
+  publish: (reconfigure: boolean) => void
   send: (text: string) => boolean
   blocked: string
 }) {
@@ -261,6 +264,19 @@ function TeamComposer({
         </div>
       ) : (
         <div className="under">
+          <button
+            className="team-publish"
+            data-decision="secondary"
+            title={
+              saved
+                ? `git ${saved.method} → ${saved.target}${saved.rebase ? ' · rebase' : ''} · Ctrl + 鼠标左键重新配置`
+                : '配置提交并发送给 Codex 主控'
+            }
+            onClick={(e) => publish(e.ctrlKey)}
+          >
+            <GitCommitHorizontal size={17} />
+            {saved ? (saved.method === 'push' ? '提交并推送' : '提交并创建 MR') : '提交代码'}
+          </button>
           <span>
             <i className="context" /> 34% 上下文
           </span>
@@ -455,10 +471,16 @@ function Team({ setPage }: { setPage: OpenPage }) {
               {notice}
             </div>
           )}
-          <TeamComposer setPage={setPage} send={send} blocked={blocked} />
+          <TeamComposer
+            saved={saved}
+            publish={publish}
+            setPage={setPage}
+            send={send}
+            blocked={blocked}
+          />
         </main>
       </div>
-      {inspect && <Changes hide={() => toggle(false)} saved={saved} publish={publish} />}
+      {inspect && <Changes hide={() => toggle(false)} />}
       {configure && (
         <div className="qa-panel team-dialog">
           <PublishDialog
@@ -477,15 +499,7 @@ function Team({ setPage }: { setPage: OpenPage }) {
     </>
   )
 }
-function Changes({
-  hide,
-  saved,
-  publish,
-}: {
-  hide: () => void
-  saved?: PublishSettings
-  publish: (reconfigure: boolean) => void
-}) {
+function Changes({ hide }: { hide: () => void }) {
   const code = [
     [' ', 'export function LoginForm() {'],
     [' ', '  return ('],
@@ -596,24 +610,6 @@ function Changes({
             </code>
           </div>
         ))}
-      </div>
-      <div className="diff-actions">
-        <button disabled title="演示会话不撤销工作区变更">
-          <Undo2 size={15} />
-          撤销全部
-        </button>
-        <button
-          className="primary"
-          title={
-            saved
-              ? `git ${saved.method} → ${saved.target}${saved.rebase ? ' · rebase' : ''} · Ctrl + 鼠标左键重新配置`
-              : '配置提交并发送给 Codex 主控'
-          }
-          onClick={(e) => publish(e.ctrlKey)}
-        >
-          <GitCommitHorizontal size={17} />
-          {saved ? (saved.method === 'push' ? '提交并推送' : '提交并创建 MR') : '提交更改'}
-        </button>
       </div>
     </div>
   )

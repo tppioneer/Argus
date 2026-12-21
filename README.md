@@ -60,7 +60,7 @@ npm.cmd run dev
 | `/argus-bot.html` | Bot 创建、按标题分析、逐项授权与同项目并行修改 |
 | `/argus-focus.html#overview` | 并发概览和需要用户决定的事项 |
 | `/argus-space.html#history` | 从历史任务进入工作区回收 |
-| `/argus-modes.html#team` | 30 团队协作，右侧提交更改进入 30A，主控接收请求见 30B |
+| `/argus-modes.html#team` | 30 团队协作，主控输入区下方点「提交代码」进入 30A，主控接收请求见 30B |
 
 **[设置中心](design/SCREENS.md#m12)**　从左下角齿轮进入。「Agent 与模型」统一管理接入与详情（04、05、P02）、模型目录（12、13）和轮询池（18）。「常规」下的「默认打开方式」可为网页和 Markdown 分别指定 Chrome 和 VS Code，初始都跟随 Windows（27、P04）。
 
