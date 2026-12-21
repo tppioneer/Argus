@@ -20,6 +20,7 @@ import (
 
 type Item struct{ ID, Native, Turn, Role, Text, State, ExecutionID string }
 type Session struct {
+	Decisions                                                                                     []Decision
 	ProjectID, ExecutionID                                                                        string
 	Installation                                                                                  agent.Installation
 	ID, Title, Directory, Program, Profile, Provider, Model, Version, Thread, Turn, State, Notice string
@@ -58,6 +59,7 @@ type Service struct {
 	wg             sync.WaitGroup
 }
 type session struct {
+	requests map[string]string
 	Session
 	states map[string]string
 	link   *link
@@ -119,7 +121,7 @@ func (s *Service) load() error {
 		s.directory = path
 	}
 	var version int
-	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 2 {
+	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 3 {
 		return unavailable
 	}
 	if err := s.migrate(version); err != nil {
@@ -234,6 +236,9 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 			return err
 		}
 	}
+	if err = a.persistDecisions(tx); err != nil {
+		return err
+	}
 	if err = a.persistExecution(tx, c); err != nil {
 		return err
 	}
@@ -284,6 +289,7 @@ func (s *Service) ReadEvents(after int64) (Snapshot, error) {
 		}
 		v := View{a.seq, a.Session, slices.Clone(a.Items)}
 		v.Queue = slices.Clone(a.Queue)
+		v.Decisions = slices.Clone(a.Decisions)
 		snap.Sessions = append(snap.Sessions, v)
 	}
 	return snap, nil

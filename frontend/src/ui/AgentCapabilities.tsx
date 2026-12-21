@@ -42,7 +42,7 @@ export function FeatureList({ info }: { info: Installation }) {
         {!f.Pagination && f.Resume && '恢复时使用完整历史。'}
         {!f.Resume && '断开后仅可查看本地历史。'}
         {info.DeclaresQuestions && !f.Questions
-          ? 'CLI 支持提问，客户端暂未开放作答。'
+          ? '当前安装缺少完整的提问与答复协议。'
           : '仅显示当前客户端可用的功能。'}
       </p>
     </>

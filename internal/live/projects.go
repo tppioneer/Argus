@@ -3,6 +3,7 @@ package live
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -22,11 +23,11 @@ CREATE TABLE command_bindings(command_id TEXT PRIMARY KEY,execution_id TEXT NOT 
 `
 
 func (s *Service) migrate(version int) error {
-	if version == 2 {
+	if version == 3 {
 		return nil
 	}
 	if version != 0 {
-		backup := filepath.Join(filepath.Dir(s.directory), "db", "codex-v1-"+uid()+".db")
+		backup := filepath.Join(filepath.Dir(s.directory), "db", fmt.Sprintf("codex-v%d-%s.db", version, uid()))
 		if _, err := s.db.Exec("VACUUM INTO ?", backup); err != nil {
 			return err
 		}
@@ -36,14 +37,21 @@ func (s *Service) migrate(version int) error {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err = tx.Exec(schema + workbenchSchema); err != nil {
+	migrations := ""
+	if version < 2 {
+		migrations = schema + workbenchSchema
+	}
+	if version < 3 {
+		migrations += decisionSchema
+	}
+	if _, err = tx.Exec(migrations); err != nil {
 		return err
 	}
 	var check string
 	if err = tx.QueryRow("PRAGMA quick_check").Scan(&check); err != nil || check != "ok" {
 		return unavailable
 	}
-	if _, err = tx.Exec("PRAGMA user_version=2"); err != nil {
+	if _, err = tx.Exec("PRAGMA user_version=3"); err != nil {
 		return err
 	}
 	return tx.Commit()

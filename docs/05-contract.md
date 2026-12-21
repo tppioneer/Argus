@@ -412,3 +412,7 @@ sessionTitle 携带 sessionId、title，listSession 携带 sessionId、listProje
 ### LIVE-05 已实现的真实端口
 
 [项目与命令映射](65-live-workbench.md)采用专用 live.Service。Snapshot 与 ReadEvents 携带 Projects，项目字段为 ID、Directory、Name、Branch、Available。会话的 ProjectID 固定，Seq 只用于界面投影。Dispatch(command) 的 ID 在提交时生成，项目选择传 ProjectID 和 Directory。返回会话 ID，确认丢失时 LookupOperation(id) 查询原操作，空串表示未查到。会话提供当前 ExecutionID，消息与排队项保留各自的 ExecutionID。模拟事件格式不变。
+
+### LIVE-06 的一次性决定
+
+[原生提问](66-live-decisions.md)使用 live.Service.ResolveDecision。传入 ID、Session、ExecutionID、RequestID、Revision、Scope 和按问题 ID 索引的 Answers。成功返回原会话 ID。会话 Decisions 投影含 Blocking、Questions、Answers 和 State。pending 等待选择，submitted 表示本地消费，delivered 有服务端解决通知，expired 表示请求失效，unverified 表示回送待核对。新连接无权答复旧请求。执行等待态为 waiting_input，连接仍保持 running。能力以实际请求和回答结构为准。

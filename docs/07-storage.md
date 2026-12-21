@@ -121,3 +121,7 @@ LocalData 新增 SaveSettings(Preferences, string)。含业务配置的保存操
 ### LIVE-05 的实际表
 
 [真实库 v2](../internal/live/projects.go) 在原四表上增加 live_projects、executions、native_turns、command_bindings。以目录身份、会话、用户命令和原生轮次建立关联。普通会话没有 task_id。启动前的旧库备份在同一 db 目录，文件名为 codex-v1-随机标识.db。升级不修改 argus.db。其余规划表仍按工单实施。
+
+### LIVE-06 的实际表
+
+真实库 v3 增加 decisions，按 request_id 唯一保存决定、版本、范围摘要、问题与答案。按执行及状态索引，与消息、操作和 executions 同事务更新。原生请求与管道映射只在内存中存在。备份按升级前版本命名。

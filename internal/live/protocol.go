@@ -62,8 +62,14 @@ func samePath(p, q string) bool {
 	}
 	return p == q
 }
+
+const clarifyInstructions = "Answer directly in the user’s language. Only when a user decision is required, use request_user_input and wait for the answer. Never request secrets. Do not invoke any other tools, read files, execute commands, connect to services or delegate."
+
 func (a *session) threadCall(servers map[string]struct{}) action {
 	params := object{"sandbox": "read-only", "approvalPolicy": "never", "cwd": a.Directory, "developerInstructions": "This is a text-only conversation. Never invoke tools, access files, run commands, call connectors, or delegate."}
+	if a.Installation.Features.Questions {
+		params["developerInstructions"] = clarifyInstructions
+	}
 	if len(servers) > 0 {
 		// Empty tables merge with inherited settings. Override only the enabled
 		// bit for each literal name, without forwarding endpoints or secrets.
@@ -96,6 +102,10 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 	none := action{}
 	if f.Method != "" {
 		switch f.Method {
+		case "item/tool/requestUserInput":
+			return a.ask(f)
+		case "serverRequest/resolved":
+			return a.resolved(f)
 		case "turn/started", "turn/completed", "item/started", "item/completed", "item/agentMessage/delta":
 			var e event
 			if json.Unmarshal(f.Params, &e) == nil && a.Thread != "" && a.Thread == e.ThreadID {
@@ -259,6 +269,7 @@ func (a *session) notify(method string, e event) (action, bool, string) {
 	}
 	if method == "turn/completed" && a.Turn == e.Turn.ID {
 		stopping := a.State == "stopping"
+		a.expireRequests()
 		a.transition(a.ExecutionID, e.Turn.Status)
 		for _, it := range e.Turn.Items {
 			a.merge(e.Turn.ID, it, true)

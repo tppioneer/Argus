@@ -48,7 +48,11 @@ func (a *session) persistExecution(tx *sql.Tx, c *Command) error {
 		if _, err := tx.Exec("INSERT INTO native_turns VALUES(?,?,?) ON CONFLICT(execution_id) DO NOTHING", a.ExecutionID, a.Thread, a.Turn); err != nil {
 			return err
 		}
-		a.transition(a.ExecutionID, a.State)
+		if a.waiting() {
+			a.transition(a.ExecutionID, "waiting_input")
+		} else {
+			a.transition(a.ExecutionID, a.State)
+		}
 	}
 	for id, state := range a.states {
 		if _, err := tx.Exec("UPDATE executions SET state=?,revision=revision+1 WHERE execution_id=? AND state<>?", state, id, state); err != nil {

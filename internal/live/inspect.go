@@ -121,6 +121,7 @@ func (c codexAdapter) Inspect(ctx context.Context, info agent.Installation) agen
 		info.Reason = "缺少基础通信、消息回显或完成事件，请升级 CLI"
 		return info
 	}
+	f.Questions = info.DeclaresQuestions && reverse.method("item/tool/requestUserInput", "turnId", "itemId") && req.method("turn/start", "collaborationMode") && loadSchema(root, "ToolRequestUserInputResponse").Properties.has("answers")
 	f.Queue = true
 	f.Stream = notes.method("item/agentMessage/delta", "threadId", "turnId", "itemId", "delta")
 	f.Steer = req.method("turn/steer", "threadId", "input", "expectedTurnId", "clientUserMessageId")

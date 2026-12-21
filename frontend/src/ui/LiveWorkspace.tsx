@@ -24,6 +24,8 @@ import { ProjectIcon, Welcome } from './Workspace.js'
 import { LiveProjects } from './LiveProjects.js'
 import brand from './Argus.svg'
 import type { Preferences } from '../contracts/local.js'
+import { resolveDecision, type LiveDecision } from '../client/live.js'
+import { AnswerReceipt, LiveDecisionCard, DecisionInbox, type Choices } from './LiveDecision.js'
 import './live.css'
 import './scrollbars.css'
 
@@ -61,6 +63,7 @@ export function liveMemory() {
     project: '',
     session: '',
     drafts: new Map<string, string>(),
+    choices: {} as Choices,
     positions: new Map<string, Position>(),
   }
 }
@@ -78,7 +81,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const [id, select] = useState(memory.session)
   const [projectID, change] = useState(memory.project)
   const [collapsed, collapse] = useState(false)
-  const [dialog, open] = useState<'settings' | 'projects' | ''>('')
+  const [dialog, open] = useState<'settings' | 'projects' | 'inbox' | ''>('')
   const key = projectID + '/' + id
   const [busy, lock] = useState(false)
   const [error, report] = useState('')
@@ -124,7 +127,57 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     (id
       ? !!session && !offline && (queueing || (ready && !unconfirmed))
       : !!program && !!directory && !probe.loading && !!features?.Text && !!features.ReadOnly)
-  const canGuide = !!features?.Steer && !busy && active && !unconfirmed && !failure
+  const pending = session?.Decisions?.find((d) => d.State === 'pending')
+  const [choices, choose] = useState(memory.choices)
+  function back() {
+    open('')
+    requestAnimationFrame(() => {
+      const el = input.current,
+        pos = memory.positions.get(key)
+      if (el && pos) {
+        el.focus({ preventScroll: true })
+        el.setSelectionRange(pos.start, pos.end, pos.direction)
+        el.scrollTop = pos.top
+        if (reader.current && !pos.follow) reader.current.scrollTop = pos.scroll
+      }
+    })
+  }
+  async function answer(d: LiveDecision, answers: Record<string, string>) {
+    if (sending.current || failure) return
+    sending.current = true
+    lock(true)
+    report('')
+    try {
+      await resolveDecision(d, answers)
+      if (dialog === 'inbox') back()
+      else input.current?.focus({ preventScroll: true })
+    } catch (e) {
+      report(e instanceof Error ? e.message : '请核对此次决定的送达状态')
+    } finally {
+      lock(false)
+      sending.current = false
+    }
+  }
+  function renderDecision(d: LiveDecision, later?: () => void) {
+    const value = choices[d.ID] ?? {}
+    return (
+      <LiveDecisionCard
+        key={d.ID}
+        d={d}
+        value={value}
+        edit={(key, c) => {
+          const next = { ...choices, [d.ID]: { ...value, [key]: c } }
+          memory.choices = next
+          choose(next)
+        }}
+        submit={answer}
+        busy={busy || failure}
+        later={later}
+      />
+    )
+  }
+  const canGuide =
+    !pending?.Blocking && !!features?.Steer && !busy && active && !unconfirmed && !failure
   const messages = session?.Messages ?? []
   const connected = !!features?.Text && !!features?.ReadOnly
   const showing = !!data && !!(project || id)
@@ -255,6 +308,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       <div className="body">
         {!collapsed && (
           <LiveProjects
+            inbox={() => {
+              save()
+              open('inbox')
+            }}
             projects={projects}
             sessions={sessions}
             project={project}
@@ -287,7 +344,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             {id && (
               <div className="live-bar">
                 <small title={directory}>{project?.Name ?? '本地历史'}</small>
-                <span>{state === 'ready' ? '' : label[state]}</span>
+                <span>
+                  {pending?.Blocking ? '等待答复' : state === 'ready' ? '' : label[state]}
+                </span>
                 {(ready || (offline && canResume)) && (
                   <button
                     className="guide"
@@ -310,37 +369,44 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 }}
               >
                 <div className="live-stream">
-                  {messages.map((m) => (
-                    <section key={m.ID} data-role={m.Role}>
-                      <div>
-                        {m.Role === 'assistant' ? (
-                          <>
-                            <AgentIcon id="codex" />
-                            Codex
-                          </>
-                        ) : m.Role === 'tool' ? (
-                          '工具活动'
-                        ) : m.Role === 'guide' ? (
-                          '你 · 引导'
-                        ) : (
-                          '你'
+                  {messages.map((m) =>
+                    m.Role === 'answer' ? (
+                      <AnswerReceipt
+                        key={m.ID}
+                        d={session!.Decisions!.find((d) => d.ID === m.ID)!}
+                      />
+                    ) : (
+                      <section key={m.ID} data-role={m.Role}>
+                        <div>
+                          {m.Role === 'assistant' ? (
+                            <>
+                              <AgentIcon id="codex" />
+                              Codex
+                            </>
+                          ) : m.Role === 'tool' ? (
+                            '工具活动'
+                          ) : m.Role === 'guide' ? (
+                            '你 · 引导'
+                          ) : (
+                            '你'
+                          )}
+                          {m.State !== 'recorded' && label[m.State] && (
+                            <small>{label[m.State]}</small>
+                          )}
+                        </div>
+                        <p>{m.Text}</p>
+                        {m.State === 'unknown' && ready && (
+                          <button
+                            className="guide"
+                            disabled={busy}
+                            onClick={() => submit('review', m.ID)}
+                          >
+                            已核对，不重发
+                          </button>
                         )}
-                        {m.State !== 'recorded' && label[m.State] && (
-                          <small>{label[m.State]}</small>
-                        )}
-                      </div>
-                      <p>{m.Text}</p>
-                      {m.State === 'unknown' && ready && (
-                        <button
-                          className="guide"
-                          disabled={busy}
-                          onClick={() => submit('review', m.ID)}
-                        >
-                          已核对，不重发
-                        </button>
-                      )}
-                    </section>
-                  ))}
+                      </section>
+                    ),
+                  )}
                 </div>
               </div>
             )}
@@ -421,6 +487,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   </div>
                 </section>
               )}
+              {pending && renderDecision(pending)}
               <section className="composer">
                 <textarea
                   aria-label="Codex 消息"
@@ -503,6 +570,15 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           </main>
         )}
       </div>
+      {dialog === 'inbox' && (
+        <DecisionInbox
+          list={sessions}
+          close={back}
+          render={renderDecision}
+          error={error}
+          busy={busy}
+        />
+      )}
       {dialog === 'settings' && (
         <Dialog title="设置" close={() => open('')}>
           <div className="live-config">

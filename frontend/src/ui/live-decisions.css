@@ -1,0 +1,131 @@
+.live-question {
+  margin: 0 0 6px;
+  padding: 9px 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.question-head {
+  width: 100%;
+  gap: 9px;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 5px 2px;
+}
+.question-head b {
+  flex: 1;
+  font-weight: 550;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.question-head i {
+  background: #df9a26;
+  width: 6px;
+  height: 6px;
+  border-radius: 100%;
+  flex: none;
+}
+.live-question input[type='text'] {
+  width: auto;
+  height: 23px;
+  min-width: 0;
+  flex: 1;
+  cursor: text;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+}
+.live-options {
+  max-height: min(25vh, 260px);
+  overflow: auto;
+}
+.live-options small {
+  margin-left: 10px;
+}
+.live-options em {
+  font-style: normal;
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.live .decision-buttons,
+.live-receipt > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  min-height: 36px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.live .decision-buttons .primary {
+  margin-left: auto;
+  padding: 7px 16px;
+  border-radius: 20px;
+}
+.live .secondary {
+  border: var(--rule);
+  padding: 6px 12px;
+  border-radius: 15px;
+  font-size: 12px;
+}
+.live-receipt {
+  border: var(--rule);
+  padding: 6px 12px;
+  border-radius: 14px;
+}
+.live-receipt span {
+  font-size: 14px;
+  color: var(--argus-chat-ink);
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.live-receipt svg {
+  color: var(--argus-success);
+}
+.answer-history {
+  line-height: 1.65;
+  padding: 14px;
+  border-top: var(--rule);
+}
+.live dialog:has(.live-inbox) {
+  width: min(90vw, 900px);
+  max-height: 86vh;
+}
+.live-inbox {
+  display: grid;
+  grid-template-columns: 30% minmax(0, 1fr);
+  gap: 20px;
+  max-height: 68vh;
+  overflow: auto;
+}
+.live-inbox > div:first-child {
+  border-right: var(--rule);
+  padding-right: 15px;
+  overflow: auto;
+}
+.live-inbox > div:first-child button {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.live-inbox > div > small,
+.live-inbox > div:first-child small {
+  display: block;
+  margin-bottom: 6px;
+}
+.live-inbox .live-options {
+  max-height: 36vh;
+}
+.live .write-space:has(.live-question) .queued > div {
+  max-height: 7vh;
+}
+.live .write-space:has(.live-question) textarea {
+  max-height: 60px;
+}
+.live .write-space:has(.live-question) .live-alert {
+  max-height: 35px;
+}

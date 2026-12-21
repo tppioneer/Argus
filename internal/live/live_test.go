@@ -29,7 +29,7 @@ func TestCodexConversation(t *testing.T) {
 	t.Setenv("OPENAI_API_KEY", "")
 	t.Setenv("CODEX_API_KEY", "")
 	gate := make(chan struct{})
-	var interrupt atomic.Bool
+	var interrupt, ask, answerSeen atomic.Bool
 	var calls atomic.Int32
 	var guideSeen atomic.Bool
 	var mcpCalls atomic.Int32
@@ -45,6 +45,9 @@ func TestCodexConversation(t *testing.T) {
 		if strings.Contains(string(b), "USE_GREEN") {
 			guideSeen.Store(true)
 		}
+		if strings.Contains(string(b), "USE_EMAIL_LINK") {
+			answerSeen.Store(true)
+		}
 		n := calls.Add(1)
 		text := fmt.Sprintf("OK-%d", n)
 		id := fmt.Sprintf("msg_%d", n)
@@ -57,6 +60,15 @@ func TestCodexConversation(t *testing.T) {
 		resp := object{"id": fmt.Sprintf("resp_%d", n), "status": "in_progress", "output": []object{}}
 		item := object{"id": id, "type": "message", "role": "assistant", "content": []object{}}
 		emit("response.created", object{"response": resp})
+		if ask.Swap(false) {
+			question := object{"id": "login", "header": "登录", "question": "如何确认身份？", "options": []object{{"label": "邮件", "description": "发邮件"}, {"label": "验证码", "description": "发短信"}}}
+			tool := object{"type": "function_call", "name": "request_user_input", "call_id": "ask_login", "id": "fc_login", "arguments": string(encode(object{"questions": []object{question}}))}
+			emit("response.output_item.done", object{"output_index": 0, "item": tool})
+			resp["output"] = []object{tool}
+			resp["status"] = "completed"
+			emit("response.completed", object{"response": resp})
+			return
+		}
 		emit("response.output_item.added", object{"output_index": 0, "item": item})
 		delta := func(t string) {
 			emit("response.output_text.delta", object{"item_id": id, "output_index": 0, "content_index": 0, "delta": t})
@@ -236,6 +248,22 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("queue continuation")
 	}
 	t.Log("turn/interrupt, paused queue and explicit continuation")
+	ask.Store(true)
+	send(a, "send", "ASK_LOGIN", "")
+	question := wait(a, func(v View) bool { return len(v.Decisions) > 0 })
+	d := question.Decisions[0]
+	if !d.Blocking || d.State != "pending" || d.ExecutionID != question.ExecutionID {
+		t.Fatal("question identity or blocking mode")
+	}
+	_, err := s.ResolveDecision(Resolution{ID: uid(), Session: a, ExecutionID: d.ExecutionID, RequestID: d.ID, Scope: d.Scope, Revision: d.Revision, Answers: map[string]string{"login": "USE_EMAIL_LINK"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	replied := wait(a, ready)
+	if replied.Decisions[0].State != "delivered" || !answerSeen.Load() {
+		t.Fatal("native answer receipt", replied.Decisions[0].State)
+	}
+	t.Log("blocking native question and user reply confirmed")
 	Close(s)
 	s = nil
 	onDisk, err := os.ReadFile(filepath.Join(home, "config.toml"))

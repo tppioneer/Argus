@@ -91,6 +91,9 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 	}()
 	send := func(c action) bool {
+		if c.method == "@reply" {
+			return json.NewEncoder(in).Encode(object{"id": json.RawMessage(c.id), "result": c.params}) == nil
+		}
 		msg := object{"method": c.method, "params": c.params}
 		if c.method != "initialized" {
 			id := uid()
@@ -99,7 +102,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 		return json.NewEncoder(in).Encode(msg) == nil
 	}
-	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.38"}, "capabilities": object{"experimentalApi": true}}}) {
+	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.39"}, "capabilities": object{"experimentalApi": true}}}) {
 		return
 	}
 	for {
@@ -115,7 +118,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 				return
 			}
 			var c action
-			if f.Method != "" && len(f.ID) > 0 {
+			if f.Method != "" && len(f.ID) > 0 && f.Method != "item/tool/requestUserInput" {
 				reason = "收到未支持的 Codex 授权或提问，已停止连接，未代为确认"
 				return
 			}

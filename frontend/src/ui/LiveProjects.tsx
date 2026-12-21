@@ -1,10 +1,19 @@
 import { useState } from 'react'
-import { ChevronRight, ListFilter, Plus, Settings, SquarePen, FolderOpen } from 'lucide-react'
+import {
+  Inbox,
+  ChevronRight,
+  ListFilter,
+  Plus,
+  Settings,
+  SquarePen,
+  FolderOpen,
+} from 'lucide-react'
 import type { LiveProject, LiveSession } from '../client/live.js'
 import { ProjectIcon } from './Workspace.js'
 import { AgentIcon } from './Agent.js'
 
 type Props = {
+  inbox: () => void
   projects: LiveProject[]
   sessions: LiveSession[]
   project?: LiveProject
@@ -16,6 +25,7 @@ type Props = {
   settings: () => void
 }
 export function LiveProjects({
+  inbox,
   projects,
   sessions,
   project,
@@ -26,6 +36,7 @@ export function LiveProjects({
   folder,
   settings,
 }: Props) {
+  const waiting = sessions.flatMap((s) => (s.Decisions ?? []).filter((d) => d.State === 'pending'))
   const [folded, set] = useState<string[]>([])
   const all = sessions.some((s) => !s.ProjectID)
     ? [
@@ -43,6 +54,10 @@ export function LiveProjects({
         >
           <SquarePen size={18} />
           新建会话
+        </button>
+        <button onClick={inbox} disabled={busy} aria-label="待处理">
+          <Inbox size={18} />
+          待处理{waiting.length > 0 && <b>{waiting.length}</b>}
         </button>
       </nav>
       <div className="tree">
@@ -103,9 +118,10 @@ export function LiveProjects({
                     >
                       <AgentIcon id="codex" size={16} />
                       <span>{s.Title}</span>
+                      {waiting.some((d) => d.SessionID === s.ID) && <i aria-label="待处理" />}
                       {s.Queue?.length ? (
                         <small>排队 {s.Queue.length}</small>
-                      ) : s.State === 'running' ? (
+                      ) : s.State === 'running' && !waiting.some((d) => d.SessionID === s.ID) ? (
                         <i aria-label="运行中" />
                       ) : null}
                     </button>

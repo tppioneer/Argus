@@ -47,6 +47,31 @@ export async function liveJourney(run) {
     const emit = (type, fields) =>
       res.write('event: ' + type + '\ndata: ' + JSON.stringify({ type, ...fields }) + '\n\n')
     emit('response.created', { response })
+    if (n === 5) {
+      const question = {
+        id: 'login',
+        header: '账号关联',
+        question: '如果邮箱相同，如何处理已有账号？',
+        options: [
+          {
+            label: '验证邮箱后关联已有账号 (Recommended)',
+            description: '确认邮箱归属后沿用账号。',
+          },
+          { label: '创建独立账号', description: '分别保留登录身份。' },
+        ],
+      }
+      const tool = {
+        type: 'function_call',
+        name: 'request_user_input',
+        call_id: 'ask_login',
+        id: 'fc_login',
+        arguments: JSON.stringify({ questions: [question] }),
+      }
+      emit('response.output_item.done', { output_index: 0, item: tool })
+      emit('response.completed', { response: { ...response, status: 'completed', output: [tool] } })
+      res.end()
+      return
+    }
     emit('response.output_item.added', { item: message, output_index: 0 })
     const delta = (value) =>
       emit('response.output_text.delta', {
@@ -216,6 +241,48 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.equal(calls, 4)
       assert.equal(await page.locator('[data-role=user]').count(), 3)
       await capture('codex-resume')
+      await input.fill('请先向我确认账号关联方式。')
+      await input.press('Enter')
+      const dock = page.locator('.write-space .live-question')
+      await dock.waitFor()
+      assert.equal(await dock.locator(':checked').count(), 0)
+      assert.ok(await dock.getByRole('button', { name: '确认选择' }).isDisabled())
+      await input.fill('保留普通草稿')
+      await input.evaluate((el) => el.setSelectionRange(2, 4))
+      await capture('codex-question')
+      await dock.getByRole('radio').first().check()
+      await dock.locator('.question-head').click()
+      await dock.locator('.question-head').click()
+      assert.equal(await dock.locator(':checked').count(), 1)
+      await click('待处理')
+      const panel = page.getByRole('dialog', { name: '待处理' })
+      await panel.locator('.live-question').waitFor()
+      assert.equal(await panel.locator('input:checked').count(), 1)
+      await capture('codex-inbox')
+      await panel.getByRole('button', { name: '确认并继续' }).click()
+      await page.locator('.live-receipt').getByText('已确认', { exact: true }).waitFor()
+      await page.getByRole('button', { name: '断开连接' }).waitFor()
+      assert.deepEqual(
+        await input.evaluate((el) => [
+          el.value,
+          el.selectionStart,
+          el.selectionEnd,
+          el === document.activeElement,
+        ]),
+        ['保留普通草稿', 2, 4, true],
+      )
+      assert.equal(calls, 6)
+      await capture('codex-answer')
+    })
+    await run(async (page, click, capture) => {
+      await enter(page)
+      await page.locator('.live-history button').first().click()
+      await page.locator('.live-receipt').getByText('已确认', { exact: true }).waitFor()
+      await click('恢复连接')
+      await page.getByRole('button', { name: '断开连接' }).waitFor()
+      assert.equal(calls, 6)
+      assert.equal(await page.locator('.live-receipt').count(), 1)
+      await capture('codex-decision-reopen')
     })
     assert.equal(mcpCalls, 0)
     assert.equal(readFileSync(configPath, 'utf8'), config)

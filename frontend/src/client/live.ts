@@ -15,6 +15,7 @@ export type LiveItem = {
   State: string
 }
 export type LiveSession = {
+  Decisions: LiveDecision[] | null
   Seq: number
   ProjectID: string
   ExecutionID: string
@@ -112,4 +113,43 @@ export const livePort = {
       window.clearTimeout(timer)
     }
   },
+}
+
+export type LiveQuestion = {
+  ID: string
+  Header: string
+  Question: string
+  IsOther: boolean
+  Options: { Label: string; Description: string }[] | null
+}
+export type LiveDecision = {
+  ID: string
+  SessionID: string
+  ExecutionID: string
+  Turn: string
+  Revision: number
+  Kind: string
+  State: string
+  Scope: string
+  Blocking: boolean
+  Questions: LiveQuestion[]
+  Answers: Record<string, string> | null
+}
+export async function resolveDecision(d: LiveDecision, Answers: Record<string, string>) {
+  const ID = crypto.randomUUID()
+  try {
+    return await call<string>('ResolveDecision', {
+      ID,
+      Session: d.SessionID,
+      ExecutionID: d.ExecutionID,
+      RequestID: d.ID,
+      Scope: d.Scope,
+      Revision: d.Revision,
+      Answers,
+    })
+  } catch (error) {
+    const id = await call<string>('LookupOperation', ID).catch(() => null)
+    if (id) return id
+    throw error
+  }
 }

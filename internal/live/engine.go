@@ -144,7 +144,7 @@ func (s *Service) Dispatch(c Command) (string, error) {
 		if !a.Installation.Features.Steer {
 			return "", errors.New("当前会话不支持引导，请使用排队")
 		}
-		if a.State != "running" || a.Turn == "" || a.Turn != c.Turn || a.unconfirmed() {
+		if a.State != "running" || a.Turn == "" || a.Turn != c.Turn || a.unconfirmed() || a.waiting() {
 			return "", stale
 		}
 		if c.Action == "promote" {
@@ -217,6 +217,9 @@ func (a *session) start(it Item) action {
 	a.put(it)
 	params := a.input(it)
 	params["environments"] = []string{}
+	if a.Installation.Features.Questions {
+		params["collaborationMode"] = object{"mode": "plan", "settings": object{"model": a.Model, "reasoning_effort": nil, "developer_instructions": clarifyInstructions}}
+	}
 	return action{"turn/start", it.ID, params}
 }
 func (a *session) dropQueue(id string) {
@@ -269,6 +272,7 @@ func (a *session) disconnect(msg string) {
 	}
 	a.transition(a.ExecutionID, "disconnected")
 	a.ExecutionID = ""
+	a.expireRequests()
 	a.State = "offline"
 	a.Notice = msg
 	a.Turn = ""
