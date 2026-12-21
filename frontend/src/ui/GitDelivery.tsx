@@ -15,6 +15,7 @@ export type Receipt = {
 export type Scope = {
   Session: string
   Directory: string
+  Branches: string[] | null
   Branch: string
   Head: string
   Origin: string
@@ -34,7 +35,17 @@ export const describe = (p: Plan) =>
 export function submit(row: Scope, Plan: Plan, SaveOnly = false) {
   return host('SubmitGit', { Session: row.Session, Token: row.Token, Plan, SaveOnly })
 }
-function Settings({ p, set, batch }: { p: Plan; set: (p: Plan) => void; batch: boolean }) {
+function Settings({
+  p,
+  set,
+  batch,
+  branches,
+}: {
+  p: Plan
+  set: (p: Plan) => void
+  batch: boolean
+  branches: string[]
+}) {
   return (
     <>
       <Dropdown
@@ -51,15 +62,18 @@ function Settings({ p, set, batch }: { p: Plan; set: (p: Plan) => void; batch: b
       />
       {p.Method !== 'commit' && (
         <>
-          <label>
+          <div className="target">
             {p.Method === 'mr' ? 'MR 合入目标' : '推送目标'} · origin /
-            <input
+            <Dropdown
+              editable
+              busy={false}
+              label="Git 目标分支"
+              heading="本地与 origin 跟踪分支"
               value={p.Target}
-              aria-label="Git 目标分支"
-              placeholder="输入分支名"
-              onChange={(e) => set({ ...p, Target: e.target.value.trim() })}
+              options={branches.map((value) => ({ value, label: value }))}
+              select={(target) => set({ ...p, Target: target.trim() })}
             />
-          </label>
+          </div>
           <label>
             <input
               type="checkbox"
@@ -106,6 +120,7 @@ export function GitForm({ row, close }: { row: Scope; close: () => void }) {
             show('')
             tell('')
           }}
+          branches={row.Branches ?? []}
           batch={false}
         />
         <p>由当前 Agent 生成提交说明。下次单击直接按保存的设置执行，Ctrl + 鼠标左键重新配置。</p>
@@ -162,6 +177,10 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
   const [visible, toggle] = useState(false)
   useEffect(() => {
     if (!visible || !stamp) return
+    load([])
+    pick([])
+    confirm(false)
+    tell('')
     let alive = true
     Promise.all(stamp.split(',').map((pair) => host<Scope>('GitPreview', pair.split(':')[0])))
       .then((data) => {
@@ -230,7 +249,12 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
         >
           <div className="transfer-review git-form">
             {!review ? (
-              <Settings batch p={p} set={set} />
+              <Settings
+                batch
+                branches={[...new Set(rows.flatMap((row) => row.Branches ?? []))]}
+                p={p}
+                set={set}
+              />
             ) : (
               <b>
                 {method(p)} {p.Method !== 'commit' && ' → origin/' + p.Target}{' '}

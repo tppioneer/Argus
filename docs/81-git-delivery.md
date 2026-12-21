@@ -25,3 +25,9 @@ UI-06、UI-12、UI-22 至 UI-24 约定普通会话与 Bot 共用分支核对、�
 - 主流程在隔离目录用 Codex CLI 和本机响应服务完成审批、修复、运行 node --test、重启恢复及提交说明生成。实际 git init --bare 创建本机 origin，再 fetch、rebase、commit、push 和 ls-remote 核对。未向业务远端发起 MR。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 6f1dc51dbcbe6d02e0bb070fe91d6b9e75cb5c7d4f6152f7b411693828c09fcd。
+
+## Windows 交付
+
+[构建 a8ea45d](https://github.com/tppioneer/Argus/actions/runs/50838325102) · [安装包](../releases/0.6.0.54/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.54/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[git-preview](evidence/git-02/codex-git-preview.png)。模型响应由本地测试服务提供。

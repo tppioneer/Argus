@@ -76,10 +76,10 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", stale
 	}
 	if c.Agent == "opencode" || a != nil && a.Installation.Agent == "opencode" {
-		if batch != nil || c.Agent != "opencode" {
+		if batch != nil && batch.launch == 0 || c.Agent != "opencode" {
 			return "", stale
 		}
-		return s.openCommand(c, a, info, source)
+		return s.openCommand(c, a, info, source, batch)
 	}
 	if c.Action == "new" {
 		project, err := s.bind(c.ProjectID, c.Directory)

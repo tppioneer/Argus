@@ -54,7 +54,7 @@ func (openAdapter) Inspect(ctx context.Context, i agent.Installation) agent.Inst
 	i.Features = agent.Features{Text: true, ReadOnly: true, Interrupt: true, Resume: strings.Contains(help, "--session")}
 	return i
 }
-func (s *Service) openCommand(c Command, a *session, info agent.Installation, source *session) (string, error) {
+func (s *Service) openCommand(c Command, a *session, info agent.Installation, source *session, batch *Batch) (string, error) {
 	if c.EditPath != "" || c.Directory == "" {
 		return "", stale
 	}
@@ -72,6 +72,22 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		a = newSession()
 		a.Session = Session{ID: uid(), Profile: "opencode", Program: info.Path, ProjectID: c.ProjectID, Directory: c.Directory, Installation: info, Version: info.Version, Title: string([]rune(c.Text)[:min(32, len([]rune(c.Text)))]), Model: pref.OpenModel, Provider: strings.Split(pref.OpenModel, "/")[0], State: "ready"}
 		a.inherit(source)
+		if batch != nil {
+			current, e := batchFrom(s.db, batch.ID)
+			if e != nil || current.Revision != batch.Revision || batch.Worker != "opencode" {
+				return "", stale
+			}
+			t := &batch.Tasks[batch.launch-1]
+			if !batch.eligible(*t) || t.Mode != "read" {
+				return "", stale
+			}
+			a.Title = t.Title
+			a.BatchID = batch.ID
+			a.TaskID = t.ID
+			a.initialBatch = batch
+			t.State = "running"
+			t.SessionID = a.ID
+		}
 		a.assignment = "OpenCode 默认"
 		s.sessions[a.ID] = a
 		s.order = append([]string{a.ID}, s.order...)
@@ -101,6 +117,9 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			return "", stale
 		}
 		a.ExecutionID = uid()
+		if batch != nil {
+			batch.Tasks[batch.launch-1].ExecutionID = a.ExecutionID
+		}
 		a.Turn = uid()
 		a.State = "running"
 		a.Notice = ""

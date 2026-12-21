@@ -141,3 +141,5 @@ codex.db v6 增加 project_bots，v7 增加 bot_batches 及 bot_revisions。配�
 真实库 v8 增加单行 model_pool（模型标识列表与轮转游标），allocations 按 execution 主键记录会话、模型、选择依据和限流说明。当前占用由内存执行态计算。旧会话没有分配历史时不补造记录。
 
 真实库 v9 新增 agent_preferences 保存历史开关、范围和 OpenCode 模型标识。历史按原线程标识在本地去重，首次放入项目下折叠历史。导入仅解析 Codex event_msg 的用户及助手文本。旧库迁移前自动备份。原生凭证由 CLI 管理。
+
+0.6.0.55 沿用 v9，Batch.Worker 随批次 JSON 保存。GitReceipt 与配置随会话存储，结果按原任务查询，无需新建表。历史批次缺省使用 Codex。

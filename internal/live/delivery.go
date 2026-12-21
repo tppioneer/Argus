@@ -16,6 +16,7 @@ type GitPlan struct {
 	Sync           bool
 }
 type GitScope struct {
+	Branches                                                        []string
 	Session, Directory, Branch, Head, Origin, Remote, Token, Reason string
 	Count, Owned                                                    int
 	Verified                                                        bool
@@ -23,6 +24,7 @@ type GitScope struct {
 	Last                                                            *GitReceipt
 }
 type GitReceipt struct {
+	Files                                                          string
 	Plan                                                           GitPlan
 	Execution, Branch, Head, Origin, Stage, Commit, Push, MR, Note string
 }
@@ -32,6 +34,14 @@ type GitRequest struct {
 	SaveOnly       bool
 }
 type gitFile struct{ path, content string }
+
+func fileSet(files []gitFile) string {
+	var list [][2]string
+	for _, f := range files {
+		list = append(list, [2]string{f.path, digest([]byte(f.content))})
+	}
+	return digest(encode(list))
+}
 
 func remoteInfo(dir string) (string, string) {
 	dest, e := gitAt(dir, "remote", "get-url", "--push", "--all", "origin")
@@ -80,6 +90,15 @@ func (s *Service) GitPreview(id string) (GitScope, error) {
 		return GitScope{}, stale
 	}
 	row, _ := s.gitScope(s.sessions[id])
+	if row.Token != "" {
+		refs, _ := gitAt(row.Directory, "for-each-ref", "--count=100", "--format=%(refname)", "refs/heads", "refs/remotes/origin")
+		for _, ref := range strings.Split(refs, "\n") {
+			name := strings.TrimPrefix(strings.TrimPrefix(ref, "refs/heads/"), "refs/remotes/origin/")
+			if name != "HEAD" && validBranch(name) && !slices.Contains(row.Branches, name) {
+				row.Branches = append(row.Branches, name)
+			}
+		}
+	}
 	return row, nil
 }
 func (s *Service) gitScope(a *session) (GitScope, []gitFile) {
@@ -120,7 +139,7 @@ func (s *Service) gitScope(a *session) (GitScope, []gitFile) {
 			continue
 		}
 		root.Close()
-		before, e := gitAt(dir, "show", "HEAD:"+path)
+		before, e := gitOutput(dir, "show", "HEAD:"+path)
 		if e != nil || normalizeSource(before) != normalizeSource(x.Before) || normalizeSource(before) == normalizeSource(x.After) {
 			continue
 		}
@@ -139,11 +158,11 @@ func (s *Service) gitScope(a *session) (GitScope, []gitFile) {
 	if len(files) == 0 && !canContinue(row) {
 		row.Reason = "没有可归属的已验证改动"
 	}
-	row.Token = digest(encode([]any{a.ID, a.seq, row.Head, row.Origin, row.Branch, status, row.Owned}))
+	row.Token = digest(encode([]any{a.ID, a.seq, row.Head, row.Origin, row.Branch, status, fileSet(files)}))
 	return row, files
 }
 func normalizeSource(text string) string {
-	return strings.TrimSpace(strings.ReplaceAll(text, "\r\n", "\n"))
+	return strings.ReplaceAll(text, "\r\n", "\n")
 }
 func canContinue(row GitScope) bool {
 	p := row.Last
@@ -195,7 +214,7 @@ func (s *Service) beginGit(a *session, req GitRequest) error {
 	if p.Sync && row.Count != len(files) {
 		return errors.New("同步需要独立的干净基线，已保留工作区")
 	}
-	r := GitReceipt{Plan: p, Execution: uid(), Branch: row.Branch, Head: row.Head, Origin: row.Origin, Stage: "prompt"}
+	r := GitReceipt{Files: fileSet(files), Plan: p, Execution: uid(), Branch: row.Branch, Head: row.Head, Origin: row.Origin, Stage: "prompt"}
 	if len(files) == 0 {
 		if !canContinue(row) || p.Method == "commit" || p.Sync {
 			return stale
@@ -240,7 +259,7 @@ func (s *Service) finishPrompt(a *session, state string) {
 	a.Ship = nil
 	row, files := s.gitScope(a)
 	a.Ship = &r
-	if row.Branch != r.Branch || row.Head != r.Head || row.Origin != r.Origin || len(files) == 0 && r.Commit == "" || r.Plan.Sync && row.Count != len(files) {
+	if fileSet(files) != r.Files || row.Branch != r.Branch || row.Head != r.Head || row.Origin != r.Origin || len(files) == 0 && r.Commit == "" || r.Plan.Sync && row.Count != len(files) {
 		s.finishDelivery(a, r, "stopped", "仓库或改动已变化，请重新核对")
 		return
 	}
@@ -308,6 +327,9 @@ func deliverGit(dir string, r *GitReceipt, message string, files []gitFile, save
 			if e != nil {
 				return "stopped", "目标分支不可用"
 			}
+			if !current() || head() != r.Head {
+				return "stopped", "同步基线已变化"
+			}
 			if _, e = git("rebase", "--autostash", tip); e != nil {
 				return "stopped", "rebase 未完成，请检查冲突"
 			}
@@ -364,6 +386,9 @@ func deliverGit(dir string, r *GitReceipt, message string, files []gitFile, save
 	}
 	if !current() || head() != r.Commit {
 		return "stopped", "请核对来源分支"
+	}
+	if actual, err := git("ls-remote", "--heads", "origin", "refs/heads/"+r.Branch); err != nil || !strings.HasPrefix(actual, r.Commit+"\t") {
+		return "unknown", "远端来源分支待核对"
 	}
 	out, e := git("mr", r.Plan.Target)
 	if e != nil {

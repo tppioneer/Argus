@@ -105,7 +105,7 @@ function Titlebar({
           onClick={switchMode}
           title={live ? '返回模拟工作区，后台对话继续运行' : '连接真实 Codex App Server'}
         >
-          {live ? 'Codex · 真实对话' : 'Mock · 模拟数据'}
+          {live ? '本机 Agent' : 'Mock · 模拟数据'}
           <span className="mode-link">{live ? '返回 Mock' : '使用 Codex'}</span>
         </button>
       ) : (

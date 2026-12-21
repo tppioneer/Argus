@@ -422,7 +422,7 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("plan pending")
 		return Batch{}
 	}
-	batch := preview(PlanIntent{ID: uid(), BotID: bot.ID, Text: "search\nupload\npage\norder\nsubmit\nfilter"}, 4)
+	batch := preview(PlanIntent{ID: uid(), BotID: bot.ID, Text: "search\n#1051 upload\npage\norder\nsubmit\nfilter"}, 4)
 	batch = preview(PlanIntent{ID: uid(), BotID: bot.ID, BatchID: batch.ID, Revision: batch.Revision, Text: "split-order"}, 5)
 	approved, e := s.ApprovePlan(Approval{BatchID: batch.ID, Revision: batch.Revision, Mode: "mr", Target: "release/next"})
 	if e != nil || approved.Authorization == "" || approved.Tasks[4].Depends[0] != 4 {
@@ -490,6 +490,19 @@ func TestCodexConversation(t *testing.T) {
 	if e != nil || !strings.Contains(transfer.Prompt, "原路退款") || transfer.Target != "opencode" || transfer.Scope == "" {
 		t.Fatal("handoff", e)
 	}
+	linked, e := s.ControlBatch(BatchAction{BatchID: final.ID, Revision: final.Revision, Action: "link", TaskID: final.Tasks[1].ID, Text: "#1056 additional evidence for #1051"})
+	if e != nil {
+		t.Fatal("link", e)
+	}
+	_, e = s.ControlBatch(BatchAction{BatchID: linked.ID, Revision: linked.Revision, Action: "append", Text: "#1057 independent review"})
+	if e != nil {
+		t.Fatal("append", e)
+	}
+	expanded := awaitBatch(final.ID)
+	if len(expanded.Sources) != 8 || len(expanded.Tasks) != 6 || expanded.Tasks[5].Mode != "read" || len(expanded.Tasks[1].Sources) != 2 || expanded.Tasks[1].SessionID != final.Tasks[1].SessionID {
+		t.Fatal("eight sources")
+	}
+	t.Log("eight sources and six independent receipts; linked task retained its session")
 	t.Log("independent child sessions returned five durable results")
 	t.Log("native read-only planner preserved six sources through two revisions and scoped approval")
 	Close(s)

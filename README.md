@@ -1,12 +1,14 @@
 # Argus · Windows 客户端
 
-当前工单交付 [GIT-02](docs/81-git-delivery.md) · Windows 0.6.0.54
+当前工单交付 [V0.5-复验](docs/82-task-integration.md) · Windows 0.6.0.55
 
-[下载 0.6.0.53 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.53/Argus-Setup-Windows-x64.zip) · [0.6.0.54 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
+[下载 0.6.0.54 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.54/Argus-Setup-Windows-x64.zip) · [0.6.0.55 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
 
 **体验入口**　从标题栏点「Mock 体验」。[九页截图指南](releases/0.6.0.42/Argus-Mock-UI.pdf) · [演练与验收](docs/69-mock-ui.md)。产品负责人已确认体验通过。
 
-[当前工作范围](docs/02-roadmap.md#当前工作范围)　[V0.1 执行记录和恢复](docs/68-execution-receipts.md)已交付。[我的 Bot 架构](docs/63-my-bot-architecture.md)按 V0.2–V1.0 分期落地。以下 Bot、模型上限与跨项目派发记录仅描述旧版 Mock。
+**V0.5 本机工作区**　标题栏选择「使用 Codex」，添加本地项目后从「我的 Bot」开始。确认拆单计划后查看各子会话、执行记录和分支交付。设置中可接入 OpenCode 处理只读文本。企业 MR 命令仍需现场核对。下方早期 Mock 版本记录只描述模拟工作区。
+
+[12 项工单与验证范围](docs/82-task-integration.md) · [版本计划](docs/02-roadmap.md#当前工作范围) · [我的 Bot 架构](docs/63-my-bot-architecture.md) · [安装与校验](docs/21-windows-release.md)
 
 [LIVE-07 · 受控修改](docs/67-controlled-edits.md) · [LIVE-06 · 真实提问](docs/66-live-decisions.md) · [LIVE-05 · 项目工作台](docs/65-live-workbench.md)　选择「使用 Codex」，从本地项目或默认目录开始对话。
 

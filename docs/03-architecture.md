@@ -144,4 +144,10 @@ V0.1 要先解决三个具体耦合点。[现有启动](../internal/live/engine.
 
 [项目身份与执行](65-live-workbench.md)、[决定](66-live-decisions.md)、[单文件修改与命令](67-controlled-edits.md)和[结果回执](68-execution-receipts.md)已在独立会话路径落地。真实执行使用 Go 宿主管理的独立 Codex App Server，原生进程只读。获准的单文件替换和固定测试由宿主实施。实际接口及表以 LIVE-05 至 LIVE-08 的契约和存储章节为准。
 
-[MOCK-UI](69-mock-ui.md) 仅在 React 内部持有体验数据，无生产编排、执行适配器、业务存储或交付接口。正式 V0.2 在用户体验确认后另行实施。
+[MOCK-UI](69-mock-ui.md) 仅在 React 内部持有体验数据，无生产编排、执行适配器、业务存储或交付接口。用户确认后，正式实现使用下述独立服务。
+
+### V0.2–V0.5 本机任务执行
+
+[项目 Bot](70-project-bots.md)绑定本地项目。Codex 独立进程生成只读计划。批次保存来源、版本和任务清单，用户确认后宿主按依赖和名额派发。任务引用会话和历次结果。Codex 与 OpenCode 各自使用独立原生上下文。OpenCode 可承担文本分析，受控修改仍由 Codex 会话发起，宿主执行。
+
+[工作树](75-task-worktrees.md)跟随任务。交接只传文本和证据快照。归档保留原分支，清理单独核对。交付前重新绑定当前项目、分支、HEAD、推送地址与已验证文件内容。按提交、推送和 MR 分段保存回执。详情见[联验记录](82-task-integration.md)。

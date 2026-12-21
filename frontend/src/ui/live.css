@@ -472,13 +472,34 @@ dialog:has(.live-center) {
   border-top: var(--rule);
   padding: 12px 20px;
 }
-.git-form input:not([type='checkbox']) {
-  border: var(--rule);
-  border-radius: 6px;
-  padding: 8px;
-  color: inherit;
-  background: var(--argus-chat-bg);
-  margin-left: 6px;
+.transfer-review.git-form {
+  gap: 9px;
+  padding: 10px 12px 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.git-form > p {
+  margin: 0;
+}
+.git-form .target {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.transfer-review.git-form pre {
+  max-height: 20vh;
+  overflow: auto;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.transfer-review > .review-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--argus-chat-surface);
+  padding: 8px 0;
+  border-top: var(--rule);
 }
 .git-form section {
   padding: 10px 0;

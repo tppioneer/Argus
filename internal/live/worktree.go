@@ -12,9 +12,13 @@ import (
 )
 
 func gitAt(dir string, args ...string) (string, error) {
+	v, e := gitOutput(dir, args...)
+	return strings.TrimSpace(v), e
+}
+func gitOutput(dir string, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.quotePath=false", "-C", dir}, args...)...)
+	cmd := exec.CommandContext(ctx, "git", append([]string{"--literal-pathspecs", "-c", "core.quotePath=false", "-C", dir}, args...)...)
 	prepare(cmd)
 	cmd.WaitDelay = 2 * time.Second
 	for _, v := range os.Environ() {
@@ -27,7 +31,7 @@ func gitAt(dir string, args ...string) (string, error) {
 	if e != nil {
 		return "", errors.New("Git " + args[0] + " 未完成，请核对本地仓库与分支")
 	}
-	return strings.TrimSpace(string(out)), nil
+	return string(out), nil
 }
 func (a *session) writeDir() string {
 	if a.Workspace != "" {

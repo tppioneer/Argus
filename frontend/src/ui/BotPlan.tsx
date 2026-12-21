@@ -142,7 +142,7 @@ export function BotPlan({
                 重试 · 回到队尾
               </button>
             )}
-            {task.State === 'analyzed' && task.Mode === 'read' && (
+            {b.Worker !== 'opencode' && task.State === 'analyzed' && task.Mode === 'read' && (
               <button
                 className="guide"
                 disabled={busy}
@@ -185,11 +185,15 @@ export function BotPlan({
               heading="本批次权限"
               busy={busy}
               value={mode}
-              options={[
-                { label: '仅分析', value: 'read' },
-                { label: '修改与测试', value: 'verify' },
-                { label: '自动交付至 MR', value: 'mr' },
-              ]}
+              options={
+                b.Worker === 'opencode'
+                  ? [{ label: 'OpenCode · 仅分析', value: 'read' }]
+                  : [
+                      { label: '仅分析', value: 'read' },
+                      { label: '修改与测试', value: 'verify' },
+                      { label: '自动交付至 MR', value: 'mr' },
+                    ]
+              }
               select={setMode}
             />
             {mode === 'mr' && (

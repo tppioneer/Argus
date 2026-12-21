@@ -498,6 +498,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             bots={() => {
               save()
               inspect('')
+              readCode(undefined)
               showBots(true)
             }}
             inbox={() => {

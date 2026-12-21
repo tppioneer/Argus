@@ -54,6 +54,7 @@ export type BotTask = {
   Checks: string[]
 }
 export type Batch = {
+  Worker: string
   Authorization: string
   Notice: string
   Program: string

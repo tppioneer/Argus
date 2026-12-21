@@ -476,3 +476,9 @@ OpenReference(sessionID,reference) 处理会话正文或已提议变更出现的
 ### GIT-02
 
 GitPreview(sessionID) 返回当前分支、HEAD、origin 摘要、可用改动数、配置、上次回执和短期范围 Token。GitPrompt(branch,plan) 只返回文本。SubmitGit({Session,Token,Plan,SaveOnly}) 仅接受当前会话和通过核对的分支。Plan.Method 为 commit、push 或 mr，Target 为不带远端前缀的分支名，Sync 默认关闭。普通会话配置绑定仓库、会话、分支和远端。批次按选中项独立请求，不保存扩选状态。
+
+### V0.5 联验
+
+PlanIntent.Program 接受本机 Codex 路径或 opencode 标识。后者在宿主解析为本机程序，Batch.Worker 为 opencode，Mode 为 read。旧批次 Worker 为空时保持 Codex 语义。并发名额和结果归属按同一任务账本核对。
+
+GitPreview 的 Branches 为候选分支名列表，可为空。最多读取本地和 origin 跟踪引用合计 100 条，去除前缀并去重，不触发网络同步。候选项不授予交付权限。范围令牌含已核对文件的内容摘要。GitReceipt.Files 关联交付文件摘要。继续原提交前核对 HEAD，创建 MR 前核对已推送的提交。

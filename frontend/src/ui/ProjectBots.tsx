@@ -27,6 +27,13 @@ type Props = {
 const icons = { 任务: ListChecks, 分析: Search, 资料: FileText }
 export function ProjectBots(props: Props) {
   const { visible, projects, initial, programs, folder } = props
+  const [candidate, second] = useState(false)
+  useEffect(() => {
+    if (props.visible)
+      host<{ Agent: string }[]>('DiscoverAgents')
+        .then((rows) => second(rows.some((i) => i.Agent === 'opencode')))
+        .catch(() => second(false))
+  }, [props.visible])
   const [all, list] = useState<ProjectBot[]>([])
   const [id, choose] = useState('')
   const [form, edit] = useState<ProjectBot>()
@@ -76,6 +83,7 @@ export function ProjectBots(props: Props) {
     .find((d) => d.State === 'pending' && batch?.Tasks?.some((t) => t.SessionID === d.SessionID))
   const request = rule ?? pendingAction
   const [link, linkTo] = useState('')
+  useEffect(() => linkTo(''), [current, botID])
   if (!visible) return null
   const options = programs.map((value, i) => ({
     value,
@@ -210,7 +218,7 @@ export function ProjectBots(props: Props) {
           <Dropdown
             label="切换 Bot"
             heading="我的 Bot"
-            value={key}
+            value={bot.ID}
             options={all.map((b) => ({
               value: b.ID,
               label: b.Name,
@@ -373,12 +381,21 @@ export function ProjectBots(props: Props) {
               onChange={(e) => put(e.target.value)}
             />
             <div className="review-row">
-              <button onClick={() => show(true)}>{project?.Name}</button>子 Agent
+              <button onClick={() => show(true)}>{project?.Name}</button>
+              <span>子 Agent</span>
               <Dropdown
                 label="子 Agent"
                 heading="执行者"
-                value={batch?.Program ?? workers[key] ?? bot.Program}
-                options={options}
+                value={
+                  batch?.Worker === 'opencode'
+                    ? 'opencode'
+                    : (batch?.Program ?? workers[key] ?? bot.Program)
+                }
+                options={
+                  candidate || batch?.Worker === 'opencode'
+                    ? [...options, { value: 'opencode', label: 'OpenCode', description: '仅分析' }]
+                    : options
+                }
                 busy={!!batch}
                 select={(v) => worker({ ...workers, [key]: v })}
               />

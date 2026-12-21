@@ -207,3 +207,7 @@ AppRoot  注入 ArgusPort，挂载一份同步器
 ### MOCK-UI 体验入口
 
 [独立演练](69-mock-ui.md)由 Mock 工作区标题栏进入。隐藏并保留原组件树，退出时销毁演练状态并恢复原主题。固定问题区复用 LiveDecisionCard 和 DecisionInbox，演练不绑定真实决定方法。示例只在当前体验中保存分支选择与逐步回执。复用 Dropdown，收起菜单后 Esc 可继续关闭弹窗。对应产品功能依原工单实施。
+
+### V0.5 联验
+
+ProjectBots 按名称显示项目内 Bot，选择子执行者与名额。OpenCode 只提供分析。BotPlan 展示当前批次任务，首次业务答复无预选。进入 Bot 时清除会话代码预览。GitDelivery 使用共用可编辑 Dropdown 输入或选择目标，保持提交预览和聊天草稿分离。批量交付重开后不预选，默认仅提交。预览文本独立滚动，操作按钮固定在弹窗底部。见[联验记录](82-task-integration.md)。

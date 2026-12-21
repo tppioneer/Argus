@@ -10,11 +10,11 @@ T01–T22 已提供模拟主流程和 [31 条逐项验收记录](15-acceptance.m
 
 ## 当前工作范围
 
-**V0.1 的 LIVE-05 至 LIVE-08 已交付。** [MOCK-UI 客户端验收通过](69-mock-ui.md)，用户已明确确认，按 BOT-01 至 GIT-02 顺序推进。新增的公共约定随原工单自然落地，不要求先建 Bot 表、界面、队列或调度器。T01–T22 和 31 条 Mock 验收保留原编号与结论。
+**已推进到 V0.5。** V0.1 的 LIVE-05 至 LIVE-08 已交付，用户已确认 [MOCK-UI](69-mock-ui.md)。[V0.2–V0.5 的 12 个工单和联验记录](82-task-integration.md)覆盖独立工作区内的本机 Agent、任务编排和 Git 交付。模型使用本机响应服务验证，企业 MR 与业务 MCP 仍需现场环境。下一阶段为 V1.0，本次未启动。
 
-撤销 0.6.0.18 后关于移出 Bot 的排期决定。「我的 Bot」恢复为 V0.2 起的产品范围。本次只交付[架构和依赖](63-my-bot-architecture.md)，不变更安装包或原型。交互按 [viewshot-v2 冲突裁定](06-baseline.md#interaction-v2)执行。历史代码和资料保留，既有 CI 照常。下面的 Windows 文件版本号与产品里程碑分别计数。
+[Bot 架构](63-my-bot-architecture.md)和 [viewshot-v2 交互裁定](06-baseline.md#interaction-v2)适用于当前实现。Windows 文件版本与产品里程碑分别计数。旧版本的 Mock 记录保留，测试结果按来源区分。
 
-### 0.6.0.42 进度
+### V0.1 和早期模拟验收记录
 
 [LIVE-05 项目工作台](65-live-workbench.md)及 [LIVE-06 真实提问](66-live-decisions.md)已交付。[LIVE-07 受控修改](67-controlled-edits.md)已交付。[LIVE-08 结果与恢复](68-execution-receipts.md)已交付。
 
@@ -29,7 +29,7 @@ T01–T22 已提供模拟主流程和 [31 条逐项验收记录](15-acceptance.m
 | V0.5 | [快捷提交](50-quick-submit.md)、[链接](51-chat-links.md)、[富文本](52-rich-results.md)、[设置中心](53-settings-center.md) | 真实外部程序、消息投递及执行反馈 |
 | V1.0 | [项目与搜索](54-project-catalog.md)、[会话整理](55-session-menu.md)、[安装升级和备份恢复](56-upgrade-profile.md)、[启动提示](58-startup-recovery.md) | 真实多项目数据与失败后的恢复。当前仅核对正常升级与还原 |
 
-Windows 客户端默认进入 Mock，用户可选择真实 Codex。以上按已实现范围记账，未发布正式 V1.0。两项 Windows 手动验收已完成。后续仍按下方依赖顺序评估真实接入。
+Windows 客户端默认进入 Mock，用户可选择真实 Codex。以上按已实现范围记账，未发布正式 V1.0。两项 Windows 手动验收已完成。当前实现及外部依赖见[真实交付索引](#真实交付索引)。
 
 ## 节奏与范围
 

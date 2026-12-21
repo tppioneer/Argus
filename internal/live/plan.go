@@ -27,6 +27,7 @@ type Task struct {
 	Checks                                                []string
 }
 type Batch struct {
+	Worker                                                                                     string
 	Origin                                                                                     string
 	ReadScope                                                                                  *Decision
 	Notice                                                                                     string
@@ -121,6 +122,15 @@ func (s *Service) preparePlan(c PlanIntent) (Batch, Command, error) {
 	}
 	if c.BatchID == "" {
 		b = Batch{ID: uid(), BotID: bot.ID, ProjectID: p.ID, Program: c.Program, Mode: "read"}
+		if b.Program == "opencode" {
+			agents := openAdapter{}.Discover()
+			pref, err := s.preferences()
+			if len(agents) == 0 || err != nil || pref.OpenModel == "" {
+				return b, cmd, errors.New("请在设置中核对 OpenCode 与默认模型")
+			}
+			b.Program = agents[0].Path
+			b.Worker = "opencode"
+		}
 		if b.Program == "" {
 			b.Program = bot.Program
 		}
@@ -263,6 +273,9 @@ func (s *Service) ApprovePlan(r Approval) (Batch, error) {
 	}
 	if _, e = s.botProject(b.ProjectID); e != nil {
 		return Batch{}, e
+	}
+	if b.Worker == "opencode" && r.Mode != "read" {
+		return Batch{}, stale
 	}
 	switch r.Mode {
 	case "read", "verify":

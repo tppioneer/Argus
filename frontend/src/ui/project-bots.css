@@ -171,3 +171,42 @@
   overflow: auto;
   flex: none;
 }
+.project-bots .bot-input .review-row > button.primary {
+  min-width: 94px;
+  width: auto;
+  height: 34px;
+  padding: 0 14px;
+  white-space: nowrap;
+  border-radius: 10px;
+  flex: none;
+}
+.project-bots .bot-input .review-row {
+  gap: 10px;
+}
+.project-bots .bot-input .review-row > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.bot-task summary small {
+  margin-left: 12px;
+  font-weight: 400;
+}
+.project-bots > .review-bar {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 46px;
+  gap: 10px;
+}
+.live-center .live-config {
+  padding: 16px 22px;
+}
+.live-center .model-config p {
+  margin: 8px 0;
+  line-height: 1.65;
+}
+.live-center .model-config input {
+  margin-right: 8px;
+}
+.live-center .model-config .secondary {
+  margin-top: 6px;
+}
