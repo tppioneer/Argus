@@ -502,3 +502,6 @@ HandoffTargets(source) 只列出本机可对话候选。HandoffFor(source,target
 ### AG-05 会话传输
 
 Dispatch 仍使用原 Command。Agent=opencode 保留 run，opencode-acp 使用 ACP v1。例子为 {"Agent":"opencode-acp","Action":"send","ReadPath":"src/sum.js","Text":"解释求和过程"}，其他身份字段沿用已绑定会话。ReadPath 只用于当前输入，后续排队不继承。session/update 在确认 Thread 后写入本地序号，end_turn/取消/未核实分开处理。
+
+### AG-06 只读执行者
+WorkerPrograms() 返回可派发的本机安装。PlanIntent.Program 支持 dsh、opencode-acp、opencode，主控继续由 bot.Program 指定。示例为 {"Agent":"dsh","Profile":"dsh","Model":"deepseek-v4-flash","PendingNative":false}。会话失败标记 PendingNative 时只回看，对应 Task.State=unconfirmed，禁止自动重排。确认取消后回到 interrupted，手动重试使用原 Task.ID、新会话和新 ExecutionID。

@@ -87,8 +87,8 @@ func (a *session) recordState(tx *sql.Tx, id, state string, revision int) error 
 		return nil
 	}
 	r := ExecutionResult{ResultID: uid(), ExecutionID: id, SessionID: a.ID, ProjectID: a.ProjectID, Agent: "Codex", Model: a.Model, Thread: a.Thread, Outcome: state, FinishedAt: time.Now().UTC().Format(time.RFC3339Nano), Check: "not_run"}
-	if a.Installation.Agent == "opencode" {
-		r.Agent = "OpenCode"
+	if name := map[string]string{"opencode": "OpenCode", "opencode-acp": "OpenCode ACP", "dsh": "DeepSeek Harness", "agy": "Antigravity", "zcode": "ZCode"}[a.Installation.Agent]; name != "" {
+		r.Agent = name
 	}
 	rows, err := tx.Query("SELECT turn_id FROM native_turns WHERE execution_id=? ORDER BY rowid", id)
 	if err != nil {

@@ -95,11 +95,17 @@ func TestOpenCodeSession(t *testing.T) {
 			time.Sleep(100 * time.Millisecond)
 		}
 	}
+	checkWorker(t, s, c)
+}
+func checkWorker(t *testing.T, s *Service, c Command) {
+	t.Helper()
+	exe := c.Program
+	var e error
 	bot := ProjectBot{ID: uid(), ProjectID: c.ProjectID, Limit: 3, Name: "read-only"}
 	if _, e = s.db.Exec("INSERT INTO project_bots VALUES(?,?,1,?)", bot.ID, bot.ProjectID, string(encode(bot))); e != nil {
 		t.Fatal(e)
 	}
-	b := Batch{ID: uid(), BotID: bot.ID, State: "approved", Program: exe, Worker: "opencode", ProjectID: bot.ProjectID, Authorization: uid(), Mode: "read", Sources: []string{"upload"}, Tasks: []Task{{ID: uid(), Title: "upload", Mode: "read", State: "ready", Sources: []int{1}, Checks: []string{"cause"}}}}
+	b := Batch{ID: uid(), BotID: bot.ID, State: "approved", Program: exe, Worker: c.Agent, ProjectID: bot.ProjectID, Authorization: uid(), Mode: "read", Sources: []string{"upload"}, Tasks: []Task{{ID: uid(), Title: "upload", Mode: "read", State: "ready", Sources: []int{1}, Checks: []string{"cause"}}}}
 	if e = s.saveBatch(&b); e != nil {
 		t.Fatal(e)
 	}
@@ -112,7 +118,7 @@ func TestOpenCodeSession(t *testing.T) {
 			t.Fatal(err)
 		}
 		if batches[0].State == "done" && batches[0].Tasks[0].ResultID != "" {
-			t.Log("OpenCode worker delivered independent bot receipt")
+			t.Log("Agent worker delivered independent bot receipt")
 			return
 		}
 		time.Sleep(100 * time.Millisecond)

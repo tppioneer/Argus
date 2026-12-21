@@ -37,7 +37,7 @@ func (s *Service) registerPrograms(root string, paths []string) {
 	s.book = b
 	s.catalog = agent.New(codexAdapter{paths: paths}, openAdapter{},
 		nativeProgram{b, "opencode-acp", "opencode", "ACP", inspectOpenACP},
-		nativeProgram{b, "dsh", "dsh", "ACP", nil},
+		nativeProgram{b, "dsh", "dsh", "ACP", inspectDSH},
 		nativeProgram{b, "agy", "agy", "ACP", nil},
 		nativeProgram{b, "zcode", "zcode", "ZCode Protocol", nil})
 }
@@ -118,6 +118,9 @@ func (n nativeProgram) Discover() []agent.Installation {
 		}
 		found = append(found, agent.Installation{Path: p, Agent: n.id, Source: src, Transport: n.transport})
 	}
+	if n.id == "dsh" {
+		found = append(findDSH(), found...)
+	}
 	return found
 }
 func (n nativeProgram) Inspect(ctx context.Context, i agent.Installation) agent.Installation {
@@ -151,4 +154,21 @@ func (s *Service) HandoffTargets(id string) ([]agent.Installation, error) {
 		}
 	}
 	return out, nil
+}
+
+func (s *Service) WorkerPrograms() ([]agent.Installation, error) {
+	if s.catalog == nil {
+		return nil, unavailable
+	}
+	var found = []agent.Installation{}
+	for _, i := range s.catalog.Discover() {
+		if !external(i.Agent) {
+			continue
+		}
+		info := s.catalog.Inspect(i.Agent, i.Path, false)
+		if info.Features.ReadOnly && info.Features.Text && info.Reason == "" {
+			found = append(found, info)
+		}
+	}
+	return found, nil
 }

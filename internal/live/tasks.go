@@ -88,7 +88,7 @@ func (s *Service) ControlBatch(c BatchAction) (Batch, error) {
 		}
 		b.State = "paused"
 	case "verify", "retry", "link", "supplement":
-		if b.Worker == "opencode" && c.Action == "verify" {
+		if external(b.Worker) && c.Action == "verify" {
 			return Batch{}, stale
 		}
 		if c.Action == "link" {
@@ -308,6 +308,10 @@ func (a *session) finishTask(tx *sql.Tx) error {
 		t.ResultID = result
 		t.State = "interrupted"
 		t.Summary = outcome
+		if a.PendingNative {
+			t.State = "unconfirmed"
+			t.Summary = "原生队列待核实，未重发"
+		}
 		if outcome == "verified" {
 			t.State = "verified"
 			t.Summary = "测试通过 · " + a.Changes[len(a.Changes)-1].Path
@@ -415,7 +419,7 @@ func (s *Service) BatchReport(id string, rev int, save bool) (string, error) {
 	}
 	fmt.Fprintf(&text, "# 项目结果 · %s\n\n%d 条来源 · %d 项任务 · v%d\n", project, len(b.Sources), len(b.Tasks), b.Version)
 	for _, t := range b.Tasks {
-		status := map[string]string{"verified": "已验证", "analyzed": "已分析", "ready": "待派发", "decision": "等待决定", "scope": "核对范围", "running": "执行中", "interrupted": "中断"}[t.State]
+		status := map[string]string{"verified": "已验证", "analyzed": "已分析", "ready": "待派发", "decision": "等待决定", "scope": "核对范围", "running": "执行中", "interrupted": "中断", "unconfirmed": "待核实"}[t.State]
 		if t.State == "verified" {
 			status = fmt.Sprintf("修订 %d 已验证 %d 条，待核对 %d 条", t.ScopeRevision, t.ScopeCount, len(t.Sources)-t.ScopeCount)
 		}

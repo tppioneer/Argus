@@ -73,6 +73,9 @@ func (s *Service) startNative(a *session, text string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	a.checkCancel = cancel
 	n := nativeTurn{a.ExecutionID, a.Thread, a.Model, filepath.Join(filepath.Dir(s.directory), "sessions", a.ID), a.Program, a.Installation.Agent, text, make(chan struct{})}
+	if n.agent == "dsh" {
+		n.model = dshModel
+	}
 	a.stopNative = n.stop
 	s.wg.Add(1)
 	go func() {
@@ -106,6 +109,11 @@ func (s *Service) startNative(a *session, text string) {
 		a.ExecutionID = ""
 		a.Turn = ""
 		a.State = "ready"
+		if n.agent == "dsh" && state == "failed" {
+			a.PendingNative = true
+			a.State = "offline"
+			a.Notice = "DSH 原生队列待核实。保留历史，未重新派发。"
+		}
 		if state != "completed" {
 			a.Paused = len(a.Queue) > 0
 		}
@@ -142,6 +150,16 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		s.prepareProvider(n.root)
 	}
 	cmd := openACPCommand(ctx, n.program, n.root)
+	if n.agent == "dsh" {
+		if !dshBundles(n.program) {
+			return "", stale
+		}
+		var err error
+		cmd, err = dshCommand(ctx, n.program, n.root)
+		if err != nil {
+			return "", err
+		}
+	}
 	c, e := startACP(cmd)
 	if e != nil {
 		return "", e

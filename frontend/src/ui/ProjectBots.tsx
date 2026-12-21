@@ -1,3 +1,4 @@
+import { programNames } from './AgentHistory.js'
 import { BotPlan } from './BotPlan.js'
 import { enterToSend } from './enterToSend.js'
 import type { Batch } from '../client/projectBots.js'
@@ -28,12 +29,12 @@ type Props = {
 const icons = { 任务: ListChecks, 分析: Search, 资料: FileText }
 export function ProjectBots(props: Props) {
   const { visible, projects, initial, programs, folder } = props
-  const [candidate, second] = useState(false)
+  const [candidate, second] = useState<string[]>([])
   useEffect(() => {
     if (props.visible)
-      host<{ Agent: string }[]>('DiscoverAgents')
-        .then((rows) => second(rows.some((i) => i.Agent === 'opencode')))
-        .catch(() => second(false))
+      host<{ Agent: string }[]>('WorkerPrograms')
+        .then((rows) => second([...new Set(rows.map((x) => x.Agent))]))
+        .catch(() => second([]))
   }, [props.visible])
   const [all, list] = useState<ProjectBot[]>([])
   const [id, choose] = useState('')
@@ -397,16 +398,17 @@ export function ProjectBots(props: Props) {
               <Dropdown
                 label="子 Agent"
                 heading="执行者"
-                value={
-                  batch?.Worker === 'opencode'
-                    ? 'opencode'
-                    : (batch?.Program ?? workers[key] ?? bot.Program)
-                }
-                options={
-                  candidate || batch?.Worker === 'opencode'
-                    ? [...options, { value: 'opencode', label: 'OpenCode', description: '仅分析' }]
-                    : options
-                }
+                value={batch?.Worker || (batch?.Program ?? workers[key] ?? bot.Program)}
+                options={[
+                  ...options,
+                  ...[...new Set([...candidate, ...(batch?.Worker ? [batch.Worker] : [])])].map(
+                    (value) => ({
+                      value,
+                      label: programNames[value] || value,
+                      description: '仅分析',
+                    }),
+                  ),
+                ]}
                 busy={!!batch}
                 select={(v) => worker({ ...workers, [key]: v })}
               />

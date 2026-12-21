@@ -21,7 +21,7 @@ export function BotPlan({
   busy: boolean
 }) {
   const [review, open] = useState(false)
-  const defaultMode = b.Worker === 'opencode' ? 'read' : 'verify'
+  const defaultMode = !!b.Worker ? 'read' : 'verify'
   const [mode, setMode] = useState(defaultMode)
   const [scope, setScope] = useState<{
     Remote: string
@@ -69,6 +69,7 @@ export function BotPlan({
     analyzed: '已分析',
     running: '执行中',
     interrupted: '已中断',
+    unconfirmed: '原生队列待核实',
     verified: '已验证',
     candidate: '待确认',
     decision: '等待决定',
@@ -175,7 +176,7 @@ export function BotPlan({
                 重试 · 回到队尾
               </button>
             )}
-            {b.Worker !== 'opencode' && task.State === 'analyzed' && task.Mode === 'read' && (
+            {!b.Worker && task.State === 'analyzed' && task.Mode === 'read' && (
               <button
                 className="guide"
                 disabled={busy}
@@ -243,8 +244,8 @@ export function BotPlan({
               busy={busy}
               value={mode}
               options={
-                b.Worker === 'opencode'
-                  ? [{ label: 'OpenCode · 仅分析', value: 'read' }]
+                !!b.Worker
+                  ? [{ label: '仅分析', value: 'read' }]
                   : [
                       { label: '仅分析', value: 'read' },
                       { label: '修改与测试', value: 'verify' },

@@ -827,6 +827,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         options={[
                           { value: 'codex', label: 'Codex' },
                           {
+                            value: 'dsh',
+                            label: 'DeepSeek Harness',
+                            description: 'ACP · 独立配置',
+                          },
+                          {
                             value: 'opencode-acp',
                             label: 'OpenCode ACP',
                             description: '可附加指定源码',
@@ -852,7 +857,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           </>
                         )}
                         {session?.Model ||
-                          (isOpen ? preferences.OpenModel || '请配置模型' : null) ||
+                          (agentId === 'dsh'
+                            ? 'deepseek-v4-flash'
+                            : isOpen
+                              ? preferences.OpenModel || '请配置模型'
+                              : null) ||
                           (!pool.Models.length ? (
                             '本机默认模型'
                           ) : (

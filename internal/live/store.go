@@ -28,6 +28,7 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	PendingNative                                                                                 bool
 	NativeCursor                                                                                  int64
 	NativeRequest                                                                                 string
 	Ship                                                                                          *GitReceipt

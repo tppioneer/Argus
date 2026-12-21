@@ -1,6 +1,7 @@
 package live
 
 import (
+	"argus.local/desktop/internal/agent"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -131,6 +132,10 @@ func (s *Service) BotBatches(bot string) ([]Batch, error) {
 	return out, nil
 }
 func (s *Service) preparePlan(c PlanIntent) (Batch, Command, error) {
+	var workers []agent.Installation
+	if c.BatchID == "" && external(c.Program) {
+		workers, _ = s.WorkerPrograms()
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var b Batch
@@ -151,14 +156,19 @@ func (s *Service) preparePlan(c PlanIntent) (Batch, Command, error) {
 	}
 	if c.BatchID == "" {
 		b = Batch{ID: uid(), BotID: bot.ID, ProjectID: p.ID, Program: c.Program, Mode: "read"}
-		if b.Program == "opencode" {
-			agents := openAdapter{}.Discover()
+		if external(b.Program) {
+			var agents []agent.Installation
+			for _, candidate := range workers {
+				if candidate.Agent == b.Program {
+					agents = append(agents, candidate)
+				}
+			}
 			pref, err := s.preferences()
-			if len(agents) == 0 || err != nil || pref.OpenModel == "" {
-				return b, cmd, errors.New("请在设置中核对 OpenCode 与默认模型")
+			if len(agents) == 0 || err != nil || strings.HasPrefix(b.Program, "opencode") && pref.OpenModel == "" {
+				return b, cmd, errors.New("请在设置中核对子 Agent 与默认模型")
 			}
 			b.Program = agents[0].Path
-			b.Worker = "opencode"
+			b.Worker = agents[0].Agent
 		}
 		if b.Program == "" {
 			b.Program = bot.Program
@@ -331,7 +341,7 @@ func (s *Service) ApprovePlan(r Approval) (Batch, error) {
 	if e != nil {
 		return Batch{}, e
 	}
-	if b.Worker == "opencode" && r.Mode != "read" {
+	if external(b.Worker) && r.Mode != "read" {
 		return Batch{}, stale
 	}
 	switch r.Mode {

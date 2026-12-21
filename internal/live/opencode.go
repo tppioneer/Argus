@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-func external(id string) bool { return id == "opencode" || id == "opencode-acp" }
+func external(id string) bool { return id == "opencode" || id == "opencode-acp" || id == "dsh" }
 
 type openAdapter struct{}
 
@@ -81,6 +81,9 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 	}
 	if c.Action == "new" {
 		pref, err := s.preferences()
+		if c.Agent == "dsh" {
+			pref.OpenModel = dshModel
+		}
 		if err != nil || pref.OpenModel == "" {
 			return "", errors.New("请先设置 OpenCode 模型 provider/model")
 		}
@@ -107,6 +110,11 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			t.SessionID = a.ID
 		}
 		a.assignment = "OpenCode 默认"
+		if c.Agent == "dsh" {
+			a.Provider = "deepseek-official"
+			a.Model = "deepseek-v4-flash"
+			a.assignment = "DSH 默认"
+		}
 		s.sessions[a.ID] = a
 		s.order = append([]string{a.ID}, s.order...)
 	} else if a == nil || a.Installation.Agent != c.Agent || a.ProjectID != c.ProjectID || a.Directory != c.Directory || a.Program != c.Program {
@@ -139,6 +147,9 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		}
 		return a.ID, s.nextNative(a)
 	case "resume":
+		if a.PendingNative {
+			return "", errors.New("原生队列待核实")
+		}
 		if native && (a.Thread == "" || a.Version != info.Version || a.Installation.Protocol != info.Protocol) {
 			return "", errors.New("请核对原程序、协议与线程，保留本地回看")
 		}
