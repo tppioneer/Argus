@@ -300,15 +300,22 @@ export function BotPlan({
                 打开来源会话
               </button>
             )}
-            {task.Summary && <LiveReply text={body(task)} visit={() => visit(task.SessionID)} />}
-            {task.Sources.map((n, j) => (
-              <p key={n}>
-                {task.State === 'verified' && (
-                  <strong>{j < task.ScopeCount ? '已验证' : '待核对'} · </strong>
-                )}
-                <b>{b.Sources[n - 1]}</b>　{task.Checks[j]}
-              </p>
-            ))}
+            <dl className="source-checks">
+              {task.Sources.map((n, j) => (
+                <div key={n}>
+                  <dt>
+                    来源 {n} · {b.Sources[n - 1]}
+                  </dt>
+                  <dd>
+                    {task.State === 'verified' && (
+                      <strong>{j < task.ScopeCount ? '已验证' : '待核对'} · </strong>
+                    )}
+                    {task.Checks[j]}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {body(task) && <LiveReply text={body(task)} visit={() => visit(task.SessionID)} />}
             {task.Question && (
               <p>
                 {task.Question} · {task.Rule?.Answers?.rule ?? '待决定'}

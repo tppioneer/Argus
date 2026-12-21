@@ -55,7 +55,24 @@ export async function liveJourney(run) {
             })),
           })
         : n >= 11
-          ? '已核对来源并完成只读分析。'
+          ? [
+              '已核对来源并完成只读分析。',
+              '',
+              '## 核对结果',
+              '',
+              '| 操作 | 预期 |',
+              '| --- | --- |',
+              '| 返回列表 | 保留原筛选条件 |',
+              '',
+              '### 复现步骤',
+              '',
+              '1. 打开详情',
+              '2. 返回列表',
+              '',
+              '```js',
+              'restore(filter)',
+              '```',
+            ].join('\n')
           : n >= 7
             ? JSON.stringify({
                 summary: '将误用的减法改成加法，保留两个参数。',
@@ -514,10 +531,22 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.keyboard.press('Escape')
       await page.getByRole('dialog').waitFor({ state: 'detached' })
       await page.locator('.bot-task summary').first().click()
+      const detail = page.locator('.bot-task').first()
+      assert.equal(await detail.locator('.source-checks dd').count(), 2)
+      const answer = detail.locator('.live-rich')
+      await answer.locator('pre code').waitFor()
+      const expected = await answer.innerHTML()
+      for (const selector of ['h2', 'h3', 'ol li', 'table td', 'p'])
+        assert.ok(await answer.locator(selector).count())
+      await answer.scrollIntoViewIfNeeded()
+      await capture('codex-task-rich')
       await page.locator('.bot-task').first().getByRole('button', { name: '打开来源会话' }).click()
       const assignment = page.locator('.dispatch-summary')
       await assignment.getByText('Bot 派发', { exact: true }).waitFor()
       assert.doesNotMatch(await assignment.innerText(), /依赖结论 null/)
+      const original = page.locator('.live-rich').filter({ hasText: '已核对来源' }).first()
+      await original.locator('pre code').waitFor()
+      assert.equal(await original.innerHTML(), expected)
       await capture('codex-dispatch')
       await click('我的 Bot')
       await page.locator('.crumbs').filter({ hasText: '我的 Bot › 巡检助手' }).waitFor()

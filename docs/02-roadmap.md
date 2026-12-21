@@ -184,4 +184,4 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 
 ### V0.9.1 质量收口与 GA-01 顺序
 
-先处理 [#9 预览与导出](99-live-report.md)、#10 任务阅读体验、#11 分项和集成验证，再按 UI-25 推进 GA-01。用户可同步进行实机验证。GA-02、GA-03 继续保留在 V1.0。
+先处理 [#9 预览与导出](99-live-report.md)、[#10 任务阅读体验](100-task-markdown.md)、#11 分项和集成验证，再按 UI-25 推进 GA-01。用户可同步进行实机验证。GA-02、GA-03 继续保留在 V1.0。

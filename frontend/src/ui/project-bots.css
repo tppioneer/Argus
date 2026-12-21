@@ -250,7 +250,23 @@
   user-select: text;
   overflow-x: auto;
 }
-.bot-task .live-rich table {
+.source-checks {
+  display: grid;
+  gap: 7px;
+  margin: 10px 0;
+}
+.source-checks div {
+  border-left: 2px solid var(--accent);
+  padding-left: 10px;
+}
+.source-checks dt {
+  font-weight: 600;
+}
+.source-checks dd {
+  margin: 3px 0 0;
+  color: var(--muted);
+}
+.live-rich .reply-table table {
   overflow-wrap: normal;
   white-space: nowrap;
 }

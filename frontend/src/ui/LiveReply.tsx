@@ -39,6 +39,11 @@ export function LiveReply({ text, visit }: { text: string; visit: (path: string)
               {alt || '打开图片'}
             </button>
           ),
+          table: ({ children }) => (
+            <div className="reply-table" tabIndex={0} role="region" aria-label="回答表格">
+              <table>{children}</table>
+            </div>
+          ),
           p: ({ children }) => <p>{pieces(children)}</p>,
           code: ({ children, className }) => {
             const v = String(children)
