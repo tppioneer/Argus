@@ -335,6 +335,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('执行记录')
       await page.locator('.execution-records strong', { hasText: '验证通过' }).first().waitFor()
       await capture('codex-records')
+      await page.keyboard.press('Escape')
+      await page.locator('.execution-records').waitFor({ state: 'detached' })
     })
     await run(async (page, click, capture) => {
       await enter(page)
@@ -357,6 +359,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       )
       assert.equal(calls, 8)
       await capture('codex-records-reopen')
+      await page.keyboard.press('Escape')
+      await page.locator('.execution-records').waitFor({ state: 'detached' })
     })
     assert.equal(mcpCalls, 0)
     assert.equal(readFileSync(configPath, 'utf8'), config)
