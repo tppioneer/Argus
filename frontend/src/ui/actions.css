@@ -398,6 +398,27 @@ dialog:has(> .submit-plan) > footer button:nth-child(2) {
 }
 .opener-settings > div {
   justify-content: space-between;
+  padding: 10px 12px;
+  margin: 0;
+  border: var(--rule);
+  border-radius: 10px 10px 0 0;
+}
+.opener-settings > div + div {
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+  margin-bottom: 14px;
+}
+.opener-settings strong {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 14px;
+}
+.opener-settings strong svg {
+  color: var(--accent);
+}
+.opener-settings strong small {
+  font-weight: 400;
 }
 .opener-settings .dropdown.inline .dropdown-menu {
   position: relative;
@@ -509,13 +530,6 @@ dialog:has(> .submit-plan) > footer button:nth-child(2) {
   display: block;
   margin: 30px auto;
 }
-.external {
-  font: 13px var(--argus-font-code);
-  margin: 6px 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-
 .wheel-anchor {
   display: contents;
 }

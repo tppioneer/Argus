@@ -1,3 +1,4 @@
+import { ReplyBody } from './ReplyBody.js'
 import { Allocation } from './Allocation.js'
 import { changedFiles, destination } from '../client/actions.js'
 import { waitingFor } from '../client/pool.js'
@@ -277,26 +278,15 @@ export function Thread({
                     <AgentIcon id={session.agentId} size={23} />
                     {agentName(session.agentId)} <small>{session.modelId}</small>
                   </h3>
-                  <p className={active ? 'streaming' : ''}>{m.text || '正在分析…'}</p>
-                  {m.rich && !active && <RichReply nav={nav} />}
-                  {!active && !!m.sources?.length && (
-                    <div className="message-files">
-                      {m.sources.map((file, index) => (
-                        <button
-                          key={index}
-                          title={file.path}
-                          aria-pressed={
-                            attachment?.messageId === m.id && attachment.index === index
-                          }
-                          onClick={() => openResult({ messageId: m.id, index })}
-                        >
-                          <FileText size={15} />
-                          {file.path.split(/[\\/]/).at(-1)}
-                          {file.text === undefined && <small>仅路径</small>}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                  <ReplyBody
+                    streaming={active}
+                    message={m}
+                    apps={nav.state.openWith}
+                    reveal={(index) => openResult({ messageId: m.id, index })}
+                    active={attachment?.messageId === m.id ? attachment.index : undefined}
+                  >
+                    {m.rich && <RichReply nav={nav} />}
+                  </ReplyBody>
                 </section>
               )
             })}

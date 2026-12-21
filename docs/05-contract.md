@@ -323,3 +323,7 @@ Session.archivedBranch 是可选字符串。manageSpace 执行 archive 或 clean
 ### Q27 · quickCommit 保存与发送
 
 带 plan 和 saveOnly: true 时仅将配置写入 submissions，不生成消息。默认情况下带 plan 表示保存并发送，省略则使用当前项目、源分支和执行者绑定的配置。保留原 sessionId、previousTurnId 和 commandId 回执。示例参数为 `{"method":"git mr","branch":"develop","sync":true}`。新消息中的 submission 为发送时的 CommitPlan 副本，text 为对应提示词。模拟执行者只反馈收件情况，不执行终端命令。
+
+### Q28 · 消息中的链接与服务
+
+可选的 Message.site 示例为 `{"name":"Orbit Web","local":"http://127.0.0.1:5173","lan":"http://192.168.1.36:5173"}`。lan 可省略，stopped 为可选布尔值，表示该示例服务已结束且相关临时文件已清理。消息正文可含 `[首屏复测.md](<C:\ArgusMock\Temp\首屏复测.md>)`。脚本引用只匹配同条消息的 sources。网页和 Markdown 使用快照 openWith.web 和 openWith.md。未配置时沿用系统默认。无链接访问或剪贴板命令。

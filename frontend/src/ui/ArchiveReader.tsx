@@ -1,9 +1,10 @@
+import { ReplyBody } from './ReplyBody.js'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Archive, Eye, FileCode2, GitBranch, Search } from 'lucide-react'
+import { Archive, Eye, GitBranch, Search } from 'lucide-react'
 import { agentName } from '../client/agents.js'
 import { repairs } from '../client/results.js'
 import { archiveReason } from '../client/space.js'
-import type { Project, Session, SourceReference } from '../contracts/argus.js'
+import type { OpenWith, Project, Session, SourceReference } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
 import { AgentIcon } from './Agent.js'
 import { Dialog } from './Controls.js'
@@ -18,7 +19,15 @@ function branch(s: Session, p: Project) {
   return s.archivedBranch ?? s.workspace?.branch ?? (s.reclaimed ? '原分支未记录' : p.branch)
 }
 
-function ArchiveRecord({ session: s, project }: { session: Session; project: Project }) {
+function ArchiveRecord({
+  session: s,
+  project,
+  apps,
+}: {
+  apps?: OpenWith
+  session: Session
+  project: Project
+}) {
   const history = repairs(s, project)
   const [panel, open] = useState<InspectorView | SourceReference>()
   const view = panel && 'turnId' in panel ? panel : undefined
@@ -72,17 +81,14 @@ function ArchiveRecord({ session: s, project }: { session: Session; project: Pro
                         {agentName(s.agentId)}
                         <small>{s.modelId}</small>
                       </h3>
-                      <p>{m.text}</p>
-                      {m.sources?.length ? (
-                        <div className="message-files">
-                          {m.sources.map((file, i) => (
-                            <button key={i} onClick={() => inspect(file)}>
-                              <FileCode2 size={14} />
-                              {file.path}
-                            </button>
-                          ))}
-                        </div>
-                      ) : null}
+                      <ReplyBody
+                        message={m}
+                        apps={apps}
+                        reveal={(index) => {
+                          const file = m.sources?.[index]
+                          if (file) inspect(file)
+                        }}
+                      />
                     </section>
                   )
                 return (
@@ -230,7 +236,12 @@ export function ArchiveReader({
           </div>
         </div>
         {current ? (
-          <ArchiveRecord key={current.id} session={current} project={project} />
+          <ArchiveRecord
+            apps={nav.state.openWith}
+            key={current.id}
+            session={current}
+            project={project}
+          />
         ) : (
           <p>{term ? '未找到匹配的会话' : '该项目暂无归档会话'}</p>
         )}

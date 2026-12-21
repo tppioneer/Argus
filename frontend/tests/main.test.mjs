@@ -1016,3 +1016,39 @@ test('仅保存推送配置并重开，当前会话单击复用原目标及提�
   assert.equal(messages.at(-2).text, submission(plan, branch))
   assert.match(messages.at(-1).text, /origin\/review\/github-login/)
 })
+
+test('会话重开后按已选应用显示访问地址、Markdown 路径和消息附带的脚本', async () => {
+  const { createMock, projects } = await import('../dist/mock/index.js')
+  const { replyParts, previewNotice } = await import('../dist/client/links.js')
+  const app = createMock({ agentStatus: 'connected' })
+  const apps = { web: 'Google Chrome', md: 'Visual Studio Code' }
+  await app.port.dispatch({ type: 'openWith', commandId: 'tools', apps })
+  await app.port.dispatch({ type: 'openProject', commandId: 'open', path: projects[0].path })
+  const { sessionId, turnId } = (
+    await app.port.dispatch({
+      type: 'startAuto',
+      commandId: 'ask',
+      projectId: projects[0].id,
+      text: '复测脚本和报告放在哪？把本机和局域网的访问地址也发我。',
+    })
+  ).value
+  for (let i = 0; i < 4; i++) await app.tick(sessionId, turnId)
+  const reopened = createMock({ checkpoint: app.dump() })
+  const state = (await reopened.port.snapshot()).value
+  assert.deepEqual(state.openWith, apps)
+  const reply = state.sessions.find((s) => s.id === sessionId).messages.find((m) => m.site)
+  assert.equal(reply.site.lan, 'http://192.168.1.36:5173')
+  assert.match(
+    previewNotice(state.openWith, 'web', reply.site.local),
+    /Google Chrome .*127\.0\.0\.1:5173/,
+  )
+  const parts = replyParts(reply)
+  const doc = parts.find((p) => p.kind === 'md')
+  assert.match(
+    previewNotice(state.openWith, doc.kind, doc.target),
+    /Visual Studio Code .*首屏复测\.md/,
+  )
+  const script = parts.find((p) => p.kind === 'source')
+  assert.equal(reply.sources[script.source].path, script.target)
+  assert.match(reply.sources[script.source].text, /Get-Median/)
+})

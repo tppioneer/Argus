@@ -16,7 +16,7 @@ import {
 import { inspectPool, poolFor } from '../client/pool.js'
 import { markdownPath, relayTasks, sourceFor, progress } from '../client/relay.js'
 import { reportFor } from '../client/review.js'
-import { performanceFiles, loginFiles } from './attachments.js'
+import { performanceFiles, loginFiles, linkSample } from './attachments.js'
 import { summary, followup, guidance } from './replies.js'
 import { contractVersion } from '../contracts/argus.js'
 import type {
@@ -235,7 +235,11 @@ export function createMock(options: MockOptions = {}) {
     if (choice) db.clocks[s.id]!.reply = followup(text, choice)
     const user = append(s, 'user', text)
     if (transfer) user.transfer = transfer
-    if (/代码文件|涉及哪些文件/.test(text)) {
+    const links = linkSample(text, projectOf(s).name)
+    if (links) {
+      db.clocks[s.id]!.reply = links.reply
+      s.messages.push({ id: next('message'), role: 'agent', text: '', ...links.attachments })
+    } else if (/代码文件|涉及哪些文件/.test(text)) {
       const login = /登录/.test(text)
       db.clocks[s.id]!.reply = login
         ? ['登录回调包含以下引用。', '只有第一份附带了源代码。']

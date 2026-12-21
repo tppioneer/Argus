@@ -1,6 +1,8 @@
+import { defaults } from '../client/actions.js'
+import { previewNotice } from '../client/links.js'
 import { agentName } from '../client/agents.js'
 import { useRef, useState } from 'react'
-import { Copy, FileText } from 'lucide-react'
+import { ArrowUpRight, Copy, FileText } from 'lucide-react'
 import type { Project, Report } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
 import { Dialog } from './Controls.js'
@@ -51,6 +53,7 @@ function PathControl({
   nav,
   dialog = false,
 }: Omit<Props, 'project'> & { dialog?: boolean }) {
+  const apps = nav.state.openWith ?? defaults
   const path = useRef<HTMLInputElement>(null)
   const [notice, show] = useState('')
   async function copy() {
@@ -65,7 +68,18 @@ function PathControl({
   return (
     <>
       <div className="report-file">
-        <strong>{dialog ? '模拟报告路径' : report.path.split('\\').at(-1)}</strong>
+        {dialog ? (
+          <strong>模拟报告路径</strong>
+        ) : (
+          <button
+            className="report-external"
+            title={'用 ' + apps.md + ' 打开'}
+            onClick={() => show(previewNotice(apps, 'md', report.path))}
+          >
+            {report.path.split('\\').at(-1)}
+            <ArrowUpRight size={13} />
+          </button>
+        )}
         <input
           aria-label="模拟报告路径"
           title={report.path}

@@ -80,3 +80,38 @@ type Identity struct {
   },
   { path: 'src/auth.ts' },
 ]
+
+export function linkSample(text: string, project: string) {
+  const inline = /只发链接|行内链接/.test(text)
+  if (
+    !inline &&
+    !/临时文件|临时脚本|超链接|本地预览|本地网站|本地服务|局域网|演示失效|访问地址|IP\s*加?\s*端口/i.test(
+      text,
+    )
+  )
+    return
+  const stopped = text.includes('演示失效')
+  const folder = 'C:\\ArgusMock\\Temp\\orbit-web\\'
+  const script = folder + 'check-lcp.ps1'
+  const report = '[首屏复测.md](<' + folder + '首屏复测.md>)'
+  const scriptLink = '[check-lcp.ps1](<' + script + '>)'
+  const site = {
+    name: project,
+    local: 'http://127.0.0.1:5173',
+    ...(/局域网|手机/.test(text) ? { lan: 'http://192.168.1.36:5173' } : {}),
+    ...(stopped ? { stopped } : {}),
+  }
+  return {
+    reply: [
+      (inline ? '本机地址是 127.0.0.1:5173' : '7 次冷启动的 LCP 中位数为 **1.84 秒**') +
+        '，详细数据见 ' +
+        report +
+        '。',
+      '\n复测脚本保存在 ' + scriptLink + '。',
+    ],
+    attachments: {
+      ...(inline ? {} : { site }),
+      ...(!stopped ? { sources: [{ path: script, text: measurements }] } : {}),
+    },
+  }
+}

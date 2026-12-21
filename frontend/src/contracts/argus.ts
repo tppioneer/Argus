@@ -52,6 +52,7 @@ export interface Message {
   originView?: OriginView
   transfer?: TransferInfo
   sources?: SourceReference[]
+  site?: { name: string; local: string; lan?: string; stopped?: boolean }
   rich?: 'login-example'
   decision?: {
     request: Exclude<Pending, { kind: 'question' }>

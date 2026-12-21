@@ -1,12 +1,10 @@
+import { ReplyBody } from './ReplyBody.js'
 import { useState } from 'react'
-import { ExternalLink } from 'lucide-react'
-import { defaults } from '../client/actions.js'
 import { highlight } from './Inspector.js'
 import { Dialog } from './Controls.js'
 import type { Navigation } from './useNavigation.js'
 import icon from './Argus.svg'
 
-const paths = ['http://127.0.0.1:5173', 'C:\\ArgusMock\\reports\\login.md']
 const code = [
   'export async function signIn(user: Account) {',
   '  await verifyEmail(user.email)',
@@ -22,8 +20,6 @@ export function RichReply({ nav }: { nav: Navigation }) {
   const [diagram, show] = useState(true)
   const [table, switchView] = useState(false)
   const [zoom, enlarge] = useState(false)
-  const [selected, choose] = useState<number>()
-  const apps = nav.state.openWith ?? defaults
   return (
     <div className="rich-reply">
       <details>
@@ -94,17 +90,10 @@ export function RichReply({ nav }: { nav: Navigation }) {
         </button>
         <span>界面资源 · Argus.svg</span>
       </div>
-      {paths.map((path, i) => (
-        <button className="external" key={path} onClick={() => choose(i)}>
-          <ExternalLink size={14} />
-          {path}
-        </button>
-      ))}
-      {selected !== undefined && (
-        <p role="status">
-          模拟打开 · {selected === 0 ? apps.web : apps.md} · {paths[selected]}。未启动外部应用。
-        </p>
-      )}
+      <ReplyBody
+        apps={nav.state.openWith}
+        message={{ text: 'http://127.0.0.1:5173\n[login.md](<C:\\ArgusMock\\reports\\login.md>)' }}
+      />
       {zoom && (
         <Dialog title="Argus.svg" close={() => enlarge(false)}>
           <img src={icon} alt="Argus" width="260" className="asset-zoom" />

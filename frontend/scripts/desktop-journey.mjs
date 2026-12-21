@@ -752,10 +752,16 @@ export async function walkthrough(run) {
     await click('数据表')
     await click('Mermaid 源码')
     await rich.locator('.external').first().click()
-    await rich.getByText(/Google Chrome/).waitFor()
+    await rich
+      .getByRole('status')
+      .filter({ hasText: /Google Chrome/ })
+      .waitFor()
     await capture('rich-flow')
     await rich.locator('.external').last().click()
-    await rich.getByText(/Visual Studio Code/).waitFor()
+    await rich
+      .getByRole('status')
+      .filter({ hasText: /Visual Studio Code/ })
+      .waitFor()
     await click('放大 Argus 图标')
     await capture('rich-image')
     await page.keyboard.press('Escape')

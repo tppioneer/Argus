@@ -1,0 +1,218 @@
+.link-reference {
+  display: inline-flex;
+  position: relative;
+  vertical-align: middle;
+  max-width: 100%;
+}
+.reply .reply-link,
+.reply .site-url,
+.site-heading button,
+.link-copy,
+.report-line .report-file .report-external {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: inherit;
+  padding: 1px 4px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  color: var(--accent);
+  text-align: left;
+}
+.reply .reply-link {
+  background: var(--argus-chat-tint);
+  border-radius: 5px;
+}
+.reply-link svg,
+.link-info svg,
+.site-card svg {
+  flex: none;
+}
+.reply-link:hover,
+.site-url:hover,
+.report-external:hover {
+  text-decoration: underline;
+}
+.reply .reply-link[aria-disabled='true'],
+.reply .site-url:disabled {
+  color: var(--muted);
+  background: none;
+  text-decoration: none;
+}
+.link-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  box-shadow: var(--argus-menu-shadow);
+  background: var(--argus-chat-surface);
+  color: var(--argus-chat-secondary);
+  visibility: hidden;
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 6;
+  width: max-content;
+  max-width: min(405px, 84cqw);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.link-info.under {
+  bottom: auto;
+  top: 100%;
+}
+.link-reference:is(:hover, :focus-within) .link-info {
+  visibility: visible;
+}
+.link-info b,
+.site-note,
+.site-heading,
+.site-urls > div > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.link-info b {
+  font-size: 13px;
+  color: var(--argus-chat-ink);
+  margin-bottom: 3px;
+}
+.link-info b svg,
+.site-heading > svg {
+  color: var(--accent);
+}
+.reply .link-copy {
+  padding: 6px;
+  color: var(--argus-chat-secondary);
+  flex: none;
+}
+.link-notice,
+.site-note {
+  color: var(--argus-chat-secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  margin: 10px 0;
+}
+.link-notice input {
+  background: var(--argus-chat-surface);
+  color: inherit;
+  border: var(--rule);
+  border-radius: 6px;
+  width: 100%;
+  font-size: 13px;
+  padding: 6px;
+}
+.site-card {
+  border: 1px solid var(--argus-chat-line);
+  border-radius: 12px;
+  container-type: inline-size;
+  margin: 16px 0 8px;
+}
+.site-heading {
+  padding: 10px 16px;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.site-heading small {
+  color: var(--argus-success);
+  font-size: 12px;
+}
+.site-heading small:before {
+  content: '●';
+  margin-right: 4px;
+  font-size: 10px;
+}
+.site-heading button {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--argus-chat-secondary);
+}
+.site-body {
+  border-top: var(--rule);
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: 28% 1fr;
+  align-items: center;
+  gap: 17px;
+}
+.site-thumbnail {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 8px;
+  min-height: 82px;
+  padding: 6px 10px;
+  background:
+    radial-gradient(circle at 68% 43%, #fffce3 0 3%, #ffddac 4%, transparent 26%),
+    linear-gradient(160deg, #1c475f 8%, #f1bca1 56%, #92bbc0 58%, #0e5261);
+  color: #fff;
+  text-shadow: 0 1px 4px #092336;
+  font:
+    10px Georgia,
+    serif;
+}
+.site-thumbnail:before,
+.site-thumbnail:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(130deg, #123d51, #2f6172);
+  clip-path: polygon(0 16%, 10% 9%, 22% 26%, 33% 21%, 55% 62%, 68% 71%, 0 100%);
+}
+.site-thumbnail:after {
+  transform: scaleX(-1);
+  clip-path: polygon(0 8%, 14% 24%, 18% 17%, 31% 58%, 48% 73%, 0 100%);
+  background: #204455;
+}
+.site-thumbnail strong {
+  display: block;
+  margin-top: 8px;
+  font:
+    20px/0.92 Georgia,
+    serif;
+  letter-spacing: -0.6px;
+}
+.site-urls > div {
+  display: grid;
+  grid-template-columns: 70px 1fr auto;
+  align-items: center;
+  min-height: 40px;
+  font-size: 14px;
+}
+.site-urls > div + div {
+  border-top: var(--rule);
+}
+.site-urls > div > span {
+  font-size: 12px;
+  color: var(--argus-chat-secondary);
+}
+.stopped .site-heading small {
+  color: var(--muted);
+}
+.stopped .site-thumbnail {
+  filter: grayscale(1);
+  opacity: 0.65;
+}
+.report-line .report-file .report-external {
+  font-size: 14px;
+  font-weight: 550;
+  padding: 0;
+}
+@container (max-width:475px) {
+  .site-body {
+    grid-template-columns: 1fr;
+    padding: 10px;
+  }
+  .site-thumbnail {
+    display: none;
+  }
+  .site-urls > div {
+    font-size: 13px;
+    grid-template-columns: 60px 1fr auto;
+  }
+}

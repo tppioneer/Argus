@@ -4,6 +4,8 @@ import {
   ArrowRightLeft,
   Check,
   Files,
+  Globe2,
+  FileText,
   GitBranch,
   GitPullRequest,
   GitCommitHorizontal,
@@ -42,7 +44,11 @@ export function OpenPreferences({ nav }: { nav: Navigation }) {
               : ['系统默认', 'Visual Studio Code', '记事本']
           return (
             <div key={k}>
-              <strong>{label}</strong>
+              <strong>
+                {k === 'web' ? <Globe2 size={16} /> : <FileText size={16} />}
+                {label}
+                <small>{k === 'web' ? 'HTTP / HTTPS' : '.md'}</small>
+              </strong>
               <Dropdown
                 label={label}
                 heading="选择默认工具"
@@ -54,7 +60,7 @@ export function OpenPreferences({ nav }: { nav: Navigation }) {
             </div>
           )
         })}
-        <small>仅演示选定的外部程序，不启动应用。</small>
+        <small>仅在 Argus 中生效。模拟模式不会启动应用或修改 Windows 默认设置。</small>
       </div>
       <footer>
         <button onClick={nav.close}>取消</button>
