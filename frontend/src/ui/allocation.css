@@ -18,7 +18,6 @@ dialog[open]:has(.allocation) {
   min-height: 0;
   overflow: auto;
   overflow-wrap: anywhere;
-  scrollbar-width: thin;
   font-size: 14px;
   line-height: 1.65;
 }
@@ -30,7 +29,6 @@ dialog[open]:has(.allocation) {
   max-height: 24vh;
   white-space: pre-wrap;
   overflow-y: auto;
-  scrollbar-width: thin;
   background: var(--argus-chat-surface);
   border-radius: 12px;
   margin: 16px 0 9px;

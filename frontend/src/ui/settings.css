@@ -95,7 +95,6 @@ dialog[open]:has(> .settings-center) {
 }
 .pref-menu {
   overflow: auto;
-  scrollbar-width: thin;
 }
 .pref-menu button:nth-child(5) {
   margin-top: 27px;
@@ -166,7 +165,6 @@ dialog[open]:has(> .settings-center) {
 }
 .pref-scroll {
   overflow: auto;
-  scrollbar-width: thin;
   padding: 3px 36px 19px;
   flex: 1;
   min-height: 0;

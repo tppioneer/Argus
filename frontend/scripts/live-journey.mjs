@@ -92,8 +92,14 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
   const enter = async (page) => {
     page.setDefaultTimeout(30000)
     await page.locator('button.mock').click()
-    await page.locator('.live-config').getByText('Codex CLI', { exact: true }).waitFor()
+    const button = (name) => page.getByRole('button', { name, exact: true })
+    await button('使用默认目录').waitFor()
+    await button('设置').click()
     await detected(page)
+    await page.keyboard.press('Escape')
+    await button('使用默认目录').click()
+    await page.locator('.draft .fixed-agent').waitFor()
+    assert.equal(await page.locator('.agent-device').count(), 0)
     const snap = await page.evaluate(() =>
       window.wails.Call.ByName('argus.local/desktop/internal/live.Service.Snapshot'),
     )
@@ -151,8 +157,42 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.getByRole('button', { name: '断开连接' }).waitFor()
       assert.equal(calls, 3)
       await capture('codex-queued')
-      await page.getByRole('button', { name: /查看能力/ }).click()
-      const dialog = page.getByRole('dialog', { name: 'Codex 对话能力' })
+      const state = await page.evaluate(() =>
+        window.wails.Call.ByName('argus.local/desktop/internal/live.Service.Snapshot'),
+      )
+      const current = state.Sessions[0]
+      assert.equal(current.ProjectID, state.Projects[0].ID)
+      const execution = (value) => current.Messages.find((m) => m.Text === value).ExecutionID
+      assert.ok(execution(title))
+      assert.equal(execution(title), execution(guide))
+      assert.notEqual(execution(title), execution(queued))
+      await input.fill('核对登录超时提示')
+      await input.evaluate((el) => el.setSelectionRange(2, 6))
+      await click('新建会话')
+      await input.fill('新会话的草稿')
+      await page.locator('.live-history button').first().click()
+      assert.deepEqual(
+        await input.evaluate((el) => [
+          el.value,
+          el.selectionStart,
+          el.selectionEnd,
+          el === document.activeElement,
+        ]),
+        ['核对登录超时提示', 2, 6, true],
+      )
+      await click('项目管理')
+      await page.locator('.live-list').waitFor()
+      await capture('codex-projects')
+      await page.keyboard.press('Escape')
+      await page.emulateMedia({ colorScheme: 'dark' })
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark')
+      await capture('codex-dark')
+      await page.emulateMedia({ colorScheme: 'light', forcedColors: 'active' })
+      await page.waitForFunction(() => matchMedia('(forced-colors:active)').matches)
+      await capture('codex-system')
+      await page.emulateMedia({ forcedColors: 'none', colorScheme: 'light' })
+      await click('设置')
+      const dialog = page.getByRole('dialog', { name: '设置' })
       await dialog.getByText('流式回复', { exact: true }).waitFor()
       await capture('codex-negotiated')
       await page.keyboard.press('Escape')

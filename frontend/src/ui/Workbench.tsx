@@ -1,4 +1,4 @@
-import { LiveWorkspace } from './LiveWorkspace.js'
+import { LiveWorkspace, liveMemory } from './LiveWorkspace.js'
 import { SearchAll, ProjectName, ProjectManager } from './ProjectCatalog.js'
 import { currentBot } from '../client/bots.js'
 import './sessions.css'
@@ -12,7 +12,7 @@ import type { openWorkspace } from '../client/workspace.js'
 import type { Preferences } from '../contracts/local.js'
 import type { Project, Snapshot } from '../contracts/argus.js'
 import { SettingsCenter } from './SettingsCenter.js'
-import { Dialog, Titlebar, type Controls } from './Controls.js'
+import { Dialog, DesktopFrame, type Controls } from './Controls.js'
 import { Draft, ProjectList, Welcome } from './Workspace.js'
 
 import { Sidebar } from './Sidebar.js'
@@ -52,7 +52,7 @@ export function Workbench({
   covers,
 }: Props) {
   const [live, setLive] = useState(false)
-  const [drafts] = useState(() => new Map<string, string>())
+  const [memory] = useState(liveMemory)
   const nav = useNavigation(workspace, state, transport === 'online', covers)
   const {
     prefs,
@@ -153,24 +153,31 @@ export function Workbench({
     if (project) nav.choose(project)
   }
   if (live && controls)
-    return <LiveWorkspace controls={controls} drafts={drafts} leave={() => setLive(false)} />
-  return (
-    <div className="window" aria-busy={busy} data-host={controls ? 'windows' : 'preview'}>
-      <Titlebar
-        switchMode={() => setLive(true)}
-        minimize={!!state.desktop?.minimize}
-        reminder={prefs.continuousSummary}
-        setReminder={(continuousSummary) => configure({ continuousSummary })}
+    return (
+      <LiveWorkspace
         controls={controls}
-        page={inbox ? '待处理' : nav.bot ? '我的 Bot · ' + currentBot(state).name : page}
-        project={inbox || nav.bot ? undefined : project?.name}
-        collapsed={prefs.sidebarCollapsed}
-        busy={busy}
-        toggle={() => configure({ sidebarCollapsed: !prefs.sidebarCollapsed })}
-        pick={pick}
-        overview={overview}
-        setup={setup}
+        memory={memory}
+        theme={prefs.theme}
+        setTheme={(theme) => configure({ theme })}
+        leave={() => setLive(false)}
       />
+    )
+  return (
+    <DesktopFrame
+      switchMode={() => setLive(true)}
+      minimize={!!state.desktop?.minimize}
+      reminder={prefs.continuousSummary}
+      setReminder={(continuousSummary) => configure({ continuousSummary })}
+      controls={controls}
+      page={inbox ? '待处理' : nav.bot ? '我的 Bot · ' + currentBot(state).name : page}
+      project={inbox || nav.bot ? undefined : project?.name}
+      collapsed={prefs.sidebarCollapsed}
+      busy={busy}
+      toggle={() => configure({ sidebarCollapsed: !prefs.sidebarCollapsed })}
+      pick={pick}
+      overview={overview}
+      setup={setup}
+    >
       {setup ? (
         <Setup codex={state.codex} nav={nav} refresh={reconnect} offline={offline} />
       ) : (
@@ -238,6 +245,6 @@ export function Workbench({
           </button>
         </Dialog>
       )}
-    </div>
+    </DesktopFrame>
   )
 }

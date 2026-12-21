@@ -171,6 +171,10 @@ func TestCodexConversation(t *testing.T) {
 	done := wait(a, ready)
 	check := func(v View) {
 
+		if v.ProjectID == "" || v.ProjectID != live.ProjectID {
+			t.Fatal("project identity")
+		}
+		executions := map[string]string{}
 		seen := map[string]string{}
 		for _, it := range v.Messages {
 			if it.Role == "assistant" {
@@ -182,7 +186,15 @@ func TestCodexConversation(t *testing.T) {
 			if seen[it.Text] != "" || it.State != "recorded" {
 				t.Fatal(it)
 			}
+			executions[it.Text] = it.ExecutionID
 			seen[it.Text] = it.Turn
+		}
+		if executions["ALPHA"] == "" || executions["ALPHA"] != executions["USE_GREEN"] || executions["AFTER"] == "" || executions["AFTER"] == executions["ALPHA"] {
+			t.Fatal("execution bindings", executions)
+		}
+		var count int
+		if err := s.db.QueryRow("SELECT count(*) FROM executions JOIN native_turns USING(execution_id) WHERE session_id=? AND task_id IS NULL", v.ID).Scan(&count); err != nil || count != 2 {
+			t.Fatal("turn mapping", count, err)
 		}
 		if seen["ALPHA"] != live.Turn || seen["USE_GREEN"] != live.Turn || seen["AFTER"] == "" || seen["AFTER"] == live.Turn || seen["BETA"] != "" {
 			t.Fatal(seen)

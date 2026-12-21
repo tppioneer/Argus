@@ -408,3 +408,7 @@ sessionTitle 携带 sessionId、title，listSession 携带 sessionId、listProje
 编排器按 result-02 读取本次测试证据，将任务标为已验证，释放名额并更新原批次。下一位消费者从 81 之后继续。普通会话同样执行该流程，事件省略 taskId，无需批次消费者。
 
 拒绝原因按类别返回 versionConflict、scopeMismatch、unsupported、decisionClosed、capacityLocked、needsReconciliation。容量不足用 queued，不能用失败代替等待。错误只带必要提示与可恢复动作，不返回原生凭据或配置文件。
+
+### LIVE-05 已实现的真实端口
+
+[项目与命令映射](65-live-workbench.md)采用专用 live.Service。Snapshot 与 ReadEvents 携带 Projects，项目字段为 ID、Directory、Name、Branch、Available。会话的 ProjectID 固定，Seq 只用于界面投影。Dispatch(command) 的 ID 在提交时生成，项目选择传 ProjectID 和 Directory。返回会话 ID，确认丢失时 LookupOperation(id) 查询原操作，空串表示未查到。会话提供当前 ExecutionID，消息与排队项保留各自的 ExecutionID。模拟事件格式不变。

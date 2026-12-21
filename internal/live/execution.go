@@ -1,0 +1,45 @@
+package live
+
+import "database/sql"
+
+func (a *session) transition(id, state string) {
+	if id == "" {
+		return
+	}
+	if a.states == nil {
+		a.states = map[string]string{}
+	}
+	a.states[id] = state
+}
+
+func (a *session) persistExecution(tx *sql.Tx, c *Command) error {
+	if c != nil {
+		id := a.ExecutionID
+		switch c.Action {
+		case "new", "send", "enqueue":
+			if c.Action == "enqueue" {
+				id = a.Queue[len(a.Queue)-1].ExecutionID
+			}
+			if _, err := tx.Exec("INSERT INTO executions(execution_id,project_id,session_id,command_id,state) VALUES(?,?,?,?,?)", id, a.ProjectID, a.ID, c.ID, "queued"); err != nil {
+				return err
+			}
+		}
+		if id != "" {
+			if _, err := tx.Exec("INSERT INTO command_bindings VALUES(?,?)", c.ID, id); err != nil {
+				return err
+			}
+		}
+	}
+	if a.ExecutionID != "" && a.Turn != "" {
+		if _, err := tx.Exec("INSERT INTO native_turns VALUES(?,?,?) ON CONFLICT(execution_id) DO NOTHING", a.ExecutionID, a.Thread, a.Turn); err != nil {
+			return err
+		}
+		a.transition(a.ExecutionID, a.State)
+	}
+	for id, state := range a.states {
+		if _, err := tx.Exec("UPDATE executions SET state=?,revision=revision+1 WHERE execution_id=? AND state<>?", state, id, state); err != nil {
+			return err
+		}
+	}
+	return nil
+}

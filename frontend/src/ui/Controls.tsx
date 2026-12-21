@@ -22,7 +22,21 @@ type HeaderProps = {
   overview: () => void
   setup: boolean
 }
-export function Titlebar({
+export function DesktopFrame({ children, ...header }: HeaderProps & { children: ReactNode }) {
+  return (
+    <div
+      className={header.live ? 'window live' : 'window'}
+      aria-busy={header.busy}
+      data-host={header.controls ? 'windows' : 'preview'}
+      data-source={header.live ? 'live' : 'mock'}
+    >
+      <Titlebar {...header} />
+      {children}
+    </div>
+  )
+}
+
+function Titlebar({
   switchMode,
   live,
   minimize,
@@ -69,7 +83,9 @@ export function Titlebar({
           <b>{page}</b>
         </div>
       )}
-      {!setup && <FocusPolicy continuous={reminder} change={setReminder} busy={busy} compact />}
+      {!setup && !live && (
+        <FocusPolicy continuous={reminder} change={setReminder} busy={busy} compact />
+      )}
       {controls && switchMode ? (
         <button
           type="button"

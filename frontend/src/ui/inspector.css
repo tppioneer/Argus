@@ -94,7 +94,6 @@
   overflow: auto;
   user-select: text;
   padding: 14px 0;
-  scrollbar-width: thin;
 }
 .source-viewport p,
 .verify-log {

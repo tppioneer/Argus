@@ -75,7 +75,6 @@ dialog:has(> .archive-library) > header {
 }
 .archive-rows {
   overflow: auto;
-  scrollbar-width: thin;
 }
 .archive-rows > div {
   display: flex;

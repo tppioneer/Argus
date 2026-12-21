@@ -259,9 +259,11 @@ func (a *session) notify(method string, e event) (action, bool, string) {
 	}
 	if method == "turn/completed" && a.Turn == e.Turn.ID {
 		stopping := a.State == "stopping"
+		a.transition(a.ExecutionID, e.Turn.Status)
 		for _, it := range e.Turn.Items {
 			a.merge(e.Turn.ID, it, true)
 		}
+		a.ExecutionID = ""
 		a.State = "ready"
 		a.Turn = ""
 		a.settle()

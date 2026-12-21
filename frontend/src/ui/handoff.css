@@ -16,7 +16,6 @@ dialog:has(> .handoff-body) header {
 .handoff-body {
   min-height: 0;
   overflow: auto;
-  scrollbar-width: thin;
   padding: 2px;
 }
 .handoff-tabs,

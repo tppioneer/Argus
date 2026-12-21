@@ -61,7 +61,6 @@
 .draft .composer .dropdown.below .dropdown-menu {
   max-height: min(225px, 26vh);
   overflow: auto;
-  scrollbar-width: thin;
 }
 @media (max-width: 1120px) {
   .relay-box > div {
@@ -100,5 +99,4 @@ dialog[open]:has(.pool-agents) .pool-settings {
   min-height: 0;
   overflow-y: auto;
   padding: 0 3px;
-  scrollbar-width: thin;
 }

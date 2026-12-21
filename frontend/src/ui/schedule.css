@@ -39,7 +39,6 @@ dialog:has(.schedule-view) > footer {
 .schedule-detail {
   overflow: auto;
   min-height: 0;
-  scrollbar-width: thin;
 }
 .schedule-list {
   border-right: var(--rule);

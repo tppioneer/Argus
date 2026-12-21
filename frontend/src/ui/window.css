@@ -223,7 +223,6 @@ button.active {
   padding: 0 13px;
   min-height: 0;
   overflow: auto;
-  scrollbar-width: thin;
   flex: 1;
 }
 .label {
@@ -699,7 +698,6 @@ button.dropdown-trigger[aria-expanded='true'] {
 .dropdown-menu [role='listbox'] {
   overflow-y: auto;
   max-height: min(188px, 22vh);
-  scrollbar-width: thin;
 }
 .dropdown-menu [role='option'] {
   display: flex;

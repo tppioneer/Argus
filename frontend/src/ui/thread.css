@@ -229,7 +229,6 @@ button.confirm:enabled:hover {
   line-height: 1.6;
   padding: 0 4px;
   height: 31px;
-  scrollbar-width: thin;
 }
 .write-space .composer > div {
   margin-top: 5px;
@@ -325,7 +324,6 @@ button.confirm:enabled:hover {
 .queued > div {
   max-height: min(95px, 12vh);
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 .queued span {
   white-space: nowrap;

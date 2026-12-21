@@ -1,6 +1,23 @@
 import type { Installation } from './capabilities.js'
-export type LiveItem = { ID: string; Turn: string; Role: string; Text: string; State: string }
+export type LiveProject = {
+  ID: string
+  Directory: string
+  Name: string
+  Branch: string
+  Available: boolean
+}
+export type LiveItem = {
+  ExecutionID: string
+  ID: string
+  Turn: string
+  Role: string
+  Text: string
+  State: string
+}
 export type LiveSession = {
+  Seq: number
+  ProjectID: string
+  ExecutionID: string
   Installation: Installation
   ID: string
   Title: string
@@ -19,6 +36,7 @@ export type LiveSession = {
 }
 type Snapshot = {
   Seq: number
+  Projects: LiveProject[]
   Programs: string[] | null
   Directory: string
   Sessions: LiveSession[]
@@ -36,6 +54,8 @@ export type Intent =
   | 'close'
   | 'review'
 type Command = {
+  ID: string
+  ProjectID: string
   Action: Intent
   Session: string
   Text: string
@@ -50,7 +70,16 @@ function call<T>(method: string, ...args: unknown[]) {
 export const livePort = {
   snapshot: () => call<Snapshot>('Snapshot'),
   choose: () => call<string>('ChooseDirectory'),
-  dispatch: (c: Command) => call<string>('Dispatch', { ...c, ID: crypto.randomUUID() }),
+  async dispatch(c: Command) {
+    try {
+      return await call<string>('Dispatch', c)
+    } catch (error) {
+      const id = await call<string>('LookupOperation', c.ID).catch(() => null)
+      if (id) return id
+      if (id === null) throw new Error('操作结果待核对，请查看本地历史。')
+      throw error
+    }
+  },
   // A single reader pulls changes in order, even on a slow WebView.
   subscribe(update: (data: Snapshot) => void, failed: () => void) {
     let timer = 0,
@@ -65,7 +94,7 @@ export const livePort = {
         if (cursor !== snap.Seq) {
           if (cursor > snap.Seq) sessions.clear()
           for (const s of snap.Sessions) sessions.set(s.ID, s)
-          const list = [...sessions.values()]
+          const list = [...sessions.values()].sort((a, b) => b.Seq - a.Seq)
           update({ ...snap, Sessions: list })
           cursor = snap.Seq
         }

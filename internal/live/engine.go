@@ -59,20 +59,39 @@ func (s *Service) Dispatch(c Command) (string, error) {
 		}
 	}
 	if c.Action == "new" {
-		if strings.TrimSpace(c.Text) == "" || c.Directory != s.directory {
+		project, err := s.bind(c.ProjectID, c.Directory)
+		if err != nil {
+			return "", err
+		}
+		if strings.TrimSpace(c.Text) == "" {
 			return "", stale
 		}
 		title := []rune(strings.TrimSpace(c.Text))
 		a = newSession()
-		a.Session = Session{ID: uid(), Title: string(title[:min(32, len(title))]), Directory: c.Directory, Program: c.Program}
+		a.Session = Session{ProjectID: project, ID: uid(), Title: string(title[:min(32, len(title))]), Directory: c.Directory, Program: c.Program}
 		s.sessions[a.ID] = a
 		s.order = append([]string{a.ID}, s.order...)
 	} else if a == nil {
 		return "", stale
 	}
+	if c.Action != "new" && (c.ProjectID != "" && c.ProjectID != a.ProjectID || c.Directory != "" && c.Directory != a.Directory) {
+		return "", stale
+	}
+	switch c.Action {
+	case "resume", "send", "enqueue", "steer", "promote", "continue":
+		if a.ProjectID == "" {
+			return "", stale
+		}
+		if _, err := s.bind(a.ProjectID, a.Directory); err != nil {
+			return "", err
+		}
+	}
 	text := strings.TrimSpace(c.Text)
 	idx := slices.IndexFunc(a.Queue, func(it Item) bool { return it.ID == c.Target })
 	it := Item{ID: c.ID, Role: "user", Text: c.Text}
+	if c.Action == "new" || c.Action == "send" || c.Action == "enqueue" {
+		it.ExecutionID = uid()
+	}
 	var call action
 	var start bool
 	switch c.Action {
@@ -85,6 +104,8 @@ func (s *Service) Dispatch(c Command) (string, error) {
 		a.Notice = ""
 		start = true
 		if c.Action == "new" {
+			a.ExecutionID = it.ExecutionID
+			a.transition(it.ExecutionID, "connecting")
 			it.State = "prepared"
 			a.put(it)
 		}
@@ -108,6 +129,7 @@ func (s *Service) Dispatch(c Command) (string, error) {
 		if idx < 0 || a.Queue[idx].State != "queued" {
 			return "", stale
 		}
+		a.transition(a.Queue[idx].ExecutionID, "removed")
 		a.Queue = slices.Delete(a.Queue, idx, idx+1)
 		if len(a.Queue) == 0 {
 			a.Paused = false
@@ -131,11 +153,13 @@ func (s *Service) Dispatch(c Command) (string, error) {
 			}
 			a.Queue[idx].State = "sending"
 			it = a.Queue[idx]
+			a.transition(it.ExecutionID, "promoted")
 		} else if text == "" {
 			return "", stale
 		}
 		it.State = "sending"
 		it.Role = "guide"
+		it.ExecutionID = a.ExecutionID
 		it.Turn = a.Turn
 		a.put(it)
 		call = action{"turn/steer", it.ID, a.input(it)}
@@ -181,6 +205,8 @@ func (a *session) input(it Item) object {
 	return object{"threadId": a.Thread, "clientUserMessageId": it.ID, "input": []object{{"type": "text", "text": it.Text, "text_elements": []string{}}}}
 }
 func (a *session) start(it Item) action {
+	a.ExecutionID = it.ExecutionID
+	a.transition(it.ExecutionID, "starting")
 	a.State = "starting"
 	a.Notice = ""
 	a.Turn = ""
@@ -238,6 +264,8 @@ func (a *session) disconnect(msg string) {
 		a.link.cancel()
 		a.link = nil
 	}
+	a.transition(a.ExecutionID, "disconnected")
+	a.ExecutionID = ""
 	a.State = "offline"
 	a.Notice = msg
 	a.Turn = ""

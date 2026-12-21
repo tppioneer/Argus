@@ -3,42 +3,10 @@
   border-left: var(--rule);
   padding-left: 9px;
 }
-.live .live-history,
 .live .live-reader {
   min-height: 0;
   flex: 1;
   overflow-y: auto;
-  scrollbar-width: thin;
-}
-.live aside h3,
-.live-foot {
-  margin: 23px 23px 12px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.live-foot {
-  margin-bottom: 20px;
-}
-.live aside h3 span {
-  margin-left: auto;
-}
-.live-history {
-  padding: 0 12px;
-}
-.live-history button {
-  width: 100%;
-  padding: 9px 12px;
-  justify-content: start;
-  text-align: left;
-  gap: 12px;
-  margin-bottom: 3px;
-}
-.live-history svg {
-  flex: none;
 }
 .live-history span,
 .live-bar b,
@@ -81,22 +49,6 @@
 }
 .live-bar button {
   flex: none;
-}
-.live-intro {
-  width: min(540px, 90%);
-  margin: clamp(22px, 9vh, 105px) auto 20px;
-  text-align: center;
-}
-.live-intro h1 {
-  font-size: 24px;
-  letter-spacing: -0.6px;
-  margin: 14px 0 10px;
-  font-weight: 600;
-}
-.live-intro p {
-  font-size: 13px;
-  color: var(--muted);
-  line-height: 1.8;
 }
 .live-config {
   margin: 21px 0 13px;
@@ -176,18 +128,107 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-@media (max-height: 690px) {
-  .live-intro {
-    margin-top: 14px;
+
+.live .crumbs button {
+  max-width: 18vw;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live .profile .user-name {
+  margin-left: 0;
+  width: auto;
+  gap: 9px;
+}
+.live-history small {
+  flex: none;
+  margin-left: auto;
+}
+.live .live-bar small {
+  border: 0;
+  padding: 0;
+}
+.live .live-path {
+  max-width: 75%;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.live-config h3 {
+  margin: 18px 0 10px;
+}
+.live-config .agent-hint {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin-top: 12px;
+}
+.live-list {
+  max-height: 55vh;
+  overflow: auto;
+  margin-bottom: 14px;
+}
+.live-list button {
+  width: 100%;
+  padding: 13px;
+  gap: 12px;
+  border-bottom: var(--rule);
+  text-align: left;
+}
+.live-list button span:nth-child(2) {
+  min-width: 0;
+  flex: 1;
+}
+.live-list small {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.live-list + button {
+  margin-left: auto;
+}
+.live .context {
+  max-width: 100%;
+}
+.live .context button {
+  max-width: 40vw;
+}
+.live .draft footer span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.live .live-reader {
+  overflow-anchor: none;
+  scrollbar-gutter: stable both-edges;
+}
+.live .draft {
+  padding-top: clamp(20px, calc(50cqh - 280px), 150px);
+}
+.live .draft .fixed-agent {
+  background: var(--argus-chrome-active);
+  color: var(--accent);
+  padding: 7px 12px;
+  border-radius: 9px;
+}
+.live .draft .fixed-agent i {
+  border-color: currentColor;
+  opacity: 0.25;
+}
+.live .live-alert {
+  width: 100%;
+  text-align: left;
+}
+@container (height < 590px) {
+  .live .draft .hero {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 8px;
   }
-  .live-config {
+  .live .draft .context {
     margin: 10px 0;
-  }
-  .live-intro h1 {
-    margin: 5px 0;
-  }
-  .live-intro > img {
-    width: 25px;
-    height: 25px;
   }
 }

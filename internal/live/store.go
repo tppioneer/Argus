@@ -18,8 +18,9 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-type Item struct{ ID, Native, Turn, Role, Text, State string }
+type Item struct{ ID, Native, Turn, Role, Text, State, ExecutionID string }
 type Session struct {
+	ProjectID, ExecutionID                                                                        string
 	Installation                                                                                  agent.Installation
 	ID, Title, Directory, Program, Profile, Provider, Model, Version, Thread, Turn, State, Notice string
 	Paused                                                                                        bool
@@ -27,22 +28,28 @@ type Session struct {
 	Items                                                                                         []Item `json:"-"`
 }
 type View struct {
+	Seq int64
 	Session
 	Messages []Item
 }
 type Snapshot struct {
+	Projects  []Project
 	Seq       int64
 	Programs  []string
 	Directory string
 	Sessions  []View
 }
-type Command struct{ ID, Session, Action, Text, Target, Turn, Program, Directory string }
+type Command struct {
+	ProjectID                                                   string `json:",omitempty"`
+	ID, Session, Action, Text, Target, Turn, Program, Directory string
+}
 type Service struct {
 	mu             sync.Mutex
 	db             *sql.DB
 	pick           func() (string, error)
 	programs       []string
 	catalog        *agent.Catalog
+	projects       []Project
 	directory      string
 	sessions       map[string]*session
 	order          []string
@@ -52,10 +59,11 @@ type Service struct {
 }
 type session struct {
 	Session
-	link  *link
-	index map[string]int
-	dirty map[int]bool
-	seq   int64
+	states map[string]string
+	link   *link
+	index  map[string]int
+	dirty  map[int]bool
+	seq    int64
 }
 
 const schema = `
@@ -64,7 +72,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS native_thread ON live_sessions(json_extract(da
 CREATE TABLE IF NOT EXISTS live_items(session TEXT NOT NULL, position INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY(session,position));
 CREATE TABLE IF NOT EXISTS live_operations(id TEXT PRIMARY KEY, session TEXT NOT NULL, digest TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS live_events(seq INTEGER PRIMARY KEY AUTOINCREMENT,session TEXT NOT NULL);
-PRAGMA user_version=1;`
+`
 
 var unavailable = errors.New("真实会话存储不可用，请重启 Argus 并检查本地目录")
 var stale = errors.New("会话状态已改变，请核对后再操作")
@@ -108,10 +116,16 @@ func (s *Service) load() error {
 		return err
 	}
 	var version int
-	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 1 {
+	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 2 {
 		return unavailable
 	}
-	if _, err := s.db.Exec(schema); err != nil {
+	if err := s.migrate(version); err != nil {
+		return err
+	}
+	if err := s.projectsLoad(); err != nil {
+		return err
+	}
+	if _, err := s.register(s.directory); err != nil {
 		return err
 	}
 	rows, err := s.db.Query("SELECT data,seq FROM live_sessions ORDER BY seq DESC")
@@ -152,7 +166,14 @@ func (s *Service) load() error {
 		return err
 	}
 	for _, a := range s.sessions {
-		if a.State != "offline" {
+		migrated := false
+		if version < 2 && a.ProjectID == "" {
+			if p, e := s.register(a.Directory); e == nil {
+				a.ProjectID = p.ID
+				migrated = true
+			}
+		}
+		if a.State != "offline" || migrated {
 			a.disconnect("已加载本地历史，请恢复连接后继续")
 			if err = s.commit(a, nil); err != nil {
 				return err
@@ -170,6 +191,14 @@ func (a *session) remember(it Item, i int) {
 }
 func (a *session) put(it Item) {
 	i, ok := a.index[it.ID]
+	if it.ExecutionID == "" {
+		if ok {
+			it.ExecutionID = a.Items[i].ExecutionID
+		}
+		if it.ExecutionID == "" && it.Turn != "" && it.Turn == a.Turn {
+			it.ExecutionID = a.ExecutionID
+		}
+	}
 	if !ok {
 		i = len(a.Items)
 		a.Items = append(a.Items, it)
@@ -202,6 +231,9 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 			return err
 		}
 	}
+	if err = a.persistExecution(tx, c); err != nil {
+		return err
+	}
 	r, err := tx.Exec("INSERT INTO live_events(session) VALUES(?)", a.ID)
 	if err != nil {
 		return err
@@ -229,6 +261,7 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 	s.seq = n
 	a.seq = n
 	clear(a.dirty)
+	clear(a.states)
 	return nil
 }
 func (s *Service) Snapshot() (Snapshot, error) { return s.ReadEvents(-1) }
@@ -240,13 +273,13 @@ func (s *Service) ReadEvents(after int64) (Snapshot, error) {
 	if s.broken || s.closed {
 		return Snapshot{}, unavailable
 	}
-	snap := Snapshot{Seq: s.seq, Programs: slices.Clone(s.programs), Directory: s.directory, Sessions: []View{}}
+	snap := Snapshot{Projects: slices.Clone(s.projects), Seq: s.seq, Programs: slices.Clone(s.programs), Directory: s.directory, Sessions: []View{}}
 	for _, id := range s.order {
 		a := s.sessions[id]
 		if a.seq <= after && after <= s.seq {
 			continue
 		}
-		v := View{a.Session, slices.Clone(a.Items)}
+		v := View{a.seq, a.Session, slices.Clone(a.Items)}
 		v.Queue = slices.Clone(a.Queue)
 		snap.Sessions = append(snap.Sessions, v)
 	}
@@ -266,8 +299,14 @@ func (s *Service) ChooseDirectory() (string, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.directory = path
-	return path, nil
+	if s.closed || s.broken {
+		return "", unavailable
+	}
+	p, err := s.register(path)
+	if err != nil {
+		return "", err
+	}
+	return p.Directory, nil
 }
 
 // Close is intentionally not a Wails method.

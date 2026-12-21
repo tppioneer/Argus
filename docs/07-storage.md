@@ -104,7 +104,7 @@ LocalData 新增 SaveSettings(Preferences, string)。含业务配置的保存操
 <a id="execution-storage"></a>
 ## 真实执行与任务存储规划
 
-以下为设计期逻辑表，尚未落库。当前真实会话在用户目录的 `.argus/db/codex.db`，已有 live_sessions、live_items、live_operations、live_events。保留旧路径，未来在同一真实库内单事务追加通用执行记录，保持 Mock 库与真实库隔离。多 Agent 通过 agent_id 和 profile 区分，不能各自复制任务账本。
+以下为分期逻辑表，已落库部分见文末各工单说明。当前真实会话在用户目录的 `.argus/db/codex.db`，已有 live_sessions、live_items、live_operations、live_events。保留旧路径，未来在同一真实库内单事务追加通用执行记录，保持 Mock 库与真实库隔离。多 Agent 通过 agent_id 和 profile 区分，不能各自复制任务账本。
 
 | 阶段 | 逻辑表与键 | 约束 |
 | --- | --- | --- |
@@ -117,3 +117,7 @@ LocalData 新增 SaveSettings(Preferences, string)。含业务配置的保存操
 | V0.3–V0.5 | bot_limits、reservations、workspaces、handoffs、delivery_steps | 预占与排队状态原子更新。工作树绑定任务，写入权只属当前执行者。交付去重按仓库、源快照、目标、步骤和授权修订核对 |
 
 真实库后续须采用显式版本迁移，先备份、再事务建表和校验，成功后更新 user_version。保留原会话 ID、线程、消息与操作去重记录，历史数据不虚构任务、授权或成功结果。旧 Mock 批次和模拟许可不迁入真实库。恢复前先核对未明的执行、工作区和 Git 事实。只允许补投内部通知，不自动重放用户消息。未来升级的备份和恢复范围必须覆盖该真实库。
+
+### LIVE-05 的实际表
+
+[真实库 v2](../internal/live/projects.go) 在原四表上增加 live_projects、executions、native_turns、command_bindings。以目录身份、会话、用户命令和原生轮次建立关联。普通会话没有 task_id。启动前的旧库备份在同一 db 目录，文件名为 codex-v1-随机标识.db。升级不修改 argus.db。其余规划表仍按工单实施。

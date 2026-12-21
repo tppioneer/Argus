@@ -38,10 +38,12 @@ export function CodexIcon({ size = 18 }: { size?: number }) {
 }
 
 export function Welcome({
+  local,
   connected,
   pick,
   agent,
 }: {
+  local?: () => void
   connected: boolean
   pick: () => void
   agent: () => void
@@ -79,7 +81,13 @@ export function Welcome({
             ) : (
               <button onClick={agent}>接入 Agent</button>
             )}
-            <span>仅选择模拟目录</span>
+            {local ? (
+              <button className="link" onClick={local}>
+                使用默认目录
+              </button>
+            ) : (
+              <span>仅选择模拟目录</span>
+            )}
           </div>
         </section>
       </div>
