@@ -107,7 +107,7 @@ func zcodePeer() {
 	if resume {
 		cursor = 3
 	}
-	snap := object{"protocol": object{"name": "ZCode Protocol", "version": 1}, "session": object{"workspace": start.Workspace, "sessionId": "z", "mode": "plan", "status": "idle"}, "settings": object{"model": object{"current": object{"providerId": "local", "modelId": "tiny"}}}, "runtime": object{"eventSeq": cursor}}
+	snap := object{"protocol": object{"name": "ZCode Protocol", "version": 1}, "session": object{"workspace": start.Workspace, "sessionId": "z", "mode": "build", "status": "idle"}, "settings": object{"permission": object{"mode": "guarded"}, "model": object{"current": object{"providerId": "local", "modelId": "tiny"}}}, "runtime": object{"eventSeq": cursor}}
 	reply(snap)
 	read()
 	if f.Method != "session/subscribe" {

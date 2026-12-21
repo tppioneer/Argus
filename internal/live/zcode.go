@@ -31,7 +31,8 @@ type zSnapshot struct {
 		Workspace               struct{ WorkspacePath, WorkspaceKey string }
 	}
 	Settings struct {
-		Model struct {
+		Permission struct{ Mode string }
+		Model      struct {
 			Current struct{ ProviderID, ModelID string }
 		}
 	}
@@ -131,12 +132,12 @@ func (p *zPeer) call(method string, params object, r any) error {
 	}
 	return p.read(id, r)
 }
-func (p *zPeer) connect(dir, thread string, after int64) (zSnapshot, error) {
+func (p *zPeer) connect(dir, thread string) (zSnapshot, error) {
 	var snap zSnapshot
 	method := "session/create"
 	args := object{"workspace": object{"workspacePath": dir, "workspaceKey": digest([]byte(dir))}, "mcpServers": []string{}, "toolAllowlist": []string{"ArgusNoTools"}, "dynamicWorkflowEnabled": false, "offPeakToolEnabled": false}
 	if thread == "" {
-		args["mode"] = "plan"
+		args["mode"] = "guarded"
 		args["titleGenerationEnabled"] = false
 	} else {
 		method = "session/resume"
@@ -149,11 +150,13 @@ func (p *zPeer) connect(dir, thread string, after int64) (zSnapshot, error) {
 		thread = snap.Session.SessionID
 	}
 	valid := func() bool {
-		return snap.Protocol.Name == "ZCode Protocol" && snap.Protocol.Version == 1 && thread != "" && snap.Session.SessionID == thread && snap.Session.Mode == "plan" && samePath(snap.Session.Workspace.WorkspacePath, dir) && snap.Runtime.ActiveTurnID == ""
+		return snap.Protocol.Name == "ZCode Protocol" && snap.Protocol.Version == 1 && thread != "" && snap.Session.SessionID == thread && snap.Settings.Permission.Mode == "guarded" && samePath(snap.Session.Workspace.WorkspacePath, dir) && snap.Runtime.ActiveTurnID == ""
 	}
 	if !valid() {
 		return snap, stale
 	}
+	// Event numbers are local to the freshly materialized runtime.
+	after := snap.Runtime.EventSeq
 	var sub struct {
 		SessionID string
 		EventSeq  int64
@@ -198,7 +201,7 @@ func inspectZ(ctx context.Context, i agent.Installation) agent.Installation {
 	}
 	defer c.close()
 	z := zPeer{pipe: c}
-	snap, e := z.connect(dir, "", 0)
+	snap, e := z.connect(dir, "")
 	if e != nil {
 		return i
 	}
@@ -234,10 +237,7 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	}
 	defer c.close()
 	z := zPeer{pipe: c}
-	s.mu.Lock()
-	cursor := a.NativeCursor
-	s.mu.Unlock()
-	snap, e := z.connect(n.root, n.thread, cursor)
+	snap, e := z.connect(n.root, n.thread)
 	if e != nil {
 		return "", e
 	}

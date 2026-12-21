@@ -105,10 +105,24 @@ func (s *Service) checkSource(a *session, x *Change, expected string) (*os.Root,
 
 // A same-directory replacement is staged only after the approval is durable.
 func (s *Service) apply(a *session, x *Change) error {
+	fresh := a.TaskID != "" && a.Workspace == ""
 	if err := s.createTree(a, x); err != nil {
 		return err
 	}
-	root, mode, err := s.checkSource(a, x, x.Before)
+	// Git may apply checkout EOL conversion on a new worktree. Keep the
+	// approved bytes immutable and pin the exact checkout before replacing.
+	before := x.Before
+	if fresh {
+		checked, err := loadChange(a.writeDir(), x.Path, "", "")
+		if err != nil {
+			return err
+		}
+		if checked.Before != before && strings.ReplaceAll(checked.Before, "\r\n", "\n") != before && strings.ReplaceAll(before, "\r\n", "\n") != checked.Before {
+			return baselineChanged
+		}
+		before = checked.Before
+	}
+	root, mode, err := s.checkSource(a, x, before)
 	if err != nil {
 		return err
 	}
@@ -129,7 +143,7 @@ func (s *Service) apply(a *session, x *Change) error {
 	if closeErr != nil {
 		return closeErr
 	}
-	check, _, err := s.checkSource(a, x, x.Before)
+	check, _, err := s.checkSource(a, x, before)
 	if err != nil {
 		return err
 	}

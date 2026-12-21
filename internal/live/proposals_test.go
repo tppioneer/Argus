@@ -76,6 +76,7 @@ func TestParallelProposals(t *testing.T) {
 		return v
 	}
 	git("init", "-b", "main")
+	git("config", "core.autocrlf", "true")
 	git("config", "user.email", "argus@example.invalid")
 	git("config", "user.name", "Argus")
 	os.WriteFile(filepath.Join(repo, "sum.js"), []byte("module.exports = 1\n"), 0600)

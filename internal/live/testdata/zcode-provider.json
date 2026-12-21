@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "config": {
+    "providerConfigRules": {
+      "providerRules": [
+        {
+          "providerId": "local",
+          "providerName": "Local",
+          "config": {
+            "group": "standard-personal",
+            "access": {
+              "type": "api-key",
+              "apiKey": "fixture-key"
+            },
+            "api": {
+              "type": "openai-chat-completions",
+              "baseUrl": "http://127.0.0.1:19765/v1"
+            },
+            "personalModelIds": [
+              "tiny"
+            ],
+            "modelOrder": [
+              "tiny"
+            ]
+          }
+        }
+      ]
+    },
+    "modelConfigRules": {
+      "providerModelRules": [
+        {
+          "modelId": "tiny",
+          "config": {
+            "properties": {
+              "contextWindow": 64000
+            }
+          },
+          "providerId": "local"
+        }
+      ],
+      "manualProviderModelRules": []
+    },
+    "defaultModelSelection": {
+      "providerId": "local",
+      "modelId": "tiny"
+    }
+  }
+}

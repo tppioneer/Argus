@@ -23,3 +23,5 @@ Windows x64 0.6.0.68 · [OpenSpec](../openspec/changes/zcode-stdio/design.md) ·
 首轮与恢复均绑定无工作流、无额外目录、无 MCP、仅保留不存在的工具名的 allowlist，拒绝许可，禁止把命令行 prompt 用作降级。诊断只探测空目录和快照。版本未在上述协议样本核对范围内时保留诊断。TestZCodeSession 使用独立进程和源码字段样本验证会话、单选、拒绝工具、恢复、去重及停止。上游公开发行页只提供桌面二进制，未取得可实测的同版独立发行包。本项不计为 ZCode 实机或服务验收。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 12fab5532591b03293d1ce02ec1f50c97695f0f946903bd6eeee8c28fe889281。
+
+后续在 [AG-10.1](98-native-checkout.md) 用固定源码编译出独立程序，修订了权限字段和冷恢复游标。这里保留 AG-08 当时的验收范围。

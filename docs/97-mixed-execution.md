@@ -34,10 +34,10 @@ Windows x64 0.6.0.70 · [OpenSpec](../openspec/changes/mixed-execution/design.md
 | [OpenCode 1.19.6](92-opencode-acp.md) | 设置中指定 provider/model。run 只读文本，ACP 可附指定源码并给出建议 | Linux 与 Windows 正式程序，本机响应 |
 | [DSH 0.3.0-rc.4](93-dsh-session.md) | ACP profile 使用 deepseek-v4-flash。禁用原生工具，宿主读取指定源码、审批建议 | Linux 正式程序及本机响应，核对工具列表和恢复 |
 | [Antigravity 1.6.1](94-antigravity-acp.md) | 专用账号的可见模型。只读，许可限指定附件 | 官方程序握手，独立协议样例验证表单和许可。未使用 Google 账号 |
-| [ZCode 4.2.0 源码](95-zcode-stdio.md) | 独立 CLI 返回的模型，ZCode Protocol 1，仅分析 | 源码和协议子进程样例。未取得可核验的独立发行包 |
+| [ZCode 4.2.0 源码](95-zcode-stdio.md) | 独立 CLI 返回的模型，ZCode Protocol 1，仅分析 | [AG-10.1](98-native-checkout.md) 使用源码构建的 Linux CLI 和本机模型，官方 Windows 发行包待验 |
 
 ## 交给 GA-01 至 GA-03
 
-保留 [OpenSpec 未验收项](../openspec/changes/expand-agent-adapters/tasks.md)。需在有授权的 Windows 环境核对 Antigravity 账号、会话续接、交互许可和实际沙箱，以及 ZCode 独立 CLI 构建及真实订阅。另行核对付费模型、企业 MR 和业务 MCP。Mock 工作区继续使用独立数据，不计入这些结果。Windows 文件版本与产品里程碑分开编号。
+保留 [OpenSpec 未验收项](../openspec/changes/expand-agent-adapters/tasks.md)。需在有授权的 Windows 环境核对 Antigravity 账号、会话续接、交互许可和实际沙箱，以及 ZCode 官方 Windows 发行包。另行核对付费模型、企业 MR 和业务 MCP。Mock 工作区继续使用独立数据，不计入这些结果。Windows 文件版本与产品里程碑分开编号。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 2901bd0865d85325254d8539aa1f1fc24ef92a0940729b78583dc96c7b62bd84。

@@ -520,3 +520,7 @@ Features.Propose、Apply、Verify 代表当前通道与宿主组合的有效能�
 ApprovePlan 沿用 Scope、BatchID、Revision、Mode 和 Target，新增可选 Workers 映射。比如 `{"BatchID":"b1","Revision":4,"Mode":"verify","Workers":{"t2":"dsh","t3":"codex"}}`。未指定的任务沿用批次默认。宿主按安装列表选择程序，Task.Agent 与 Task.Program 写入同一修订，重试复用。旧任务缺失二者时读取批次选择。授权摘要包含任务列表和实际程序。只分析的执行者上限为 read，依赖它的修改项需先改选执行者。新独立项固定从 read 开始。
 
 BatchReport(id,rev,false) 返回 Markdown 正文。SaveBatchPreview(id,rev,visible) 重新核对修订及完整内容，只将宿主生成且与预览一致的快照写入用户新选的文件。结果变动时先刷新。会话序号用于触发界面更新，不授予操作权限。
+
+### AG-10.1 实际协议修订
+
+ZCode 4.2.0 创建参数采用 `{"mode":"guarded","toolAllowlist":["ArgusNoTools"],"mcpServers":[],"dynamicWorkflowEnabled":false,"offPeakToolEnabled":false}` 和专用目录。模式字段属于独立程序的权限协议。创建、恢复及订阅快照均核对 settings.permission.mode。NativeCursor 只在同一进程的订阅期内递增。重启以本次 session/resume 返回的 runtime.eventSeq 建立订阅。跨进程历史顺序继续使用 Argus 的本地序号。
