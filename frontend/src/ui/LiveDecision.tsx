@@ -19,6 +19,37 @@ const recommended = /\s*[(（](Recommended|推荐)[)）]$/i
 export function LiveDecisionCard({ d, value, edit, busy, submit, later }: DecisionProps) {
   const group = useId()
   const [fold, setFold] = useState(false)
+  if (d.Kind === 'project') {
+    const options = d.Questions[0]?.Options ?? []
+    const picked = options.filter((o) => value[o.Description]?.option !== 0)
+    return (
+      <section className="live-approval">
+        <b>仅允许以下任务在本项目只读分析</b>
+        {options.map((o) => (
+          <label key={o.Description}>
+            <input
+              type="checkbox"
+              checked={value[o.Description]?.option !== 0}
+              onChange={(e) => edit(o.Description, { option: e.target.checked ? 1 : 0 })}
+            />{' '}
+            {o.Label}
+          </label>
+        ))}
+        <div className="decision-buttons">
+          {later && <button onClick={later}>稍后处理</button>}
+          <button
+            className="primary"
+            disabled={busy || !picked.length}
+            onClick={() =>
+              submit(d, Object.fromEntries(picked.map((o) => [o.Description, 'read'])))
+            }
+          >
+            开始 {picked.length} 项只读分析
+          </button>
+        </div>
+      </section>
+    )
+  }
   const answers = Object.fromEntries(
     d.Questions.map((q) => {
       const c = value[q.ID]

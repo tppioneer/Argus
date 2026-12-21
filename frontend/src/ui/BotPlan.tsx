@@ -33,7 +33,8 @@ export function BotPlan({
     }
   }
   const labels: Record<string, string> = {
-    ready: '待派发',
+    scope: '待确认范围',
+    ready: '已授权 · 待派发',
     analyzed: '已分析',
     running: '执行中',
     interrupted: '已中断',
@@ -59,6 +60,13 @@ export function BotPlan({
       {b.Notice && <p role="alert">{b.Notice}</p>}
       {b.Authorization && (
         <div className="review-actions">
+          {b.State === 'approved' &&
+            b.Mode === 'read' &&
+            items.some((t) => t.State === 'ready') && (
+              <button disabled={busy} onClick={() => control('group')}>
+                分组核对后分析
+              </button>
+            )}
           <button onClick={() => toggle(!fold)}>{fold ? '展开任务' : '折叠任务'}</button>
           <button onClick={() => exportResults(false)}>查看全部结果</button>
           {b.State === 'done' ? (

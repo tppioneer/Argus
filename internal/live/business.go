@@ -45,6 +45,13 @@ func (s *Service) BotDecisions() ([]BusinessRequest, error) {
 		if rows.Scan(&raw) != nil || json.Unmarshal(raw, &b) != nil {
 			return nil, unavailable
 		}
+		if b.ReadScope != nil {
+			for _, p := range s.projects {
+				if p.ID == b.ProjectID {
+					out = append(out, BusinessRequest{Title: p.Name, Directory: p.Directory, Decisions: []Decision{*b.ReadScope}})
+				}
+			}
+		}
 		for _, t := range b.Tasks {
 			if t.Rule == nil || t.Rule.State != "pending" {
 				continue
@@ -64,6 +71,15 @@ func (s *Service) resolveRule(r Resolution, c Command) (string, error) {
 	if e != nil {
 		return "", stale
 	}
+	if b.ReadScope != nil && r.RequestID == b.ReadScope.ID {
+		if _, err := s.botProject(b.ProjectID); err != nil {
+			return "", err
+		}
+		if err := b.allowReads(r); err != nil {
+			return "", err
+		}
+		return s.recordAnswer(b, c)
+	}
 	for i := range b.Tasks {
 		t := &b.Tasks[i]
 		d := t.Rule
@@ -78,22 +94,78 @@ func (s *Service) resolveRule(r Resolution, c Command) (string, error) {
 		d.State = "delivered"
 		d.Revision++
 		t.State = "ready"
-		tx, e := s.db.Begin()
-		if e != nil {
-			return "", unavailable
-		}
-		defer tx.Rollback()
-		if _, e = tx.Exec("INSERT INTO live_operations VALUES(?,?,?)", c.ID, b.ID, digest(encode(c))); e != nil {
-			return "", unavailable
-		}
-		if e = b.save(tx); e != nil {
-			return "", e
-		}
-		if tx.Commit() != nil {
-			return "", unavailable
-		}
-		s.wake()
-		return b.ID, nil
+		return s.recordAnswer(b, c)
 	}
 	return "", stale
+}
+func (s *Service) recordAnswer(b Batch, c Command) (string, error) {
+	tx, e := s.db.Begin()
+	if e != nil {
+		return "", unavailable
+	}
+	defer tx.Rollback()
+	if _, e = tx.Exec("INSERT INTO live_operations VALUES(?,?,?)", c.ID, b.ID, digest(encode(c))); e != nil {
+		return "", unavailable
+	}
+	if e = b.save(tx); e != nil {
+		return "", e
+	}
+	if tx.Commit() != nil {
+		return "", unavailable
+	}
+	s.wake()
+	return b.ID, nil
+}
+
+// One unanswered request covers only the remaining read-only tasks.
+func (b *Batch) groupReads() error {
+	if b.Mode != "read" || b.State != "approved" || b.ReadScope != nil {
+		return stale
+	}
+	for i := range b.Tasks {
+		if b.Tasks[i].State == "ready" && b.Tasks[i].Mode == "read" {
+			b.Tasks[i].State = "scope"
+		}
+	}
+	b.regroup()
+	if b.ReadScope == nil {
+		return stale
+	}
+	b.State = "running"
+	return nil
+}
+func (b *Batch) regroup() {
+	b.ReadScope = nil
+	q := Question{ID: "project", Header: b.ProjectID, Question: "确认本项目只读分析范围"}
+	for _, t := range b.Tasks {
+		if t.State == "scope" {
+			q.Options = append(q.Options, Option{Label: t.Title, Description: t.ID})
+		}
+	}
+	if len(q.Options) == 0 {
+		return
+	}
+	d := Decision{ID: uid(), Kind: "project", SessionID: b.ID, ExecutionID: b.ID, Revision: 1, State: "pending", Blocking: true, Questions: []Question{q}}
+	d.Scope = digest(encode([]any{b.ID, b.ProjectID, d.ID, q}))
+	b.ReadScope = &d
+}
+func (b *Batch) allowReads(r Resolution) error {
+	d := b.ReadScope
+	if d == nil || r.RequestID != d.ID || r.Revision != d.Revision || r.Scope != d.Scope || r.ExecutionID != b.ID {
+		return stale
+	}
+	count := 0
+	for i := range b.Tasks {
+		t := &b.Tasks[i]
+		if t.State == "scope" && t.Mode == "read" && r.Answers[t.ID] == "read" {
+			t.State = "ready"
+			count++
+		}
+	}
+	if count == 0 || count != len(r.Answers) {
+		return stale
+	}
+	b.Notice = "已授权所选项只读分析，执行结果见任务详情"
+	b.regroup()
+	return nil
 }

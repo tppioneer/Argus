@@ -7,6 +7,8 @@ import { Dialog } from './Controls.js'
 import './live-change.css'
 
 export function ChangeApproval({
+  markRead,
+  seen,
   review,
   owner,
   command,
@@ -17,6 +19,8 @@ export function ChangeApproval({
   preview,
   later,
 }: {
+  markRead: () => void
+  seen: boolean
   review: ChangeRecord
   owner: LiveSession
   command: boolean
@@ -43,7 +47,8 @@ export function ChangeApproval({
           {command ? '允许在此项目运行测试吗？' : '确认修改方案 v' + review.Version}
         </b>
         <small>
-          {owner.Directory} {review.Branch && ' · ' + review.Branch}
+          {owner.Workspace || owner.Directory}{' '}
+          {owner.TaskBranch ? ' · ' + owner.TaskBranch : review.Branch && ' · ' + review.Branch}
         </small>
         {command ? (
           <>
@@ -56,10 +61,25 @@ export function ChangeApproval({
           </>
         ) : (
           <>
-            <button className="link" onClick={preview}>
-              <FileCode2 size={15} />
-              {review.Path} · 查看差异
-            </button>
+            {later ? (
+              <details
+                className="focus-source"
+                onToggle={(e) => {
+                  if (e.currentTarget.open) markRead()
+                }}
+              >
+                <summary>{review.Path} · 展开本版文件</summary>
+                <b>修改前</b>
+                <pre>{review.Before}</pre>
+                <b>修改后</b>
+                <pre>{review.After}</pre>
+              </details>
+            ) : (
+              <button className="link" onClick={preview}>
+                <FileCode2 size={15} />
+                {review.Path} · 查看差异
+              </button>
+            )}
             {later && <p>{review.Summary}</p>}
             <small>确认后只替换此文件　基线 {review.Base.slice(0, 10)}</small>
           </>
@@ -97,7 +117,8 @@ export function ChangeApproval({
         ) : (
           <button
             className="primary"
-            disabled={busy}
+            disabled={busy || (!command && !seen)}
+            title={!command && !seen ? '请先查看本版差异并标记已查看' : undefined}
             onClick={() => submit(command ? 'run' : 'approve')}
           >
             {command ? '仅允许本次' : '开始修复'}

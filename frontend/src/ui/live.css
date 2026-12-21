@@ -293,3 +293,29 @@
   width: 100%;
   padding: 8px;
 }
+.focus-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border: var(--rule);
+  background: var(--argus-chat-surface);
+  border-radius: 10px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.focus-summary span {
+  margin-right: auto;
+}
+.focus-summary button,
+.focus-source summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.focus-source pre {
+  max-height: 150px;
+  white-space: pre-wrap;
+  overflow: auto;
+  background: var(--argus-chat-bg);
+  padding: 8px;
+}

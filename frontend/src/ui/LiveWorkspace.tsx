@@ -187,7 +187,35 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       : !!program && !!directory && !probe.loading && !!features?.Text && !!features.ReadOnly)
   const pending = session?.Decisions?.find((d) => d.State === 'pending')
   const [choices, choose] = useState(memory.choices)
+  const [timing, setTiming] = useState(() => localStorage.getItem('argus-focus') ?? 'gap')
+  const requests = [
+    ...rules.flatMap((r) => r.Decisions),
+    ...sessions.flatMap((s) =>
+      (s.Decisions ?? []).filter((d) => d.State === 'pending' && s.ID !== id),
+    ),
+  ]
+  const signature = requests
+    .map((d) => d.ID)
+    .sort()
+    .join('/')
+  const waitingCount = requests.reduce(
+    (n, d) => n + (d.Kind === 'project' ? (d.Questions[0]?.Options?.length ?? 1) : 1),
+    0,
+  )
+  const [atGap, notice] = useState('')
+  const [dismissed, hideNotice] = useState('')
+  const lastRunning = useRef('')
+  const blocked =
+    requests.length > 0 &&
+    !sessions.some((s) => s.ExecutionID && !(s.Decisions ?? []).some((d) => d.State === 'pending'))
+  useEffect(() => {
+    if (lastRunning.current === id && id && ready) notice(signature)
+    lastRunning.current = active ? id : ''
+  }, [ready, active, id, signature])
+  const remind =
+    signature && dismissed !== signature && (timing === 'always' || atGap === signature || blocked)
   function back() {
+    hideNotice(signature)
     open('')
     requestAnimationFrame(() => {
       const el = input.current,
@@ -207,7 +235,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     report('')
     try {
       await resolveDecision(d, answers)
-      if (d.Kind === 'business') {
+      if (d.Kind === 'business' || d.Kind === 'project') {
         updateRules((prev) => prev.filter((x) => x.Decisions[0]?.ID !== d.ID))
         bump((n) => n + 1)
       }
@@ -231,6 +259,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         <ChangeApproval
           key={d.ID}
           owner={owner}
+          seen={viewed.has(review.CommandID)}
+          markRead={() => mark((prev) => new Set(prev).add(review.CommandID))}
           review={review}
           command={d.Kind === 'command'}
           note={notes[d.ID] ?? ''}
@@ -645,6 +675,22 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     </div>
                   </section>
                 )}
+                {remind && (
+                  <div className="focus-summary" role="status">
+                    <span>
+                      {waitingCount} 项等待 · {requests.length} 个决定
+                    </span>
+                    <button
+                      onClick={() => {
+                        save()
+                        open('inbox')
+                      }}
+                    >
+                      现在处理
+                    </button>
+                    <button onClick={() => hideNotice(signature)}>稍后再看</button>
+                  </div>
+                )}
                 {pending && renderDecision(pending)}
                 <section className="composer">
                   <textarea
@@ -796,7 +842,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             wide={wide}
             expand={() => enlarge(!wide)}
             seen={viewed.has(reviewing.CommandID)}
-            mark={() => mark(new Set(viewed).add(reviewing.CommandID))}
+            mark={() => {
+              mark(new Set(viewed).add(reviewing.CommandID))
+              notice(signature)
+            }}
           />
         )}
       </div>
@@ -841,6 +890,23 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 select={(x) => setTheme(x as Theme)}
                 busy={busy}
                 placement="below"
+              />
+            </div>
+            <div>
+              专注提醒
+              <Dropdown
+                label="提醒时机"
+                heading="待处理摘要"
+                value={timing}
+                options={[
+                  { value: 'gap', label: '工作间隙' },
+                  { value: 'always', label: '持续显示' },
+                ]}
+                select={(v) => {
+                  localStorage.setItem('argus-focus', v)
+                  setTiming(v)
+                }}
+                busy={busy}
               />
             </div>
             <LiveModels

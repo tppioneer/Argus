@@ -27,6 +27,7 @@ type Task struct {
 	Checks                                                []string
 }
 type Batch struct {
+	ReadScope                                                                                  *Decision
 	Notice                                                                                     string
 	launch                                                                                     int
 	ID, BotID, ProjectID, PlannerID, Program, State, RevisionNote, Target, Mode, Authorization string

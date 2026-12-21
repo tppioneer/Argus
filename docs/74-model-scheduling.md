@@ -17,3 +17,9 @@ UI-09 和 UI-10 要求普通会话和 Bot 使用相同的真实执行记录，�
 用本地服务及两个模型标识运行项目批次，检查至少两次分配及收尾释放。各批次共用 Bot 名额，等待人工输入不占名额。停止释放且历史保留。不设置手工 QPS。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 d1a3e14771a465b8707865c097509e8dfdceab57794cb496c87cc29a76adec47。
+
+## Windows 交付
+
+[构建 799cf69](https://github.com/tppioneer/Argus/actions/runs/50834367580) · [安装包](../releases/0.6.0.47/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.47/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[bot-pool](evidence/sch-01/codex-bot-pool.png)。模型响应由本地测试服务提供。

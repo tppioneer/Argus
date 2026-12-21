@@ -452,3 +452,7 @@ ModelPool 返回 Models、Loads、Cursor 及最近 100 条分配。SetPool 按�
 ### SCH-02
 
 ControlBatch 追加 link、verify、retry，均带 TaskID 与 Revision。link 仅将匹配原单号的补充加入来源和验收点，保留在途执行。verify 允许请求此项修改，实际文件和测试仍各自审批。retry 只重排中断项。任务的 Workspace、Branch 对应真实会话的 Workspace、TaskBranch，Previous 与 Results 保留重试前的会话与回执。
+
+### SCH-03
+
+ControlBatch(group) 将待派发的同项目只读项转成共享 project 决定。ResolveDecision 使用现有请求标识、版本、范围摘要，Answers 仅带所选任务 ID → read。剩余范围生成新请求，继续按决定计数。摘要偏好存于本机 WebView，未发草稿及阅读位置留在当前窗口。

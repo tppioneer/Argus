@@ -58,3 +58,20 @@ func TestTaskWorkspace(t *testing.T) {
 		t.Fatal("task continuity")
 	}
 }
+
+func TestReadSelection(t *testing.T) {
+	b := Batch{ID: uid(), ProjectID: "orbit", Mode: "read", State: "approved"}
+	for _, title := range []string{"upload", "search", "order"} {
+		b.Tasks = append(b.Tasks, Task{ID: title, Title: title, Mode: "read", State: "ready"})
+	}
+	if e := b.groupReads(); e != nil {
+		t.Fatal(e)
+	}
+	d := b.ReadScope
+	if e := b.allowReads(Resolution{RequestID: d.ID, Revision: 1, Scope: d.Scope, ExecutionID: b.ID, Answers: map[string]string{"order": "read", "upload": "read"}}); e != nil {
+		t.Fatal(e)
+	}
+	if len(b.ReadScope.Questions[0].Options) != 1 || b.ReadScope.Questions[0].Options[0].Label != "search" || !b.eligible(b.Tasks[2]) {
+		t.Fatal("read selection")
+	}
+}

@@ -73,6 +73,10 @@ func (s *Service) ControlBatch(c BatchAction) (Batch, error) {
 	}
 	b.Notice = ""
 	switch c.Action {
+	case "group":
+		if e = b.groupReads(); e != nil {
+			return Batch{}, e
+		}
 	case "start":
 		if b.State != "approved" && b.State != "paused" {
 			return Batch{}, stale
