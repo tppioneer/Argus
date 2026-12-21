@@ -23,7 +23,7 @@ CREATE TABLE command_bindings(command_id TEXT PRIMARY KEY,execution_id TEXT NOT 
 `
 
 func (s *Service) migrate(version int) error {
-	if version == 5 {
+	if version == 6 {
 		return nil
 	}
 	if version != 0 {
@@ -47,7 +47,10 @@ func (s *Service) migrate(version int) error {
 	if version < 4 {
 		migrations += turnsSchema
 	}
-	migrations += receiptSchema
+	if version < 5 {
+		migrations += receiptSchema
+	}
+	migrations += botSchema
 	if _, err = tx.Exec(migrations); err != nil {
 		return err
 	}
@@ -55,7 +58,7 @@ func (s *Service) migrate(version int) error {
 	if err = tx.QueryRow("PRAGMA quick_check").Scan(&check); err != nil || check != "ok" {
 		return unavailable
 	}
-	if _, err = tx.Exec("PRAGMA user_version=5"); err != nil {
+	if _, err = tx.Exec("PRAGMA user_version=6"); err != nil {
 		return err
 	}
 	return tx.Commit()

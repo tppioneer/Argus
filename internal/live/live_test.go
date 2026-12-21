@@ -155,6 +155,14 @@ func TestCodexConversation(t *testing.T) {
 	}
 	ready := func(v View) bool { return v.State == "ready" && len(v.Queue) == 0 }
 	list := s.DiscoverAgents()
+	bot, e := s.SaveBot(ProjectBot{Name: "巡检助手", Program: exe, ProjectID: s.projects[0].ID, Examples: []BotExample{{Title: "分析", Text: "分析上传"}}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	bot.Examples[0].Hidden = true
+	if _, e = s.SaveBot(bot); e != nil {
+		t.Fatal(e)
+	}
 	if len(list) != 1 {
 		t.Fatal("installation discovery")
 	}
@@ -223,6 +231,10 @@ func TestCodexConversation(t *testing.T) {
 	t.Log("A guide recorded in current turn and visible to provider, queued message in next turn")
 	Close(s)
 	s = start()
+	bots, e := s.ProjectBots()
+	if e != nil || len(bots) != 1 || !bots[0].Examples[0].Hidden || bots[0].Revision != 2 {
+		t.Fatal("bot recovery", e)
+	}
 	before := calls.Load()
 	snap, e := s.Snapshot()
 	if e != nil || len(snap.Sessions) != 2 || snap.Sessions[0].State != "offline" {

@@ -10,7 +10,7 @@ T01–T22 已提供模拟主流程和 [31 条逐项验收记录](15-acceptance.m
 
 ## 当前工作范围
 
-**V0.1 的 LIVE-05 至 LIVE-08 已交付。** [MOCK-UI 客户端验收通过](69-mock-ui.md)，正式 V0.2 等待用户体验确认。新增的公共约定随原工单自然落地，不要求先建 Bot 表、界面、队列或调度器。T01–T22 和 31 条 Mock 验收保留原编号与结论。
+**V0.1 的 LIVE-05 至 LIVE-08 已交付。** [MOCK-UI 客户端验收通过](69-mock-ui.md)，用户已明确确认，按 BOT-01 至 GIT-02 顺序推进。新增的公共约定随原工单自然落地，不要求先建 Bot 表、界面、队列或调度器。T01–T22 和 31 条 Mock 验收保留原编号与结论。
 
 撤销 0.6.0.18 后关于移出 Bot 的排期决定。「我的 Bot」恢复为 V0.2 起的产品范围。本次只交付[架构和依赖](63-my-bot-architecture.md)，不变更安装包或原型。交互按 [viewshot-v2 冲突裁定](06-baseline.md#interaction-v2)执行。历史代码和资料保留，既有 CI 照常。下面的 Windows 文件版本号与产品里程碑分别计数。
 
@@ -23,7 +23,7 @@ T01–T22 已提供模拟主流程和 [31 条逐项验收记录](15-acceptance.m
 | 范围 | 可复核的交付 | 正式验收依赖 |
 | --- | --- | --- |
 | T01–T22 | [31 项 Mock 验收](15-acceptance.md#当前验收结论)已通过，29 项有交互记录，R12-A、R12-B 由产品负责人手动确认 | 已接入 [R01 独立进程对话](59-codex-live.md)、[R02 本机能力适配](60-agent-capabilities.md) 和 [R03 只读会话 MCP 隔离](61-codex-mcp-isolation.md)，用户已在本机确认 Codex 可连接并成功收发消息。该反馈只覆盖文本对话，不代表审批、真实修改或完整 V0.1 已通过 |
-| V0.2 | [Bot 设计与分期](63-my-bot-architecture.md)，旧 [B01](16-bot.md) 仅作模拟记录 | V0.1 与 [Mock 客户端](#mock-ui-review) 已交付，待用户体验确认，未实施 |
+| V0.2 | [Bot 设计与分期](63-my-bot-architecture.md)，旧 [B01](16-bot.md) 仅作模拟记录 | V0.1 与 [Mock 客户端](#mock-ui-review) 已交付，用户已确认，开始正式实施 |
 | V0.3 | [双模型池](42-agent-pools.md)、[分配](43-session-allocation.md)、[独立工作树](44-session-worktree.md)、[通知](31-focus.md) | 按 Bot 并发、429 记录、并发目录和恢复 |
 | V0.4 | [历史索引](29-history-preview.md)、[交接](45-session-handoff.md)、[交接记录](46-handoff-history.md)、[额度](47-plan-pause.md)、[回收](48-cleanup-review.md)、[归档](49-archive-reader.md) | 第二种实际执行者、原生历史和真实仓库 |
 | V0.5 | [快捷提交](50-quick-submit.md)、[链接](51-chat-links.md)、[富文本](52-rich-results.md)、[设置中心](53-settings-center.md) | 真实外部程序、消息投递及执行反馈 |
@@ -144,7 +144,7 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 <a id="mock-ui-review"></a>
 ### MOCK-UI · V0.2 开发前的客户端整体验收
 
-**客户端已通过，用户体验待确认**　[0.6.0.42 安装包](../releases/0.6.0.42/Argus-Setup-Windows-x64.zip)与[实拍、结果和待办](69-mock-ui.md)已交付。未开始 BOT-01。沿用现有分期，用模拟数据串联后续交互，持续标明 Mock，不启动真实 Agent、不访问用户仓库、不执行真实 Git 操作。
+**客户端、用户体验均通过**　[0.6.0.42 安装包](../releases/0.6.0.42/Argus-Setup-Windows-x64.zip)与[实拍、结果和待办](69-mock-ui.md)已交付。已允许开始 BOT-01。沿用现有分期，用模拟数据串联后续交互，持续标明 Mock，不启动真实 Agent、不访问用户仓库、不执行真实 Git 操作。
 
 1. **交付体验版**　提供含安装程序的 Windows x64 下载包，记录下载链接、版本、构建提交、SHA-256、安装步骤与进入 Mock 示例的路径。
 2. **连贯体验**　从普通会话提问转到待处理并返回，检查草稿、滚动和选区恢复，再走设置、归档、Bot 示例拆单、执行中追加和分支交付预览。按[验收表](64-viewshot-v2-review.md#逐项验收)核对 UI-02、UI-06、UI-12、UI-24，分别演练自动交付授权和仅提交单条分支后重开清单。

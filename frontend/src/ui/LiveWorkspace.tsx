@@ -1,3 +1,4 @@
+import { ProjectBots } from './ProjectBots.js'
 import { ExecutionHistory } from './ExecutionHistory.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
@@ -88,6 +89,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const [data, update] = useState<Awaited<ReturnType<typeof livePort.snapshot>>>()
   const [id, select] = useState(memory.session)
   const [projectID, selectProject] = useState(memory.project)
+  const [bots, showBots] = useState(false)
   const [collapsed, collapse] = useState(false)
   const [dialog, open] = useState<'settings' | 'projects' | 'inbox' | 'edit' | 'records' | ''>('')
   const key = projectID + '/' + id
@@ -249,7 +251,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     })
   }
   useLayoutEffect(() => {
-    if (!showing) return
+    if (!showing || bots) return
     const pos = memory.positions.get(key)
     follow.current = pos?.follow ?? true
     if (reader.current)
@@ -259,7 +261,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     el.focus({ preventScroll: true })
     el.setSelectionRange(pos?.start ?? el.value.length, pos?.end ?? el.value.length, pos?.direction)
     el.scrollTop = pos?.top ?? 0
-  }, [key, showing, memory])
+  }, [key, showing, memory, bots])
   useLayoutEffect(() => {
     const node = reader.current
     if (node && follow.current) node.scrollTop = node.scrollHeight
@@ -278,6 +280,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     open('')
     inspect('')
     enlarge(false)
+    showBots(false)
     memory.project = pid
     memory.session = sid
     selectProject(pid)
@@ -368,6 +371,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       <div className="body">
         {!collapsed && (
           <LiveProjects
+            bots={() => {
+              save()
+              inspect('')
+              showBots(true)
+            }}
             inbox={() => {
               save()
               open('inbox')
@@ -383,313 +391,330 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             folder={folder}
           />
         )}
-        {!showing ? (
-          <main>
-            <div className="work-content">
-              {(error || failure) && (
-                <p role="alert">{error || '无法读取真实会话，请重启 Argus。'}</p>
-              )}
-              {data && (
-                <Welcome
-                  connected={connected}
-                  agent={settings}
-                  pick={folder}
-                  local={() => local && pick(local.ID)}
-                />
-              )}
-            </div>
-          </main>
-        ) : (
-          <main className={'conversation ' + (!id ? 'live-draft' : '')}>
-            {id && (
-              <div className="live-bar">
-                <small title={directory}>{project?.Name ?? '本地历史'}</small>
-                <span>
-                  {pending?.Blocking ? '等待答复' : state === 'ready' ? '' : label[state]}
-                </span>
-                <button className="guide" onClick={() => open('records')}>
-                  执行记录
-                </button>
-                {change?.After && (
-                  <button className="guide" onClick={() => inspect(change.CommandID)}>
-                    文件变更
-                  </button>
+        <ProjectBots
+          visible={bots}
+          projects={projects}
+          initial={projectID}
+          programs={data?.Programs ?? []}
+          sessions={sessions}
+          pick={pick}
+          folder={folder}
+        />
+        {!bots &&
+          (!showing ? (
+            <main>
+              <div className="work-content">
+                {(error || failure) && (
+                  <p role="alert">{error || '无法读取真实会话，请重启 Argus。'}</p>
                 )}
-                {(ready || (offline && canResume)) && (
-                  <button
-                    className="guide"
-                    disabled={busy || failure}
-                    onClick={() => submit(offline ? 'resume' : 'close')}
-                  >
-                    <Plug size={14} />
-                    {offline ? '恢复连接' : '断开连接'}
-                  </button>
+                {data && (
+                  <Welcome
+                    connected={connected}
+                    agent={settings}
+                    pick={folder}
+                    local={() => local && pick(local.ID)}
+                  />
                 )}
               </div>
-            )}
-            {id && (
-              <div
-                className="live-reader"
-                ref={reader}
-                onScroll={(e) => {
-                  const el = e.currentTarget
-                  follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 70
-                }}
-              >
-                <div className="live-stream">
-                  {messages.map((m) =>
-                    m.Role === 'answer' ? (
-                      <AnswerReceipt
-                        key={m.ID}
-                        d={session!.Decisions!.find((d) => d.ID === m.ID)!}
-                      />
-                    ) : (
-                      <section key={m.ID} data-role={m.Role}>
-                        <div>
-                          {m.Role === 'assistant' ? (
-                            <>
-                              <AgentIcon id="codex" />
-                              Codex
-                            </>
-                          ) : m.Role === 'result' ? (
-                            '执行结果'
-                          ) : m.Role === 'tool' ? (
-                            '工具活动'
-                          ) : m.Role === 'guide' ? (
-                            '你 · 引导'
-                          ) : (
-                            '你'
-                          )}
-                          {m.State !== 'recorded' && label[m.State] && (
-                            <small>{label[m.State]}</small>
-                          )}
-                        </div>
-                        <p>
-                          {planning &&
-                          m.Role === 'assistant' &&
-                          m.ExecutionID === change.ExecutionID
-                            ? '正在准备方案…'
-                            : m.Text}
-                        </p>
-                        {m.Role === 'assistant' &&
-                          session?.Changes?.filter((x) => x.After && x.Turn === m.Turn).map((x) => (
-                            <button
-                              key={x.CommandID}
-                              className="guide"
-                              onClick={() => inspect(x.CommandID)}
-                            >
-                              {x.Path} · v{x.Version} · 查看差异
-                            </button>
-                          ))}
-                        {m.State === 'unknown' && ready && (
-                          <button
-                            className="guide"
-                            disabled={busy}
-                            onClick={() => submit('review', m.ID)}
-                          >
-                            已核对，不重发
-                          </button>
-                        )}
-                      </section>
-                    ),
+            </main>
+          ) : (
+            <main className={'conversation ' + (!id ? 'live-draft' : '')}>
+              {id && (
+                <div className="live-bar">
+                  <small title={directory}>{project?.Name ?? '本地历史'}</small>
+                  <span>
+                    {pending?.Blocking ? '等待答复' : state === 'ready' ? '' : label[state]}
+                  </span>
+                  <button className="guide" onClick={() => open('records')}>
+                    执行记录
+                  </button>
+                  {change?.After && (
+                    <button className="guide" onClick={() => inspect(change.CommandID)}>
+                      文件变更
+                    </button>
+                  )}
+                  {(ready || (offline && canResume)) && (
+                    <button
+                      className="guide"
+                      disabled={busy || failure}
+                      onClick={() => submit(offline ? 'resume' : 'close')}
+                    >
+                      <Plug size={14} />
+                      {offline ? '恢复连接' : '断开连接'}
+                    </button>
                   )}
                 </div>
-              </div>
-            )}
-            <div className={id ? 'write-space' : 'draft'}>
-              {!id && (
-                <>
-                  <img className="hero" width={60} height={60} src={brand} alt="" />
-                  <h1>今天想完成什么？</h1>
-                  <div className="context" title={directory}>
-                    <Dropdown
-                      label="当前项目"
-                      heading="本地项目"
-                      value={projectID}
-                      options={projects
-                        .filter((p) => p.Available)
-                        .map((p) => ({
-                          value: p.ID,
-                          label: p.Name,
-                          description: p.Directory,
-                          icon: <ProjectIcon id="orbit" />,
-                        }))}
-                      select={pick}
-                      busy={busy}
-                      placement="below"
-                    />
-                    {project?.Branch && (
-                      <>
-                        <GitBranch size={16} />
-                        {project.Branch}
-                      </>
+              )}
+              {id && (
+                <div
+                  className="live-reader"
+                  ref={reader}
+                  onScroll={(e) => {
+                    const el = e.currentTarget
+                    follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 70
+                  }}
+                >
+                  <div className="live-stream">
+                    {messages.map((m) =>
+                      m.Role === 'answer' ? (
+                        <AnswerReceipt
+                          key={m.ID}
+                          d={session!.Decisions!.find((d) => d.ID === m.ID)!}
+                        />
+                      ) : (
+                        <section key={m.ID} data-role={m.Role}>
+                          <div>
+                            {m.Role === 'assistant' ? (
+                              <>
+                                <AgentIcon id="codex" />
+                                Codex
+                              </>
+                            ) : m.Role === 'result' ? (
+                              '执行结果'
+                            ) : m.Role === 'tool' ? (
+                              '工具活动'
+                            ) : m.Role === 'guide' ? (
+                              '你 · 引导'
+                            ) : (
+                              '你'
+                            )}
+                            {m.State !== 'recorded' && label[m.State] && (
+                              <small>{label[m.State]}</small>
+                            )}
+                          </div>
+                          <p>
+                            {planning &&
+                            m.Role === 'assistant' &&
+                            m.ExecutionID === change.ExecutionID
+                              ? '正在准备方案…'
+                              : m.Text}
+                          </p>
+                          {m.Role === 'assistant' &&
+                            session?.Changes?.filter((x) => x.After && x.Turn === m.Turn).map(
+                              (x) => (
+                                <button
+                                  key={x.CommandID}
+                                  className="guide"
+                                  onClick={() => inspect(x.CommandID)}
+                                >
+                                  {x.Path} · v{x.Version} · 查看差异
+                                </button>
+                              ),
+                            )}
+                          {m.State === 'unknown' && ready && (
+                            <button
+                              className="guide"
+                              disabled={busy}
+                              onClick={() => submit('review', m.ID)}
+                            >
+                              已核对，不重发
+                            </button>
+                          )}
+                        </section>
+                      ),
                     )}
                   </div>
-                  <div className="mode">
-                    <Bot size={17} />
-                    单个 Agent
-                  </div>
-                </>
-              )}
-              {(error || failure || session?.Notice || unavailable) && (
-                <div role="status" className="live-alert">
-                  {failure
-                    ? '无法读取真实会话，请重启 Argus。'
-                    : error || unavailable || session?.Notice}
                 </div>
               )}
-              {queue.length > 0 && (
-                <section className="queued">
-                  <header>
-                    <ListPlus size={15} />
-                    {session?.Paused ? '队列已暂停' : '已排队'} · {queue.length}
-                    {ready && (
-                      <button disabled={busy || unconfirmed} onClick={() => submit('continue')}>
-                        继续队列
+              <div className={id ? 'write-space' : 'draft'}>
+                {!id && (
+                  <>
+                    <img className="hero" width={60} height={60} src={brand} alt="" />
+                    <h1>今天想完成什么？</h1>
+                    <div className="context" title={directory}>
+                      <Dropdown
+                        label="当前项目"
+                        heading="本地项目"
+                        value={projectID}
+                        options={projects
+                          .filter((p) => p.Available)
+                          .map((p) => ({
+                            value: p.ID,
+                            label: p.Name,
+                            description: p.Directory,
+                            icon: <ProjectIcon id="orbit" />,
+                          }))}
+                        select={pick}
+                        busy={busy}
+                        placement="below"
+                      />
+                      {project?.Branch && (
+                        <>
+                          <GitBranch size={16} />
+                          {project.Branch}
+                        </>
+                      )}
+                    </div>
+                    <div className="mode">
+                      <Bot size={17} />
+                      单个 Agent
+                    </div>
+                  </>
+                )}
+                {(error || failure || session?.Notice || unavailable) && (
+                  <div role="status" className="live-alert">
+                    {failure
+                      ? '无法读取真实会话，请重启 Argus。'
+                      : error || unavailable || session?.Notice}
+                  </div>
+                )}
+                {queue.length > 0 && (
+                  <section className="queued">
+                    <header>
+                      <ListPlus size={15} />
+                      {session?.Paused ? '队列已暂停' : '已排队'} · {queue.length}
+                      {ready && (
+                        <button disabled={busy || unconfirmed} onClick={() => submit('continue')}>
+                          继续队列
+                        </button>
+                      )}
+                    </header>
+                    <div>
+                      {queue.map((q) => (
+                        <div key={q.ID}>
+                          <span>{q.Text}</span>
+                          {active && features?.Steer && (
+                            <button
+                              disabled={!canGuide || q.State !== 'queued'}
+                              onClick={() => submit('promote', q.ID)}
+                            >
+                              立即引导
+                            </button>
+                          )}
+                          <button
+                            aria-label="移除排队消息"
+                            disabled={busy || q.State !== 'queued'}
+                            onClick={() => submit('remove', q.ID)}
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+                {pending && renderDecision(pending)}
+                <section className="composer">
+                  <textarea
+                    aria-label="Codex 消息"
+                    ref={input}
+                    readOnly={busy}
+                    value={text}
+                    placeholder={
+                      offline
+                        ? '可先写草稿，恢复连接后发送'
+                        : active
+                          ? '输入后续任务，或立即引导当前轮次…'
+                          : '输入任务，按 Enter 发送，Shift + Enter 换行…'
+                    }
+                    onChange={(e) => {
+                      edit(e.target.value)
+                      drafts.set(key, e.target.value)
+                    }}
+                    onKeyDown={(e) => enterToSend(e, send)}
+                  />
+                  <div>
+                    {!id && !connected ? (
+                      <button className="link" onClick={settings}>
+                        {probe.loading ? '检测中…' : '接入 Agent'}
+                      </button>
+                    ) : (
+                      <span className="fixed-agent">
+                        <AgentIcon id="codex" />
+                        Codex
+                        <i />
+                        {session?.Model || '本机默认模型'}
+                      </span>
+                    )}
+                    {canEdit && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="edit-trigger"
+                        aria-label="修改文件"
+                        title={path || '修改文件'}
+                        onClick={() => open('edit')}
+                      >
+                        <FilePenLine size={15} />
+                        <span>{path || '修改文件'}</span>
                       </button>
                     )}
-                  </header>
-                  <div>
-                    {queue.map((q) => (
-                      <div key={q.ID}>
-                        <span>{q.Text}</span>
+                    {queueing ? (
+                      <>
+                        <button disabled={!canSend} className="add-next" onClick={send}>
+                          <ListPlus size={14} />
+                          排队
+                        </button>
                         {active && features?.Steer && (
                           <button
-                            disabled={!canGuide || q.State !== 'queued'}
-                            onClick={() => submit('promote', q.ID)}
+                            className="guide"
+                            disabled={!canGuide || !text.trim()}
+                            onClick={() => submit('steer')}
                           >
+                            <Zap size={14} />
                             立即引导
                           </button>
                         )}
+                      </>
+                    ) : (
+                      <>
                         <button
-                          aria-label="移除排队消息"
-                          disabled={busy || q.State !== 'queued'}
-                          onClick={() => submit('remove', q.ID)}
+                          aria-label="发送"
+                          className="send"
+                          disabled={!canSend}
+                          onClick={send}
                         >
-                          <X size={14} />
+                          <ArrowUp size={18} />
                         </button>
-                      </div>
-                    ))}
+                      </>
+                    )}
+                    {state === 'testing' && (
+                      <button
+                        className="send stop"
+                        aria-label="停止测试"
+                        disabled={busy}
+                        onClick={() => submit('stop', session?.ExecutionID)}
+                      >
+                        <Square size={12} fill="currentColor" />
+                      </button>
+                    )}
+                    {active && features?.Interrupt && (
+                      <button
+                        className="send stop"
+                        disabled={busy}
+                        aria-label="停止"
+                        onClick={() => submit('stop')}
+                      >
+                        <Square size={12} fill="currentColor" />
+                      </button>
+                    )}
                   </div>
                 </section>
+                <footer>
+                  <Monitor size={14} />
+                  <button className="live-path" title={directory} onClick={manage}>
+                    {directory}
+                  </button>
+                  <span>
+                    <ShieldCheck size={14} />
+                    {path
+                      ? '发送时读取文件 · 确认后写入'
+                      : state === 'testing'
+                        ? '验证中'
+                        : pending?.Kind === 'plan'
+                          ? '等待写入许可'
+                          : '只读'}
+                  </span>
+                </footer>
+              </div>
+              {change?.Exit != null && (
+                <details className="check-output">
+                  <summary>测试输出 · 退出码 {change.Exit}</summary>
+                  <pre>{change.Output}</pre>
+                </details>
               )}
-              {pending && renderDecision(pending)}
-              <section className="composer">
-                <textarea
-                  aria-label="Codex 消息"
-                  ref={input}
-                  readOnly={busy}
-                  value={text}
-                  placeholder={
-                    offline
-                      ? '可先写草稿，恢复连接后发送'
-                      : active
-                        ? '输入后续任务，或立即引导当前轮次…'
-                        : '输入任务，按 Enter 发送，Shift + Enter 换行…'
-                  }
-                  onChange={(e) => {
-                    edit(e.target.value)
-                    drafts.set(key, e.target.value)
-                  }}
-                  onKeyDown={(e) => enterToSend(e, send)}
-                />
-                <div>
-                  {!id && !connected ? (
-                    <button className="link" onClick={settings}>
-                      {probe.loading ? '检测中…' : '接入 Agent'}
-                    </button>
-                  ) : (
-                    <span className="fixed-agent">
-                      <AgentIcon id="codex" />
-                      Codex
-                      <i />
-                      {session?.Model || '本机默认模型'}
-                    </span>
-                  )}
-                  {canEdit && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      className="edit-trigger"
-                      aria-label="修改文件"
-                      title={path || '修改文件'}
-                      onClick={() => open('edit')}
-                    >
-                      <FilePenLine size={15} />
-                      <span>{path || '修改文件'}</span>
-                    </button>
-                  )}
-                  {queueing ? (
-                    <>
-                      <button disabled={!canSend} className="add-next" onClick={send}>
-                        <ListPlus size={14} />
-                        排队
-                      </button>
-                      {active && features?.Steer && (
-                        <button
-                          className="guide"
-                          disabled={!canGuide || !text.trim()}
-                          onClick={() => submit('steer')}
-                        >
-                          <Zap size={14} />
-                          立即引导
-                        </button>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <button aria-label="发送" className="send" disabled={!canSend} onClick={send}>
-                        <ArrowUp size={18} />
-                      </button>
-                    </>
-                  )}
-                  {state === 'testing' && (
-                    <button
-                      className="send stop"
-                      aria-label="停止测试"
-                      disabled={busy}
-                      onClick={() => submit('stop', session?.ExecutionID)}
-                    >
-                      <Square size={12} fill="currentColor" />
-                    </button>
-                  )}
-                  {active && features?.Interrupt && (
-                    <button
-                      className="send stop"
-                      disabled={busy}
-                      aria-label="停止"
-                      onClick={() => submit('stop')}
-                    >
-                      <Square size={12} fill="currentColor" />
-                    </button>
-                  )}
-                </div>
-              </section>
-              <footer>
-                <Monitor size={14} />
-                <button className="live-path" title={directory} onClick={manage}>
-                  {directory}
-                </button>
-                <span>
-                  <ShieldCheck size={14} />
-                  {path
-                    ? '发送时读取文件 · 确认后写入'
-                    : state === 'testing'
-                      ? '验证中'
-                      : pending?.Kind === 'plan'
-                        ? '等待写入许可'
-                        : '只读'}
-                </span>
-              </footer>
-            </div>
-            {change?.Exit != null && (
-              <details className="check-output">
-                <summary>测试输出 · 退出码 {change.Exit}</summary>
-                <pre>{change.Output}</pre>
-              </details>
-            )}
-          </main>
-        )}
+            </main>
+          ))}
         {reviewing && (
           <ChangeReview
             x={reviewing}

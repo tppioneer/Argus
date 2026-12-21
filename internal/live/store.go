@@ -125,7 +125,7 @@ func (s *Service) load() error {
 		s.directory = path
 	}
 	var version int
-	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 5 {
+	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 6 {
 		return unavailable
 	}
 	if err := s.migrate(version); err != nil {

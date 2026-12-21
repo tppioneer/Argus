@@ -428,3 +428,7 @@ sessionTitle 携带 sessionId、title，listSession 携带 sessionId、listProje
 `Service.CompareFile(sessionID, executionID)` 仅在该执行最新修订未核实且有方案时可用。记录 FileCompared，返回核对结论，不写目标文件、不推断命令状态。新核对不覆盖原始结果。
 
 宿主在 `consumeReceipts(db, consumer, limit, apply)` 中从已确认位置读取 1–512 条，按 Seq 更新同库投影后一次提交。这是 ReadReceipts 的事务实现，不向前端暴露位置或回调。普通历史查询独立于消费位置。后续跨进程受理另行设计。见[回执实现](68-execution-receipts.md)。
+
+### BOT-01 · 项目绑定
+
+ProjectBots() 读取真实配置。SaveBot(ProjectBot) 在 Revision 为零时创建，返回 ID、ProjectID、Name、Program、Host 和 Worker 的 Prompt 与 MCP、Examples 以及 Revision。非零版本仅接受原 ID 和版本的示例更新，不更换项目与安装。示例见 internal/live/live_test.go 的巡检助手主流程。

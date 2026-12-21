@@ -1,0 +1,111 @@
+.project-bots {
+  background: var(--argus-chat-bg);
+  overflow: hidden;
+}
+.bot-welcome {
+  margin: auto;
+  width: min(740px, 94%);
+  text-align: center;
+  padding: 24px;
+  overflow: auto;
+  min-height: 0;
+}
+.bot-welcome > svg,
+.bot-cards svg {
+  color: var(--accent);
+}
+.bot-welcome h2 {
+  font-size: 22px;
+  letter-spacing: -0.6px;
+  margin: 12px 0;
+}
+.bot-welcome > button {
+  margin: 12px auto;
+  padding: 8px 14px;
+}
+.bot-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 24px;
+}
+.bot-cards button {
+  border: var(--rule);
+  border-radius: 15px;
+  padding: 16px;
+  display: grid;
+  justify-content: stretch;
+  gap: 9px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.project-bots small,
+.bot-welcome p,
+.bot-form label {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.bot-input {
+  width: min(800px, 94%);
+  margin: 10px auto 22px;
+  padding: 10px 16px;
+}
+.bot-input .dropdown.inline .dropdown-menu {
+  top: auto;
+  bottom: calc(100% + 5px);
+  left: auto;
+  right: 0;
+}
+.bot-form {
+  padding-top: 12px;
+  min-height: 325px;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.bot-form input,
+.bot-form textarea {
+  font: inherit;
+  color: var(--argus-chat-ink);
+  background: var(--argus-chat-bg);
+  width: 100%;
+  min-width: 0;
+  display: block;
+  border: var(--rule);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 6px 0;
+}
+.bot-form textarea {
+  resize: vertical;
+  min-height: 74px;
+}
+.bot-form button:not(.primary) {
+  padding: 6px;
+  flex: none;
+}
+.bot-form .dropdown-menu {
+  right: 0;
+  left: auto;
+}
+.bot-form section .dropdown-menu {
+  left: 0;
+  right: auto;
+}
+.bot-form details {
+  border-top: var(--rule);
+  padding-top: 12px;
+}
+.bot-form summary {
+  cursor: pointer;
+  margin-bottom: 9px;
+}
+.bot-form .review-row {
+  justify-content: space-between;
+}
+.bot-form [role='alert'],
+.project-bots [role='alert'] {
+  color: #cc5555;
+  padding: 10px;
+}

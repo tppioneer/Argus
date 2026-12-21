@@ -1,10 +1,12 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.42 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.42/Argus-Setup-Windows-x64.zip) · [0.6.0.42 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
+当前工单交付 [BOT-01](docs/70-project-bots.md) · Windows 0.6.0.43
 
-**体验入口**　从标题栏点「Mock 体验」。[九页截图指南](releases/0.6.0.42/Argus-Mock-UI.pdf) · [演练与验收](docs/69-mock-ui.md)。正式 V0.2 等待用户确认。
+[下载 0.6.0.42 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.42/Argus-Setup-Windows-x64.zip) · [0.6.0.43 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
 
-[当前工作范围](docs/02-roadmap.md#当前工作范围)　[V0.1 执行记录和恢复](docs/68-execution-receipts.md)已交付。[我的 Bot 架构](docs/63-my-bot-architecture.md)已纳入 V0.2–V1.0 规划，功能尚未实施。以下 Bot、模型上限与跨项目派发记录仅描述旧版 Mock。
+**体验入口**　从标题栏点「Mock 体验」。[九页截图指南](releases/0.6.0.42/Argus-Mock-UI.pdf) · [演练与验收](docs/69-mock-ui.md)。产品负责人已确认体验通过。
+
+[当前工作范围](docs/02-roadmap.md#当前工作范围)　[V0.1 执行记录和恢复](docs/68-execution-receipts.md)已交付。[我的 Bot 架构](docs/63-my-bot-architecture.md)按 V0.2–V1.0 分期落地。以下 Bot、模型上限与跨项目派发记录仅描述旧版 Mock。
 
 [LIVE-07 · 受控修改](docs/67-controlled-edits.md) · [LIVE-06 · 真实提问](docs/66-live-decisions.md) · [LIVE-05 · 项目工作台](docs/65-live-workbench.md)　选择「使用 Codex」，从本地项目或默认目录开始对话。
 
