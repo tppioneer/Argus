@@ -36,4 +36,4 @@ git worktree add --detach ../Argus-reference $expected
 
 1. 当前产品的操作、状态、文案和流程冲突按 [viewshot-v2 · abe1d6d](https://github.com/tppioneer/Argus/tree/abe1d6dc958806c1889facd8651ba93fe02df9d7) 对照。先核对[交互](https://github.com/tppioneer/Argus/blob/abe1d6dc958806c1889facd8651ba93fe02df9d7/design/INTERACTIONS.md)与该提交的可操作演练，再查[画面编号](https://github.com/tppioneer/Argus/blob/abe1d6dc958806c1889facd8651ba93fe02df9d7/design/SCREENS.md)。演练数据和模拟动作不作为真实能力。
 2. [冲突表](63-my-bot-architecture.md)与[前端状态](04-frontend.md#bot-ui)说明对应版本。未变化的 Windows 视觉和 31 项历史 Mock 验收继续按 design-v0.0.1。编号相同也要区分提交，不能用旧 JSON 覆盖新版交互。
-3. 只引用原型，不合并分支、不复制其源码或工程到产品。后续交付前核对最新分支与已记录提交的差异。存在新决定时，先记录变更和验收再开发。冻结标签及两条设计分支保持不动。
+3. 只引用原型，不合并分支、不复制其源码或工程到产品。每个模块开工前和交付前核对最新分支与已记录提交的差异，更新[逐项对照表](64-viewshot-v2-review.md)。同编号、同图、同 version 均不能替代操作与预期的核对。存在新决定时，先记录变更和验收再开发。冻结标签及两条设计分支保持不动。

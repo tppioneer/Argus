@@ -1,6 +1,6 @@
 # Windows 原型与版本归属
 
-本清单是冻结版的历史映射。新交互使用[版本裁定](06-baseline.md#interaction-v2)和[六单场景索引](63-my-bot-architecture.md)，不增加或替换旧图。
+本清单是冻结版的历史映射。当前开发先查[新版 124 个变更编号的验收归属](64-viewshot-v2-review.md)，尤其注意 45–51 已更换场景。新交互使用[版本裁定](06-baseline.md#interaction-v2)和[六单场景索引](63-my-bot-architecture.md)，不增加或替换旧图。
 
 下表记录冻结时的原型归属，后续待办以[当前工作范围](02-roadmap.md#当前工作范围)为准。
 
