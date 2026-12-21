@@ -27,6 +27,7 @@ type Task struct {
 	Checks                                                []string
 }
 type Batch struct {
+	Baseline                                                                                   string
 	Worker                                                                                     string
 	Origin                                                                                     string
 	ReadScope                                                                                  *Decision
@@ -42,6 +43,7 @@ type PlanIntent struct {
 	Revision                          int
 }
 type Approval struct {
+	Scope                 string
 	BatchID, Mode, Target string
 	Revision              int
 }
@@ -261,6 +263,33 @@ func validBranch(v string) bool {
 	}
 	return true
 }
+
+type DeliveryScope struct{ Root, Remote, Head, Token string }
+
+func (s *Service) PlanDelivery(id string, revision int) (DeliveryScope, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return DeliveryScope{}, unavailable
+	}
+	b, e := batchFrom(s.db, id)
+	if e != nil || b.Revision != revision || b.State != "review" {
+		return DeliveryScope{}, stale
+	}
+	p, e := s.botProject(b.ProjectID)
+	if e != nil {
+		return DeliveryScope{}, e
+	}
+	scope, _ := deliveryScope(p, b)
+	return scope, nil
+}
+func deliveryScope(p Project, b Batch) (DeliveryScope, string) {
+	head, _ := gitAt(p.Directory, "rev-parse", "HEAD")
+	origin, display := remoteInfo(p.Directory)
+	token := digest(encode([]any{p.ID, p.Directory, b.ID, b.Revision, head, origin}))
+	return DeliveryScope{Root: p.Directory, Remote: display, Head: head, Token: token}, origin
+}
+func automatic(mode string) bool { return mode == "commit" || mode == "push" || mode == "mr" }
 func (s *Service) ApprovePlan(r Approval) (Batch, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -271,14 +300,15 @@ func (s *Service) ApprovePlan(r Approval) (Batch, error) {
 	if e != nil || b.Revision != r.Revision || b.State != "review" {
 		return Batch{}, stale
 	}
-	if _, e = s.botProject(b.ProjectID); e != nil {
+	p, e := s.botProject(b.ProjectID)
+	if e != nil {
 		return Batch{}, e
 	}
 	if b.Worker == "opencode" && r.Mode != "read" {
 		return Batch{}, stale
 	}
 	switch r.Mode {
-	case "read", "verify":
+	case "read", "verify", "commit", "push":
 		r.Target = ""
 	case "mr":
 		if !validBranch(r.Target) {
@@ -290,9 +320,13 @@ func (s *Service) ApprovePlan(r Approval) (Batch, error) {
 	b.State = "approved"
 	b.Mode = r.Mode
 	b.Target = r.Target
-	if r.Mode == "mr" {
-		p, _ := s.botProject(b.ProjectID)
-		b.Origin, _ = remoteInfo(p.Directory)
+	if automatic(r.Mode) {
+		scope, origin := deliveryScope(p, b)
+		if scope.Token != r.Scope || scope.Head == "" || (r.Mode != "commit" && origin == "") {
+			return Batch{}, errors.New("请重新核对仓库、基线和交付目标")
+		}
+		b.Origin = origin
+		b.Baseline = scope.Head
 	}
 	for i := range b.Tasks {
 		if b.Tasks[i].Branch == b.Target {
@@ -302,7 +336,7 @@ func (s *Service) ApprovePlan(r Approval) (Batch, error) {
 		b.Tasks[i].State = "ready"
 		b.requestRule(&b.Tasks[i])
 	}
-	b.Authorization = digest(encode([]any{b.ID, b.Version, b.ProjectID, b.Program, b.Tasks, "origin", b.Origin, b.Target, b.Mode}))
+	b.Authorization = digest(encode([]any{b.ID, b.Version, b.ProjectID, b.Program, b.Tasks, b.Baseline, "origin", b.Origin, b.Target, b.Mode}))
 	e = s.saveBatch(&b)
 	return b, e
 }

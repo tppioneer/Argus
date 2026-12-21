@@ -40,7 +40,7 @@ Windows 实拍中发现 Bot 名称误显示内部编号，主控按钮换行。�
 | V0.5 | [GIT-01 · 消息展示与统一设置](80-conversation-files.md) | [5419d9b](https://github.com/tppioneer/Argus/commit/5419d9b63f4f1b13912050456b5143e309ebef69) | 0.6.0.53 |
 | V0.5 | [GIT-02 · 快捷提交与逐分支交付](81-git-delivery.md) | [a8ea45d](https://github.com/tppioneer/Argus/commit/a8ea45d8e52bce90a5a3b39d21cd1087f23ee038) | 0.6.0.54 |
 
-0.6.0.48 和初版 0.6.0.49 在 Windows 打开 Bot 时出现渲染错误，修订版 f0e165a 已修复。历史版本仅用于追溯。建议直接使用 0.6.0.55。
+0.6.0.48 和初版 0.6.0.49 在 Windows 打开 Bot 时出现渲染错误，修订版 f0e165a 已修复。历史版本仅用于追溯。后续已补齐[分级自动交付与目标核对](83-delivery-scope.md)，请使用 0.6.0.56。
 
 ## 实测范围
 

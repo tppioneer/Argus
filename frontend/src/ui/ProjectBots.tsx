@@ -297,8 +297,14 @@ export function ProjectBots(props: Props) {
               batch={batch}
               root={project?.Directory ?? ''}
               busy={busy}
-              approve={(Mode, Target) =>
-                action('ApprovePlan', { BatchID: batch.ID, Revision: batch.Revision, Mode, Target })
+              approve={(Mode, Target, Scope) =>
+                action('ApprovePlan', {
+                  BatchID: batch.ID,
+                  Revision: batch.Revision,
+                  Mode,
+                  Target,
+                  Scope,
+                })
               }
             />
           ) : (

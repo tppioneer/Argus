@@ -189,7 +189,7 @@ func (s *Service) beginGit(a *session, req GitRequest) error {
 			return e
 		}
 		i := slices.IndexFunc(b.Tasks, func(t Task) bool {
-			return t.SessionID == a.ID && t.State == "verified" && (t.Mode == "verify" || t.Mode == "mr")
+			return t.SessionID == a.ID && t.State == "verified" && (t.Mode == "verify" || automatic(t.Mode))
 		})
 		if i < 0 || req.SaveOnly {
 			return stale
@@ -403,20 +403,28 @@ func deliverGit(dir string, r *GitReceipt, message string, files []gitFile, save
 
 func (s *Service) authorizedDelivery(a *session) {
 	b, e := batchFrom(s.db, a.BatchID)
-	if e != nil || b.State == "paused" || b.Mode != "mr" || b.Authorization == "" || b.Origin == "" || !validBranch(b.Target) {
+	if e != nil || b.State == "paused" || !automatic(b.Mode) || b.Authorization == "" || b.Baseline == "" {
 		return
 	}
 	for _, t := range b.Tasks {
-		if t.SessionID != a.ID || t.Mode != "mr" || t.State != "verified" || t.Branch != a.TaskBranch {
+		if t.SessionID != a.ID || t.Mode != b.Mode || t.State != "verified" || t.Branch != a.TaskBranch {
 			continue
 		}
 		row, _ := s.gitScope(a)
-		if row.Origin == b.Origin && row.Reason == "" && row.Owned > 0 {
-			if err := s.beginGit(a, GitRequest{Session: a.ID, Token: row.Token, Plan: GitPlan{Method: "mr", Target: b.Target}}); err != nil {
-				a.Notice = err.Error()
-				s.commit(a, nil)
-			}
+		plan := GitPlan{Method: b.Mode, Target: b.Target}
+		if b.Mode == "push" {
+			plan.Target = t.Branch
 		}
+		if row.Origin != b.Origin || row.Head != b.Baseline || row.Branch != t.Branch || row.Reason != "" || row.Owned == 0 {
+			a.Notice = "验证已完成，请在批次中重新核对交付范围"
+			s.commit(a, nil)
+			return
+		}
+		if err := s.beginGit(a, GitRequest{Session: a.ID, Token: row.Token, Plan: plan}); err != nil {
+			a.Notice = err.Error()
+			s.commit(a, nil)
+		}
+		return
 	}
 }
 

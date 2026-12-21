@@ -104,6 +104,7 @@ func (s *Service) editTask(a *session, x *Change) (*Batch, error) {
 			return nil, err
 		}
 		x.Commit = head
+		x.Requirements = append([]string(nil), t.Checks...)
 		if t.ResultID != "" {
 			t.Results = append(t.Results, t.ResultID)
 		}

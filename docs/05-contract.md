@@ -482,3 +482,7 @@ GitPreview(sessionID) 返回当前分支、HEAD、origin 摘要、可用改动�
 PlanIntent.Program 接受本机 Codex 路径或 opencode 标识。后者在宿主解析为本机程序，Batch.Worker 为 opencode，Mode 为 read。旧批次 Worker 为空时保持 Codex 语义。并发名额和结果归属按同一任务账本核对。
 
 GitPreview 的 Branches 为候选分支名列表，可为空。最多读取本地和 origin 跟踪引用合计 100 条，去除前缀并去重，不触发网络同步。候选项不授予交付权限。范围令牌含已核对文件的内容摘要。GitReceipt.Files 关联交付文件摘要。继续原提交前核对 HEAD，创建 MR 前核对已推送的提交。
+
+### V0.5 自动交付上限
+
+PlanDelivery(batchID, revision) 在本版只读计划待核对时返回 Root、Remote、Head、Token。ApprovePlan 的 Approval.Scope 在 commit、push、mr 模式下必须绑定该 Token，自动交付时再次核对 Baseline 及 Origin。read 与 verify 不启动交付。commit 不推送，push 只推任务同名分支，mr 在推送同名分支后使用 Target 为合入目标。手动 SubmitGit 保持逐分支核对。新增独立任务只读，只有该项后续明确授权才允许修改。详见[动作范围](83-delivery-scope.md)。

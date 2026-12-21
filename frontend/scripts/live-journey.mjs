@@ -322,6 +322,9 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       const git = (...args) => execFileSync('git', ['-C', Directory, ...args])
       git('init', '-b', 'review/demo')
       git('config', 'core.autocrlf', 'false')
+      const localOrigin = join(home, 'origin.git')
+      git('init', '--bare', localOrigin)
+      git('remote', 'add', 'origin', localOrigin)
       git('add', 'sum.js', 'sum.test.js')
       git(
         '-c',
@@ -453,9 +456,12 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await draft.press('Enter')
       await page.getByText('6 条来源 · 5 项任务').waitFor()
       await click('核对授权')
-      await page.getByRole('combobox', { name: '操作上限' }).click()
+      const ceiling = page.getByRole('combobox', { name: '操作上限' })
+      assert.match(await ceiling.innerText(), /修改与测试/)
+      await ceiling.click()
       await page.getByRole('option', { name: '自动交付至 MR' }).click()
       await page.getByLabel('目标分支').fill('release/next')
+      await page.locator('.delivery-origin').filter({ hasText: 'origin.git' }).waitFor()
       await capture('codex-bot-scope')
       await click('确认本版')
       await page.getByText(/本版已确认/).waitFor()

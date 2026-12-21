@@ -17,11 +17,39 @@ export function BotPlan({
   sessions: import('../client/live.js').LiveSession[]
   batch: Batch
   root: string
-  approve: (mode: string, target: string) => Promise<boolean>
+  approve: (mode: string, target: string, scope: string) => Promise<boolean>
   busy: boolean
 }) {
   const [review, open] = useState(false)
-  const [mode, setMode] = useState('read')
+  const defaultMode = b.Worker === 'opencode' ? 'read' : 'verify'
+  const [mode, setMode] = useState(defaultMode)
+  const [scope, setScope] = useState<{
+    Remote: string
+    Root: string
+    Head: string
+    Token: string
+  }>()
+  const [scopeError, setScopeError] = useState('')
+  const remote = mode === 'push' || mode === 'mr'
+  const automatic = remote || mode === 'commit'
+  async function reviewScope() {
+    setMode(defaultMode)
+    edit('')
+    setScope(undefined)
+    setScopeError('')
+    open(true)
+    try {
+      setScope(
+        await host<{ Remote: string; Root: string; Head: string; Token: string }>(
+          'PlanDelivery',
+          b.ID,
+          b.Revision,
+        ),
+      )
+    } catch (e) {
+      setScopeError(String(e))
+    }
+  }
   const [target, edit] = useState('')
   const [preview, display] = useState('')
   const [note, report] = useState('')
@@ -171,15 +199,18 @@ export function BotPlan({
         ))}
       {b.State === 'review' && (
         <div className="review-actions">
-          <button className="primary" onClick={() => open(true)}>
+          <button className="primary" onClick={reviewScope}>
             核对授权
           </button>
         </div>
       )}
       {review && b.State === 'review' && (
         <Dialog title={'确认方案 v' + b.Version} close={() => open(false)} busy={busy}>
-          <div className="bot-form">
-            <p>{root}</p>
+          <div className="bot-form delivery-approval">
+            <div>
+              <b>项目仓库</b>　{scope?.Root || root}
+              {scope?.Head && <small>基线 · {scope.Head.slice(0, 12)}</small>}
+            </div>
             <Dropdown
               label="操作上限"
               heading="本批次权限"
@@ -191,14 +222,34 @@ export function BotPlan({
                   : [
                       { label: '仅分析', value: 'read' },
                       { label: '修改与测试', value: 'verify' },
+                      { label: '自动仅提交', value: 'commit' },
+                      { label: '自动推送同名分支', value: 'push' },
                       { label: '自动交付至 MR', value: 'mr' },
                     ]
               }
               select={setMode}
+              placement="below"
             />
+            {automatic && (
+              <div>
+                {remote && (
+                  <p className="delivery-origin">
+                    origin · {scope?.Remote || '请先配置唯一推送地址'}
+                  </p>
+                )}
+                {scopeError ||
+                  (scope && !scope.Head
+                    ? '请先建立本地 Git 基线'
+                    : mode === 'commit'
+                      ? '验证通过后仅在本地提交。'
+                      : mode === 'push'
+                        ? '验证通过后提交，分别推送至 origin 同名分支。'
+                        : '验证通过后提交并推送至同名分支，再创建 MR，等待人工合并。')}
+              </div>
+            )}
             {mode === 'mr' && (
               <label>
-                origin → 目标分支
+                MR 合入目标 · origin /
                 <input
                   aria-label="目标分支"
                   value={target}
@@ -206,11 +257,18 @@ export function BotPlan({
                 />
               </label>
             )}
-            <div>
+            <div className="delivery-sources">
+              <b>授权范围 · {items.length} 项任务</b>
               {items.map((t) => (
                 <p key={t.ID}>
                   {t.Title} · {t.Sources.map((n) => b.Sources[n - 1]).join('、')}{' '}
-                  {mode !== 'read' && <code>{t.Branch}</code>}
+                  {mode !== 'read' && (
+                    <code>
+                      {t.Branch}
+                      {remote && ' → origin/' + t.Branch}
+                      {mode === 'mr' && target && ' → ' + target}
+                    </code>
+                  )}
                 </p>
               ))}
             </div>
@@ -223,9 +281,15 @@ export function BotPlan({
               </button>
               <button
                 className="primary"
-                disabled={busy || (mode === 'mr' && !target)}
+                disabled={
+                  busy ||
+                  (automatic && !scope?.Head) ||
+                  (remote && !scope?.Remote) ||
+                  (mode === 'mr' && !target)
+                }
                 onClick={async () => {
-                  if (await approve(mode, target)) open(false)
+                  if (await approve(mode, target, scope?.Token ?? '')) open(false)
+                  else setScopeError('未确认，请关闭后重新核对当前版本和交付目标。')
                 }}
               >
                 确认本版

@@ -30,7 +30,7 @@ func TestCodexConversation(t *testing.T) {
 	t.Setenv("OPENAI_API_KEY", "")
 	t.Setenv("CODEX_API_KEY", "")
 	gate := make(chan struct{})
-	var interrupt, ask, answerSeen, plan atomic.Bool
+	var interrupt, ask, answerSeen, plan, updatingTask atomic.Bool
 	var calls atomic.Int32
 	var guideSeen atomic.Bool
 	var mcpCalls atomic.Int32
@@ -53,6 +53,9 @@ func TestCodexConversation(t *testing.T) {
 		text := fmt.Sprintf("OK-%d", n)
 		if plan.Load() {
 			text = string(encode(object{"summary": "修复求和", "verification": "运行求和测试", "content": "module.exports = (a,b) => a+b;\n"}))
+		}
+		if updatingTask.Load() {
+			text = string(encode(object{"summary": "明确求和返回值", "verification": "运行求和测试", "content": "module.exports = (a,b) => { return a+b; };\n"}))
 		}
 		if strings.Contains(string(b), "Sources") && strings.Contains(string(b), "Checks") {
 			groups := [][]int{{1, 6}, {2}, {3}, {4, 5}}
@@ -424,7 +427,11 @@ func TestCodexConversation(t *testing.T) {
 	}
 	batch := preview(PlanIntent{ID: uid(), BotID: bot.ID, Text: "search\n#1051 upload\npage\norder\nsubmit\nfilter"}, 4)
 	batch = preview(PlanIntent{ID: uid(), BotID: bot.ID, BatchID: batch.ID, Revision: batch.Revision, Text: "split-order"}, 5)
-	approved, e := s.ApprovePlan(Approval{BatchID: batch.ID, Revision: batch.Revision, Mode: "mr", Target: "release/next"})
+	deliveryScope, e := s.PlanDelivery(batch.ID, batch.Revision)
+	if e != nil || deliveryScope.Head != git("rev-parse", "HEAD") || filepath.Clean(deliveryScope.Remote) != filepath.Clean(remote) {
+		t.Fatal("delivery scope", e, deliveryScope)
+	}
+	approved, e := s.ApprovePlan(Approval{Scope: deliveryScope.Token, BatchID: batch.ID, Revision: batch.Revision, Mode: "mr", Target: "release/next"})
 	if e != nil || approved.Authorization == "" || approved.Tasks[4].Depends[0] != 4 {
 		t.Fatal("approval", e)
 	}
@@ -503,6 +510,21 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("eight sources")
 	}
 	t.Log("eight sources and six independent receipts; linked task retained its session")
+	git("config", "alias.mr", "!echo https://example.invalid/merge_requests/1051")
+	a = expanded.Tasks[1].SessionID
+	updatingTask.Store(true)
+	_, err = s.Dispatch(Command{ID: uid(), Session: a, Action: "send", Text: "明确返回值", EditPath: "sum.js", Directory: s.directory})
+	if err != nil {
+		t.Fatal(err)
+	}
+	decision("plan", "approve", "")
+	updatingTask.Store(false)
+	decision("command", "run", "")
+	shipped := wait(a, ready)
+	if shipped.Ship == nil || shipped.Ship.Stage != "done" || shipped.Ship.MR != "https://example.invalid/merge_requests/1051" || shipped.Ship.Push != expanded.Tasks[1].Branch || shipped.Ship.Plan.Target != "release/next" || shipped.Workspace == "" || !strings.HasPrefix(git("ls-remote", "origin", "refs/heads/"+shipped.TaskBranch), shipped.Ship.Commit+"\t") {
+		t.Fatal("verified branch delivery", shipped.Ship, shipped.Notice, shipped.Workspace, shipped.Changes)
+	}
+	t.Log("approved task worktree edited, tested, committed, pushed to local origin, and recorded the enterprise fixture MR")
 	t.Log("independent child sessions returned five durable results")
 	t.Log("native read-only planner preserved six sources through two revisions and scoped approval")
 	Close(s)

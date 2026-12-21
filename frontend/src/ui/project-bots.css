@@ -210,3 +210,32 @@
 .live-center .model-config .secondary {
   margin-top: 6px;
 }
+.delivery-approval {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.delivery-approval small,
+.delivery-sources code {
+  display: block;
+  color: var(--muted);
+}
+.delivery-approval p {
+  margin: 4px 0;
+}
+.delivery-sources {
+  padding: 10px;
+  background: var(--argus-chat-bg);
+  border: var(--rule);
+  border-radius: 9px;
+  max-height: 22vh;
+  overflow: auto;
+}
+.delivery-approval .review-actions {
+  position: sticky;
+  bottom: 0;
+  padding: 8px 0;
+  background: var(--argus-chat-surface);
+}
