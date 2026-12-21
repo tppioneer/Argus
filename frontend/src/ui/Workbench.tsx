@@ -1,3 +1,4 @@
+import { LiveWorkspace } from './LiveWorkspace.js'
 import { SearchAll, ProjectName, ProjectManager } from './ProjectCatalog.js'
 import { currentBot } from '../client/bots.js'
 import './sessions.css'
@@ -50,6 +51,8 @@ export function Workbench({
   candidates,
   covers,
 }: Props) {
+  const [live, setLive] = useState(false)
+  const [drafts] = useState(() => new Map<string, string>())
   const nav = useNavigation(workspace, state, transport === 'online', covers)
   const {
     prefs,
@@ -149,9 +152,12 @@ export function Workbench({
   function overview() {
     if (project) nav.choose(project)
   }
+  if (live && controls)
+    return <LiveWorkspace controls={controls} drafts={drafts} leave={() => setLive(false)} />
   return (
     <div className="window" aria-busy={busy} data-host={controls ? 'windows' : 'preview'}>
       <Titlebar
+        switchMode={() => setLive(true)}
         minimize={!!state.desktop?.minimize}
         reminder={prefs.continuousSummary}
         setReminder={(continuousSummary) => configure({ continuousSummary })}

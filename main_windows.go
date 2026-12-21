@@ -3,6 +3,7 @@
 package main
 
 import (
+	"argus.local/desktop/internal/live"
 	"embed"
 	"io/fs"
 	"log"
@@ -28,14 +29,18 @@ func main() {
 	if db == nil {
 		os.Exit(1)
 	}
+	codex := live.Open(func() (string, error) {
+		return application.Get().Dialog.OpenFile().CanChooseFiles(false).CanChooseDirectories(true).SetTitle("选择授予 Codex 只读访问的可信项目").PromptForSingleSelection()
+	})
 	app := application.New(application.Options{
 		Windows:        windowsOptions,
 		Name:           "Argus",
-		Description:    "Argus Windows · Mock",
+		Description:    "Argus Windows · Codex",
 		SingleInstance: &application.SingleInstanceOptions{UniqueID: "com.tppioneer.argus.windows"},
-		Services:       []application.Service{application.NewService(db.Bindings())},
+		Services:       []application.Service{application.NewService(db.Bindings()), application.NewService(codex)},
 		Assets:         application.AssetOptions{Handler: application.BundledAssetFileServer(assets)},
 		OnShutdown: func() {
+			live.Close(codex)
 			if err := db.Close(); err != nil {
 				log.Print(err)
 			}

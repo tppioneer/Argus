@@ -1,0 +1,283 @@
+// Package live owns real Codex sessions. The demo engine has no access to these tables.
+package live
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+
+	_ "modernc.org/sqlite"
+)
+
+type Item struct{ ID, Native, Turn, Role, Text, State string }
+type Session struct {
+	ID, Title, Directory, Program, Profile, Provider, Model, Version, Thread, Turn, State, Notice string
+	Paused                                                                                        bool
+	Queue                                                                                         []Item
+	Items                                                                                         []Item `json:"-"`
+}
+type View struct {
+	Session
+	Messages []Item
+}
+type Snapshot struct {
+	Seq       int64
+	Programs  []string
+	Directory string
+	Sessions  []View
+}
+type Command struct{ ID, Session, Action, Text, Target, Turn, Program, Directory string }
+type Service struct {
+	mu             sync.Mutex
+	db             *sql.DB
+	pick           func() (string, error)
+	programs       []string
+	directory      string
+	sessions       map[string]*session
+	order          []string
+	seq            int64
+	closed, broken bool
+	wg             sync.WaitGroup
+}
+type session struct {
+	Session
+	link  *link
+	index map[string]int
+	dirty map[int]bool
+	seq   int64
+}
+
+const schema = `
+CREATE TABLE IF NOT EXISTS live_sessions(id TEXT PRIMARY KEY, data TEXT NOT NULL, seq INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS native_thread ON live_sessions(json_extract(data,'$.Profile'),json_extract(data,'$.Thread')) WHERE json_extract(data,'$.Thread')!='';
+CREATE TABLE IF NOT EXISTS live_items(session TEXT NOT NULL, position INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY(session,position));
+CREATE TABLE IF NOT EXISTS live_operations(id TEXT PRIMARY KEY, session TEXT NOT NULL, digest TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS live_events(seq INTEGER PRIMARY KEY AUTOINCREMENT,session TEXT NOT NULL);
+PRAGMA user_version=1;`
+
+var unavailable = errors.New("真实会话存储不可用，请重启 Argus 并检查本地目录")
+var stale = errors.New("会话状态已改变，请核对后再操作")
+
+func uid() string            { return rand.Text() }
+func digest(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }
+
+// Only main passes a native directory chooser. The renderer cannot choose an arbitrary executable.
+func Open(pick func() (string, error)) *Service {
+	home, err := os.UserHomeDir()
+	if err == nil {
+		root := filepath.Join(home, ".argus")
+		s, e := open(root, discover())
+		if e == nil {
+			s.pick = pick
+			return s
+		}
+	}
+	return &Service{broken: true}
+}
+func open(root string, programs []string) (*Service, error) {
+	dir := filepath.Join(root, "db")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return nil, err
+	}
+	db, err := sql.Open("sqlite", filepath.Join(dir, "codex.db")+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)")
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1)
+	s := &Service{db: db, programs: programs, sessions: make(map[string]*session), directory: filepath.Join(root, "conversation")}
+	if err = s.load(); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return s, nil
+}
+func (s *Service) load() error {
+	if err := os.MkdirAll(s.directory, 0700); err != nil {
+		return err
+	}
+	var version int
+	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 1 {
+		return unavailable
+	}
+	if _, err := s.db.Exec(schema); err != nil {
+		return err
+	}
+	rows, err := s.db.Query("SELECT data,seq FROM live_sessions ORDER BY seq DESC")
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var raw []byte
+		a := newSession()
+		if rows.Scan(&raw, &a.seq) != nil || json.Unmarshal(raw, &a.Session) != nil {
+			return unavailable
+		}
+		s.seq = max(s.seq, a.seq)
+		s.order = append(s.order, a.ID)
+		s.sessions[a.ID] = a
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	items, err := s.db.Query("SELECT session,data FROM live_items ORDER BY session,position")
+	if err != nil {
+		return err
+	}
+	defer items.Close()
+	for items.Next() {
+		var id string
+		var raw []byte
+		var it Item
+		if items.Scan(&id, &raw) != nil || s.sessions[id] == nil || json.Unmarshal(raw, &it) != nil {
+			return unavailable
+		}
+		a := s.sessions[id]
+		a.remember(it, len(a.Items))
+		a.Items = append(a.Items, it)
+	}
+	if err = items.Err(); err != nil {
+		return err
+	}
+	for _, a := range s.sessions {
+		if a.State != "offline" {
+			a.disconnect("已加载本地历史，请恢复连接后继续")
+			if err = s.commit(a, nil); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+func newSession() *session { return &session{index: map[string]int{}, dirty: map[int]bool{}} }
+func (a *session) remember(it Item, i int) {
+	a.index[it.ID] = i
+	if it.Native != "" {
+		a.index[it.Turn+"/"+it.Native] = i
+	}
+}
+func (a *session) put(it Item) {
+	i, ok := a.index[it.ID]
+	if !ok {
+		i = len(a.Items)
+		a.Items = append(a.Items, it)
+	} else {
+		a.Items[i] = it
+	}
+	a.remember(it, i)
+	a.dirty[i] = true
+}
+func encode(v any) []byte { b, _ := json.Marshal(v); return b }
+func (s *Service) commit(a *session, c *Command) (err error) {
+	defer func() {
+		if err != nil {
+			s.broken = true
+			for _, x := range s.sessions {
+				if x.link != nil {
+					x.link.cancel()
+				}
+			}
+			err = unavailable
+		}
+	}()
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if c != nil {
+		if _, err = tx.Exec("INSERT INTO live_operations VALUES(?,?,?)", c.ID, a.ID, digest(encode(c))); err != nil {
+			return err
+		}
+	}
+	r, err := tx.Exec("INSERT INTO live_events(session) VALUES(?)", a.ID)
+	if err != nil {
+		return err
+	}
+	n, err := r.LastInsertId()
+	if err != nil {
+		return err
+	}
+	if _, err = tx.Exec("INSERT INTO live_sessions VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,seq=excluded.seq", a.ID, string(encode(a.Session)), n); err != nil {
+		return err
+	}
+	for i := range a.dirty {
+		if _, err = tx.Exec("INSERT INTO live_items VALUES(?,?,?) ON CONFLICT(session,position) DO UPDATE SET data=excluded.data", a.ID, i, string(encode(a.Items[i]))); err != nil {
+			return err
+		}
+	}
+	if n%256 == 0 {
+		if _, err = tx.Exec("DELETE FROM live_events WHERE seq<=?", n-1024); err != nil {
+			return err
+		}
+	}
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+	s.seq = n
+	a.seq = n
+	clear(a.dirty)
+	return nil
+}
+func (s *Service) Snapshot() (Snapshot, error) { return s.ReadEvents(-1) }
+
+// Coalesced latest projections for every session touched after the caller's cursor.
+func (s *Service) ReadEvents(after int64) (Snapshot, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.broken || s.closed {
+		return Snapshot{}, unavailable
+	}
+	snap := Snapshot{Seq: s.seq, Programs: slices.Clone(s.programs), Directory: s.directory, Sessions: []View{}}
+	for _, id := range s.order {
+		a := s.sessions[id]
+		if a.seq <= after && after <= s.seq {
+			continue
+		}
+		v := View{a.Session, slices.Clone(a.Items)}
+		v.Queue = slices.Clone(a.Queue)
+		snap.Sessions = append(snap.Sessions, v)
+	}
+	return snap, nil
+}
+func (s *Service) ChooseDirectory() (string, error) {
+	if s.pick == nil {
+		return "", unavailable
+	}
+	path, err := s.pick()
+	if err != nil || path == "" {
+		return "", nil
+	}
+	path, err = filepath.EvalSymlinks(path)
+	if err != nil || !filepath.IsAbs(path) || strings.HasPrefix(path, `\\`) {
+		return "", errors.New("请选择本地可信目录")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.directory = path
+	return path, nil
+}
+
+// Close is intentionally not a Wails method.
+func Close(s *Service) {
+	s.mu.Lock()
+	s.closed = true
+	for _, a := range s.sessions {
+		if a.link != nil {
+			a.link.cancel()
+		}
+	}
+	s.mu.Unlock()
+	s.wg.Wait()
+	if s.db != nil {
+		s.db.Close()
+	}
+}

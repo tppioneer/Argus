@@ -1,0 +1,133 @@
+// Normal Windows flow. Pin the Codex binary, isolate its profile, and serve
+// deterministic SSE on loopback. Never send a test message to a paid endpoint.
+import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import { once } from 'node:events'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+
+export async function liveJourney(run) {
+  const home = mkdtempSync(join(process.env.RUNNER_TEMP, 'ArgusCodex-'))
+  const exe = process.env.ARGUS_TEST_CODEX
+  assert(exe)
+  process.env.PATH = dirname(exe) + ';' + process.env.PATH
+  process.env.CODEX_HOME = home
+  delete process.env.OPENAI_API_KEY
+  delete process.env.CODEX_API_KEY
+  let calls = 0,
+    release
+  const gate = new Promise((done) => {
+    release = done
+  })
+  const guide = '请按优先级排序。'
+  const queued = '再给出一个简短的测试标题。'
+  const more = '继续上次会话，补充检查项。'
+  const title = '帮我整理登录超时的排查思路。'
+  const server = createServer(async (req, res) => {
+    if (!req.url.endsWith('/responses')) {
+      res.writeHead(404)
+      res.end()
+      return
+    }
+    for await (const _ of req) {
+    } // Drain without persisting the prompts.
+    const n = ++calls
+    const sample =
+      [
+        '正在整理登录超时的排查步骤',
+        '先检查网关响应时间，再核对登录服务的超时设置。',
+        '验证登录超时后的重试提示',
+        '补充检查重试次数和用户提示是否一致。',
+      ][n - 1] || '已收到。'
+    const message = { id: 'msg_' + n, type: 'message', role: 'assistant', content: [] }
+    const response = { id: 'resp_' + n, status: 'in_progress', output: [] }
+    res.writeHead(200, { 'Content-Type': 'text/event-stream' })
+    const emit = (type, fields) =>
+      res.write('event: ' + type + '\ndata: ' + JSON.stringify({ type, ...fields }) + '\n\n')
+    emit('response.created', { response })
+    emit('response.output_item.added', { item: message, output_index: 0 })
+    const delta = (value) =>
+      emit('response.output_text.delta', {
+        delta: value,
+        output_index: 0,
+        content_index: 0,
+        item_id: message.id,
+      })
+    delta(sample.slice(0, 8))
+    if (n === 1) await gate
+    if (res.destroyed) return
+    delta(sample.slice(8))
+    message.content = [{ type: 'output_text', text: sample }]
+    emit('response.output_item.done', { item: message, output_index: 0 })
+    response.status = 'completed'
+    response.output = [message]
+    emit('response.completed', { response })
+    res.end()
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const base = 'http://127.0.0.1:' + server.address().port + '/v1'
+  writeFileSync(
+    join(home, 'config.toml'),
+    'model = "gpt-5.4"\nmodel_provider = "argus"\n[model_providers.argus]\nname = "Argus"\nbase_url = "' +
+      base +
+      '"\nwire_api = "responses"\n',
+  )
+  const enter = async (page) => {
+    page.setDefaultTimeout(30000)
+    await page.locator('button.mock').click()
+    await page.locator('.live-config').getByText('Codex CLI', { exact: true }).waitFor()
+    const snap = await page.evaluate(() =>
+      window.wails.Call.ByName('argus.local/desktop/internal/live.Service.Snapshot'),
+    )
+    assert.equal(snap.Programs[0].toLowerCase(), exe.toLowerCase())
+    return page.getByRole('textbox', { name: 'Codex 消息' })
+  }
+  try {
+    await run(async (page, click, capture) => {
+      const input = await enter(page)
+      await capture('codex-start')
+      await input.fill(title)
+      await input.press('Enter')
+      await page
+        .locator('[data-role=assistant]')
+        .getByText('正在整理登录超时', { exact: true })
+        .waitFor()
+      await input.fill(queued)
+      await input.press('Enter')
+      await page.locator('.queued').getByText(queued).waitFor()
+      await input.fill(guide)
+      await capture('codex-stream')
+      await page.locator('.composer .guide').click()
+      await page.locator('[data-role=guide]').getByText(guide).waitFor()
+      release()
+      await page.locator('[data-role=user]').getByText(queued).waitFor()
+      await page.getByRole('button', { name: '断开连接' }).waitFor()
+      assert.equal(calls, 3)
+      await capture('codex-queued')
+    })
+    await run(async (page, click, capture) => {
+      const input = await enter(page)
+      await page.locator('.live-history button').first().click()
+      await page.locator('[data-role=guide]').getByText(guide).waitFor()
+      await click('恢复连接')
+      await page.getByRole('button', { name: '断开连接' }).waitFor()
+      assert.equal(calls, 3)
+      await input.fill(more)
+      await input.press('Enter')
+      await page.locator('[data-role=user]').getByText(more).waitFor()
+      await page
+        .locator('[data-role=assistant]')
+        .getByText('补充检查重试次数和用户提示是否一致。')
+        .waitFor()
+      await page.getByRole('button', { name: '断开连接' }).waitFor()
+      assert.equal(calls, 4)
+      assert.equal(await page.locator('[data-role=user]').count(), 3)
+      await capture('codex-resume')
+    })
+  } finally {
+    release()
+    server.close()
+    server.closeAllConnections()
+  }
+}

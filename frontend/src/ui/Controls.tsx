@@ -7,6 +7,8 @@ import brand from './Argus.svg'
 
 export type Controls = Awaited<ReturnType<typeof desktop>>['controls']
 type HeaderProps = {
+  switchMode?: () => void
+  live?: boolean
   minimize: boolean
   reminder: boolean
   setReminder: (value: boolean) => void
@@ -21,6 +23,8 @@ type HeaderProps = {
   setup: boolean
 }
 export function Titlebar({
+  switchMode,
+  live,
   minimize,
   reminder,
   setReminder,
@@ -66,7 +70,20 @@ export function Titlebar({
         </div>
       )}
       {!setup && <FocusPolicy continuous={reminder} change={setReminder} busy={busy} compact />}
-      <span className="mock">Mock · 模拟数据</span>
+      {controls && switchMode ? (
+        <button
+          type="button"
+          className="mock"
+          disabled={busy}
+          onClick={switchMode}
+          title={live ? '返回模拟工作区，后台对话继续运行' : '连接真实 Codex App Server'}
+        >
+          {live ? 'Codex · 真实对话' : 'Mock · 模拟数据'}
+          <span className="mode-link">{live ? '返回 Mock' : '使用 Codex'}</span>
+        </button>
+      ) : (
+        <span className="mock">Mock · 模拟数据</span>
+      )}
       <div className="caption">
         <button disabled={!controls} aria-label="最小化" onClick={() => controls?.Minimise()}>
           <Minus size={16} />

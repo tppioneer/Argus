@@ -1,0 +1,210 @@
+package live
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+// Only the model is a fixture. The native executable, transport, thread store
+// and recovery are the same ones used in the desktop app.
+func TestCodexConversation(t *testing.T) {
+	exe := os.Getenv("ARGUS_TEST_CODEX")
+	if exe == "" {
+		t.Skip("set ARGUS_TEST_CODEX to the official 0.179.0 executable")
+	}
+	root := t.TempDir()
+	home := filepath.Join(root, "codex")
+	if err := os.Mkdir(home, 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("CODEX_HOME", home)
+	t.Setenv("OPENAI_API_KEY", "")
+	t.Setenv("CODEX_API_KEY", "")
+	gate := make(chan struct{})
+	var interrupt atomic.Bool
+	var calls atomic.Int32
+	var guideSeen atomic.Bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasSuffix(r.URL.Path, "/responses") {
+			http.NotFound(w, r)
+			return
+		}
+		b, _ := io.ReadAll(r.Body)
+		if strings.Contains(string(b), "USE_GREEN") {
+			guideSeen.Store(true)
+		}
+		n := calls.Add(1)
+		text := fmt.Sprintf("OK-%d", n)
+		id := fmt.Sprintf("msg_%d", n)
+		w.Header().Set("Content-Type", "text/event-stream")
+		emit := func(name string, data object) {
+			data["type"] = name
+			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", name, encode(data))
+			w.(http.Flusher).Flush()
+		}
+		resp := object{"id": fmt.Sprintf("resp_%d", n), "status": "in_progress", "output": []object{}}
+		item := object{"id": id, "type": "message", "role": "assistant", "content": []object{}}
+		emit("response.created", object{"response": resp})
+		emit("response.output_item.added", object{"output_index": 0, "item": item})
+		delta := func(t string) {
+			emit("response.output_text.delta", object{"item_id": id, "output_index": 0, "content_index": 0, "delta": t})
+		}
+		delta("OK")
+		if interrupt.Swap(false) {
+			select {
+			case <-r.Context().Done():
+				return
+			case <-time.After(15 * time.Second):
+				return
+			}
+		}
+		if n == 1 {
+			select {
+			case <-gate:
+			case <-r.Context().Done():
+				return
+			case <-time.After(time.Minute):
+				return
+			}
+		}
+		delta(text[2:])
+		item["content"] = []object{{"type": "output_text", "text": text}}
+		emit("response.output_item.done", object{"output_index": 0, "item": item})
+		resp["status"] = "completed"
+		resp["output"] = []object{item}
+		emit("response.completed", object{"response": resp})
+	}))
+	defer srv.Close()
+	cfg := fmt.Sprintf("model = \"gpt-5.4\"\nmodel_provider = \"argus\"\n[model_providers.argus]\nname = \"Argus\"\nbase_url = %q\nwire_api = \"responses\"\n", srv.URL+"/v1")
+	if err := os.WriteFile(filepath.Join(home, "config.toml"), []byte(cfg), 0600); err != nil {
+		t.Fatal(err)
+	}
+	start := func() *Service {
+		s, e := open(root, []string{exe})
+		if e != nil {
+			t.Fatal(e)
+		}
+		return s
+	}
+	s := start()
+	defer func() { Close(s) }()
+	send := func(id, op, text, turn string) string {
+		c := Command{ID: uid(), Session: id, Action: op, Text: text, Turn: turn, Directory: s.directory, Program: exe}
+		session, e := s.Dispatch(c)
+		if e != nil {
+			t.Fatal(op, e)
+		}
+		return session
+	}
+	wait := func(id string, when func(View) bool) View {
+		deadline := time.Now().Add(45 * time.Second)
+		var v View
+		for time.Now().Before(deadline) {
+			snapshot, e := s.Snapshot()
+			if e != nil {
+				t.Fatal(e)
+			}
+			for _, x := range snapshot.Sessions {
+				if x.ID == id {
+					v = x
+				}
+			}
+			if when(v) {
+				return v
+			}
+			if v.State == "offline" {
+				break
+			}
+			time.Sleep(25 * time.Millisecond)
+		}
+		t.Fatalf("state=%s notice=%s calls=%d messages=%d", v.State, v.Notice, calls.Load(), len(v.Messages))
+		return v
+	}
+	ready := func(v View) bool { return v.State == "ready" && len(v.Queue) == 0 }
+	a := send("", "new", "ALPHA", "")
+	live := wait(a, func(v View) bool {
+		return len(v.Messages) >= 2 && v.Messages[1].Text == "OK" && v.Messages[1].State == "streaming"
+	})
+	t.Log("A streaming partial text before turn completion")
+	send(a, "enqueue", "AFTER", "")
+	b := send("", "new", "BETA", "")
+	other := wait(b, ready)
+	s.mu.Lock()
+	pidA, pidB := s.sessions[a].link.pid.Load(), s.sessions[b].link.pid.Load()
+	s.mu.Unlock()
+	if pidA == 0 || pidB == 0 || pidA == pidB || other.Thread == live.Thread {
+		t.Fatal("expected two processes and two threads")
+	}
+	t.Log("B completed while A is streaming, distinct process and thread IDs")
+	send(b, "close", "", "")
+	send(a, "steer", "USE_GREEN", live.Turn)
+	wait(a, func(v View) bool {
+		return len(v.Messages) > 2 && v.Messages[2].Role == "guide" && (v.Messages[2].State == "accepted" || v.Messages[2].State == "recorded")
+	})
+	close(gate)
+	done := wait(a, ready)
+	check := func(v View) {
+
+		seen := map[string]string{}
+		for _, it := range v.Messages {
+			if it.Role == "assistant" {
+				if !(it.State == "partial" && it.Text == "OK") && !strings.HasPrefix(it.Text, "OK-") {
+					t.Fatal("completion", it)
+				}
+				continue
+			}
+			if seen[it.Text] != "" || it.State != "recorded" {
+				t.Fatal(it)
+			}
+			seen[it.Text] = it.Turn
+		}
+		if seen["ALPHA"] != live.Turn || seen["USE_GREEN"] != live.Turn || seen["AFTER"] == "" || seen["AFTER"] == live.Turn || seen["BETA"] != "" {
+			t.Fatal(seen)
+		}
+	}
+	check(done)
+	if !guideSeen.Load() {
+		t.Fatal("missing steer in provider input")
+	}
+	t.Log("A guide recorded in current turn and visible to provider, queued message in next turn")
+	Close(s)
+	s = start()
+	before := calls.Load()
+	snap, e := s.Snapshot()
+	if e != nil || len(snap.Sessions) != 2 || snap.Sessions[0].State != "offline" {
+		t.Fatal("local restore", e)
+	}
+	send(a, "resume", "", "")
+	recovered := wait(a, ready)
+	check(recovered)
+	if recovered.Thread != done.Thread || calls.Load() != before || len(done.Messages) != len(recovered.Messages) {
+		t.Fatal("history mismatch", len(done.Messages), len(recovered.Messages))
+	}
+	send(a, "send", "CONTINUE", "")
+	last := wait(a, ready)
+	if last.Thread != done.Thread || len(last.Messages) != len(done.Messages)+2 {
+		t.Fatal("continuation")
+	}
+	t.Log("SQLite reopen, thread/read, resume, turns/list and follow-up without replay")
+	interrupt.Store(true)
+	send(a, "send", "STOP_HERE", "")
+	active := wait(a, func(v View) bool { return v.State == "running" && v.Messages[len(v.Messages)-1].State == "streaming" })
+	send(a, "enqueue", "AFTER_STOP", "")
+	send(a, "stop", "", active.Turn)
+	wait(a, func(v View) bool { return v.Paused && v.State == "ready" && len(v.Queue) == 1 })
+	send(a, "continue", "", "")
+	continued := wait(a, ready)
+	if continued.Messages[len(continued.Messages)-2].Text != "AFTER_STOP" {
+		t.Fatal("queue continuation")
+	}
+	t.Log("turn/interrupt, paused queue and explicit continuation")
+
+}

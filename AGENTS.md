@@ -2,7 +2,7 @@
 
 - 这里是 Windows 产品线。先读 [需求](docs/01-requirements.md)、[工单](docs/02-roadmap.md)、[软件设计](docs/03-architecture.md)、[前端设计](docs/04-frontend.md) 和[接口契约](docs/05-contract.md)。当前会话负责开发、集成和验证。按 T01–T22 单线推进，以可运行结果和验收记录更新进度。
 - 设计版本由 [基线记录](docs/06-baseline.md) 指定。不要合并 viewshot、复制整套原型、把截图当作界面、改写已冻结标签或把设计资料加入产品构建。新需求先核对交互和验收，补充设计后再编码。
-- 产品目标为 Go + Wails v3 与 React + 严格 TypeScript。本期 Agent 业务通过 ArgusPort 注入 Mock。界面配置与本地恢复使用 Go + SQLite 服务，见[存储设计](docs/07-storage.md)。不能执行聊天中的命令、启动真实 Agent 或访问用户仓库。所有视图持续显示模拟标识。
+- 产品目标为 Go + Wails v3 与 React + 严格 TypeScript。Mock 工作区通过 ArgusPort 注入模拟数据。界面配置与本地恢复使用 Go + SQLite 服务，见[存储设计](docs/07-storage.md)。Mock 工作区不得启动真实 Agent 或访问用户仓库，并持续显示模拟标识。用户已授权 [R01](docs/59-codex-live.md) 在独立的真实工作区接入 Codex App Server，只读文本对话，不执行聊天命令或改仓。
 - 输入框普通 Enter 发送，Shift + Enter 换行，保护输入法选词和长按。未决请求只阻塞来源会话，后台不抢焦点。单选、方案审批和命令许可分开，不能凭文件名或当前页面给旧请求答复。切换、重连和重启均不得自动重发。
 - 标准环境从首次启动起保持护栏默认关闭。禁止切换、注入或模拟其他护栏配置，禁止护栏场景及边界测试。企业相关图稿只作静态资料。
 - **禁止编写或运行边界场景单元测试。** 单元测试仅验证主流程，保持正常输入、常规顺序和一次成功执行。产品设计中的异常说明用于界面与服务行为，不扩写为边界单测。

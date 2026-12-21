@@ -1,0 +1,228 @@
+package live
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"slices"
+	"strings"
+)
+
+type action struct {
+	method, id string
+	params     object
+}
+type object map[string]any
+
+// Dispatch validates against current state, commits the intent, then releases it to
+// this session's private writer. Never hold the service mutex during pipe I/O.
+func (s *Service) Dispatch(c Command) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return "", unavailable
+	}
+	if len(c.ID) < 8 || len(c.ID) > 100 || len(c.Text) > 256000 {
+		return "", errors.New("消息过长或操作标识无效")
+	}
+	var existing, hash string
+	err := s.db.QueryRow("SELECT session,digest FROM live_operations WHERE id=?", c.ID).Scan(&existing, &hash)
+	if err == nil {
+		if hash != digest(encode(c)) {
+			return "", stale
+		}
+		return existing, nil
+	}
+	if err != sql.ErrNoRows {
+		return "", unavailable
+	}
+	a := s.sessions[c.Session]
+	if c.Action == "new" {
+		if strings.TrimSpace(c.Text) == "" || !slices.Contains(s.programs, c.Program) || c.Directory != s.directory {
+			return "", stale
+		}
+		title := []rune(strings.TrimSpace(c.Text))
+		a = newSession()
+		a.Session = Session{ID: uid(), Title: string(title[:min(32, len(title))]), Directory: c.Directory, Program: c.Program}
+		s.sessions[a.ID] = a
+		s.order = append([]string{a.ID}, s.order...)
+	} else if a == nil {
+		return "", stale
+	}
+	text := strings.TrimSpace(c.Text)
+	idx := slices.IndexFunc(a.Queue, func(it Item) bool { return it.ID == c.Target })
+	it := Item{ID: c.ID, Role: "user", Text: c.Text}
+	var call action
+	var start bool
+	switch c.Action {
+	case "new", "resume":
+		if a.link != nil || !slices.Contains(s.programs, a.Program) {
+			return "", errors.New("原 Codex 安装不可用，请核对安装目录")
+		}
+		a.State = "connecting"
+		a.Notice = ""
+		start = true
+		if c.Action == "new" {
+			it.State = "prepared"
+			a.put(it)
+		}
+	case "close":
+		if a.link == nil || a.State != "ready" {
+			return "", stale
+		}
+		a.disconnect("连接已关闭，历史已保留")
+	case "send":
+		if text == "" || a.State != "ready" || len(a.Queue) > 0 || a.unconfirmed() {
+			return "", stale
+		}
+		call = a.start(it)
+	case "enqueue":
+		if text == "" || !(a.State == "running" || a.State == "starting" || len(a.Queue) > 0) {
+			return "", stale
+		}
+		it.State = "queued"
+		a.Queue = append(a.Queue, it)
+	case "remove":
+		if idx < 0 || a.Queue[idx].State != "queued" {
+			return "", stale
+		}
+		a.Queue = slices.Delete(a.Queue, idx, idx+1)
+		if len(a.Queue) == 0 {
+			a.Paused = false
+		}
+	case "continue":
+		if a.State != "ready" || len(a.Queue) == 0 || a.unconfirmed() {
+			return "", stale
+		}
+		a.Paused = false
+		call = a.claim()
+	case "steer", "promote":
+		if a.State != "running" || a.Turn == "" || a.Turn != c.Turn || a.unconfirmed() {
+			return "", stale
+		}
+		if c.Action == "promote" {
+			if idx < 0 || a.Queue[idx].State != "queued" {
+				return "", stale
+			}
+			a.Queue[idx].State = "sending"
+			it = a.Queue[idx]
+		} else if text == "" {
+			return "", stale
+		}
+		it.State = "sending"
+		it.Role = "guide"
+		it.Turn = a.Turn
+		a.put(it)
+		call = action{"turn/steer", it.ID, a.input(it)}
+		call.params["expectedTurnId"] = a.Turn
+	case "stop":
+		if a.State != "running" || a.Turn == "" || a.Turn != c.Turn {
+			return "", stale
+		}
+		a.State = "stopping"
+		a.Paused = len(a.Queue) > 0
+		call = action{"turn/interrupt", "", object{"threadId": a.Thread, "turnId": a.Turn}}
+	case "review":
+		i, ok := a.index[c.Target]
+		if !ok || a.Items[i].State != "unknown" || a.State != "ready" {
+			return "", stale
+		}
+		it = a.Items[i]
+		it.State = "reviewed"
+		a.put(it)
+		a.dropQueue(it.ID)
+	default:
+		return "", stale
+	}
+	if err = s.commit(a, &c); err != nil {
+		return "", err
+	}
+	if start {
+		ctx, cancel := context.WithCancel(context.Background())
+		l := &link{cancel: cancel, out: make(chan action, 8)}
+		a.link = l
+		s.wg.Add(1)
+		go s.run(ctx, a, l, a.Program, a.Directory)
+	} else if call.method != "" {
+		a.post(call)
+	}
+	return a.ID, nil
+}
+
+func (a *session) input(it Item) object {
+	return object{"threadId": a.Thread, "clientUserMessageId": it.ID, "input": []object{{"type": "text", "text": it.Text, "text_elements": []string{}}}}
+}
+func (a *session) start(it Item) action {
+	a.State = "starting"
+	a.Notice = ""
+	a.Turn = ""
+	it.State = "sending"
+	a.put(it)
+	params := a.input(it)
+	params["environments"] = []string{}
+	return action{"turn/start", it.ID, params}
+}
+func (a *session) dropQueue(id string) {
+	a.Queue = slices.DeleteFunc(a.Queue, func(it Item) bool { return it.ID == id })
+	if len(a.Queue) == 0 {
+		a.Paused = false
+	}
+}
+func (a *session) claim() action {
+	if len(a.Queue) == 0 || a.Paused || a.State != "ready" || a.unconfirmed() {
+		return action{}
+	}
+	it := a.Queue[0]
+	if it.State != "queued" {
+		return action{}
+	}
+	a.Queue = a.Queue[1:]
+	return a.start(it)
+}
+func (a *session) unconfirmed() bool {
+	for _, it := range a.Items {
+		if it.State == "sending" || it.State == "unknown" || it.State == "accepted" {
+			return true
+		}
+	}
+	return false
+}
+func (a *session) settle() {
+	for _, it := range a.Items {
+		switch it.State {
+		case "prepared":
+			it.State = "unsent"
+		case "sending", "accepted":
+			it.State = "unknown"
+		case "streaming":
+			it.State = "partial"
+		default:
+			continue
+		}
+		a.put(it)
+	}
+	if a.unconfirmed() && len(a.Queue) > 0 {
+		a.Paused = true
+	}
+}
+func (a *session) disconnect(msg string) {
+	if a.link != nil {
+		a.link.cancel()
+		a.link = nil
+	}
+	a.State = "offline"
+	a.Notice = msg
+	a.Turn = ""
+	a.Paused = len(a.Queue) > 0
+	a.settle()
+}
+func (a *session) post(call action) {
+	if call.method == "" || a.link == nil {
+		return
+	}
+	select {
+	case a.link.out <- call:
+	default:
+		a.link.cancel()
+	}
+}

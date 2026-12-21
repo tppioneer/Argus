@@ -1,0 +1,326 @@
+package live
+
+import (
+	"encoding/json"
+	"path/filepath"
+	"runtime"
+	"strings"
+)
+
+type nativeItem struct {
+	Type, ID, Text, ClientID string
+	Content                  []struct{ Type, Text string }
+}
+type turn struct {
+	Error *struct {
+		Message        string
+		CodexErrorInfo json.RawMessage
+	}
+	ID, Status string
+	Items      []nativeItem
+}
+type event struct {
+	ThreadID, TurnID, ItemID, Delta string
+	Turn                            turn
+	Item                            nativeItem
+}
+type result struct {
+	Account                                                       *struct{ Type string }
+	UserID                                                        string
+	RequiresOpenAIAuth                                            bool
+	UserAgent, CodexHome, PlatformOS                              string
+	Model, ModelProvider, Cwd, ApprovalPolicy, NextCursor, TurnID string
+	Sandbox                                                       struct {
+		Type          string
+		NetworkAccess *bool
+	}
+	Thread struct{ ID, Cwd, ModelProvider string }
+	Turn   turn
+	Data   []turn
+}
+
+func samePath(p, q string) bool {
+	if p == "" || q == "" {
+		return false
+	}
+	p = filepath.Clean(strings.TrimPrefix(p, `\\?\`))
+	q = filepath.Clean(strings.TrimPrefix(q, `\\?\`))
+	if runtime.GOOS == "windows" {
+		return strings.EqualFold(p, q)
+	}
+	return p == q
+}
+func (a *session) threadCall() action {
+	params := object{"sandbox": "read-only", "approvalPolicy": "never", "cwd": a.Directory, "developerInstructions": "This is a text-only conversation. Never invoke tools, access files, run commands, call connectors, or delegate."}
+	if a.Thread != "" {
+		params["threadId"] = a.Thread
+		params["excludeTurns"] = true
+		params["model"] = a.Model
+		return action{"thread/resume", "", params}
+	}
+	params["ephemeral"] = false
+	params["environments"] = []string{}
+	return action{"thread/start", "", params}
+}
+func (a *session) page(cursor string) action {
+	p := object{"threadId": a.Thread, "sortDirection": "asc", "itemsView": "full", "limit": 50}
+	if cursor != "" {
+		p["cursor"] = cursor
+	}
+	return action{"thread/turns/list", "", p}
+}
+func (a *session) receive(c action, f frame) (action, bool, string) {
+	none := action{}
+	if f.Method != "" {
+		switch f.Method {
+		case "turn/started", "turn/completed", "item/started", "item/completed", "item/agentMessage/delta":
+			var e event
+			if json.Unmarshal(f.Params, &e) == nil && a.Thread != "" && a.Thread == e.ThreadID {
+				return a.notify(f.Method, e)
+			}
+		}
+		return none, false, ""
+	}
+	if len(f.Error) > 0 {
+		if c.method == "turn/steer" {
+			if i, ok := a.index[c.id]; ok && a.Items[i].State != "recorded" {
+				it := a.Items[i]
+				it.State = "rejected"
+				a.put(it)
+				for j, q := range a.Queue {
+					if q.ID == c.id {
+						a.Queue[j].State = "queued"
+						a.Paused = true
+					}
+				}
+				a.Notice = "引导未被受理，请核对后再操作"
+			}
+			return none, true, ""
+		}
+		return none, true, "Codex 未受理 " + c.method + "，请核对版本、账号和原线程"
+	}
+	var r result
+	if json.Unmarshal(f.Result, &r) != nil {
+		return none, true, "无法核对 Codex 的回复"
+	}
+	switch c.method {
+	case "initialize":
+		name, _, _ := strings.Cut(r.UserAgent, " ")
+		_, ver, _ := strings.Cut(name, "/")
+		if ver != "0.179.0" || r.PlatformOS != runtime.GOOS || r.CodexHome == "" {
+			return none, true, "请使用已验证的 Codex CLI 0.179.0 原生版本"
+		}
+		a.Version = ver
+		return action{"account/read", digest([]byte(filepath.Clean(r.CodexHome))), object{"refreshToken": false}}, false, ""
+	case "account/read":
+		if r.RequiresOpenAIAuth && r.Account == nil {
+			return none, true, "请在终端执行 codex login，完成登录后重新连接"
+		}
+		kind := ""
+		if r.Account != nil {
+			kind = r.Account.Type
+		}
+		profile := digest(encode([]string{c.id, kind, r.UserID}))
+		if a.Profile != "" && a.Profile != profile {
+			return none, true, "Codex 账号或配置目录已变化，已停止恢复"
+		}
+		a.Profile = profile
+		if a.Thread != "" {
+			return action{"thread/read", "", object{"threadId": a.Thread, "includeTurns": false}}, true, ""
+		}
+		return a.threadCall(), true, ""
+	case "thread/read":
+		if r.Thread.ID != a.Thread || !samePath(r.Thread.Cwd, a.Directory) || r.Thread.ModelProvider != a.Provider {
+			return none, true, "原生线程与项目或提供方不匹配"
+		}
+		return a.threadCall(), false, ""
+	case "thread/start", "thread/resume":
+		if !samePath(r.Cwd, a.Directory) || !samePath(r.Thread.Cwd, a.Directory) || r.Thread.ID == "" || r.Model == "" || r.ModelProvider == "" || r.Sandbox.Type != "readOnly" || r.Sandbox.NetworkAccess == nil || *r.Sandbox.NetworkAccess || r.ApprovalPolicy != "never" {
+			return none, true, "未确认项目、模型或只读沙箱，已停止连接"
+		}
+		if c.method == "thread/resume" {
+			if r.Thread.ID != a.Thread || r.ModelProvider != a.Provider || a.Model != r.Model {
+				return none, true, "原生线程、模型或提供方已变化"
+			}
+			return inventory(r.Thread.ID, c.method), false, ""
+		}
+		a.Model = r.Model
+		a.Provider = r.ModelProvider
+		return inventory(r.Thread.ID, c.method), true, ""
+	case "mcpServerStatus/list":
+		if len(r.Data) != 0 || r.NextCursor != "" {
+			return none, true, "只读对话需要无 MCP 的 Codex 配置，请检查本机扩展"
+		}
+		if c.id == "thread/resume" {
+			return a.page(""), false, ""
+		}
+		a.Thread = c.params["threadId"].(string)
+		a.State = "ready"
+		for _, it := range a.Items {
+			if it.State == "prepared" {
+				return a.start(it), true, ""
+			}
+		}
+		return none, true, ""
+	case "thread/turns/list":
+		for _, t := range r.Data {
+			if t.Status == "inProgress" {
+				return none, true, "原线程还有未结束的轮次，请稍后核对"
+			}
+			for _, it := range t.Items {
+				a.merge(t.ID, it, true)
+			}
+		}
+		if r.NextCursor != "" {
+			return a.page(r.NextCursor), true, ""
+		}
+		a.State = "ready"
+		a.Notice = "已核对原线程，未重发消息"
+		return none, true, ""
+	case "turn/start", "turn/steer":
+		id := r.Turn.ID
+		if c.method == "turn/steer" {
+			id = r.TurnID
+		}
+		if id == "" || c.method == "turn/steer" && id != c.params["expectedTurnId"] {
+			return none, true, "无法核对本次轮次"
+		}
+		if c.method == "turn/start" && a.State == "starting" {
+			a.Turn = id
+			a.State = "running"
+		}
+		if i, ok := a.index[c.id]; ok {
+			it := a.Items[i]
+			if it.State == "sending" {
+				it.State = "accepted"
+				it.Turn = id
+				a.put(it)
+			}
+		}
+		a.dropQueue(c.id)
+		return none, true, ""
+	}
+	return none, false, ""
+}
+
+func (a *session) notify(method string, e event) (action, bool, string) {
+	none := action{}
+	if method == "turn/started" && a.State == "starting" && e.Turn.ID != "" {
+		a.Turn = e.Turn.ID
+		a.State = "running"
+		return none, true, ""
+	}
+	if a.Turn == "" {
+		return none, false, ""
+	}
+	if method == "turn/completed" && a.Turn == e.Turn.ID {
+		stopping := a.State == "stopping"
+		for _, it := range e.Turn.Items {
+			a.merge(e.Turn.ID, it, true)
+		}
+		a.State = "ready"
+		a.Turn = ""
+		a.settle()
+		if e.Turn.Status != "completed" || stopping {
+			a.Paused = len(a.Queue) > 0
+			if e.Turn.Status == "interrupted" {
+				a.Notice = "本轮已停止"
+			} else if e.Turn.Status == "failed" {
+				a.Notice = failureNotice(e.Turn)
+			} else {
+				a.Notice = "本轮结束，队列已暂停"
+			}
+			return none, true, ""
+		}
+		return a.claim(), true, ""
+	}
+	if e.TurnID != a.Turn {
+		return none, false, ""
+	}
+	switch method {
+	case "item/started", "item/completed":
+		return none, a.merge(e.TurnID, e.Item, method == "item/completed"), ""
+	case "item/agentMessage/delta":
+		if e.ItemID == "" || e.Delta == "" {
+			return none, false, ""
+		}
+		key := e.TurnID + "/" + e.ItemID
+		it := Item{ID: key, Native: e.ItemID, Turn: e.TurnID, Role: "assistant", State: "streaming"}
+		if i, ok := a.index[key]; ok {
+			it = a.Items[i]
+			if it.State != "streaming" {
+				return none, false, ""
+			}
+		}
+		it.Text += e.Delta
+		a.put(it)
+		return none, true, ""
+	}
+	return none, false, ""
+}
+func (a *session) merge(turnID string, n nativeItem, done bool) bool {
+	if n.ID == "" || turnID == "" {
+		return false
+	}
+	key := turnID + "/" + n.ID
+	it := Item{ID: key, Native: n.ID, Turn: turnID, Text: n.Text, State: "streaming"}
+	if done {
+		it.State = "complete"
+	}
+	switch n.Type {
+	case "agentMessage":
+		it.Role = "assistant"
+		if i, ok := a.index[key]; ok && !done && a.Items[i].Text != "" {
+			return false
+		}
+	case "userMessage":
+		it.Role = "user"
+		it.State = "recorded"
+		for _, chunk := range n.Content {
+			if chunk.Type == "text" {
+				it.Text += chunk.Text
+			}
+		}
+		i, ok := a.index[n.ClientID]
+		if !ok {
+			i, ok = a.index[key]
+		}
+		if ok {
+			prior := a.Items[i]
+			it.ID = prior.ID
+			it.Role = prior.Role
+			if it.Text == "" {
+				it.Text = prior.Text
+			}
+			a.dropQueue(it.ID)
+		}
+	case "commandExecution", "fileChange", "mcpToolCall", "webSearch", "dynamicToolCall":
+		it.Role = "tool"
+		it.Text = n.Type
+	default:
+		return false
+	}
+	a.put(it)
+	return true
+}
+
+func inventory(thread, origin string) action {
+	return action{"mcpServerStatus/list", origin, object{"threadId": thread, "limit": 1, "detail": "toolsAndAuthOnly"}}
+}
+
+// Map server failures to a small vocabulary. Raw messages can include user data.
+func failureNotice(t turn) string {
+	if t.Error != nil {
+		m := strings.ToLower(t.Error.Message)
+		if strings.Contains(m, "token") || strings.Contains(m, "sign in") || strings.Contains(m, "unauthorized") {
+			return "Codex 登录已失效，请在终端重新执行 codex login，断开并恢复连接"
+		}
+		switch string(t.Error.CodexErrorInfo) {
+		case `"modelNotFound"`:
+			return "当前默认模型不可用，请检查 Codex 配置"
+		case `"rateLimitExceeded"`, `"usageLimitExceeded"`:
+			return "当前模型触发限流或额度不足，请检查账号后再继续"
+		}
+	}
+	return "本轮失败，请检查 Codex 登录、模型和网络"
+}

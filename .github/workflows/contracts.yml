@@ -9,7 +9,7 @@ permissions:
 jobs:
   main-flow:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 22
     defaults:
       run:
         working-directory: frontend
@@ -122,3 +122,41 @@ jobs:
           name: Argus-Windows-captures
           path: build/screens/
           if-no-files-found: error
+
+  live-conversation:
+    runs-on: windows-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22.x'
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: go.sum
+      - name: Verify official Codex x64 archive for this runner
+        run: |
+          $dir = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/argus-cli"
+          $archive = "$dir/codex.tgz"
+          Invoke-WebRequest 'https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-win32-x64.tgz' -OutFile $archive
+          $hash = (Get-FileHash -Algorithm SHA512 $archive).Hash
+          if ([Convert]::ToBase64String([Convert]::FromHexString($hash)) -cne '+5PWoSzczP4pq5IiBTSSyQme0kbpYBRYqKbpZ8lxkH3InEa93WlHhYEAJ/yWem1zE2/YboHeF4hgoSC8Aj+mdg==') { throw 'Codex package does not match npm integrity' }
+          tar -xzf $archive -C $dir
+          $exe = (Resolve-Path "$dir/package/vendor/x86_64-pc-windows-msvc/bin/codex.exe").Path
+          "ARGUS_TEST_CODEX=$exe" >> $env:GITHUB_ENV
+      - name: Verify two real App Servers with a loopback Responses fixture
+        run: go test -mod=readonly -count=1 -v -timeout 180s ./internal/live
+      - name: Build isolated Windows WebView2 capture host
+        run: ./scripts/windows/build.ps1 -BuildCaptureHost
+      - name: Stream, queue, steer and resume through Wails with the loopback fixture
+        working-directory: frontend
+        run: node scripts/windows-walkthrough.mjs --live
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: Argus-Codex-conversation
+          path: build/screens/codex-*.png
+          if-no-files-found: warn

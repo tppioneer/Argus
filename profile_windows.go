@@ -12,7 +12,7 @@ import (
 // Storage opens before the WebView exists. Never include paths, SQL or raw errors in the dialog.
 func openProfile() *storage.Service {
 	const idRetry = 4 // Win32 IDRETRY
-	caption, _ := windows.UTF16PtrFromString("Argus · Mock · 本地工作区")
+	caption, _ := windows.UTF16PtrFromString("Argus · 本地工作区")
 	for {
 		db, err := storage.Open()
 		if err == nil {

@@ -1,11 +1,11 @@
 [Setup]
 AppId=ArgusMockDesktop
-AppName=Argus Mock
+AppName=Argus
 AppVersion={#BuildVersion}
 VersionInfoVersion={#BuildVersion}
 AppPublisher=Argus
 DefaultDirName={localappdata}\Programs\Argus Mock
-DefaultGroupName=Argus Mock
+DefaultGroupName=Argus
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -26,4 +26,4 @@ Source: "{#BinaryDir}\GO-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BinaryDir}\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\Argus Mock"; Filename: "{app}\Argus.exe"
+Name: "{group}\Argus"; Filename: "{app}\Argus.exe"

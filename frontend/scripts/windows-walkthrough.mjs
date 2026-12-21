@@ -1,4 +1,5 @@
 // One ordinary desktop journey on a fresh Windows runner. Never attach to a user's browser.
+import { liveJourney } from './live-journey.mjs'
 import { walkthrough } from './desktop-journey.mjs'
 import { continuity } from './continuity.mjs'
 import { checkMessageSources } from './source-journey.mjs'
@@ -13,6 +14,7 @@ import { reportsJourney } from './reports-journey.mjs'
 import { revisionJourney } from './revision-journey.mjs'
 import { nativeDisplay } from './native-display.mjs'
 const suites = new Map([
+  ['--live', liveJourney],
   ['--native-display', nativeDisplay],
   ['--reports', reportsJourney],
   ['--revision', revisionJourney],

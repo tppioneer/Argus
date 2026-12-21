@@ -1,8 +1,10 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.33 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.33/Argus-Setup-Windows-x64.zip) · [0.6.0.33 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.33 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.33/Argus-Setup-Windows-x64.zip) · [0.6.0.34 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
 [当前工作范围](docs/02-roadmap.md#当前工作范围)　Bot 已移交用户重构，以下相关内容仅保留历史交付记录。
+
+**R01 · Codex 只读对话**　标题栏选择「使用 Codex」，核对原生程序、默认目录和账号后发送。需要已登录的 Codex CLI 0.179.0。每个活跃会话使用独立进程。支持流式文本、排队、当前轮引导、停止及原线程续聊。[使用方法、权限与验证范围](docs/59-codex-live.md)
 
 **Q35 · 启动和恢复**　0.6.0.33 安装版和便携版。Windows 在打开 SQLite 前后分别提供恢复提示，工作台恢复失败可重新加载或退出。[设计和验证](docs/58-startup-recovery.md)
 

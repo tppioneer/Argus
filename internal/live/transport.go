@@ -1,0 +1,157 @@
+package live
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"os/exec"
+	"sync/atomic"
+	"time"
+)
+
+type frame struct {
+	ID                    json.RawMessage
+	Method                string
+	Params, Result, Error json.RawMessage
+}
+type link struct {
+	pid    atomic.Int64
+	cancel context.CancelFunc
+	out    chan action
+}
+type waiting struct {
+	action
+	timeout *time.Timer
+}
+
+func (s *Service) run(ctx context.Context, a *session, l *link, program, dir string) {
+	defer s.wg.Done()
+	defer l.cancel()
+	reason := "Codex 连接已断开，请核对本机安装和登录状态"
+	defer func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if a.link == l && !s.closed && !s.broken {
+			a.disconnect(reason)
+			s.commit(a, nil)
+		}
+	}()
+	args := []string{"app-server", "--listen", "stdio://"}
+	for _, key := range []string{"shell_tool", "unified_exec", "multi_agent", "multi_agent_v2", "hooks", "apps", "shell_snapshot"} {
+		args = append(args, "-c", "features."+key+"=false")
+	}
+	args = append(args, "-c", "mcp_servers={}", "-c", `web_search="disabled"`)
+	cmd := exec.CommandContext(ctx, program, args...)
+	cmd.Dir = dir
+	prepare(cmd)
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		return
+	}
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return
+	}
+	if err = cmd.Start(); err != nil {
+		return
+	}
+	defer func() { l.cancel(); in.Close(); out.Close(); cmd.Wait() }()
+	release, err := supervise(cmd)
+	if err != nil {
+		return
+	}
+	defer release()
+	l.pid.Store(int64(cmd.Process.Pid))
+	frames := make(chan frame, 32)
+	go func() {
+		defer close(frames)
+		sc := bufio.NewScanner(out)
+		sc.Buffer(make([]byte, 65536), 32<<20)
+		for sc.Scan() {
+			var f frame
+			if json.Unmarshal(sc.Bytes(), &f) != nil {
+				return
+			}
+			select {
+			case frames <- f:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	pending := map[string]waiting{}
+	defer func() {
+		for _, w := range pending {
+			w.timeout.Stop()
+		}
+	}()
+	send := func(c action) bool {
+		msg := object{"method": c.method, "params": c.params}
+		if c.method != "initialized" {
+			id := uid()
+			msg["id"] = id
+			pending[id] = waiting{c, time.AfterFunc(60*time.Second, l.cancel)}
+		}
+		return json.NewEncoder(in).Encode(msg) == nil
+	}
+	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.34"}, "capabilities": object{"experimentalApi": true}}}) {
+		return
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case c := <-l.out:
+			if !send(c) {
+				return
+			}
+		case f, ok := <-frames:
+			if !ok {
+				return
+			}
+			var c action
+			if f.Method != "" && len(f.ID) > 0 {
+				reason = "收到未支持的 Codex 授权或提问，已停止连接，未代为确认"
+				return
+			}
+			if f.Method == "" {
+				var id string
+				if json.Unmarshal(f.ID, &id) != nil {
+					continue
+				}
+				w, ok := pending[id]
+				if !ok {
+					continue
+				}
+				w.timeout.Stop()
+				delete(pending, id)
+				c = w.action
+				if c.method == "initialize" && len(f.Error) == 0 {
+					if !send(action{"initialized", "", object{}}) {
+						return
+					}
+				}
+			}
+			s.mu.Lock()
+			if a.link != l || s.closed || s.broken {
+				s.mu.Unlock()
+				return
+			}
+			next, changed, why := a.receive(c, f)
+			if why != "" {
+				a.disconnect(why)
+				changed = true
+			}
+			if changed {
+				err = s.commit(a, nil)
+			}
+			if err == nil {
+				a.post(next)
+			}
+			s.mu.Unlock()
+			if err != nil || why != "" {
+				return
+			}
+		}
+	}
+}

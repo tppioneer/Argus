@@ -1,0 +1,193 @@
+.mock .mode-link {
+  color: var(--accent);
+  border-left: var(--rule);
+  padding-left: 9px;
+}
+.live .live-history,
+.live .live-reader {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.live aside h3,
+.live-foot {
+  margin: 23px 23px 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.live-foot {
+  margin-bottom: 20px;
+}
+.live aside h3 span {
+  margin-left: auto;
+}
+.live-history {
+  padding: 0 12px;
+}
+.live-history button {
+  width: 100%;
+  padding: 9px 12px;
+  justify-content: start;
+  text-align: left;
+  gap: 12px;
+  margin-bottom: 3px;
+}
+.live-history svg {
+  flex: none;
+}
+.live-history span,
+.live-bar b,
+.live-bar small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-history small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+.live-bar,
+.live-config > div,
+.live-stream section > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.live-bar {
+  padding: 9px 23px;
+  min-height: 49px;
+  border-bottom: var(--rule);
+}
+.live-bar b {
+  font-weight: 550;
+}
+.live-bar small {
+  color: var(--muted);
+  border-left: var(--rule);
+  padding-left: 13px;
+  max-width: 34%;
+}
+.live-bar span {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--accent);
+  flex: none;
+}
+.live-bar button {
+  flex: none;
+}
+.live-intro {
+  width: min(540px, 90%);
+  margin: clamp(22px, 9vh, 105px) auto 20px;
+  text-align: center;
+}
+.live-intro h1 {
+  font-size: 24px;
+  letter-spacing: -0.6px;
+  margin: 14px 0 10px;
+  font-weight: 600;
+}
+.live-intro p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+.live-config {
+  margin: 21px 0 13px;
+  border: var(--rule);
+  padding: 16px 19px;
+  border-radius: 16px;
+  text-align: left;
+  background: var(--argus-chat-surface);
+}
+.live-config > div {
+  justify-content: space-between;
+  font-size: 13px;
+}
+.live-config code {
+  display: block;
+  font: 12px/1.6 var(--argus-font-ui);
+  margin-top: 7px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.live-config code + div {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: var(--rule);
+}
+.live-stream {
+  width: var(--compose-width);
+  margin: 24px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  user-select: text;
+}
+.live-stream section > div {
+  font-size: 13px;
+  font-weight: 550;
+  margin-bottom: 8px;
+}
+.live-stream small {
+  font-weight: 400;
+  color: var(--muted);
+}
+.live-stream p {
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.live-stream [data-role='user'],
+.live-stream [data-role='guide'] {
+  max-width: 88%;
+  align-self: flex-end;
+}
+.live-stream [data-role='user'] p,
+.live-stream [data-role='guide'] p {
+  background: var(--argus-chat-tint);
+  border-radius: 15px;
+  padding: 10px 16px;
+}
+.live-stream [data-role='user'] > div,
+.live-stream [data-role='guide'] > div {
+  justify-content: flex-end;
+}
+.live-alert {
+  color: var(--muted);
+  padding: 7px 4px 11px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  max-height: 65px;
+  overflow: auto;
+}
+.live button:disabled {
+  opacity: 0.48;
+}
+.live .fixed-agent {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-height: 690px) {
+  .live-intro {
+    margin-top: 14px;
+  }
+  .live-config {
+    margin: 10px 0;
+  }
+  .live-intro h1 {
+    margin: 5px 0;
+  }
+  .live-intro > img {
+    width: 25px;
+    height: 25px;
+  }
+}
