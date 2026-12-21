@@ -13,6 +13,20 @@ func (a *session) transition(id, state string) {
 }
 
 func (a *session) persistExecution(tx *sql.Tx, c *Command) error {
+	// Previously queued user intents from v1 have no execution until released.
+	if a.ExecutionID != "" && a.State == "starting" && (c == nil || c.Action == "continue") {
+		for _, it := range a.Items {
+			if it.ExecutionID == a.ExecutionID && it.State == "sending" && it.Role == "user" {
+				if _, err := tx.Exec("INSERT INTO executions(execution_id,project_id,session_id,command_id,state) VALUES(?,?,?,?,?) ON CONFLICT(execution_id) DO NOTHING", it.ExecutionID, a.ProjectID, a.ID, it.ID, "starting"); err != nil {
+					return err
+				}
+				if _, err := tx.Exec("INSERT INTO command_bindings VALUES(?,?) ON CONFLICT(command_id) DO NOTHING", it.ID, it.ExecutionID); err != nil {
+					return err
+				}
+				break
+			}
+		}
+	}
 	if c != nil {
 		id := a.ExecutionID
 		switch c.Action {

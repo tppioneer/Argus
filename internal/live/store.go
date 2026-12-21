@@ -115,6 +115,9 @@ func (s *Service) load() error {
 	if err := os.MkdirAll(s.directory, 0700); err != nil {
 		return err
 	}
+	if path, err := filepath.EvalSymlinks(s.directory); err == nil && samePath(path, s.directory) {
+		s.directory = path
+	}
 	var version int
 	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 2 {
 		return unavailable

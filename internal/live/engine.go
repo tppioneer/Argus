@@ -205,6 +205,9 @@ func (a *session) input(it Item) object {
 	return object{"threadId": a.Thread, "clientUserMessageId": it.ID, "input": []object{{"type": "text", "text": it.Text, "text_elements": []string{}}}}
 }
 func (a *session) start(it Item) action {
+	if it.ExecutionID == "" {
+		it.ExecutionID = uid()
+	}
 	a.ExecutionID = it.ExecutionID
 	a.transition(it.ExecutionID, "starting")
 	a.State = "starting"

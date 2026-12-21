@@ -54,7 +54,9 @@ func identity(dir string) string {
 		return ""
 	}
 	path, err := filepath.EvalSymlinks(dir)
-	if err != nil || !strings.EqualFold(path, dir) {
+	// Windows can expand the 8.3 name of the user profile or TEMP directory.
+	// Match the resolved object, then compare its volume and index with the saved key.
+	if err != nil || strings.HasPrefix(path, `\\`) || !samePath(path, dir) {
 		return ""
 	}
 	f, err := os.Open(path)
@@ -85,8 +87,7 @@ func branch(dir string) string {
 	if err != nil {
 		return ""
 	}
-	name, _ := strings.CutPrefix(strings.TrimSpace(string(raw)), "ref: refs/heads/")
-	if strings.HasPrefix(string(raw), "ref: refs/heads/") {
+	if name, ok := strings.CutPrefix(strings.TrimSpace(string(raw)), "ref: refs/heads/"); ok {
 		return name
 	}
 	return ""
