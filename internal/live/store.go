@@ -21,6 +21,10 @@ import (
 
 type Item struct{ ID, Native, Turn, Role, Text, State, ExecutionID string }
 type Session struct {
+	Ship                                                                                          *GitReceipt
+	Deliveries                                                                                    []GitReceipt
+	SavedBranch, SavedOrigin                                                                      string
+	SubmitPlan                                                                                    *GitPlan
 	Archived, Cleaned                                                                             bool
 	Origin, LimitReason                                                                           string
 	Snapshots                                                                                     []Change
@@ -202,6 +206,11 @@ func (s *Service) load() error {
 				migrated = true
 			}
 		}
+		if a.shipping() {
+			a.Ship.Stage = "reconcile"
+			a.Ship.Note = "应用已重启，核对交付进度后继续"
+			migrated = true
+		}
 		if a.State != "offline" || migrated {
 			a.disconnect("已加载本地历史，请恢复连接后继续")
 			if err = s.commit(a, nil); err != nil {
@@ -303,7 +312,14 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 	if a.TaskID != "" && len(a.states) > 0 {
 		s.wake()
 	}
+	var terminal string
+	if a.Ship != nil && a.Ship.Stage == "prompt" && a.ExecutionID == "" {
+		terminal = a.states[a.Ship.Execution]
+	}
 	clear(a.states)
+	if terminal != "" {
+		s.finishPrompt(a, terminal)
+	}
 	return nil
 }
 func (s *Service) Snapshot() (Snapshot, error) { return s.ReadEvents(-1) }

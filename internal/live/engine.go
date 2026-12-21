@@ -54,6 +54,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", unavailable
 	}
 	a := s.sessions[c.Session]
+	if a != nil && a.shipping() && c.Action != "stop" {
+		return "", errors.New("请等待本轮交付回执")
+	}
 	if c.Action == "new" || c.Action == "resume" {
 		if info.Reason != "" {
 			return "", errors.New(info.Reason)

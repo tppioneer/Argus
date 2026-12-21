@@ -19,3 +19,9 @@ UI-18、63 至 67A 要求会话整理与删除工作区分离，默认仅归档�
 验收采用临时 Git 仓库，执行任务工作树的实际替换、保留修改归档、在测试目录内提交后移除已核对的工作树，再确认项目原分支。清理采用 git worktree remove 的非强制模式，目录检查包含未跟踪和忽略文件。容量为普通文件字节总和，未计共享 Git 对象和文件系统分配差异。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 7450e4299dc6e7b96440078aae7e565022f8b0bd6d74d30707953c8a5264a583。
+
+## Windows 交付
+
+[构建 890b65d](https://github.com/tppioneer/Argus/actions/runs/50836926189) · [安装包](../releases/0.6.0.52/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.52/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[archive](evidence/ag-03/codex-archive.png)。模型响应由本地测试服务提供。

@@ -365,5 +365,7 @@ func (s *Service) runCheck(ctx context.Context, cancel context.CancelFunc, a *se
 		root.Close()
 	}
 	a.endChange(x, state, fmt.Sprintf("%s · %s · 退出码 %d", note, x.Path, exit))
-	s.commit(a, nil)
+	if s.commit(a, nil) == nil && state == "verified" && a.TaskID != "" {
+		s.authorizedDelivery(a)
+	}
 }

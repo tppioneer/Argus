@@ -1,0 +1,312 @@
+import { useState, useEffect } from 'react'
+import { host, type Batch } from '../client/projectBots.js'
+import type { LiveSession } from '../client/live.js'
+import { Dialog } from './Controls.js'
+import { Dropdown } from './Dropdown.js'
+export type Plan = { Method: string; Target: string; Sync: boolean }
+export type Receipt = {
+  Stage: string
+  Commit: string
+  Push: string
+  MR: string
+  Note: string
+  Plan: Plan
+}
+export type Scope = {
+  Session: string
+  Directory: string
+  Branch: string
+  Head: string
+  Origin: string
+  Remote: string
+  Token: string
+  Reason: string
+  Count: number
+  Owned: number
+  Verified: boolean
+  Saved: Plan | null
+  Last: Receipt | null
+}
+const method = (p: Plan) =>
+  p.Method === 'mr' ? '提交并创建 MR' : p.Method === 'push' ? '提交并推送' : '仅提交'
+export const describe = (p: Plan) =>
+  method(p) + ' · origin/' + p.Target + (p.Sync ? ' · rebase' : '')
+export function submit(row: Scope, Plan: Plan, SaveOnly = false) {
+  return host('SubmitGit', { Session: row.Session, Token: row.Token, Plan, SaveOnly })
+}
+function Settings({ p, set, batch }: { p: Plan; set: (p: Plan) => void; batch: boolean }) {
+  return (
+    <>
+      <Dropdown
+        label="交付方式"
+        heading="最高动作"
+        busy={false}
+        value={p.Method}
+        select={(v) => set({ Method: v, Target: '', Sync: false })}
+        options={[
+          ...(batch ? [{ value: 'commit', label: '仅提交' }] : []),
+          { value: 'push', label: 'git push · 提交并推送' },
+          { value: 'mr', label: 'git mr · 提交并创建 MR' },
+        ]}
+      />
+      {p.Method !== 'commit' && (
+        <>
+          <label>
+            {p.Method === 'mr' ? 'MR 合入目标' : '推送目标'} · origin /
+            <input
+              value={p.Target}
+              aria-label="Git 目标分支"
+              placeholder="输入分支名"
+              onChange={(e) => set({ ...p, Target: e.target.value.trim() })}
+            />
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={p.Sync}
+              onChange={(e) => set({ ...p, Sync: e.target.checked })}
+            />{' '}
+            提交前同步目标分支 · fetch + rebase
+          </label>
+        </>
+      )}
+    </>
+  )
+}
+export function GitForm({ row, close }: { row: Scope; close: () => void }) {
+  const [p, set] = useState<Plan>(row.Saved || { Method: 'push', Target: row.Branch, Sync: false })
+  const [preview, show] = useState(''),
+    [error, tell] = useState(''),
+    [busy, lock] = useState(false)
+  const valid = !!p.Target && !!row.Token && (p.Method !== 'mr' || row.Branch !== p.Target)
+  async function run(save: boolean) {
+    lock(true)
+    try {
+      await submit(row, p, save)
+      close()
+    } catch (e) {
+      tell(String(e))
+    } finally {
+      lock(false)
+    }
+  }
+  return (
+    <Dialog title="快捷提交" close={close} busy={busy}>
+      <div className="transfer-review git-form">
+        <b>
+          {row.Branch || '未绑定分支'} · 工作区 {row.Count} 个文件有改动
+        </b>
+        <small>
+          {row.Directory} · {row.Remote || '未设置 origin'}
+        </small>
+        <Settings
+          p={p}
+          set={(p) => {
+            set(p)
+            show('')
+            tell('')
+          }}
+          batch={false}
+        />
+        <p>由当前 Agent 生成提交说明。下次单击直接按保存的设置执行，Ctrl + 鼠标左键重新配置。</p>
+        <button
+          className="guide"
+          disabled={!valid}
+          onClick={() =>
+            host<string>('GitPrompt', row.Branch, p)
+              .then(show)
+              .catch((e) => tell(String(e)))
+          }
+        >
+          预览提示词
+        </button>
+        {preview && <pre>{preview}</pre>}
+        {(error || row.Reason) && <small role="status">{error || row.Reason}</small>}
+        <div className="review-actions">
+          <button disabled={busy} onClick={close}>
+            取消
+          </button>
+          <button disabled={!valid || busy} onClick={() => run(true)}>
+            仅保存配置
+          </button>
+          <button
+            className="primary"
+            disabled={busy || !valid || !!row.Reason || !row.Origin || !row.Owned}
+            onClick={() => run(false)}
+          >
+            保存并发送
+          </button>
+        </div>
+      </div>
+    </Dialog>
+  )
+}
+function Output({ r }: { r: Receipt }) {
+  return (
+    <small>
+      {r.Note || '正在交付'} {r.Commit?.slice(0, 12)} {r.Push && ' · origin/' + r.Push}{' '}
+      {r.MR && ' · ' + r.MR + ' · 待人工合并'}
+    </small>
+  )
+}
+export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSession[] }) {
+  const [rows, load] = useState<Scope[]>([]),
+    [selected, pick] = useState<string[]>([]),
+    [error, tell] = useState(''),
+    [status, notify] = useState<string[]>([])
+  const [p, set] = useState<Plan>({ Method: 'commit', Target: '', Sync: false })
+  const [review, confirm] = useState(false),
+    [busy, lock] = useState(false)
+  const ids = (batch.Tasks ?? []).filter((t) => t.State === 'verified').map((t) => t.SessionID)
+  const stamp = ids.map((id) => id + ':' + sessions.find((s) => s.ID === id)?.Seq).join(',')
+  const [visible, toggle] = useState(false)
+  useEffect(() => {
+    if (!visible || !stamp) return
+    let alive = true
+    Promise.all(stamp.split(',').map((pair) => host<Scope>('GitPreview', pair.split(':')[0])))
+      .then((data) => {
+        if (alive) {
+          load(data)
+          confirm(false)
+          pick([])
+        }
+      })
+      .catch((e) => tell(String(e)))
+    return () => {
+      alive = false
+    }
+  }, [stamp, visible])
+  const list = rows.filter((r) => selected.includes(r.Session))
+  const valid =
+    list.length > 0 &&
+    list.every(
+      (r) =>
+        !r.Reason &&
+        (p.Method === 'commit'
+          ? r.Owned > 0
+          : !!r.Remote && !!p.Target && (p.Method === 'mr' ? r.Branch !== p.Target : true)),
+    )
+  async function send() {
+    lock(true)
+    const notes: string[] = []
+    for (const r of list) {
+      try {
+        await submit(r, p)
+        notes.push(r.Branch + ' · 已下发，等待回执')
+      } catch (e) {
+        notes.push(r.Branch + ' · ' + String(e))
+      }
+    }
+    notify(notes)
+    lock(false)
+    confirm(false)
+    pick([])
+    set({ Method: 'commit', Target: '', Sync: false })
+  }
+  if (!ids.length) return null
+  return (
+    <div className="git-batch">
+      <button className="guide" onClick={() => toggle(true)}>
+        分支交付 · {ids.length} 项已验证
+      </button>
+      {ids.map((id) => {
+        const s = sessions.find((s) => s.ID === id)
+        return s?.Ship ? (
+          <p key={id}>
+            {s.TaskBranch} · <Output r={s.Ship} />
+          </p>
+        ) : null
+      })}
+      {visible && (
+        <Dialog
+          title={review ? '确认所选分支' : '选择待交付的分支'}
+          close={() => {
+            toggle(false)
+            confirm(false)
+            pick([])
+            set({ Method: 'commit', Target: '', Sync: false })
+          }}
+          busy={busy}
+        >
+          <div className="transfer-review git-form">
+            {!review ? (
+              <Settings batch p={p} set={set} />
+            ) : (
+              <b>
+                {method(p)} {p.Method !== 'commit' && ' → origin/' + p.Target}{' '}
+                {p.Sync && ' · 先 fetch 和 rebase'}
+              </b>
+            )}
+            {(review ? list : rows).map((r) => {
+              const s = sessions.find((x) => x.ID === r.Session)
+              return (
+                <section key={r.Session}>
+                  <label>
+                    {!review && (
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(r.Session)}
+                        disabled={!!r.Reason}
+                        onChange={(e) =>
+                          pick(
+                            e.target.checked
+                              ? [...selected, r.Session]
+                              : selected.filter((id) => id !== r.Session),
+                          )
+                        }
+                      />
+                    )}
+                    <b>{r.Branch}</b> · {r.Owned} 项改动 · 测试通过
+                  </label>
+                  <small>
+                    {r.Directory} · {r.Remote}
+                  </small>
+                  {r.Last && <Output r={r.Last} />}
+                  {r.Reason && <p>{r.Reason}</p>}
+                  <details>
+                    <summary>核对差异和验证回执</summary>
+                    {s?.Changes?.filter((x) => x.State === 'verified').map((x) => (
+                      <div key={x.CommandID}>
+                        <b>
+                          {x.Path} · 退出码 {x.Exit}
+                        </b>
+                        <pre>{x.Before}</pre>
+                        <pre>{x.After}</pre>
+                      </div>
+                    ))}
+                  </details>
+                  {review && (
+                    <p>
+                      {r.Owned ? '预检 → 生成说明 → 提交' : '沿用原提交'}
+                      {p.Method !== 'commit' &&
+                        (r.Last?.Push && !r.Owned ? ' → 核对已推送分支' : ' → 推送')}
+                      {p.Method === 'mr' && ' → 创建 MR，人工合并'}
+                    </p>
+                  )}
+                </section>
+              )
+            })}
+            {error && <p>{error}</p>}
+            {status.map((v, i) => (
+              <p key={i}>{v}</p>
+            ))}
+            <div className="review-actions">
+              {review && (
+                <button disabled={busy} onClick={() => confirm(false)}>
+                  返回
+                </button>
+              )}
+              <button
+                className="primary"
+                disabled={!valid || busy}
+                onClick={() => (review ? send() : confirm(true))}
+              >
+                {review ? '确认交付 ' + list.length + ' 个分支' : '核对所选分支'}
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  )
+}

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { reviewMock } from './mock-review.mjs'
 // Normal Windows flow. Pin the Codex binary, isolate its profile, and serve
 // deterministic SSE on loopback. Never send a test message to a paid endpoint.
@@ -318,6 +319,19 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         join(Directory, 'sum.test.js'),
         "require('node:test')('sum',()=>require('node:assert').strictEqual(require('./sum')(2,3),5));",
       )
+      const git = (...args) => execFileSync('git', ['-C', Directory, ...args])
+      git('init', '-b', 'review/demo')
+      git('config', 'core.autocrlf', 'false')
+      git('add', 'sum.js', 'sum.test.js')
+      git(
+        '-c',
+        'user.name=Argus',
+        '-c',
+        'user.email=argus@example.invalid',
+        'commit',
+        '-m',
+        'baseline',
+      )
       await click('修改文件')
       await page.getByRole('textbox', { name: '项目相对路径' }).fill('sum.js')
       await click('选择文件')
@@ -366,6 +380,17 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('.transfer-review pre').waitFor()
       await capture('codex-transfer')
       await page.keyboard.press('Escape')
+      await page.getByRole('dialog').waitFor({ state: 'detached' })
+      await page.getByRole('button', { name: '会话操作' }).click({ modifiers: ['Control'] })
+      await page.getByRole('combobox', { name: '交付方式' }).click()
+      await page.getByRole('option', { name: /git mr/ }).click()
+      await page.getByLabel('Git 目标分支').fill('develop')
+      await page.getByRole('checkbox', { name: /提交前同步/ }).check()
+      await click('预览提示词')
+      await page.locator('.git-form pre').waitFor()
+      await capture('codex-git-preview')
+      await click('仅保存配置')
+      await page.getByRole('dialog').waitFor({ state: 'detached' })
     })
     await run(async (page, click, capture) => {
       await enter(page)

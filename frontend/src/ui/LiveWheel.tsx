@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ArrowRightLeft, Zap, History } from 'lucide-react'
+import { GitForm, submit, describe, type Scope } from './GitDelivery.js'
+import { ArrowRightLeft, Zap, History, GitCommitHorizontal } from 'lucide-react'
 import { Dialog } from './Controls.js'
 import { host } from '../client/projectBots.js'
 import { livePort, type LiveSession } from '../client/live.js'
@@ -24,6 +25,28 @@ export function LiveWheel({
   const agent = s.Installation.Agent === 'opencode' ? 'codex' : 'opencode',
     name = agent === 'codex' ? 'Codex' : 'OpenCode'
   const probe = useInstallation(agent, '', dialog === 'transfer')
+  const [row, load] = useState<Scope>()
+  const plan = s.SubmitPlan
+  const shortcut = !s.TaskID && !s.Imported && !s.Archived
+  async function submitChanges(force = false) {
+    if (busy) return
+    toggle(false)
+    lock(true)
+    report('')
+    try {
+      const info = await host<Scope>('GitPreview', s.ID)
+      load(info)
+      if (!force && info.Saved && !info.Reason && info.Owned && info.Origin) {
+        await submit(info, info.Saved)
+        show('')
+      } else show('git')
+    } catch (e) {
+      report(String(e))
+      show('failed')
+    } finally {
+      lock(false)
+    }
+  }
   async function transfer() {
     toggle(false)
     show('transfer')
@@ -78,7 +101,8 @@ export function LiveWheel({
           className="wheel-hub"
           aria-label="会话操作"
           aria-expanded={open}
-          onClick={() => toggle(true)}
+          title="Ctrl + 鼠标左键重新配置提交"
+          onClick={(e) => (e.ctrlKey && shortcut ? submitChanges(true) : toggle(true))}
         >
           <Zap size={17} />
         </button>
@@ -88,15 +112,32 @@ export function LiveWheel({
               <ArrowRightLeft size={16} />
               切换 Agent
             </button>
-            <button
-              onClick={() => {
-                toggle(false)
-                show('context')
-              }}
-            >
-              <History size={16} />
-              任务上下文
-            </button>
+            {shortcut ? (
+              <button
+                disabled={busy || !!s.ExecutionID}
+                title={(plan ? describe(plan) : '提交代码') + ' · Ctrl + 鼠标左键重新配置'}
+                onClick={(e) => submitChanges(e.ctrlKey)}
+              >
+                <GitCommitHorizontal size={16} />
+                {plan ? (plan.Method === 'mr' ? '提交并创建 MR' : '提交并推送') : '提交代码'}
+              </button>
+            ) : (
+              <button
+                onClick={() => {
+                  toggle(false)
+                  show('context')
+                }}
+              >
+                <History size={16} />
+                任务上下文
+              </button>
+            )}
+          </div>
+        )}
+        {open && shortcut && !s.LimitReason && (
+          <div className="submit-tip">
+            <strong>{plan ? describe(plan) : '提交代码'}</strong>
+            <span>Ctrl + 鼠标左键重新配置</span>
           </div>
         )}
         {open && s.LimitReason && (
@@ -105,6 +146,17 @@ export function LiveWheel({
           </div>
         )}
       </div>
+      {s.Origin && (
+        <button className="guide origin-action" onClick={() => show('context')}>
+          交接记录
+        </button>
+      )}
+      {dialog === 'git' && row && <GitForm row={row} close={() => show('')} />}
+      {dialog === 'failed' && (
+        <Dialog title="提交未执行" close={() => show('')}>
+          <p>{error}</p>
+        </Dialog>
+      )}
       {dialog === 'transfer' && (
         <Dialog title="切换 Agent" close={() => show('')} busy={busy}>
           <div className="transfer-review">

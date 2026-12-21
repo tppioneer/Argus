@@ -14,7 +14,7 @@ import (
 func gitAt(dir string, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.hooksPath=" + filepath.ToSlash(os.DevNull), "-c", "commit.gpgSign=false", "-C", dir}, args...)...)
+	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.quotePath=false", "-C", dir}, args...)...)
 	prepare(cmd)
 	cmd.WaitDelay = 2 * time.Second
 	for _, v := range os.Environ() {

@@ -15,6 +15,8 @@ export type LiveItem = {
   State: string
 }
 export type LiveSession = {
+  Ship: import('../ui/GitDelivery.js').Receipt | null
+  SubmitPlan: import('../ui/GitDelivery.js').Plan | null
   Archived: boolean
   Cleaned: boolean
   Origin: string

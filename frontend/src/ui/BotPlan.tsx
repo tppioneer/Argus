@@ -1,9 +1,11 @@
+import { Branches } from './GitDelivery.js'
 import { useState } from 'react'
 import { host, type Batch } from '../client/projectBots.js'
 import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
 export function BotPlan({
   batch: b,
+  sessions,
   control,
   visit,
   root,
@@ -12,6 +14,7 @@ export function BotPlan({
 }: {
   control: (action: string, text?: string, task?: string) => Promise<boolean>
   visit: (id: string) => void
+  sessions: import('../client/live.js').LiveSession[]
   batch: Batch
   root: string
   approve: (mode: string, target: string) => Promise<boolean>
@@ -82,6 +85,7 @@ export function BotPlan({
           )}
         </div>
       )}
+      <Branches batch={b} sessions={sessions} />
       {preview && (
         <Dialog
           title="results.md"

@@ -21,3 +21,9 @@ UI-20、UI-21 和 C20 规定设置与真实对话使用统一入口，代码预�
 助手消息使用 react-markdown 与 remark-gfm 呈现表格、列表、强调、代码块和链接，跳过原始 HTML。远程图片以点击打开为准，不自动发送请求。代码预览复用已有语言映射、行号和高亮。默认调用 Windows 关联，Chrome 和 VS Code 从常规安装位置启动，缺少工具时提示核对设置。仅实际点击启动外部程序，自动流程没有操作用户的浏览器或 IDE。项目内临时源码的读取使用真实工作树验证。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 47aaa79e033342b047eb72fadce8cb83c385e9dcf2521b28a7016bedfb3b64b8。
+
+## Windows 交付
+
+[构建 5419d9b](https://github.com/tppioneer/Argus/actions/runs/50837491203) · [安装包](../releases/0.6.0.53/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.53/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[code](evidence/git-01/codex-code.png) · [focus-settings](evidence/git-01/codex-focus-settings.png)。模型响应由本地测试服务提供。

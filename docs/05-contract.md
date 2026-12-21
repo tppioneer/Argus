@@ -472,3 +472,7 @@ ArchivePreview 按会话返回归档限制、工作树保护原因、预计字�
 ### GIT-01
 
 OpenReference(sessionID,reference) 处理会话正文或已提议变更出现的项目文件与 HTTP(S) 链接。返回 External 或 Path、Text。代码读取限项目目录内普通 UTF-8 文件，最多 512 KiB，不提供全局浏览。AgentPreferences 增加 Web、Markdown、DisplayName、ExpandHistory，默认跟随 Windows、历史折叠。接入、模型池有独立保存按钮，常规偏好以完成提交。
+
+### GIT-02
+
+GitPreview(sessionID) 返回当前分支、HEAD、origin 摘要、可用改动数、配置、上次回执和短期范围 Token。GitPrompt(branch,plan) 只返回文本。SubmitGit({Session,Token,Plan,SaveOnly}) 仅接受当前会话和通过核对的分支。Plan.Method 为 commit、push 或 mr，Target 为不带远端前缀的分支名，Sync 默认关闭。普通会话配置绑定仓库、会话、分支和远端。批次按选中项独立请求，不保存扩选状态。

@@ -27,6 +27,7 @@ type Task struct {
 	Checks                                                []string
 }
 type Batch struct {
+	Origin                                                                                     string
 	ReadScope                                                                                  *Decision
 	Notice                                                                                     string
 	launch                                                                                     int
@@ -276,6 +277,10 @@ func (s *Service) ApprovePlan(r Approval) (Batch, error) {
 	b.State = "approved"
 	b.Mode = r.Mode
 	b.Target = r.Target
+	if r.Mode == "mr" {
+		p, _ := s.botProject(b.ProjectID)
+		b.Origin, _ = remoteInfo(p.Directory)
+	}
 	for i := range b.Tasks {
 		if b.Tasks[i].Branch == b.Target {
 			return Batch{}, stale
@@ -284,7 +289,7 @@ func (s *Service) ApprovePlan(r Approval) (Batch, error) {
 		b.Tasks[i].State = "ready"
 		b.requestRule(&b.Tasks[i])
 	}
-	b.Authorization = digest(encode([]any{b.ID, b.Version, b.ProjectID, b.Program, b.Tasks, "origin", b.Target, b.Mode}))
+	b.Authorization = digest(encode([]any{b.ID, b.Version, b.ProjectID, b.Program, b.Tasks, "origin", b.Origin, b.Target, b.Mode}))
 	e = s.saveBatch(&b)
 	return b, e
 }

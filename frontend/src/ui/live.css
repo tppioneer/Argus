@@ -472,3 +472,39 @@ dialog:has(.live-center) {
   border-top: var(--rule);
   padding: 12px 20px;
 }
+.git-form input:not([type='checkbox']) {
+  border: var(--rule);
+  border-radius: 6px;
+  padding: 8px;
+  color: inherit;
+  background: var(--argus-chat-bg);
+  margin-left: 6px;
+}
+.git-form section {
+  padding: 10px 0;
+  border-bottom: var(--rule);
+}
+.git-form small,
+.git-batch small {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  padding: 4px 0;
+}
+.git-form summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.live .origin-action {
+  position: absolute;
+  right: 14px;
+  bottom: 152px;
+  font-size: 11px;
+}
+.live .wheel-disc button {
+  align-items: center;
+  justify-content: center;
+}
+.live .quick-wheel {
+  z-index: 4;
+}

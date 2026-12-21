@@ -19,7 +19,7 @@ type ArchiveRequest struct {
 
 func (s *Service) archiveRow(a *session) ArchiveRow {
 	r := ArchiveRow{ID: a.ID, Project: a.Directory, Title: a.Title, Directory: a.Workspace, Branch: a.TaskBranch, Seq: a.seq, Archived: a.Archived}
-	if a.ExecutionID != "" || a.waiting() || a.unconfirmed() || len(a.Queue) > 0 || a.State != "ready" && a.State != "offline" {
+	if a.shipping() || a.ExecutionID != "" || a.waiting() || a.unconfirmed() || len(a.Queue) > 0 || a.State != "ready" && a.State != "offline" {
 		r.Block = "正在执行或有未处理的请求"
 	}
 	if a.TaskID != "" {

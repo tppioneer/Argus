@@ -1,6 +1,6 @@
 # Windows x64 安装与恢复
 
-当前便携版和安装版均为 0.6.0.51。Mock 数据库保持版本 3，独立 Codex 会话库使用版本 9。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
+当前便携版和安装版均为 0.6.0.53。Mock 数据库保持版本 3，独立 Codex 会话库使用版本 9。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
 
 ## 安装和升级
 
@@ -21,6 +21,28 @@
 - Go 主流程用临时目录生成含项目、会话、消息、偏好的 schema 1 库。核对迁移后的记录和独立备份，从备份恢复到另一临时目录后再读取。
 - Windows CI 用固定的 M01 便携包作为旧版程序，套用同一安装模板，在临时目录安装、启动、退出，再写入模拟会话和偏好并覆盖升级到当前编译的生产宿主。另在全新目录恢复 v2 快照。核对完整检查点，卸载后检查两份用户数据仍在。另用验收宿主演练 WebView2 工作台与持久化。只走正常流程。
 - 在 Windows 上使用 PowerShell 7 运行 scripts/windows/build.ps1，然后使用 Inno Setup 6 和 scripts/windows/installer.ps1 打包。标准安装向导为英文。输出在 build/installer，保留主程序及两份第三方声明。未做代码签名、应用商店分发和自动更新。
+
+## GIT-01 · 0.6.0.53 交付文件
+
+[安装 ZIP](../releases/0.6.0.53/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.53/Argus-Setup-Windows-x64.zip.sha256) 来自 [5419d9b 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50837491203/artifacts/17452289526)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](80-conversation-files.md)。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 安装 ZIP | `e89489782b7e32c74d1af051901e0468d907141a2f334326d926ef8a7aa81e02` |
+| 压缩包内安装程序 | `fb86395c45a7f1b3b301a19bc97c776858e170df28e89860a7f0aaee58d8199e` |
+| [便携 ZIP](https://github.com/tppioneer/Argus/raw/5419d9b63f4f1b13912050456b5143e309ebef69/releases/Argus-Windows-x64.zip) | `47aaa79e033342b047eb72fadce8cb83c385e9dcf2521b28a7016bedfb3b64b8` |
+| [现场 ZIP](https://github.com/tppioneer/Argus/raw/5419d9b63f4f1b13912050456b5143e309ebef69/releases/Argus-Device-Check.zip) | `77b62e9f149dc78fa1c465f29752e7ddf254578092043b715caaa932df980cf8` |
+
+## AG-03 · 0.6.0.52 交付文件
+
+[安装 ZIP](../releases/0.6.0.52/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.52/Argus-Setup-Windows-x64.zip.sha256) 来自 [890b65d 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50836926189/artifacts/17452754930)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](79-archive-recovery.md)。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 安装 ZIP | `23488dd64e5760c5b3d706d1cfdf06e67a2866f821a441a0cb8eeaba10cfa9cf` |
+| 压缩包内安装程序 | `da025d259b472800e7b6dd6d7e45609d2158cd8c32433f140281077705c39e4f` |
+| [便携 ZIP](https://github.com/tppioneer/Argus/raw/890b65d9384eba28a770b6f8e2acba3141386097/releases/Argus-Windows-x64.zip) | `7450e4299dc6e7b96440078aae7e565022f8b0bd6d74d30707953c8a5264a583` |
+| [现场 ZIP](https://github.com/tppioneer/Argus/raw/890b65d9384eba28a770b6f8e2acba3141386097/releases/Argus-Device-Check.zip) | `649371706ef08eacb1eea6a7d2b1caab84ef79dd23b648e84186caf3b409c916` |
 
 ## AG-02 · 0.6.0.51 交付文件
 

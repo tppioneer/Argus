@@ -282,6 +282,7 @@ export function ProjectBots(props: Props) {
         <>
           {batch ? (
             <BotPlan
+              sessions={props.sessions}
               control={control}
               visit={(sid) => props.pick(batch.ProjectID, sid)}
               key={batch.ID + batch.Version}

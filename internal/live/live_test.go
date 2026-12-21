@@ -306,6 +306,23 @@ func TestCodexConversation(t *testing.T) {
 	if e := os.WriteFile(filepath.Join(s.directory, "sum.test.js"), []byte("require('node:test')('sum',()=>require('node:assert').strictEqual(require('./sum')(2,3),5));"), 0600); e != nil {
 		t.Fatal(e)
 	}
+	git := func(args ...string) string {
+		v, e := gitAt(s.directory, args...)
+		if e != nil {
+			t.Fatal(args, e)
+		}
+		return v
+	}
+	git("init", "-b", "main")
+	git("config", "user.email", "argus@example.invalid")
+	git("config", "user.name", "Argus")
+	git("config", "core.autocrlf", "false")
+	git("add", "sum.js", "sum.test.js")
+	git("commit", "-m", "baseline")
+	remote := filepath.Join(root, "origin.git")
+	git("init", "--bare", remote)
+	git("remote", "add", "origin", remote)
+	git("push", "origin", "HEAD:refs/heads/main")
 	_, err = s.Dispatch(Command{ID: uid(), Session: a, Action: "send", Text: "修复求和", EditPath: "sum.js", Directory: s.directory})
 	if err != nil {
 		t.Fatal(err)
@@ -369,6 +386,21 @@ func TestCodexConversation(t *testing.T) {
 	}
 	t.Log("two independent paginated consumers and restored execution evidence verified")
 	plan.Store(false)
+	send(a, "resume", "", "")
+	wait(a, ready)
+	scope, e := s.GitPreview(a)
+	if e != nil || scope.Owned != 1 || scope.Reason != "" {
+		t.Fatal("delivery preview", scope, e)
+	}
+	e = s.SubmitGit(GitRequest{Session: a, Token: scope.Token, Plan: GitPlan{Method: "push", Target: "main", Sync: true}})
+	if e != nil {
+		t.Fatal("git request", e)
+	}
+	delivery := wait(a, ready)
+	if delivery.Ship == nil || delivery.Ship.Stage != "done" || delivery.Ship.Push != "main" || delivery.Ship.Commit != git("rev-parse", "HEAD") {
+		t.Fatal("git delivery", delivery.Ship)
+	}
+	t.Log("native current agent prompt, local bare origin, fetch, rebase, commit, push and exact remote ref verified")
 	preview := func(c PlanIntent, count int) Batch {
 		id, e := s.PlanBot(c)
 		if e != nil {

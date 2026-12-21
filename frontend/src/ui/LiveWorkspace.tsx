@@ -41,6 +41,7 @@ import './live.css'
 import './scrollbars.css'
 
 const label: Record<string, string> = {
+  delivering: '交付中',
   testing: '运行测试',
   review: '等待确认',
   applying: '写入中',
@@ -545,7 +546,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             </main>
           ) : (
             <main className={'conversation ' + (!id ? 'live-draft' : '')}>
-              {session && !reviewing && (
+              {session && !code && (
                 <LiveWheel
                   key={session.ID}
                   session={session}
