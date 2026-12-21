@@ -17,6 +17,7 @@ type Props = {
   displayName: string
   space: () => void
   rules: number
+  botPage: boolean
   bots: () => void
   inbox: () => void
   projects: LiveProject[]
@@ -33,6 +34,7 @@ export function LiveProjects({
   displayName,
   space,
   rules,
+  botPage,
   bots,
   inbox,
   projects,
@@ -58,7 +60,7 @@ export function LiveProjects({
       <nav>
         <button
           disabled={busy}
-          className={!active ? 'active' : ''}
+          className={!botPage && !active ? 'active' : ''}
           onClick={() => (project?.Available ? pick(project.ID) : manage())}
         >
           <SquarePen size={18} />
@@ -68,7 +70,12 @@ export function LiveProjects({
           <Inbox size={18} />
           待处理{waiting.length + rules > 0 && <b>{waiting.length + rules}</b>}
         </button>
-        <button onClick={bots} disabled={busy}>
+        <button
+          aria-current={botPage ? 'page' : undefined}
+          className={botPage ? 'active' : ''}
+          onClick={bots}
+          disabled={busy}
+        >
           <Bot size={18} />
           我的 Bot
         </button>
@@ -92,7 +99,11 @@ export function LiveProjects({
           const rows = sessions.filter((s) => !s.Archived && s.ProjectID === p.ID)
           return (
             <div key={p.ID}>
-              <div className={'project-row ' + (project?.ID === p.ID && !active ? 'current' : '')}>
+              <div
+                className={
+                  'project-row ' + (!botPage && project?.ID === p.ID && !active ? 'current' : '')
+                }
+              >
                 <button
                   aria-label={(expanded ? '收起 ' : '展开 ') + p.Name}
                   aria-expanded={expanded}
@@ -164,7 +175,7 @@ export function LiveProjects({
                     .filter((s) => !s.Imported || s.Promoted)
                     .map((s) => (
                       <button
-                        className={'thread ' + (s.ID === active ? 'active' : '')}
+                        className={'thread ' + (!botPage && s.ID === active ? 'active' : '')}
                         key={s.ID}
                         onClick={() => pick(p.ID, s.ID)}
                         disabled={busy}

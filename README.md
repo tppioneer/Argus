@@ -1,8 +1,8 @@
 # Argus · Windows 客户端
 
-**ISSUE-07 · Windows 0.6.0.61**　[按任务标题和已验证来源核对交付](docs/88-delivery-titles.md)
+**ISSUE-06 · Windows 0.6.0.62**　[按当前 Bot 的绑定项目展示导航](docs/89-bot-navigation.md)
 
-[下载 0.6.0.57 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.57/Argus-Setup-Windows-x64.zip) · [0.6.0.61 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
+[下载 0.6.0.57 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.57/Argus-Setup-Windows-x64.zip) · [0.6.0.62 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
 
 **体验入口**　从标题栏点「Mock 体验」。[九页截图指南](releases/0.6.0.42/Argus-Mock-UI.pdf) · [演练与验收](docs/69-mock-ui.md)。产品负责人已确认体验通过。
 

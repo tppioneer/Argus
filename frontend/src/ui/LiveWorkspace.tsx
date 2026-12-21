@@ -136,6 +136,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       active = false
     }
   }, [dialog, id])
+  const [botPage, navigateBot] = useState<{ project?: string; name?: string }>({})
   const [bots, showBots] = useState(false)
   const [collapsed, collapse] = useState(false)
   const key = projectID + '/' + id
@@ -477,8 +478,14 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       controls={controls}
       collapsed={collapsed}
       busy={busy}
-      page={session?.Title ?? (project ? '新建会话' : '打开项目')}
-      project={project?.Name}
+      page={
+        bots
+          ? botPage.name
+            ? '我的 Bot › ' + botPage.name
+            : '我的 Bot'
+          : (session?.Title ?? (project ? '新建会话' : '打开项目'))
+      }
+      project={bots ? botPage.project : project?.Name}
       toggle={() => collapse(!collapsed)}
       pick={manage}
       overview={manage}
@@ -492,6 +499,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       <div className="body">
         {!collapsed && (
           <LiveProjects
+            botPage={bots}
             displayName={preferences.DisplayName || '本地项目'}
             space={() => open('space')}
             rules={rules.length}
@@ -517,6 +525,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           />
         )}
         <ProjectBots
+          navigate={navigateBot}
           space={() => open('space')}
           renderDecision={renderDecision}
           rules={rules.flatMap((r) => r.Decisions)}

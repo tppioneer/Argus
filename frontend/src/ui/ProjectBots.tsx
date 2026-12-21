@@ -1,7 +1,7 @@
 import { BotPlan } from './BotPlan.js'
 import { enterToSend } from './enterToSend.js'
 import type { Batch } from '../client/projectBots.js'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { Bot, Plus, ArrowUp, ArrowDown, FileText, ListChecks, Search } from 'lucide-react'
 import type { LiveProject, LiveSession } from '../client/live.js'
 import { host, newBot, emptyExample, type ProjectBot } from '../client/projectBots.js'
@@ -10,6 +10,7 @@ import { Dropdown } from './Dropdown.js'
 import './project-bots.css'
 
 type Props = {
+  navigate: (info: { project?: string; name?: string }) => void
   space: () => void
   rules: import('../client/live.js').LiveDecision[]
   renderDecision: (
@@ -45,6 +46,10 @@ export function ProjectBots(props: Props) {
   const [error, report] = useState('')
   const bot = all.find((b) => b.ID === id) ?? all[0]
   const project = projects.find((p) => p.ID === bot?.ProjectID)
+  const { navigate } = props
+  useLayoutEffect(() => {
+    if (visible) navigate({ project: project?.Name, name: bot?.Name })
+  }, [navigate, visible, project?.Name, bot?.Name])
   useEffect(() => {
     if (visible)
       host<ProjectBot[]>('ProjectBots')
