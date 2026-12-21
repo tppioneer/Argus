@@ -23,3 +23,24 @@ Message.rich 保留旧值 login-example，增加结构化的首屏结果和解�
 - Chromium 在独立预览存储恢复完整快照。七次预置数据的中位数为 3.20 秒和 1.84 秒，降幅 42.5%。检查 CSV 第三行测量值、SVG 的 1440 × 640 画布和 Mermaid 文本。下载仅在隔离浏览器验证。
 - 核对[图表](evidence/q29-browser/results-chart.png)、[工作摘要](evidence/q29-browser/results-summary.png)、[工具详情](evidence/q29-browser/results-tools.png)、[放大图片](evidence/q29-browser/results-zoom.png)、[小窗代码](evidence/q29-browser/results-compact.png)。展开记录时此前会自动跟随到底部，现已验证展开前后触发按钮位置保持一致。右栏和代码选项显示同一条消息的九行源码，图片放大至 125% 后关闭，焦点和草稿保留。
 - 与设计相比，保留当前工作台的执行者、消息状态、生成报告入口和悬浮球。示例封面为独立绘制的 SVG，山形、树木和字体与冻结配图有差异。当前仅显示预设首屏场景的两条资源路径，未实现任意 Mermaid 文本解析。不执行命令，不访问外部服务或用户项目。
+
+## Windows 验收和原型对照
+
+[c2985f9 的 Windows 回归](https://github.com/tppioneer/Argus/actions/runs/50736755565)通过。生产包在 Windows 上安装、升级和重开，交互另用 Wails 验收宿主与 WebView2 核对。完成展开工具记录、在代码栏查看同一片段、切换图表和七行数据、切换流程图和源码、放大图片至 125% 后关闭并返回焦点、发送解释请求、重开后核对 SQLite 快照及深色主题。桌面验收没有在 Windows 下载目录保存导出文件，没有使用实体输入法或多显示器。[发布文件和校验值](21-windows-release.md)对应 0.6.0.28，未签名。
+
+[完整截图归档](https://github.com/tppioneer/Argus/actions/runs/50736755565/artifacts/17411217893)含 218 张 PNG，ZIP 的 SHA-256 为 `8fc72caf521f551f912e57240138b56bc86bebc05b56fc64da218cc6216cf92a`。下列左列引用冻结版原图，右列为对应的 1340 × 836 应用客户区。另见 [1000 × 600 小窗口](evidence/q29-windows/results-compact.png)。
+
+| 冻结原型 | Windows WebView2 |
+| --- | --- |
+| ![C01](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/C01-reply.png?raw=true) | ![折线图](evidence/q29-windows/results-chart.png) |
+| ![C02](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/C02-summary.png?raw=true) | ![思考摘要](evidence/q29-windows/results-summary.png) |
+| ![C03](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/C03-tools.png?raw=true) | ![工具调用](evidence/q29-windows/results-tools.png) |
+| ![C04](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/C04-code.png?raw=true) | ![TSX 源码](evidence/q29-windows/results-code.png) |
+| ![C05](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/C05-data.png?raw=true) | ![数据表](evidence/q29-windows/results-table.png) |
+| ![C06](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/C06-image.png?raw=true) | ![图片](evidence/q29-windows/results-image.png) |
+| ![C07](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/C07-zoom.png?raw=true) | ![图片放大](evidence/q29-windows/results-zoom.png) |
+| ![C08](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/C08-flow.png?raw=true) | ![流程图](evidence/q29-windows/results-flow.png) |
+| ![C09](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/C09-mermaid.png?raw=true) | ![Mermaid 源码](evidence/q29-windows/results-mermaid.png) |
+| ![C10](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/C10-prose.png?raw=true) | ![分层正文](evidence/q29-windows/results-prose.png) |
+| ![C15](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/C15-chart-dark.png?raw=true) | ![深色图表](evidence/q29-windows/results-dark.png) |
+| ![C16](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/C16-code-dark.png?raw=true) | ![深色代码](evidence/q29-windows/results-dark-code.png) |
