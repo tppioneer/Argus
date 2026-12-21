@@ -456,3 +456,7 @@ ControlBatch 追加 link、verify、retry，均带 TaskID 与 Revision。link �
 ### SCH-03
 
 ControlBatch(group) 将待派发的同项目只读项转成共享 project 决定。ResolveDecision 使用现有请求标识、版本、范围摘要，Answers 仅带所选任务 ID → read。剩余范围生成新请求，继续按决定计数。摘要偏好存于本机 WebView，未发草稿及阅读位置留在当前窗口。
+
+### AG-01
+
+DiscoverAgents、InspectAgent 按 codex、opencode 标识提供原生能力。Dispatch.Agent 沿用现有会话，省略时沿用旧 Codex 契约。OpenCode 支持 new/send/stop/close/resume，不提供引导、并发排队和结构化改写。Preferences / SavePreferences 读取或替换 OpenModel、Index、Scope。LoginState 仅读取 Codex 登录状态。ImportHistory(project) 手动导入、PinHistory(id,show) 调整历史入口。Imported 会话仅供查阅。

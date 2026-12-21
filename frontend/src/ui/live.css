@@ -319,3 +319,28 @@
   background: var(--argus-chat-bg);
   padding: 8px;
 }
+.history-config {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 15px;
+}
+.history-config > div,
+.history-config > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.history-config input:not([type='checkbox']) {
+  background: var(--argus-chat-bg);
+  border: var(--rule);
+  border-radius: 6px;
+  padding: 6px;
+  color: inherit;
+}
+.live-history summary {
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 6px;
+}

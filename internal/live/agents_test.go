@@ -1,0 +1,106 @@
+package live
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestOpenCodeSession(t *testing.T) {
+	exe := os.Getenv("ARGUS_TEST_OPENCODE")
+	if exe == "" {
+		t.Skip("set ARGUS_TEST_OPENCODE to an official OpenCode executable")
+	}
+	root := t.TempDir()
+	for _, key := range []string{"HOME", "USERPROFILE", "XDG_CACHE_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"} {
+		t.Setenv(key, root)
+	}
+	t.Setenv("PATH", filepath.Dir(exe)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprintln(w, `data: {"id":"mock","object":"chat.completion.chunk","model":"tiny","created":12345,"choices":[{"index":0,"delta":{"role":"assistant","content":"local reply"},"finish_reason":"stop"}],"usage":{"prompt_tokens":4,"completion_tokens":2,"total_tokens":6}}`)
+		fmt.Fprint(w, "\ndata: [DONE]\n\n")
+	}))
+	defer srv.Close()
+	cfg := fmt.Sprintf(`{"enabled_providers":["local"],"provider":{"local":{"npm":"@ai-sdk/openai-compatible","name":"local","options":{"baseURL":"%s/v1","apiKey":"demo"},"models":{"tiny":{"name":"tiny"}}}}}`, srv.URL)
+	dir := filepath.Join(root, "opencode", "opencode")
+	if e := os.MkdirAll(dir, 0700); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.WriteFile(filepath.Join(dir, "opencode.json"), []byte(cfg), 0600); e != nil {
+		t.Fatal(e)
+	}
+	s, e := open(root, []string{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer Close(s)
+	if e = s.SavePreferences(AgentPreferences{OpenModel: "local/tiny"}); e != nil {
+		t.Fatal(e)
+	}
+	c := Command{ID: uid(), Action: "new", Agent: "opencode", Program: exe, Text: "hello", Directory: s.directory, ProjectID: s.projects[0].ID}
+	var thread string
+	for _, action := range []string{"new", "close", "resume", "send"} {
+		c.Action = action
+		c.ID = uid()
+		id, e := s.Dispatch(c)
+		if e != nil {
+			t.Fatal(action, e)
+		}
+		c.Session = id
+		if action == "close" || action == "resume" {
+			continue
+		}
+		end := time.Now().Add(70 * time.Second)
+		for {
+			snap, e := s.Snapshot()
+			if e != nil {
+				t.Fatal(e)
+			}
+			v := snap.Sessions[0]
+			if v.State == "ready" {
+				if v.Thread == "" || thread != "" && thread != v.Thread || v.Messages[len(v.Messages)-1].Text != "local reply" {
+					t.Fatal("open reply", v.Notice)
+				}
+				thread = v.Thread
+				break
+			}
+			if time.Now().After(end) {
+				t.Fatal("open session timeout")
+			}
+			time.Sleep(100 * time.Millisecond)
+		}
+	}
+}
+func TestImportHistory(t *testing.T) {
+	root := t.TempDir()
+	s, e := open(root, []string{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer Close(s)
+	t.Setenv("CODEX_HOME", root)
+	dir := filepath.Join(root, "sessions")
+	if e = os.Mkdir(dir, 0700); e != nil {
+		t.Fatal(e)
+	}
+	data := []string{string(encode(object{"type": "session_meta", "payload": object{"id": "local", "cwd": s.directory}})), `{"type":"event_msg","payload":{"type":"user_message","message":"review"}}`}
+	if e = os.WriteFile(filepath.Join(dir, "session.jsonl"), []byte(strings.Join(data, "\n")), 0600); e != nil {
+		t.Fatal(e)
+	}
+	if e = s.SavePreferences(AgentPreferences{Index: true}); e != nil {
+		t.Fatal(e)
+	}
+	n, e := s.ImportHistory(s.projects[0].ID)
+	if e != nil || n != 1 {
+		t.Fatal(n, e)
+	}
+	if e = s.PinHistory(s.order[0], true); e != nil {
+		t.Fatal(e)
+	}
+}

@@ -170,3 +170,9 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 | 临时团队协作模式（独立于 Bot） | 复用 V0.4 多 Agent 接入、任务归属和分工记录 | 主控可追加要求并回收结果，提交请求只发往当前主控。 |
 | 并行对比 | 隔离工作树和多 Agent 调度 | 同一基线独立执行，分路应答，展示差异与证据，由用户明确采纳。 |
 | 企业安全护栏 | 企业另行明确部署策略和责任范围 | 形成独立的策略说明与交付范围。标准版沿用默认关闭配置。 |
+
+### 真实交付索引
+
+- V0.2 [创建](70-project-bots.md)、[规划](71-bot-planning.md)、[派发](72-bot-dispatch.md)、[决定](73-task-decisions.md)。
+- V0.3 [调度](74-model-scheduling.md)、[隔离与重试](75-task-worktrees.md)、[专注](76-focus-decisions.md)。Windows 使用 SCH-03 修订版及以后版本。
+- V0.4 [第二执行者与本地历史](77-agent-history.md)。

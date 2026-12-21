@@ -130,7 +130,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
   const version = process.env.ARGUS_TEST_VERSION
   assert(version)
   const detected = async (page) => {
-    const card = page.locator('.agent-device[aria-busy=false]')
+    const card = page.locator('.agent-device[aria-label="本机 Codex"][aria-busy=false]')
     await card.getByText(version, { exact: true }).waitFor()
     await card.getByText('支持只读对话', { exact: true }).waitFor()
     await card.getByText('查看安装位置', { exact: true }).waitFor()

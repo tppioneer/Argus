@@ -21,6 +21,7 @@ import (
 
 type Item struct{ ID, Native, Turn, Role, Text, State, ExecutionID string }
 type Session struct {
+	Imported, Promoted                                                                            bool
 	Workspace, TreeKey, TaskBranch                                                                string
 	BatchID, TaskID                                                                               string
 	Planner                                                                                       bool
@@ -46,6 +47,7 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	Agent                                                       string `json:",omitempty"`
 	Model                                                       string `json:",omitempty"`
 	EditPath                                                    string `json:",omitempty"`
 	ProjectID                                                   string `json:",omitempty"`
@@ -118,7 +120,7 @@ func open(root string, programs []string) (*Service, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
-	s := &Service{db: db, catalog: agent.New(codexAdapter{paths: programs}), sessions: make(map[string]*session), directory: filepath.Join(root, "conversation")}
+	s := &Service{db: db, catalog: agent.New(codexAdapter{paths: programs}, openAdapter{}), sessions: make(map[string]*session), directory: filepath.Join(root, "conversation")}
 	s.DiscoverAgents()
 	if err = s.load(); err != nil {
 		db.Close()
@@ -139,7 +141,7 @@ func (s *Service) load() error {
 		s.directory = path
 	}
 	var version int
-	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 8 {
+	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 9 {
 		return unavailable
 	}
 	if err := s.migrate(version); err != nil {

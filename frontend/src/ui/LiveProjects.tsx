@@ -117,24 +117,49 @@ export function LiveProjects({
               </div>
               {expanded && (
                 <div className="live-history">
-                  {rows.map((s) => (
-                    <button
-                      className={'thread ' + (s.ID === active ? 'active' : '')}
-                      key={s.ID}
-                      onClick={() => pick(p.ID, s.ID)}
-                      disabled={busy}
-                      title={s.Title}
-                    >
-                      <AgentIcon id="codex" size={16} />
-                      <span>{s.Title}</span>
-                      {waiting.some((d) => d.SessionID === s.ID) && <i aria-label="待处理" />}
-                      {s.Queue?.length ? (
-                        <small>排队 {s.Queue.length}</small>
-                      ) : s.State === 'running' && !waiting.some((d) => d.SessionID === s.ID) ? (
-                        <i aria-label="运行中" />
-                      ) : null}
-                    </button>
-                  ))}
+                  {rows.some((s) => s.Imported && !s.Promoted) && (
+                    <details>
+                      <summary>
+                        历史会话 · {rows.filter((s) => s.Imported && !s.Promoted).length}
+                      </summary>
+                      {rows
+                        .filter((s) => s.Imported && !s.Promoted)
+                        .map((s) => (
+                          <button
+                            className="thread"
+                            key={s.ID}
+                            title={s.Title}
+                            onClick={() => pick(p.ID, s.ID)}
+                          >
+                            <AgentIcon id="codex" size={16} />
+                            <span>{s.Title}</span>
+                          </button>
+                        ))}
+                    </details>
+                  )}
+                  {rows
+                    .filter((s) => !s.Imported || s.Promoted)
+                    .map((s) => (
+                      <button
+                        className={'thread ' + (s.ID === active ? 'active' : '')}
+                        key={s.ID}
+                        onClick={() => pick(p.ID, s.ID)}
+                        disabled={busy}
+                        title={s.Title}
+                      >
+                        <AgentIcon
+                          id={s.Installation?.Agent === 'opencode' ? 'opencode' : 'codex'}
+                          size={16}
+                        />
+                        <span>{s.Title}</span>
+                        {waiting.some((d) => d.SessionID === s.ID) && <i aria-label="待处理" />}
+                        {s.Queue?.length ? (
+                          <small>排队 {s.Queue.length}</small>
+                        ) : s.State === 'running' && !waiting.some((d) => d.SessionID === s.ID) ? (
+                          <i aria-label="运行中" />
+                        ) : null}
+                      </button>
+                    ))}
                 </div>
               )}
             </div>

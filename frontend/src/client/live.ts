@@ -15,6 +15,8 @@ export type LiveItem = {
   State: string
 }
 export type LiveSession = {
+  Imported: boolean
+  Promoted: boolean
   TaskBranch: string
   Workspace: string
   TaskID: string
@@ -59,6 +61,7 @@ export type Intent =
   | 'close'
   | 'review'
 type Command = {
+  Agent?: string
   Model?: string
   EditPath?: string
   ID: string

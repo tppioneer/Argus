@@ -25,7 +25,11 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	if c.Action == "new" || c.Action == "resume" {
 		// Do not suspend other threads while the selected CLI exports its schema.
 		var probeErr error
-		info, probeErr = s.InspectAgent("codex", c.Program, false)
+		id := "codex"
+		if c.Agent == "opencode" {
+			id = c.Agent
+		}
+		info, probeErr = s.InspectAgent(id, c.Program, false)
 		if probeErr != nil {
 			return "", probeErr
 		}
@@ -60,6 +64,15 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		if c.Action == "resume" && (a == nil || a.Program != c.Program || !info.Features.Resume) {
 			return "", errors.New("无法用当前安装恢复原线程，历史记录仍可查看")
 		}
+	}
+	if a != nil && a.Imported {
+		return "", stale
+	}
+	if c.Agent == "opencode" || a != nil && a.Installation.Agent == "opencode" {
+		if batch != nil || c.Agent != "opencode" {
+			return "", stale
+		}
+		return s.openCommand(c, a, info)
 	}
 	if c.Action == "new" {
 		project, err := s.bind(c.ProjectID, c.Directory)

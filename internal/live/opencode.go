@@ -1,0 +1,223 @@
+package live
+
+import (
+	"argus.local/desktop/internal/agent"
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
+)
+
+type openAdapter struct{}
+
+func (openAdapter) ID() string { return "opencode" }
+func (openAdapter) Discover() []agent.Installation {
+	name := "opencode"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	path, _ := exec.LookPath(name)
+	home, _ := os.UserHomeDir()
+	for _, p := range []string{path, filepath.Join(home, ".opencode", "bin", name), filepath.Join(os.Getenv("APPDATA"), "npm", "node_modules", "opencode-ai", "node_modules", "opencode-windows-x64", "bin", name)} {
+		if !filepath.IsAbs(p) || strings.HasPrefix(p, `\\`) {
+			continue
+		}
+		f, e := os.Stat(p)
+		if e == nil && f.Mode().IsRegular() {
+			return []agent.Installation{{Agent: "opencode", Path: p, Source: "本机", Transport: "run · JSON"}}
+		}
+	}
+	return nil
+}
+func (openAdapter) Inspect(ctx context.Context, i agent.Installation) agent.Installation {
+	run := func(args ...string) string {
+		cmd := exec.CommandContext(ctx, i.Path, args...)
+		prepare(cmd)
+		b, e := cmd.CombinedOutput()
+		if e != nil {
+			return ""
+		}
+		return strings.TrimSpace(string(b))
+	}
+	i.Version = run("--version")
+	help := run("run", "--help")
+	if i.Version == "" || !strings.Contains(help, "--pure") || !strings.Contains(help, "--format") || !strings.Contains(help, "--model") {
+		i.Reason = "当前 OpenCode 缺少独立只读运行参数"
+		return i
+	}
+	i.Features = agent.Features{Text: true, ReadOnly: true, Interrupt: true, Resume: strings.Contains(help, "--session")}
+	return i
+}
+func (s *Service) openCommand(c Command, a *session, info agent.Installation) (string, error) {
+	if c.EditPath != "" || c.Directory == "" {
+		return "", stale
+	}
+	if _, e := s.bind(c.ProjectID, c.Directory); e != nil {
+		return "", e
+	}
+	if c.Action == "new" {
+		pref, err := s.preferences()
+		if err != nil || pref.OpenModel == "" {
+			return "", errors.New("请先设置 OpenCode 模型 provider/model")
+		}
+		if strings.TrimSpace(c.Text) == "" {
+			return "", stale
+		}
+		a = newSession()
+		a.Session = Session{ID: uid(), Profile: "opencode", Program: info.Path, ProjectID: c.ProjectID, Directory: c.Directory, Installation: info, Version: info.Version, Title: string([]rune(c.Text)[:min(32, len([]rune(c.Text)))]), Model: pref.OpenModel, Provider: strings.Split(pref.OpenModel, "/")[0], State: "ready"}
+		a.assignment = "OpenCode 默认"
+		s.sessions[a.ID] = a
+		s.order = append([]string{a.ID}, s.order...)
+	} else if a == nil || a.Installation.Agent != "opencode" || a.ProjectID != c.ProjectID || a.Directory != c.Directory || a.Program != c.Program {
+		return "", stale
+	}
+	switch c.Action {
+	case "resume":
+		if a.State != "offline" {
+			return "", stale
+		}
+		a.State = "ready"
+		a.Installation = info
+		a.Notice = ""
+	case "close":
+		if a.State != "ready" {
+			return "", stale
+		}
+		a.disconnect("连接已关闭")
+	case "stop":
+		if a.State != "running" || a.checkCancel == nil || a.Turn != c.Turn {
+			return "", stale
+		}
+		a.checkCancel()
+	case "new", "send":
+		if a.State != "ready" || strings.TrimSpace(c.Text) == "" {
+			return "", stale
+		}
+		a.ExecutionID = uid()
+		a.Turn = uid()
+		a.State = "running"
+		a.Notice = ""
+		a.put(Item{ID: c.ID, ExecutionID: a.ExecutionID, Role: "user", State: "complete", Text: c.Text, Turn: a.Turn})
+		a.transition(a.ExecutionID, "running")
+	default:
+		return "", stale
+	}
+	if e := s.commit(a, &c); e != nil {
+		return "", e
+	}
+	if c.Action == "new" || c.Action == "send" {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		a.checkCancel = cancel
+		s.wg.Add(1)
+		go s.runOpen(ctx, cancel, a, c.Text)
+	}
+	return a.ID, nil
+}
+func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *session, text string) {
+	defer s.wg.Done()
+	defer cancel()
+	args := []string{"run", "--pure", "--format", "json", "--model", a.Model}
+	if a.Thread != "" {
+		args = append(args, "--session", a.Thread)
+	}
+	cmd := exec.CommandContext(ctx, a.Program, args...)
+	prepare(cmd)
+	cmd.WaitDelay = 2 * time.Second
+	cmd.Dir = filepath.Join(filepath.Dir(s.directory), "opencode")
+	e := os.MkdirAll(cmd.Dir, 0700)
+	for _, v := range os.Environ() {
+		if !strings.HasPrefix(strings.ToUpper(v), "OPENCODE_") {
+			cmd.Env = append(cmd.Env, v)
+		}
+	}
+	cmd.Env = append(cmd.Env, "XDG_CONFIG_HOME="+cmd.Dir, "OPENCODE_DISABLE_PROJECT_CONFIG=1", "OPENCODE_DISABLE_AUTOUPDATE=1", "OPENCODE_DISABLE_DEFAULT_PLUGINS=1", "OPENCODE_DISABLE_MODELS_FETCH=1", `OPENCODE_CONFIG_CONTENT={"permission":{"*":"deny"},"share":"disabled"}`)
+	cmd.Stdin = strings.NewReader(text)
+	parts, ok, failed, limited := 0, false, false, false
+	if e == nil {
+		pipe, err := cmd.StdoutPipe()
+		e = err
+		if e == nil {
+			e = cmd.Start()
+		}
+		if e == nil {
+			release, err := supervise(cmd)
+			if err != nil {
+				cancel()
+			} else {
+				defer release()
+			}
+			sc := bufio.NewScanner(pipe)
+			sc.Buffer(nil, 2<<20)
+			for sc.Scan() {
+				var frame struct {
+					SessionID, Type string
+					Part            struct{ Text, Reason string }
+				}
+				if json.Unmarshal(sc.Bytes(), &frame) != nil {
+					continue
+				}
+				if frame.Type == "error" {
+					failed = true
+					limited = strings.Contains(sc.Text(), "429")
+					continue
+				}
+				if frame.SessionID == "" {
+					continue
+				}
+				s.mu.Lock()
+				if s.closed || s.broken || a.Thread != "" && a.Thread != frame.SessionID {
+					s.mu.Unlock()
+					cancel()
+					break
+				}
+				a.Thread = frame.SessionID
+				if frame.Type == "text" && frame.Part.Text != "" {
+					parts++
+					a.put(Item{ID: uid(), Role: "assistant", Text: frame.Part.Text, Turn: a.Turn, ExecutionID: a.ExecutionID, State: "complete"})
+					if s.commit(a, nil) != nil {
+						cancel()
+					}
+				}
+				if frame.Type == "step_finish" && frame.Part.Reason == "stop" {
+					ok = true
+				}
+				s.mu.Unlock()
+			}
+			if sc.Err() != nil {
+				failed = true
+				cancel()
+			}
+			e = cmd.Wait()
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a.checkCancel = nil
+	if s.closed || s.broken {
+		return
+	}
+	state := "completed"
+	if ctx.Err() != nil {
+		state = "stopped"
+		a.Notice = "运行已结束"
+	} else if !ok || failed || e != nil || parts == 0 {
+		state = "failed"
+		a.Notice = "未取得完整回答，请在设置中核对 OpenCode 登录与模型"
+		if limited {
+			a.limited = a.ExecutionID
+			a.limitNote = "429"
+			a.Notice = "429 · 可切换执行者"
+		}
+	}
+	a.transition(a.ExecutionID, state)
+	a.State = "ready"
+	a.ExecutionID = ""
+	a.Turn = ""
+	s.commit(a, nil)
+}

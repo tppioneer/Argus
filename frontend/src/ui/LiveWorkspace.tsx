@@ -1,3 +1,4 @@
+import { AgentHistory, type AgentSettings } from './AgentHistory.js'
 import { host } from '../client/projectBots.js'
 import { LiveModels, type Pool } from './LiveModels.js'
 import { ProjectBots } from './ProjectBots.js'
@@ -20,7 +21,7 @@ import {
 import { livePort, type LiveSession, type Intent } from '../client/live.js'
 import { DesktopFrame, type Controls } from './Controls.js'
 import { AgentIcon } from './Agent.js'
-import { InstallationPanel } from './AgentCapabilities.js'
+
 import { useInstallation } from '../client/capabilities.js'
 import { Dialog } from './Controls.js'
 import { enterToSend } from './enterToSend.js'
@@ -146,25 +147,49 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const project = projects.find((p) => p.ID === projectID)
   const local = projects.find((p) => p.Directory === data?.Directory)
   const offline = session?.State === 'offline'
-  const probe = useInstallation(
+  const [selected, setAgent] = useState('codex')
+  const [preferences, setPreferences] = useState<AgentSettings>({
+    OpenModel: '',
+    Scope: 'current',
+    Index: false,
+  })
+  useEffect(() => {
+    host<AgentSettings>('Preferences')
+      .then(setPreferences)
+      .catch(() => report('接入偏好读取失败'))
+  }, [])
+  const isOpen = session ? session.Installation?.Agent === 'opencode' : selected === 'opencode'
+  const agentId = isOpen ? 'opencode' : 'codex'
+  const agentLabel = isOpen ? 'OpenCode' : 'Codex'
+  const codex = useInstallation(
     'codex',
-    session?.Program,
-    !session || offline || dialog === 'settings',
+    isOpen ? undefined : session?.Program,
+    (!isOpen && (!session || offline)) || dialog === 'settings',
   )
+  const openCode = useInstallation(
+    'opencode',
+    isOpen ? session?.Program : undefined,
+    (isOpen && (!session || offline)) || dialog === 'settings',
+  )
+  const probe = isOpen ? openCode : codex
   const installation = session && !offline ? session.Installation : probe.info
   const program = session?.Program || installation?.Path || ''
   const features = installation?.Features
   const canResume =
-    project?.Available && !!features?.Resume && !probe.loading && !!installation?.Version
+    !session?.Imported &&
+    project?.Available &&
+    !!features?.Resume &&
+    !probe.loading &&
+    !!installation?.Version
   const unavailable =
-    offline && !probe.loading && !canResume
+    offline && !session?.Imported && !probe.loading && !canResume
       ? probe.error || installation?.Reason || '当前安装无法恢复原线程，本地历史仍可查看。'
       : ''
   const directory = session?.Directory || project?.Directory || ''
   const state = session?.State ?? ''
   const queue = session?.Queue ?? []
   const active = state === 'running'
-  const queueing = active || state === 'starting' || queue.length > 0
+  const queueing = (active && !!features?.Queue) || state === 'starting' || queue.length > 0
   const unconfirmed = busyItem(session)
   const ready = state === 'ready'
   const [paths, modify] = useState(memory.paths)
@@ -374,6 +399,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       const next = await livePort.dispatch({
         ID: crypto.randomUUID(),
         ProjectID: projectID,
+        Agent: agentId,
         Model: action === 'new' ? model : '',
         Action: action,
         EditPath: action === 'new' || action === 'send' ? path : '',
@@ -515,6 +541,18 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                       文件变更
                     </button>
                   )}
+                  {session?.Imported && (
+                    <button
+                      className="guide"
+                      onClick={() =>
+                        host('PinHistory', session.ID, !session.Promoted).catch((e) =>
+                          report(String(e)),
+                        )
+                      }
+                    >
+                      {session.Promoted ? '放回历史会话' : '移到项目列表'}
+                    </button>
+                  )}
                   {(ready || (offline && canResume)) && (
                     <button
                       className="guide"
@@ -548,8 +586,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           <div>
                             {m.Role === 'assistant' ? (
                               <>
-                                <AgentIcon id="codex" />
-                                Codex
+                                <AgentIcon id={agentId} />
+                                {agentLabel}
                               </>
                             ) : m.Role === 'result' ? (
                               '执行结果'
@@ -694,7 +732,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 {pending && renderDecision(pending)}
                 <section className="composer">
                   <textarea
-                    aria-label="Codex 消息"
+                    aria-label={agentLabel + ' 消息'}
                     ref={input}
                     readOnly={busy}
                     value={text}
@@ -712,16 +750,34 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     onKeyDown={(e) => enterToSend(e, send)}
                   />
                   <div>
+                    {!id && (
+                      <Dropdown
+                        heading="选择本机执行者"
+                        label="会话 Agent"
+                        options={[
+                          { value: 'codex', label: 'Codex' },
+                          { value: 'opencode', label: 'OpenCode' },
+                        ]}
+                        value={agentId}
+                        select={setAgent}
+                        busy={busy}
+                      />
+                    )}
                     {!id && !connected ? (
                       <button className="link" onClick={settings}>
                         {probe.loading ? '检测中…' : '接入 Agent'}
                       </button>
                     ) : (
                       <span className="fixed-agent">
-                        <AgentIcon id="codex" />
-                        Codex
-                        <i />
+                        {id && (
+                          <>
+                            <AgentIcon id={agentId} />
+                            {agentLabel}
+                            <i />
+                          </>
+                        )}
                         {session?.Model ||
+                          (isOpen ? preferences.OpenModel || '请配置模型' : null) ||
                           (!pool.Models.length ? (
                             '本机默认模型'
                           ) : (
@@ -918,7 +974,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
               }}
             />
             <h3>Agent 与模型</h3>
-            <InstallationPanel name="Codex" probe={probe} busy={busy} expanded />
+            <AgentHistory
+              codex={codex}
+              open={openCode}
+              project={projectID}
+              preferences={preferences}
+              save={setPreferences}
+            />
             <p className="agent-hint">
               使用本机账号和默认模型，发送消息可能消耗额度。请仅选择可信安装和项目。仅显式指定文件后才发送源码。宿主写入和测试需分别确认。
             </p>
