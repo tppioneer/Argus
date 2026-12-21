@@ -176,7 +176,13 @@ export type Command = { commandId: string } & (
     }
   | { type: 'relayProject'; botId: string; batchId: string; index: number; projectId: string }
   | ({ type: 'poolSave'; openCode?: PoolSettings } & PoolSettings)
-  | { type: 'startAuto'; projectId: string; text: string; agentId?: Session['agentId'] }
+  | {
+      type: 'startAuto'
+      projectId: string
+      text: string
+      agentId?: Session['agentId']
+      isolated?: boolean
+    }
   | { type: 'resumeAuto'; sessionId: string }
   | { type: 'connectOpenCode'; indexHistory: boolean }
   | { type: 'organize'; ids: string[]; action: 'moveIn' | 'history' | 'pin' | 'unpin' }

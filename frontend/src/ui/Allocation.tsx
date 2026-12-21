@@ -18,7 +18,9 @@ export function Allocation({ nav, project, close, session, estimate }: Props) {
   const occupied = session?.status === 'running'
   const mayEnd = session && occupied && session.phase === 'analysis' && !session.preparingReport
   const task = session
-    ? ([...session.messages].reverse().find((m) => m.role === 'user' && !m.guidance)?.text ??
+    ? ([...session.messages]
+        .reverse()
+        .find((m) => m.role === 'user' && !m.guidance && !m.answer && !m.decision)?.text ??
       session.title)
     : nav.text
   const model = session?.modelId ?? estimate?.model
@@ -50,6 +52,31 @@ export function Allocation({ nav, project, close, session, estimate }: Props) {
             {session ? (occupied ? '占用 1 个会话' : '已释放') : model ? '当前空闲' : '需要排队'}
           </span>
         </div>
+        {session?.workspace && (
+          <div className="allocation-path">
+            独立工作区 <code>{session.workspace.path}</code>
+          </div>
+        )}
+        {estimate && (
+          <label className="allocation-isolate">
+            <input
+              type="checkbox"
+              checked={nav.isolated}
+              disabled={nav.busy}
+              onChange={(e) => nav.setIsolated(e.target.checked)}
+              aria-label="使用独立工作区"
+              aria-describedby="allocation-workspace-note"
+            />
+            <span>
+              使用独立工作区
+              <small id="allocation-workspace-note">
+                {nav.isolated
+                  ? '确认时为本次任务创建独立的模拟分支和目录。'
+                  : '当前使用项目目录。并行修改同一项目时建议勾选。'}
+              </small>
+            </span>
+          </label>
+        )}
         {estimate && (
           <p>
             {estimate.model

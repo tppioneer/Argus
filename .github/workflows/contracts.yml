@@ -101,6 +101,8 @@ jobs:
         run: node scripts/windows-walkthrough.mjs --history
       - name: Review assignment history and restore it from SQLite
         run: node scripts/windows-walkthrough.mjs --schedule
+      - name: Verify isolated workspaces for two standalone sessions and reopen the command
+        run: node scripts/windows-walkthrough.mjs --worktree
       - name: Resume a focused review and retain notification preferences
         run: node scripts/windows-walkthrough.mjs --focus
       - name: Dispatch selected titles by project and reopen both batches

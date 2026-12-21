@@ -726,3 +726,68 @@ test('独立会话确认轮询后结束只读分析，等待中的下一条任�
   assert.equal(active.modelId, 'GPT-5.3-Codex')
   assert.equal(active.messages[0].text, '检查注册验证码')
 })
+
+test('同项目两条自动会话使用独立工作区，批准后仅更新所属分支，重开保留绑定', async () => {
+  const { createMock, projects } = await import('../dist/mock/index.js')
+  const { proposalCommand, permissionCommand } = await import('../dist/client/review.js')
+  const service = createMock({ agentStatus: 'connected' })
+  const send = async (command) => {
+    const response = await service.port.dispatch(command)
+    assert(response.ok)
+    return response.value
+  }
+  const read = async () => (await service.port.snapshot()).value
+  const project = projects[0]
+  await send({ type: 'openProject', path: project.path, commandId: 'open' })
+  const start = (commandId, text) =>
+    send({
+      commandId,
+      type: 'startAuto',
+      projectId: project.id,
+      text,
+      isolated: true,
+    })
+  const first = await start('login', '分析登录回调')
+  const second = await start('email', '分析邮箱校验')
+  const pair = (await read()).sessions
+  assert.equal(pair.filter((s) => s.status === 'running').length, 2)
+  assert.equal(new Set(pair.map((s) => s.modelId)).size, 2)
+  for (const s of pair) {
+    assert.equal(s.workspace.branch, 'argus/' + s.id)
+    assert.equal(s.workspace.path, 'C:\\ArgusMock\\worktrees\\' + s.id)
+    assert.equal(s.workspace.baseRevision, project.baseRevision)
+  }
+  const session = async () => (await read()).sessions.find((s) => s.id === first.sessionId)
+  const { sessionId, turnId } = first
+  for (let i = 0; i < 4; i++) service.tick(sessionId, turnId)
+  const { requestId, revision } = (await session()).pending
+  await send({
+    type: 'answer',
+    commandId: 'verify',
+    sessionId,
+    turnId,
+    requestId,
+    revision,
+    optionId: 'verify',
+  })
+  service.tick(sessionId, turnId)
+  const proposal = await session()
+  const repair = await send(
+    proposalCommand(proposal, proposal.workspace, proposal.pending, 'approve', 'approve'),
+  )
+  service.tick(sessionId, repair.turnId)
+  const changed = await session()
+  assert.equal(changed.pending.cwd, proposal.workspace.path)
+  await send(permissionCommand(changed, changed.pending, 'allowOnce', 'test'))
+  const restored = createMock({ checkpoint: service.dump() })
+  const state = (await restored.port.snapshot()).value
+  const done = state.sessions.find((s) => s.id === sessionId)
+  assert.equal(done.verification.status, 'passed')
+  assert.deepEqual(done.workspace, changed.workspace)
+  assert.notEqual(done.workspace.baseRevision, project.baseRevision)
+  assert.deepEqual(state.projects[0], project)
+  assert.deepEqual(
+    state.sessions.find((s) => s.id === second.sessionId),
+    pair.find((s) => s.id === second.sessionId),
+  )
+})

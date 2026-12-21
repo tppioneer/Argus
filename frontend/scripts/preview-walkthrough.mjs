@@ -14,28 +14,22 @@ import { scopeJourney } from './scope-journey.mjs'
 import { overviewJourney } from './overview-journey.mjs'
 import { reportsJourney } from './reports-journey.mjs'
 import { revisionJourney } from './revision-journey.mjs'
-import { allocationJourney } from './allocation-journey.mjs'
-const journeySuite = process.argv.includes('--allocation')
-  ? allocationJourney
-  : process.argv.includes('--reports')
-    ? reportsJourney
-    : process.argv.includes('--revision')
-      ? revisionJourney
-      : process.argv.includes('--overview')
-        ? overviewJourney
-        : process.argv.includes('--scope')
-          ? scopeJourney
-          : process.argv.includes('--focus')
-            ? focusJourney
-            : process.argv.includes('--limits')
-              ? providerDelay
-              : process.argv.includes('--schedule')
-                ? scheduleJourney
-                : process.argv.includes('--history')
-                  ? historyPreview
-                  : process.argv.includes('--continuity')
-                    ? continuity
-                    : walkthrough
+import { allocationJourney, worktreeJourney } from './allocation-journey.mjs'
+const suites = new Map([
+  ['--worktree', worktreeJourney],
+  ['--allocation', allocationJourney],
+  ['--reports', reportsJourney],
+  ['--revision', revisionJourney],
+  ['--overview', overviewJourney],
+  ['--scope', scopeJourney],
+  ['--focus', focusJourney],
+  ['--limits', providerDelay],
+  ['--schedule', scheduleJourney],
+  ['--history', historyPreview],
+  ['--continuity', continuity],
+])
+const journeySuite = process.argv[2] ? suites.get(process.argv[2]) : walkthrough
+assert(journeySuite, 'Unknown preview walkthrough')
 
 const evidence = resolve('../build/preview-screens')
 mkdirSync(evidence, { recursive: true })

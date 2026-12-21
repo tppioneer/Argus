@@ -29,7 +29,7 @@ import type {
 import type { Preferences } from '../contracts/local.js'
 
 type Workspace = Awaited<ReturnType<typeof openWorkspace>>
-type Draft = { text: string; model: string }
+type Draft = { text: string; model: string; isolated?: boolean }
 type DraftSelection = {
   start: number
   end: number
@@ -270,14 +270,17 @@ export function useNavigation(
     }
     choose(p, true)
   }
+  function setIsolated(isolated: boolean) {
+    setDrafts((old) => ({ ...old, [key]: { text, model, isolated } }))
+  }
   function edit(value: string) {
-    setDrafts((old) => ({ ...old, [key]: { text: value, model } }))
+    setDrafts((old) => ({ ...old, [key]: { ...old[key], text: value, model } }))
   }
   function select(next: string) {
     if (session) return
     void change(async () => {
       await save({ lastModelId: next })
-      setDrafts((old) => ({ ...old, [key]: { text, model: next } }))
+      setDrafts((old) => ({ ...old, [key]: { ...old[key], text, model: next } }))
     })
   }
   function clearSent(id: string, sent = text) {
@@ -295,6 +298,7 @@ export function useNavigation(
       if (!id && isAutomatic(model)) {
         const created = await dispatch({
           type: 'startAuto',
+          ...(drafts[key]?.isolated ? { isolated: true } : {}),
           agentId: agentFor(model),
           commandId: crypto.randomUUID(),
           projectId: project.id,
@@ -733,6 +737,8 @@ export function useNavigation(
     locate,
     newDraft,
     edit,
+    isolated: drafts[key]?.isolated ?? false,
+    setIsolated,
     select,
     send,
     clearDetectionError: () => {

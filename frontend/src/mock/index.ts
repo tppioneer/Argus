@@ -667,15 +667,20 @@ export function createMock(options: MockOptions = {}) {
       return ok({})
     }
     if (c.type === 'startAuto') {
-      if (
-        !state.projects.some((p) => p.id === c.projectId) ||
-        !c.text.trim() ||
-        state.codex.status !== 'connected'
-      )
+      const project = state.projects.find((p) => p.id === c.projectId)
+      if (!project || !c.text.trim() || state.codex.status !== 'connected')
         return fail('INVALID_INPUT', '请先连接 Codex 并选择项目。')
       const agent = c.agentId ?? 'codex'
       if (!modelsFor(state, agent).length) return fail('NOT_CONNECTED', '请先确认 Agent 与模型。')
       const s = makeSession(c.projectId, automaticModel(agent))
+      // Capture the base on confirmation, even if the pool has no free slot yet.
+      if (c.isolated === true) {
+        s.workspace = {
+          ...project,
+          branch: 'argus/' + s.id,
+          path: 'C:\\ArgusMock\\worktrees\\' + s.id,
+        }
+      }
       s.title = c.text.trim().slice(0, 48)
       s.schedule = { requestedAt: Date.now() }
       s.assignment = { text: c.text, paused: false, order: db.serial }

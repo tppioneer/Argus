@@ -65,7 +65,7 @@ export function InboxView({
     target?.focus()
   }, [detail, current?.key])
   const session = current?.s
-  const project = state.projects.find((p) => p.id === session?.projectId)
+  const project = session?.workspace ?? state.projects.find((p) => p.id === session?.projectId)
   const decisions = history.filter((row) => row.m.decision && !existing.has(row.m.id))
   const recap =
     !done && decisions.length > 0 ? (

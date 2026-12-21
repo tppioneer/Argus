@@ -66,3 +66,29 @@ dialog[open]:has(.allocation) {
 .allocation p {
   margin: 0 0 6px;
 }
+.allocation-isolate {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  margin: 0 0 12px;
+}
+.allocation-isolate input {
+  width: 16px;
+  height: 16px;
+  margin: 4px 0 0 2px;
+  accent-color: var(--accent);
+}
+.allocation-isolate small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.allocation-path {
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.allocation-path code {
+  margin-left: 8px;
+  user-select: text;
+}

@@ -51,7 +51,7 @@ const connected = await port.dispatch({type:'connect', commandId:'user-intent-01
 | relaySubmit | text、modelId、items | 已接入。逐项提交 source、projectId、可选 reportId。空数组仅汇总，非空列表保留原顺序。快照可选 relay，具体字段见[默认 Bot](16-bot.md) | B01 |
 | relayResume | 无 | 恢复已暂停的 Bot 分发。已绑定会话的条目原位保留 | B01 |
 | poolSave | enabled、limit | 保存轮询模型 ID 与并发数，触发对已确认等待项的检查。保留已有模型绑定 | B02 |
-| startAuto | projectId、text | 新建并按提交时负载分配，满载时保存 assignment。回执含 sessionId，实际开始才有 turnId | B02 |
+| startAuto | projectId、text，可选 agentId、isolated | 新建并按提交时负载分配，满载时保存 assignment。回执含 sessionId，实际开始才有 turnId | B02 |
 | resumeAuto | sessionId | 恢复该条重启时暂停的自动轮询会话 | B02 |
 | connectOpenCode | indexHistory | 连接第二个模拟执行者。可选在已打开项目索引两种来源的样例历史 | H01 |
 | organize | ids、action | 同项目会话移入、移回历史或置顶。保持会话 ID 不变 | H01 |
@@ -260,4 +260,12 @@ Session 的可选 reportInterrupted 只记录显式生成报告被中断。状�
 
 ```json
 {"type":"endAuto","commandId":"end-20","sessionId":"session-1","turnId":"turn-3"}
+```
+
+## Q21 独立会话工作区
+
+[会话工作区](44-session-worktree.md)。startAuto.isolated 可选，缺省沿用项目目录。true 表示确认时将来源项目的当前基线、模拟分支和模拟路径存入 Session.workspace，排队和重开保持此绑定。调用方不传路径或分支。分配模型、结束分析、归档和回收均复用原命令。
+
+```json
+{"type":"startAuto","commandId":"independent-21","projectId":"orbit","agentId":"codex","text":"分析登录回调","isolated":true}
 ```
