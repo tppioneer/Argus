@@ -1,0 +1,79 @@
+.session-menu {
+  min-width: 0;
+  max-width: 52%;
+  padding-right: 10px;
+  border-right: var(--rule);
+}
+.session-menu .dropdown-trigger {
+  background: transparent;
+  max-width: 100%;
+  padding-inline: 8px;
+  gap: 5px;
+}
+.session-menu .dropdown-trigger:hover,
+.session-menu .dropdown-trigger[aria-expanded='true'] {
+  background: var(--hover);
+}
+.session-menu .dropdown-trigger .dropdown-name {
+  max-width: 100%;
+}
+.session-menu .dropdown-trigger strong {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.session-menu .dropdown-trigger svg {
+  flex: none;
+}
+.session-menu .dropdown.inline .dropdown-menu {
+  width: 205px;
+  left: 0;
+  z-index: 6;
+}
+.session-menu [role='listbox'] {
+  max-height: 212px;
+}
+.session-menu [role='option'] {
+  justify-content: flex-start;
+}
+dialog:has(.session-edit) {
+  width: 430px;
+  overflow: visible;
+}
+.session-edit p,
+.session-location {
+  overflow-wrap: anywhere;
+  margin-bottom: 14px;
+}
+.session-edit .dropdown {
+  margin: 6px 0 12px;
+}
+.session-edit .dropdown-trigger {
+  width: 100%;
+  justify-content: flex-start;
+}
+.session-edit .dropdown-trigger > svg {
+  margin-left: auto;
+}
+.session-edit .dropdown.inline .dropdown-menu {
+  width: 100%;
+  left: 0;
+}
+.session-edit .dropdown-menu [role='option'] > span:not(.project-icon) {
+  max-width: none;
+}
+.session-edit .dropdown-menu small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.session-location {
+  background: var(--argus-chat-surface);
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+@media (max-height: 760px) {
+  .session-edit .dropdown.inline .dropdown-menu {
+    top: auto;
+    bottom: calc(100% + 5px);
+  }
+}

@@ -1,3 +1,4 @@
+import { checkSessionMenu } from './session-menu-journey.mjs'
 import { checkCatalog } from './catalog-journey.mjs'
 import { checkSettings } from './settings-journey.mjs'
 import assert from 'node:assert/strict'
@@ -77,4 +78,5 @@ export async function historyPreview(run) {
   })
   await checkSettings(run)
   await checkCatalog(run)
+  await checkSessionMenu(run)
 }

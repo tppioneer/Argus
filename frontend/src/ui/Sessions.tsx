@@ -212,7 +212,13 @@ export function ProjectPage({
             >
               <span>
                 <strong>{s.title}</strong>
-                <small>{s.messages.at(-1)?.text || '等待首次发送'}</small>
+                <small>
+                  {s.listProjectId &&
+                    '工作项目 ' +
+                      nav.state.projects.find((p) => p.id === s.projectId)?.name +
+                      ' · '}
+                  {s.messages.at(-1)?.text || '等待首次发送'}
+                </small>
               </span>
               <span>
                 <AgentIcon id={s.agentId} size={18} /> {agentName(s.agentId)}
@@ -226,7 +232,7 @@ export function ProjectPage({
                 <Status status={s.status} />
               )}
             </button>
-            {!past && nav.state.openCode && <SessionPin session={s} nav={nav} />}
+            {!past && <SessionPin session={s} nav={nav} />}
             {!past && s.sourceKey && (
               <button
                 className="move-history"

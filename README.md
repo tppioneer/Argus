@@ -1,8 +1,10 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.30 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.30/Argus-Setup-Windows-x64.zip) · [0.6.0.30 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.30 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.30/Argus-Setup-Windows-x64.zip) · [0.6.0.31 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
 [当前工作范围](docs/02-roadmap.md#当前工作范围)　Bot 已移交用户重构，以下相关内容仅保留历史交付记录。
+
+**Q32 · 会话整理**　0.6.0.31 便携版。点会话标题可置顶、改名、移至其他项目列表、移回历史或归档。移动后保留原工作项目。[设计与验收](docs/55-session-menu.md)
 
 **Q31 · 项目与搜索**　0.6.0.30 安装版和便携版。支持自定义图标和模拟路径，整理侧栏，按项目、分支、消息或报告查找原会话。[设计与验收](docs/54-project-catalog.md)
 

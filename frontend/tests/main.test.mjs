@@ -1154,3 +1154,37 @@ test('新建项目并在整理侧栏后按消息正文找到原历史记录', as
   assert.equal(session.agentId, 'codex')
   assert.match(excerpt, /建议保存登录之前/)
 })
+
+test('整理独立会话，按新列表检索时保留原工作项目和线程', async () => {
+  const { createMock, projects } = await import('../dist/mock/index.js')
+  const { searchSessions, listProject } = await import('../dist/client/catalog.js')
+  const service = createMock({ agentStatus: 'connected' })
+  const send = async (commandId, command) => {
+    const reply = await service.port.dispatch({ commandId, ...command })
+    assert(reply.ok)
+    return reply.value
+  }
+  const origin = projects[0],
+    target = projects[1]
+  await send('open', { type: 'openProject', path: origin.path })
+  await send('second', { type: 'openProject', path: target.path })
+  const { sessionId } = await send('create', {
+    type: 'createSession',
+    projectId: origin.id,
+    modelId: 'GPT-5.4',
+  })
+  const read = async () => (await service.port.snapshot()).value
+  const original = (await read()).sessions[0]
+  await send('pin', { type: 'organize', ids: [sessionId], action: 'pin' })
+  await send('rename', { type: 'sessionTitle', sessionId, title: '登录改进' })
+  await send('file', { type: 'listSession', sessionId, listProjectId: target.id })
+  const hit = searchSessions(await read(), target.name).current[0]
+  assert.equal(listProject(hit.session), target.id)
+  assert.equal(hit.project.id, origin.id)
+  assert.deepEqual(hit.session, {
+    ...original,
+    pinned: true,
+    title: '登录改进',
+    listProjectId: target.id,
+  })
+})

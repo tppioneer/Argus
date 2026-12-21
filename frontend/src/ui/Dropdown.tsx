@@ -4,7 +4,7 @@ import { Check, ChevronDown } from 'lucide-react'
 export type Option = { value: string; label: string; description?: string; icon?: ReactNode }
 type Props = {
   editable?: boolean
-  triggerLabel?: string
+  triggerLabel?: ReactNode
   label: string
   heading: string
   prefix?: ReactNode

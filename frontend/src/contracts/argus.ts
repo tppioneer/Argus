@@ -138,6 +138,7 @@ export type Schedule = {
   assigned?: { at: number; checks: PoolCheck[] }
 }
 export interface Session {
+  listProjectId?: string
   planPausedUntil?: number
   schedule?: Schedule
   automatic?: boolean
@@ -235,6 +236,8 @@ export type Command = { commandId: string } & (
   | { type: 'chooseBot'; id: string }
   | { type: 'saveExamples'; id: string; examples: BotExample[] }
   | { type: 'projectName'; projectId?: string; name: string; path?: string; icon?: ProjectSymbol }
+  | { type: 'sessionTitle'; sessionId: string; title: string }
+  | { type: 'listSession'; sessionId: string; listProjectId: string }
   | { type: 'projectVisibility'; projectId: string; hidden: boolean }
   | {
       type: 'relaySubmit'

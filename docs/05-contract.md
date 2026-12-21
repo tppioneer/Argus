@@ -339,3 +339,7 @@ Message.rich 保留原有 'login-example'，另可为对象。kind 为 'performa
 ## Q31 · 项目目录
 
 projectName 在新建时可携带 path，在新建或编辑时可携带 icon（orbit、nova、copy、pixel、slate、folder）。按规范化后的 Windows 路径与模拟目录查重。projectVisibility 以 projectId 与 hidden 保存侧栏偏好。两个命令均返回 projectId，发布工作区变化。既有 openProject 重新显示项目。搜索只读当前快照。
+
+## Q32 · 会话整理
+
+sessionTitle 携带 sessionId、title，listSession 携带 sessionId、listProjectId。仅更新对应独立会话的展示信息，返回 sessionId 并发布工作区变更。listProjectId 只能引用已有项目，指定原项目时清除该可选字段。执行和持久化归属仍用 projectId。organize 的 history 动作同时清除列表位置偏好。

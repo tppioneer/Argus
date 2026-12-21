@@ -1,3 +1,4 @@
+import { listProject } from '../client/catalog.js'
 import { settingsChanges, type SettingsDraft } from '../client/settings.js'
 import { useAttention } from './Focus.js'
 import { requestKey } from '../client/attention.js'
@@ -86,15 +87,18 @@ export function useNavigation(
   const [unverified, setUnverified] = useState<Command | null>(null)
   const [reload, setReload] = useState(false)
   const [drafting, setDrafting] = useState(
-    () => !prefs.lastSessionId && !state.sessions.some((s) => s.projectId === prefs.lastProjectId),
+    () =>
+      !prefs.lastSessionId && !state.sessions.some((s) => listProject(s) === prefs.lastProjectId),
   )
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
-  const [folded, fold] = useState<Set<string>>(
-    () => new Set(state.projects.filter((p) => p.id !== prefs.lastProjectId).map((p) => p.id)),
-  )
+  const [folded, fold] = useState<Set<string>>(() => {
+    const current = state.sessions.find((s) => s.id === prefs.lastSessionId)
+    const active = current ? listProject(current) : prefs.lastProjectId
+    return new Set(state.projects.filter((p) => p.id !== active).map((p) => p.id))
+  })
   const project = state.projects.find((p) => p.id === prefs.lastProjectId) ?? state.projects[0]
-  const sessions = state.sessions.filter((s) => s.projectId === project?.id)
-  const session = sessions.find(
+  const sessions = state.sessions.filter((s) => listProject(s) === project?.id)
+  const session = state.sessions.find(
     (s) => s.id === prefs.lastSessionId && s.projectId === prefs.lastProjectId,
   )
   const key = session?.id ?? project?.id ?? ''
@@ -281,7 +285,7 @@ export function useNavigation(
       if (!state.projects.some((p) => p.id === s.projectId)) throw new Rejected('未找到所属项目。')
       await save({ lastProjectId: s.projectId, lastSessionId: s.id, lastModelId: s.modelId })
       openBot(false)
-      expand(s.projectId)
+      expand(listProject(s))
       setDrafting(false)
     })
   }
@@ -627,6 +631,21 @@ export function useNavigation(
       done(result + count + ' 个会话' + detail)
     }, true)
   }
+  function editSession(
+    s: Session,
+    update: { title: string } | { listProjectId: string },
+    done: () => void,
+  ) {
+    void change(async () => {
+      const ref = { sessionId: s.id, commandId: crypto.randomUUID() }
+      if ('title' in update) await dispatch({ type: 'sessionTitle', ...ref, ...update })
+      else {
+        await dispatch({ type: 'listSession', ...ref, ...update })
+        expand(update.listProjectId)
+      }
+      done()
+    })
+  }
   function organize(
     ids: string[],
     action: Extract<Command, { type: 'organize' }>['action'],
@@ -634,6 +653,16 @@ export function useNavigation(
   ) {
     void change(async () => {
       await dispatch({ type: 'organize', ids, action, commandId: crypto.randomUUID() })
+      if (action === 'moveIn') {
+        const moved = state.sessions.find((s) => s.id === ids[0])
+        if (moved) expand(moved.projectId)
+      }
+      if (action === 'history' && session && ids.includes(session.id)) {
+        await save({ lastProjectId: session.projectId, lastSessionId: '' })
+        setDrafting(false)
+        showHistory(session.projectId)
+        expand(session.projectId)
+      }
       done()
     })
   }
@@ -734,6 +763,7 @@ export function useNavigation(
     commit,
     manageSpace,
     organize,
+    editSession,
     historyDraft,
     attention,
     reviewInbox,

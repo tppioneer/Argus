@@ -1,3 +1,4 @@
+import { independent } from '../client/catalog.js'
 import { performanceSample } from './performance.js'
 import { captureOrigin } from '../client/handoff-history.js'
 import { currentChoice, handoffContext, handoffTargets, handoffText } from '../client/handoff.js'
@@ -655,6 +656,22 @@ export function createMock(options: MockOptions = {}) {
       changed()
       return ok({})
     }
+    if (c.type === 'sessionTitle' || c.type === 'listSession') {
+      const s = find(c.sessionId)
+      if (!s || s.history || s.archived || !independent(state, s.id)) return stale()
+      if (c.type === 'sessionTitle') {
+        const title = c.title.trim()
+        if (!title || title.length > 80)
+          return fail('INVALID_INPUT', '请填写 1 至 80 个字符的会话名称。')
+        s.title = title
+      } else {
+        if (!state.projects.some((p) => p.id === c.listProjectId)) return stale()
+        if (s.projectId === c.listProjectId) delete s.listProjectId
+        else s.listProjectId = c.listProjectId
+      }
+      changed()
+      return ok({ sessionId: s.id })
+    }
     if (c.type === 'organize') {
       const selected = c.ids.map((id) => find(id))
       if (!selected.length || selected.some((s) => !s || s.projectId !== selected[0]?.projectId))
@@ -670,6 +687,7 @@ export function createMock(options: MockOptions = {}) {
         if (!s) continue
         if (c.action === 'moveIn' || c.action === 'history') {
           s.history = c.action === 'history'
+          if (s.history) delete s.listProjectId
           s.pinned = false
         } else s.pinned = c.action === 'pin'
       }

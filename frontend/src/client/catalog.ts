@@ -1,7 +1,17 @@
 import type { Project, Session, Snapshot } from '../contracts/argus.js'
 import { agentName } from './agents.js'
 
+// Filing a thread changes its position in the list, never its execution context.
+export function listProject(s: Session) {
+  return s.archived || s.history ? s.projectId : (s.listProjectId ?? s.projectId)
+}
+
+export function independent(state: Snapshot, id: string) {
+  return !state.relay?.batches.some((batch) => batch.items.some((item) => item.sessionId === id))
+}
+
 export type Match = {
+  filed?: Project
   project: Project
   session: Session
   duplicate: boolean
@@ -24,7 +34,18 @@ export function searchSessions(state: Pick<Snapshot, 'projects' | 'sessions'>, q
     const project = projects.get(session.projectId)
     if (!project) continue
     const hit: Match = { project, session, duplicate: counts.get(project.name)! > 1 }
-    if (![project.name, project.path, session.title, agentName(session.agentId)].some(matches)) {
+    const filed = projects.get(listProject(session))
+    if (filed && filed.id !== project.id) hit.filed = filed
+    if (
+      ![
+        project.name,
+        project.path,
+        session.title,
+        agentName(session.agentId),
+        filed?.name ?? '',
+        filed?.path ?? '',
+      ].some(matches)
+    ) {
       const body = [
         session.archivedBranch ?? session.workspace?.branch ?? project.branch,
         ...session.messages.map((m) => m.text),

@@ -1,3 +1,4 @@
+import { listProject } from '../client/catalog.js'
 import { activeRows } from '../client/agents.js'
 import { AgentIcon } from './Agent.js'
 import { HistoryTree } from './Library.js'
@@ -78,7 +79,8 @@ export function Sidebar({
           if (
             p.hidden &&
             project?.id !== p.id &&
-            !state.sessions.some((s) => s.projectId === p.id && s.pending)
+            session?.listProjectId !== p.id &&
+            !state.sessions.some((s) => listProject(s) === p.id && s.pending)
           )
             return null
           const expanded = !folded.has(p.id)
@@ -121,7 +123,7 @@ export function Sidebar({
               </div>
               {expanded &&
                 activeRows(state.sessions)
-                  .filter((s) => s.projectId === p.id)
+                  .filter((s) => listProject(s) === p.id)
                   .map((s) => (
                     <button
                       key={s.id}
@@ -131,12 +133,19 @@ export function Sidebar({
                       }
                       onClick={() => locate(s)}
                       data-session-id={s.id}
-                      title={s.title}
+                      title={
+                        s.listProjectId
+                          ? s.title +
+                            ' · 工作项目 ' +
+                            state.projects.find((x) => x.id === s.projectId)?.name
+                          : s.title
+                      }
                       disabled={disabled}
                     >
                       <AgentIcon id={s.agentId} size={16} />
                       <span>
                         {s.pinned ? '↑ ' : ''}
+                        {s.listProjectId && '↗ '}
                         {s.title}
                       </span>
                       {s.pending && <i aria-label="待处理" />}
@@ -146,7 +155,7 @@ export function Sidebar({
               {expanded && (
                 <HistoryTree
                   nav={nav}
-                  sessions={state.sessions.filter((s) => s.projectId === p.id)}
+                  sessions={state.sessions.filter((s) => listProject(s) === p.id)}
                 />
               )}
             </div>

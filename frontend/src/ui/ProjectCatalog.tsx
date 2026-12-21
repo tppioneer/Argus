@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Archive, ChevronRight, Eye, EyeOff, History, Pencil, Plus, Search } from 'lucide-react'
 import { agentName } from '../client/agents.js'
-import { searchSessions, type Match } from '../client/catalog.js'
+import { listProject, searchSessions, type Match } from '../client/catalog.js'
 import type { Project, ProjectSymbol } from '../contracts/argus.js'
 import { Dialog } from './Controls.js'
 import { AgentIcon } from './Agent.js'
@@ -19,7 +19,7 @@ export function SearchAll({ nav }: Props) {
   const selected = history.find((hit) => hit.session.id === preview)
   if (selected)
     return <ArchivePreview nav={nav} session={selected.session} close={() => show('')} />
-  function row({ session: s, project: p, duplicate, sameTitle, excerpt }: Match) {
+  function row({ session: s, project: p, filed, duplicate, sameTitle, excerpt }: Match) {
     return (
       <button
         key={s.id}
@@ -32,6 +32,7 @@ export function SearchAll({ nav }: Props) {
           <strong title={s.title}>{s.title}</strong>
           <small title={p.path}>
             {p.name} · {agentName(s.agentId)}
+            {filed && ' · 列表 ' + filed.name}
             {sameTitle && ' · ' + s.id}
             {duplicate && ' · ' + p.path}
           </small>
@@ -164,7 +165,7 @@ export function ProjectManager({ nav }: Props) {
     <Dialog title="项目管理" close={nav.close} busy={nav.busy}>
       <div className="managed-projects">
         {nav.state.projects.map((p) => {
-          const sessions = nav.state.sessions.filter((s) => s.projectId === p.id && !s.archived)
+          const sessions = nav.state.sessions.filter((s) => listProject(s) === p.id && !s.archived)
           const past = sessions.filter((s) => s.history).length
           const toggle = p.hidden ? '重新显示' : '从侧栏隐藏'
           return (

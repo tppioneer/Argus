@@ -1,3 +1,4 @@
+import { SessionMenu } from './SessionMenu.js'
 import { AgentReply } from './PerformanceReply.js'
 import { Allocation } from './Allocation.js'
 import { changedFiles, destination } from '../client/actions.js'
@@ -142,7 +143,7 @@ export function Thread({
     <div className="thread-split" inert={!!past}>
       <div className="conversation">
         <header className="toolbar thread-title">
-          <strong>{session.title}</strong>
+          <SessionMenu key={session.id} session={session} nav={nav} />
           <GitBranch size={15} />
           {session.archivedBranch ?? (session.reclaimed ? '原分支未记录' : project.branch)}
           {session.planPausedUntil ? (
