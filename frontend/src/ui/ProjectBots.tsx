@@ -405,7 +405,7 @@ export function ProjectBots(props: Props) {
                     (value) => ({
                       value,
                       label: programNames[value] || value,
-                      description: '仅分析',
+                      description: ['opencode-acp', 'dsh'].includes(value) ? '受控修改' : '仅分析',
                     }),
                   ),
                 ]}

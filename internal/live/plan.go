@@ -341,7 +341,7 @@ func (s *Service) ApprovePlan(r Approval) (Batch, error) {
 	if e != nil {
 		return Batch{}, e
 	}
-	if external(b.Worker) && r.Mode != "read" {
+	if onlyAnalysis(b.Worker) && r.Mode != "read" {
 		return Batch{}, stale
 	}
 	switch r.Mode {

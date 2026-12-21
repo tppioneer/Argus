@@ -58,7 +58,7 @@ func inspectOpenACP(ctx context.Context, i agent.Installation) agent.Installatio
 		return i
 	}
 	i.Protocol = "ACP v1"
-	i.Features = agent.Features{Text: true, ReadOnly: true, Queue: true, Interrupt: true, Resume: h.resume() || h.AgentCapabilities.LoadSession, Stream: true, ProjectRead: true}
+	i.Features = agent.Features{Text: true, ReadOnly: true, Queue: true, Interrupt: true, Resume: h.resume() || h.AgentCapabilities.LoadSession, Stream: true, ProjectRead: true, Propose: true, Apply: true, Verify: true}
 	i.Tools = "工具关闭 · 仅附加用户指定的源码"
 	i.Reason = ""
 	return i
@@ -115,6 +115,14 @@ func (s *Service) startNative(a *session, text string) {
 		} else {
 			a.Installation.Reply = "已收到模型回复"
 			a.Installation.Account = "当前会话可用"
+		}
+		if x := a.change(); x != nil && x.State == "planning" {
+			if state == "completed" {
+				a.proposal(x)
+				s.commit(a, nil)
+				return
+			}
+			x.State = "not_applied"
 		}
 		a.transition(a.ExecutionID, state)
 		a.ExecutionID = ""

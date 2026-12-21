@@ -99,7 +99,7 @@ func inspectDSH(ctx context.Context, i agent.Installation) agent.Installation {
 		return i
 	}
 	i.Reason = ""
-	i.Features = agent.Features{Text: true, ReadOnly: true, ProjectRead: true, Resume: true, Queue: true, Stream: true, Interrupt: true}
+	i.Features = agent.Features{Text: true, ReadOnly: true, ProjectRead: true, Propose: true, Apply: true, Verify: true, Resume: true, Queue: true, Stream: true, Interrupt: true}
 	return i
 }
 

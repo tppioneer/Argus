@@ -60,7 +60,7 @@ func (openAdapter) Inspect(ctx context.Context, i agent.Installation) agent.Inst
 	return i
 }
 func (s *Service) openCommand(c Command, a *session, info agent.Installation, source *session, batch *Batch) (string, error) {
-	if c.EditPath != "" || c.Directory == "" {
+	if c.Directory == "" || c.EditPath != "" && (c.Action != "send" || a == nil || !a.Installation.Features.Propose || !a.Installation.Features.Apply || c.ReadPath != "") {
 		return "", stale
 	}
 	if _, e := s.bind(c.ProjectID, c.Directory); e != nil {
@@ -113,8 +113,14 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 				return "", stale
 			}
 			t := &batch.Tasks[batch.launch-1]
-			if !batch.eligible(*t) || t.Mode != "read" {
+			if !batch.eligible(*t) || t.Mode != "read" && (!info.Features.Propose || !info.Features.Verify) {
 				return "", stale
+			}
+			a.Workspace = t.Workspace
+			a.TreeKey = t.TreeKey
+			a.TaskBranch = t.Branch
+			if !a.validTree() {
+				return "", baselineChanged
 			}
 			a.Title = t.Title
 			a.BatchID = batch.ID
@@ -214,6 +220,10 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		}
 		a.disconnect("连接已关闭")
 	case "stop":
+		if a.State == "testing" && a.checkCancel != nil && a.ExecutionID == c.Target {
+			a.checkCancel()
+			break
+		}
 		if a.State != "running" || a.checkCancel == nil || a.Turn != c.Turn {
 			return "", stale
 		}
@@ -228,7 +238,23 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		if a.State != "ready" || len(a.Queue) > 0 || strings.TrimSpace(c.Text) == "" {
 			return "", stale
 		}
-		a.ExecutionID = uid()
+		execution := uid()
+		if c.EditPath != "" {
+			x, e := loadChange(a.writeDir(), c.EditPath, execution, c.ID)
+			if e != nil {
+				return "", e
+			}
+			if a.TaskID != "" {
+				b, e := s.editTask(a, &x)
+				if e != nil {
+					return "", e
+				}
+				a.initialBatch = b
+			}
+			a.Changes = append(a.Changes, x)
+			text = x.request(c.Text)
+		}
+		a.ExecutionID = execution
 		if batch != nil {
 			batch.Tasks[batch.launch-1].ExecutionID = a.ExecutionID
 		}
@@ -358,4 +384,23 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 	a.ExecutionID = ""
 	a.Turn = ""
 	s.commit(a, nil)
+}
+
+func onlyAnalysis(id string) bool { return external(id) && id != "opencode-acp" && id != "dsh" }
+func (a *session) canPropose() bool {
+	f := a.Installation.Features
+	return external(a.Installation.Agent) && f.Propose && f.Apply && f.Verify
+}
+func (s *Service) continueProposal(a *session, c Command, id, execution, label, text string) error {
+	a.ExecutionID = execution
+	a.State = "running"
+	a.Turn = uid()
+	a.Notice = ""
+	a.put(Item{ID: id, Turn: a.Turn, State: "complete", ExecutionID: execution, Role: "user", Text: label})
+	a.transition(execution, "running")
+	if e := s.commit(a, &c); e != nil {
+		return e
+	}
+	s.startNative(a, text)
+	return nil
 }

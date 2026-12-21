@@ -34,6 +34,7 @@ export function LiveWheel({
     try {
       const t = items[i]
       if (t) set(await host<Preview>('HandoffFor', s.ID, t.Agent, t.Path))
+      else set(await host<Preview>('HandoffPreview', s.ID))
     } catch (e) {
       report(String(e))
     } finally {

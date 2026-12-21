@@ -88,7 +88,7 @@ func (s *Service) ControlBatch(c BatchAction) (Batch, error) {
 		}
 		b.State = "paused"
 	case "verify", "retry", "link", "supplement":
-		if external(b.Worker) && c.Action == "verify" {
+		if onlyAnalysis(b.Worker) && c.Action == "verify" {
 			return Batch{}, stale
 		}
 		if c.Action == "link" {

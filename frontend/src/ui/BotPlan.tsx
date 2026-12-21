@@ -21,7 +21,8 @@ export function BotPlan({
   busy: boolean
 }) {
   const [review, open] = useState(false)
-  const defaultMode = !!b.Worker ? 'read' : 'verify'
+  const onlyRead = !!b.Worker && !['opencode-acp', 'dsh'].includes(b.Worker)
+  const defaultMode = onlyRead ? 'read' : 'verify'
   const [mode, setMode] = useState(defaultMode)
   const [scope, setScope] = useState<{
     Remote: string
@@ -176,7 +177,7 @@ export function BotPlan({
                 重试 · 回到队尾
               </button>
             )}
-            {!b.Worker && task.State === 'analyzed' && task.Mode === 'read' && (
+            {!onlyRead && task.State === 'analyzed' && task.Mode === 'read' && (
               <button
                 className="guide"
                 disabled={busy}
@@ -244,7 +245,7 @@ export function BotPlan({
               busy={busy}
               value={mode}
               options={
-                !!b.Worker
+                onlyRead
                   ? [{ label: '仅分析', value: 'read' }]
                   : [
                       { label: '仅分析', value: 'read' },

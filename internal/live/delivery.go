@@ -150,7 +150,7 @@ func (s *Service) gitScope(a *session) (GitScope, []gitFile) {
 		row.Reason = "请先核对上次交付结果"
 	}
 	reuse := len(files) == 0 && canContinue(row)
-	if (!reuse && (a.State != "ready" || a.link == nil)) || (reuse && a.State != "ready" && a.State != "offline") || a.shipping() || len(a.Queue) > 0 || a.ExecutionID != "" {
+	if (!reuse && (a.State != "ready" || a.link == nil && !a.canPropose())) || (reuse && a.State != "ready" && a.State != "offline") || a.shipping() || len(a.Queue) > 0 || a.ExecutionID != "" {
 		row.Reason = "请在原会话连接就绪后操作"
 	}
 	if !reuse && a.LimitReason != "" {
@@ -258,6 +258,9 @@ func (s *Service) beginGit(a *session, req GitRequest) error {
 		return s.startGit(a, row, r, nil, "")
 	}
 	c := Command{ID: uid(), Session: a.ID, Action: "send", Text: gitPrompt(r.Branch, p)}
+	if a.canPropose() {
+		return s.continueProposal(a, c, c.ID, r.Execution, c.Text, c.Text)
+	}
 	call := a.start(Item{ID: c.ID, ExecutionID: r.Execution, Role: "user", Text: c.Text})
 	if e := s.commit(a, &c); e != nil {
 		return e
@@ -324,7 +327,7 @@ func (s *Service) finishDelivery(a *session, r GitReceipt, stage, note string) {
 	r.Note = note
 	a.Ship = &r
 	if a.State == "delivering" {
-		if a.link == nil {
+		if a.link == nil && !a.canPropose() {
 			a.State = "offline"
 		} else {
 			a.State = "ready"

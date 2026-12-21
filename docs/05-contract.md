@@ -511,3 +511,6 @@ PrepareAntigravity(path) 仅接受已检测的 agy 安装。Installation 增加 
 
 ### AG-08 ZCode
 入口 Agent=zcode。帧示例为 {"id":"req1","method":"session/subscribe","params":{"sessionId":"z","deliveryKind":"desktop-continuous","includeSnapshot":true,"afterSeq":3}}。无 jsonrpc 字段。订阅确认内嵌 snapshot，验证 workspacePath、原会话与模型。旧事件不归入新尝试，NativeCursor 仅在匹配会话按序递增。session/send.accepted 不等同于成功，依据 turn.completed 的 resultType 和实际回复分别记账。交互请求按原 id 答复，禁止扩大工具范围。
+
+### AG-09 宿主受控执行
+Features.Propose、Apply、Verify 代表当前通道与宿主组合的有效能力。OpenCode ACP 和 DSH 已建立会话使用 {"Action":"send","EditPath":"sum.js","Text":"修正求和"}。建议返回 summary、verification、content 三个字符串。审批继续使用 plan 与 command 两个决定。改稿保留原验收条件，基线、文件版本与工作树重新核对。仅已验证的变更可按作用域进入提交预检。

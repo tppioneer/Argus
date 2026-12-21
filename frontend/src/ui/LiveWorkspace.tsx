@@ -227,7 +227,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       .catch((e) => report(String(e)))
   }
   const reviewing = session?.Changes?.find((x) => x.CommandID === side)
-  const canEdit = features?.StructuredEdit && (!id || (ready && !queueing))
+  const [readChoices, setRead] = useState<Record<string, boolean>>({})
+  const proposal = id && ready && !queueing && features?.Propose && !features.StructuredEdit
+  const canEdit =
+    (features?.StructuredEdit && (!id || (ready && !queueing))) ||
+    (proposal && (!readChoices[key] || !!session?.TaskID))
   const canRead =
     !canEdit && features?.ProjectRead && !session?.TaskID && (!id || (ready && !queueing))
   const fileAction = canRead ? '查阅文件' : '修改文件'
@@ -905,6 +909,22 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                             />
                           ))}
                       </span>
+                    )}
+                    {proposal && !session?.TaskID && (
+                      <Dropdown
+                        heading="文件用途"
+                        label="文件用途"
+                        options={[
+                          { value: 'read', label: '查阅' },
+                          { value: 'propose', label: '建议修改' },
+                        ]}
+                        busy={busy}
+                        value={canRead ? 'read' : 'propose'}
+                        select={(v) => {
+                          setRead({ ...readChoices, [key]: v === 'read' })
+                          modify({ ...paths, [key]: '' })
+                        }}
+                      />
                     )}
                     {(canEdit || canRead) && (
                       <button
