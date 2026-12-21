@@ -17,8 +17,16 @@ func (a *session) persistExecution(tx *sql.Tx, c *Command) error {
 	if a.ExecutionID != "" && a.State == "starting" && (c == nil || c.Action == "continue") {
 		for _, it := range a.Items {
 			if it.ExecutionID == a.ExecutionID && it.State == "sending" && it.Role == "user" {
-				if _, err := tx.Exec("INSERT INTO executions(execution_id,project_id,session_id,command_id,state) VALUES(?,?,?,?,?) ON CONFLICT(execution_id) DO NOTHING", it.ExecutionID, a.ProjectID, a.ID, it.ID, "starting"); err != nil {
+				result, err := tx.Exec("INSERT INTO executions(execution_id,project_id,session_id,command_id,state) VALUES(?,?,?,?,?) ON CONFLICT(execution_id) DO NOTHING", it.ExecutionID, a.ProjectID, a.ID, it.ID, "starting")
+				if err != nil {
 					return err
+				}
+				if n, err := result.RowsAffected(); err != nil {
+					return err
+				} else if n > 0 {
+					if err = a.recordState(tx, it.ExecutionID, "starting", 1); err != nil {
+						return err
+					}
 				}
 				if _, err := tx.Exec("INSERT INTO command_bindings VALUES(?,?) ON CONFLICT(command_id) DO NOTHING", it.ID, it.ExecutionID); err != nil {
 					return err
@@ -42,6 +50,9 @@ func (a *session) persistExecution(tx *sql.Tx, c *Command) error {
 			if _, err := tx.Exec("INSERT INTO executions(execution_id,project_id,session_id,command_id,state) VALUES(?,?,?,?,?)", id, a.ProjectID, a.ID, c.ID, "queued"); err != nil {
 				return err
 			}
+			if err := a.recordState(tx, id, "queued", 1); err != nil {
+				return err
+			}
 		}
 		if id != "" {
 			if _, err := tx.Exec("INSERT INTO command_bindings VALUES(?,?)", c.ID, id); err != nil {
@@ -60,7 +71,15 @@ func (a *session) persistExecution(tx *sql.Tx, c *Command) error {
 		}
 	}
 	for id, state := range a.states {
-		if _, err := tx.Exec("UPDATE executions SET state=?,revision=revision+1 WHERE execution_id=? AND state<>?", state, id, state); err != nil {
+		var revision int
+		err := tx.QueryRow("UPDATE executions SET state=?,revision=revision+1 WHERE execution_id=? AND state<>? RETURNING revision", state, id, state).Scan(&revision)
+		if err == sql.ErrNoRows {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if err = a.recordState(tx, id, state, revision); err != nil {
 			return err
 		}
 	}

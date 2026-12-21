@@ -352,6 +352,8 @@ func (s *Service) runCheck(ctx context.Context, cancel context.CancelFunc, a *se
 		state, note = "stopped", "验证已停止"
 	} else if err != nil {
 		state, note = "failed", "验证未通过"
+	} else if strings.Contains(x.Output, "[no test files]") || strings.Contains(x.Output, "Ran 0 tests") || strings.Contains(x.Output, "# tests 0") || strings.Contains(x.Output, "ℹ tests 0") {
+		state, note = "skipped", "没有发现测试，尚未验证"
 	}
 	if root, _, e := s.checkSource(a, x, x.After); e != nil {
 		state, note = "unverified", "文件发生变化，请核对测试结果"

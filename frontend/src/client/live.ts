@@ -174,3 +174,33 @@ export type ChangeRecord = {
   Output: string
   Exit: number | null
 }
+
+export type ExecutionRecord = {
+  ExecutionID: string
+  CommandID: string
+  Revision: number
+  State: string
+  Reconciliation: string
+  Result: null | {
+    ResultID: string
+    FinishedAt: string
+    Agent: string
+    Model: string
+    Thread: string
+    Turns: string[] | null
+    Requests: string[] | null
+    Messages: string[] | null
+    ChangeID: string
+    Check: string
+    Exit: number | null
+    Path: string
+    Version: number
+    Base: string
+    Target: string
+    Branch: string
+  }
+}
+export const executionHistory = (session: string) =>
+  call<ExecutionRecord[]>('ExecutionHistory', session)
+export const compareFile = (session: string, execution: string) =>
+  call<string>('CompareFile', session, execution)

@@ -232,3 +232,45 @@
     margin: 10px 0;
   }
 }
+.execution-records {
+  margin-top: 10px;
+  max-height: calc(100vh - 165px);
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.execution-records > details {
+  border-top: var(--rule);
+  padding: 12px 4px;
+}
+.execution-records summary {
+  cursor: pointer;
+}
+.execution-records strong {
+  color: var(--accent);
+  margin-right: 12px;
+}
+.execution-records span {
+  display: inline-block;
+  vertical-align: bottom;
+  max-width: 58%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.execution-records p,
+.record-source {
+  color: var(--muted);
+  margin: 6px 0;
+}
+.execution-records pre {
+  background: var(--argus-chat-surface);
+  border-radius: 9px;
+  padding: 10px;
+  max-height: 140px;
+  overflow: auto;
+  font-size: 12px;
+  white-space: pre-wrap;
+}

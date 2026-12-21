@@ -111,7 +111,22 @@ func (a *session) expireRequests() {
 }
 func (a *session) persistDecisions(tx *sql.Tx) error {
 	for _, d := range a.Decisions {
-		if _, err := tx.Exec(`INSERT INTO decisions VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(request_id) DO UPDATE SET state=excluded.state,revision=excluded.revision,data=excluded.data WHERE decisions.revision < excluded.revision`, d.ID, d.ExecutionID, d.SessionID, d.Kind, d.Revision, d.Scope, d.State, string(encode(d))); err != nil {
+		result, err := tx.Exec(`INSERT INTO decisions VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(request_id) DO UPDATE SET state=excluded.state,revision=excluded.revision,data=excluded.data WHERE decisions.revision < excluded.revision`, d.ID, d.ExecutionID, d.SessionID, d.Kind, d.Revision, d.Scope, d.State, string(encode(d)))
+		if err != nil {
+			return err
+		}
+		n, err := result.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			continue
+		}
+		kind := "DecisionResolved"
+		if d.State == "pending" {
+			kind = "DecisionRequested"
+		}
+		if err = emitReceipt(tx, kind, d.ID, d.Revision, d.ExecutionID, d.State); err != nil {
 			return err
 		}
 	}

@@ -332,6 +332,31 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.equal(readFileSync(file, 'utf8'), 'module.exports = (a,b) => a+b;\n')
       assert.equal(calls, 8)
       await capture('codex-verified')
+      await click('执行记录')
+      await page.locator('.execution-records strong', { hasText: '验证通过' }).first().waitFor()
+      await capture('codex-records')
+    })
+    await run(async (page, click, capture) => {
+      await enter(page)
+      await page.locator('.live-history button').first().click()
+      await click('执行记录')
+      const records = page.locator('.execution-records')
+      await records.getByText(/sum.js · v2 .*退出码 0/).waitFor()
+      assert.equal(await records.getByText('验证通过', { exact: true }).count(), 1)
+      await records.getByText('查看来源').first().click()
+      await records
+        .getByText(/^轮次 /)
+        .first()
+        .waitFor()
+      assert.equal(
+        await records
+          .locator('details[open] .record-source[open] p')
+          .filter({ hasText: /^轮次 / })
+          .count(),
+        2,
+      )
+      assert.equal(calls, 8)
+      await capture('codex-records-reopen')
     })
     assert.equal(mcpCalls, 0)
     assert.equal(readFileSync(configPath, 'utf8'), config)

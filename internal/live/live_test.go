@@ -1,6 +1,7 @@
 package live
 
 import (
+	"database/sql"
 	"fmt"
 	"io"
 	"net/http"
@@ -298,6 +299,44 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("project verification", x.State, x.Output)
 	}
 	t.Log("proposed, revised, applied and ran node --test on a real temporary project")
+	Close(s)
+	s = start()
+	history, e := s.ExecutionHistory(a)
+	if e != nil || len(history) == 0 || history[0].Result == nil {
+		t.Fatal("execution history", e)
+	}
+	result := history[0].Result
+	if result.ExecutionID != x.ExecutionID || result.Check != "passed" || len(result.Turns) != 2 || len(result.Requests) != 3 || result.Version != 2 {
+		t.Fatal("result links", result)
+	}
+	for _, consumer := range []string{"summary", "audit"} {
+		seen := 0
+		var last int64
+		for {
+			n := 0
+			e = consumeReceipts(s.db, consumer, 7, func(_ *sql.Tx, r Receipt) error {
+				if r.Seq <= last {
+					t.Error("event ordering")
+				}
+				last = r.Seq
+				n++
+				if r.Kind == "ResultRecorded" && r.AggregateID == result.ResultID {
+					seen++
+				}
+				return nil
+			})
+			if e != nil {
+				t.Fatal(e)
+			}
+			if n == 0 {
+				break
+			}
+		}
+		if seen != 1 {
+			t.Fatal("result replay", consumer, seen)
+		}
+	}
+	t.Log("two independent paginated consumers and restored execution evidence verified")
 	Close(s)
 	s = nil
 	onDisk, err := os.ReadFile(filepath.Join(home, "config.toml"))

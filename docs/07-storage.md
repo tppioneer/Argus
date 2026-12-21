@@ -129,3 +129,7 @@ LocalData 新增 SaveSettings(Preferences, string)。含业务配置的保存操
 ### LIVE-07 的实际表
 
 真实库 v4 将 native_turns 主键扩充为执行、线程及轮次，迁移保留已有映射。版本化方案和测试证据保存在 live_sessions 的 Changes 投影，决定和执行状态与原消息共用事务。先记录写入或执行意图，再执行一次外部操作并另存结果。未确认操作不自动重发。
+
+### LIVE-08 的实际表
+
+[真实库 v5](../internal/live/receipts.go) 在备份和事务迁移后启用。execution_results 按执行唯一，结果 ID 另有唯一约束。receipt_events 以递增 seq 排序，event_id 唯一，按种类、主体和版本去重。consumer_offsets 按消费者保存连续确认位置。三者不随 live_events 窗口裁剪。旧执行保留原状态，不补作决定或推测历史结果。正式清理需另行考虑证据引用和未消费记录。

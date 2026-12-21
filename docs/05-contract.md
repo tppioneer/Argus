@@ -349,7 +349,7 @@ sessionTitle 携带 sessionId、title，listSession 携带 sessionId、listProje
 <a id="execution-vnext"></a>
 ## 真实执行与 Bot 契约草案
 
-以下为设计期字段，采用逻辑名称。现有 [LiveSession](../frontend/src/client/live.ts) 和 [Go Service](../internal/live/store.go) 实际方法保持原样，未新增 Wails 绑定。协议只允许已注册能力。旧客户端通过适配器继续收发消息，不能把旧 Mock 的批次命令映射为真实授权。
+以下为设计期字段，采用逻辑名称。现有 [LiveSession](../frontend/src/client/live.ts) 和 [Go Service](../internal/live/store.go) 已落地方法以文末 LIVE-05 至 LIVE-08 为准。协议只允许已注册能力。旧客户端通过适配器继续收发消息，不能把旧 Mock 的批次命令映射为真实授权。
 
 ### V0.1 现在预留什么
 
@@ -420,3 +420,11 @@ sessionTitle 携带 sessionId、title，listSession 携带 sessionId、listProje
 ### LIVE-07 的受控修改
 
 新建或就绪会话的 Dispatch 可附 EditPath，必须支持 StructuredEdit。Changes 按版本保存 ExecutionID、Turn、CommandID、Path、Base、Before、After、Summary、Check、Program、Args、State、Exit 和 Output。计划与命令复用 ResolveDecision，Answers.action 取 revise、approve、reject 或 run。只有 revise 传 text。最新决定、执行、项目与基线均需匹配。运行测试时 stop 的 Target 绑定当前执行。详见[受控修改](67-controlled-edits.md)。
+
+### LIVE-08 · 执行记录与事务回执
+
+`Service.ExecutionHistory(sessionID)` 按新到旧返回 ExecutionID、CommandID、State、Revision、可空 Result 与 Reconciliation。Result 中的 Messages、Requests、Turns、ChangeID 是原始材料索引，正文和测试输出仍从同一会话读取。Check 为 passed、failed、unknown 或 not_run。连接断开不是完成信号。旧版记录无结果时显示尚无回执。
+
+`Service.CompareFile(sessionID, executionID)` 仅在该执行最新修订未核实且有方案时可用。记录 FileCompared，返回核对结论，不写目标文件、不推断命令状态。新核对不覆盖原始结果。
+
+宿主在 `consumeReceipts(db, consumer, limit, apply)` 中从已确认位置读取 1–512 条，按 Seq 更新同库投影后一次提交。这是 ReadReceipts 的事务实现，不向前端暴露位置或回调。普通历史查询独立于消费位置。后续跨进程受理另行设计。见[回执实现](68-execution-receipts.md)。

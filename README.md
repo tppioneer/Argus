@@ -1,6 +1,6 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.40 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.40/Argus-Setup-Windows-x64.zip) · [0.6.0.40 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
+[下载 0.6.0.40 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.40/Argus-Setup-Windows-x64.zip) · [0.6.0.41 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
 
 [当前工作范围](docs/02-roadmap.md#当前工作范围)　V0.1 继续真实 Codex 与工作台融合。[我的 Bot 架构](docs/63-my-bot-architecture.md)已纳入 V0.2–V1.0 规划，功能尚未实施。以下 Bot、模型上限与跨项目派发记录仅描述旧版 Mock。
 

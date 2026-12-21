@@ -1,3 +1,4 @@
+import { ExecutionHistory } from './ExecutionHistory.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowUp,
@@ -88,7 +89,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const [id, select] = useState(memory.session)
   const [projectID, selectProject] = useState(memory.project)
   const [collapsed, collapse] = useState(false)
-  const [dialog, open] = useState<'settings' | 'projects' | 'inbox' | 'edit' | ''>('')
+  const [dialog, open] = useState<'settings' | 'projects' | 'inbox' | 'edit' | 'records' | ''>('')
   const key = projectID + '/' + id
   const [busy, lock] = useState(false)
   const [error, report] = useState('')
@@ -406,6 +407,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 <span>
                   {pending?.Blocking ? '等待答复' : state === 'ready' ? '' : label[state]}
                 </span>
+                <button className="guide" onClick={() => open('records')}>
+                  执行记录
+                </button>
                 {change?.After && (
                   <button className="guide" onClick={() => inspect(change.CommandID)}>
                     文件变更
@@ -700,6 +704,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           />
         )}
       </div>
+      {dialog === 'records' && session && (
+        <ExecutionHistory session={session} close={() => open('')} />
+      )}
       {dialog === 'edit' && (
         <EditFile
           path={path}
