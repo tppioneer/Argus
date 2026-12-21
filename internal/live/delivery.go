@@ -130,7 +130,7 @@ func (s *Service) gitScope(a *session) (GitScope, []gitFile) {
 			continue
 		}
 		paths[path] = true
-		if x.State != "verified" || x.Exit == nil || *x.Exit != 0 {
+		if (x.State != "verified" || x.Exit == nil || *x.Exit != 0) && !(x.Commit == row.Head && s.integratedChange(a, x)) {
 			continue
 		}
 		row.Verified = true
@@ -444,7 +444,7 @@ func (s *Service) authorizedDelivery(a *session) {
 		return
 	}
 	for _, t := range b.Tasks {
-		if t.SessionID != a.ID || t.pending() || t.Mode != b.Mode || t.State != "verified" || t.Branch != a.TaskBranch {
+		if t.Integrated || t.SessionID != a.ID || t.pending() || t.Mode != b.Mode || t.State != "verified" || t.Branch != a.TaskBranch {
 			continue
 		}
 		row, _ := s.gitScope(a)

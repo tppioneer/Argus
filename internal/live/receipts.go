@@ -82,7 +82,7 @@ func (a *session) recordState(tx *sql.Tx, id, state string, revision int) error 
 		return err
 	}
 	switch state {
-	case "completed", "failed", "interrupted", "removed", "promoted", "rejected", "skipped", "verified", "stopped", "not_applied", "unverified", "disconnected":
+	case "completed", "failed", "interrupted", "removed", "promoted", "rejected", "skipped", "scoped", "verified", "stopped", "not_applied", "unverified", "disconnected":
 	default:
 		return nil
 	}
@@ -127,6 +127,8 @@ func (a *session) recordState(tx *sql.Tx, id, state string, revision int) error 
 			r.Target = digest([]byte(x.After))
 		}
 		switch {
+		case state == "scoped":
+			r.Check = "scoped"
 		case state == "verified":
 			r.Check = "passed"
 		case state == "failed" && x.Exit != nil:

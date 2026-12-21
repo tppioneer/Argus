@@ -4,6 +4,7 @@ import { lineDiff } from '../client/results.js'
 import type { ChangeRecord, LiveSession } from '../client/live.js'
 import { highlight } from './Inspector.js'
 import { Dialog } from './Controls.js'
+import { Dropdown } from './Dropdown.js'
 import './live-change.css'
 
 export function ChangeApproval({
@@ -25,13 +26,17 @@ export function ChangeApproval({
   owner: LiveSession
   command: boolean
   busy: boolean
-  submit: (action: string, text?: string) => void
+  submit: (action: string, text?: string, test?: string) => void
   note: string
   edit: (value: string) => void
   preview: () => void
   later?: () => void
 }) {
-  const revising = !!note.trim()
+  const revising = !command && !!note.trim()
+  const [mode, choose] = useState('full')
+  const [filter, setFilter] = useState('')
+  const test = mode === 'scope' ? filter.trim() : ''
+  const pattern = test.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const [deferred, defer] = useState(false)
   if (deferred)
     return (
@@ -52,9 +57,43 @@ export function ChangeApproval({
         </small>
         {command ? (
           <>
-            <code>
-              {review.Program} {review.Args?.join(' ')}
-            </code>
+            {owner.TaskID && owner.Workspace && review.Args?.[0] === '--test' && (
+              <Dropdown
+                label="验证范围"
+                heading="验证范围"
+                busy={busy}
+                value={mode}
+                select={choose}
+                options={[
+                  { value: 'full', label: '本树全量' },
+                  { value: 'scope', label: '相关测试与基线对照' },
+                ]}
+              />
+            )}
+            {mode === 'scope' ? (
+              <>
+                <input
+                  className="test-name"
+                  value={filter}
+                  maxLength={120}
+                  onChange={(e) => setFilter(e.target.value)}
+                  placeholder="输入测试名称片段，按字面匹配"
+                  aria-label="测试名称片段"
+                />
+                <code>
+                  临时基线 {review.Commit.slice(0, 10)} 和本树全量 · {review.Program} --test
+                  --test-reporter=tap
+                </code>
+                <code>
+                  本树相关 · {review.Program} --test --test-reporter=tap --test-name-pattern=
+                  {pattern || '…'}
+                </code>
+              </>
+            ) : (
+              <code>
+                {review.Program} {review.Args?.join(' ')}
+              </code>
+            )}
             <p>
               验证 {review.Path}。执行项目测试代码，可能写文件、启动进程或联网。仅允许可信项目。
             </p>
@@ -117,9 +156,9 @@ export function ChangeApproval({
         ) : (
           <button
             className="primary"
-            disabled={busy || (!command && !seen)}
+            disabled={busy || (!command && !seen) || (mode === 'scope' && !test)}
             title={!command && !seen ? '请先查看本版差异并标记已查看' : undefined}
-            onClick={() => submit(command ? 'run' : 'approve')}
+            onClick={() => submit(command ? 'run' : 'approve', '', test)}
           >
             {command ? '仅允许本次' : '开始修复'}
           </button>

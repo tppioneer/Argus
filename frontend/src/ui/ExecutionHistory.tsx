@@ -5,6 +5,7 @@ import {
   type ExecutionRecord,
   type LiveSession,
 } from '../client/live.js'
+import { TestResults } from './Verification.js'
 import { Dialog } from './Controls.js'
 
 const status: Record<string, string> = {
@@ -25,6 +26,7 @@ const status: Record<string, string> = {
   promoted: '已转为引导',
   rejected: '已拒绝',
   skipped: '未验证',
+  scoped: '相关通过 · 单项全量有基线失败',
   verified: '验证通过',
   stopped: '已停止',
   not_applied: '未修改',
@@ -112,12 +114,16 @@ export function ExecutionHistory({ session, close }: { session: LiveSession; clo
                       .join(' · ')}
                   </p>
                 )}
-                {x?.Output && (
-                  <pre>
-                    {[x.Program, ...(x.Args ?? [])].join(' ')}
-                    {'\n'}
-                    {x.Output}
-                  </pre>
+                {x?.Tests ? (
+                  <TestResults change={x} />
+                ) : (
+                  x?.Output && (
+                    <pre>
+                      {[x.Program, ...(x.Args ?? [])].join(' ')}
+                      {'\n'}
+                      {x.Output}
+                    </pre>
+                  )
                 )}
                 {x?.State === 'unverified' && x.After && (
                   <>

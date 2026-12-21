@@ -23,7 +23,9 @@ DROP TABLE turn_v3;
 `
 
 type Change struct {
-	Requirements                                                                           []string `json:",omitempty"`
+	TestName                                                                               string      `json:",omitempty"`
+	Tests                                                                                  *Comparison `json:",omitempty"`
+	Requirements                                                                           []string    `json:",omitempty"`
 	Commit                                                                                 string
 	ExecutionID, CommandID, Turn, Path, Branch, Base, Before, After, Summary, Check, State string
 	Version                                                                                int
@@ -298,6 +300,14 @@ func (s *Service) resolveChange(a *session, d *Decision, r Resolution, cmd Comma
 		return "", err
 	}
 	root.Close()
+	if name := strings.TrimSpace(r.Answers["test"]); op == "run" && name != "" {
+		if a.TaskID == "" || a.Workspace == "" || len(x.Args) != 1 || x.Args[0] != "--test" || len([]rune(name)) > 120 || strings.ContainsAny(name, "\x00\r\n") {
+			return "", invalidTest
+		}
+		x.TestName = name
+		d.Answers = map[string]string{"test": name, "action": "run"}
+	}
+
 	d.Revision++
 	d.State = "approved"
 	if op == "approve" {
@@ -348,8 +358,51 @@ func (l *checkLog) Write(b []byte) (int, error) {
 func (s *Service) runCheck(ctx context.Context, cancel context.CancelFunc, a *session, review Change) {
 	defer s.wg.Done()
 	defer cancel()
-	cmd := exec.CommandContext(ctx, review.Program, review.Args...)
-	cmd.Dir = a.writeDir()
+	var output string
+	var exit int
+	var err error
+	var tests *Comparison
+	var outcome string
+	if review.TestName != "" {
+		tests, outcome = compareTests(ctx, a.Directory, a.writeDir(), review)
+		output, exit = tests.Full.Output, tests.Full.Exit
+	} else {
+		output, exit, err = executeCheck(ctx, a.writeDir(), review.Program, review.Args)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a.checkCancel = nil
+	x := a.change()
+	if s.closed || s.broken || x == nil || x.ExecutionID != review.ExecutionID {
+		return
+	}
+	x.Tests = tests
+	x.Output = output
+	x.Exit = &exit
+	state, note := "verified", "测试通过"
+	if tests != nil {
+		state, note = outcome, tests.Note
+	} else if ctx.Err() != nil {
+		state, note = "stopped", "验证已停止"
+	} else if err != nil {
+		state, note = "failed", "验证未通过"
+	} else if strings.Contains(x.Output, "[no test files]") || strings.Contains(x.Output, "Ran 0 tests") || strings.Contains(x.Output, "# tests 0") || strings.Contains(x.Output, "ℹ tests 0") {
+		state, note = "skipped", "没有发现测试，尚未验证"
+	}
+	if root, _, e := s.checkSource(a, x, x.After); e != nil {
+		state, note = "unverified", "文件发生变化，请核对测试结果"
+	} else {
+		root.Close()
+	}
+	a.endChange(x, state, fmt.Sprintf("%s · %s · 退出码 %d", note, x.Path, exit))
+	if s.commit(a, nil) == nil && state == "verified" && a.TaskID != "" {
+		s.authorizedDelivery(a)
+	}
+}
+
+func executeCheck(ctx context.Context, dir, program string, args []string) (string, int, error) {
+	cmd := exec.CommandContext(ctx, program, args...)
+	cmd.Dir = dir
 	prepare(cmd)
 	cmd.WaitDelay = 2 * time.Second
 	var log checkLog
@@ -367,34 +420,10 @@ func (s *Service) runCheck(ctx context.Context, cancel context.CancelFunc, a *se
 			release()
 		}
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	a.checkCancel = nil
-	x := a.change()
-	if s.closed || s.broken || x == nil || x.ExecutionID != review.ExecutionID {
-		return
-	}
-	x.Output = strings.ToValidUTF8(string(log.data), "�")
+	output := strings.ToValidUTF8(string(log.data), "�")
 	exit := -1
 	if cmd.ProcessState != nil {
 		exit = cmd.ProcessState.ExitCode()
 	}
-	x.Exit = &exit
-	state, note := "verified", "测试通过"
-	if ctx.Err() != nil {
-		state, note = "stopped", "验证已停止"
-	} else if err != nil {
-		state, note = "failed", "验证未通过"
-	} else if strings.Contains(x.Output, "[no test files]") || strings.Contains(x.Output, "Ran 0 tests") || strings.Contains(x.Output, "# tests 0") || strings.Contains(x.Output, "ℹ tests 0") {
-		state, note = "skipped", "没有发现测试，尚未验证"
-	}
-	if root, _, e := s.checkSource(a, x, x.After); e != nil {
-		state, note = "unverified", "文件发生变化，请核对测试结果"
-	} else {
-		root.Close()
-	}
-	a.endChange(x, state, fmt.Sprintf("%s · %s · 退出码 %d", note, x.Path, exit))
-	if s.commit(a, nil) == nil && state == "verified" && a.TaskID != "" {
-		s.authorizedDelivery(a)
-	}
+	return output, exit, err
 }

@@ -344,10 +344,18 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
                   {r.Reason && <p>{r.Reason}</p>}
                   <details>
                     <summary>核对差异和验证回执</summary>
-                    {s?.Changes?.filter((x) => x.State === 'verified').map((x) => (
+                    {s?.Changes?.filter(
+                      (x) =>
+                        x.State === 'verified' ||
+                        (x.State === 'scoped' &&
+                          batch.Tasks?.some(
+                            (t) => t.Integrated && t.ExecutionID === x.ExecutionID,
+                          )),
+                    ).map((x) => (
                       <div key={x.CommandID}>
                         <b>
-                          {x.Path} · 退出码 {x.Exit}
+                          {x.Path} {x.State === 'scoped' && '· 集成通过，单项全量'} · 退出码{' '}
+                          {x.Exit}
                         </b>
                         <pre>{x.Before}</pre>
                         <pre>{x.After}</pre>

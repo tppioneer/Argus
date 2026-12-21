@@ -180,7 +180,25 @@ export async function resolveDecision(d: LiveDecision, Answers: Record<string, s
   }
 }
 
+export type CheckRun = {
+  Command: string
+  Output: string
+  Exit: number
+  Passed: number
+  Failed: string[] | null
+  Complete: boolean
+}
 export type ChangeRecord = {
+  Commit: string
+  Tests?: {
+    Name: string
+    Note: string
+    Baseline: CheckRun
+    Related: CheckRun
+    Full: CheckRun
+    Existing: string[] | null
+    Added: string[] | null
+  }
   ExecutionID: string
   CommandID: string
   Turn: string

@@ -37,6 +37,7 @@ import brand from './Argus.svg'
 import type { Preferences } from '../contracts/local.js'
 import { resolveDecision, type LiveDecision } from '../client/live.js'
 import { AnswerReceipt, LiveDecisionCard, DecisionInbox, type Choices } from './LiveDecision.js'
+import { TestResults } from './Verification.js'
 import { ChangeApproval, ChangeReview, EditFile } from './LiveChange.js'
 import './live.css'
 import './scrollbars.css'
@@ -335,9 +336,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           }}
           later={later}
           busy={busy || failure}
-          submit={(action, text = '') => {
+          submit={(action, text = '', test = '') => {
             if (action === 'revise') inspect('')
-            void answer(d, { action, text })
+            void answer(d, { action, text, test })
           }}
         />
       )
@@ -1009,12 +1010,15 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   </span>
                 </footer>
               </div>
-              {change?.Exit != null && (
-                <details className="check-output">
-                  <summary>测试输出 · 退出码 {change.Exit}</summary>
-                  <pre>{change.Output}</pre>
-                </details>
-              )}
+              {change?.Exit != null &&
+                (change.Tests ? (
+                  <TestResults change={change} />
+                ) : (
+                  <details className="check-output">
+                    <summary>测试输出 · 退出码 {change.Exit}</summary>
+                    <pre>{change.Output}</pre>
+                  </details>
+                ))}
             </main>
           ))}
         {code && !bots && (

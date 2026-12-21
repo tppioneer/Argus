@@ -74,6 +74,7 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	integrating        context.CancelFunc
 	connection         func(context.Context, *nativeTurn) *exec.Cmd
 	prepareProvider    func(string)
 	export             func() (string, error)
@@ -399,6 +400,9 @@ func (s *Service) ChooseDirectory() (string, error) {
 func Close(s *Service) {
 	s.mu.Lock()
 	s.closed = true
+	if s.integrating != nil {
+		s.integrating()
+	}
 	for _, a := range s.sessions {
 		if a.checkCancel != nil {
 			a.checkCancel()

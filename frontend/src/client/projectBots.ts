@@ -34,6 +34,7 @@ export const newBot = (project: string, program: string): ProjectBot => ({
   ],
 })
 export type BotTask = {
+  Integrated?: boolean
   Agent: string
   Program: string
   ScopeCount: number
@@ -60,6 +61,13 @@ export type BotTask = {
   Checks: string[]
 }
 export type Batch = {
+  Integrations?: {
+    Note: string
+    Revision: number
+    Titles: string[]
+    Commit: string
+    Full: import('./live.js').CheckRun | null
+  }[]
   Worker: string
   Authorization: string
   Notice: string

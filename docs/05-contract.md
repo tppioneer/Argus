@@ -528,3 +528,9 @@ ZCode 4.2.0 创建参数采用 `{"mode":"guarded","toolAllowlist":["ArgusNoTools
 ### V0.9.1 结果预览
 
 BatchReport 与 SaveBatchPreview 沿用现有参数。首段记录批次修订，例如「6 条来源 · 5 项任务 · v2 · 批次修订 17」。另存为只写入与当前预览逐字一致的宿主快照。等待决定与已答复分列。
+
+### V0.9.1 · 任务分项与集成验证
+
+- 对已写入工作树的 Node 任务，命令决定可携带 `Answers.test`。空值保留原全量命令。其余值作为至多 120 字的名称片段，转义后以独立 argv 参数传给已检测程序。仅本次允许三次运行，均以 TAP 记录。
+- `Change.Tests` 包含 Baseline、Related、Full 原始输出、命令、退出码及 Existing、Added。主回执保留本树全量退出码。相关通过但只剩基线失败为 scoped，单独不能交付。改动依赖可进入下一项验证，集成时必须同时选中待集成依赖。
+- `ControlBatch` 的 integrate 动作要求 BatchID、Revision、Text（显式任务 ID 数组的 JSON 字符串）。至少两项，限定同提交、同 Node、未变动的已确认文件。仅在独立 Git 副本执行三方合并与全量测试。结果写入 Batch.Integrations，绑定当时的回执及修订。成功后原 scoped 的任务保留原始证据，后续仅能另外确认分支交付。

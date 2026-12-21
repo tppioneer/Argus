@@ -17,6 +17,7 @@ CREATE TABLE bot_revisions(batch TEXT NOT NULL REFERENCES bot_batches(id),revisi
 `
 
 type Task struct {
+	Integrated                                            bool `json:",omitempty"`
 	Agent, Program                                        string
 	ScopeRevision, ScopeCount, ReviewedUntil              int
 	RelatedTask                                           string
@@ -31,6 +32,7 @@ type Task struct {
 	Checks                                                []string
 }
 type Batch struct {
+	Integrations                                                                               []Integration `json:",omitempty"`
 	Baseline                                                                                   string
 	Worker                                                                                     string
 	Origin                                                                                     string
@@ -54,7 +56,9 @@ type Approval struct {
 }
 type dbReader interface{ QueryRow(string, ...any) *sql.Row }
 
-func (t Task) pending() bool { return t.State == "verified" && t.ScopeCount < len(t.Sources) }
+func (t Task) pending() bool {
+	return (t.State == "verified" || t.State == "scoped") && t.ScopeCount < len(t.Sources)
+}
 
 // Legacy verified tasks may have gained sources since the edit was proposed.
 // The earliest immutable revision for that execution is the approved input.

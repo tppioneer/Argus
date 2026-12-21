@@ -1,3 +1,4 @@
+import { IntegrationPanel, TestResults } from './Verification.js'
 import { Branches } from './GitDelivery.js'
 import { useState, useEffect } from 'react'
 import { programNames } from './AgentHistory.js'
@@ -136,6 +137,7 @@ export function BotPlan({
     running: '执行中',
     interrupted: '已中断',
     unconfirmed: '原生队列待核实',
+    scoped: '相关通过 · 待集成',
     verified: '已验证',
     candidate: '待确认',
     decision: '等待决定',
@@ -155,6 +157,14 @@ export function BotPlan({
         方案 v{b.Version}　
         {b.State === 'review' ? '尚未派发' : b.State === 'approved' ? '本版已确认' : b.RevisionNote}
       </p>
+      <IntegrationPanel
+        key={b.ID + ':' + b.Revision}
+        b={b}
+        byId={byId}
+        busy={busy}
+        control={control}
+        root={root}
+      />
       {b.Notice && <p role="alert">{b.Notice}</p>}
       {b.Authorization && (
         <div className="review-actions">
@@ -168,7 +178,7 @@ export function BotPlan({
           <button onClick={() => toggle(!fold)}>{fold ? '展开任务' : '折叠任务'}</button>
           <button onClick={() => show(true)}>查看全部结果</button>
           {b.State === 'done' ? (
-            <b>已完成分析</b>
+            <b>{items.some((t) => t.State === 'scoped') ? '等待集成验证' : '已完成分析'}</b>
           ) : (
             <button
               className="primary"
@@ -300,6 +310,13 @@ export function BotPlan({
                 打开来源会话
               </button>
             )}
+            <TestResults
+              change={byId
+                .get(task.SessionID)
+                ?.Changes?.slice()
+                .reverse()
+                .find((x) => x.ExecutionID === task.ExecutionID)}
+            />
             <dl className="source-checks">
               {task.Sources.map((n, j) => (
                 <div key={n}>

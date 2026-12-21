@@ -88,14 +88,14 @@ func (s *Service) editTask(a *session, x *Change) (*Batch, error) {
 	}
 	for i := range b.Tasks {
 		t := &b.Tasks[i]
-		if t.ID != a.TaskID || t.SessionID != a.ID || t.State != "analyzed" && t.State != "verified" {
+		if t.ID != a.TaskID || t.SessionID != a.ID || t.State != "analyzed" && t.State != "verified" && t.State != "scoped" {
 			continue
 		}
 		if t.Mode == "read" {
 			return nil, errors.New("请先在任务详情中允许本项修改与测试")
 		}
 		for _, k := range t.Depends {
-			if b.Tasks[k-1].State != "verified" {
+			if b.Tasks[k-1].State != "verified" && b.Tasks[k-1].State != "scoped" {
 				return nil, errors.New("请等待依赖任务验证通过")
 			}
 		}
@@ -106,6 +106,7 @@ func (s *Service) editTask(a *session, x *Change) (*Batch, error) {
 		if t.pending() {
 			return nil, errors.New("新增要求待核对，请从任务详情发起补充分析")
 		}
+		t.Integrated = false
 		t.ScopeCount = len(t.Sources)
 		t.ScopeRevision = b.Revision + 1
 		x.Commit = head

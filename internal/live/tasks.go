@@ -73,6 +73,8 @@ func (s *Service) ControlBatch(c BatchAction) (Batch, error) {
 	}
 	b.Notice = ""
 	switch c.Action {
+	case "integrate":
+		return s.integrate(b, p, c.Text)
 	case "group":
 		if e = b.groupReads(); e != nil {
 			return Batch{}, e
@@ -165,7 +167,7 @@ func (b Batch) eligible(t Task) bool {
 	}
 	for _, n := range t.Depends {
 		state := b.Tasks[n-1].State
-		if state != "analyzed" && state != "verified" {
+		if state != "analyzed" && state != "verified" && state != "scoped" {
 			return false
 		}
 	}
@@ -311,6 +313,13 @@ func (a *session) finishTask(tx *sql.Tx) error {
 			t.State = "unconfirmed"
 			t.Summary = "原生队列待核实，未重发"
 		}
+		if outcome == "scoped" || outcome == "failed" && len(a.Changes) > 0 && a.Changes[len(a.Changes)-1].Tests != nil && a.Changes[len(a.Changes)-1].ExecutionID == t.ExecutionID {
+			x := a.Changes[len(a.Changes)-1]
+			if outcome == "scoped" {
+				t.State = "scoped"
+			}
+			t.Summary = x.Tests.Note + " · " + x.Path
+		}
 		if outcome == "verified" {
 			t.State = "verified"
 			t.Summary = "测试通过 · " + a.Changes[len(a.Changes)-1].Path
@@ -327,7 +336,7 @@ func (a *session) finishTask(tx *sql.Tx) error {
 		}
 		done := true
 		for _, task := range b.Tasks {
-			if task.State != "analyzed" && task.State != "verified" {
+			if task.State != "analyzed" && task.State != "verified" && task.State != "scoped" {
 				done = false
 			}
 		}
@@ -424,7 +433,7 @@ func (s *Service) batchReport(id string, rev int, save bool, expected *string) (
 	}
 	fmt.Fprintf(&text, "# 项目结果 · %s\n\n%d 条来源 · %d 项任务 · v%d · 批次修订 %d\n", project, len(b.Sources), len(b.Tasks), b.Version, b.Revision)
 	for _, t := range b.Tasks {
-		status := map[string]string{"verified": "已验证", "analyzed": "已分析", "ready": "待派发", "decision": "等待决定", "scope": "核对范围", "running": "执行中", "interrupted": "中断", "unconfirmed": "待核实"}[t.State]
+		status := map[string]string{"scoped": "相关通过 · 待集成", "verified": "已验证", "analyzed": "已分析", "ready": "待派发", "decision": "等待决定", "scope": "核对范围", "running": "执行中", "interrupted": "中断", "unconfirmed": "待核实"}[t.State]
 		if t.State == "verified" {
 			status = fmt.Sprintf("修订 %d 已验证 %d 条，待核对 %d 条", t.ScopeRevision, t.ScopeCount, len(t.Sources)-t.ScopeCount)
 		}
@@ -478,10 +487,19 @@ func (s *Service) batchReport(id string, rev int, save bool, expected *string) (
 			}
 			for _, x := range a.Changes {
 				fmt.Fprintf(&text, "\n%s · v%d · %s\n", x.Path, x.Version, x.State)
+				if x.Tests != nil {
+					text.WriteString(x.Tests.description())
+				}
 				if x.Exit != nil {
 					fmt.Fprintf(&text, "测试退出码 %d\n", *x.Exit)
 				}
 			}
+		}
+	}
+	for _, v := range b.Integrations {
+		fmt.Fprintf(&text, "\n## 集成验证 · %s\n\n%s · %v · 回执 %v\n", v.Note, v.Commit, v.Titles, v.Results)
+		if v.Full != nil {
+			fmt.Fprintf(&text, "%s · 退出码 %d · 通过 %d · 失败 %v\n", v.Full.Command, v.Full.Exit, v.Full.Passed, v.Full.Failed)
 		}
 	}
 	text.WriteString("\n## 追溯信息\n\n批次 " + b.ID + "\n")
