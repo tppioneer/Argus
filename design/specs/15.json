@@ -4,7 +4,7 @@
   "title": "预览本次分配",
   "section": "模型调度",
   "baseline": "../screenshots/15-auto-preview.png",
-  "sha256": "419f028c0553c18327854cebb87f0206c94e9da8dcb91b2ae31227d53cabead1",
+  "sha256": "ca6aa67e4d95cac1fc41954cef2a6fb3fd2bba0890a9536d9aeb9036a9f9dcea",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -38,9 +38,9 @@
       "selector": "dialog.dr-popup.sm-dialog",
       "box": [
         430,
-        257.59,
+        263.59,
         556,
-        384.8
+        372.8
       ],
       "style": 0
     },
@@ -60,7 +60,7 @@
       "selector": "button",
       "box": [
         931,
-        285.59,
+        291.59,
         27,
         27
       ],
@@ -74,9 +74,9 @@
       "selector": "h2",
       "box": [
         458,
-        285.59,
+        291.59,
         217.88,
-        27
+        24
       ],
       "style": 3
     },
@@ -85,9 +85,9 @@
       "selector": "header",
       "box": [
         458,
-        285.59,
+        291.59,
         500,
-        51
+        45
       ],
       "style": 4
     },
@@ -107,18 +107,18 @@
       "selector": "button",
       "box": [
         739.78,
-        575.39,
+        569.39,
         93.61,
         39
       ],
       "style": 6
     },
     {
-      "label": "模拟分配",
+      "label": "开始执行",
       "selector": "button.primary.sm-assign",
       "box": [
         843.39,
-        575.39,
+        569.39,
         114.61,
         39
       ],
@@ -129,9 +129,9 @@
       "selector": "div.dr-content",
       "box": [
         430,
-        257.59,
+        263.59,
         556,
-        384.8
+        372.8
       ],
       "style": 8
     },
@@ -175,7 +175,7 @@
         458,
         502.39,
         500,
-        19
+        16
       ],
       "style": 12
     },
@@ -184,18 +184,18 @@
       "selector": "div.sm-preview-note",
       "box": [
         458,
-        529.39,
+        526.39,
         500,
-        19
+        16
       ],
       "style": 13
     },
     {
-      "label": "返回编辑 模拟分配",
+      "label": "返回编辑 开始执行",
       "selector": "div.dr-footer",
       "box": [
         458,
-        575.39,
+        569.39,
         500,
         39
       ],

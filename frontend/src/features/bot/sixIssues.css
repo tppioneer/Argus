@@ -832,3 +832,34 @@ button.six-row:hover {
 .six-retry:hover {
   background: #edf5ff;
 }
+
+.rl-analysis-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #425979;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rl-analysis-only input {
+  accent-color: #0877ed;
+}
+.rl-analysis-note {
+  text-align: center;
+  font-size: 13px;
+  color: #64748b;
+  padding: 12px;
+}
+.rl-approval .rl-plan-action {
+  padding: 6px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+  color: #465d77;
+}
+.rl-approval .rl-plan-action:hover {
+  background: #e3edf9;
+}
+.rl-approval .rl-plan-action:disabled {
+  opacity: 0.5;
+}

@@ -403,7 +403,8 @@ export function SixIssues({
                 <button
                   className="six-link"
                   onClick={() => {
-                    edit(p.split ? '把两张订单问题合并处理' : splitRequest)
+                    const example = p.split ? '把两张订单问题合并处理' : splitRequest
+                    edit(draft.trim() ? draft + '\n' + example : example)
                     warn('')
                   }}
                 >

@@ -4,7 +4,7 @@
   "title": "重新配置推送分支",
   "section": "会话快捷操作",
   "baseline": "../screenshots/H02H-edit.png",
-  "sha256": "382272b34308fd38967f52e4419e99e6e8aeba114f21c335315afeafb588f30f",
+  "sha256": "b14d01507e3bb6dade9f79c1f010dd7300849d293c5e69fcbcf8728e5c366d7d",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -173,9 +173,9 @@
       "label": "预览提示词",
       "selector": "button",
       "box": [
-        842.98,
+        843,
         517.81,
-        103.02,
+        103,
         35
       ],
       "state": {
@@ -317,7 +317,7 @@
       "style": 22
     },
     {
-      "label": "下次单击「提交代码」，按此配置直接发送提示词到当前会话。 Ctrl + ",
+      "label": "下次单击「提交并推送」，直接发送提示词到当前会话。 Ctrl + 鼠标左",
       "selector": "div.qa-remember",
       "box": [
         470,
@@ -442,9 +442,9 @@
       "selector": "div.qa-change-head",
       "box": [
         487.44,
-        42.8,
+        48.8,
         446,
-        40
+        37
       ],
       "style": 31
     },
@@ -475,7 +475,7 @@
       "selector": "div.rr-prose",
       "box": [
         486.44,
-        0.5,
+        6.5,
         709.13,
         27.3
       ],

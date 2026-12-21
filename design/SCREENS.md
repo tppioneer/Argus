@@ -1,4 +1,4 @@
-# Argus Windows · 180 个界面状态
+# Argus Windows · 182 个界面状态
 
 按原型顺序编排。点首列打开原始 PNG，核对关键操作后的画面。编号含前导零、字母或前缀 B、F、S、P、C、H，与 [screens.json](screens.json) 的 `no` 一致。界面行为和反例见 [交互与验收](INTERACTIONS.md)。
 
@@ -52,7 +52,7 @@
 | [14 · 固定模型或自动轮询](screenshots/14-select.png) | `/argus-modes.html#select` | 在单个 Agent 模式打开模型选择器 | 优先分给占用会话最少的可用模型。占用相同时轮流分配，用户无需手填速率。 |
 | [15 · 预览本次分配](screenshots/15-auto-preview.png) | `/argus-modes.html#select` | 选择「自动轮询」，发送任务，停在分配预览 | GPT-5.3-Codex 当前空闲。预览阶段还没有占用模型。 |
 | [16 · 下一项任务如何分配](screenshots/16-auto-next.png) | `/argus-modes.html#select` | 确认分配，输入下一条注册验证码任务，重开选择器 | 上一项任务开始运行后，模型占用随之更新。下一次轮到 GPT-5.4 mini。 |
-| [17 · 结束会话，释放占用](screenshots/17-release.png) | `/argus-modes.html#select` | 从左侧打开刚启动的会话，检查结束入口 | 从左侧打开运行中的会话，查看它占用的模型。结束后，模型可供其他任务使用。 |
+| [17 · 停止本次分析，释放占用](screenshots/17-release.png) | `/argus-modes.html#select` | 从左侧打开刚启动的任务，检查停止入口 | 停止本轮后释放模型占用，保留会话记录。 |
 | [18 · 配置轮询池](screenshots/18-pool.png) | `/argus-modes.html#batch-pool` | 进入「设置 → Agent 与模型 → 轮询池」 | 按活跃会话数均衡分配，不预判服务商限流。模型会话数不设上限，任务并发仍由 Bot 控制。 |
 | [19 · 查看调度记录](screenshots/19-log.png) | `/argus-modes.html#batch-log` | 打开调度记录，定位 ORB-245 | ORB-245 保留原分配模型和 HTTP 429 响应。仅记录本次请求结果，不重试、不换模型、不冷却。 |
 
@@ -109,7 +109,9 @@
 
 | 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
 | --- | --- | --- | --- |
-| [44 · 独立会话内确认](screenshots/44-relay-session.png) | `/argus-bot.html#session` | 打开 S-1042 的订单问题 | 直接核对原因、方案、测试和文件范围，可在本会话补充要求或授权修改。 |
+| [44 · 独立会话内确认](screenshots/44-relay-session.png) | `/argus-bot.html#session` | 打开 S-1042 的订单问题 | 核对原因、方案、测试和写入范围。可开始修改、调整方案或拒绝当前版本。 |
+| [44A · 只读分析直接答复](screenshots/44A-read-only.png) | `/argus-bot.html` | 新建独立会话，选择仅分析，输入「弱网下重复提交订单」并推进分析 | 只展示分析结论，不创建审批、写入授权或工作区。 |
+| [44B · 拒绝本次修改](screenshots/44B-declined.png) | `/argus-bot.html#session` | 在 44 点「拒绝」 | 保留原结论和拒绝记录，关闭本版授权。可以补充要求再核对新版。 |
 | [45 · 同项目双单](screenshots/45-parallel-draft.png) | `/argus-bot.html` | 点击首页「同项目并行」示例 | 订单筛选与小屏表头都属于 Orbit Web。按行输入两个问题，发送前可以编辑。 |
 | [46 · 并行只读分析](screenshots/46-parallel-analysis.png) | `/argus-bot.html` | 发送两项问题 | 两项在本对话内分别分析，未授权前不创建写入目录。 |
 | [47 · 两项方案分别确认](screenshots/47-parallel-approval.png) | `/argus-bot.html` | 模拟两项分析完成 | 同一项目的两份方案独立等待确认。修改时默认分别使用独立 worktree。 |
@@ -175,7 +177,7 @@
 | [F08 · 单独核对订单方案](screenshots/F08-plan.png) | `/argus-focus.html` | 开始三项只读分析，再展开 S-1042 的目标文件 | 回到 S-1042 的 v2 方案。展开写入文件，核对来源会话、分支和基线，授权只对这一项生效。 |
 | [F09 · 审批时收到新版](screenshots/F09-stale.png) | `/argus-focus.html` | 在演示场景中模拟审批前方案更新 | 子会话返回 v3，新增重试次数限制。旧版审批失效，核对新版前无法批准。 |
 | [F10 · 核对最新范围后决定](screenshots/F10-new.png) | `/argus-focus.html` | 切到新版方案，重新展开文件范围 | 确认重试最多两次，重新展开两个目标文件。可以允许、拒绝、稍后处理或补充要求。 |
-| [F11 · 区分已授权与已完成](screenshots/F11-done.png) | `/argus-focus.html` | 点「仅允许此项修改」，查看本轮决定 | 三项进入只读分析，一项按 v3 获得修改授权。这里只汇总本轮决定，执行结果稍后回传。 |
+| [F11 · 区分已授权与已完成](screenshots/F11-done.png) | `/argus-focus.html` | 点「开始修改」，查看本轮决定 | 三项进入只读分析，一项按 v3 获得修改授权。这里只汇总本轮决定，执行结果稍后回传。 |
 | [F12 · 恢复第 42 行和草稿](screenshots/F12-resume.png) | `/argus-focus.html` | 按 Esc 或点「返回原位置」 | 按 Esc 或点返回原位置。恢复阅读进度、滚动和文字选区，继续检查时间恰好相等时的行为。 |
 | [F13 · 另一分支 · 整批都在等待](screenshots/F13-blocked.png) | `/argus-focus.html` | 另从 F04 模拟整批等待决定 | 其他 4 项都结束时，剩余 4 项全部受阻。此时只提前提醒一次，稍后再看不会自动授权。 |
 
@@ -185,12 +187,12 @@
 | 编号与截图 | 演练入口 | 操作或场景 | 核对结果 |
 | --- | --- | --- | --- |
 | [63 · 从历史任务进入](screenshots/63-space-entry.png) | `/argus-space.html#history` | 打开 Bot 的「历史任务」 | 在 Bot 的历史任务中查看占用空间、已归档会话和回收入口。 |
-| [64 · 预览安全回收范围](screenshots/64-space-list.png) | `/argus-space.html#open` | 点击「回收空间」，检查默认勾选项 | 8 个工作区共占用 10.2 GB。默认勾选可清理的 5 个，3 个受保护，预计释放 6.4 GB。 |
-| [65 · 查看保护原因](screenshots/65-space-protected.png) | `/argus-space.html#open` | 点「查看 S-1052」核对保护原因 | S-1052 有两处未提交改动。可以打开工作区检查文件，避免丢失本地修改。 |
-| [66 · 选择回收方式](screenshots/66-space-options.png) | `/argus-space.html#open` | 返回列表，展开「回收选项」 | 可以只归档会话，或同时清理符合条件的 Git worktree。清理前再核对一次对象。 |
-| [66A · 按项目核对一次](screenshots/66A-space-confirm.png) | `/argus-space.html#open` | 选择清理并归档，打开确认框，暂不执行 | Orbit Web 与 Nova API 分组列出分支、会话和预计释放量。3 个受保护工作区自动排除。 |
+| [64 · 只归档，默认保留工作区](screenshots/64-space-list.png) | `/argus-space.html#open` | 点击「回收空间」，核对默认勾选项 | 8 个工作区中默认选中 5 项。仅归档会话，保留工作区和本地文件。 |
+| [65 · 查看保护原因](screenshots/65-space-protected.png) | `/argus-space.html#open` | 点「查看 S-1052」核对保护原因 | S-1052 有两处未提交改动，不能清理。可单独归档会话并保留全部文件。 |
+| [66 · 勾选清理并核对数量](screenshots/66-space-options.png) | `/argus-space.html#open` | 关闭详情，勾选「同时清理工作区」 | 归档 5 个会话并清理 5 个工作区，预计释放 6.4 GB。清理前还需核对范围。 |
+| [66A · 按项目核对一次](screenshots/66A-space-confirm.png) | `/argus-space.html#open` | 点「核对清理范围」，暂不执行 | Orbit Web 与 Nova API 分组列出分支、会话和预计释放量。3 个受保护工作区自动排除。 |
 | [67 · 查看回收结果](screenshots/67-space-done.png) | `/argus-space.html#open` | 确认回收五项，检查跳过项 | 示例释放 6.4 GB。未提交、未合并或仍在运行的 3 个工作区继续受保护。 |
-| [67A · 只归档，保留工作区](screenshots/67A-archive-only.png) | `/argus-space.html#open` | 从 64 展开回收选项，选「仅归档会话」，归档默认五项 | 归档 5 个会话，保留所有工作区和本地文件，不释放磁盘空间。 |
+| [67A · 只归档，保留工作区](screenshots/67A-archive-only.png) | `/argus-space.html#open` | 在 64 保持默认选项，点「仅归档」 | 归档 5 个会话，保留所有工作区和本地文件，不释放磁盘空间。 |
 | [68 · 找回已归档会话](screenshots/68-space-archive.png) | `/argus-space.html#open` | 从完成提示查看「已归档」 | 查看原对话、改动记录和提交信息。清理工作目录后，会话历史仍然可查。 |
 | [69 · 恢复原会话和工作区](screenshots/69-space-restore.png) | `/argus-space.html#open` | 选择 S-1042，执行恢复 | 从归档中恢复 S-1042，原会话重新回到项目列表。可检查原提交并继续对话。 |
 | [69A · 回到归档前的工作](screenshots/69A-space-resumed.png) | `/argus-space.html#open` | 打开恢复后的原会话，检查上下文 | 原会话的提交、验证记录和上下文仍然可查，可直接续写新的要求。 |
@@ -271,8 +273,8 @@
 | [H02C · 选择企业 PR 目标](screenshots/H02C-branches.png) | `/argus-thread.html#publish` | 切到 git mr，打开目标分支列表 | 可选择或输入目标分支。企业 PR 不允许与源分支同名。 |
 | [H02D · 提交前同步目标分支](screenshots/H02D-rebase.png) | `/argus-thread.html#publish` | 选择 develop，打开「提交前同步目标分支」 | 当前分支将基于最新的 origin/develop 执行 rebase，Agent 负责预检与生成提交说明。 |
 | [H02E · 预览提交提示词](screenshots/H02E-prompt.png) | `/argus-thread.html#publish` | 点「预览提示词」 | 核对预检、fetch、rebase 与 git mr 的顺序。提示词不携带工作区文件清单或指定文件数。 |
-| [H02F · 复用已保存的提交配置](screenshots/H02F-saved.png) | `/argus-thread.html#publish` | 点「仅保存配置」，悬停「提交代码」扇区 | 提示 git mr、develop 和 rebase。普通单击直接向当前会话发送，Ctrl + 鼠标左键重新配置。 |
-| [H02G · 当前会话接收提交请求](screenshots/H02G-request.png) | `/argus-thread.html#publish` | 单击已配置的「提交代码」 | 会话显示提示词与模拟回复。未纳入的改动保留在工作区，归属不清不单独弹窗。 |
+| [H02F · 复用已保存的提交配置](screenshots/H02F-saved.png) | `/argus-thread.html#publish` | 点「仅保存配置」，悬停「提交并创建 MR」扇区 | 提示 git mr、develop 和 rebase。普通单击直接向当前会话发送，Ctrl + 鼠标左键重新配置。 |
+| [H02G · 当前会话接收提交请求](screenshots/H02G-request.png) | `/argus-thread.html#publish` | 单击「提交并创建 MR」 | 会话显示提示词与模拟回复。未纳入的改动保留在工作区，归属不清不单独弹窗。 |
 | [H02H · 重新配置推送分支](screenshots/H02H-edit.png) | `/argus-thread.html#publish` | Ctrl + 鼠标左键点球心，选 git push，输入 review/github-login，关闭同步 | 可仅保存或保存并发送。取消会保留之前的配置。 |
 | [H02I · 向指定分支发起推送](screenshots/H02I-sent.png) | `/argus-thread.html#publish` | 从 H02H 点「保存并发送」 | 当前会话收到指向 origin/review/github-login 的新提示词，已关闭的同步步骤不再下发。 |
 | [H02J · 额度不足时仅保存配置](screenshots/H02J-blocked.png) | `/argus-thread.html#handoff` | 保留 H02H 的配置，打开 H01，按 Ctrl 并用鼠标左键点球心 | 原配置仍可修改。额度不足时禁用发送，切换 Agent 本身不会触发提交。 |

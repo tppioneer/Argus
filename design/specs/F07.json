@@ -4,7 +4,7 @@
   "title": "确认三项只读分析的范围",
   "section": "专注调度",
   "baseline": "../screenshots/F07-scope.png",
-  "sha256": "c1f2ef63811957edb71bc4339b99903f59302fe7e0079438103bdca7f4623d27",
+  "sha256": "a433ed3079997397be5df79e878eea84b7788118b6555fa1825bf0a6d135e111",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -803,17 +803,6 @@
       "style": 31
     },
     {
-      "label": "回到审查",
-      "selector": "button",
-      "box": [
-        1307.39,
-        841,
-        47.61,
-        15
-      ],
-      "style": 32
-    },
-    {
       "label": "Argus 项目 Atlas Docs 待处理 新建会话 搜索 待处理 ",
       "selector": "div.desk.focus-desk",
       "box": [
@@ -822,7 +811,7 @@
         1416,
         900
       ],
-      "style": 33
+      "style": 32
     },
     {
       "label": "Argus",
@@ -833,7 +822,7 @@
         266,
         28
       ],
-      "style": 34
+      "style": 33
     },
     {
       "label": "img",
@@ -844,7 +833,7 @@
         25,
         25
       ],
-      "style": 35
+      "style": 34
     },
     {
       "label": "项目 Atlas Docs 待处理",
@@ -855,7 +844,7 @@
         197.38,
         16
       ],
-      "style": 36
+      "style": 35
     },
     {
       "label": "winBtns",
@@ -866,7 +855,7 @@
         142,
         45
       ],
-      "style": 37
+      "style": 36
     },
     {
       "label": "新建会话 搜索 待处理 2 我的 Bot",
@@ -877,7 +866,7 @@
         265,
         156
       ],
-      "style": 38
+      "style": 37
     },
     {
       "label": "项目 Atlas Docs 邀请链接过期判断 整理成员权限说明 Orbi",
@@ -888,7 +877,7 @@
         265,
         485
       ],
-      "style": 39
+      "style": 38
     },
     {
       "label": "项目",
@@ -899,7 +888,7 @@
         231,
         46
       ],
-      "style": 40
+      "style": 39
     },
     {
       "label": "Atlas Docs 邀请链接过期判断 整理成员权限说明",
@@ -910,7 +899,7 @@
         239,
         94
       ],
-      "style": 41
+      "style": 40
     },
     {
       "label": "Atlas Docs",
@@ -921,7 +910,7 @@
         239,
         34
       ],
-      "style": 42
+      "style": 41
     },
     {
       "label": "img",
@@ -932,7 +921,7 @@
         16,
         16
       ],
-      "style": 43
+      "style": 42
     },
     {
       "label": "img",
@@ -943,7 +932,7 @@
         16,
         16
       ],
-      "style": 44
+      "style": 43
     },
     {
       "label": "Orbit Web 弱网下重复提交订单 订单列表翻页后筛选丢失 批量上传",
@@ -954,7 +943,7 @@
         239,
         153
       ],
-      "style": 41
+      "style": 40
     },
     {
       "label": "Orbit Web",
@@ -965,7 +954,7 @@
         239,
         34
       ],
-      "style": 42
+      "style": 41
     },
     {
       "label": "img",
@@ -976,7 +965,7 @@
         16,
         16
       ],
-      "style": 44
+      "style": 43
     },
     {
       "label": "img",
@@ -987,7 +976,7 @@
         16,
         16
       ],
-      "style": 44
+      "style": 43
     },
     {
       "label": "img",
@@ -998,7 +987,7 @@
         16,
         16
       ],
-      "style": 44
+      "style": 43
     },
     {
       "label": "历史会话 12",
@@ -1009,7 +998,7 @@
         239,
         29
       ],
-      "style": 41
+      "style": 40
     },
     {
       "label": "历史会话 12",
@@ -1020,7 +1009,7 @@
         229,
         29
       ],
-      "style": 45
+      "style": 44
     },
     {
       "label": "Nova API 退出登录后无法返回首页 历史会话 1",
@@ -1031,7 +1020,7 @@
         239,
         93
       ],
-      "style": 41
+      "style": 40
     },
     {
       "label": "Nova API",
@@ -1042,7 +1031,7 @@
         239,
         34
       ],
-      "style": 42
+      "style": 41
     },
     {
       "label": "img",
@@ -1053,7 +1042,7 @@
         16,
         16
       ],
-      "style": 44
+      "style": 43
     },
     {
       "label": "历史会话 1",
@@ -1064,7 +1053,7 @@
         239,
         29
       ],
-      "style": 41
+      "style": 40
     },
     {
       "label": "历史会话 1",
@@ -1075,7 +1064,7 @@
         229,
         29
       ],
-      "style": 45
+      "style": 44
     },
     {
       "label": "img",
@@ -1086,7 +1075,7 @@
         29,
         29
       ],
-      "style": 46
+      "style": 45
     },
     {
       "label": "Alex Chen",
@@ -1097,7 +1086,7 @@
         227,
         57
       ],
-      "style": 47
+      "style": 46
     },
     {
       "label": "Atlas Docs 修复邀请链接过期判断 fix/invite-exp",
@@ -1108,7 +1097,7 @@
         1074,
         57
       ],
-      "style": 48
+      "style": 47
     },
     {
       "label": "专注中",
@@ -1119,7 +1108,7 @@
         104.7,
         30
       ],
-      "style": 49
+      "style": 48
     },
     {
       "label": "演示场景",
@@ -1130,7 +1119,7 @@
         109.61,
         30
       ],
-      "style": 49
+      "style": 48
     },
     {
       "label": "文件变更 2 +7 −1 TS invitation.ts TS inv",
@@ -1152,7 +1141,7 @@
         606.73,
         733
       ],
-      "style": 50
+      "style": 49
     },
     {
       "label": "文件变更 2 +7 −1",
@@ -1163,7 +1152,7 @@
         560.73,
         60
       ],
-      "style": 51
+      "style": 50
     },
     {
       "label": "TS invitation.ts TS invitation.test.",
@@ -1174,7 +1163,7 @@
         560.73,
         38
       ],
-      "style": 52
+      "style": 51
     },
     {
       "label": "src access invitation.ts 第 42 行",
@@ -1185,7 +1174,7 @@
         560.73,
         44
       ],
-      "style": 53
+      "style": 52
     },
     {
       "label": "@@ −34,22 +34,22 @@ 34 export functi",
@@ -1196,7 +1185,7 @@
         560.73,
         521
       ],
-      "style": 54
+      "style": 53
     },
     {
       "label": "@@ −34,22 +34,22 @@",
@@ -1207,7 +1196,7 @@
         558.73,
         34
       ],
-      "style": 55
+      "style": 54
     },
     {
       "label": "1 / 2 个文件已查看 查看另一个文件",
@@ -1218,7 +1207,7 @@
         560.73,
         70
       ],
-      "style": 56
+      "style": 55
     },
     {
       "label": "后台待处理 2 小汐 客户门户问题 只读 这 3 项都属于 Orbit ",
@@ -1229,7 +1218,7 @@
         467.27,
         733
       ],
-      "style": 57
+      "style": 56
     },
     {
       "label": "后台待处理 2 小汐 客户门户问题 只读 这 3 项都属于 Orbit ",
@@ -1251,7 +1240,7 @@
         466.27,
         60
       ],
-      "style": 58
+      "style": 57
     },
     {
       "label": "小汐 客户门户问题 只读 这 3 项都属于 Orbit Web 吗？ 小",
@@ -1262,7 +1251,7 @@
         466.27,
         571
       ],
-      "style": 59
+      "style": 58
     },
     {
       "label": "小汐 客户门户问题 只读",
@@ -1271,6 +1260,17 @@
         935.73,
         213,
         418.27,
+        25
+      ],
+      "style": 59
+    },
+    {
+      "label": "img",
+      "selector": "img",
+      "box": [
+        935.73,
+        213,
+        25,
         25
       ],
       "style": 60
@@ -1635,17 +1635,6 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "12px",
-      "weight": "400",
-      "line": "normal",
-      "color": "rgb(84, 110, 151)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px",
-      "gap": "6px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
       "size": "14px",
       "weight": "400",
       "line": "normal",
@@ -1954,6 +1943,17 @@
       "radius": "0px",
       "padding": "0px",
       "gap": "7px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "12.7px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(103, 125, 155)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "normal"
     }
   ]
 }

@@ -275,7 +275,8 @@ export function PublishDialog({
         <div className="qa-remember">
           <MousePointerClick />
           <div>
-            下次单击「提交代码」，按此配置直接发送提示词到当前会话。
+            下次单击「{method === 'push' ? '提交并推送' : '提交并创建 MR'}
+            」，直接发送提示词到当前会话。
             <div>
               <kbd>Ctrl</kbd> + 鼠标左键<span>重新配置</span>
             </div>

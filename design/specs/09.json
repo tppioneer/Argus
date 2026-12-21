@@ -4,7 +4,7 @@
   "title": "选择工作模式",
   "section": "项目会话",
   "baseline": "../screenshots/09-session.png",
-  "sha256": "424edd3c2054e792ce597c192ed82c880f4907ce2875f8fb1ad897f73b47f583",
+  "sha256": "eecac0c620fdd7bef9846c8727bb45f89d56001007d90c30a32fe17d8595b100",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -128,9 +128,9 @@
       "selector": "button",
       "box": [
         328,
-        45,
+        46.5,
         25.81,
-        19
+        16
       ],
       "style": 8
     },
@@ -206,7 +206,7 @@
       "box": [
         65,
         257.5,
-        26.02,
+        26,
         26
       ],
       "style": 12
@@ -609,9 +609,9 @@
       "selector": "div.winCaption",
       "box": [
         328,
-        45,
+        46.5,
         206.67,
-        19
+        16
       ],
       "style": 29
     },
@@ -831,7 +831,7 @@
         454,
         179,
         774,
-        415.59
+        412.59
       ],
       "style": 4
     },
@@ -936,13 +936,13 @@
       "style": 4
     },
     {
-      "label": "本地环境 默认权限 预计使用 GPT-5.3-Codex 34% 上下文",
+      "label": "预计使用 GPT-5.3-Codex 34% 上下文",
       "selector": "div.dr-details",
       "box": [
         463,
         575.59,
         756,
-        19
+        16
       ],
       "style": 44
     }

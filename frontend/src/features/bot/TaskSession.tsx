@@ -33,16 +33,20 @@ export function Session({
   group?: Batch
   botName: string
 }) {
+  const [adjusting, adjust] = useState(false)
   const [feedback, write] = useState('')
 
   const restricted = row.scope && row.phase !== 'project' && !mayContinue(row)
   const busy = ['analysis', 'fix'].includes(row.phase)
   const past = row.phase === 'done' || row.phase === 'fix'
-  const canSend = !!feedback.trim() && !restricted && ['review', 'ready'].includes(row.phase)
+  const reviewing = row.phase === 'review' || row.phase === 'ready'
+  const declined = row.phase === 'declined'
+  const canSend = !!feedback.trim() && !restricted && (reviewing || declined)
   const send = () => {
     if (!canSend) return
     dispatch({ type: 'revise', content: feedback })
     write('')
+    adjust(false)
   }
   return (
     <>
@@ -80,22 +84,31 @@ export function Session({
               <Flag row={row} />
             </div>
             <div className="bs-user">
-              {row.origin?.path
-                ? '在内部会话中重新分析「' +
-                  row.title +
-                  '」，仅参考 ' +
-                  nameOf(row.origin.path) +
-                  '。'
-                : row.kind === 'external'
-                  ? '请读取本地文档「' + row.path + '」，先核对方案。'
-                  : '分析「' + row.title + '」，先给出修改方案，等我确认。'}
+              {row.analysisOnly
+                ? '只分析「' + row.title + '」的原因。'
+                : row.origin?.path
+                  ? '在内部会话中重新分析「' +
+                    row.title +
+                    '」，仅参考 ' +
+                    nameOf(row.origin.path) +
+                    '。'
+                  : row.kind === 'external'
+                    ? '请读取本地文档「' + row.path + '」，先核对方案。'
+                    : '分析「' + row.title + '」，先给出修改方案，等我确认。'}
             </div>
             <div className="rl-speaker">
               {logo(row.worker, 22)}
               <strong>{row.worker}</strong>
               <span>{row.model}</span>
             </div>
-            {row.phase === 'blocked' ? (
+            {row.phase === 'answered' ? (
+              <div className="rl-findings">
+                <div>
+                  <b>分析结论</b>
+                  <p>{row.cause}</p>
+                </div>
+              </div>
+            ) : row.phase === 'blocked' ? (
               <InternalRestart action={dispatch} />
             ) : row.phase === 'project' ? (
               <ProjectQuestion boundProjectId={row.boundProjectId} action={dispatch} />
@@ -153,10 +166,38 @@ export function Session({
                   ? '方案已更新为 ' + revision(row) + '，旧版无法再批准。'
                   : '只允许 ' + row.sessionId + ' 按当前方案修改。'}
               <div className="push" />
-              <Approve row={row} action={dispatch} disabled={!!feedback.trim()} />
+              {!group && (
+                <>
+                  <button className="rl-plan-action" onClick={() => adjust(!adjusting)}>
+                    {adjusting ? '收起输入框' : '调整方案'}
+                  </button>
+                  <button
+                    className="rl-plan-action"
+                    disabled={!!feedback.trim()}
+                    onClick={() => dispatch({ type: 'decline', revision: row.revision })}
+                  >
+                    拒绝
+                  </button>
+                </>
+              )}
+              <Approve
+                row={row}
+                action={dispatch}
+                disabled={!!feedback.trim()}
+                label={group ? undefined : '开始修改'}
+              />
             </div>
           )}
-          {row.phase === 'blocked' || row.phase === 'queued' ? null : restricted ? (
+          {declined && (
+            <div role="status" className="rl-approval">
+              已拒绝方案 {revision(row)}，未修改任何文件。可补充要求后重新分析。
+            </div>
+          )}
+          {row.phase === 'answered' ? (
+            <p className="rl-analysis-note">只读分析已结束，未修改文件。</p>
+          ) : row.phase === 'blocked' ||
+            row.phase === 'queued' ||
+            (reviewing && !group && !adjusting && row.files?.length) ? null : restricted ? (
             <p className="rl-warn">此会话的原模型已受限。</p>
           ) : busy ? (
             <div className="rl-approval">
@@ -189,6 +230,7 @@ export function Session({
             <div className="rl-feedback">
               <textarea
                 onKeyDown={(event) => enterToSend(event, send)}
+                autoFocus={adjusting}
                 aria-label="补充分析要求"
                 disabled={row.phase === 'project'}
                 placeholder={
@@ -363,9 +405,6 @@ export function ReviewInbox({
           <section className="request rl-no-action">
             <CheckCircle2 size={26} />
             {past ? '暂无已处理的事项' : '暂时没有需要你决定的事'}
-            <button className="rl-link" onClick={back}>
-              返回 Bot
-            </button>
           </section>
         ) : (
           <section className="request" key={row.sessionId}>
@@ -386,17 +425,21 @@ export function ReviewInbox({
                 <time>{row.sessionId}</time>
               </div>
               <p>
-                {past
-                  ? '方案已确认，修改和验证由原会话执行。'
-                  : row.phase === 'blocked'
-                    ? '原会话不会继续向外部模型发出请求。'
-                    : row.phase === 'project'
-                      ? '确认所属项目，交给这个会话只读分析。'
-                      : '只读分析已完成。授权只对这份方案和列出的文件生效。'}
+                {row.phase === 'declined'
+                  ? '已拒绝此方案，未修改文件。'
+                  : past
+                    ? '方案已确认，修改和验证由原会话执行。'
+                    : row.phase === 'blocked'
+                      ? '原会话不会继续向外部模型发出请求。'
+                      : row.phase === 'project'
+                        ? '确认所属项目，交给这个会话只读分析。'
+                        : '只读分析已完成。授权只对这份方案和列出的文件生效。'}
               </p>
               {past ? (
                 <div className="block">
-                  {row.phase === 'done' ? (
+                  {row.phase === 'declined' ? (
+                    <Summary row={row} />
+                  ) : row.phase === 'done' ? (
                     <Result row={row} />
                   ) : (
                     <p>已在 {row.sessionId} 中继续修改。</p>

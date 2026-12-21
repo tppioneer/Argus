@@ -262,7 +262,7 @@ export default function Manager({ models, onChange }: ManagerProps) {
         ))}
         {!results.length && (
           <div className="mgr-empty">
-            没有找到相符的模型<button onClick={() => setSearch('')}>清除搜索</button>
+            {search.trim() ? '没有找到相符的模型，请更换关键词。' : '暂无模型，可在右上角添加。'}
           </div>
         )}
       </div>

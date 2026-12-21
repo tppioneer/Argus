@@ -4,7 +4,7 @@
   "title": "按项目核对一次",
   "section": "空间回收",
   "baseline": "../screenshots/66A-space-confirm.png",
-  "sha256": "438172fa56d1d3320a853ac707abc2ecc674901a16807f85a3423f22c813fa5c",
+  "sha256": "510c17ae10933fbef6223c507f25980e8ddddf0ee5643feeae0d31d8979353df",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -18,7 +18,7 @@
     ]
   },
   "route": "/argus-space.html#open",
-  "action": "选择清理并归档，打开确认框，暂不执行",
+  "action": "点「核对清理范围」，暂不执行",
   "expected": "Orbit Web 与 Nova API 分组列出分支、会话和预计释放量。3 个受保护工作区自动排除。",
   "source": "../../frontend/src/features/bot/Space.tsx",
   "related": [
@@ -37,9 +37,9 @@
       "selector": "dialog.rc-popup.rc-confirm",
       "box": [
         415,
-        172.09,
+        174.59,
         586,
-        555.8
+        550.8
       ],
       "style": 0
     },
@@ -48,7 +48,7 @@
       "selector": "button",
       "box": [
         949,
-        195.09,
+        197.59,
         26,
         26
       ],
@@ -62,9 +62,9 @@
       "selector": "h2",
       "box": [
         441,
-        233.09,
+        235.59,
         534,
-        32
+        28
       ],
       "style": 2
     },
@@ -72,41 +72,41 @@
       "label": "返回清单",
       "selector": "button.b-sub",
       "box": [
-        784.78,
-        667.89,
+        744.58,
+        665.39,
         89.61,
         36
       ],
       "style": 3
     },
     {
-      "label": "确认回收",
+      "label": "确认归档并清理",
       "selector": "button.primary",
       "box": [
-        885.39,
-        667.89,
-        89.61,
+        845.19,
+        665.39,
+        129.81,
         36
       ],
       "style": 4
     },
     {
-      "label": "核对回收范围 清理这 5 个工作区？ 将归档 5 个会话，预计释放 6.",
+      "label": "核对清理范围 清理这 5 个工作区？ 将归档 5 个会话，预计释放 6.",
       "selector": "div.rc-confirm-inner",
       "box": [
         415,
-        172.09,
+        174.59,
         586,
-        555.8
+        550.8
       ],
       "style": 5
     },
     {
-      "label": "核对回收范围",
+      "label": "核对清理范围",
       "selector": "div.rc-subtitle",
       "box": [
         441,
-        195.09,
+        197.59,
         534,
         26
       ],
@@ -117,7 +117,7 @@
       "selector": "div.rc-targets",
       "box": [
         441,
-        314.89,
+        313.39,
         534,
         294
       ],
@@ -128,7 +128,7 @@
       "selector": "div.rc-project",
       "box": [
         442,
-        315.89,
+        314.39,
         532,
         167
       ],
@@ -139,7 +139,7 @@
       "selector": "div.rc-project-heading",
       "box": [
         442,
-        315.89,
+        314.39,
         532,
         38
       ],
@@ -150,7 +150,7 @@
       "selector": "div.rc-scope-row",
       "box": [
         458,
-        353.89,
+        352.39,
         500,
         43
       ],
@@ -161,7 +161,7 @@
       "selector": "div.rc-scope-row",
       "box": [
         458,
-        396.89,
+        395.39,
         500,
         43
       ],
@@ -172,7 +172,7 @@
       "selector": "div.rc-scope-row",
       "box": [
         458,
-        439.89,
+        438.39,
         500,
         43
       ],
@@ -183,7 +183,7 @@
       "selector": "div.rc-project",
       "box": [
         442,
-        482.89,
+        481.39,
         532,
         125
       ],
@@ -194,7 +194,7 @@
       "selector": "div.rc-project-heading",
       "box": [
         442,
-        483.89,
+        482.39,
         532,
         38
       ],
@@ -205,7 +205,7 @@
       "selector": "div.rc-scope-row",
       "box": [
         458,
-        521.89,
+        520.39,
         500,
         43
       ],
@@ -216,7 +216,7 @@
       "selector": "div.rc-scope-row",
       "box": [
         458,
-        564.89,
+        563.39,
         500,
         43
       ],
@@ -227,18 +227,18 @@
       "selector": "div.rc-safe",
       "box": [
         441,
-        626.89,
+        625.39,
         534,
-        19
+        18
       ],
       "style": 13
     },
     {
-      "label": "返回清单 确认回收",
+      "label": "返回清单 确认归档并清理",
       "selector": "div.rc-popbuttons",
       "box": [
         441,
-        667.89,
+        665.39,
         534,
         36
       ],

@@ -18,7 +18,7 @@
     ]
   },
   "route": "/argus-space.html#open",
-  "action": "从 64 展开回收选项，选「仅归档会话」，归档默认五项",
+  "action": "在 64 保持默认选项，点「仅归档」",
   "expected": "归档 5 个会话，保留所有工作区和本地文件，不释放磁盘空间。",
   "source": "../../frontend/src/features/bot/Space.tsx",
   "related": [

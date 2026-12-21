@@ -4,7 +4,7 @@
   "title": "预览提交提示词",
   "section": "会话快捷操作",
   "baseline": "../screenshots/H02E-prompt.png",
-  "sha256": "9223b8a0083e2bded3cbaf01cfdd73c5019b05486ce43dca202d0f56fe5ca291",
+  "sha256": "6a59aad59b8d569c290d10e873ee48ac263226999cf8f12cd272a94878dc23db",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -89,9 +89,9 @@
       "label": "预览提示词",
       "selector": "button",
       "box": [
-        842.98,
+        843,
         443.53,
-        103.02,
+        103,
         35
       ],
       "state": {
@@ -339,7 +339,7 @@
       "style": 24
     },
     {
-      "label": "下次单击「提交代码」，按此配置直接发送提示词到当前会话。 Ctrl + ",
+      "label": "下次单击「提交并创建 MR」，直接发送提示词到当前会话。 Ctrl + ",
       "selector": "div.qa-remember",
       "box": [
         470,
@@ -466,7 +466,7 @@
         487.44,
         298.8,
         446,
-        40
+        37
       ],
       "style": 33
     },

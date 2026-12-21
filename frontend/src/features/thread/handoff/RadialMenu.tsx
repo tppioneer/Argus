@@ -9,12 +9,13 @@ type Props = {
   choose: (action: ActionKind, edit?: boolean) => void
   paused: boolean
   saved?: PublishSettings
+  empty: boolean
   blocked: string
 }
 
 // The trigger stays in place while the two half rings expand around it.
 // Hover never moves focus or starts an action. Clicking pins the ring for touch and keyboard use.
-export function RadialMenu({ trigger, choose, paused, saved, blocked }: Props) {
+export function RadialMenu({ trigger, choose, paused, saved, blocked, empty }: Props) {
   const [mode, setMode] = useState<'closed' | 'hover' | 'pinned'>('closed')
   const open = mode !== 'closed'
   const area = useRef<HTMLDivElement>(null)
@@ -98,13 +99,22 @@ export function RadialMenu({ trigger, choose, paused, saved, blocked }: Props) {
           <button
             type="button"
             aria-haspopup={saved && !blocked ? undefined : 'dialog'}
-            aria-label="提交代码"
+            className={saved && !blocked ? 'qa-saved-action' : undefined}
+            disabled={empty}
             aria-describedby="qa-commit-help"
             onClick={(event) => launch('commit', event.ctrlKey)}
             onFocus={() => setMode('pinned')}
           >
             <GitCommitHorizontal size={22} />
-            提交代码
+            {empty
+              ? '无可提交变更'
+              : !saved
+                ? '提交代码'
+                : blocked
+                  ? '提交配置'
+                  : saved.method === 'push'
+                    ? '提交并推送'
+                    : '提交并创建 MR'}
           </button>
           <div className="qa-publish-tip" role="tooltip" id="qa-commit-help">
             <strong>
@@ -124,7 +134,9 @@ export function RadialMenu({ trigger, choose, paused, saved, blocked }: Props) {
             {saved?.rebase && <div className="qa-tip-rebase">提交前同步目标分支 · rebase</div>}
             <div>
               {blocked
-                ? '当前无法发送，可编辑配置'
+                ? empty
+                  ? blocked
+                  : '当前无法发送，可编辑配置'
                 : saved
                   ? '单击发送到当前会话'
                   : '单击选择 git push 或 git mr'}

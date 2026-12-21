@@ -130,10 +130,12 @@ export function Approve({
   row,
   action,
   disabled = false,
+  label = '仅允许此项修改',
 }: {
   row: Report
   action: Respond
   disabled?: boolean
+  label?: string
 }) {
   return (
     <button
@@ -143,7 +145,7 @@ export function Approve({
       onClick={() => action({ type: 'approve', revision: row.revision })}
     >
       <CornerDownRight size={15} />
-      仅允许此项修改
+      {label}
     </button>
   )
 }

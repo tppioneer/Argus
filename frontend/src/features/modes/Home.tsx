@@ -4,7 +4,6 @@ import {
   Bot,
   CircleCheck,
   FolderOpen,
-  FolderPlus,
   GitBranch,
   Inbox,
   Plus,
@@ -52,10 +51,6 @@ function HomeSidebar({ connected, preferred }: ReturnType<typeof readConnections
             <Plus size={16} />
           </button>
         </div>
-        <button className="fr-folder-entry" onClick={openProjects}>
-          <FolderPlus size={16} />
-          添加项目
-        </button>
         {!!connected.length && <div className="label fr-agent-label">已接入的 Agent</div>}
         {connected.map((agent) => (
           <div key={agent.id} className="fr-sidebar-agent">

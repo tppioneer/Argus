@@ -4,7 +4,7 @@
   "title": "团队主控配置提交",
   "section": "多 Agent",
   "baseline": "../screenshots/30A-team-publish.png",
-  "sha256": "63e27d77016d38df544435ec196d73e39a19741a80f783f1d7e01754683c9f64",
+  "sha256": "7c03fc5e59de49fc7e0586ee78dc4602cc8ff666def1048425ff10a47ae06d2a",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -50,9 +50,9 @@
       "selector": "div.composer",
       "box": [
         339.84,
-        717,
+        721,
         645.31,
-        107
+        105
       ],
       "style": 1
     },
@@ -191,7 +191,7 @@
       "label": "取消",
       "selector": "button.au-button",
       "box": [
-        752,
+        751.98,
         677.19,
         80,
         36
@@ -202,9 +202,9 @@
       "label": "保存并发送",
       "selector": "button.au-button",
       "box": [
-        844,
+        843.98,
         677.19,
-        103,
+        103.02,
         36
       ],
       "style": 13
@@ -310,7 +310,7 @@
       "style": 22
     },
     {
-      "label": "下次单击「提交代码」，按此配置直接发送提示词到当前会话。 Ctrl + ",
+      "label": "下次单击「提交并创建 MR」，直接发送提示词到当前会话。 Ctrl + ",
       "selector": "div.qa-remember",
       "box": [
         470,
@@ -371,7 +371,7 @@
         304,
         135,
         717,
-        570
+        574
       ],
       "style": 27
     },
@@ -380,9 +380,9 @@
       "selector": "div.composer-wrap",
       "box": [
         304,
-        705,
+        709,
         717,
-        163
+        159
       ],
       "style": 28
     },

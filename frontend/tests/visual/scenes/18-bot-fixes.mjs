@@ -62,8 +62,7 @@ export default async function run({ page, open, shot }) {
   await page.keyboard.press('Escape')
 
   await open('argus-space.html#open')
-  await click('[aria-label="回收选项"]')
-  await click('.rc-menu button:last-child')
+  assert.ok(!(await page.getByLabel('同时清理工作区').isChecked()))
   await click('.rc-action>button:first-child')
   assert.match(await el('.rc-cheer h1').textContent(), /已归档 5 个会话/)
   await shot('67A')

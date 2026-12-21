@@ -378,9 +378,11 @@ function Demo({ reset }: { reset: () => void }) {
                       <strong>后台待处理</strong>
                       {decisions > 0 && <span className="counter">{decisions}</span>}
                       {pad}
-                      <button onClick={back} className="exit" aria-label="回到原会话">
-                        <X size={17} />
-                      </button>
+                      {panel !== 'finish' && (
+                        <button onClick={back} className="exit" aria-label="回到原会话">
+                          <X size={17} />
+                        </button>
+                      )}
                     </div>
                     {panel === 'route' && (
                       <Routing
@@ -424,7 +426,7 @@ function Demo({ reset }: { reset: () => void }) {
                           {mem.current?.draft ? '，继续编辑草稿' : ' 继续审查'}。
                         </p>
                         <button className="primary return-btn" onClick={back}>
-                          回到原来的位置
+                          返回原会话
                         </button>
                         <button className="more-detail" onClick={go}>
                           看全部后台任务
@@ -437,7 +439,6 @@ function Demo({ reset }: { reset: () => void }) {
                         <Bookmark size={13} />
                         <span>{point}</span>
                         {pad}
-                        <button onClick={back}>回到审查</button>
                       </div>
                     )}
                   </div>

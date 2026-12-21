@@ -4,7 +4,7 @@
   "title": "深色模式下预览提交提示词",
   "section": "会话快捷操作",
   "baseline": "../screenshots/H02K-dark.png",
-  "sha256": "9fd5a65c05426f8d34cf0e2354a782c8886376eddc830e3aed41c438ed49727c",
+  "sha256": "7a64ed35347d148528e80087612a565c1b205f696d3a83de4714a2531a5b80fd",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -89,9 +89,9 @@
       "label": "预览提示词",
       "selector": "button",
       "box": [
-        842.98,
+        843,
         443.53,
-        103.02,
+        103,
         35
       ],
       "state": {
@@ -339,7 +339,7 @@
       "style": 24
     },
     {
-      "label": "下次单击「提交代码」，按此配置直接发送提示词到当前会话。 Ctrl + ",
+      "label": "下次单击「提交并创建 MR」，直接发送提示词到当前会话。 Ctrl + ",
       "selector": "div.qa-remember",
       "box": [
         470,
@@ -466,7 +466,7 @@
         487.44,
         298.8,
         446,
-        40
+        37
       ],
       "style": 33
     },

@@ -163,6 +163,7 @@ export default function Relay() {
         ? (sessions.find((s) => s.projectId === projects[0].id)?.sessionId ?? null)
         : null,
     )
+  const [analysisOnly, setAnalysisOnly] = useState(false)
   const [text, setText] = useState(''),
     [paths, attach] = useState<string[]>([]),
     [uploads, importFiles] = useState<Upload[]>([])
@@ -247,6 +248,7 @@ export default function Relay() {
   }
   const newOne = (id: string | null = null) => {
     reset()
+    setAnalysisOnly(false)
     select({ ...firstSelection(), projectId: id })
     page('new')
   }
@@ -280,6 +282,12 @@ export default function Relay() {
     attach((prev) => [...new Set([...prev, ...list])])
     note('')
   }
+  function addExample(sample: string) {
+    const append = !!text.trim()
+    edit(append ? text + (text.endsWith('\n') ? '' : '\n') + sample : sample, !append)
+    note('')
+    requestAnimationFrame(() => input.current?.focus())
+  }
   function choose(text: string) {
     const examples =
       project.id === 'orbit'
@@ -288,8 +296,7 @@ export default function Relay() {
           ? ['退出登录后无法返回首页\n鉴权令牌刷新异常', '批量导入超时\n订单查询超时']
           : ['手册目录链接失效\n手册搜索异常', '侧栏标题截断\n代码示例缺失']
     const index = localPrefs.cards.findIndex((card) => card.text === text)
-    edit(examples[index] ?? text, true)
-    requestAnimationFrame(() => input.current?.focus())
+    addExample(examples[index] ?? text)
   }
   async function read(files: FileList | null) {
     if (!files) return
@@ -348,7 +355,13 @@ export default function Relay() {
     const unavailable = choice.worker + ' 已断开，请选择其他子 Agent 或在设置中重新接入。'
     if (isNew) {
       if (disconnected) return note(unavailable)
-      const next = independent(refreshWorkers(data), text.trim(), selected, draftScope)
+      const next = independent(
+        refreshWorkers(data),
+        text.trim(),
+        selected,
+        draftScope,
+        analysisOnly,
+      )
       setData(next)
       clear()
       open(next.sessions[next.sessions.length - 1])
@@ -521,6 +534,16 @@ export default function Relay() {
             <i />
           </>
         )}
+        {isNew && (
+          <label className="rl-analysis-only">
+            <input
+              type="checkbox"
+              checked={analysisOnly}
+              onChange={(e) => setAnalysisOnly(e.target.checked)}
+            />
+            仅分析
+          </label>
+        )}
         <TaskChoices
           locked={!isNew}
           value={isNew ? choice : { ...choice, projectId: project.id }}
@@ -619,7 +642,11 @@ export default function Relay() {
               <h1>{isNew ? '先分析一个问题' : '你好，Alex'}</h1>
               <p>
                 {isNew ? (
-                  '在当前会话查看方案，确认后再修改。'
+                  analysisOnly ? (
+                    '只读分析并给出结论，不发起修改审批。'
+                  ) : (
+                    '在当前会话查看方案，确认后再修改。'
+                  )
                 ) : sixReady ? (
                   <>
                     Orbit Web ·{' '}
@@ -640,7 +667,7 @@ export default function Relay() {
                   <button
                     key={r.id}
                     onClick={() => {
-                      edit(r.title, true)
+                      addExample(r.title)
                       select({ ...choice, projectId: r.projectId })
                     }}
                   >
@@ -749,7 +776,7 @@ export default function Relay() {
                 six={six.stage === 'run' ? { plan: six, update: updateSix } : undefined}
                 enterSix={enterSix}
                 inbox={pending}
-                closed={sessions.filter((t) => ['fix', 'done'].includes(t.phase))}
+                closed={sessions.filter((t) => ['fix', 'done', 'declined'].includes(t.phase))}
                 back={() => {
                   openSixView('board')
                   page('bot')
@@ -836,9 +863,6 @@ export default function Relay() {
                 <span>本地 Markdown</span>
                 <div className="push" />
                 <Download row={preview} />
-                <button className="primary" onClick={() => inspect(null)}>
-                  完成
-                </button>
               </footer>
             </Modal>
           )}

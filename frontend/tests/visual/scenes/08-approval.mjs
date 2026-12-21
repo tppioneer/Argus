@@ -28,5 +28,5 @@ export default async function run({ page, open, shot }) {
   await click('.rl-step')
   await click('.rl-board-footer .rl-link')
   await shot('61')
-  await click('.rl-modal .primary')
+  await click('.rl-modal header button[aria-label=关闭]')
 }

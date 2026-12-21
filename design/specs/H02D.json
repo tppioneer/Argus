@@ -4,7 +4,7 @@
   "title": "提交前同步目标分支",
   "section": "会话快捷操作",
   "baseline": "../screenshots/H02D-rebase.png",
-  "sha256": "99c1b17224baad56da4e76829f6d3264d6f7483e2db4337abf98a972d53c2693",
+  "sha256": "b0de3f43eb2c7f31d99fc195a29c86aefde9cc1bf6c843aab4ff32fa0ad46fdb",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -173,9 +173,9 @@
       "label": "预览提示词",
       "selector": "button",
       "box": [
-        842.98,
+        843,
         517.81,
-        103.02,
+        103,
         35
       ],
       "state": {
@@ -317,7 +317,7 @@
       "style": 22
     },
     {
-      "label": "下次单击「提交代码」，按此配置直接发送提示词到当前会话。 Ctrl + ",
+      "label": "下次单击「提交并创建 MR」，直接发送提示词到当前会话。 Ctrl + ",
       "selector": "div.qa-remember",
       "box": [
         470,
@@ -444,7 +444,7 @@
         487.44,
         298.8,
         446,
-        40
+        37
       ],
       "style": 31
     },

@@ -64,6 +64,8 @@ export const names = {
   review: '待确认',
   fix: '修改中',
   done: '已回传',
+  answered: '分析完成',
+  declined: '已拒绝',
 }
 export const projectName = (id: string | null | undefined) =>
   projects.find((p) => p.id === id)?.name
@@ -205,6 +207,7 @@ export function independent(
   title: string,
   choice: Choice,
   draftScope?: Scope,
+  analysisOnly = false,
 ): DispatchState {
   const row = makeSession(
     state.sessions,
@@ -217,6 +220,7 @@ export function independent(
     },
     state.policy,
   )
+  if (analysisOnly) row.analysisOnly = true
   return {
     ...state,
     sessions: schedule(state.sessions, [...state.sessions, row], undefined, state.taskLimits),
@@ -404,6 +408,14 @@ export function transition(
   }
   if (policy && !mayContinue(s, policy)) return s
   if (action.type === 'returned' && s.phase === 'analysis') {
+    if (s.analysisOnly)
+      return {
+        ...s,
+        phase: 'answered',
+        plan: '',
+        check: '',
+        cause: s.cause || '现有描述还不足以定位原因。请补充复现步骤、预期结果和实际表现。',
+      }
     const record: Session = {
       ...s,
       cause: s.cause || '需要结合实际项目复现问题，核对触发条件与相关日志。',
@@ -413,7 +425,19 @@ export function transition(
     }
     return record
   }
-  if (action.type === 'revise' && ['review', 'ready'].includes(s.phase) && action.content?.trim()) {
+  if (
+    action.type === 'decline' &&
+    !s.submitted &&
+    action.revision === s.revision &&
+    ['review', 'ready'].includes(s.phase)
+  ) {
+    return { ...s, phase: 'declined' }
+  }
+  if (
+    action.type === 'revise' &&
+    ['review', 'ready', 'declined'].includes(s.phase) &&
+    action.content?.trim()
+  ) {
     const revision = s.revision + 1
     const change = action.content.trim()
     const paths = [

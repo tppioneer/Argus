@@ -1,10 +1,10 @@
 {
   "version": "0.0.1",
   "id": "17",
-  "title": "结束会话，释放占用",
+  "title": "停止本次分析，释放占用",
   "section": "模型调度",
   "baseline": "../screenshots/17-release.png",
-  "sha256": "30037d415b5e65aaaffa92b4d578b006db99205fe34b402723c6ee4b70846e21",
+  "sha256": "3bc7b7244b508332c87deea635fb4f97475854ef00b5e80bee72352a6c8c26aa",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -18,8 +18,8 @@
     ]
   },
   "route": "/argus-modes.html#select",
-  "action": "从左侧打开刚启动的会话，检查结束入口",
-  "expected": "从左侧打开运行中的会话，查看它占用的模型。结束后，模型可供其他任务使用。",
+  "action": "从左侧打开刚启动的任务，检查停止入口",
+  "expected": "停止本轮后释放模型占用，保留会话记录。",
   "source": "../../frontend/src/features/modes/multi.tsx",
   "related": [
     "../../frontend/src/features/modes/DirectSetup.tsx",
@@ -38,9 +38,9 @@
       "selector": "dialog.dr-popup.sm-dialog",
       "box": [
         430,
-        271.59,
+        276.09,
         556,
-        356.8
+        347.8
       ],
       "style": 0
     },
@@ -60,7 +60,7 @@
       "selector": "button",
       "box": [
         931,
-        299.59,
+        304.09,
         27,
         27
       ],
@@ -74,9 +74,9 @@
       "selector": "h2",
       "box": [
         458,
-        299.59,
+        304.09,
         217.88,
-        27
+        24
       ],
       "style": 3
     },
@@ -85,9 +85,9 @@
       "selector": "header",
       "box": [
         458,
-        299.59,
+        304.09,
         500,
-        51
+        45
       ],
       "style": 4
     },
@@ -103,92 +103,81 @@
       "style": 5
     },
     {
-      "label": "返回",
-      "selector": "button",
+      "label": "停止本次分析",
+      "selector": "button.primary.sm-end",
       "box": [
-        787.58,
-        561.39,
-        66.81,
+        837.59,
+        556.89,
+        120.41,
         39
       ],
       "style": 6
-    },
-    {
-      "label": "结束会话",
-      "selector": "button.primary.sm-end",
-      "box": [
-        864.39,
-        561.39,
-        93.61,
-        39
-      ],
-      "style": 7
     },
     {
       "label": "单个 Agent · 运行中 Orbit Web / main · 推理",
       "selector": "div.dr-content",
       "box": [
         430,
-        271.59,
+        276.09,
         556,
-        356.8
+        347.8
       ],
-      "style": 8
+      "style": 7
     },
     {
       "label": "检查登录超时后无法重新登录的问题，并补充回归测试。",
       "selector": "div.sm-text",
       "box": [
         458,
-        370.59,
+        369.09,
         500,
         51.8
       ],
-      "style": 9
+      "style": 8
     },
     {
       "label": "Codex GPT-5.3-Codex 自动轮询 占用 1 个会话",
       "selector": "div.sm-result",
       "box": [
         458,
-        434.39,
+        432.89,
         500,
         63
       ],
-      "style": 10
+      "style": 9
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         461,
-        454.89,
+        453.39,
         21,
         21
+      ],
+      "style": 10
+    },
+    {
+      "label": "停止本次分析后释放模型占用，保留会话记录。",
+      "selector": "div.sm-preview-note",
+      "box": [
+        458,
+        513.89,
+        500,
+        16
       ],
       "style": 11
     },
     {
-      "label": "结束会话后，模型占用会自动释放。",
-      "selector": "div.sm-preview-note",
-      "box": [
-        458,
-        515.39,
-        500,
-        19
-      ],
-      "style": 12
-    },
-    {
-      "label": "返回 结束会话",
+      "label": "停止本次分析",
       "selector": "div.dr-footer",
       "box": [
         458,
-        561.39,
+        556.89,
         500,
         39
       ],
-      "style": 13
+      "style": 12
     },
     {
       "label": "窗口",
@@ -199,7 +188,7 @@
         1340,
         836
       ],
-      "style": 14
+      "style": 13
     },
     {
       "label": "窗口标题栏",
@@ -210,7 +199,7 @@
         1340,
         46
       ],
-      "style": 15
+      "style": 14
     },
     {
       "label": "工作区",
@@ -221,7 +210,7 @@
         1074,
         790
       ],
-      "style": 16
+      "style": 15
     },
     {
       "label": "Argus 项目 Orbit Web 新建会话 新建会话 搜索 待处理 ",
@@ -232,7 +221,7 @@
         1416,
         900
       ],
-      "style": 17
+      "style": 16
     }
   ],
   "styles": [
@@ -312,17 +301,6 @@
       "line": "normal",
       "color": "rgb(64, 75, 92)",
       "background": "rgb(241, 244, 248)",
-      "radius": "9px",
-      "padding": "0px 20px",
-      "gap": "normal"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
-      "weight": "510",
-      "line": "normal",
-      "color": "rgb(255, 255, 255)",
-      "background": "rgb(0, 122, 255)",
       "radius": "9px",
       "padding": "0px 20px",
       "gap": "6px"

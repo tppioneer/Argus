@@ -1,10 +1,10 @@
 {
   "version": "0.0.1",
   "id": "64",
-  "title": "预览安全回收范围",
+  "title": "只归档，默认保留工作区",
   "section": "空间回收",
   "baseline": "../screenshots/64-space-list.png",
-  "sha256": "71f1d8928fc6e7780e38522fa50203a1e16c7769a80cd0dba44fdaa9ad93da43",
+  "sha256": "1cb6c493d4ab2841d5edf1f4fb404913806e130b4a8ddbd17d093c7bf5dddbfe",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -18,8 +18,8 @@
     ]
   },
   "route": "/argus-space.html#open",
-  "action": "点击「回收空间」，检查默认勾选项",
-  "expected": "8 个工作区共占用 10.2 GB。默认勾选可清理的 5 个，3 个受保护，预计释放 6.4 GB。",
+  "action": "点击「回收空间」，核对默认勾选项",
+  "expected": "8 个工作区中默认选中 5 项。仅归档会话，保留工作区和本地文件。",
   "source": "../../frontend/src/features/bot/Space.tsx",
   "related": [
     "../../frontend/src/features/bot/Reclaim.tsx",
@@ -70,9 +70,9 @@
       "selector": "h2",
       "box": [
         332,
-        330.5,
+        332.5,
         49.81,
-        25
+        21
       ],
       "style": 3
     },
@@ -114,9 +114,9 @@
       "selector": "button",
       "box": [
         328,
-        45,
+        46.5,
         25.81,
-        19
+        16
       ],
       "style": 7
     },
@@ -125,9 +125,9 @@
       "selector": "button",
       "box": [
         387.81,
-        45,
+        46.5,
         49.66,
-        19
+        16
       ],
       "style": 7
     },
@@ -192,7 +192,7 @@
       "box": [
         65,
         264,
-        26.02,
+        26,
         13
       ],
       "style": 11
@@ -492,9 +492,9 @@
       "selector": "button",
       "box": [
         327,
-        96,
+        97,
         53.48,
-        20
+        18
       ],
       "style": 20
     },
@@ -503,9 +503,9 @@
       "selector": "button",
       "box": [
         418.48,
-        96,
+        97,
         55.61,
-        20
+        18
       ],
       "style": 20
     },
@@ -521,62 +521,48 @@
       "style": 21
     },
     {
-      "label": "一键回收",
-      "selector": "button",
+      "label": "input",
+      "selector": "input",
       "box": [
-        1153.39,
-        212.5,
-        119.61,
-        43
+        1202.69,
+        201,
+        13,
+        13
       ],
       "style": 22
-    },
-    {
-      "label": "回收选项",
-      "selector": "button",
-      "box": [
-        1273,
-        212.5,
-        43,
-        43
-      ],
-      "state": {
-        "expanded": "false"
-      },
-      "style": 23
     },
     {
       "label": "全部 8",
       "selector": "button.is-active",
       "box": [
         399.81,
-        327.5,
+        329,
         59.33,
-        31
+        28
       ],
-      "style": 24
+      "style": 23
     },
     {
       "label": "可回收 5",
       "selector": "button",
       "box": [
         461.14,
-        327.5,
+        329,
         71.73,
-        31
+        28
       ],
-      "style": 25
+      "style": 24
     },
     {
       "label": "已保护 3",
       "selector": "button",
       "box": [
         534.88,
-        327.5,
+        329,
         72.02,
-        31
+        28
       ],
-      "style": 25
+      "style": 24
     },
     {
       "label": "全选可回收工作区",
@@ -587,7 +573,7 @@
         20,
         28
       ],
-      "style": 26
+      "style": 25
     },
     {
       "label": "S-1042",
@@ -602,18 +588,18 @@
       "state": {
         "checked": "true"
       },
-      "style": 27
+      "style": 26
     },
     {
       "label": "S-1042 弱网下重复提交订单",
       "selector": "button.rc-topic",
       "box": [
         390,
-        433.88,
+        434.88,
         425,
-        20
+        18
       ],
-      "style": 28
+      "style": 27
     },
     {
       "label": "查看 S-1042",
@@ -624,7 +610,7 @@
         16,
         15
       ],
-      "style": 29
+      "style": 28
     },
     {
       "label": "S-1046",
@@ -639,18 +625,18 @@
       "state": {
         "checked": "true"
       },
-      "style": 27
+      "style": 26
     },
     {
       "label": "S-1046 退出登录后无法返回首页",
       "selector": "button.rc-topic",
       "box": [
         390,
-        482.63,
+        483.63,
         425,
-        20
+        18
       ],
-      "style": 28
+      "style": 27
     },
     {
       "label": "查看 S-1046",
@@ -661,7 +647,7 @@
         16,
         15
       ],
-      "style": 29
+      "style": 28
     },
     {
       "label": "S-1048",
@@ -676,18 +662,18 @@
       "state": {
         "checked": "true"
       },
-      "style": 27
+      "style": 26
     },
     {
       "label": "S-1048 切换租户后仍显示原账号数据",
       "selector": "button.rc-topic",
       "box": [
         390,
-        531.38,
+        532.38,
         425,
-        20
+        18
       ],
-      "style": 28
+      "style": 27
     },
     {
       "label": "查看 S-1048",
@@ -698,7 +684,7 @@
         16,
         15
       ],
-      "style": 29
+      "style": 28
     },
     {
       "label": "S-1050",
@@ -713,18 +699,18 @@
       "state": {
         "checked": "true"
       },
-      "style": 27
+      "style": 26
     },
     {
       "label": "S-1050 订单列表翻页后筛选条件丢失",
       "selector": "button.rc-topic",
       "box": [
         390,
-        580.13,
+        581.13,
         425,
-        20
+        18
       ],
-      "style": 28
+      "style": 27
     },
     {
       "label": "查看 S-1050",
@@ -735,7 +721,7 @@
         16,
         15
       ],
-      "style": 29
+      "style": 28
     },
     {
       "label": "S-1051",
@@ -750,18 +736,18 @@
       "state": {
         "checked": "true"
       },
-      "style": 27
+      "style": 26
     },
     {
       "label": "S-1051 批量上传在第十个文件处中断",
       "selector": "button.rc-topic",
       "box": [
         390,
-        628.88,
+        629.88,
         425,
-        20
+        18
       ],
-      "style": 28
+      "style": 27
     },
     {
       "label": "查看 S-1051",
@@ -772,7 +758,7 @@
         16,
         15
       ],
-      "style": 29
+      "style": 28
     },
     {
       "label": "S-1052",
@@ -788,18 +774,18 @@
         "disabled": true,
         "checked": "false"
       },
-      "style": 27
+      "style": 26
     },
     {
       "label": "S-1052 导出 CSV 时列顺序错误",
       "selector": "button.rc-topic",
       "box": [
         390,
-        677.63,
+        678.63,
         425,
-        20
+        18
       ],
-      "style": 28
+      "style": 27
     },
     {
       "label": "查看 S-1052",
@@ -810,7 +796,7 @@
         16,
         15
       ],
-      "style": 29
+      "style": 28
     },
     {
       "label": "S-1053",
@@ -826,18 +812,18 @@
         "disabled": true,
         "checked": "false"
       },
-      "style": 27
+      "style": 26
     },
     {
       "label": "S-1053 小屏幕下表头遮挡第一行",
       "selector": "button.rc-topic",
       "box": [
         390,
-        726.38,
+        727.38,
         425,
-        20
+        18
       ],
-      "style": 28
+      "style": 27
     },
     {
       "label": "查看 S-1053",
@@ -848,7 +834,7 @@
         16,
         15
       ],
-      "style": 29
+      "style": 28
     },
     {
       "label": "S-1054",
@@ -864,18 +850,18 @@
         "disabled": true,
         "checked": "false"
       },
-      "style": 27
+      "style": 26
     },
     {
       "label": "S-1054 鉴权令牌刷新异常",
       "selector": "button.rc-topic",
       "box": [
         390,
-        775.13,
+        776.13,
         425,
-        20
+        18
       ],
-      "style": 28
+      "style": 27
     },
     {
       "label": "查看 S-1054",
@@ -886,7 +872,7 @@
         16,
         15
       ],
-      "style": 29
+      "style": 28
     },
     {
       "label": "Argus 项目 我的 Bot 回收空间 新建会话 搜索 待处理 我的 ",
@@ -897,7 +883,7 @@
         1416,
         900
       ],
-      "style": 30
+      "style": 29
     },
     {
       "label": "Argus",
@@ -908,7 +894,7 @@
         266,
         28
       ],
-      "style": 31
+      "style": 30
     },
     {
       "label": "img",
@@ -919,18 +905,18 @@
         25,
         25
       ],
-      "style": 32
+      "style": 31
     },
     {
       "label": "项目 我的 Bot 回收空间",
       "selector": "div.winCaption",
       "box": [
         328,
-        45,
+        46.5,
         195.08,
-        19
+        16
       ],
-      "style": 33
+      "style": 32
     },
     {
       "label": "winBtns",
@@ -952,7 +938,7 @@
         265,
         156
       ],
-      "style": 34
+      "style": 33
     },
     {
       "label": "项目 Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据",
@@ -963,7 +949,7 @@
         265,
         532
       ],
-      "style": 35
+      "style": 34
     },
     {
       "label": "项目",
@@ -974,7 +960,7 @@
         231,
         46
       ],
-      "style": 36
+      "style": 35
     },
     {
       "label": "Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据 订单",
@@ -985,7 +971,7 @@
         239,
         198
       ],
-      "style": 37
+      "style": 36
     },
     {
       "label": "Orbit Web",
@@ -996,7 +982,7 @@
         239,
         32
       ],
-      "style": 38
+      "style": 37
     },
     {
       "label": "img",
@@ -1007,7 +993,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 38
     },
     {
       "label": "img",
@@ -1018,7 +1004,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 38
     },
     {
       "label": "img",
@@ -1029,7 +1015,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 38
     },
     {
       "label": "img",
@@ -1040,7 +1026,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 38
     },
     {
       "label": "img",
@@ -1051,7 +1037,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 38
     },
     {
       "label": "历史会话 12",
@@ -1062,7 +1048,7 @@
         239,
         26
       ],
-      "style": 37
+      "style": 36
     },
     {
       "label": "历史会话 12",
@@ -1073,7 +1059,7 @@
         229,
         26
       ],
-      "style": 40
+      "style": 39
     },
     {
       "label": "Nova API 退出登录后无法返回首页 批量上传在第十个文件处中断 鉴",
@@ -1084,7 +1070,7 @@
         239,
         142
       ],
-      "style": 37
+      "style": 36
     },
     {
       "label": "Nova API",
@@ -1095,7 +1081,7 @@
         239,
         32
       ],
-      "style": 38
+      "style": 37
     },
     {
       "label": "img",
@@ -1106,7 +1092,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 38
     },
     {
       "label": "img",
@@ -1117,7 +1103,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 38
     },
     {
       "label": "img",
@@ -1128,7 +1114,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 38
     },
     {
       "label": "历史会话 1",
@@ -1139,7 +1125,7 @@
         239,
         26
       ],
-      "style": 37
+      "style": 36
     },
     {
       "label": "历史会话 1",
@@ -1150,7 +1136,7 @@
         229,
         26
       ],
-      "style": 40
+      "style": 39
     },
     {
       "label": "Atlas Docs 新建会话",
@@ -1161,7 +1147,7 @@
         239,
         64
       ],
-      "style": 37
+      "style": 36
     },
     {
       "label": "Atlas Docs",
@@ -1172,7 +1158,7 @@
         239,
         32
       ],
-      "style": 38
+      "style": 37
     },
     {
       "label": "Alex Chen",
@@ -1183,7 +1169,7 @@
         227,
         57
       ],
-      "style": 41
+      "style": 40
     },
     {
       "label": "我的 Bot 历史任务 回收空间 Orbit Web · Nova AP",
@@ -1194,7 +1180,7 @@
         1074,
         57
       ],
-      "style": 42
+      "style": 41
     },
     {
       "label": "专注中",
@@ -1205,10 +1191,10 @@
         104.7,
         32
       ],
-      "style": 43
+      "style": 42
     },
     {
-      "label": "预计释放 6.4 GB 归档 5 个会话，清理 5 个工作区。已排除 3",
+      "label": "待归档 5 个会话 保留工作区和本地文件，不释放磁盘空间。 同时清理工作",
       "selector": "section.rc-hero",
       "box": [
         332,
@@ -1216,26 +1202,37 @@
         1018,
         148
       ],
-      "style": 44
+      "style": 43
     },
     {
-      "label": "预计释放 6.4 GB 归档 5 个会话，清理 5 个工作区。已排除 3",
+      "label": "待归档 5 个会话 保留工作区和本地文件，不释放磁盘空间。",
       "selector": "div.rc-summary",
       "box": [
         518,
-        196.88,
-        399.56,
-        74.23
+        197.88,
+        266.39,
+        72.23
       ],
       "style": 2
     },
     {
-      "label": "一键回收",
+      "label": "同时清理工作区 仅归档",
+      "selector": "div.rc-actions",
+      "box": [
+        1198.69,
+        198,
+        117.31,
+        72
+      ],
+      "style": 44
+    },
+    {
+      "label": "仅归档",
       "selector": "div.rc-action",
       "box": [
-        1153.39,
-        212.5,
-        162.61,
+        1210.3,
+        227,
+        105.7,
         43
       ],
       "style": 45
@@ -1256,9 +1253,9 @@
       "selector": "div.b-filter",
       "box": [
         399.81,
-        327.5,
+        329,
         207.08,
-        31
+        28
       ],
       "style": 47
     },
@@ -1542,26 +1539,15 @@
       "gap": "7px"
     },
     {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "540",
+      "font": "Arial",
+      "size": "13.3333px",
+      "weight": "400",
       "line": "normal",
-      "color": "rgb(255, 255, 255)",
+      "color": "rgb(0, 0, 0)",
       "background": "rgba(0, 0, 0, 0)",
       "radius": "0px",
-      "padding": "0px 17px 0px 21px",
-      "gap": "9px"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "14px",
-      "weight": "540",
-      "line": "normal",
-      "color": "rgb(255, 255, 255)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "0px",
-      "padding": "0px 15px 0px 0px",
-      "gap": "11px"
+      "padding": "0px",
+      "gap": "normal"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
@@ -1796,6 +1782,17 @@
       "padding": "0px 33px 0px 23px",
       "gap": "23px",
       "border": "1px solid rgb(224, 235, 250)"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "14px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(32, 35, 43)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "10px"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",

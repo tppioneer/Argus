@@ -4,7 +4,7 @@
   "title": "额度不足时仅保存配置",
   "section": "会话快捷操作",
   "baseline": "../screenshots/H02J-blocked.png",
-  "sha256": "8085d262f18310f1a098360d223246c695d8d9c0006e0b144a34dc102fa4c04c",
+  "sha256": "d55f9bc079f66cee840234129b764e07c8658a8a7f76edc83a5c2212425e19a5",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -187,9 +187,9 @@
       "label": "预览提示词",
       "selector": "button",
       "box": [
-        842.98,
+        843,
         501.59,
-        103.02,
+        103,
         35
       ],
       "state": {
@@ -334,7 +334,7 @@
       "style": 23
     },
     {
-      "label": "下次单击「提交代码」，按此配置直接发送提示词到当前会话。 Ctrl + ",
+      "label": "下次单击「提交并推送」，直接发送提示词到当前会话。 Ctrl + 鼠标左",
       "selector": "div.qa-remember",
       "box": [
         470,
@@ -461,7 +461,7 @@
         487.44,
         298.8,
         446,
-        40
+        37
       ],
       "style": 32
     },

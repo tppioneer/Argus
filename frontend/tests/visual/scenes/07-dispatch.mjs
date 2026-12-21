@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 export const ids = [
   '39',
   '44',
+  '44A',
+  '44B',
   '45',
   '46',
   '47',
@@ -34,6 +36,28 @@ export default async function run({ page, open, shot }) {
   await click('.rl-step')
   assert.match(await el('.rl-approval').innerText(), /本会话/)
   assert.equal(await el('.rl-artifact, .rl-from').count(), 0)
+  await open('argus-bot.html#session')
+  const action = (name) => page.getByRole('button', { name, exact: true }).click()
+  await action('调整方案')
+  await el('.rl-feedback textarea').waitFor()
+  await action('收起输入框')
+  await action('拒绝')
+  assert.equal(await el('.rl-approve,.rl-tree').count(), 0)
+  await shot('44B')
+  await el('.rl-feedback textarea').fill('增加弱网下的验证用例。')
+  await click('.rl-feedback .bs-send')
+  await click('.rl-step')
+  assert.match(await el('.rl-approval').innerText(), /v2/)
+  await open('argus-bot.html')
+  await click('.navlist button:first-child')
+  await page.getByLabel('仅分析', { exact: true }).check()
+  await el('.rl-compose textarea').fill('弱网下重复提交订单')
+  await click('.rl-compose .bs-send')
+  await click('.rl-step')
+  await el('.rl-analysis-note').waitFor()
+  assert.equal(await el('.rl-approve,.rl-tree,.rl-write-scope,.rl-feedback').count(), 0)
+  assert.doesNotMatch(await el('.rl-session').innerText(), /修改方案|写入范围|开始修改|拒绝/)
+  await shot('44A')
   await open('argus-bot.html')
   const send = () => click('.rl-compose .bs-send')
   const expand = (id) => click('[data-session="S-' + id + '"] .rl-item')

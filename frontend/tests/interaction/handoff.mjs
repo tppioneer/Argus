@@ -66,7 +66,11 @@ export async function regularThread({ page, open }) {
 }
 
 export async function handoff({ page, open }) {
-  const btn = (name) => page.getByRole('button', { name, exact: true })
+  const btn = (name) =>
+    page.getByRole('button', {
+      name: name === '提交代码' ? /^(提交代码|提交配置|提交并推送|提交并创建 MR)$/ : name,
+      exact: true,
+    })
   const click = (name) => btn(name).click()
   const dialog = (name) => page.getByRole('dialog', { name, exact: true })
   const wheel = page.locator('.qa-wheel')
@@ -340,7 +344,7 @@ export async function handoff({ page, open }) {
   await target.fill('review/from-panel')
   await click('仅保存配置')
   await click('快捷操作')
-  await click('提交代码')
+  await click('提交并推送')
   await checkPublish(0, 'git push', 'review/from-panel', false)
   await openAction('切换 Agent')
   await click('交给 DeepSeek Harness 继续')

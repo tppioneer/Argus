@@ -4,7 +4,7 @@
   "title": "配置快捷提交",
   "section": "对话审查",
   "baseline": "../screenshots/26-commit.png",
-  "sha256": "984dd94dafb657aa3ccafcebcb260189698516bd1fd50256198bfa367171b057",
+  "sha256": "f8704abeca1345d5578cd28e55a1b84e842511f84b15906c7a31485f68233f28",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -174,9 +174,9 @@
       "label": "预览提示词",
       "selector": "button",
       "box": [
-        842.98,
+        843,
         517.81,
-        103.02,
+        103,
         35
       ],
       "state": {
@@ -318,7 +318,7 @@
       "style": 22
     },
     {
-      "label": "下次单击「提交代码」，按此配置直接发送提示词到当前会话。 Ctrl + ",
+      "label": "下次单击「提交并推送」，直接发送提示词到当前会话。 Ctrl + 鼠标左",
       "selector": "div.qa-remember",
       "box": [
         470,

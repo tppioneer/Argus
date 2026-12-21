@@ -4,7 +4,7 @@
   "title": "复用已保存的提交配置",
   "section": "会话快捷操作",
   "baseline": "../screenshots/H02F-saved.png",
-  "sha256": "5a6c87123790dea0503c3e92c55a9edd4a6ec54d60c1747b0c8784a47031a02c",
+  "sha256": "5e367e82f5cf4bb1abf12ff2f188bf9fcdd7c995e384d833632d755a8d8ea6fd",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -18,7 +18,7 @@
     ]
   },
   "route": "/argus-thread.html#publish",
-  "action": "点「仅保存配置」，悬停「提交代码」扇区",
+  "action": "点「仅保存配置」，悬停「提交并创建 MR」扇区",
   "expected": "提示 git mr、develop 和 rebase。普通单击直接向当前会话发送，Ctrl + 鼠标左键重新配置。",
   "source": "../../frontend/src/features/thread/main.tsx",
   "related": [
@@ -181,7 +181,7 @@
         487.44,
         298.8,
         446,
-        40
+        37
       ],
       "style": 9
     },
@@ -212,9 +212,9 @@
       "selector": "button",
       "box": [
         328,
-        45,
-        26.02,
-        19
+        46.5,
+        26,
+        16
       ],
       "style": 12
     },
@@ -222,7 +222,7 @@
       "label": "Orbit Web",
       "selector": "button",
       "box": [
-        388.02,
+        388,
         46.5,
         62.14,
         16
@@ -290,7 +290,7 @@
       "box": [
         65,
         257.5,
-        41.02,
+        41,
         26
       ],
       "style": 15
@@ -604,9 +604,9 @@
       "selector": "button.title",
       "box": [
         323,
-        91.5,
+        92.5,
         147.98,
-        31
+        29
       ],
       "state": {
         "expanded": "false"
@@ -631,10 +631,10 @@
       "label": "后台提醒",
       "selector": "button.th-focus",
       "box": [
-        1144.98,
-        90.5,
-        105.02,
-        33
+        1145,
+        92,
+        105,
+        30
       ],
       "state": {
         "expanded": "false"
@@ -681,10 +681,10 @@
       "label": "查看变更",
       "selector": "button",
       "box": [
-        855.42,
-        309.8,
-        64.02,
-        17
+        855.44,
+        309.3,
+        64,
+        15
       ],
       "style": 29
     },
@@ -693,7 +693,7 @@
       "selector": "button.sp-link",
       "box": [
         529.44,
-        351.8,
+        348.8,
         86.27,
         16
       ],
@@ -704,7 +704,7 @@
       "selector": "button.sp-link",
       "box": [
         529.44,
-        383.8,
+        380.8,
         41.67,
         16
       ],
@@ -715,7 +715,7 @@
       "selector": "button",
       "box": [
         529.44,
-        415.8,
+        412.8,
         81.06,
         16
       ],
@@ -733,8 +733,8 @@
       "style": 31
     },
     {
-      "label": "提交代码",
-      "selector": "button",
+      "label": "提交并创建 MR",
+      "selector": "button.qa-saved-action",
       "box": [
         1205.55,
         639.78,
@@ -771,7 +771,7 @@
       "box": [
         475.69,
         834,
-        92.02,
+        92,
         26
       ],
       "style": 35
@@ -780,9 +780,9 @@
       "label": "模式与权限",
       "selector": "button.permissions",
       "box": [
-        577.7,
+        577.69,
         834,
-        92.02,
+        92,
         26
       ],
       "state": {
@@ -794,9 +794,9 @@
       "label": "运行模式",
       "selector": "button.demo",
       "box": [
-        1138.3,
+        1138.31,
         834,
-        68.02,
+        68,
         26
       ],
       "style": 36
@@ -828,9 +828,9 @@
       "selector": "div.winCaption",
       "box": [
         328,
-        45,
-        208.17,
-        19
+        46.5,
+        208.14,
+        16
       ],
       "style": 39
     },
@@ -1069,10 +1069,10 @@
       "label": "专注中",
       "selector": "div.tools",
       "box": [
-        1144.98,
-        90.5,
-        215.02,
-        33
+        1145,
+        92,
+        215,
+        30
       ],
       "style": 48
     },
@@ -1149,7 +1149,7 @@
         486.44,
         297.8,
         448,
-        148
+        145
       ],
       "style": 52
     },
@@ -1158,7 +1158,7 @@
       "selector": "div.qa-change-file",
       "box": [
         487.44,
-        343.8,
+        340.8,
         446,
         32
       ],
@@ -1169,7 +1169,7 @@
       "selector": "div.qa-change-file",
       "box": [
         487.44,
-        375.8,
+        372.8,
         446,
         32
       ],
@@ -1180,7 +1180,7 @@
       "selector": "div.qa-change-file",
       "box": [
         487.44,
-        407.8,
+        404.8,
         446,
         32
       ],
@@ -1191,14 +1191,14 @@
       "selector": "div.qa-check",
       "box": [
         486.44,
-        459.8,
+        456.8,
         709.13,
         20
       ],
       "style": 54
     },
     {
-      "label": "feature/auth 3 个文件未提交 切换 Agent 提交代码 ",
+      "label": "feature/auth 3 个文件未提交 切换 Agent 提交并创建",
       "selector": "div.write-space",
       "box": [
         422,
@@ -1209,7 +1209,7 @@
       "style": 55
     },
     {
-      "label": "feature/auth 3 个文件未提交 切换 Agent 提交代码 ",
+      "label": "feature/auth 3 个文件未提交 切换 Agent 提交并创建",
       "selector": "div.qa-rail",
       "box": [
         475.69,
@@ -1224,9 +1224,9 @@
       "selector": "div.qa-info",
       "box": [
         475.69,
-        694,
+        695.5,
         206.94,
-        19
+        16
       ],
       "style": 57
     },
@@ -1636,14 +1636,14 @@
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
+      "size": "12.5px",
       "weight": "565",
-      "line": "16.9px",
+      "line": "16.25px",
       "color": "rgb(255, 255, 255)",
       "background": "rgba(0, 0, 0, 0)",
       "radius": "0px 0px 110px 110px",
-      "padding": "24px 0px 0px",
-      "gap": "2px",
+      "padding": "19px 0px 6px",
+      "gap": "1px",
       "shadow": "rgba(18, 86, 208, 0.2) 0px 0px 0px 1px inset",
       "fill": "linear-gradient(150deg, rgb(57, 140, 254), rgb(20, 97, 230))"
     },

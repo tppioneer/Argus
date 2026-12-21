@@ -177,7 +177,7 @@ export function Plan({ task, ver, stale, renew, approve, later, decline, adjust 
         ) : (
           <button className="adjust" onClick={() => editing(true)}>
             <PencilLine size={15} />
-            补充要求，调整方案
+            调整方案
           </button>
         )}
       </div>
@@ -194,7 +194,7 @@ export function Plan({ task, ver, stale, renew, approve, later, decline, adjust 
           disabled={stale || edit || !more}
           onClick={() => approve(ver)}
         >
-          仅允许此项修改
+          开始修改
           <CornerDownRight size={15} />
         </button>
       </div>

@@ -574,7 +574,7 @@ export function TaskChoices({ value, change, locked }: ChoiceProps) {
           ) : (
             <>
               <Folder size={17} />
-              项目<span className="qb-optional">可选</span>
+              选择项目
             </>
           )
         }
@@ -594,8 +594,8 @@ export function TaskChoices({ value, change, locked }: ChoiceProps) {
             <div className="qb-section-name">选择项目</div>
             <Option
               icon={<Sparkles size={18} color="#087cf3" />}
-              title="不指定项目"
-              subtitle="由宿主按任务识别所属项目"
+              title="自动识别项目"
+              subtitle="无法识别时，分析前会请你选择"
               selected={!project}
               choose={() => selectProject(null)}
             />

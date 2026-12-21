@@ -30,7 +30,7 @@ export default async function run({ page, open, shot }) {
   const reset = () => demo('重置全部演示')
   const ta = '.composer-a textarea',
     choice = '.pick button:first-child',
-    returnToSession = () => click('.decisions .exit')
+    returnToSession = () => click('.decisions .exit, .decisions .return-btn')
   const is = async (s) => assert.ok(await el(s).isVisible(), s + ' must be visible')
   const check = async (s, value) => assert.equal((await el(s).textContent()).trim(), value)
   const disabled = async (s) => assert.ok(await el(s).isDisabled(), s + ' must be disabled')

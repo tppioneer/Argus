@@ -111,6 +111,8 @@ export function stats(rows: Pick<Report, 'phase'>[]) {
     'project',
     'blocked',
     'ready',
+    'answered',
+    'declined',
   ]
   return phases
     .map((phase) => [phase, rows.filter((r) => r.phase === phase).length] as const)

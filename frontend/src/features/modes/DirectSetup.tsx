@@ -650,12 +650,12 @@ function Workspace({
     setSessions((old) => [{ ...plan, threadId: threadId || undefined, id: old.length + 1 }, ...old])
     clearDraft()
     close()
-    ask('已模拟分配给 ' + assignments.map((a) => a.model).join('、'))
+    ask('已开始模拟执行 · ' + assignments.map((a) => a.model).join('、'))
   }
   function finish() {
     setSessions((old) => old.map((s) => (s.id === inspected?.id ? { ...s, ended: true } : s)))
     close()
-    ask('会话已结束，模型占用已释放')
+    ask('已停止本次分析，保留会话记录')
   }
   const togglePopup = (id: string) => pop((old) => (old === id ? null : id))
   const switchMode = (next: Mode) => {
@@ -967,11 +967,6 @@ function Workspace({
                 </div>
               </div>
               <div className="dr-details">
-                <Monitor size={15} />
-                本地环境
-                <i />
-                <ShieldCheck size={15} />
-                默认权限
                 {mode === 'single' && current && (selected === AUTO || guard) && (
                   <span className="dr-estimate" aria-live="polite">
                     {blocked ? (

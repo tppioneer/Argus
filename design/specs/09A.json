@@ -4,7 +4,7 @@
   "title": "未接入 Agent 时新建会话",
   "section": "项目会话",
   "baseline": "../screenshots/09A-no-agent.png",
-  "sha256": "08762d5b998d51074bf44cf5d32bb0166eca647f3604fb90dc0d6e27c6ced339",
+  "sha256": "67352204d9c11639e96e6a6d7f9c83a61b5a9dde869424a46bd49b10b0c5493d",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -142,9 +142,9 @@
       "selector": "button",
       "box": [
         328,
-        45,
+        46.5,
         25.81,
-        19
+        16
       ],
       "style": 9
     },
@@ -220,7 +220,7 @@
       "box": [
         65,
         257.5,
-        26.02,
+        26,
         26
       ],
       "style": 13
@@ -612,9 +612,9 @@
       "selector": "div.winCaption",
       "box": [
         328,
-        45,
+        46.5,
         206.67,
-        19
+        16
       ],
       "style": 29
     },
@@ -834,7 +834,7 @@
         454,
         179,
         774,
-        415.59
+        412.59
       ],
       "style": 5
     },
@@ -917,13 +917,13 @@
       "style": 5
     },
     {
-      "label": "本地环境 默认权限 34% 上下文",
+      "label": "34% 上下文",
       "selector": "div.dr-details",
       "box": [
         463,
         575.59,
         756,
-        19
+        16
       ],
       "style": 43
     }

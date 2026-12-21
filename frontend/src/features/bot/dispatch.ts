@@ -1,7 +1,16 @@
 /** Data contracts for the offline task coordinator. Keep revisions scoped to one session. */
 import type { Policy, Scope } from '../guardrails/policy'
 export type Phase =
-  'blocked' | 'queued' | 'ready' | 'project' | 'analysis' | 'review' | 'fix' | 'done'
+  | 'blocked'
+  | 'queued'
+  | 'ready'
+  | 'project'
+  | 'analysis'
+  | 'review'
+  | 'fix'
+  | 'done'
+  | 'answered'
+  | 'declined'
 export type Choice = { projectId: string | null; worker: string; models?: string[] }
 export type Upload = { name: string; body: string }
 export type Action =
@@ -9,7 +18,7 @@ export type Action =
   | { type: 'assign'; projectId: string }
   | { type: 'returned' | 'finish' }
   | { type: 'revise'; content: string }
-  | { type: 'approve'; revision: number }
+  | { type: 'approve' | 'decline'; revision: number }
 export interface Analysis {
   id: string
   title: string
@@ -32,6 +41,7 @@ export interface Session extends Analysis {
   scope?: Scope
   origin?: Pick<Analysis, 'sessionId' | 'path'>
   kind: 'report' | 'title' | 'external'
+  analysisOnly?: boolean
   phase: Phase
   waitingFor?: 'analysis' | 'fix'
   worktree?: { branch: string; path: string }

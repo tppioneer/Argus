@@ -323,6 +323,7 @@ export function QuickActions(props: Props) {
       )}
       <RadialMenu
         trigger={trigger}
+        empty={!!(s.committed || s.discarded)}
         paused={paused}
         saved={saved}
         blocked={blocked}

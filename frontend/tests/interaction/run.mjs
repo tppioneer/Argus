@@ -157,6 +157,9 @@ async function bot({ page, open }) {
   await button(example).click()
   assert.equal(await page.getByLabel('任务输入').inputValue(), example)
   assert.equal(await page.locator('.rl-analysis').count(), 0)
+  await page.getByLabel('任务输入').fill('原有要求')
+  await button(example).click()
+  assert.equal(await page.getByLabel('任务输入').inputValue(), '原有要求\n' + example)
 }
 
 async function reclaim({ page, open }) {
@@ -173,18 +176,23 @@ async function reclaim({ page, open }) {
   await filter('全部').click()
   await all.click()
   assert.ok(await action.isDisabled())
+  assert.ok(await page.getByLabel('同时清理工作区').isDisabled())
   await page.getByRole('checkbox', { name: 'S-1042' }).click()
+  await page.getByLabel('同时清理工作区').check()
   await action.click()
   assert.equal(await page.locator('.rc-scope-row').count(), 1)
   await page.keyboard.press('Escape')
   await page.locator('.rc-confirm').waitFor({ state: 'hidden' })
   assert.equal(await page.locator('.rc-datarow').count(), 8)
-  await page.getByLabel('回收选项').click()
-  await page.locator('.rc-menu button').filter({ hasText: '仅归档会话' }).click()
+  await page.getByLabel('同时清理工作区').uncheck()
   await action.click()
   await page.locator('.rc-cheer .primary').click()
   assert.equal(await page.locator('.rc-history-list button').count(), 1)
   assert.match(await page.locator('.rc-restore').innerText(), /Worktree 已保留/)
+  await page.locator('.rc-top .b-sub').click()
+  await page.getByLabel('查看 S-1052').click()
+  await page.getByRole('button', { name: '仅归档此会话' }).click()
+  assert.match(await page.locator('.rc-cheer').innerText(), /已归档 1 个会话[\s\S]*均已保留/)
 }
 
 async function gallery({ page, open }) {

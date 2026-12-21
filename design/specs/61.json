@@ -4,7 +4,7 @@
   "title": "导出执行结果",
   "section": "任务分发",
   "baseline": "../screenshots/61-export.png",
-  "sha256": "5e03a03d8e5b360f0417aa00b0806f9592a7965c3e0d911f9076b3e8f5e29146",
+  "sha256": "08287e23170951451e11987be12142e7c4a4655f08d85247a14c46fcc5f9db57",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -39,9 +39,9 @@
       "selector": "dialog.tt-dialog.rl-modal",
       "box": [
         370.5,
-        194.8,
+        197.8,
         675,
-        510.41
+        504.41
       ],
       "style": 0
     },
@@ -61,7 +61,7 @@
       "selector": "button",
       "box": [
         993.5,
-        216.8,
+        219.8,
         28,
         28
       ],
@@ -75,7 +75,7 @@
       "selector": "h2",
       "box": [
         394.5,
-        220.8,
+        223.8,
         79.94,
         20
       ],
@@ -86,7 +86,7 @@
       "selector": "header",
       "box": [
         370.5,
-        194.8,
+        197.8,
         675,
         50
       ],
@@ -96,7 +96,7 @@
       "label": "下载 Markdown",
       "selector": "a",
       "box": [
-        927.69,
+        990.5,
         656.2,
         29,
         29
@@ -104,48 +104,37 @@
       "style": 5
     },
     {
-      "label": "完成",
-      "selector": "button.primary",
-      "box": [
-        963.69,
-        653.2,
-        55.81,
-        35
-      ],
-      "style": 6
-    },
-    {
       "label": "## 订单列表翻页后筛选条件丢失 Orbit Web · S-1050 ",
       "selector": "div.rl-modal-content",
       "box": [
         370.5,
-        244.8,
+        247.8,
         675,
         390.41
       ],
-      "style": 7
+      "style": 6
     },
     {
       "label": "## 订单列表翻页后筛选条件丢失 Orbit Web · S-1050 ",
       "selector": "pre",
       "box": [
         394.5,
-        272.8,
+        275.8,
         627,
         331.41
       ],
-      "style": 8
+      "style": 7
     },
     {
       "label": "底部操作",
       "selector": "footer",
       "box": [
         370.5,
-        635.2,
+        638.2,
         675,
-        70
+        64
       ],
-      "style": 9
+      "style": 8
     },
     {
       "label": "窗口",
@@ -156,7 +145,7 @@
         1340,
         836
       ],
-      "style": 10
+      "style": 9
     },
     {
       "label": "窗口标题栏",
@@ -167,7 +156,7 @@
         1340,
         46
       ],
-      "style": 11
+      "style": 10
     },
     {
       "label": "工作区",
@@ -178,7 +167,7 @@
         1074,
         790
       ],
-      "style": 12
+      "style": 11
     },
     {
       "label": "任务输入区",
@@ -189,7 +178,7 @@
         786,
         101
       ],
-      "style": 13
+      "style": 12
     },
     {
       "label": "Argus 项目 我的 Bot 小汐 新建会话 搜索 待处理 我的 Bo",
@@ -200,7 +189,7 @@
         1416,
         900
       ],
-      "style": 14
+      "style": 13
     }
   ],
   "styles": [
@@ -272,17 +261,6 @@
       "radius": "8px",
       "padding": "0px",
       "gap": "normal"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13px",
-      "weight": "530",
-      "line": "normal",
-      "color": "rgb(255, 255, 255)",
-      "background": "rgb(0, 122, 255)",
-      "radius": "22px",
-      "padding": "0px 15px",
-      "gap": "6px"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",

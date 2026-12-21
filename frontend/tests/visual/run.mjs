@@ -20,7 +20,7 @@ const scenes = await Promise.all(
     .map(async (name) => ({ name, ...(await import('./scenes/' + name)) })),
 )
 const ids = pages.map((p) => p.no)
-assert.equal(new Set(ids).size, 180)
+assert.equal(new Set(ids).size, 182)
 assert.deepEqual(scenes.flatMap((s) => s.ids).sort(), [...ids].sort(), '场景与设计清单不一致')
 // Preserve the accepted enterprise screenshots as static design references.
 const archived = new Set(['S01', 'S02', 'S03', 'S04', 'S05', 'P08'])

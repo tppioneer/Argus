@@ -4,7 +4,7 @@
   "title": "选择企业 PR 目标",
   "section": "会话快捷操作",
   "baseline": "../screenshots/H02C-branches.png",
-  "sha256": "f2ed1eb3908c064a8a4dcb6b74ac9bf654b420503484c780051568319b715e90",
+  "sha256": "cc788de0e62a792087569561640229cf78bdc76d09c2572be4ad4750ca365eb9",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -334,7 +334,7 @@
       "style": 22
     },
     {
-      "label": "下次单击「提交代码」，按此配置直接发送提示词到当前会话。 Ctrl + ",
+      "label": "下次单击「提交并创建 MR」，直接发送提示词到当前会话。 Ctrl + ",
       "selector": "div.qa-remember",
       "box": [
         470,
@@ -461,7 +461,7 @@
         487.44,
         298.8,
         446,
-        40
+        37
       ],
       "style": 31
     },

@@ -236,7 +236,7 @@ export function ModePreview({ plan, close, simulate, finish, example }: PreviewP
         <header>
           <div>
             <h2>
-              {label} · {id ? (ended ? '已结束' : '运行中') : '任务预览'}
+              {label} · {id ? (ended ? '已停止' : '运行中') : '任务预览'}
             </h2>
             <p>
               {project}
@@ -288,12 +288,12 @@ export function ModePreview({ plan, close, simulate, finish, example }: PreviewP
         <div className="sm-preview-note">
           {id
             ? ended
-              ? '本次会话已释放模型占用。'
-              : '结束会话后，模型占用会自动释放。'
+              ? '本次分析已停止，会话记录已保留。'
+              : '停止本次分析后释放模型占用，保留会话记录。'
             : '仅模拟会话占用，不调用模型或修改项目文件。'}
         </div>
         <div className="dr-footer">
-          <button onClick={close}>{id ? '返回' : '返回编辑'}</button>
+          {!id && <button onClick={close}>返回编辑</button>}
           {example && (
             <button className="sm-open-example" onClick={example}>
               查看示例
@@ -303,12 +303,12 @@ export function ModePreview({ plan, close, simulate, finish, example }: PreviewP
           {id ? (
             !ended && (
               <button className="primary sm-end" onClick={finish}>
-                结束会话
+                停止本次分析
               </button>
             )
           ) : (
             <button className="primary sm-assign" onClick={simulate}>
-              模拟分配
+              开始执行
               <ArrowRight size={15} />
             </button>
           )}

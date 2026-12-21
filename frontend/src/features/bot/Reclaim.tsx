@@ -7,7 +7,6 @@ import {
   ArchiveRestore,
   Check,
   ChevronRight,
-  ChevronDown,
   GitBranch,
   GitMerge,
   GitCommitHorizontal,
@@ -17,7 +16,7 @@ import {
   HardDrive,
   FolderGit2,
   FileCode2,
-  Sparkles,
+  ListChecks,
   Search,
   CircleCheck,
   FilePenLine,
@@ -74,6 +73,15 @@ const img = (row: RecoveryRow, n = 18) => (
   <img width={n} height={n} src={row.model.icon} alt={row.model.name} />
 )
 const ready = <T extends RecoveryRow>(rows: T[]) => rows.filter((r) => !keepReason(r, rows))
+// An inactive session can be hidden while its protected worktree stays intact.
+function archiveOnlyAllowed(row: RecoveryRow, rows: RecoveryRow[]) {
+  const reason = keepReason(row, rows)
+  return (
+    row.status === 'done' &&
+    !row.archived &&
+    (!reason || ['changes', 'unmerged', 'shared', 'primary'].includes(reason))
+  )
+}
 const results = ['batch-reclaimed', 'batch-archive']
 export const recoveryPages = ['batch-space', ...results]
 
@@ -339,7 +347,7 @@ function ConfirmSpace({
       <div className="rc-confirm-inner">
         <div className="rc-subtitle">
           <HardDrive size={16} />
-          核对回收范围
+          核对清理范围
           <div className="push" />
           <button onClick={close} aria-label="关闭回收确认">
             <X size={16} />
@@ -401,7 +409,7 @@ function ConfirmSpace({
                 )
             }}
           >
-            确认回收
+            {archived ? '确认归档并清理' : '确认清理'}
           </button>
         </div>
       </div>
@@ -412,14 +420,12 @@ function Scan({ rows, execute }: { rows: RecoveryRow[]; execute: Execute }) {
   const eligible = ready(rows)
   const [ids, select] = useState(() => eligible.map((r) => r.id))
   const [filter, setFilter] = useState('all')
-  const [options, show] = useState(false)
-  const [only, setOnly] = useState(false)
+  const [clean, setClean] = useState(false)
   const [inspect, view] = useState<RecoveryRow | null>(null)
   const [review, check] = useState<RecoveryRow[] | null>(null)
   useEffect(() => {
     function esc(e: KeyboardEvent) {
       if (e.key === 'Escape') {
-        show(false)
         view(null)
       }
     }
@@ -428,6 +434,10 @@ function Scan({ rows, execute }: { rows: RecoveryRow[]; execute: Execute }) {
   }, [])
   const current = rows.filter((r) => !r.cleaned)
   const chosen = filter === 'guard' ? [] : eligible.filter((r) => ids.includes(r.id))
+  useEffect(() => {
+    if (!chosen.length) setClean(false)
+  }, [chosen.length])
+  const only = !clean || !chosen.length
   const protectedRows = current.filter((r) => keepReason(r, rows))
   const visible = filter === 'all' ? current : filter === 'safe' ? eligible : protectedRows
   const locked = inspect && keepReason(inspect, rows)
@@ -452,7 +462,13 @@ function Scan({ rows, execute }: { rows: RecoveryRow[]; execute: Execute }) {
           </div>
           <p>
             {only
-              ? '保留工作区和本地文件，不释放磁盘空间。'
+              ? filter === 'guard'
+                ? '工作区受保护，不能清理。可在详情中归档已结束的会话。'
+                : !chosen.length
+                  ? '请先选择会话。未选中的工作区不会清理。'
+                  : unarchived
+                    ? '保留工作区和本地文件，不释放磁盘空间。'
+                    : '所选会话已归档，可勾选清理工作区。'
               : chosen.length
                 ? (unarchived ? '归档 ' + unarchived + ' 个会话，' : '') +
                   '清理 ' +
@@ -467,49 +483,32 @@ function Scan({ rows, execute }: { rows: RecoveryRow[]; execute: Execute }) {
           </p>
         </div>
         <div className="push" />
-        <div className="rc-action">
-          <button
-            disabled={only ? !unarchived : !chosen.length}
-            onClick={() =>
-              only
-                ? execute(
-                    chosen.map((r) => r.id),
-                    true,
-                  )
-                : check(chosen)
-            }
-          >
-            {only ? <Archive size={17} /> : <Sparkles size={17} />}
-            {only ? '仅归档会话' : '一键回收'}
-          </button>
-          <button aria-label="回收选项" aria-expanded={options} onClick={() => show(!options)}>
-            <ChevronDown size={16} />
-          </button>
-          {options && (
-            <>
-              <div className="rc-dismiss" onClick={() => show(false)} />
-              <div className="rc-menu">
-                {[
-                  ['归档并清理 Worktree', '核对清单后移除工作区，保留 Git 分支。'],
-                  ['仅归档会话', '从侧栏收起会话，保留本地文件。'],
-                ].map(([v, hint], i) => (
-                  <button
-                    key={v}
-                    onClick={() => {
-                      setOnly(i === 1)
-                      show(false)
-                    }}
-                  >
-                    <span>
-                      {v}
-                      <small>{hint}</small>
-                    </span>
-                    {only === (i === 1) && <Check size={16} />}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
+        <div className="rc-actions">
+          <label className="rc-clean-option">
+            <input
+              type="checkbox"
+              checked={!only}
+              disabled={!chosen.length}
+              onChange={(e) => setClean(e.target.checked)}
+            />
+            同时清理工作区
+          </label>
+          <div className="rc-action">
+            <button
+              disabled={only ? !unarchived : !chosen.length}
+              onClick={() =>
+                only
+                  ? execute(
+                      chosen.map((r) => r.id),
+                      true,
+                    )
+                  : check(chosen)
+              }
+            >
+              {only ? <Archive size={17} /> : <ListChecks size={17} />}
+              {only ? '仅归档' : '核对清理范围'}
+            </button>
+          </div>
         </div>
       </section>
       <div className="rc-toolbar">
@@ -645,11 +644,17 @@ function Scan({ rows, execute }: { rows: RecoveryRow[]; execute: Execute }) {
                 ))}
               </div>
             )}
-            <div className="rc-popbuttons">
-              <button className="primary" onClick={() => view(null)}>
-                {locked ? '保留工作区' : '完成'}
-              </button>
-            </div>
+            {locked && archiveOnlyAllowed(inspect, rows) && (
+              <div className="rc-popbuttons">
+                <label className="rc-clean-option">
+                  <input type="checkbox" disabled />
+                  不能清理，保留文件
+                </label>
+                <button className="primary" onClick={() => execute([inspect.id], true)}>
+                  仅归档此会话
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -943,7 +948,9 @@ export default function Reclaim<T extends RecoveryRow>({
   const { rows, report, restored } = state
   const archived = rows.filter((r) => r.archived).length
   function execute(ids: string[], only: boolean) {
-    const valid = ready(rows).filter((r) => ids.includes(r.id))
+    const valid = rows.filter(
+      (r) => ids.includes(r.id) && (only ? archiveOnlyAllowed(r, rows) : !keepReason(r, rows)),
+    )
     const count = valid.filter((r) => !r.archived).length
     const effect = only
       ? {

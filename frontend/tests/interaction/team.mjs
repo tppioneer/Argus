@@ -77,7 +77,7 @@ export async function teamWindow({ page, open }) {
   assert.match(await dialog.innerText(), /Codex 主控/)
   await button('仅保存配置').click()
   assert.equal(await log.locator('.qa-receipt').count(), 0)
-  const publish = button('提交代码')
+  const publish = button('提交并推送')
   await publish.click()
   assert.equal(await log.locator('.qa-receipt').count(), 1)
   assert.match(await log.innerText(), /未执行 Git 命令/)

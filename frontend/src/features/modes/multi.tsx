@@ -17,8 +17,6 @@ import {
   Network,
   Check,
   SquareTerminal,
-  ShieldCheck,
-  Monitor,
   X,
   Undo2,
   GitCommitHorizontal,
@@ -263,16 +261,6 @@ function TeamComposer({
         </div>
       ) : (
         <div className="under">
-          <span>
-            <Monitor size={14} />
-            本地环境
-            <ChevronDown size={12} />
-          </span>
-          <span>
-            <ShieldCheck size={14} />
-            默认权限
-            <ChevronDown size={12} />
-          </span>
           <span>
             <i className="context" /> 34% 上下文
           </span>
@@ -624,7 +612,7 @@ function Changes({
           onClick={(e) => publish(e.ctrlKey)}
         >
           <GitCommitHorizontal size={17} />
-          {saved ? '提交代码' : '提交更改'}
+          {saved ? (saved.method === 'push' ? '提交并推送' : '提交并创建 MR') : '提交更改'}
         </button>
       </div>
     </div>

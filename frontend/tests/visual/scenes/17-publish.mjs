@@ -26,7 +26,7 @@ export default async function run({ page, open, shot }) {
   const hoverSubmit = async () => {
     await btn('快捷操作').hover()
     await f.locator('.qa-wheel').waitFor()
-    await btn('提交代码').hover()
+    await f.locator('.qa-wheel > button:last-of-type').hover()
     await tip.waitFor()
   }
   await open('argus-thread.html#publish')
@@ -60,7 +60,7 @@ export default async function run({ page, open, shot }) {
   await hoverSubmit()
   assert.match(await tip.innerText(), /rebase/)
   await shot('H02F', { hover: true })
-  await click('提交代码')
+  await click('提交并创建 MR')
   await receipt.waitFor()
   assert.match(await receipt.innerText(), /保留在工作区/)
   await shot('H02G')

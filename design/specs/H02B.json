@@ -4,7 +4,7 @@
   "title": "选择 git push",
   "section": "会话快捷操作",
   "baseline": "../screenshots/H02B-push.png",
-  "sha256": "f7dcd17f490eb9f67b668bb1a577ade3df27b43d6da6315083ed81aefbfae474",
+  "sha256": "ce4ff488b3f6153e54c3e1e43a5a4c00205589a7b276dfb6c3babb675f3a3b0a",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -175,9 +175,9 @@
       "label": "预览提示词",
       "selector": "button",
       "box": [
-        842.98,
+        843,
         517.81,
-        103.02,
+        103,
         35
       ],
       "state": {
@@ -319,7 +319,7 @@
       "style": 22
     },
     {
-      "label": "下次单击「提交代码」，按此配置直接发送提示词到当前会话。 Ctrl + ",
+      "label": "下次单击「提交并推送」，直接发送提示词到当前会话。 Ctrl + 鼠标左",
       "selector": "div.qa-remember",
       "box": [
         470,
@@ -446,7 +446,7 @@
         487.44,
         298.8,
         446,
-        40
+        37
       ],
       "style": 31
     },

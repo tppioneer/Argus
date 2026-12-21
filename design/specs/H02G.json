@@ -18,7 +18,7 @@
     ]
   },
   "route": "/argus-thread.html#publish",
-  "action": "单击已配置的「提交代码」",
+  "action": "单击「提交并创建 MR」",
   "expected": "会话显示提示词与模拟回复。未纳入的改动保留在工作区，归属不清不单独弹窗。",
   "source": "../../frontend/src/features/thread/main.tsx",
   "related": [

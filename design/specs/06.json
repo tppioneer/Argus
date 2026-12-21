@@ -4,7 +4,7 @@
   "title": "打开第一个项目",
   "section": "项目会话",
   "baseline": "../screenshots/06-home.png",
-  "sha256": "57e053a30b6ce221ffbc4121cf2e3278df9b68b4e180874dda89df3424f4a742",
+  "sha256": "060b416fb2e888b7b433d2414ee714107a428f3819a87d2b759bee361588da77",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -67,7 +67,7 @@
       "selector": "h1",
       "box": [
         745.8,
-        486.61,
+        487.61,
         190.41,
         37.8
       ],
@@ -100,9 +100,9 @@
       "selector": "button",
       "box": [
         328,
-        45,
+        46.5,
         25.81,
-        19
+        16
       ],
       "style": 6
     },
@@ -173,17 +173,6 @@
       "style": 10
     },
     {
-      "label": "添加项目",
-      "selector": "button.fr-folder-entry",
-      "box": [
-        51,
-        293,
-        239,
-        38
-      ],
-      "style": 11
-    },
-    {
       "label": "设置",
       "selector": "button",
       "box": [
@@ -192,29 +181,29 @@
         26,
         26
       ],
-      "style": 12
+      "style": 11
     },
     {
       "label": "打开本地项目",
       "selector": "button.primary.fr-cta",
       "box": [
         750,
-        589.39,
+        590.39,
         182,
         44
       ],
-      "style": 13
+      "style": 12
     },
     {
       "label": "更改",
       "selector": "button",
       "box": [
         887.97,
-        653.39,
+        654.89,
         31.81,
-        19
+        16
       ],
-      "style": 14
+      "style": 13
     },
     {
       "label": "Argus 项目 打开项目 新建会话 搜索 待处理 我的 Bot 项目 ",
@@ -225,7 +214,7 @@
         1416,
         900
       ],
-      "style": 15
+      "style": 14
     },
     {
       "label": "Argus",
@@ -236,7 +225,7 @@
         266,
         28
       ],
-      "style": 16
+      "style": 15
     },
     {
       "label": "img",
@@ -247,18 +236,18 @@
         25,
         25
       ],
-      "style": 17
+      "style": 16
     },
     {
       "label": "项目 打开项目",
       "selector": "div.winCaption",
       "box": [
         328,
-        45,
+        46.5,
         111.42,
-        19
+        16
       ],
-      "style": 18
+      "style": 17
     },
     {
       "label": "winBtns",
@@ -280,10 +269,10 @@
         265,
         156
       ],
-      "style": 19
+      "style": 18
     },
     {
-      "label": "项目 添加项目 已接入的 Agent Codex 默认 ZCode De",
+      "label": "项目 已接入的 Agent Codex 默认 ZCode DeepSee",
       "selector": "div.tree",
       "box": [
         38,
@@ -291,7 +280,7 @@
         265,
         577
       ],
-      "style": 20
+      "style": 19
     },
     {
       "label": "项目",
@@ -302,21 +291,43 @@
         231,
         46
       ],
-      "style": 21
+      "style": 20
     },
     {
       "label": "已接入的 Agent",
       "selector": "div.label.fr-agent-label",
       "box": [
         55,
-        344,
+        306,
         231,
         46
+      ],
+      "style": 20
+    },
+    {
+      "label": "Codex 默认",
+      "selector": "div.fr-sidebar-agent",
+      "box": [
+        51,
+        352,
+        239,
+        38
       ],
       "style": 21
     },
     {
-      "label": "Codex 默认",
+      "label": "img",
+      "selector": "img",
+      "box": [
+        63,
+        362,
+        18,
+        18
+      ],
+      "style": 22
+    },
+    {
+      "label": "ZCode",
       "selector": "div.fr-sidebar-agent",
       "box": [
         51,
@@ -324,7 +335,7 @@
         239,
         38
       ],
-      "style": 22
+      "style": 21
     },
     {
       "label": "img",
@@ -335,10 +346,10 @@
         18,
         18
       ],
-      "style": 23
+      "style": 22
     },
     {
-      "label": "ZCode",
+      "label": "DeepSeek Harness",
       "selector": "div.fr-sidebar-agent",
       "box": [
         51,
@@ -346,7 +357,7 @@
         239,
         38
       ],
-      "style": 22
+      "style": 21
     },
     {
       "label": "img",
@@ -357,29 +368,7 @@
         18,
         18
       ],
-      "style": 23
-    },
-    {
-      "label": "DeepSeek Harness",
-      "selector": "div.fr-sidebar-agent",
-      "box": [
-        51,
-        466,
-        239,
-        38
-      ],
       "style": 22
-    },
-    {
-      "label": "img",
-      "selector": "img",
-      "box": [
-        63,
-        476,
-        18,
-        18
-      ],
-      "style": 23
     },
     {
       "label": "Alex Chen",
@@ -390,7 +379,7 @@
         227,
         57
       ],
-      "style": 24
+      "style": 23
     },
     {
       "label": "新建会话",
@@ -401,7 +390,7 @@
         1074,
         57
       ],
-      "style": 25
+      "style": 24
     },
     {
       "label": "初始化完成，已接入 3 个 Agent 打开第一个项目 选择本地项目文件",
@@ -412,7 +401,7 @@
         1074,
         733
       ],
-      "style": 26
+      "style": 25
     },
     {
       "label": "初始化完成，已接入 3 个 Agent",
@@ -421,18 +410,18 @@
         713.61,
         161,
         254.77,
-        46
+        44
       ],
-      "style": 27
+      "style": 26
     },
     {
       "label": "打开第一个项目 选择本地项目文件夹，开始你的第一个会话。 打开本地项目 ",
       "selector": "div.fr-open",
       "box": [
         561,
-        291.61,
+        292.61,
         560,
-        380.78
+        378.78
       ],
       "style": 2
     },
@@ -441,7 +430,7 @@
       "selector": "div.fr-illustration",
       "box": [
         711,
-        291.61,
+        292.61,
         260,
         166
       ],
@@ -452,18 +441,18 @@
       "selector": "div.fr-sheet.s0",
       "box": [
         743.95,
-        317.09,
+        318.09,
         91.09,
         99.04
       ],
-      "style": 28
+      "style": 27
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         764.61,
-        336.42,
+        337.42,
         41.96,
         41.96
       ],
@@ -474,18 +463,18 @@
       "selector": "div.fr-sheet.s1",
       "box": [
         809,
-        309.61,
+        310.61,
         65,
         80
       ],
-      "style": 28
+      "style": 27
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         825.5,
-        323.61,
+        324.61,
         32,
         32
       ],
@@ -496,18 +485,18 @@
       "selector": "div.fr-sheet.s2",
       "box": [
         847.95,
-        317.09,
+        318.09,
         91.09,
         99.04
       ],
-      "style": 28
+      "style": 27
     },
     {
       "label": "img",
       "selector": "img",
       "box": [
         876.43,
-        336.42,
+        337.42,
         41.96,
         41.96
       ],
@@ -518,22 +507,22 @@
       "selector": "div.fr-frontfolder",
       "box": [
         762.45,
-        377.85,
+        378.85,
         157.11,
         72.25
       ],
-      "style": 29
+      "style": 28
     },
     {
       "label": "默认使用 Codex 更改",
       "selector": "div.fr-choice",
       "box": [
         762.22,
-        653.39,
+        654.39,
         157.56,
-        19
+        17
       ],
-      "style": 30
+      "style": 29
     },
     {
       "label": "img",
@@ -544,7 +533,7 @@
         17,
         17
       ],
-      "style": 31
+      "style": 30
     }
   ],
   "styles": [
@@ -670,17 +659,6 @@
       "radius": "0px",
       "padding": "0px",
       "gap": "normal"
-    },
-    {
-      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
-      "size": "13.5px",
-      "weight": "455",
-      "line": "normal",
-      "color": "rgb(105, 118, 137)",
-      "background": "rgba(0, 0, 0, 0)",
-      "radius": "9px",
-      "padding": "0px 12px",
-      "gap": "10px"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",

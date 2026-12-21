@@ -6,6 +6,8 @@
 
 **[Bot 并发设置](design/screenshots/38-bot-switch.png)**　点击 Bot 名称调整并发任务数（1–8，默认 3）。[执行中锁定](design/screenshots/53B-bot-limit-locked.png)，空闲后可改。模型不设会话数上限，服务商返回的 HTTP 429 仅在[调度记录](design/screenshots/19-log.png)中展示。
 
+**独立会话与归档**　[只读分析](design/screenshots/44A-read-only.png)直接给出结论。需要写入时才能[确认方案](design/screenshots/44-relay-session.png)，也可[拒绝修改](design/screenshots/44B-declined.png)。[归档默认保留文件](design/screenshots/64-space-list.png)，勾选清理后先[核对工作区](design/screenshots/66A-space-confirm.png)。
+
 **从 6 张问题单到 Git 交付**　打开[离线原型](design/prototypes/Argus-Windows.html)，选择「六张问题单 · 智能拆解」。发送目标，查看方案，试着拆开订单任务并派发。在对话框选择「追加两单」，推进演示，观察 #1057 在出现空位后自动开始，再回答两项业务问题。验证完成后可按分支检视、提交、推送并创建 MR。
 
 **手动重试**　从离线原型直接选择「提前终止 · 手动重试」，也可在六单派发后打开 #1052，点「模拟提前终止」。在[任务卡片](design/screenshots/B05D-six-stopped.png)点「重试」，也可以[告诉小汐重试 #1052](design/screenshots/B05E-six-retry-chat.png)。名额已满时先[排队](design/screenshots/B05F-six-retry-queue.png)，空出名额后[在原工作区继续](design/screenshots/B05G-six-retry-run.png)。
@@ -14,13 +16,13 @@
 
 演练使用固定样例模拟 Agent 判断、验证与 MR，未连接线上问题单或真实仓库。以下版本资料保留原始设计基线。
 
-以 Windows 最新确认稿为基础的设计工程。包含 14 个功能章节、180 个界面状态及同编号的前端标注、严格 TypeScript 源码、Windows 桌面宿主、组件库、视觉基准和验收脚本。
+以 Windows 最新确认稿为基础的设计工程。包含 14 个功能章节、182 个界面状态及同编号的前端标注、严格 TypeScript 源码、Windows 桌面宿主、组件库、视觉基准和验收脚本。
 
 **先解压整个文件夹。** 只需浏览设计时，双击 [design/index.html](design/index.html) 即可搜索编号和标题。图集支持方向键切换画面，点击图片打开 2 倍原图。点「查看标注」可以选中区域，读取位置和尺寸，下载该画面的 JSON。右上角可打开随包保存的 [离线交互原型](design/prototypes/Argus-Windows.html)。这两份文件无需安装 Node 或 Go。
 
 要交给 Codex 开发时，直接打开含本文件和 `go.mod` 的整个目录，保留隐藏文件。让 Codex 先读 [AGENTS.md](AGENTS.md) 和 [模块交接表](docs/HANDOFF.md)。后者附有一条可直接使用的下一轮任务示例。
 
-**[V0.0.1 收口清单](docs/V0.0.1.md)**　[手机图册 · 11 张新增画面和 2 张小窗口](design/reviews/V0.0.1/Argus-V0.0.1-Mobile.pdf) · [180 个界面状态](design/SCREENS.md) · [标注格式](design/specs/README.md) · [10 张模拟客户区截图](design/client/README.md)
+**[V0.0.1 收口清单](docs/V0.0.1.md)**　[手机图册 · 11 张新增画面和 2 张小窗口](design/reviews/V0.0.1/Argus-V0.0.1-Mobile.pdf) · [182 个界面状态](design/SCREENS.md) · [标注格式](design/specs/README.md) · [10 张模拟客户区截图](design/client/README.md)
 
 首次交接可从 [30A 团队提交配置](design/index.html#30A) 开始。对照 [原图](design/screenshots/30A-team-publish.png) 和 [30A.json](design/specs/30A.json)，按其中的操作说明和源码入口定位组件，再看 30B 的主控回执。开发前先确定设计和验收条件，接入后端前使用前端 Mock。
 
@@ -43,7 +45,7 @@ npm.cmd run dev
 | 路径 | 打开的内容 |
 | --- | --- |
 | `/` | 首次接入，从扫描已安装 Agent 的演示开始 |
-| `/guide.html` | 搜索 180 张参考图，查看标注和原图。常规画面可从「进入演练」打开相应操作起点 |
+| `/guide.html` | 搜索 182 张参考图，查看标注和原图。常规画面可从「进入演练」打开相应操作起点 |
 | `/catalog.html` | 11 个基础组件的明暗主题、键盘、授权与反馈示例 |
 | `/argus-history.html#project` | 07A 同项目跨 Agent 会话、历史筛选与移入项目列表 |
 | `/argus-modes.html#select` | 09 新建会话，选择工作模式与模型 |
@@ -68,7 +70,7 @@ npm.cmd run dev
 
 **安全护栏默认关闭。** 部署模式在首次启动前确定并保持不变。本版只在默认关闭版本上做常规验证，S01–S05、P08 沿用静态资料。参阅[部署与判定规则](docs/GUARDRAILS.md)。
 
-编号表示交互过程中的画面，多个状态可以共用入口。完整路径见 [180 个界面状态](design/SCREENS.md)。运行中的界面由 React 组件渲染。原图只供设计查阅与测试，未打入桌面程序。
+编号表示交互过程中的画面，多个状态可以共用入口。完整路径见 [182 个界面状态](design/SCREENS.md)。运行中的界面由 React 组件渲染。原图只供设计查阅与测试，未打入桌面程序。
 
 ## 编译 Windows 桌面版
 
@@ -94,7 +96,7 @@ npm.cmd run visual -- --id 07A,07B --save
 ```
 
 - `npm run check` 依次执行单测、构建、交互检查和代表画面的比对。
-- `npm run verify` 比对 174 张常规基准图，另 6 张只校验文件。单独运行 `npm run visual` 读取已有 `dist`，所以改源码后应先构建。
+- `npm run verify` 比对 176 张常规基准图，另 6 张只校验文件。单独运行 `npm run visual` 读取已有 `dist`，所以改源码后应先构建。
 - `npm run client:check` 对比 07A、30 的 10 张模拟客户区截图与关键控件坐标。
 - 在 `frontend/test-results/visual/index.html` 查看结果。失败的页面自动保留实测图和差异图。使用 `--save` 可同时保留通过的页面。
 
