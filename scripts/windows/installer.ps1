@@ -52,7 +52,8 @@ function Confirm-ArgusInstall([string]$installer, [string]$expected) {
         }
     }
 }
-function Open-ArgusProfile {
+function Open-ArgusProfile([string]$profileDir) {
+    $database = Join-Path $profileDir '.argus/db/argus.db'
     $previousProfile = $env:USERPROFILE
     try {
         $env:USERPROFILE = $profileDir
@@ -73,15 +74,55 @@ function Open-ArgusProfile {
         if ($process -and !$process.HasExited) { $process.Kill() }
     }
 }
+$verifier = Join-Path $stage.FullName 'verify-profile.exe'
+Push-Location $root
+try {
+    go build -mod=readonly -o $verifier ./scripts/windows/profilecheck
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot build the profile verifier' }
+} finally {
+    Pop-Location
+}
+function Confirm-ArgusData([string]$phase, [string]$file) {
+    Push-Location $root
+    try {
+        $report = & $verifier $phase $file
+        if ($LASTEXITCODE -ne 0) { throw "Profile check failed during $phase" }
+        Write-Host $report
+        return ($report | ConvertFrom-Json)
+    } finally {
+        Pop-Location
+    }
+}
 Confirm-ArgusInstall (Join-Path $previous $name) $previous
-Open-ArgusProfile
+Open-ArgusProfile $profileDir
+$seed = Confirm-ArgusData 'seed' $database
 $saved = (Get-FileHash $database).Hash
 Confirm-ArgusInstall $setup $current
 if ((Get-FileHash $database).Hash -ne $saved) { throw 'Upgrade changed profile' }
-Open-ArgusProfile
+Open-ArgusProfile $profileDir
+$upgrade = Confirm-ArgusData 'upgrade' $database
+$backups = @(Get-ChildItem -LiteralPath (Split-Path $database) -Filter 'argus-v2-*.db' -File)
+if ($backups.Count -ne 1) { throw 'Expected one v2 migration snapshot' }
+$backup = Confirm-ArgusData 'backup' $backups[0].FullName
+$restoredProfile = Join-Path $stage.FullName 'Restored'
+$restoredDir = New-Item -ItemType Directory -Path (Join-Path $restoredProfile '.argus/db') -Force
+$restoredDb = Join-Path $restoredDir.FullName 'argus.db'
+Copy-Item -LiteralPath $backups[0].FullName -Destination $restoredDb
+Open-ArgusProfile $restoredProfile
+$restore = Confirm-ArgusData 'restore' $restoredDb
 $saved = (Get-FileHash $database).Hash
+$restoredHash = (Get-FileHash $restoredDb).Hash
 Invoke-ArgusInstaller (Join-Path $target 'unins000.exe') ''
-if ((Test-Path (Join-Path $target 'Argus.exe')) -or (Get-FileHash $database).Hash -ne $saved) {
-    throw 'Uninstall did not preserve profile'
+if ((Test-Path (Join-Path $target 'Argus.exe')) -or (Get-FileHash $database).Hash -ne $saved -or
+    (Get-FileHash $restoredDb).Hash -ne $restoredHash) {
+    throw 'Uninstall did not preserve both profiles'
 }
-Write-Host 'M01 installation, in-place upgrade, two launches and profile retention verified.'
+$evidence = New-Item -ItemType Directory -Path (Join-Path $root 'build/native-display') -Force
+[ordered]@{
+    version = (Get-Item (Join-Path $current 'Argus.exe')).VersionInfo.ProductVersion
+    installed = $true
+    launches = 3
+    profilesPreserved = $true
+    checks = @($seed, $upgrade, $backup, $restore)
+} | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 (Join-Path $evidence.FullName 'upgrade-profile.json')
+Write-Host 'M01 installation, upgrade, snapshot recovery, three launches and profile retention verified.'

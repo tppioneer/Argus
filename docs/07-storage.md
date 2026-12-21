@@ -90,3 +90,7 @@ go test -mod=readonly -count=1 ./...
 ### Q30 · 跨页设置保存
 
 LocalData 新增 SaveSettings(Preferences, string)。含业务配置的保存操作复用 SaveWorkspace 的校验和写入 SQL，同时在该事务内更新 ui_settings。只更改界面偏好仍使用 SavePreferences。新默认项放入 mock_runtime.extensions 的 desktop 字段，不变更数据库版本。参见[设置中心](53-settings-center.md)。
+
+## Q33 · 旧版数据演练
+
+[安装、迁移和快照恢复](56-upgrade-profile.md)使用一次性目录内的 v2 库和模拟契约检查点。校验完整 JSON 及偏好。校验工具独立构建，不注册到 Wails，不改 schema。
