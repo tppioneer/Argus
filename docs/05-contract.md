@@ -277,3 +277,11 @@ Session 的可选 reportInterrupted 只记录显式生成报告被中断。状�
 ```json
 {"type":"handoff","commandId":"switch-22","sessionId":"session-1","previousTurnId":"turn-3","agentId":"opencode","target":{"sessionId":"session-8","previousTurnId":"turn-10"},"note":"先核对登录回调，再补充测试。"}
 ```
+
+## Q23 交接时的只读记录
+
+[只读交接记录](46-handoff-history.md)不增加命令。Message.originView 与 transfer 同次保存，仅在本地读取。示例中的 visibleChars 为最后一条消息按 JavaScript 字符串计数的可见长度。可选 repair 标明同一来源线程上已存在的修复轮次和当时的验证信息。
+
+```json
+{"threadId":"thread-2","title":"检查登录超时","modelId":"GPT-5.4","lastMessageId":"message-18","visibleChars":12,"repair":{"turnId":"turn-17","reportId":"session-1-report-1","status":"waiting","verification":{"status":"notRun","output":"尚未请求验证。"}}}
+```

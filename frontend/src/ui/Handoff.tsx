@@ -23,7 +23,15 @@ function Context({ info }: { info: ReturnType<typeof handoffContext> }) {
   )
 }
 
-export function HandoffCard({ info, session }: { info: TransferInfo; session: Session }) {
+export function HandoffCard({
+  info,
+  session,
+  review,
+}: {
+  info: TransferInfo
+  session: Session
+  review?: () => void
+}) {
   return (
     <section className="handoff-card">
       <strong>
@@ -31,7 +39,13 @@ export function HandoffCard({ info, session }: { info: TransferInfo; session: Se
         {agentName(info.agentId)} →
         <AgentIcon id={session.agentId} />
         {agentName(session.agentId)}
-        <small>来自 {info.from}</small>
+        {review ? (
+          <button className="origin-link" onClick={review}>
+            原会话 ↗
+          </button>
+        ) : (
+          <small>来自 {info.from}</small>
+        )}
       </strong>
       <Context info={info} />
       {info.note && <p className="handoff-comment">交接备注 · {info.note}</p>}

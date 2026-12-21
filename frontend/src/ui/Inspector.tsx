@@ -133,7 +133,7 @@ export function Inspector({
   onChange,
   close,
 }: {
-  review: FileReview
+  review?: FileReview
   result: Repair
   view: InspectorView
   onChange: (view: InspectorView) => void
@@ -143,6 +143,7 @@ export function Inspector({
   const [line, mark] = useState('')
   const { changes, verification, report } = result
   const change = fileIn(result, path)
+  const fileKey = review?.key ?? JSON.stringify([result.turnId, path])
   const diff = change ? lineDiff(change) : []
   const source = change && (change.after || change.before)
   const choose = (tab: InspectorView['tab']) => onChange({ ...view, tab })
@@ -153,7 +154,7 @@ export function Inspector({
   return (
     <section
       className="inspector"
-      aria-label="修复详情"
+      aria-label={review ? '修复详情' : '交接时的变更'}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !e.defaultPrevented) {
           e.preventDefault()
@@ -185,7 +186,8 @@ export function Inspector({
         </button>
       </header>
       <div className="inspector-context">
-        报告 v{report.version} · {result.turnId} · {report.baseRevision}
+        {review ? '报告' : '交接时的变更 · 报告'} v{report.version} · {result.turnId} ·{' '}
+        {report.baseRevision}
         <span>
           <Eye size={14} />
           只读
@@ -195,7 +197,7 @@ export function Inspector({
         <div className="source-path">
           <Dropdown
             label="变更文件"
-            heading="当前修复轮次"
+            heading={review ? '当前修复轮次' : '交接时的变更'}
             busy={false}
             value={path}
             select={(path) => onChange({ ...view, path })}
@@ -213,9 +215,9 @@ export function Inspector({
                 {row.next ? (
                   <LineNumber
                     value={row.next}
-                    active={line === review.key + ':' + row.next}
+                    active={line === fileKey + ':' + row.next}
                     mark={() =>
-                      mark(line === review.key + ':' + row.next ? '' : review.key + ':' + row.next)
+                      mark(line === fileKey + ':' + row.next ? '' : fileKey + ':' + row.next)
                     }
                   />
                 ) : (
@@ -233,7 +235,7 @@ export function Inspector({
       {tab === 'code' && change && (
         <SourceLines key={'code:' + path} text={source} language={change.language} />
       )}
-      {change && tab !== 'verification' && <ReviewButton file={review} />}
+      {review && change && tab !== 'verification' && <ReviewButton file={review} />}
       {tab === 'verification' && (
         <div className="verify-log">
           <h3 className={'test-state ' + verification.status}>

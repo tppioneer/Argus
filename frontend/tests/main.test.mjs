@@ -893,3 +893,58 @@ test('从独立工作区交接到新的 OpenCode 分支，保留来源问题', a
   assert.equal(target.workspace.baseRevision, project.baseRevision)
   assert.equal(target.messages[0].transfer.branch, source.workspace.branch)
 })
+
+test('交接后在原会话完成验证，重开只读回看保留当时的轮次、消息和验证状态', async () => {
+  const { createMock } = await import('../dist/mock/index.js')
+  const { readOrigin } = await import('../dist/client/handoff-history.js')
+  const { permissionCommand } = await import('../dist/client/review.js')
+  const app = createMock()
+  const commands = example.log.filter((e) => e.command).map((e) => e.command)
+  for (const [i, command] of commands.slice(0, 7).entries()) {
+    if (i === 4) for (let k = 0; k < 4; k++) app.tick('session-1')
+    if (i === 5) app.tick('session-1')
+    assert((await app.port.dispatch(command)).ok)
+  }
+  app.tick('session-1')
+  const source = (await app.port.snapshot()).value.sessions[0]
+  assert.equal(source.pending.kind, 'command')
+  assert(
+    (
+      await app.port.dispatch({
+        commandId: 'connect-second',
+        type: 'connectOpenCode',
+        indexHistory: false,
+      })
+    ).ok,
+  )
+  const next = await app.port.dispatch({
+    commandId: 'move-task',
+    type: 'handoff',
+    agentId: 'opencode',
+    sessionId: source.id,
+    previousTurnId: source.turnId,
+  })
+  assert(next.ok)
+  assert(
+    (await app.port.dispatch(permissionCommand(source, source.pending, 'allowOnce', 'verify-old')))
+      .ok,
+  )
+  const restored = createMock({ checkpoint: app.dump() })
+  const state = (await restored.port.snapshot()).value
+  const origin = state.sessions.find((s) => s.id === source.id)
+  const target = state.sessions.find((s) => s.id === next.value.sessionId)
+  assert.equal(origin.verification.status, 'passed')
+  const history = readOrigin(
+    state,
+    target,
+    target.messages.find((m) => m.transfer),
+  )
+  assert.deepEqual(
+    history.messages.map((m) => m.text),
+    source.messages.map((m) => m.text),
+  )
+  assert.equal(history.result.turnId, source.turnId)
+  assert.deepEqual(history.result.changes, source.changes)
+  assert.equal(history.result.status, 'waiting')
+  assert.equal(history.result.verification.status, 'notRun')
+})

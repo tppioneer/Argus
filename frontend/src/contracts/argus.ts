@@ -37,7 +37,18 @@ export interface TransferInfo {
   priorReports: number
   note?: string
 }
+export interface OriginView {
+  threadId: string
+  title: string
+  modelId: string
+  lastMessageId: string
+  visibleChars: number
+  repair?: Pick<Outcome, 'turnId' | 'reportId' | 'verification'> & {
+    status: Outcome['status'] | 'waiting'
+  }
+}
 export interface Message {
+  originView?: OriginView
   transfer?: TransferInfo
   sources?: SourceReference[]
   rich?: 'login-example'

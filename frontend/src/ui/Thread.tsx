@@ -3,6 +3,8 @@ import { waitingFor } from '../client/pool.js'
 import { AgentIcon } from './Agent.js'
 import { agentName } from '../client/agents.js'
 import { RichReply } from './RichReply.js'
+import { readOrigin, type OriginRecord } from '../client/handoff-history.js'
+import { OriginHistory } from './OriginHistory.js'
 import { HandoffCard } from './Handoff.js'
 import { currentChoice } from '../client/handoff.js'
 import { Transfer } from './Library.js'
@@ -87,9 +89,15 @@ export function Thread({
       else positions.set(id, el.scrollTop)
     }
   }, [id, positions])
+  const [past, remember] = useState<OriginRecord>()
+  const trigger = useRef<HTMLElement | null>(null)
+  function returnToThread() {
+    remember(undefined)
+    requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }))
+  }
   const running = status === 'running'
-  return (
-    <div className="thread-split">
+  const live = (
+    <div className="thread-split" inert={!!past}>
       <div className="conversation">
         <header className="toolbar thread-title">
           <strong>{session.title}</strong>
@@ -153,7 +161,22 @@ export function Thread({
               </>
             )}
             {messages.map((m, index) => {
-              if (m.transfer) return <HandoffCard key={m.id} info={m.transfer} session={session} />
+              if (m.transfer)
+                return (
+                  <HandoffCard
+                    key={m.id}
+                    info={m.transfer}
+                    session={session}
+                    review={
+                      m.originView
+                        ? () => {
+                            trigger.current = document.activeElement as HTMLElement
+                            remember(readOrigin(nav.state, session, m))
+                          }
+                        : undefined
+                    }
+                  />
+                )
               if (m.answer) return <Receipt key={m.id} message={m} />
               if (m.role === 'user')
                 return (
@@ -297,5 +320,11 @@ export function Thread({
         />
       )}
     </div>
+  )
+  return (
+    <>
+      {live}
+      {past && <OriginHistory record={past} target={session.agentId} back={returnToThread} />}
+    </>
   )
 }

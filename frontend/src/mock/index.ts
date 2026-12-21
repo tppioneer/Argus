@@ -1,3 +1,4 @@
+import { captureOrigin } from '../client/handoff-history.js'
 import { currentChoice, handoffContext, handoffTargets, handoffText } from '../client/handoff.js'
 import { batchOverview } from '../client/overview.js'
 import { baseProfile, currentBot, profiles } from '../client/bots.js'
@@ -33,6 +34,7 @@ import type {
   Snapshot,
   Verification,
   TransferInfo,
+  Message,
 } from '../contracts/argus.js'
 import { diff, parts, plan, projects } from './fixture.js'
 export { projects } from './fixture.js'
@@ -122,7 +124,7 @@ export function createMock(options: MockOptions = {}) {
   const find = (id: string) => state.sessions.find((s) => s.id === id)
   const projectOf = (s: Session) => s.workspace ?? state.projects.find((p) => p.id === s.projectId)!
   function append(s: Session, role: Session['messages'][number]['role'], text: string) {
-    const message = { id: next('message'), role, text }
+    const message: Message = { id: next('message'), role, text }
     s.messages.push(message)
     return message
   }
@@ -232,7 +234,7 @@ export function createMock(options: MockOptions = {}) {
     const choice = transfer ? transfer.choice : currentChoice(s)
     if (choice) db.clocks[s.id]!.reply = followup(text, choice)
     const user = append(s, 'user', text)
-    if (transfer) Object.assign(user, { transfer })
+    if (transfer) user.transfer = transfer
     if (/代码文件|涉及哪些文件/.test(text)) {
       const login = /登录/.test(text)
       db.clocks[s.id]!.reply = login
@@ -255,6 +257,7 @@ export function createMock(options: MockOptions = {}) {
         sources: structuredClone(loginFiles),
       })
     } else append(s, 'agent', '')
+    return user
   }
   function removeQueued(s: Session, id: string) {
     s.queue = s.queue?.filter((item) => item.id !== id)
@@ -647,7 +650,8 @@ export function createMock(options: MockOptions = {}) {
         ...(info.choice ? { choice: info.choice } : {}),
         ...(info.reportId ? { reportId: info.reportId } : {}),
       }
-      begin(s, handoffText(info), info)
+      const receipt = begin(s, handoffText(info), info)
+      receipt.originView = captureOrigin(origin, projectOf(origin), info.reportId)
       if (!destination) s.title = origin.title
       changed(s)
       return ok({ sessionId: s.id, projectId: s.projectId, turnId: s.turnId! })
