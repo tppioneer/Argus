@@ -1,0 +1,124 @@
+.tree .label button + button {
+  margin-left: 0;
+}
+.project-icon.pixel {
+  background: var(--argus-project-3);
+}
+.project-icon.slate {
+  background: #fb639f;
+}
+.project-icon.folder {
+  background: #718196;
+}
+dialog:has(> .project-form) {
+  width: 410px;
+}
+.project-symbols {
+  display: flex;
+  gap: 7px;
+}
+.project-symbols button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+}
+.project-symbols button[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: var(--argus-field-halo);
+}
+.project-symbols .project-icon {
+  width: 24px;
+  height: 24px;
+}
+.project-form input:focus {
+  outline: 1px solid var(--argus-field-focus);
+  box-shadow: var(--argus-field-halo);
+}
+.project-form input[readonly] {
+  color: var(--muted);
+}
+.managed-projects {
+  border: var(--rule);
+  border-radius: 12px;
+  padding: 0 10px;
+  max-height: 55vh;
+  overflow: auto;
+}
+.managed-projects > div {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.managed-projects > div + div {
+  border-top: var(--rule);
+}
+.managed-projects button:first-child {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  padding: 12px 6px;
+  gap: 10px;
+  min-height: 64px;
+}
+.managed-projects button + button {
+  height: 30px;
+  width: 30px;
+  color: var(--muted);
+}
+.managed-projects button:hover,
+.project-symbols button:hover {
+  background: var(--hover);
+}
+.managed-projects .project-icon {
+  height: 28px;
+  width: 28px;
+  border-radius: 8px;
+}
+.managed-projects button > span:nth-child(2),
+.catalog-results button > span:not(.project-icon) {
+  flex: 1;
+  min-width: 0;
+}
+.managed-projects button > span:last-child {
+  font-size: 13px;
+  text-align: right;
+}
+.managed-projects small,
+.project-actions small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 3px;
+}
+.project-actions small {
+  margin-right: auto;
+}
+.catalog-results h3 {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  border-top: var(--rule);
+  padding: 15px 12px 5px;
+  color: var(--muted);
+}
+.catalog-results strong,
+.managed-projects strong,
+.catalog-results small,
+.managed-projects small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.catalog-results strong,
+.managed-projects strong {
+  font-weight: 530;
+}
+.catalog-results .excerpt {
+  color: inherit;
+}
+.catalog-results p,
+.managed-projects p {
+  padding: 18px;
+  color: var(--muted);
+}

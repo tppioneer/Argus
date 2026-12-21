@@ -1,7 +1,10 @@
 // Argus client port v1. Plain JSON data, without DOM, Wails or Codex protocol details.
 export const contractVersion = 1 as const
 export type AgentStatus = 'missing' | 'signedOut' | 'available' | 'connected'
+export type ProjectSymbol = 'orbit' | 'nova' | 'copy' | 'pixel' | 'slate' | 'folder'
 export interface Project {
+  icon?: ProjectSymbol
+  hidden?: boolean
   id: string
   name: string
   path: string
@@ -231,7 +234,8 @@ export type Command = { commandId: string } & (
   | { type: 'createBot'; name: string; host: Session['agentId']; instructions: BotInstruction[] }
   | { type: 'chooseBot'; id: string }
   | { type: 'saveExamples'; id: string; examples: BotExample[] }
-  | { type: 'projectName'; projectId?: string; name: string }
+  | { type: 'projectName'; projectId?: string; name: string; path?: string; icon?: ProjectSymbol }
+  | { type: 'projectVisibility'; projectId: string; hidden: boolean }
   | {
       type: 'relaySubmit'
       botId?: string

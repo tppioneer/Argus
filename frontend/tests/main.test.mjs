@@ -1123,3 +1123,34 @@ test('设置中心一次保存主题、摘要、默认应用和项目偏好并�
   assert.equal(seq, snapshot.seq)
   assert.deepEqual(settingsDraft(snapshot, restored.preferences), edited)
 })
+
+test('新建项目并在整理侧栏后按消息正文找到原历史记录', async () => {
+  const { createMock } = await import('../dist/mock/index.js')
+  const { searchSessions } = await import('../dist/client/catalog.js')
+  const service = createMock({ agentStatus: 'connected' })
+  const send = async (commandId, command) => {
+    const reply = await service.port.dispatch({ ...command, commandId })
+    assert(reply.ok)
+    return reply.value
+  }
+  await send('connect', { type: 'connectOpenCode', indexHistory: true })
+  const path = 'D:\\Projects\\slate-desktop'
+  const { projectId } = await send('create', {
+    type: 'projectName',
+    name: 'Slate Desktop',
+    icon: 'slate',
+    path,
+  })
+  await send('edit', { type: 'projectName', projectId, name: 'Slate Windows' })
+  await send('hide', { type: 'projectVisibility', projectId, hidden: true })
+  const results = searchSessions((await service.port.snapshot()).value, '建议保存登录之前')
+  const { project, session, excerpt } = results.history[0]
+  assert.equal(project.id, projectId)
+  assert.equal(project.hidden, true)
+  assert.equal(project.name, 'Slate Windows')
+  assert.equal(project.path, path)
+  assert.equal(project.icon, 'slate')
+  assert.equal(session.projectId, projectId)
+  assert.equal(session.agentId, 'codex')
+  assert.match(excerpt, /建议保存登录之前/)
+})

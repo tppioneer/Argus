@@ -1,3 +1,4 @@
+import { checkCatalog } from './catalog-journey.mjs'
 import { checkSettings } from './settings-journey.mjs'
 import assert from 'node:assert/strict'
 import { checkpoint } from './desktop-journey.mjs'
@@ -75,4 +76,5 @@ export async function historyPreview(run) {
     await capture('history-resumed-reopened')
   })
   await checkSettings(run)
+  await checkCatalog(run)
 }

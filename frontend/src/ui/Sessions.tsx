@@ -84,7 +84,7 @@ export function ProjectPage({
   return (
     <section className="project-page">
       <header>
-        <ProjectIcon id={project.id} />
+        <ProjectIcon id={project.icon ?? project.id} />
         <div>
           <h1>
             {project.name}
@@ -121,7 +121,7 @@ export function ProjectPage({
             <MessagesSquare size={16} />
             项目会话<b>{current.length}</b>
           </button>
-          {nav.state.openCode?.indexHistory && (
+          {(history.length > 0 || nav.state.openCode?.indexHistory) && (
             <button aria-pressed={past} onClick={() => showPast(true)}>
               历史会话<b>{history.length}</b>
             </button>

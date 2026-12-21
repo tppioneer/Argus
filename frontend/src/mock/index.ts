@@ -474,22 +474,42 @@ export function createMock(options: MockOptions = {}) {
   }
   type Effect = Result<Omit<Receipt, 'commandId' | 'seq'>>
   function apply(c: Command): Effect {
+    if (c.type === 'projectVisibility') {
+      const project = state.projects.find((p) => p.id === c.projectId)
+      if (!project) return stale()
+      if (c.hidden) project.hidden = true
+      else delete project.hidden
+      changed()
+      return ok({ projectId: project.id })
+    }
     if (c.type === 'projectName') {
       if (!c.name.trim()) return fail('INVALID_INPUT', '请填写项目名称。')
       if (c.projectId) {
         const project = state.projects.find((p) => p.id === c.projectId)
         if (!project) return stale()
         project.name = c.name.trim()
+        if (c.icon) project.icon = c.icon
         for (const s of state.sessions)
           if (s.workspace && s.projectId === project.id) s.workspace.name = project.name
         changed()
         return ok({ projectId: project.id })
       }
+      const custom = c.path?.trim().replaceAll('/', '\\')
+      const used = (path: string) =>
+        [...state.projects, ...projects].some((p) => validPath(p.path) === validPath(path))
+      if (custom && (!/^[a-z]:\\[^\\]/i.test(custom) || used(custom)))
+        return fail(
+          'INVALID_INPUT',
+          '请输入未使用的 Windows 目录，例如 D:\\Projects\\slate-desktop。',
+        )
       const id = next('project')
+      let path = custom || 'C:\\ArgusMock\\projects\\' + id
+      while (used(path)) path += '-new'
       state.projects.unshift({
         id,
         name: c.name.trim(),
-        path: 'C:\\ArgusMock\\projects\\' + id,
+        path,
+        ...(c.icon && { icon: c.icon }),
         branch: 'main',
         baseRevision: id + '-1',
       })
@@ -872,6 +892,7 @@ export function createMock(options: MockOptions = {}) {
       )
       if (!entry) return fail('PROJECT_UNAVAILABLE', '模拟目录不可用，请重新选择。')
       const project = state.projects.find((p) => p.id === entry.id) ?? structuredClone(entry)
+      delete project.hidden
       state.projects = [project, ...state.projects.filter((p) => p.id !== entry.id)]
       indexHistory()
       changed()

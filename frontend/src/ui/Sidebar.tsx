@@ -2,6 +2,7 @@ import { activeRows } from '../client/agents.js'
 import { AgentIcon } from './Agent.js'
 import { HistoryTree } from './Library.js'
 import {
+  ListFilter,
   Search,
   Archive,
   Bot,
@@ -60,6 +61,9 @@ export function Sidebar({
       <div className="tree">
         <div className="label">
           项目
+          <button title="项目管理" aria-label="项目管理" onClick={() => show('projects')}>
+            <ListFilter size={16} />
+          </button>
           <button title="添加项目" aria-label="添加项目" onClick={pick}>
             <Plus size={16} />
           </button>
@@ -71,6 +75,12 @@ export function Sidebar({
           </button>
         )}
         {state.projects.map((p) => {
+          if (
+            p.hidden &&
+            project?.id !== p.id &&
+            !state.sessions.some((s) => s.projectId === p.id && s.pending)
+          )
+            return null
           const expanded = !folded.has(p.id)
           const duplicate = state.projects.some((q) => p.id !== q.id && q.name === p.name)
           return (
@@ -94,7 +104,7 @@ export function Sidebar({
                   disabled={disabled}
                   onClick={() => choose(p)}
                 >
-                  <ProjectIcon id={p.id} />
+                  <ProjectIcon id={p.icon ?? p.id} />
                   <span>
                     {p.name}
                     {duplicate && <small>{p.path}</small>}

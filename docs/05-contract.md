@@ -335,3 +335,7 @@ Message.rich 保留原有 'login-example'，另可为对象。kind 为 'performa
 ### Q30 · 设置中心
 
 新增 LocalData.SaveSettings(preferences, checkpoint)，在一次 SQLite 事务内提交偏好和 Mock 检查点。工作区将已修改的选项按接入、打开方式、轮询池、桌面默认值的顺序在草稿内应用。desktopSettings 命令的 value 写入 Snapshot.desktop。示例为 `{"displayName":"Alex Chen","startup":"resume","minimize":false,"historyExpanded":false,"isolated":false,"merge":true,"completed":false,"defaultModel":"","history":{"codex":"off","opencode":"off"}}`。startup 支持 resume 和 projects。history 按执行者支持 off、existing、all。未传 desktop 时使用原有行为，继承以往 OpenCode 的联合索引偏好。前端订阅仍沿用同步序号。
+
+## Q31 · 项目目录
+
+projectName 在新建时可携带 path，在新建或编辑时可携带 icon（orbit、nova、copy、pixel、slate、folder）。按规范化后的 Windows 路径与模拟目录查重。projectVisibility 以 projectId 与 hidden 保存侧栏偏好。两个命令均返回 projectId，发布工作区变化。既有 openProject 重新显示项目。搜索只读当前快照。

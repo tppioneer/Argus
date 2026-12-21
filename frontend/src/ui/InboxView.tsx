@@ -190,7 +190,7 @@ export function InboxView({
                 disabled={nav.disabled}
                 onClick={() => nav.locate(session)}
               >
-                <ProjectIcon id={project.id} />
+                <ProjectIcon id={project.icon ?? project.id} />
                 {project.name}
                 <ChevronRight size={14} />
                 <span>{session.title}</span>

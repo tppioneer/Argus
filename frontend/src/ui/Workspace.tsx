@@ -16,6 +16,9 @@ import {
   Bot,
   Check,
   Layers2,
+  Component,
+  Hexagon,
+  Folder,
   Sun,
   CircleCheck,
   CircleDashed,
@@ -101,6 +104,12 @@ export function ProjectIcon({ id }: { id: string }) {
             fill="none"
           />
         </svg>
+      ) : id === 'pixel' ? (
+        <Component size={18} />
+      ) : id === 'slate' ? (
+        <Hexagon size={18} />
+      ) : id === 'folder' ? (
+        <Folder size={18} />
       ) : id === 'nova' ? (
         <Sun size={18} />
       ) : (
@@ -126,7 +135,7 @@ export function ProjectList({
       <div className="list">
         {candidates.map((p) => (
           <button key={p.id} onClick={() => choose(p)} disabled={busy}>
-            <ProjectIcon id={p.id} />
+            <ProjectIcon id={p.icon ?? p.id} />
             <span>
               {p.name}
               <small>{p.path}</small>
@@ -208,7 +217,7 @@ export function Draft({
       <div className="context">
         {session ? (
           <>
-            <ProjectIcon id={project.id} />
+            <ProjectIcon id={project.icon ?? project.id} />
             {project.name}
           </>
         ) : (
@@ -220,7 +229,7 @@ export function Draft({
               value: p.id,
               label: p.name,
               description: p.path,
-              icon: <ProjectIcon id={p.id} />,
+              icon: <ProjectIcon id={p.icon ?? p.id} />,
             }))}
             select={(id) => {
               const p = state.projects.find((p) => p.id === id)

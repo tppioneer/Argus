@@ -1,93 +1,14 @@
 import { useState } from 'react'
-import { Pencil, Plus, Search } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 import { agentName, type Agent } from '../client/agents.js'
 import { currentBot, profiles } from '../client/bots.js'
-import type { Session, BotInstruction } from '../contracts/argus.js'
+import type { BotInstruction } from '../contracts/argus.js'
 import { Dialog } from './Controls.js'
 import { AgentIcon } from './Agent.js'
-import { ArchivePreview } from './Library.js'
 import { Dropdown } from './Dropdown.js'
 import type { Navigation } from './useNavigation.js'
 import './catalog.css'
 type Props = { nav: Navigation }
-export function SearchAll({ nav }: Props) {
-  const [query, search] = useState('')
-  const [preview, show] = useState<Session>()
-  const project = (id: string) => nav.state.projects.find((p) => p.id === id)?.name ?? ''
-  const term = query.trim().toLowerCase()
-  const hits = nav.state.sessions.filter((s) =>
-    [
-      project(s.projectId),
-      s.title,
-      agentName(s.agentId),
-      ...s.messages.map((m) => m.text),
-      ...s.reports.map((r) => r.path),
-    ].some((v) => v.toLowerCase().includes(term)),
-  )
-  if (preview) return <ArchivePreview nav={nav} session={preview} close={() => show(undefined)} />
-  return (
-    <Dialog title="搜索会话" close={nav.close}>
-      <label className="catalog-query">
-        <Search size={17} />
-        <input
-          type="search"
-          autoFocus
-          aria-label="跨项目搜索"
-          placeholder="按项目、会话、消息或报告路径查找"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-        />
-      </label>
-      <div className="catalog-results">
-        {hits.map((s) => (
-          <button
-            key={s.id}
-            disabled={nav.disabled}
-            onClick={() => (s.history ? show(s) : nav.locate(s))}
-          >
-            <AgentIcon id={s.agentId} />
-            <span>
-              <strong>{s.title}</strong>
-              <small>
-                {project(s.projectId)} · {agentName(s.agentId)} · {s.id}{' '}
-                {s.archived ? ' · 已归档' : s.history ? ' · 历史会话' : ''}
-              </small>
-            </span>
-          </button>
-        ))}
-        {!hits.length && <p>没有找到匹配的会话。</p>}
-      </div>
-    </Dialog>
-  )
-}
-export function ProjectName({ nav, edit = false }: Props & { edit?: boolean }) {
-  const [name, set] = useState(edit ? (nav.project?.name ?? '') : '')
-  return (
-    <Dialog title={edit ? '项目显示名称' : '新建模拟项目'} close={nav.close} busy={nav.busy}>
-      <form
-        className="catalog-form"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (name.trim()) nav.projectName(name, edit ? nav.project?.id : undefined)
-        }}
-      >
-        <label>
-          项目名称
-          <input autoFocus value={name} maxLength={48} onChange={(e) => set(e.target.value)} />
-        </label>
-        <small>仅更新本地模拟项目，不创建或移动磁盘目录。</small>
-        <footer>
-          <button type="button" onClick={nav.close}>
-            取消
-          </button>
-          <button className="primary" disabled={nav.disabled || !name.trim()}>
-            {edit ? '保存名称' : '创建项目'}
-          </button>
-        </footer>
-      </form>
-    </Dialog>
-  )
-}
 function CreateBot({ nav, close }: Props & { close: () => void }) {
   const [name, set] = useState('')
   const [host, pick] = useState<Agent>('codex')

@@ -1,4 +1,4 @@
-import { SearchAll, ProjectName } from './Catalog.js'
+import { SearchAll, ProjectName, ProjectManager } from './ProjectCatalog.js'
 import { currentBot } from '../client/bots.js'
 import './sessions.css'
 import { Space } from './Space.js'
@@ -209,9 +209,10 @@ export function Workbench({
         </div>
       )}
       {panel === 'space' && <Space nav={nav} />}
+      {panel === 'projects' && <ProjectManager nav={nav} />}
       {panel === 'search' && <SearchAll nav={nav} />}
       {(panel === 'projectName' || panel === 'rename') && (
-        <ProjectName nav={nav} edit={panel === 'rename'} />
+        <ProjectName nav={nav} project={panel === 'rename' ? project : undefined} />
       )}
       {settings && <SettingsCenter nav={nav} preview={setPreview} />}
       {panel === 'picker' && (

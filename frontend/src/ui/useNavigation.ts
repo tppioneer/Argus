@@ -41,6 +41,7 @@ type Panel =
   | 'profile'
   | 'settings'
   | 'picker'
+  | 'projects'
   | 'inbox'
   | 'space'
   | 'search'
@@ -185,7 +186,13 @@ export function useNavigation(
         setError(cause.message)
       } else if (cause instanceof Rejected) {
         setError(cause.message)
-        if (panel === 'picker') return
+        if (
+          panel === 'picker' ||
+          panel === 'projects' ||
+          panel === 'projectName' ||
+          panel === 'rename'
+        )
+          return
       } else {
         setReload(true)
         setError('未能确认本地保存结果，请重新加载工作区核对。')
@@ -510,20 +517,39 @@ export function useNavigation(
       done?.()
     })
   }
-  function projectName(name: string, projectId?: string) {
+  function projectVisibility(projectId: string, hidden: boolean) {
+    void change(async () => {
+      await dispatch({
+        type: 'projectVisibility',
+        projectId,
+        hidden,
+        commandId: crypto.randomUUID(),
+      })
+    }, true)
+  }
+  function projectName(
+    name: string,
+    icon: Project['icon'],
+    path?: string,
+    projectId?: string,
+    done?: () => void,
+  ) {
     void change(async () => {
       const r = await dispatch({
         type: 'projectName',
+        icon,
+        path,
         projectId,
         name,
         commandId: crypto.randomUUID(),
       })
       if (!r.projectId) throw new Error()
+      if (done) return done()
       await save({ lastProjectId: r.projectId, lastSessionId: '' })
       expand(r.projectId)
       setDrafting(false)
       openBot(false)
-    })
+    }, !!done)
   }
   function postBot(
     items: RelayInput[],
@@ -702,6 +728,7 @@ export function useNavigation(
     editBot,
     botAction,
     projectName,
+    projectVisibility,
     postBot,
     applySettings,
     commit,
