@@ -103,6 +103,8 @@ jobs:
         run: node scripts/windows-walkthrough.mjs --schedule
       - name: Verify isolated workspaces for two standalone sessions and reopen the command
         run: node scripts/windows-walkthrough.mjs --worktree
+      - name: Hand off between new and existing standalone sessions and reopen the selected thread
+        run: node scripts/windows-walkthrough.mjs --handoff
       - name: Resume a focused review and retain notification preferences
         run: node scripts/windows-walkthrough.mjs --focus
       - name: Dispatch selected titles by project and reopen both batches

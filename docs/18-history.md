@@ -23,3 +23,7 @@ H01 本地 Chromium 已走通接入、索引、筛选、置顶、移入和交接
 本地 Chromium 演练从 OpenCode 历史移入、置顶和交接，到仅归档及从已归档恢复。恢复后消息逐项一致。Go 保存恢复、11 个主流程、原 13 事件回放及 Windows 压缩包校验通过。清理仅改变模拟工作区引用。
 
 [H01](https://github.com/tppioneer/Argus/actions/runs/50658506707) 与 [H02](https://github.com/tppioneer/Argus/actions/runs/50658779567) 的 Windows 验收均通过，分别生成 64 和 67 张截图。查看[同名历史](evidence/h02-windows/history.png)、[来源筛选](evidence/h02-windows/history-filter.png)、[交接确认](evidence/h02-windows/handoff-confirm.png)、[归档核对](evidence/h02-windows/archive-choose.png)、[恢复列表](evidence/h02-windows/archive-restore.png)。
+
+## Q22 独立会话交接
+
+[新会话与已有会话交接](45-session-handoff.md)扩展 H01，补齐目标筛选、工作区、业务决定与交接备注。

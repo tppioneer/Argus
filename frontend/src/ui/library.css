@@ -1,5 +1,4 @@
-.library-settings,
-.transfer-info {
+.library-settings {
   margin: 18px 0;
   line-height: 1.6;
 }
@@ -10,7 +9,6 @@
 }
 .library-settings strong,
 .library-settings > div,
-.transfer-info strong,
 .past-tree summary,
 .session-line,
 .category button,

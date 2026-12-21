@@ -269,3 +269,11 @@ Session 的可选 reportInterrupted 只记录显式生成报告被中断。状�
 ```json
 {"type":"startAuto","commandId":"independent-21","projectId":"orbit","agentId":"codex","text":"分析登录回调","isolated":true}
 ```
+
+## Q22 接手已有会话
+
+[交接与恢复](45-session-handoff.md)。handoff 可选 note 及 target。target 指定空闲目标的 sessionId 和 previousTurnId，目标仍在原项目原分支内，沿用原模型。未指定时新建。消息的 transfer 可选字段保存当时的任务、来源、引用和接手工作区。业务决定以最后一条交接之后的回答为准，未再次回答时使用本次接手的选择。
+
+```json
+{"type":"handoff","commandId":"switch-22","sessionId":"session-1","previousTurnId":"turn-3","agentId":"opencode","target":{"sessionId":"session-8","previousTurnId":"turn-10"},"note":"先核对登录回调，再补充测试。"}
+```

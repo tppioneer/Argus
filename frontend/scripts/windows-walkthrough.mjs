@@ -3,6 +3,7 @@ import { walkthrough } from './desktop-journey.mjs'
 import { continuity } from './continuity.mjs'
 import { checkMessageSources } from './source-journey.mjs'
 import { historyPreview } from './history-journey.mjs'
+import { handoffJourney } from './handoff-journey.mjs'
 import { worktreeJourney } from './allocation-journey.mjs'
 import { scheduleJourney } from './schedule-journey.mjs'
 import { focusJourney } from './focus-journey.mjs'
@@ -20,6 +21,7 @@ const suites = new Map([
   ['--focus', focusJourney],
   ['--schedule', scheduleJourney],
   ['--worktree', worktreeJourney],
+  ['--handoff', handoffJourney],
   ['--history', historyPreview],
   ['--continuity', continuity],
 ])

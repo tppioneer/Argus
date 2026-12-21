@@ -791,3 +791,105 @@ test('同项目两条自动会话使用独立工作区，批准后仅更新所�
     pair.find((s) => s.id === second.sessionId),
   )
 })
+
+test('交给同分支的空闲会话继续，保留原线程、报告引用和备注', async () => {
+  const { createMock } = await import('../dist/mock/index.js')
+  const { handoffTargets, currentChoice } = await import('../dist/client/handoff.js')
+  const { projects } = await import('../dist/mock/fixture.js')
+  const service = createMock({ agentStatus: 'connected' })
+  const send = async (commandId, command) => {
+    const reply = await service.port.dispatch({ ...command, commandId })
+    assert(reply.ok)
+    return reply.value
+  }
+  const read = async () => (await service.port.snapshot()).value
+  await send('project', { type: 'openProject', path: projects[0].path })
+  const { sessionId, turnId } = await send('question', {
+    type: 'startAuto',
+    projectId: projects[0].id,
+    text: '检查登录回调',
+  })
+  for (let step = 0; step < 4; step++) service.tick(sessionId, turnId)
+  const { requestId, revision } = (await read()).sessions[0].pending
+  await send('choose', {
+    type: 'answer',
+    sessionId,
+    turnId,
+    requestId,
+    revision,
+    replyOnly: true,
+    optionId: 'verify',
+  })
+  for (let step = 0; step < 3; step++) service.tick(sessionId, turnId)
+  const report = await send('report', { type: 'generateReport', sessionId, previousTurnId: turnId })
+  service.tick(sessionId, report.turnId)
+  const source = (await read()).sessions[0]
+  assert.equal(source.pending.kind, 'proposal')
+  await send('add-agent', { type: 'connectOpenCode', indexHistory: true })
+  const existing = (await read()).sessions.find(
+    (s) => s.agentId === 'opencode' && s.projectId === source.projectId,
+  )
+  await send('move-thread', { type: 'organize', action: 'moveIn', ids: [existing.id] })
+  const [target] = handoffTargets(await read(), source, 'opencode')
+  const note = '先补充回调测试'
+  const received = await send('pass-on', {
+    type: 'handoff',
+    sessionId: source.id,
+    previousTurnId: source.turnId,
+    agentId: 'opencode',
+    note,
+    target: { sessionId: target.id, previousTurnId: target.turnId },
+  })
+  assert.equal(received.sessionId, target.id)
+  const restored = createMock({ checkpoint: service.dump() })
+  const { sessions } = (await restored.port.snapshot()).value
+  const active = sessions.find((s) => s.id === target.id)
+  assert.equal(active.threadId, target.threadId)
+  assert.equal(active.title, target.title)
+  assert.deepEqual(active.messages.slice(0, target.messages.length), target.messages)
+  const record = active.messages.find((m) => m.transfer).transfer
+  assert.equal(record.note, note)
+  assert.equal(record.from, source.id)
+  assert.equal(record.reportId, source.reports.at(-1).id)
+  assert.equal(currentChoice(active), 'verify')
+  assert.equal(active.pending, null)
+  assert.deepEqual(
+    sessions.find((s) => s.id === source.id),
+    source,
+  )
+})
+
+test('从独立工作区交接到新的 OpenCode 分支，保留来源问题', async () => {
+  const { createMock, projects } = await import('../dist/mock/index.js')
+  const service = createMock({ agentStatus: 'connected' })
+  const send = async (commandId, command) => {
+    const reply = await service.port.dispatch({ ...command, commandId })
+    assert(reply.ok)
+    return reply.value
+  }
+  const project = projects[0]
+  await send('open', { type: 'openProject', path: project.path })
+  await send('connect', { type: 'connectOpenCode', indexHistory: false })
+  const { sessionId, turnId } = await send('ask', {
+    type: 'startAuto',
+    isolated: true,
+    projectId: project.id,
+    text: '分析同邮箱登录回调',
+  })
+  for (let i = 0; i < 4; i++) service.tick(sessionId, turnId)
+  const received = await send('handover', {
+    type: 'handoff',
+    agentId: 'opencode',
+    sessionId,
+    previousTurnId: turnId,
+  })
+  const { sessions } = (await service.port.snapshot()).value
+  const source = sessions.find((s) => s.id === sessionId)
+  const target = sessions.find((s) => s.id === received.sessionId)
+  assert.equal(source.pending.kind, 'question')
+  assert.equal(target.pending, null)
+  assert.equal(target.workspace.branch, 'argus/' + target.id)
+  assert.notEqual(target.workspace.path, source.workspace.path)
+  assert.equal(target.workspace.baseRevision, project.baseRevision)
+  assert.equal(target.messages[0].transfer.branch, source.workspace.branch)
+})

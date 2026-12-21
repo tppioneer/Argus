@@ -3,7 +3,8 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { enterToSend } from './enterToSend.js'
 import { History, Pin, GitBranch, ArrowUp, FolderInput } from 'lucide-react'
-import { agentName, type Agent } from '../client/agents.js'
+import { HandoffDialog } from './Handoff.js'
+import { agentName } from '../client/agents.js'
 import type { Session } from '../contracts/argus.js'
 import { AgentIcon } from './Agent.js'
 import { Dialog } from './Controls.js'
@@ -40,35 +41,11 @@ export function OpenCodeSettings({ nav }: { nav: Navigation }) {
 }
 export function Transfer({ session, nav }: { session: Session; nav: Navigation }) {
   const [open, toggle] = useState(false)
-  const target: Agent = session.agentId === 'codex' ? 'opencode' : 'codex'
   if (!session.turnId || session.history) return null
   return (
     <>
       <Wheel nav={nav} session={session} transfer={() => toggle(true)} />
-      {open && (
-        <Dialog title="切换 Agent" close={() => toggle(false)} busy={nav.busy}>
-          <div className="transfer-info">
-            <strong>
-              <AgentIcon id={session.agentId} />
-              {agentName(session.agentId)} → <AgentIcon id={target} />
-              {agentName(target)}
-            </strong>
-            <p>
-              {nav.project?.name} · {session.title}
-            </p>
-            <p>
-              在同一项目新开模拟会话，带上原问题、最近分析、业务选择和报告引用。原会话保留，未发送的草稿、排队消息和权限不会转移。
-            </p>
-            {nav.error && <p role="alert">{nav.error}</p>}
-          </div>
-          <footer>
-            <button onClick={() => toggle(false)}>取消</button>
-            <button className="primary" disabled={nav.disabled} onClick={() => nav.handoff(target)}>
-              交给 {agentName(target)} 继续
-            </button>
-          </footer>
-        </Dialog>
-      )}
+      {open && <HandoffDialog session={session} nav={nav} close={() => toggle(false)} />}
     </>
   )
 }

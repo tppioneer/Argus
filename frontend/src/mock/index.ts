@@ -1,3 +1,4 @@
+import { currentChoice, handoffContext, handoffTargets, handoffText } from '../client/handoff.js'
 import { batchOverview } from '../client/overview.js'
 import { baseProfile, currentBot, profiles } from '../client/bots.js'
 import { actionKey, submission } from '../client/actions.js'
@@ -6,7 +7,6 @@ import {
   agentFor,
   allModels,
   secondModel,
-  agentName,
   modelsFor,
   automaticModel,
   isAutomatic,
@@ -32,6 +32,7 @@ import type {
   Session,
   Snapshot,
   Verification,
+  TransferInfo,
 } from '../contracts/argus.js'
 import { diff, parts, plan, projects } from './fixture.js'
 export { projects } from './fixture.js'
@@ -219,7 +220,7 @@ export function createMock(options: MockOptions = {}) {
     changed(s)
   }
 
-  function begin(s: Session, text: string) {
+  function begin(s: Session, text: string, transfer?: TransferInfo) {
     delete s.reportInterrupted
     if (!s.turnId) s.title = text.trim().slice(0, 48)
     s.phase = 'analysis'
@@ -228,10 +229,10 @@ export function createMock(options: MockOptions = {}) {
     s.changes = []
     s.verification = blank()
     db.clocks[s.id] = { sent: 0, base: projectOf(s).baseRevision }
-    const prior = [...s.messages].reverse().find((m) => m.answer)?.answer
-    const choice = prior?.optionId ?? s.handoff?.choice
+    const choice = transfer ? transfer.choice : currentChoice(s)
     if (choice) db.clocks[s.id]!.reply = followup(text, choice)
-    append(s, 'user', text)
+    const user = append(s, 'user', text)
+    if (transfer) Object.assign(user, { transfer })
     if (/代码文件|涉及哪些文件/.test(text)) {
       const login = /登录/.test(text)
       db.clocks[s.id]!.reply = login
@@ -337,6 +338,9 @@ export function createMock(options: MockOptions = {}) {
     changed(s)
   }
 
+  function isolatedWorkspace(project: NonNullable<Session['workspace']>, id: string) {
+    return { ...project, branch: 'argus/' + id, path: 'C:\\ArgusMock\\worktrees\\' + id }
+  }
   function makeSession(projectId: string, modelId: string): Session {
     return {
       id: next('session'),
@@ -613,39 +617,38 @@ export function createMock(options: MockOptions = {}) {
         !state.codex.models[0]
       )
         return stale()
-      const model = c.agentId === 'opencode' ? secondModel : state.codex.models[0]
-      const s = makeSession(origin.projectId, model)
-      const choice =
-        [...origin.messages].reverse().find((m) => m.answer)?.answer?.optionId ??
-        origin.handoff?.choice
-      const report = origin.reports.at(-1)
+      const model = modelsFor(state, c.agentId)[0]
+      if (!model || !origin.turnId) return stale()
+      const destination = c.target
+      const s = destination
+        ? handoffTargets(state, origin, c.agentId).find(
+            (item) =>
+              item.id === destination.sessionId && item.turnId === destination.previousTurnId,
+          )
+        : makeSession(origin.projectId, model)
+      if (!s) return fail('BUSY', '接手会话已变化，请重新选择。')
+      if (!destination && origin.workspace) {
+        const project = state.projects.find((p) => p.id === origin.projectId)
+        if (!project) return stale()
+        s.workspace = isolatedWorkspace(project, s.id)
+      }
+      const info: TransferInfo = {
+        ...handoffContext(origin),
+        from: origin.id,
+        agentId: origin.agentId,
+        branch: projectOf(origin).branch,
+        destination: projectOf(s).branch,
+        path: projectOf(s).path,
+        priorReports: s.reports.length,
+        ...(c.note?.trim() ? { note: c.note.trim() } : {}),
+      }
       s.handoff = {
         from: origin.id,
-        ...(choice ? { choice } : {}),
-        ...(report ? { reportId: report.id } : {}),
+        ...(info.choice ? { choice: info.choice } : {}),
+        ...(info.reportId ? { reportId: info.reportId } : {}),
       }
-      const summaryText = [...origin.messages]
-        .reverse()
-        .find((m) => m.role === 'agent' && m.text)?.text
-      append(
-        s,
-        'system',
-        '来自 ' +
-          agentName(origin.agentId) +
-          ' · ' +
-          origin.id +
-          '。仅交接任务背景，不继承权限。' +
-          (report ? '报告 ' + report.id : ''),
-      )
-      const prompt =
-        origin.messages.find((m) => m.role === 'user' && !m.guidance)?.text ?? origin.title
-      begin(
-        s,
-        prompt +
-          (summaryText ? '\n已有分析 · ' + summaryText : '') +
-          (choice ? '\n已选方案 · ' + summary(choice).join('') : ''),
-      )
-      s.title = origin.title
+      begin(s, handoffText(info), info)
+      if (!destination) s.title = origin.title
       changed(s)
       return ok({ sessionId: s.id, projectId: s.projectId, turnId: s.turnId! })
     }
@@ -674,13 +677,7 @@ export function createMock(options: MockOptions = {}) {
       if (!modelsFor(state, agent).length) return fail('NOT_CONNECTED', '请先确认 Agent 与模型。')
       const s = makeSession(c.projectId, automaticModel(agent))
       // Capture the base on confirmation, even if the pool has no free slot yet.
-      if (c.isolated === true) {
-        s.workspace = {
-          ...project,
-          branch: 'argus/' + s.id,
-          path: 'C:\\ArgusMock\\worktrees\\' + s.id,
-        }
-      }
+      if (c.isolated === true) s.workspace = isolatedWorkspace(project, s.id)
       s.title = c.text.trim().slice(0, 48)
       s.schedule = { requestedAt: Date.now() }
       s.assignment = { text: c.text, paused: false, order: db.serial }
@@ -892,9 +889,7 @@ export function createMock(options: MockOptions = {}) {
         return fail('MODEL_UNAVAILABLE', '原模型不可用，不会自动换模。')
       if (c.type === 'generateReport') {
         const retryReport = s.reportInterrupted && ['failed', 'stopped'].includes(s.status)
-        const answer =
-          [...s.messages].reverse().find((m) => m.answer)?.answer ??
-          (s.handoff?.choice ? { optionId: s.handoff.choice } : undefined)
+        const answer = currentChoice(s)
         if (
           !answer ||
           c.previousTurnId !== s.turnId ||
@@ -908,7 +903,7 @@ export function createMock(options: MockOptions = {}) {
         s.status = 'running'
         delete s.reportInterrupted
         s.preparingReport = true
-        db.clocks[s.id] = { sent: 0, base: projectOf(s).baseRevision, answer: answer.optionId }
+        db.clocks[s.id] = { sent: 0, base: projectOf(s).baseRevision, answer }
         append(s, 'system', '正在整理本轮分析与修复建议。')
       } else if (c.type === 'send') {
         if (!c.text.trim()) return fail('INVALID_INPUT', '请输入问题。')

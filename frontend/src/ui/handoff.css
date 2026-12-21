@@ -1,0 +1,196 @@
+dialog[open]:has(> .handoff-body) {
+  width: min(504px, 100vw - 48px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+dialog:has(> .handoff-body) header {
+  margin-bottom: 6px;
+}
+.handoff-body,
+.handoff-card {
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.handoff-body {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 2px;
+}
+.handoff-tabs,
+.handoff-rows,
+.handoff-scope,
+.handoff-privacy,
+.handoff-card strong,
+.handoff-path,
+.handoff-option,
+.agreed {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.handoff-tabs {
+  background: var(--argus-history-header);
+  border-radius: 10px;
+  padding: 3px;
+  margin: 14px 0 10px;
+  border: var(--rule);
+}
+.handoff-tabs button {
+  flex: 1;
+  padding: 5px;
+}
+.handoff-tabs button[aria-pressed='true'] {
+  background: var(--argus-history-surface);
+  box-shadow: 0 1px 4px #12334421;
+  font-weight: 570;
+}
+.handoff-rows {
+  flex-direction: column;
+  max-height: 148px;
+  overflow: auto;
+  margin-bottom: 12px;
+  align-items: stretch;
+}
+.handoff-option {
+  width: 100%;
+  border: var(--rule);
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 560;
+  justify-content: flex-start;
+  gap: 12px;
+}
+.handoff-option.chosen,
+.handoff-option[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--argus-chat-tint);
+}
+.handoff-option svg:last-child {
+  color: var(--accent);
+  margin-left: auto;
+  flex: none;
+}
+.handoff-option small {
+  display: block;
+}
+.handoff-scope svg:nth-child(2) {
+  margin-left: 10px;
+}
+.handoff-body label {
+  display: block;
+  font-weight: 560;
+}
+.handoff-body textarea {
+  display: block;
+  width: 100%;
+  height: 64px;
+  resize: none;
+  border: var(--rule);
+  border-radius: 10px;
+  padding: 9px 12px;
+  margin: 6px 0 8px;
+  font-weight: 400;
+}
+.handoff-warning {
+  margin: 0 0 12px;
+}
+.handoff-scope,
+.handoff-privacy,
+.handoff-body small,
+.handoff-card small,
+.handoff-path,
+.brief-analysis,
+.handoff-warning {
+  color: var(--muted);
+  font-weight: 400;
+}
+.handoff-body small,
+.handoff-card small,
+.handoff-privacy {
+  font-size: 12px;
+}
+.handoff-summary,
+.handoff-card {
+  border: var(--rule);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.handoff-summary {
+  background: var(--argus-chat-surface);
+  margin: 6px 0 14px;
+}
+.handoff-summary p,
+.handoff-card p {
+  white-space: pre-wrap;
+  margin: 4px 0;
+}
+.handoff-card {
+  margin: 14px 0;
+  padding: 16px;
+}
+.handoff-card strong {
+  margin-bottom: 10px;
+}
+.handoff-card strong small {
+  margin-left: auto;
+}
+.agreed svg {
+  color: var(--accent);
+  flex: none;
+}
+.handoff-comment {
+  color: var(--accent);
+}
+.handoff-path {
+  border-top: var(--rule);
+  padding-top: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.handoff-path span {
+  user-select: text;
+}
+
+@media (max-height: 660px) {
+  dialog[open]:has(> .handoff-body) {
+    width: min(556px, 100vw - 48px);
+    padding: 15px 20px;
+  }
+  dialog:has(> .handoff-body) > footer {
+    margin-top: 10px;
+  }
+  .handoff-body {
+    line-height: 1.45;
+  }
+  .handoff-tabs {
+    margin: 7px 0;
+  }
+  .handoff-tabs button {
+    padding: 3px;
+  }
+  .handoff-option {
+    padding: 6px 12px;
+  }
+  .handoff-rows,
+  .handoff-warning {
+    margin-bottom: 7px;
+  }
+  .handoff-summary {
+    margin: 4px 0 7px;
+    padding: 7px 12px;
+  }
+  .handoff-summary p {
+    margin: 2px 0;
+  }
+  .handoff-body textarea {
+    height: 51px;
+    padding: 6px 10px;
+    margin: 4px 0 6px;
+  }
+}

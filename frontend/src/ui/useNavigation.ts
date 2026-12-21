@@ -625,12 +625,16 @@ export function useNavigation(
       },
     }
   }
-  function handoff(agentId: Agent) {
+  function handoff(agentId: Agent, note: string, existing?: Session) {
     if (!session?.turnId) return
     const previousTurnId = session.turnId
     void change(async () => {
       const target = await dispatch({
         type: 'handoff',
+        ...(note.trim() ? { note: note.trim() } : {}),
+        ...(existing?.turnId
+          ? { target: { sessionId: existing.id, previousTurnId: existing.turnId } }
+          : {}),
         sessionId: session.id,
         previousTurnId,
         agentId,
@@ -640,7 +644,8 @@ export function useNavigation(
       await save({
         lastProjectId: session.projectId,
         lastSessionId: target.sessionId,
-        lastModelId: agentId === 'opencode' ? secondModel : state.codex.models[0]!,
+        lastModelId:
+          existing?.modelId ?? (agentId === 'opencode' ? secondModel : state.codex.models[0]!),
       })
       expand(session.projectId)
       setDrafting(false)

@@ -3,6 +3,8 @@ import { waitingFor } from '../client/pool.js'
 import { AgentIcon } from './Agent.js'
 import { agentName } from '../client/agents.js'
 import { RichReply } from './RichReply.js'
+import { HandoffCard } from './Handoff.js'
+import { currentChoice } from '../client/handoff.js'
 import { Transfer } from './Library.js'
 import { Inspector, MessageInspector, type InspectorView } from './Inspector.js'
 import { repairs } from '../client/results.js'
@@ -151,6 +153,7 @@ export function Thread({
               </>
             )}
             {messages.map((m, index) => {
+              if (m.transfer) return <HandoffCard key={m.id} info={m.transfer} session={session} />
               if (m.answer) return <Receipt key={m.id} message={m} />
               if (m.role === 'user')
                 return (
@@ -231,7 +234,7 @@ export function Thread({
               ['completed', 'idle'].includes(status) &&
               !pending &&
               !session.queue?.length &&
-              (messages.some((m) => m.answer) || !!session.handoff?.choice) && (
+              !!currentChoice(session) && (
                 <button
                   className="retry"
                   disabled={nav.disabled || !!nav.blocked}

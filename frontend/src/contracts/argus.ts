@@ -24,7 +24,21 @@ export interface Report {
 export type CommitPlan = { method: 'git push' | 'git mr'; branch: string; sync: boolean }
 export type OpenWith = { web: string; md: string }
 export type SourceReference = { path: string; text?: string }
+export interface TransferInfo {
+  from: string
+  agentId: Session['agentId']
+  branch: string
+  destination: string
+  path: string
+  prompt: string
+  analysis?: string
+  choice?: string
+  reportId?: string
+  priorReports: number
+  note?: string
+}
 export interface Message {
+  transfer?: TransferInfo
   sources?: SourceReference[]
   rich?: 'login-example'
   decision?: {
@@ -186,7 +200,14 @@ export type Command = { commandId: string } & (
   | { type: 'resumeAuto'; sessionId: string }
   | { type: 'connectOpenCode'; indexHistory: boolean }
   | { type: 'organize'; ids: string[]; action: 'moveIn' | 'history' | 'pin' | 'unpin' }
-  | { type: 'handoff'; sessionId: string; previousTurnId: string; agentId: Session['agentId'] }
+  | {
+      type: 'handoff'
+      sessionId: string
+      previousTurnId: string
+      agentId: Session['agentId']
+      target?: { sessionId: string; previousTurnId: string }
+      note?: string
+    }
   | {
       type: 'manageSpace'
       projectId: string

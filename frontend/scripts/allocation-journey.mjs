@@ -49,7 +49,7 @@ export async function reviewAllocation(page, click, capture, agent, expected) {
   return next
 }
 
-async function openAutoDraft(page, click) {
+export async function openAutoDraft(page, click) {
   await page.setViewportSize({ width: 1340, height: 836 })
   if (!(await page.locator('.scan').isVisible())) await click('重新检测')
   await page.locator('.agent-card').waitFor()
@@ -147,5 +147,26 @@ export async function worktreeJourney(run) {
       done.sessions.find((s) => s.id === parallel.id),
       parallel,
     )
+    await click('设置')
+    await page.getByRole('button', { name: /Agent 与模型/ }).click()
+    await click('接入 OpenCode')
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    await click('会话操作')
+    await click('切换 Agent')
+    await page.locator('.handoff-warning').waitFor()
+    await capture('switch-isolated')
+    await click('交给 OpenCode 继续')
+    await page.locator('article .handoff-card').waitFor()
+    const delivered = await checkpoint(page)
+    const fresh = delivered.sessions[0]
+    assert.equal(fresh.agentId, 'opencode')
+    assert.equal(fresh.workspace.branch, 'argus/' + fresh.id)
+    assert.notEqual(fresh.workspace.path, pending.workspace.path)
+    assert.equal(fresh.messages[0].transfer.path, fresh.workspace.path)
+    assert.deepEqual(
+      delivered.sessions.find((s) => s.id === pending.id),
+      done.sessions.find((s) => s.id === pending.id),
+    )
+    await capture('switch-isolated-card')
   })
 }

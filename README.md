@@ -1,8 +1,10 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.20 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.20/Argus-Setup-Windows-x64.zip) · [0.6.0.20 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.20 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.20/Argus-Setup-Windows-x64.zip) · [0.6.0.21 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
 [当前工作范围](docs/02-roadmap.md#当前工作范围)　Bot 已移交用户重构，以下相关内容仅保留历史交付记录。
+
+**Q22 · 跨 Agent 交接**　0.6.0.21 便携版。切换 Agent 时可选择已有空闲会话，附上备注并保留已确认的业务选择。独立工作区交接继续隔离。[设计与验收](docs/45-session-handoff.md)
 
 **Q21 · 独立工作区**　0.6.0.20 安装版和便携版。新建自动轮询会话时可选择独立的模拟分支和目录。模型占用、命令许可和重开后保留工作区信息。[设计与验收](docs/44-session-worktree.md)
 
