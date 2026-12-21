@@ -10,7 +10,7 @@ T01–T22 已提供模拟主流程和 [31 条逐项验收记录](15-acceptance.m
 
 ## 当前工作范围
 
-**已推进到 V0.5。** V0.1 的 LIVE-05 至 LIVE-08 已交付，用户已确认 [MOCK-UI](69-mock-ui.md)。[V0.2–V0.5 的 12 个工单和联验记录](82-task-integration.md)覆盖独立工作区内的本机 Agent、任务编排和 Git 交付。模型使用本机响应服务验证，企业 MR 与业务 MCP 仍需现场环境。下一阶段为 V1.0，本次未启动。
+**已推进到 V0.5。** V0.1 的 LIVE-05 至 LIVE-08 已交付，用户已确认 [MOCK-UI](69-mock-ui.md)。[V0.2–V0.5 的 12 个工单和联验记录](82-task-integration.md)覆盖独立工作区内的本机 Agent、任务编排和 Git 交付。模型使用本机响应服务验证，企业 MR 与业务 MCP 仍需现场环境。V0.6 至 V0.9 计划接入更多本机执行者，详见 [OpenSpec 提案](../openspec/changes/expand-agent-adapters/proposal.md)和[分期任务](../openspec/changes/expand-agent-adapters/tasks.md)。适配与 V1.0 均未启动。
 
 [Bot 架构](63-my-bot-architecture.md)和 [viewshot-v2 交互裁定](06-baseline.md#interaction-v2)适用于当前实现。Windows 文件版本与产品里程碑分别计数。旧版本的 Mock 记录保留，测试结果按来源区分。
 
@@ -159,6 +159,10 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 | V0.3 | 任务账本可恢复，写入可核对 | SCH-01 共享模型选择与 Bot 名额。SCH-02 工作树、依赖、暂停与手动重试。SCH-03 专注与决定汇总 | B05–B09、50–53B。八单六任务、三名额自动补位，#1052 原分支重试，429 只记账，草稿与焦点恢复 |
 | V0.4 | 单项执行与工作树归属稳定 | AG-01 第二 Agent 和历史索引。AG-02 交接及额度处理。AG-03 归档回收 | 同项目混排、历史折叠、精确交接，新执行者不继承旧许可。仅归档保留文件，清理单独核对 |
 | V0.5 | 当前执行者、证据、变更和分支可复核 | GIT-01 富文本、代码预览、外部打开和统一设置。GIT-02 共享快捷提交与 Bot 分支清单、可选同步、推送与 MR | B10–B13。验证后按授权交付，逐分支回执，已完成步骤不重复，MR 留待人工合并。普通会话仍走悬浮球 |
+| V0.6 | V0.5 执行、授权、交接和交付范围明确 | AG-04 共用能力探测、ACP 与交接目标。AG-05 OpenCode 升级 | 区分桌面和 CLI，旧线程继续会话，新会话分别核对文本、项目查阅、停止与恢复 |
+| V0.7 | ACP 会话与回执可复用 | AG-06 DeepSeek Harness。AG-07 Google Antigravity CLI | 逐项验证官方入口、身份、工具许可、普通会话与只读 Bot 子任务 |
+| V0.8 | 各执行者的授权边界可核对 | AG-08 ZCode 独立协议。AG-09 受控修改与测试 | 逐项验证交互、变更和命令证据，按实际能力开放执行 |
+| V0.9 | 已开放的执行能力有单独验收记录 | AG-10 同项目多执行者联验 | 六单到八单、工作树隔离、单项重试、交接、重开与逐分支交付 |
 | V1.0 | 以上真实路径有分期证据 | GA-01 项目整理、搜索与会话管理。GA-02 本地迁移、备份恢复、Windows 安装升级。GA-03 端到端复验 | 升级后由单号找回原会话、决定、测试和交付记录，完整复查六单链路，分列 Mock、Windows 实机与真实服务结论 |
 
 可选外部业务 MCP 的配置模型归 V0.2，实际只读来源接入在 V0.4 具备相应适配器、来源和授权后单独核对。未就绪时仍可手动输入。每个阶段复估下一项，不以原型截图抵扣真实工作。
@@ -176,4 +180,4 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 - V0.2 [创建](70-project-bots.md)、[规划](71-bot-planning.md)、[派发](72-bot-dispatch.md)、[决定](73-task-decisions.md)。
 - V0.3 [调度](74-model-scheduling.md)、[隔离与重试](75-task-worktrees.md)、[专注](76-focus-decisions.md)。Windows 使用 SCH-03 修订版及以后版本。
 - V0.4 [第二执行者与本地历史](77-agent-history.md)、[交接](78-agent-handoff.md)、[回收](79-archive-recovery.md)。
-- V0.5 [消息与设置](80-conversation-files.md)、[快捷提交和分支交付](81-git-delivery.md)。[自动交付上限与联验](83-delivery-scope.md)。真实企业 MR 与可选 MCP 依赖现场环境。后续 GA-01 至 GA-03 另行推进。
+- V0.5 [消息与设置](80-conversation-files.md)、[快捷提交和分支交付](81-git-delivery.md)。[自动交付上限与联验](83-delivery-scope.md)。真实企业 MR 与可选 MCP 依赖现场环境。后续按 [V0.6 至 V0.9 适配设计](../openspec/changes/expand-agent-adapters/design.md)推进，V1.0 保留 GA-01 至 GA-03。
