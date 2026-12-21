@@ -1,16 +1,22 @@
 # Argus · Windows · viewshot-v2
 
-[新版交互](design/INTERACTIONS.md#m07) · [创建 Bot](design/screenshots/35-bot-create.png) · [独立会话](design/screenshots/44-relay-session.png) · [同项目并行修改](design/screenshots/50-parallel-worktrees.png) · [查看工作区](design/screenshots/51-task-worktree.png) · [跨对话查询](design/screenshots/54-bot-question.png)
+[六单拆解与交付](design/SCREENS.md#m08) · [新版交互](design/INTERACTIONS.md#m07) · [创建 Bot](design/screenshots/35-bot-create.png) · [独立会话](design/screenshots/44-relay-session.png) · [同项目并行修改](design/screenshots/50-parallel-worktrees.png) · [查看工作区](design/screenshots/51-task-worktree.png) · [跨对话查询](design/screenshots/54-bot-question.png)
 
-本分支为设计演练。一个 Bot 绑定一个项目，可在不同对话中跟进该项目的任务，修改默认按问题分配独立的模拟 worktree。以下版本资料保留原始设计基线。
+本分支为设计演练。一个 Bot 绑定一个项目，可在不同对话中跟进该项目的任务，每个执行任务开始修改时分配独立的模拟 worktree。
 
-以 Windows 最新确认稿为基础的设计工程。包含 14 个功能章节、159 个界面状态及同编号的前端标注、严格 TypeScript 源码、Windows 桌面宿主、组件库、视觉基准和验收脚本。
+**六张问题单演练**　打开[离线原型](design/prototypes/Argus-Windows.html)，从场景菜单进入「六张问题单 · 智能拆解」。发送预置目标，再点「查看拆解方案」。可直接派发 4 项，或点击「试试将 #1053 和 #1054 拆开」并发送调整，改为 5 项。派发后点「推进演示」完成当前可执行任务。在待处理和 Bot 内分别确认两项业务规则，再推进至交付。
+
+[核对依据](design/screenshots/B02-six-analysis.png) · [初版方案](design/screenshots/B03-six-plan.png) · [调整分组](design/screenshots/B04-six-revision.png) · [并行执行](design/screenshots/B05-six-dispatch.png) · [业务决策](design/screenshots/B07-six-decision.png) · [按原单交付](design/screenshots/B10-six-delivery.png)
+
+演练使用固定样例模拟 Agent 判断、验证与 MR，未连接线上问题单或真实仓库。以下版本资料保留原始设计基线。
+
+以 Windows 最新确认稿为基础的设计工程。包含 14 个功能章节、169 个界面状态及同编号的前端标注、严格 TypeScript 源码、Windows 桌面宿主、组件库、视觉基准和验收脚本。
 
 **先解压整个文件夹。** 只需浏览设计时，双击 [design/index.html](design/index.html) 即可搜索编号和标题。图集支持方向键切换画面，点击图片打开 2 倍原图。点「查看标注」可以选中区域，读取位置和尺寸，下载该画面的 JSON。右上角可打开随包保存的 [离线交互原型](design/prototypes/Argus-Windows.html)。这两份文件无需安装 Node 或 Go。
 
 要交给 Codex 开发时，直接打开含本文件和 `go.mod` 的整个目录，保留隐藏文件。让 Codex 先读 [AGENTS.md](AGENTS.md) 和 [模块交接表](docs/HANDOFF.md)。后者附有一条可直接使用的下一轮任务示例。
 
-**[V0.0.1 收口清单](docs/V0.0.1.md)**　[手机图册 · 11 张新增画面和 2 张小窗口](design/reviews/V0.0.1/Argus-V0.0.1-Mobile.pdf) · [159 个界面状态](design/SCREENS.md) · [标注格式](design/specs/README.md) · [10 张模拟客户区截图](design/client/README.md)
+**[V0.0.1 收口清单](docs/V0.0.1.md)**　[手机图册 · 11 张新增画面和 2 张小窗口](design/reviews/V0.0.1/Argus-V0.0.1-Mobile.pdf) · [169 个界面状态](design/SCREENS.md) · [标注格式](design/specs/README.md) · [10 张模拟客户区截图](design/client/README.md)
 
 首次交接可从 [30A 团队提交配置](design/index.html#30A) 开始。对照 [原图](design/screenshots/30A-team-publish.png) 和 [30A.json](design/specs/30A.json)，按其中的操作说明和源码入口定位组件，再看 30B 的主控回执。开发前先确定设计和验收条件，接入后端前使用前端 Mock。
 
@@ -33,7 +39,7 @@ npm.cmd run dev
 | 路径 | 打开的内容 |
 | --- | --- |
 | `/` | 首次接入，从扫描已安装 Agent 的演示开始 |
-| `/guide.html` | 搜索 159 张参考图，查看标注和原图。常规画面可从「进入演练」打开相应操作起点 |
+| `/guide.html` | 搜索 169 张参考图，查看标注和原图。常规画面可从「进入演练」打开相应操作起点 |
 | `/catalog.html` | 11 个基础组件的明暗主题、键盘、授权与反馈示例 |
 | `/argus-history.html#project` | 07A 同项目跨 Agent 会话、历史筛选与移入项目列表 |
 | `/argus-modes.html#select` | 09 新建会话，选择工作模式与模型 |
@@ -42,6 +48,7 @@ npm.cmd run dev
 | `/argus-thread.html#reply` | C01 从「优化首页加载性能」查看回复、切换结果和追问链接 |
 | `/argus-thread.html#handoff` | H01 独立演练。Codex 套餐额度用尽后，悬停右侧圆球，通过扇形菜单切换 Agent，或先保存提交配置 |
 | `/argus-thread.html#publish` | [H02 快捷提交](docs/CHAT.md#h02-快捷提交)。选择 git push 或企业 git mr、目标分支和可选的提交前同步。单击向当前会话发送提示词，Agent 预检并生成提交说明。Ctrl + 鼠标左键重新配置 |
+| `/argus-bot.html#six` | 六单演练 · 发送 → 查看拆解 → 调整订单分组 → 处理两项业务决定 → 推进演示 → 查看交付 |
 | `/argus-bot.html` | Bot 创建、按标题分析、逐项授权与同项目并行修改 |
 | `/argus-focus.html#overview` | 并发概览和需要用户决定的事项 |
 | `/argus-space.html#history` | 从历史任务进入工作区回收 |
@@ -57,7 +64,7 @@ npm.cmd run dev
 
 **安全护栏默认关闭。** 部署模式在首次启动前确定并保持不变。本版只在默认关闭版本上做常规验证，S01–S05、P08 沿用静态资料。参阅[部署与判定规则](docs/GUARDRAILS.md)。
 
-编号表示交互过程中的画面，多个状态可以共用入口。完整路径见 [159 个界面状态](design/SCREENS.md)。运行中的界面由 React 组件渲染。原图只供设计查阅与测试，未打入桌面程序。
+编号表示交互过程中的画面，多个状态可以共用入口。完整路径见 [169 个界面状态](design/SCREENS.md)。运行中的界面由 React 组件渲染。原图只供设计查阅与测试，未打入桌面程序。
 
 ## 编译 Windows 桌面版
 
@@ -83,7 +90,7 @@ npm.cmd run visual -- --id 07A,07B --save
 ```
 
 - `npm run check` 依次执行单测、构建、交互检查和代表画面的比对。
-- `npm run verify` 比对 153 张常规基准图，另 6 张只校验文件。单独运行 `npm run visual` 读取已有 `dist`，所以改源码后应先构建。
+- `npm run verify` 比对 163 张常规基准图，另 6 张只校验文件。单独运行 `npm run visual` 读取已有 `dist`，所以改源码后应先构建。
 - `npm run client:check` 对比 07A、30 的 10 张模拟客户区截图与关键控件坐标。
 - 在 `frontend/test-results/visual/index.html` 查看结果。失败的页面自动保留实测图和差异图。使用 `--save` 可同时保留通过的页面。
 

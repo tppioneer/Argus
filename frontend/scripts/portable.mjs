@@ -87,6 +87,7 @@ const scenes = [
   ['H02', '提交代码 · git push 与 git mr', 'thread#publish'],
   ['29', '团队协作', 'modes#team-new'],
   ['33', '并行对比', 'modes#parallel'],
+  ['B01', '六张问题单 · 智能拆解', 'bot#six'],
   ['39', '我的 Bot', 'bot'],
   ['44', '独立会话内确认', 'bot#session'],
   ['52', '按标题派发任务', 'bot#titles'],

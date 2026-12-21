@@ -1,3 +1,5 @@
+import { SixIssues } from './SixIssues'
+import { initialPlan, remaining, jobs, status, two } from './sixPlan'
 import { enterToSend } from '../../components/chat/enterToSend'
 import { useFocusMode } from '../../components/shell/preferences'
 import { WinBar, link } from '../../components/shell/Windows'
@@ -129,7 +131,19 @@ export default function Relay() {
   }, [])
   const { sessions, batches } = data
   const [profiles, saveProfiles] = useState(initialProfiles)
-  const [currentId, current] = useState(profiles[0].id)
+  const demo = !guardrailsEnabled && location.hash === '#six'
+  const [currentId, current] = useState(demo ? 'default' : profiles[0].id)
+  const [six, updateSix] = useState(() => initialPlan())
+  const [sixView, openSixView] = useState('board')
+  const [inSix, setSix] = useState(demo)
+  const sixReady = currentId === 'default' && !guardrailsEnabled
+  const showingSix = sixReady && inSix
+  const sixCount = remaining(six).length
+  const sixSummary =
+    '六单演练 · ' +
+    (six.stage === 'run'
+      ? six.finished.length + '/' + jobs(six.split).length + ' 项已验证，' + sixCount + ' 项待决定'
+      : '等待确认拆分')
   const bot = profiles.find((b) => b.id === currentId) ?? profiles[0]
   const project = projects.find((p) => p.id === bot.projectId) ?? projects[0]
   const [view, page] = useState<BotView>(location.hash === '#session' ? 'session' : 'bot'),
@@ -197,6 +211,7 @@ export default function Relay() {
     inspect(null)
   }
   const reset = () => {
+    setSix(false)
     clear()
     page('bot')
     show(null)
@@ -224,6 +239,12 @@ export default function Relay() {
     reset()
     select({ ...firstSelection(), projectId: id })
     page('new')
+  }
+  const enterSix = () => {
+    reset()
+    current('default')
+    openSixView('board')
+    setSix(true)
   }
   const goBatch = (b: Batch) => {
     if (b.id !== active) {
@@ -322,6 +343,19 @@ export default function Relay() {
       open(next.sessions[next.sessions.length - 1])
       return
     }
+    if (
+      !thread &&
+      sixReady &&
+      !paths.length &&
+      !uploads.length &&
+      (/[6六]\s*张问题单/.test(text) ||
+        [1050, 1051, 1052, 1053, 1054, 1055].every((id) => text.includes('#' + id)))
+    ) {
+      if (six.stage !== 'input') return note('已有六单演练，点击「继续六单演练」查看进度。')
+      updateSix(initialPlan(text.trim()))
+      enterSix()
+      return
+    }
     const parsed = readInput(text)
     const documents = [...new Set([...paths, ...parsed.paths])]
     if (documents.length) {
@@ -337,9 +371,14 @@ export default function Relay() {
             ? rows
             : history.flatMap((batch) => rowsOf(batch, sessions))
         note(
-          list.length
-            ? '当前共 ' + list.length + ' 项，' + stats(list) + '。'
-            : '当前项目还没有任务。',
+          (sixReady && six.stage === 'run' && (!thread || /本项目|全部/.test(text))
+            ? sixSummary + '。'
+            : '') +
+            (list.length
+              ? '当前共 ' + list.length + ' 项，' + stats(list) + '。'
+              : sixReady && six.stage === 'run'
+                ? ''
+                : '当前项目还没有任务。'),
         )
         edit('')
         return
@@ -418,7 +457,9 @@ export default function Relay() {
             ? '输入要分析的问题标题…'
             : thread
               ? '追加问题，或询问本次对话的进度…'
-              : '输入问题标题，每行一项…'
+              : sixReady
+                ? '描述任务目标，或粘贴问题标题…'
+                : '输入问题标题，每行一项…'
         }
       />
       {(paths.length > 0 || uploads.length > 0) && (
@@ -528,14 +569,22 @@ export default function Relay() {
             </button>
           </>
         )}
-        {thread && (
+        {(thread || showingSix) && (
           <button className="bs-new" onClick={reset}>
             <MessageSquarePlus size={16} />
             新对话
           </button>
         )}
       </div>
-      {!thread || isNew ? (
+      {showingSix && !isNew ? (
+        <SixIssues
+          view={sixView}
+          show={openSixView}
+          plan={six}
+          update={updateSix}
+          worker={defaultBot.prefs.worker}
+        />
+      ) : !thread || isNew ? (
         <div className="bs-start rl-start">
           <div className="bs-inner">
             <div className="bs-greeting">
@@ -553,9 +602,19 @@ export default function Relay() {
               )}
               <h1>{isNew ? '先分析一个问题' : '你好，Alex'}</h1>
               <p>
-                {isNew
-                  ? '在当前会话查看方案，确认后再修改。'
-                  : project.name + ' 的问题交给我，逐项确认后再修改。'}
+                {isNew ? (
+                  '在当前会话查看方案，确认后再修改。'
+                ) : sixReady ? (
+                  <>
+                    Orbit Web ·{' '}
+                    <button className="six-launch" onClick={enterSix}>
+                      {six.stage === 'input' ? '拆解 6 张问题单' : '继续六单演练'}{' '}
+                      <ArrowUpRight size={15} />
+                    </button>
+                  </>
+                ) : (
+                  project.name + ' 的问题交给我，逐项确认后再修改。'
+                )}
               </p>
             </div>
             {composer}
@@ -633,7 +692,32 @@ export default function Relay() {
               }[view] || '小汐'
             }
           />
-          <Menu {...{ view, sessions, focus, open, newOne }} nav={navigate} />
+          <Menu
+            {...{ view, sessions, focus, open, newOne }}
+            nav={navigate}
+            extraPending={sixCount}
+            orbitJobs={
+              six.stage === 'run' &&
+              jobs(six.split).map((j) => (
+                <button
+                  key={j.id}
+                  title={'W-' + two(j.id) + ' · ' + j.title}
+                  className={
+                    'thread rl-thread' +
+                    (showingSix && view === 'bot' && sixView === String(j.id) ? ' active' : '')
+                  }
+                  onClick={() => {
+                    enterSix()
+                    openSixView(String(j.id))
+                  }}
+                >
+                  {logo(defaultBot.prefs.worker, 15)}
+                  <b>{j.title}</b>
+                  {!quietState[0] && <small>{status(six, j)}</small>}
+                </button>
+              ))
+            }
+          />
           <div className="workspace">
             {view === 'session' && row ? (
               <Session
@@ -646,9 +730,14 @@ export default function Relay() {
               />
             ) : view === 'inbox' ? (
               <ReviewInbox
+                six={six.stage === 'run' ? { plan: six, update: updateSix } : undefined}
+                enterSix={enterSix}
                 inbox={pending}
                 closed={sessions.filter((t) => ['fix', 'done'].includes(t.phase))}
-                back={() => page('bot')}
+                back={() => {
+                  openSixView('board')
+                  page('bot')
+                }}
                 open={open}
                 dispatch={dispatch}
                 preview={inspect}
@@ -679,7 +768,17 @@ export default function Relay() {
           {dialog === 'history' && (
             <Modal title="历史任务" close={() => pop('')}>
               <div className="rl-modal-content">
-                {!history.length ? (
+                {sixReady && six.stage !== 'input' && (
+                  <button className="rl-history" onClick={enterSix}>
+                    <Network size={17} />
+                    <div>
+                      <b>Orbit Web · 六张问题单</b>
+                      <small>{sixSummary}</small>
+                    </div>
+                    <ChevronRight size={15} />
+                  </button>
+                )}
+                {!history.length && (!sixReady || six.stage === 'input') ? (
                   <p>尚未派发任务。</p>
                 ) : (
                   history.map((b) => (

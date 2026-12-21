@@ -4,7 +4,7 @@
   "title": "编辑示例卡片",
   "section": "我的 Bot",
   "baseline": "../screenshots/41-bot-card-editor.png",
-  "sha256": "a49a69addb34e43a06c2d141eb7c836195fb7eb1b604c6c74afe4b559dde623e",
+  "sha256": "fa1dfb85a022d09cadcc2d4ad6d65ed77d42ab7fbca90a9314a3b36042264939",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -370,7 +370,7 @@
       "style": 22
     },
     {
-      "label": "你好，Alex Orbit Web 的问题交给我，逐项确认后再修改。 O",
+      "label": "你好，Alex Orbit Web · 拆解 6 张问题单 Orbit ",
       "selector": "div.bs-inner",
       "box": [
         448,

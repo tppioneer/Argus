@@ -1,3 +1,5 @@
+import { sixInbox, type Controller } from './SixIssues'
+import { remaining } from './sixPlan'
 import { enterToSend } from '../../components/chat/enterToSend'
 import { useState } from 'react'
 import type { Batch, Session as Report } from './dispatch'
@@ -272,6 +274,8 @@ export function SessionList({
   )
 }
 export function ReviewInbox({
+  six,
+  enterSix,
   inbox,
   closed,
   back,
@@ -279,6 +283,8 @@ export function ReviewInbox({
   dispatch,
   preview,
 }: {
+  six?: Controller
+  enterSix: () => void
   inbox: Report[]
   closed: Report[]
   back: () => void
@@ -287,6 +293,8 @@ export function ReviewInbox({
   preview: PreviewFile
 }) {
   const [past, showPast] = useState(false)
+  const [selected, select] = useState(() => (six ? remaining(six.plan)[0]?.key || '' : ''))
+  const extra = six && sixInbox({ ...six, past, selected, choose: select, back: enterSix })
   const rows = past ? closed : inbox
   const [current, choose] = useState(0)
   const row = rows[current] || rows[0]
@@ -311,6 +319,7 @@ export function ReviewInbox({
                 key={String(p)}
                 aria-pressed={past === p}
                 onClick={() => {
+                  select('')
                   showPast(p)
                   choose(0)
                 }}
@@ -319,11 +328,15 @@ export function ReviewInbox({
               </button>
             ))}
           </div>
+          {extra?.rows}
           {rows.map((s, i) => (
             <button
-              className={'order' + (row === s ? ' ordered' : '')}
+              className={'order' + (!extra?.detail && row === s ? ' ordered' : '')}
               key={s.sessionId}
-              onClick={() => choose(i)}
+              onClick={() => {
+                select('')
+                choose(i)
+              }}
             >
               <div>
                 {logo(s.worker, 19)}
@@ -344,7 +357,9 @@ export function ReviewInbox({
             </button>
           ))}
         </section>
-        {!row ? (
+        {extra?.detail ? (
+          extra.detail
+        ) : !row ? (
           <section className="request rl-no-action">
             <CheckCircle2 size={26} />
             {past ? '暂无已处理的事项' : '暂时没有需要你决定的事'}

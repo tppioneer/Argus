@@ -4,7 +4,7 @@
   "title": "查看绑定项目",
   "section": "我的 Bot",
   "baseline": "../screenshots/42-bot-project.png",
-  "sha256": "53ebf377fc4864720518eea21915ee2a028e9a1f4685d5edb726e0106137873c",
+  "sha256": "361732d32a96766c542358c889084b6d2a6289b76453fe296ebe7386cc168a96",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -485,6 +485,17 @@
       "style": 23
     },
     {
+      "label": "拆解 6 张问题单",
+      "selector": "button.six-launch",
+      "box": [
+        819.56,
+        390.5,
+        134.28,
+        20
+      ],
+      "style": 24
+    },
+    {
       "label": "任务输入",
       "selector": "textarea",
       "box": [
@@ -493,7 +504,7 @@
         750,
         56
       ],
-      "style": 24
+      "style": 25
     },
     {
       "label": "选择本地 Markdown 文件",
@@ -504,7 +515,7 @@
         30,
         31
       ],
-      "style": 25
+      "style": 26
     },
     {
       "label": "选择子 Agent",
@@ -518,7 +529,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 26
+      "style": 27
     },
     {
       "label": "发送",
@@ -532,7 +543,7 @@
       "state": {
         "disabled": true
       },
-      "style": 27
+      "style": 28
     },
     {
       "label": "编辑示例",
@@ -543,7 +554,7 @@
         81.61,
         28
       ],
-      "style": 28
+      "style": 29
     },
     {
       "label": "先分别分析，等我确认再改",
@@ -554,7 +565,7 @@
         252.67,
         101.19
       ],
-      "style": 29
+      "style": 30
     },
     {
       "label": "汇总本项目的任务进度",
@@ -565,7 +576,7 @@
         252.67,
         101.19
       ],
-      "style": 29
+      "style": 30
     },
     {
       "label": "Argus 项目 我的 Bot 小汐 新建会话 搜索 待处理 我的 Bo",
@@ -576,7 +587,7 @@
         1416,
         900
       ],
-      "style": 30
+      "style": 31
     },
     {
       "label": "Argus",
@@ -587,7 +598,7 @@
         266,
         28
       ],
-      "style": 31
+      "style": 32
     },
     {
       "label": "img",
@@ -598,7 +609,7 @@
         25,
         25
       ],
-      "style": 32
+      "style": 33
     },
     {
       "label": "项目 我的 Bot 小汐",
@@ -609,7 +620,7 @@
         169.28,
         16
       ],
-      "style": 33
+      "style": 34
     },
     {
       "label": "winBtns",
@@ -631,7 +642,7 @@
         265,
         156
       ],
-      "style": 34
+      "style": 35
     },
     {
       "label": "项目 Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据",
@@ -642,7 +653,7 @@
         265,
         532
       ],
-      "style": 35
+      "style": 36
     },
     {
       "label": "项目",
@@ -653,7 +664,7 @@
         231,
         46
       ],
-      "style": 36
+      "style": 37
     },
     {
       "label": "Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据 历史",
@@ -664,7 +675,7 @@
         239,
         123
       ],
-      "style": 37
+      "style": 38
     },
     {
       "label": "Orbit Web",
@@ -675,7 +686,7 @@
         239,
         34
       ],
-      "style": 38
+      "style": 39
     },
     {
       "label": "img",
@@ -686,7 +697,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 40
     },
     {
       "label": "img",
@@ -697,7 +708,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 40
     },
     {
       "label": "历史会话 12",
@@ -708,7 +719,7 @@
         239,
         29
       ],
-      "style": 37
+      "style": 38
     },
     {
       "label": "历史会话 12",
@@ -719,7 +730,7 @@
         229,
         29
       ],
-      "style": 40
+      "style": 41
     },
     {
       "label": "Nova API 退出登录后无法返回首页 历史会话 1",
@@ -730,7 +741,7 @@
         239,
         93
       ],
-      "style": 37
+      "style": 38
     },
     {
       "label": "Nova API",
@@ -741,7 +752,7 @@
         239,
         34
       ],
-      "style": 38
+      "style": 39
     },
     {
       "label": "img",
@@ -752,7 +763,7 @@
         16,
         16
       ],
-      "style": 39
+      "style": 40
     },
     {
       "label": "历史会话 1",
@@ -763,7 +774,7 @@
         239,
         29
       ],
-      "style": 37
+      "style": 38
     },
     {
       "label": "历史会话 1",
@@ -774,7 +785,7 @@
         229,
         29
       ],
-      "style": 40
+      "style": 41
     },
     {
       "label": "Atlas Docs 新建会话",
@@ -785,7 +796,7 @@
         239,
         66
       ],
-      "style": 37
+      "style": 38
     },
     {
       "label": "Atlas Docs",
@@ -796,7 +807,7 @@
         239,
         34
       ],
-      "style": 38
+      "style": 39
     },
     {
       "label": "Alex Chen",
@@ -807,7 +818,7 @@
         227,
         57
       ],
-      "style": 41
+      "style": 42
     },
     {
       "label": "小汐 宿主 Codex 专注中 历史任务",
@@ -818,7 +829,7 @@
         1074,
         57
       ],
-      "style": 42
+      "style": 43
     },
     {
       "label": "img",
@@ -829,7 +840,7 @@
         32,
         29.77
       ],
-      "style": 43
+      "style": 44
     },
     {
       "label": "img",
@@ -840,7 +851,7 @@
         16,
         16
       ],
-      "style": 44
+      "style": 45
     },
     {
       "label": "专注中",
@@ -851,10 +862,10 @@
         104.7,
         32
       ],
-      "style": 45
+      "style": 46
     },
     {
-      "label": "你好，Alex Orbit Web 的问题交给我，逐项确认后再修改。 O",
+      "label": "你好，Alex Orbit Web · 拆解 6 张问题单 Orbit ",
       "selector": "div.bs-inner",
       "box": [
         448,
@@ -865,7 +876,7 @@
       "style": 3
     },
     {
-      "label": "你好，Alex Orbit Web 的问题交给我，逐项确认后再修改。",
+      "label": "你好，Alex Orbit Web · 拆解 6 张问题单",
       "selector": "div.bs-greeting",
       "box": [
         448,
@@ -906,7 +917,7 @@
         750,
         36
       ],
-      "style": 46
+      "style": 47
     },
     {
       "label": "Orbit Web 当前 Bot 的绑定项目 Orbit Web 所有对",
@@ -917,7 +928,7 @@
         330.63,
         32
       ],
-      "style": 47
+      "style": 48
     },
     {
       "label": "Orbit Web 当前 Bot 的绑定项目 Orbit Web 所有对",
@@ -928,7 +939,7 @@
         126.06,
         32
       ],
-      "style": 48
+      "style": 49
     },
     {
       "label": "当前 Bot 的绑定项目 Orbit Web 所有对话都在这个项目内处理",
@@ -939,7 +950,7 @@
         252,
         141.59
       ],
-      "style": 49
+      "style": 50
     },
     {
       "label": "当前 Bot 的绑定项目 Orbit Web 所有对话都在这个项目内处理",
@@ -950,7 +961,7 @@
         238,
         127.59
       ],
-      "style": 50
+      "style": 51
     },
     {
       "label": "当前 Bot 的绑定项目",
@@ -961,7 +972,7 @@
         230,
         30
       ],
-      "style": 51
+      "style": 52
     },
     {
       "label": "子 Agent OpenCode",
@@ -972,7 +983,7 @@
         187.56,
         32
       ],
-      "style": 48
+      "style": 49
     },
     {
       "label": "img",
@@ -983,7 +994,7 @@
         16,
         16
       ],
-      "style": 43
+      "style": 44
     },
     {
       "label": "试试这样问 编辑示例",
@@ -994,7 +1005,7 @@
         784,
         24
       ],
-      "style": 52
+      "style": 53
     },
     {
       "label": "同项目并行 分别处理两个页面问题 按标题分析 先分别分析，等我确认再改 ",
@@ -1005,7 +1016,7 @@
         786,
         101.19
       ],
-      "style": 53
+      "style": 54
     },
     {
       "label": "按标题分析 先分别分析，等我确认再改",
@@ -1298,6 +1309,17 @@
       "radius": "10px",
       "padding": "0px 6px",
       "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "16px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(7, 111, 221)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "3px"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",

@@ -6,10 +6,10 @@
 
 | 交付内容 | 用法 |
 | --- | --- |
-| 159 个编号 | 每个编号都有一张 [原图](../design/screenshots/) 和一份 `design/specs/<编号>.json`。[标注说明](../design/specs/README.md) 解释字段。用 `sha256` 确认标注和原图匹配，按 CSS 像素读取 `box`。标准画布为 1416 × 900，2 倍原图为 2832 × 1800。 |
-| 153 个常规场景 | `method` 为 `computed-layout`。通过 `source` 定位源码入口，结合场景、元素位置、计算样式和 [设计变量](../design/tokens.json) 实现。 |
+| 169 个编号 | 每个编号都有一张 [原图](../design/screenshots/) 和一份 `design/specs/<编号>.json`。[标注说明](../design/specs/README.md) 解释字段。用 `sha256` 确认标注和原图匹配，按 CSS 像素读取 `box`。标准画布为 1416 × 900，2 倍原图为 2832 × 1800。 |
+| 163 个常规场景 | `method` 为 `computed-layout`。通过 `source` 定位源码入口，结合场景、元素位置、计算样式和 [设计变量](../design/tokens.json) 实现。 |
 | 6 张沿用的静态参考 | S01–S05 和 P08 的 `method` 为 `static-png`，只提供原图与静态区域标注，`scene` 为空。它们不计入常规交互回归。 |
-| 10 张模拟客户区参考 | [客户区清单](../design/client/manifest.json) 另收录 07A 和 30 各 5 张。1000 × 600、1280 × 720 使用 100%，1340 × 836 使用 100%、125%、150%。用于核对项目列表和团队对话在不同尺寸下的布局，不计入 159 个编号。Windows 实机结果需要单独记录。 |
+| 10 张模拟客户区参考 | [客户区清单](../design/client/manifest.json) 另收录 07A 和 30 各 5 张。1000 × 600、1280 × 720 使用 100%，1340 × 836 使用 100%、125%、150%。用于核对项目列表和团队对话在不同尺寸下的布局，不计入 169 个编号。Windows 实机结果需要单独记录。 |
 
 ### 本版新增的 11 个画面
 
@@ -34,6 +34,7 @@
 | 29–34A 多 Agent | `/argus-modes.html#team-new`、`#team`、`#compare-new` | `features/modes/SessionModes.tsx`、`multi.tsx`、`Parallel.tsx` | 团队分工、主控提交、独立上下文、局部等待、证据与采纳 |
 | 35–43 我的 Bot | `/argus-bot.html` | `features/bot/BotFlow.tsx`、`BotExamples.tsx`、`botPreferences.ts` | 创建时选择宿主和高级项，首页管理示例，发送时选执行者 |
 | 44–51A 会话与工作区 | `/argus-bot.html#session`，51A 使用 `/argus-bot.html` | `features/bot/Reports.tsx`、`localIntake.ts`、`TaskSession.tsx` | 独立会话就地审批，一个 Bot 绑定一个项目，按问题分配 worktree |
+| B01–B10 六单拆解 | `/argus-bot.html#six` | `features/bot/SixIssues.tsx`、`sixPlan.ts` | 只读拆分、调整计划、按授权派发、决策与交付 |
 | 52–62A 任务分发 | `/argus-bot.html`、`/argus-focus.html#mr` | `features/bot/Relay.tsx`、`dispatch.ts`、`relayLogic.ts`、`workerPool.ts`、`BotSummary.tsx` | 按标题分析、并发排队、补问、追加、旧版审批失效、原会话续改、汇总 |
 | F01–F13 专注调度 | `/argus-focus.html#overview` | `features/focus/queue.ts`、`Decisions.tsx`、`Overview.tsx`、`Review.tsx` | 按决定聚合、静默返回、范围授权、恢复第 42 行与草稿 |
 | 63–69A 空间回收 | `/argus-space.html#history`、`#open` | `features/bot/Space.tsx`、`Reclaim.tsx`、`reclaimRules.ts` | 预检、仅归档、清理、跳过保护项和恢复 |

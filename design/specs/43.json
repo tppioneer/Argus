@@ -4,7 +4,7 @@
   "title": "选择子 Agent",
   "section": "我的 Bot",
   "baseline": "../screenshots/43-bot-worker.png",
-  "sha256": "68e723bb5e2667984d7190955361c5f9d7c506278f694294603a799ee8dbf85d",
+  "sha256": "e3c58f4f78ebfa5c1366ccd973332a78d089f27b433f6ce0bf7219dce4ef7857",
   "viewport": {
     "unit": "CSS px",
     "width": 1416,
@@ -485,6 +485,17 @@
       "style": 23
     },
     {
+      "label": "拆解 6 张问题单",
+      "selector": "button.six-launch",
+      "box": [
+        819.56,
+        380.11,
+        134.28,
+        20
+      ],
+      "style": 24
+    },
+    {
       "label": "任务输入",
       "selector": "textarea",
       "box": [
@@ -493,7 +504,7 @@
         750,
         76.78
       ],
-      "style": 24
+      "style": 25
     },
     {
       "label": "选择本地 Markdown 文件",
@@ -504,7 +515,7 @@
         30,
         31
       ],
-      "style": 25
+      "style": 26
     },
     {
       "label": "查看绑定项目",
@@ -518,7 +529,7 @@
       "state": {
         "expanded": "false"
       },
-      "style": 26
+      "style": 27
     },
     {
       "label": "Codex",
@@ -532,7 +543,7 @@
       "state": {
         "pressed": "false"
       },
-      "style": 27
+      "style": 28
     },
     {
       "label": "Claude Code",
@@ -546,7 +557,7 @@
       "state": {
         "pressed": "false"
       },
-      "style": 27
+      "style": 28
     },
     {
       "label": "OpenCode",
@@ -560,7 +571,7 @@
       "state": {
         "pressed": "true"
       },
-      "style": 28
+      "style": 29
     },
     {
       "label": "ZCode",
@@ -574,7 +585,7 @@
       "state": {
         "pressed": "false"
       },
-      "style": 27
+      "style": 28
     },
     {
       "label": "DeepSeek Harness",
@@ -588,7 +599,7 @@
       "state": {
         "pressed": "false"
       },
-      "style": 27
+      "style": 28
     },
     {
       "label": "发送",
@@ -599,7 +610,7 @@
         36,
         36
       ],
-      "style": 29
+      "style": 30
     },
     {
       "label": "编辑示例",
@@ -610,7 +621,7 @@
         81.61,
         28
       ],
-      "style": 30
+      "style": 31
     },
     {
       "label": "分别处理两个页面问题",
@@ -621,7 +632,7 @@
         252.66,
         101.19
       ],
-      "style": 31
+      "style": 32
     },
     {
       "label": "汇总本项目的任务进度",
@@ -632,7 +643,7 @@
         252.67,
         101.19
       ],
-      "style": 31
+      "style": 32
     },
     {
       "label": "Argus 项目 我的 Bot 小汐 新建会话 搜索 待处理 我的 Bo",
@@ -643,7 +654,7 @@
         1416,
         900
       ],
-      "style": 32
+      "style": 33
     },
     {
       "label": "Argus",
@@ -654,7 +665,7 @@
         266,
         28
       ],
-      "style": 33
+      "style": 34
     },
     {
       "label": "img",
@@ -665,7 +676,7 @@
         25,
         25
       ],
-      "style": 34
+      "style": 35
     },
     {
       "label": "项目 我的 Bot 小汐",
@@ -676,7 +687,7 @@
         169.28,
         16
       ],
-      "style": 35
+      "style": 36
     },
     {
       "label": "winBtns",
@@ -698,7 +709,7 @@
         265,
         156
       ],
-      "style": 36
+      "style": 37
     },
     {
       "label": "项目 Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据",
@@ -709,7 +720,7 @@
         265,
         532
       ],
-      "style": 37
+      "style": 38
     },
     {
       "label": "项目",
@@ -720,7 +731,7 @@
         231,
         46
       ],
-      "style": 38
+      "style": 39
     },
     {
       "label": "Orbit Web 弱网下重复提交订单 切换租户后仍显示原账号数据 历史",
@@ -731,7 +742,7 @@
         239,
         123
       ],
-      "style": 39
+      "style": 40
     },
     {
       "label": "Orbit Web",
@@ -742,7 +753,7 @@
         239,
         34
       ],
-      "style": 40
+      "style": 41
     },
     {
       "label": "img",
@@ -753,7 +764,7 @@
         16,
         16
       ],
-      "style": 41
+      "style": 42
     },
     {
       "label": "img",
@@ -764,7 +775,7 @@
         16,
         16
       ],
-      "style": 41
+      "style": 42
     },
     {
       "label": "历史会话 12",
@@ -775,7 +786,7 @@
         239,
         29
       ],
-      "style": 39
+      "style": 40
     },
     {
       "label": "历史会话 12",
@@ -786,7 +797,7 @@
         229,
         29
       ],
-      "style": 42
+      "style": 43
     },
     {
       "label": "Nova API 退出登录后无法返回首页 历史会话 1",
@@ -797,7 +808,7 @@
         239,
         93
       ],
-      "style": 39
+      "style": 40
     },
     {
       "label": "Nova API",
@@ -808,7 +819,7 @@
         239,
         34
       ],
-      "style": 40
+      "style": 41
     },
     {
       "label": "img",
@@ -819,7 +830,7 @@
         16,
         16
       ],
-      "style": 41
+      "style": 42
     },
     {
       "label": "历史会话 1",
@@ -830,7 +841,7 @@
         239,
         29
       ],
-      "style": 39
+      "style": 40
     },
     {
       "label": "历史会话 1",
@@ -841,7 +852,7 @@
         229,
         29
       ],
-      "style": 42
+      "style": 43
     },
     {
       "label": "Atlas Docs 新建会话",
@@ -852,7 +863,7 @@
         239,
         66
       ],
-      "style": 39
+      "style": 40
     },
     {
       "label": "Atlas Docs",
@@ -863,7 +874,7 @@
         239,
         34
       ],
-      "style": 40
+      "style": 41
     },
     {
       "label": "Alex Chen",
@@ -874,7 +885,7 @@
         227,
         57
       ],
-      "style": 43
+      "style": 44
     },
     {
       "label": "小汐 宿主 Codex 专注中 历史任务",
@@ -885,7 +896,7 @@
         1074,
         57
       ],
-      "style": 44
+      "style": 45
     },
     {
       "label": "img",
@@ -896,7 +907,7 @@
         32,
         29.77
       ],
-      "style": 45
+      "style": 46
     },
     {
       "label": "img",
@@ -907,7 +918,7 @@
         16,
         16
       ],
-      "style": 46
+      "style": 47
     },
     {
       "label": "专注中",
@@ -918,10 +929,10 @@
         104.7,
         32
       ],
-      "style": 47
+      "style": 48
     },
     {
-      "label": "你好，Alex Orbit Web 的问题交给我，逐项确认后再修改。 O",
+      "label": "你好，Alex Orbit Web · 拆解 6 张问题单 Orbit ",
       "selector": "div.bs-inner",
       "box": [
         448,
@@ -932,7 +943,7 @@
       "style": 3
     },
     {
-      "label": "你好，Alex Orbit Web 的问题交给我，逐项确认后再修改。",
+      "label": "你好，Alex Orbit Web · 拆解 6 张问题单",
       "selector": "div.bs-greeting",
       "box": [
         448,
@@ -973,7 +984,7 @@
         750,
         36
       ],
-      "style": 48
+      "style": 49
     },
     {
       "label": "Orbit Web 子 Agent OpenCode 选择子 Agent",
@@ -984,7 +995,7 @@
         330.63,
         32
       ],
-      "style": 49
+      "style": 50
     },
     {
       "label": "Orbit Web",
@@ -995,7 +1006,7 @@
         126.06,
         32
       ],
-      "style": 50
+      "style": 51
     },
     {
       "label": "子 Agent OpenCode 选择子 Agent Codex Cla",
@@ -1006,7 +1017,7 @@
         187.56,
         32
       ],
-      "style": 50
+      "style": 51
     },
     {
       "label": "img",
@@ -1017,7 +1028,7 @@
         16,
         16
       ],
-      "style": 51
+      "style": 52
     },
     {
       "label": "选择子 Agent Codex Claude Code OpenCode",
@@ -1028,7 +1039,7 @@
         232,
         257
       ],
-      "style": 52
+      "style": 53
     },
     {
       "label": "选择子 Agent",
@@ -1039,7 +1050,7 @@
         218,
         30
       ],
-      "style": 53
+      "style": 54
     },
     {
       "label": "img",
@@ -1050,7 +1061,7 @@
         18,
         18
       ],
-      "style": 50
+      "style": 51
     },
     {
       "label": "img",
@@ -1061,7 +1072,7 @@
         18,
         18
       ],
-      "style": 50
+      "style": 51
     },
     {
       "label": "img",
@@ -1072,7 +1083,7 @@
         18,
         18
       ],
-      "style": 54
+      "style": 55
     },
     {
       "label": "img",
@@ -1083,7 +1094,7 @@
         18,
         18
       ],
-      "style": 50
+      "style": 51
     },
     {
       "label": "img",
@@ -1094,7 +1105,7 @@
         18,
         18
       ],
-      "style": 50
+      "style": 51
     },
     {
       "label": "同项目并行 分别处理两个页面问题",
@@ -1387,6 +1398,17 @@
       "radius": "10px",
       "padding": "0px 6px",
       "gap": "6px"
+    },
+    {
+      "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",
+      "size": "16px",
+      "weight": "400",
+      "line": "normal",
+      "color": "rgb(7, 111, 221)",
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px",
+      "padding": "0px",
+      "gap": "3px"
     },
     {
       "font": "\"Inter Variable\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Noto Sans SC Variable\", sans-serif",

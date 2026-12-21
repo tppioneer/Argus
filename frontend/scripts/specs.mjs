@@ -52,6 +52,7 @@ const related = [
     /^(4[4-9]|5|60|61)/,
     'bot/Reports.tsx bot/TaskSession.tsx bot/BotSummary.tsx bot/relay.css bot/relayLogic.ts bot/workerPool.ts',
   ],
+  [/^B\d/, 'bot/SixIssues.tsx bot/sixPlan.ts bot/sixIssues.css bot/TaskSession.tsx bot/RelayFrame.tsx'],
   [/^(62|F)/, 'focus/Overview.tsx focus/Review.tsx focus/Decisions.tsx focus/flow.css'],
   [/^6[3-9]/, 'bot/Reclaim.tsx bot/reclaim.css bot/space.css bot/reclaimRules.ts'],
   [

@@ -175,12 +175,16 @@ export function Quiet() {
 export function Menu<T extends SessionLink>({
   view,
   nav,
+  extraPending = 0,
+  orbitJobs,
   sessions,
   focus,
   open,
   newOne,
 }: {
   view: BotView
+  orbitJobs?: React.ReactNode
+  extraPending?: number
   nav: (item: MenuItem) => void
   sessions: T[]
   focus?: string | null
@@ -194,7 +198,7 @@ export function Menu<T extends SessionLink>({
     ['inbox', '待处理', Inbox],
     ['bot', '我的 Bot', Bot],
   ] as const
-  const pending = sessions.filter(todo).length
+  const pending = sessions.filter(todo).length + extraPending
   const [fold, toggle] = useState<string[]>([])
   return (
     <aside>
@@ -234,6 +238,7 @@ export function Menu<T extends SessionLink>({
                 toggle={() => toggle(closed ? fold.filter((id) => id !== p.id) : [...fold, p.id])}
                 create={() => newOne(p.id)}
               />
+              {!closed && p.id === 'orbit' && orbitJobs}
               {!closed &&
                 rows.map((s) => (
                   <button
