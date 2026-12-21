@@ -16,3 +16,11 @@
 每次仅处理一个已有 UTF-8 源文件，输入及新内容各不超过 64 KiB。路径不能经过隐藏目录、链接或父级目录。命令取自宿主固定表，不接收模型返回的命令。在项目根目录，Go 使用 go test .，JavaScript、TypeScript 使用 node --test，Python 使用 python -m unittest discover。运行时长最多两分钟，保留前 32 KiB 输出。TS、JSX 等能否执行取决于本地 Node 环境及项目测试设置。程序缺失或拒绝运行会明确报告未运行。退出状态表示相应命令的结果，仍需核对执行了哪些测试。
 
 不开放任意命令终端。测试输出在下方面板显示，输入区和差异区保持独立。原型与产品差异遵循 UI-03 的约定，文件差异没有批量撤销或 Git 提交入口。
+
+## Windows 验收
+
+[8ace38c](https://github.com/tppioneer/Argus/commit/8ace38c) 的 [0.172.0](https://github.com/tppioneer/Argus/actions/runs/50817786710/job/156832192063) 和 [0.179.0](https://github.com/tppioneer/Argus/actions/runs/50817786710/job/156832192021) 均在 Windows WebView2 通过。使用官方 CLI 和本地固定 Responses 服务，在临时项目写入真实文件并执行真实测试。[安装升级](https://github.com/tppioneer/Argus/actions/runs/50817786710/job/156832191337)与[安装包](../releases/0.6.0.40/Argus-Setup-Windows-x64.zip)。
+
+1. [修改要求](evidence/live07/codex-revision.png)后检查[放大差异](evidence/live07/codex-diff-wide.png)，只批准 [v2 方案](evidence/live07/codex-proposal.png)。核对 sum.js 中减法已改为加法。
+2. 从待处理[授权一次 node --test](evidence/live07/codex-command.png)，核对[真实输出与退出码](evidence/live07/codex-verified.png)。图为 1024 × 720，另在本地 Chromium 检查 1000 × 600 下的确认区、侧栏和放大视图。
+3. 本地 Go 主流程、前端验证、契约回放及 OpenSpec 通过。未使用付费服务，未验证任意仓库或任意终端命令。
