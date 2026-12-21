@@ -159,7 +159,12 @@ export function GitForm({ row, close }: { row: Scope; close: () => void }) {
 function Output({ r }: { r: Receipt }) {
   return (
     <small>
-      {r.Note || '正在交付'} {r.Commit?.slice(0, 12)} {r.Push && ' · origin/' + r.Push}{' '}
+      {r.Stage === 'prompt'
+        ? '正在生成提交说明'
+        : r.Stage === 'git'
+          ? '已下发，等待回执'
+          : r.Note || '请核对交付记录'}{' '}
+      {r.Commit?.slice(0, 12)} {r.Push && ' · origin/' + r.Push}{' '}
       {r.MR && ' · ' + r.MR + ' · 待人工合并'}
     </small>
   )
@@ -177,7 +182,6 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
   const [visible, toggle] = useState(false)
   useEffect(() => {
     if (!visible || !stamp) return
-    load([])
     pick([])
     confirm(false)
     tell('')
@@ -217,7 +221,6 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
     for (const r of list) {
       try {
         await submit(r, p)
-        notes.push(r.Branch + ' · 已下发，等待回执')
       } catch (e) {
         notes.push(r.Branch + ' · ' + String(e))
       }
@@ -246,6 +249,8 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
         <Dialog
           title={review ? '确认所选分支' : '选择待交付的分支'}
           close={() => {
+            notify([])
+            load([])
             toggle(false)
             confirm(false)
             pick([])
@@ -291,7 +296,7 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
                   <small>
                     {r.Directory} · {r.Remote}
                   </small>
-                  {r.Last && <Output r={r.Last} />}
+                  {s?.Ship ? <Output r={s.Ship} /> : r.Last && <Output r={r.Last} />}
                   {!r.Owned && r.Last?.Commit && p.Sync && <p>沿用已有提交时请关闭提交前同步。</p>}
                   {r.Reason && <p>{r.Reason}</p>}
                   <details>
@@ -332,7 +337,11 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
               <button
                 className="primary"
                 disabled={!valid || busy}
-                onClick={() => (review ? send() : confirm(true))}
+                onClick={() => {
+                  notify([])
+                  if (review) void send()
+                  else confirm(true)
+                }}
               >
                 {review ? '确认交付 ' + list.length + ' 个分支' : '核对所选分支'}
               </button>
