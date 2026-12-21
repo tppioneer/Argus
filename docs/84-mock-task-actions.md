@@ -31,3 +31,14 @@ Windows x64 0.6.0.57 · [OpenSpec](../openspec/changes/mock-task-actions/design.
 | ![操作行被裁切](evidence/issue-02/before.png) | ![三个按钮全部露出](evidence/issue-02/after.png) |
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 9a2841c6bad62d77bad44d0ab7d88d6ce32895597a8b6b52101816b34bf27a8c。
+
+## Windows 交付
+
+[构建 44473fd](https://github.com/tppioneer/Argus/actions/runs/50845420887) · [安装包](../releases/0.6.0.57/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.57/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows WebView2 实拍　[手动交付 · 1340 × 836](evidence/issue-02/codex-mock-queued-manual.png) · [自动创建 MR · 1340 × 836](evidence/issue-02/codex-mock-queued-mr.png) · [滚动到最后一项 · 1000 × 600](evidence/issue-02/codex-mock-queued-scroll.png)。两种演练均使用内存样例，不执行 Git 或访问外部服务。
+
+
+[Windows 运行 1](https://github.com/tppioneer/Argus/actions/runs/50845420887/job/156928258861) 和 [Windows 运行 2](https://github.com/tppioneer/Argus/actions/runs/50845420887/job/156928258875) 均通过了 WebView2 演练。窗口内容视口由测试脚本设置。下图为追加后未滚动、尚未推进演示的状态。
+
+![Windows 排队时的操作行](evidence/issue-02/codex-mock-queued-manual.png)
