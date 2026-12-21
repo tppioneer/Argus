@@ -39,3 +39,17 @@ PowerShell 7 从已发布的 0.6.0.32 便携 ZIP 生成现场包，独立运行�
 [e47b07c 的原生记录](https://github.com/tppioneer/Argus/actions/runs/50754755575/artifacts/17417533799)已核对，ZIP SHA-256 为 `ff128df49daa2f0e51ae576bd12977aae25aa46327b74c3028c21fd8febb0ede`。现场包在一次性 Windows 运行器打开 0.6.0.32，EXE 与便携 ZIP 哈希匹配。隔离数据库为空。初始可用桌面只有 1024 × 720，1000 × 600 符合，另两个尺寸无法容纳。后续 WebView2 验收宿主使用已有的临时分辨率调整流程，12 项均符合。
 
 为让实际便携程序也能在相同桌面上测量，调整执行顺序。CI 先校验并解压现场包，再由现有桌面验收脚本在准备好操作区后依次启动独立便携程序和验收宿主。仍然只在 GitHub 一次性托管桌面临时调整分辨率，原有 finally 恢复逻辑保持不变。测试包自身不更改系统设置。
+
+## Windows 复核结果
+
+[c42216d 的原生验收步骤](https://github.com/tppioneer/Argus/actions/runs/50755644457)通过。[归档](https://github.com/tppioneer/Argus/actions/runs/50755644457/artifacts/17418915260)下载后复核 SHA-256 为 `e2834edcdfebfa4a5d5ba44af6ea6b095ff9f6b80dc4f5e0f5e735ba9dd6674e`。仓库记录统一为 UTF-8 和两空格缩进。
+
+| 程序 | 证据 |
+| --- | --- |
+| [前一次初始桌面](evidence/q34-windows/initial-startup.json) | 1024 × 720 可用区域。仅 1000 × 600 满足要求。 |
+| [现场包内的 0.6.0.32 程序](evidence/q34-windows/startup.json) | 1440 × 852 可用区域，96 DPI。1340 × 836、1280 × 720、1000 × 600 均与实测相符。主程序和便携 ZIP 的哈希匹配。独立数据库初始会话、用户消息与排队数均为 0。 |
+| [Windows WebView2 验收宿主](evidence/q34-windows/native.json) | 项目、会话、待处理、审批在上述 3 个尺寸共 12 组实测，均为 96 DPI。CDP 合成输入后得到 1 条两行消息，无排队。 |
+
+WebView2 验收宿主的 1000 × 600 截图覆盖[项目](evidence/q34-windows/project-1000x600-100.png)、[会话](evidence/q34-windows/conversation-1000x600-100.png)、[待处理](evidence/q34-windows/inbox-1000x600-100.png)、[审批](evidence/q34-windows/approval-1000x600-100.png)。
+
+本次是 CI 启动与窗口测量，未操作真人交互提示。运行器只有一台显示器和 0409 英语输入语言。R12-A 的微软拼音和实体键盘，R12-B 的系统 125% 和 150% 及跨屏移动仍需实机记录。
