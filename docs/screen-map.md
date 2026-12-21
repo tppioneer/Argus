@@ -1,5 +1,7 @@
 # Windows 原型与版本归属
 
+下表记录冻结时的原型归属，后续待办以[当前工作范围](02-roadmap.md#当前工作范围)为准。
+
 以 [V0.0.1 原型清单](https://github.com/tppioneer/Argus/blob/design-v0.0.1/design/SCREENS.md) 的 14 章、159 个编号为准。点击标题可查看对应 JSON 标注。最早复用指首次采用表内指定区域的计划版本，整页交付范围以该版本需求为准。
 
 首版 **V0.1.0-mock** 参考其中 39 个画面的局部区域。R01–R12 对应[首版需求](01-requirements.md)。Codex 与命令由前端模拟，偏好与会话数据用 SQLite 保存。标为「—」的画面不进入首版，「另排」表示[路线图](02-roadmap.md)尚未确定版本。
