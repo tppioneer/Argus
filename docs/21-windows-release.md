@@ -1,6 +1,6 @@
 # Windows x64 安装与恢复
 
-当前便携版和安装版均为 0.6.0.41。Mock 数据库保持版本 3，独立 Codex 会话库使用版本 5。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
+当前便携版和安装版均为 0.6.0.42。Mock 数据库保持版本 3，独立 Codex 会话库使用版本 5。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
 
 ## 安装和升级
 
@@ -9,6 +9,8 @@
 应用在 %USERPROFILE%\.argus 下维护 db 和 log。正常安装和卸载都不操作该目录。升级前如需自存备份，关掉所有窗口后复制整个 db 目录到受保护的位置。数据库含对话、路径和本地提示词，请勿上传。
 
 ## 数据迁移与恢复
+
+真实会话使用单独的 codex.db。0.6.0.41 与 0.6.0.42 使用 v5。升级旧的真实库前保留同目录 codex-v版本-随机标识.db 副本。不要将真实库与下述 Mock 库互换。详情见[实际表结构](07-storage.md)。
 
 从 0.6.0.9 开始，首次打开版本 1 或 2 时，先在 db 内用 SQLite VACUUM INTO 生成独立的 argus-v1-*.db 或 argus-v2-*.db 快照，包含已提交的 WAL 数据，再以事务升级到版本 3。新建和已是版本 3 的库跳过备份。旧版客户端无法打开版本 3，切勿用旧程序回写。备份失败则停止升级，迁移事务失败回滚，不清空原库。备份与数据库受相同的用户目录权限保护。M02 之前已经完成的升级无法补生成旧版备份。
 
@@ -19,6 +21,17 @@
 - Go 主流程用临时目录生成含项目、会话、消息、偏好的 schema 1 库。核对迁移后的记录和独立备份，从备份恢复到另一临时目录后再读取。
 - Windows CI 用固定的 M01 便携包作为旧版程序，套用同一安装模板，在临时目录安装、启动、退出，再写入模拟会话和偏好并覆盖升级到当前编译的生产宿主。另在全新目录恢复 v2 快照。核对完整检查点，卸载后检查两份用户数据仍在。另用验收宿主演练 WebView2 工作台与持久化。只走正常流程。
 - 在 Windows 上使用 PowerShell 7 运行 scripts/windows/build.ps1，然后使用 Inno Setup 6 和 scripts/windows/installer.ps1 打包。标准安装向导为英文。输出在 build/installer，保留主程序及两份第三方声明。未做代码签名、应用商店分发和自动更新。
+
+## MOCK-UI · 0.6.0.42 交付文件
+
+[安装 ZIP](../releases/0.6.0.42/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.42/Argus-Setup-Windows-x64.zip.sha256) 来自 [0526443 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50821212770/artifacts/17446199631)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](69-mock-ui.md)。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 安装 ZIP | `e9b57b2d19b20eb1b75f7e2f4bc92c3dfb50742769117d133d35cbf2d8cda1dc` |
+| 压缩包内安装程序 | `1e5ab3ef933d5876e5969092b56b1977348c0332adc882e1239b911d4176197c` |
+| [便携 ZIP](https://github.com/tppioneer/Argus/raw/0526443ca99561e9e274e1e014c1d3350abea3a0/releases/Argus-Windows-x64.zip) | `6d4696c0a10399ce6eb630f9b3781f4f0ad9dc95b3d4db59704056d0c936642c` |
+| [现场 ZIP](https://github.com/tppioneer/Argus/raw/0526443ca99561e9e274e1e014c1d3350abea3a0/releases/Argus-Device-Check.zip) | `772afb2727d554c067429e5d518fbdcde584f593d6dcaf0bdc3d5bf128e2cb0b` |
 
 ## LIVE-08 · 0.6.0.41 交付文件
 

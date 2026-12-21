@@ -1,5 +1,9 @@
 # MOCK-UI · V0.2 前的 Windows 体验
 
+[下载 0.6.0.42 安装 ZIP](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.42/Argus-Setup-Windows-x64.zip) · [九页截图指南 PDF](../releases/0.6.0.42/Argus-Mock-UI.pdf) · [校验文件](../releases/0.6.0.42/Argus-Setup-Windows-x64.zip.sha256)
+
+Windows 10/11 x64 需要 WebView2 Runtime。先退出旧版，解压 ZIP，运行 Argus-Setup-Windows-x64.exe，从开始菜单启动。程序未签名，请核对来源和 SHA-256 并遵循组织软件策略。安装包 SHA-256 为 `e9b57b2d19b20eb1b75f7e2f4bc92c3dfb50742769117d133d35cbf2d8cda1dc`。已有真实会话库升级到 v5，升级前会留存备份。详见[安装与恢复](21-windows-release.md)。
+
 从默认工作区的标题栏点 **Mock 体验**。首次启动的接入页也有这个入口。处于真实对话时先点「返回 Mock」。进入后看见 Orbit Web 的「解决重复登录问题」。左侧「我的 Bot」打开小汐。点「退出体验」返回原工作区。
 
 这是一组内存样例。无需登录，未接入用户代码、真实模型、Git 和企业服务。退出体验清空演练并恢复原来的外观和页面。请勿输入敏感数据。原有 Mock 工作区的旧 Bot 流程仅保留作历史演示。
@@ -28,3 +32,20 @@
 仅演练固定问法、状态和样例分支。没有实现通用语言解析、实际调度、工作树、任务存储或 Git 交付。本轮不核销正式 Bot 工单。浏览器已核对 1000 × 600、1024 × 720、1366 × 836。验收使用当前安装版对应的客户端资源，不复用历史截图。
 
 **用户反馈待确认。** 客户端验收与用户体验分开记录。体验主流程问题在 MOCK-UI 内修复复验。用户明确同意前不启动 BOT-01。
+
+## Windows 客户端验收通过
+
+[构建 0526443](https://github.com/tppioneer/Argus/commit/0526443ca99561e9e274e1e014c1d3350abea3a0) · [安装、升级与重开](https://github.com/tppioneer/Argus/actions/runs/50821212770/job/156843965430) · [Windows 会话组 A](https://github.com/tppioneer/Argus/actions/runs/50821212770/job/156843964201) · [Windows 会话组 B](https://github.com/tppioneer/Argus/actions/runs/50821212770/job/156843964730)
+
+两组在各自真实会话验证之后，新开独立的 Windows WebView2 验收宿主，使用相同前端资源完成下表操作。进入演练之前和退出之后，本地响应服务请求数均为 8，没有新增模型请求。安装程序使用生产宿主，安装升级验证与交互实拍分别执行。下列图片来自 B 组 1024 × 720 客户区。
+
+| 验收步骤 | 实拍 | 结果 |
+| --- | --- | --- |
+| 普通会话 | [问题](evidence/mock-ui/codex-mock-question.png) · [待处理](evidence/mock-ui/codex-mock-inbox.png) · [回到草稿](evidence/mock-ui/codex-mock-answer.png) | 推荐未选，确认前后选择、滚动位置、焦点与草稿符合预期 |
+| 配置与历史 | [深色设置](evidence/mock-ui/codex-mock-settings.png) · [归档](evidence/mock-ui/codex-mock-archive.png) | 切换外观，归档并恢复草稿 |
+| 最新计划 | [目标](evidence/mock-ui/codex-mock-goal.png) · [五项](evidence/mock-ui/codex-mock-plan.png) · [自动授权](evidence/mock-ui/codex-mock-automatic.png) | 六单从四项调整到五项，手工给出目标后方可确认自动交付 |
+| 执行中追加 | [补位](evidence/mock-ui/codex-mock-added.png) · [独立许可](evidence/mock-ui/codex-mock-separate.png) | #1056 补入，#1057 只读分析，修改与验证需单独许可 |
+| 逐条交付 | [上传差异](evidence/mock-ui/codex-mock-diff.png) · [重开](evidence/mock-ui/codex-mock-partial.png) · [剩余步骤](evidence/mock-ui/codex-mock-next.png) | 仅一条选中，级别保持仅提交，主动提高级别后跳过已完成的提交 |
+| 自动交付 | [分支回执](evidence/mock-ui/codex-mock-receipt.png) | 初始五条待人工检视，新增独立分支未交付 |
+
+本地 32 项前端主流程、13 个契约回放事件、39 份冻结参考、10 个 OpenSpec、Go 主流程与 vet 均通过。安装包和便携包的独立校验值见[交付记录](21-windows-release.md)。

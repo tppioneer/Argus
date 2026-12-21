@@ -1,6 +1,6 @@
 # Windows 交互差异与分期验收
 
-**核对结论**　按[路线图](02-roadmap.md#release-gates)推进。下表把受影响的画面交给对应工单，记录的是后续验收要求。本次只核对设计资料与计划，未验收客户端实现。
+**核对结论**　按[路线图](02-roadmap.md#release-gates)推进。下表把受影响的画面交给对应工单，记录的是后续验收要求。原型复核记录保留。UI-02、06、12、24 的后续 [Windows 体验验收](69-mock-ui.md)已通过，正式编排与交付仍按原分期实施。
 
 [路线图](02-roadmap.md#release-gates) · [前端设计](04-frontend.md#bot-ui) · [版本规则](06-baseline.md#interaction-v2) · [Bot 架构](63-my-bot-architecture.md)
 

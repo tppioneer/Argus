@@ -1,6 +1,8 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.41 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.41/Argus-Setup-Windows-x64.zip) · [0.6.0.42 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
+[下载 0.6.0.42 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.42/Argus-Setup-Windows-x64.zip) · [0.6.0.42 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
+
+**体验入口**　从标题栏点「Mock 体验」。[九页截图指南](releases/0.6.0.42/Argus-Mock-UI.pdf) · [演练与验收](docs/69-mock-ui.md)。正式 V0.2 等待用户确认。
 
 [当前工作范围](docs/02-roadmap.md#当前工作范围)　[V0.1 执行记录和恢复](docs/68-execution-receipts.md)已交付。[我的 Bot 架构](docs/63-my-bot-architecture.md)已纳入 V0.2–V1.0 规划，功能尚未实施。以下 Bot、模型上限与跨项目派发记录仅描述旧版 Mock。
 
