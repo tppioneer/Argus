@@ -91,7 +91,10 @@ export async function checkPerformance(run) {
     previous = await checkpoint(page)
     await click('设置')
     await click('深色')
-    await click('应用')
+    await page
+      .getByRole('dialog', { name: '设置', exact: true })
+      .getByRole('button', { name: '完成', exact: true })
+      .click()
     await page.locator('html[data-theme=dark]').waitFor({ state: 'attached' })
   })
   await run(async (page, click, capture) => {

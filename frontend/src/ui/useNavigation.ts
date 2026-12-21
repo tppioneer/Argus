@@ -1,3 +1,4 @@
+import { settingsChanges, type SettingsDraft } from '../client/settings.js'
 import { useAttention } from './Focus.js'
 import { requestKey } from '../client/attention.js'
 import { currentBot } from '../client/bots.js'
@@ -20,7 +21,6 @@ import type { openWorkspace } from '../client/workspace.js'
 import type {
   Project,
   SpaceOperation,
-  PoolSettings,
   Session,
   Snapshot,
   Command,
@@ -37,7 +37,16 @@ type DraftSelection = {
   direction: HTMLTextAreaElement['selectionDirection']
   scrollTop: number
 }
-type Panel = 'settings' | 'picker' | 'inbox' | 'space' | 'search' | 'projectName' | 'rename' | null
+type Panel =
+  | 'profile'
+  | 'settings'
+  | 'picker'
+  | 'inbox'
+  | 'space'
+  | 'search'
+  | 'projectName'
+  | 'rename'
+  | null
 class Rejected extends Error {}
 class Unverified extends Error {
   constructor(readonly command: Command) {
@@ -91,8 +100,12 @@ export function useNavigation(
   const models = allModels(state)
   const { status } = state.codex
   const connected = status === 'connected'
-  const model = session?.modelId ?? drafts[key]?.model ?? (prefs.lastModelId || models[0] || '')
+  const model =
+    session?.modelId ??
+    drafts[key]?.model ??
+    (state.desktop?.defaultModel || prefs.lastModelId || models[0] || '')
   const text = drafts[key]?.text ?? ''
+  const isolated = drafts[key]?.isolated ?? state.desktop?.isolated ?? false
   const blocked = !connected
     ? '请先接入 Codex'
     : !models.length
@@ -301,7 +314,7 @@ export function useNavigation(
       if (!id && isAutomatic(model)) {
         const created = await dispatch({
           type: 'startAuto',
-          ...(drafts[key]?.isolated ? { isolated: true } : {}),
+          ...(isolated ? { isolated: true } : {}),
           agentId: agentFor(model),
           commandId: crypto.randomUUID(),
           projectId: project.id,
@@ -543,11 +556,6 @@ export function useNavigation(
       done()
     })
   }
-  function openWith(apps: import('../contracts/argus.js').OpenWith) {
-    void change(async () => {
-      await dispatch({ type: 'openWith', commandId: crypto.randomUUID(), apps })
-    })
-  }
   function commit(
     plan?: import('../contracts/argus.js').CommitPlan,
     done?: () => void,
@@ -592,11 +600,6 @@ export function useNavigation(
             : ''
       done(result + count + ' 个会话' + detail)
     }, true)
-  }
-  function connectOpenCode(indexHistory: boolean) {
-    void change(async () => {
-      await dispatch({ type: 'connectOpenCode', indexHistory, commandId: crypto.randomUUID() })
-    })
   }
   function organize(
     ids: string[],
@@ -668,14 +671,24 @@ export function useNavigation(
       await dispatch({ type: 'resumeAuto', sessionId, commandId: crypto.randomUUID() })
     })
   }
-  function savePool(codex: PoolSettings, openCode?: PoolSettings) {
+  function applySettings(original: SettingsDraft, draft: SettingsDraft) {
     void change(async () => {
-      await dispatch({
-        type: 'poolSave',
-        ...codex,
-        ...(openCode ? { openCode } : {}),
-        commandId: crypto.randomUUID(),
-      })
+      const patch = { theme: draft.theme, continuousSummary: draft.continuousSummary }
+      const commands = settingsChanges(original, draft)
+      if (commands.length) {
+        const seq = await workspace.saveSettings({ ...workspace.preferences, ...patch }, commands)
+        if (!(await covers(seq))) throw new Error()
+        setPrefs(workspace.preferences)
+      } else await save(patch)
+      if (original.desktop.defaultModel !== draft.desktop.defaultModel) {
+        setDrafts((old) =>
+          Object.fromEntries(
+            Object.entries(old).filter(
+              ([id, item]) => item.text || !state.projects.some((p) => p.id === id),
+            ),
+          ),
+        )
+      }
     })
   }
   function resumeBot() {
@@ -690,10 +703,9 @@ export function useNavigation(
     botAction,
     projectName,
     postBot,
-    openWith,
+    applySettings,
     commit,
     manageSpace,
-    connectOpenCode,
     organize,
     historyDraft,
     attention,
@@ -704,7 +716,6 @@ export function useNavigation(
     handoff,
     resumeBot,
     resumeAuto,
-    savePool,
     openBot,
     decidePermission,
     decideProposal,
@@ -754,7 +765,7 @@ export function useNavigation(
     locate,
     newDraft,
     edit,
-    isolated: drafts[key]?.isolated ?? false,
+    isolated,
     setIsolated,
     select,
     send,

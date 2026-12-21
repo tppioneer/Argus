@@ -151,6 +151,10 @@ export async function worktreeJourney(run) {
     await click('设置')
     await page.getByRole('button', { name: /Agent 与模型/ }).click()
     await click('接入 OpenCode')
+    await page
+      .getByRole('dialog', { name: '设置', exact: true })
+      .getByRole('button', { name: '完成', exact: true })
+      .click()
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
     await page.setViewportSize({ width: 1340, height: 836 })
     await capture('quota-paused')
@@ -468,7 +472,10 @@ export async function worktreeJourney(run) {
     await page.setViewportSize({ width: 1340, height: 836 })
     await click('设置')
     await click('深色')
-    await click('应用')
+    await page
+      .getByRole('dialog', { name: '设置', exact: true })
+      .getByRole('button', { name: '完成', exact: true })
+      .click()
     await page.locator('html[data-theme=dark]').waitFor({ state: 'attached' })
     await hub.click({ modifiers: ['Control'] })
     await click('git mr')

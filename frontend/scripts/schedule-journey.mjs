@@ -64,6 +64,10 @@ export async function scheduleJourney(run) {
     }
     await openSettings()
     await click('接入 OpenCode')
+    await page
+      .getByRole('dialog', { name: '设置', exact: true })
+      .getByRole('button', { name: '完成', exact: true })
+      .click()
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
     await openSettings()
     await click('OpenCode 轮询池')
@@ -74,7 +78,10 @@ export async function scheduleJourney(run) {
     await click('OpenCode 轮询池')
     assert.equal(await page.locator('.pool-stepper strong').innerText(), '1')
     await capture('opencode-pool')
-    await click('保存轮询池')
+    await page
+      .getByRole('dialog', { name: '设置', exact: true })
+      .getByRole('button', { name: '完成', exact: true })
+      .click()
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
     await click('我的 Bot')
     await combo(page, '项目范围').click()
@@ -106,7 +113,10 @@ export async function scheduleJourney(run) {
     assert.equal(new Set(sessions.map((s) => s.workspace.path)).size, 2)
     await click('调度记录')
     await page.locator('.schedule-list button').filter({ hasText: '清理过期令牌' }).click()
-    assert.match(await page.locator('.schedule-result').innerText(), /OpenCode\s+Claude Sonnet 4\.6/)
+    assert.match(
+      await page.locator('.schedule-result').innerText(),
+      /OpenCode\s+Claude Sonnet 4\.6/,
+    )
     await capture('opencode-record')
     await click('返回会话')
     await page.getByRole('dialog').waitFor({ state: 'hidden' })

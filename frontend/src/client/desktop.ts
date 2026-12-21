@@ -26,6 +26,7 @@ export async function desktop() {
     LoadPreferences: () => call<Preferences>('LoadPreferences'),
     SavePreferences: (value) => call<void>('SavePreferences', value),
     LoadWorkspace: () => call<string>('LoadWorkspace'),
+    SaveSettings: (prefs, checkpoint) => call<void>('SaveSettings', prefs, checkpoint),
     SaveWorkspace: (checkpoint) => call<void>('SaveWorkspace', checkpoint),
   }
   return { local, controls: Window }

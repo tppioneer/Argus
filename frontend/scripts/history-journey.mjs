@@ -1,3 +1,4 @@
+import { checkSettings } from './settings-journey.mjs'
 import assert from 'node:assert/strict'
 import { checkpoint } from './desktop-journey.mjs'
 
@@ -18,6 +19,10 @@ export async function historyPreview(run) {
     await page.getByRole('button', { name: /Agent 与模型/ }).click()
     await page.locator('.library-settings input').check()
     await click('接入 OpenCode')
+    await page
+      .getByRole('dialog', { name: '设置', exact: true })
+      .getByRole('button', { name: '完成', exact: true })
+      .click()
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
     await page.locator('.category button').last().click()
     const original = (await checkpoint(page)).sessions
@@ -69,4 +74,5 @@ export async function historyPreview(run) {
     assert.deepEqual(await checkpoint(page), saved)
     await capture('history-resumed-reopened')
   })
+  await checkSettings(run)
 }

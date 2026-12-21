@@ -125,3 +125,44 @@ func upgradeProfile(t *testing.T, from int) {
 	check(os.WriteFile(filepath.Join(restored, "db", "argus.db"), data, 0600))
 	verify(restored)
 }
+
+func TestSettingsCenterSaveAndReopen(t *testing.T) {
+	home := t.TempDir()
+	store, err := openAt(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prefs := Preferences{Theme: "dark", ContinuousSummary: true}
+	const checkpoint = `{"serial":1,"commands":[],"clocks":{},"snapshot":{"version":1,"mode":"mock","seq":1,"codex":{"status":"connected","models":["GPT-5.4"]},"projects":[],"sessions":[],"desktop":{"displayName":"林晓"},"openWith":{"web":"Google Chrome","md":"Visual Studio Code"}}}`
+	if err = store.Bindings().SaveSettings(prefs, checkpoint); err != nil {
+		t.Fatal(err)
+	}
+	if err = store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := openAt(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	got, err := reopened.LoadPreferences()
+	if err != nil || got != prefs {
+		t.Fatalf("preferences: %+v, %v", got, err)
+	}
+	data, err := reopened.LoadWorkspace()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved struct {
+		Snapshot struct {
+			Desktop  struct{ DisplayName string }
+			OpenWith struct{ Web string }
+		}
+	}
+	if err = json.Unmarshal([]byte(data), &saved); err != nil {
+		t.Fatal(err)
+	}
+	if saved.Snapshot.Desktop.DisplayName != "林晓" || saved.Snapshot.OpenWith.Web != "Google Chrome" {
+		t.Fatal("saved desktop settings do not match")
+	}
+}

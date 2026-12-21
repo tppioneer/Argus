@@ -12,10 +12,16 @@ export function useAttention(state: Snapshot, current: string | undefined, conti
   const [reviewed, setReviewed] = useState(new Set<string>())
   const pending = useMemo(() => backgroundDecisions(state, current), [state, current])
   const blocked = useMemo(() => blockedDecisions(state, current), [state, current])
-  const visible = pending.filter((p) => {
+  const candidates = pending.filter((p) => {
     const id = requestKey(p)
     return !later.has(id) && (continuous || breakKeys.has(id) || blocked.has(id))
   })
+  const visible = state.desktop?.merge === false ? candidates.slice(0, 1) : candidates
+  const completed = state.desktop?.completed
+    ? state.sessions.filter(
+        (s) => s.id !== current && !s.history && !s.archived && s.status === 'completed',
+      ).length
+    : 0
   function review(key: string) {
     const next = new Set(reviewed)
     if (next.has(key)) next.delete(key)
@@ -28,9 +34,9 @@ export function useAttention(state: Snapshot, current: string | undefined, conti
   }
   function defer() {
     snooze(new Set([...later, ...visible.map(requestKey)]))
-    setBreakKeys(new Set())
+    if (state.desktop?.merge !== false) setBreakKeys(new Set())
   }
-  return { visible, reviewed, review, defer, blocked }
+  return { completed, visible, reviewed, review, defer, blocked }
 }
 
 export function FocusPolicy({
@@ -64,7 +70,7 @@ export function FocusPolicy({
 }
 
 export function FocusSummary({ nav, restore }: { nav: Navigation; restore: () => void }) {
-  const { visible, blocked, defer } = nav.attention
+  const { completed, visible, blocked, defer } = nav.attention
   if (!visible.length) return null
   const early = visible.some((p) => blocked.has(requestKey(p)))
   const counts = { question: 0, proposal: 0, command: 0 }
@@ -73,6 +79,7 @@ export function FocusSummary({ nav, restore }: { nav: Navigation; restore: () =>
     counts.question && counts.question + ' 个问题',
     counts.proposal && counts.proposal + ' 份方案',
     counts.command && counts.command + ' 项命令许可',
+    completed && completed + ' 个会话已完成',
   ]
     .filter(Boolean)
     .join(' · ')

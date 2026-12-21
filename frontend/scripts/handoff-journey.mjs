@@ -13,6 +13,10 @@ export async function handoffJourney(run) {
     await click('设置')
     await page.getByRole('button', { name: /Agent 与模型/ }).click()
     await click('接入 OpenCode')
+    await page
+      .getByRole('dialog', { name: '设置', exact: true })
+      .getByRole('button', { name: '完成', exact: true })
+      .click()
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
     const box = page.getByRole('textbox', { name: '任务草稿' })
     await box.fill(sourceTask)

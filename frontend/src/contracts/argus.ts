@@ -192,7 +192,20 @@ export type RelayBatch = {
   reply: string
   items: RelayTask[]
 }
+export type HistoryScope = 'off' | 'existing' | 'all'
+export type DesktopSettings = {
+  displayName: string
+  startup: 'resume' | 'projects'
+  minimize: boolean
+  historyExpanded: boolean
+  isolated: boolean
+  merge: boolean
+  completed: boolean
+  defaultModel: string
+  history: Record<Session['agentId'], HistoryScope>
+}
 export interface Snapshot {
+  desktop?: DesktopSettings
   bots?: { active: string; profiles: BotProfile[] }
   openWith?: OpenWith
   submissions?: Record<string, CommitPlan>
@@ -248,6 +261,7 @@ export type Command = { commandId: string } & (
       note?: string
     }
   | ({ type: 'manageSpace'; projectId: string; ids: string[] } & SpaceOperation)
+  | { type: 'desktopSettings'; value: DesktopSettings }
   | { type: 'openWith'; apps: OpenWith }
   | {
       type: 'quickCommit'

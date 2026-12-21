@@ -160,7 +160,6 @@ dialog:has(> .submit-plan) > footer button:nth-child(2) {
   font-size: 13px;
 }
 .submit-plan > p,
-.opener-settings small,
 .submit-plan small {
   font-size: 12.5px;
   color: var(--muted);
@@ -175,7 +174,6 @@ dialog:has(> .submit-plan) > footer button:nth-child(2) {
 }
 .method,
 .target,
-.opener-settings > div,
 .submit-plan summary,
 .submit-hint,
 .sync-row,
@@ -186,13 +184,8 @@ dialog:has(> .submit-plan) > footer button:nth-child(2) {
   gap: 10px;
 }
 .method,
-.target,
-.opener-settings > div {
+.target {
   margin: 17px 0;
-}
-.opener-settings {
-  margin: 16px 0;
-  line-height: 1.6;
 }
 .method button {
   flex: 1;
@@ -395,36 +388,6 @@ dialog:has(> .submit-plan) > footer button:nth-child(2) {
   .target .dropdown-menu .dropdown-heading {
     display: none;
   }
-}
-.opener-settings > div {
-  justify-content: space-between;
-  padding: 10px 12px;
-  margin: 0;
-  border: var(--rule);
-  border-radius: 10px 10px 0 0;
-}
-.opener-settings > div + div {
-  border-top: 0;
-  border-radius: 0 0 10px 10px;
-  margin-bottom: 14px;
-}
-.opener-settings strong {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  font-size: 14px;
-}
-.opener-settings strong svg {
-  color: var(--accent);
-}
-.opener-settings strong small {
-  font-weight: 400;
-}
-.opener-settings .dropdown.inline .dropdown-menu {
-  position: relative;
-  left: 0;
-  box-shadow: none;
-  border: var(--rule);
 }
 .rich-reply {
   font-size: 14px;

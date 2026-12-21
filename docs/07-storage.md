@@ -1,6 +1,6 @@
 # Windows 本地存储 · SQLite v1
 
-本期已实现 [Go 存储服务](../internal/storage/service.go)、[初始迁移](../internal/storage/migrations/001.sql)、[读写接口](../frontend/src/contracts/local.ts)和[前端装配](../frontend/src/client/workspace.ts)。本地配置和恢复记录使用真实 SQLite。记录中的 Codex 回复、项目变更、验证输出和报告路径仍为模拟数据。[Wails 窗口](../main_windows.go)通过[专用绑定](../internal/storage/bindings.go)提供四个本地数据方法。
+本期已实现 [Go 存储服务](../internal/storage/service.go)、[初始迁移](../internal/storage/migrations/001.sql)、[读写接口](../frontend/src/contracts/local.ts)和[前端装配](../frontend/src/client/workspace.ts)。本地配置和恢复记录使用真实 SQLite。记录中的 Codex 回复、项目变更、验证输出和报告路径仍为模拟数据。[Wails 窗口](../main_windows.go)通过[专用绑定](../internal/storage/bindings.go)提供五个本地数据方法。
 
 ## 文件归属
 
@@ -53,13 +53,14 @@ erDiagram
 | SavePreferences(value) | 完整 Preferences，返回 Promise&lt;void&gt; | 明确应用偏好或变更定位后保存。不保存未提交的输入、焦点和临时选项 |
 | LoadWorkspace() | Promise&lt;string&gt;，新安装返回空字符串 | 读取同一事务状态的恢复记录，按契约重建 Mock |
 | SaveWorkspace(checkpoint) | 版本 1 的内部 JSON 字符串，返回 Promise&lt;void&gt; | 将状态、消息、审批与回执一起提交。界面无导入任意 JSON 的入口 |
+| SaveSettings(value, checkpoint) | Preferences 与内部 JSON，返回 Promise&lt;void&gt; | 设置中心将偏好与模拟工作区合并为同一事务 |
 
-Go 宿主启动后调用 `storage.Open()`，只将以上四个方法接到前端。宿主负责在退出时调用 `Close()`。界面通过 `openWorkspace(local)` 取得 `port`、`preferences` 和 `savePreferences`。Mock 推进器只在装配层持有，不暴露给业务组件。TypeScript 与 Go 两端用同一组正常交互数据核对。Windows CI 另行启动实际应用验证保存与重开。
+Go 宿主启动后调用 `storage.Open()`，只将以上五个方法接到前端。宿主负责在退出时调用 `Close()`。界面通过 `openWorkspace(local)` 取得 `port`、`preferences`、`savePreferences` 和 `saveSettings`。Mock 推进器只在装配层持有，不暴露给业务组件。TypeScript 与 Go 两端用同一组正常交互数据核对。Windows CI 另行启动实际应用验证保存与重开。
 
 ## 提交顺序与规模限制
 
 1. 客户端串行处理用户命令与模拟推进。先在临时 Mock 生成下一状态，再调用 [保存 SQL](../internal/storage/save.sql)。事件在事务成功后发布。
-2. SQLite 在一次事务中替换小规模的模拟工作区。仅操作 mock_ 表，保留 ui_settings。命令执行进度和回执与业务对象一起落库。
+2. SQLite 在一次事务中替换小规模的模拟工作区。单独的 SaveWorkspace 仅操作 mock_ 表，SaveSettings 同时更新 ui_settings。命令执行进度和回执与业务对象一起落库。
 3. 重新打开时，[读取 SQL](../internal/storage/load.sql) 按存储顺序组合消息、报告、结果与回执。加载状态不会触发分析、批准或测试。真实 Agent 的有效会话与授权仍应由将来的宿主核实。
 4. 这个实现适合首版小规模样例。每次提交会重建模拟数据，不能直接用作生产流式写入策略。真实接入前应以项目、会话和轮次为单位增量写入，批量合并文本分片，保留独立的生产表和迁移路径。禁止将模拟记录升级为已获授权的真实任务。
 
@@ -85,3 +86,7 @@ go test -mod=readonly -count=1 ./...
 ## Q08 · 数据库版本 3
 
 在 ui_settings 追加 continuous_summary 整数列。0 为工作间隙提示，1 为持续显示摘要。默认 0。Go 的 ContinuousSummary 和 TypeScript 的 continuousSummary 均为布尔值。所有偏好共用 LoadPreferences、SavePreferences，无新绑定。已查看文件和选中行、暂缓的提醒标识与草稿均不写入数据库。现有版本 1、2 分别备份为 argus-v1-*.db、argus-v2-*.db。升级前备份和正常恢复过程由 Go 主流程覆盖。
+
+### Q30 · 跨页设置保存
+
+LocalData 新增 SaveSettings(Preferences, string)。含业务配置的保存操作复用 SaveWorkspace 的校验和写入 SQL，同时在该事务内更新 ui_settings。只更改界面偏好仍使用 SavePreferences。新默认项放入 mock_runtime.extensions 的 desktop 字段，不变更数据库版本。参见[设置中心](53-settings-center.md)。

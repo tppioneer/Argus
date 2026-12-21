@@ -4,8 +4,6 @@ import {
   ArrowRightLeft,
   Check,
   Files,
-  Globe2,
-  FileText,
   GitBranch,
   GitPullRequest,
   GitCommitHorizontal,
@@ -22,7 +20,6 @@ import type { CommitPlan, Session } from '../contracts/argus.js'
 import {
   actionKey,
   changedFiles,
-  defaults,
   destination,
   planError,
   shortTarget,
@@ -30,47 +27,6 @@ import {
 } from '../client/actions.js'
 import { agentName } from '../client/agents.js'
 import './actions.css'
-
-export function OpenPreferences({ nav }: { nav: Navigation }) {
-  const [apps, change] = useState(nav.state.openWith ?? defaults)
-  return (
-    <Dialog title="默认打开方式" close={nav.close} busy={nav.busy}>
-      <div className="opener-settings">
-        {(['web', 'md'] as const).map((k) => {
-          const label = k === 'web' ? '网页链接' : 'Markdown 文档'
-          const options =
-            k === 'web'
-              ? ['系统默认', 'Google Chrome', 'Microsoft Edge']
-              : ['系统默认', 'Visual Studio Code', '记事本']
-          return (
-            <div key={k}>
-              <strong>
-                {k === 'web' ? <Globe2 size={16} /> : <FileText size={16} />}
-                {label}
-                <small>{k === 'web' ? 'HTTP / HTTPS' : '.md'}</small>
-              </strong>
-              <Dropdown
-                label={label}
-                heading="选择默认工具"
-                busy={nav.disabled}
-                value={apps[k]}
-                options={options.map((value) => ({ value, label: value }))}
-                select={(value) => change({ ...apps, [k]: value })}
-              />
-            </div>
-          )
-        })}
-        <small>仅在 Argus 中生效。模拟模式不会启动应用或修改 Windows 默认设置。</small>
-      </div>
-      <footer>
-        <button onClick={nav.close}>取消</button>
-        <button className="primary" disabled={nav.disabled} onClick={() => nav.openWith(apps)}>
-          保存打开方式
-        </button>
-      </footer>
-    </Dialog>
-  )
-}
 
 export function Wheel({
   nav,

@@ -43,6 +43,8 @@ AppRoot  注入 ArgusPort，挂载一份同步器
 
 ### 本地界面偏好
 
+统一入口和当前保存规则见 [Q30 设置中心](53-settings-center.md)。主题切换先预览，跨页编辑在「完成」时一次提交。
+
 启动时先加载 [LocalData](../frontend/src/contracts/local.ts)，将 theme 应用为 system、light 或 dark，再恢复 sidebarCollapsed。读取 lastProjectId、lastSessionId 和 lastModelId 作为上次选择，按当前项目、会话及模型列表核对后定位。保存偏好采用完整值对象。侧栏折叠、主题明确应用、项目与会话切换或固定模型确认后调用 savePreferences。输入草稿、焦点和未确认的选择不落库。
 
 ## 3. 坐标、尺寸和样式

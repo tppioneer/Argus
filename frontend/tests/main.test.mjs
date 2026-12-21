@@ -1081,3 +1081,45 @@ test('重开首屏性能回复，图表、数据表、CSV 和流程图沿用原�
   assert.equal(csv(runs).split('\r\n')[3], '3,3.20,1.84,1.36')
   assert.match(mermaid(message.rich), /小屏示例\| C\[hero-800.webp\]/)
 })
+
+test('设置中心一次保存主题、摘要、默认应用和项目偏好并重开', async () => {
+  const { settingsDraft, settingsChanges } = await import('../dist/client/settings.js')
+  let prefs = {
+    theme: 'system',
+    continuousSummary: false,
+    sidebarCollapsed: false,
+    lastProjectId: '',
+    lastSessionId: '',
+    lastModelId: '',
+  }
+  let data = ''
+  const store = {
+    async LoadPreferences() {
+      return prefs
+    },
+    async LoadWorkspace() {
+      return data
+    },
+    async SaveSettings(p, checkpoint) {
+      prefs = p
+      data = checkpoint
+    },
+  }
+  const app = await openWorkspace(store)
+  const initial = settingsDraft((await app.port.snapshot()).value, app.preferences)
+  const edited = structuredClone(initial)
+  edited.theme = 'dark'
+  edited.continuousSummary = true
+  edited.apps.web = 'Google Chrome'
+  edited.desktop.displayName = '林晓'
+  edited.desktop.historyExpanded = true
+  edited.desktop.defaultModel = 'GPT-5.4'
+  const seq = await app.saveSettings(
+    { ...prefs, theme: edited.theme, continuousSummary: true },
+    settingsChanges(initial, edited),
+  )
+  const restored = await openWorkspace(store)
+  const snapshot = (await restored.port.snapshot()).value
+  assert.equal(seq, snapshot.seq)
+  assert.deepEqual(settingsDraft(snapshot, restored.preferences), edited)
+})

@@ -441,11 +441,17 @@ export function createMock(options: MockOptions = {}) {
       }
     }
   }
-  function indexHistory() {
-    if (!state.openCode?.indexHistory) return
+  function indexHistory(previous?: Snapshot['desktop']) {
     for (const project of state.projects) {
       for (const model of [state.codex.models[0], secondModel]) {
-        if (!model) continue
+        if (!model || (model === secondModel && !state.openCode)) continue
+        const scope =
+          state.desktop?.history[agentFor(model)] ?? (state.openCode?.indexHistory ? 'all' : 'off')
+        if (
+          scope === 'off' ||
+          (scope === 'existing' && (!previous || previous.history[agentFor(model)] === 'existing'))
+        )
+          continue
         const sourceKey = agentFor(model) + '/' + project.id + '/login-history'
         if (state.sessions.some((s) => s.sourceKey === sourceKey)) continue
         const s = makeSession(project.id, model)
@@ -517,6 +523,17 @@ export function createMock(options: MockOptions = {}) {
       if (!bot) return stale()
       if (c.type === 'saveExamples') bot.examples = structuredClone(c.examples)
       state.bots = { active: c.id, profiles: list }
+      changed()
+      return ok({})
+    }
+    if (c.type === 'desktopSettings') {
+      const previous = state.desktop ?? {
+        ...c.value,
+        history: { codex: 'off' as const, opencode: 'off' as const },
+      }
+      state.desktop = structuredClone(c.value)
+      if (state.openCode) state.openCode.indexHistory = c.value.history.opencode !== 'off'
+      indexHistory(previous)
       changed()
       return ok({})
     }

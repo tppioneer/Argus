@@ -1,8 +1,10 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.28 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.28/Argus-Setup-Windows-x64.zip) · [0.6.0.28 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.28 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.28/Argus-Setup-Windows-x64.zip) · [0.6.0.29 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
 
 [当前工作范围](docs/02-roadmap.md#当前工作范围)　Bot 已移交用户重构，以下相关内容仅保留历史交付记录。
+
+**Q30 · 统一设置中心**　0.6.0.29 便携版。支持搜索、主题预览、默认应用、提醒、轮询池、历史和工作树偏好。编辑后统一保存或取消。[设计与验收](docs/53-settings-center.md)
 
 **Q29 · 富文本回复**　0.6.0.28 安装版和便携版。展开工作摘要和工具详情，在一条回复内切换图表、代码、图片及流程图。[设计与验收](docs/52-rich-results.md)
 

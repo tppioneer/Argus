@@ -10,7 +10,8 @@ import type { ClientState } from '../client/sync.js'
 import type { openWorkspace } from '../client/workspace.js'
 import type { Preferences } from '../contracts/local.js'
 import type { Project, Snapshot } from '../contracts/argus.js'
-import { Appearance, Dialog, Titlebar, type Controls } from './Controls.js'
+import { SettingsCenter } from './SettingsCenter.js'
+import { Dialog, Titlebar, type Controls } from './Controls.js'
 import { Draft, ProjectList, Welcome } from './Workspace.js'
 
 import { Sidebar } from './Sidebar.js'
@@ -68,7 +69,12 @@ export function Workbench({
   } = nav
   const [positions] = useState(() => new Map<string, number>())
   const [queries] = useState(() => new Map<string, string>())
-  useTheme(prefs.theme)
+  const [preview, setPreview] = useState<Preferences['theme']>()
+  const settings = panel === 'settings' || panel === 'profile'
+  useTheme(settings ? (preview ?? prefs.theme) : prefs.theme)
+  useLayoutEffect(() => {
+    if (!settings) setPreview(undefined)
+  }, [settings])
   const inbox = panel === 'inbox'
   const focus = useRef<HTMLElement | null>(null)
   useLayoutEffect(() => {
@@ -146,6 +152,7 @@ export function Workbench({
   return (
     <div className="window" aria-busy={busy} data-host={controls ? 'windows' : 'preview'}>
       <Titlebar
+        minimize={!!state.desktop?.minimize}
         reminder={prefs.continuousSummary}
         setReminder={(continuousSummary) => configure({ continuousSummary })}
         controls={controls}
@@ -206,15 +213,7 @@ export function Workbench({
       {(panel === 'projectName' || panel === 'rename') && (
         <ProjectName nav={nav} edit={panel === 'rename'} />
       )}
-      {panel === 'settings' && (
-        <Appearance
-          nav={nav}
-          theme={prefs.theme}
-          busy={busy}
-          close={close}
-          save={(theme, continuousSummary) => configure({ theme, continuousSummary })}
-        />
-      )}
+      {settings && <SettingsCenter nav={nav} preview={setPreview} />}
       {panel === 'picker' && (
         <Dialog title="打开项目" close={close} busy={busy}>
           {error && <p role="alert">{error}</p>}

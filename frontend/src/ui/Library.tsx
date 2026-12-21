@@ -10,35 +10,6 @@ import { AgentIcon } from './Agent.js'
 import { Dialog } from './Controls.js'
 import type { Navigation } from './useNavigation.js'
 import './library.css'
-export function OpenCodeSettings({ nav }: { nav: Navigation }) {
-  const [index, choose] = useState(false)
-  const enabled = nav.state.openCode
-  return (
-    <div className="library-settings">
-      <strong>
-        <AgentIcon id="opencode" /> OpenCode
-      </strong>
-      <small>
-        {enabled ? '已接入' : '已检测 · 模拟'} ·{' '}
-        {enabled?.indexHistory ? '已索引样例历史' : '不访问本机历史'}
-      </small>
-      {!enabled?.indexHistory && (
-        <div>
-          <label>
-            <input type="checkbox" checked={index} onChange={(e) => choose(e.target.checked)} />
-            索引当前和后续项目的模拟历史
-          </label>
-          <button
-            disabled={nav.disabled || (!!enabled && !index)}
-            onClick={() => nav.connectOpenCode(index)}
-          >
-            {enabled ? '索引历史' : '接入 OpenCode'}
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
 export function Transfer({ session, nav }: { session: Session; nav: Navigation }) {
   const [open, toggle] = useState(false)
   if (!session.turnId || session.history) return null
@@ -138,7 +109,11 @@ export function HistoryTree({ sessions, nav }: { sessions: Session[]; nav: Navig
   const preview = history.find((s) => s.id === previewId)
   if (!history.length) return null
   return (
-    <details className="past-tree">
+    <details
+      key={String(!!nav.state.desktop?.historyExpanded)}
+      className="past-tree"
+      open={!!nav.state.desktop?.historyExpanded}
+    >
       <summary>
         <History size={14} />
         历史会话 {history.length}

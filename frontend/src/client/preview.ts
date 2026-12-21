@@ -20,6 +20,10 @@ export const previewData: LocalData = {
   async LoadWorkspace() {
     return localStorage.getItem('argus.preview.snapshot') ?? ''
   },
+  async SaveSettings(prefs, checkpoint) {
+    localStorage.setItem('argus.preview.settings', JSON.stringify(prefs))
+    localStorage.setItem('argus.preview.snapshot', checkpoint)
+  },
   async SaveWorkspace(value) {
     localStorage.setItem('argus.preview.snapshot', value)
   },

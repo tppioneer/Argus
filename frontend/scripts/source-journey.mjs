@@ -85,7 +85,6 @@ export async function checkMessageSources(run) {
   await run(async (page, click, capture) => {
     await page.setViewportSize({ width: 1340, height: 836 })
     await click('设置')
-    await page.getByRole('button', { name: /默认打开方式/ }).click()
     for (const [label, tool] of [
       ['网页链接', 'Google Chrome'],
       ['Markdown 文档', 'Visual Studio Code'],
@@ -94,7 +93,10 @@ export async function checkMessageSources(run) {
       await page.getByRole('option', { name: tool }).click()
     }
     await capture('links-tools')
-    await click('保存打开方式')
+    await page
+      .getByRole('dialog', { name: '设置', exact: true })
+      .getByRole('button', { name: '完成', exact: true })
+      .click()
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
     const box = page.getByRole('textbox', { name: '消息草稿' })
     await box.fill('只发链接就好。')

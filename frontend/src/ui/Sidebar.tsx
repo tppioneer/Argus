@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import type { Snapshot } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
-import { CodexIcon, ProjectIcon } from './Workspace.js'
+import { ProjectIcon } from './Workspace.js'
 
 export function Sidebar({
   state,
@@ -25,20 +25,7 @@ export function Sidebar({
   nav: Navigation
   pending: number
 }) {
-  const {
-    project,
-    session,
-    connected,
-    show,
-    pick,
-    agent,
-    folded,
-    toggle,
-    choose,
-    locate,
-    newDraft,
-    disabled,
-  } = nav
+  const { project, session, show, pick, folded, toggle, choose, locate, newDraft, disabled } = nav
   return (
     <aside aria-label="项目栏">
       <nav>
@@ -155,34 +142,16 @@ export function Sidebar({
             </div>
           )
         })}
-        <div className="label">{connected ? '已接入的 Agent' : '可接入的 Agent'}</div>
-        <button className="agent" onClick={agent}>
-          <CodexIcon />
-          Codex
-          {connected ? (
-            <>
-              <em>默认</em>
-              <i />
-            </>
-          ) : (
-            <small>接入</small>
-          )}
-        </button>
-        {state.openCode && (
-          <button className="agent" onClick={() => nav.show('settings')}>
-            <AgentIcon id="opencode" />
-            OpenCode
-            <i />
-          </button>
-        )}
       </div>
       <button className="archive-trigger" disabled={disabled} onClick={() => show('space')}>
         <Archive size={17} />
         归档与回收
       </button>
       <footer className="profile">
-        <span className="userpic" />
-        Alex Chen
+        <button className="user-name" aria-label="个人资料" onClick={() => show('profile')}>
+          <span className="userpic" />
+          <span>{state.desktop?.displayName ?? 'Alex Chen'}</span>
+        </button>
         <button title="设置" aria-label="设置" onClick={() => show('settings')}>
           <Settings size={18} />
         </button>

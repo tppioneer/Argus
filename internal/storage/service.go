@@ -141,9 +141,14 @@ func (s *Service) LoadPreferences() (Preferences, error) {
 
 // SavePreferences updates the settings independently of the mock workspace.
 func (s *Service) SavePreferences(p Preferences) error {
+	return savePreferences(s.db, p)
+}
+func savePreferences(db interface {
+	Exec(string, ...any) (sql.Result, error)
+}, p Preferences) error {
 	const query = `UPDATE ui_settings SET continuous_summary=?, theme=?, sidebar_collapsed=?, last_project_id=?,
         last_session_id=?, last_model_id=?, updated_at=CURRENT_TIMESTAMP WHERE id=1`
-	_, err := s.db.Exec(query, p.ContinuousSummary, p.Theme, p.SidebarCollapsed, p.LastProjectID, p.LastSessionID, p.LastModelID)
+	_, err := db.Exec(query, p.ContinuousSummary, p.Theme, p.SidebarCollapsed, p.LastProjectID, p.LastSessionID, p.LastModelID)
 	return err
 }
 
@@ -165,6 +170,11 @@ func (s *Service) LoadWorkspace() (string, error) {
 
 // SaveWorkspace atomically replaces only mock data, never preferences.
 func (s *Service) SaveWorkspace(checkpoint string) error {
+	return s.saveCheckpoint(checkpoint, nil)
+}
+
+// saveCheckpoint also commits any pending UI edits from the settings dialog.
+func (s *Service) saveCheckpoint(checkpoint string, prefs *Preferences) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
@@ -183,6 +193,11 @@ func (s *Service) SaveWorkspace(checkpoint string) error {
 	}
 	if _, err = tx.Exec(writeWorkspace); err != nil {
 		return fmt.Errorf("save Argus workspace: %w", err)
+	}
+	if prefs != nil {
+		if err = savePreferences(tx, *prefs); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }

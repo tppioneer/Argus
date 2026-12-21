@@ -1,5 +1,6 @@
 import type { ArgusEvent, ArgusPort, Command, Result, Receipt } from '../contracts/argus.js'
 import type { LocalData, Preferences } from '../contracts/local.js'
+import type { SettingsCommand } from './settings.js'
 import { createMock } from '../mock/index.js'
 
 // UI consumes only port, preferences and savePreferences. The scenario controller drives tick.
@@ -9,6 +10,11 @@ export async function openWorkspace(local: LocalData) {
   const saved = await local.LoadWorkspace()
   let needsReload = false
   let current = createMock(saved ? { checkpoint: saved, pauseQueues: true } : {})
+  if (saved) {
+    const snapshot = await current.port.snapshot()
+    if (snapshot.ok && snapshot.value.desktop?.startup === 'projects')
+      preferences = { ...preferences, lastSessionId: '' }
+  }
   let tail: Promise<void> = Promise.resolve()
   const listeners = new Set<(event: ArgusEvent) => void>()
   function enqueue<T>(work: () => Promise<T>): Promise<T> {
@@ -20,7 +26,7 @@ export async function openWorkspace(local: LocalData) {
     return result
   }
   type Instance = ReturnType<typeof createMock>
-  function commit<T>(change: (draft: Instance) => Promise<T>): Promise<T> {
+  function commit<T>(change: (draft: Instance) => Promise<T>, prefs?: Preferences): Promise<T> {
     return enqueue(async () => {
       if (needsReload) throw new Error('重新加载本地工作区后再继续。')
       const before = current.dump()
@@ -35,9 +41,12 @@ export async function openWorkspace(local: LocalData) {
         detach()
       }
       const after = draft.dump()
-      if (after !== before) {
+      if (after !== before || prefs) {
         try {
-          await local.SaveWorkspace(after)
+          if (prefs) {
+            await local.SaveSettings(prefs, after)
+            preferences = prefs
+          } else await local.SaveWorkspace(after)
         } catch (cause) {
           needsReload = true
           throw cause
@@ -97,6 +106,18 @@ export async function openWorkspace(local: LocalData) {
     },
     get preferences() {
       return structuredClone(preferences)
+    },
+    saveSettings(value: Preferences, commands: SettingsCommand[]) {
+      const input = structuredClone(commands)
+      return commit(async (draft) => {
+        let seq = 0
+        for (const command of input) {
+          const result = await draft.port.dispatch(command)
+          if (!result.ok) throw new Error(result.error.message)
+          seq = result.value.seq
+        }
+        return seq
+      }, structuredClone(value))
     },
     savePreferences(value: Preferences) {
       const copy = structuredClone(value)

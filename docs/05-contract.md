@@ -331,3 +331,7 @@ Session.archivedBranch 是可选字符串。manageSpace 执行 archive 或 clean
 ### Q29 · 消息的结构化结果
 
 Message.rich 保留原有 'login-example'，另可为对象。kind 为 'performance' 时含 summary、seconds、tools、runs、image、small、large。每个工具含 name、target、seconds、args、output，source 可选，仅引用本条消息 sources 的下标。runs 每行是 [优化前秒数, 优化后秒数]，如 [3.44, 2.02]。image 固定为本地 'orbit-v1'。small 与 large 是流程图展示的文件名，不作为 URL 使用。kind 为 'explanation' 时，text 按标题、段落、编号列表、引用及行内强调子集显示。无新增命令和事件，样例在 frontend/src/mock/performance.ts。
+
+### Q30 · 设置中心
+
+新增 LocalData.SaveSettings(preferences, checkpoint)，在一次 SQLite 事务内提交偏好和 Mock 检查点。工作区将已修改的选项按接入、打开方式、轮询池、桌面默认值的顺序在草稿内应用。desktopSettings 命令的 value 写入 Snapshot.desktop。示例为 `{"displayName":"Alex Chen","startup":"resume","minimize":false,"historyExpanded":false,"isolated":false,"merge":true,"completed":false,"defaultModel":"","history":{"codex":"off","opencode":"off"}}`。startup 支持 resume 和 projects。history 按执行者支持 off、existing、all。未传 desktop 时使用原有行为，继承以往 OpenCode 的联合索引偏好。前端订阅仍沿用同步序号。
