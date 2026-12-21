@@ -1,6 +1,6 @@
 # Argus · Windows 客户端
 
-[下载 0.6.0.33 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.33/Argus-Setup-Windows-x64.zip) · [0.6.0.34 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [试用说明和 Windows 实拍](docs/22-mock-delivery.md)
+[下载 0.6.0.34 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.34/Argus-Setup-Windows-x64.zip) · [0.6.0.34 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [Codex 使用与实拍](docs/59-codex-live.md)
 
 [当前工作范围](docs/02-roadmap.md#当前工作范围)　Bot 已移交用户重构，以下相关内容仅保留历史交付记录。
 
@@ -165,4 +165,4 @@ go test -mod=readonly -count=1 ./...
 
 `verify` 编译严格 TypeScript，运行内存服务和同步器用例，并与已存的 JSON 示例逐项比对。`demo` 在终端回放一条完整的模拟流程，无需 Codex、Go 或真实仓库。看到「2 项测试通过（模拟）」代表示例中的验证输出，工程自身的测试结果以 `verify` 为准。
 
-Windows 目标架构为 Go + Wails v3、WebView2、React 和 TypeScript。Go 服务默认使用 `%USERPROFILE%\.argus\db\argus.db` 和 `%USERPROFILE%\.argus\log\argus.log`，主流程测试使用临时用户目录。桌面宿主仅绑定本地数据接口，未接入模型服务、真实凭据或 Git 执行。设计图保留在 [design-v0.0.1](https://github.com/tppioneer/Argus/tree/design-v0.0.1)，本分支不包含原型图和便携演示。
+Windows 目标架构为 Go + Wails v3、WebView2、React 和 TypeScript。Go 服务默认使用 `%USERPROFILE%\.argus\db\argus.db` 和 `%USERPROFILE%\.argus\log\argus.log`，主流程测试使用临时用户目录。桌面宿主另外提供独立的 Codex 只读对话入口。记录保存在同目录的 codex.db，凭据由本机 CLI 管理，未开放 Git 执行。设计图保留在 [design-v0.0.1](https://github.com/tppioneer/Argus/tree/design-v0.0.1)，本分支不包含原型图和便携演示。
