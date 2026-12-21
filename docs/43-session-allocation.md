@@ -21,3 +21,19 @@
 - 临时 Chromium 预览按单会话流程操作。进入[任务预览](evidence/q20-browser/allocation-preview.png)，确认显示完整原文、项目与候选模型。返回编辑后检查输入焦点、选区与工作区快照，确认没有发送。第一次演练发现输入选区没有可靠恢复，已在打开前保存选区、方向和滚动位置，关闭后复原并重跑验证。
 - 重新打开后确认分配，查看[本次模型占用](evidence/q20-browser/allocation-running.png)并结束只读分析。核对[释放结果](evidence/q20-browser/allocation-released.png)和原会话消息。[下一次分配](evidence/q20-browser/allocation-next.png)从 GPT-5.4 轮换到 GPT-5.3-Codex。
 - 全新安装依赖后 21 项前端主流程、13 个契约事件回放、Go SQLite 主流程、go vet、基线静态核对与 Windows GUI 文件检查通过。新增的独立会话主流程在一个名额下依次提交两次任务。结束第一项后自动分配第二项，恢复快照后首项已停止，第二项仍在运行。便携包 SHA-256 为 `047151f4f3f8bad49bf039f86e1d07da23f7953136e856e80a6aecee7c8ad944`。
+
+## Windows 原生验证与原型对照
+
+[构建 0fdb74d](https://github.com/tppioneer/Argus/actions/runs/50700115249) 通过 Windows WebView2 主流程、安装升级和重开验证。[截图归档](https://github.com/tppioneer/Argus/actions/runs/50700115249/artifacts/17396551334) 共 154 张，以下四张为本项 1000 × 600 客户区实拍。归档 SHA-256 为 `6276598362695c23957eb577773d7e3b2a42131540df28b379c07051448c9ff5`。
+
+| 冻结设计 V0.0.1 | Windows 0.6.0.19 |
+|---|---|
+| ![15 任务预览](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/15-auto-preview.png?raw=true) | ![任务预览](evidence/q20-windows/allocation-preview.png) |
+| ![16 下次轮询](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/16-auto-next.png?raw=true) | ![下次轮询](evidence/q20-windows/allocation-next.png) |
+| ![17 结束会话](https://github.com/tppioneer/Argus/blob/e0920684942f504e5e29bccc3cc4fdf3096c7335/design/screenshots/17-release.png?raw=true) | ![运行中的占用](evidence/q20-windows/allocation-running.png) |
+
+返回编辑后，工作区快照和原选区保持不变。确认后 OpenCode 的 DeepSeek V3.2 占用一个会话。结束分析后原 ID 和首条消息保留，状态为 stopped。下一次新建会话时预估使用 Claude Sonnet 4.6。
+
+![已释放，仍可查看原消息](evidence/q20-windows/allocation-released.png)
+
+原型使用 Codex，Windows 演练使用 OpenCode，以核对不同 Agent 的独立轮询池。原型中的推理强度暂缺对应字段，预览仅列出已支持的参数。分配与释放只改变 Mock 会话状态，不连接模型服务或消耗额度。针对分配状态的重开验证由本地主流程测试覆盖。
