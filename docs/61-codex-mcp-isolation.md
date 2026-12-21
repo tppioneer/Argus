@@ -20,3 +20,11 @@
 [Go 主流程](../internal/live/live_test.go)在临时 Codex 目录中配置一个启用和一个已禁用的本地服务，核对独立会话、流式回复、引导、排队、重开续聊和停止。另用 [Windows WebView2](../frontend/scripts/live-journey.mjs) 演练带已启用服务的首发和重启恢复。两者均核对 MCP 请求数为零，配置文件内容逐字节相同。模型由本地固定回复服务提供，不涉及在线账号、外部 MCP 或用户机器上的具体扩展。
 
 Linux 上 0.172.0-alpha.2、0.172.0、0.179.0 均已通过上述 Go 主流程与竞态检查，MCP 请求数为零，配置内容未变。前端 32 项主流程、13 项契约事件、39 份冻结参考核对通过。
+
+## Windows 验收
+
+[0.172.0](https://github.com/tppioneer/Argus/actions/runs/50795510133/job/156756255490) 与 [0.179.0](https://github.com/tppioneer/Argus/actions/runs/50795510133/job/156756269944) 的 Go、Wails 和 WebView2 主流程均已通过。两版均记录零次 MCP 请求，临时配置内容未变。重开并恢复前后模型请求数保持 3 次，手动续聊后为 4 次。以下是 0.179.0 的真实界面与本地测试回复。[Windows 安装包与校验值](21-windows-release.md)
+
+| 新建会话 | 重启续聊 |
+| --- | --- |
+| ![只读会话](evidence/r03-windows/codex-start.png) | ![恢复续聊](evidence/r03-windows/codex-resume.png) |
