@@ -23,6 +23,8 @@ type Props = {
   pick: (project: string, session?: string) => void
   manage: () => void
   folder: () => void
+  overview: (id: string) => void
+  catalog: boolean
   profile: () => void
   settings: () => void
 }
@@ -43,6 +45,8 @@ export function LiveProjects({
   pick,
   manage,
   folder,
+  overview,
+  catalog,
   profile,
   settings,
 }: Props) {
@@ -56,7 +60,7 @@ export function LiveProjects({
     : projects
   return (
     <WorkbenchRail
-      current={botPage ? 'bots' : !active ? 'new' : undefined}
+      current={botPage ? 'bots' : !active && !catalog ? 'new' : undefined}
       pending={waiting.length + rules}
       name={displayName}
       busy={busy}
@@ -124,9 +128,10 @@ export function LiveProjects({
               current={!botPage && project?.ID === p.ID && !active}
               expanded={expanded}
               duplicate={projects.some((q) => q.Name === p.Name && p.ID !== q.ID) || !p.Available}
-              disabled={busy || !p.Available}
+              disabled={busy}
+              unavailable={!p.Available}
               toggle={() => set(expanded ? [...folded, p.ID] : folded.filter((x) => x !== p.ID))}
-              select={() => pick(p.ID)}
+              select={() => overview(p.ID)}
               create={() => pick(p.ID)}
             />
             {expanded && (

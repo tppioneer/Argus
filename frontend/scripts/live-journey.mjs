@@ -324,6 +324,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         ]),
         ['核对登录超时提示', 2, 6, true],
       )
+      await page.locator('.project-row button:nth-child(2)').first().click()
+      await page.locator('.project-page .session-row').first().waitFor()
+      await capture('codex-project-page')
+      await page.locator('.project-page .session-row').first().click()
       await click('项目管理')
       await page.locator('.live-list').waitFor()
       await capture('codex-projects')

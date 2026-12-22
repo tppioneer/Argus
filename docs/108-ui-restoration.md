@@ -34,3 +34,9 @@
 共用 SetupFrame，桌面首次进入本机发现，选择顺序确定默认入口，程序发现与登录、协议核验分开。仅保存来源与入口 ID，不读取凭据。Windows 场景先验证真实卡片，再显式进入 Mock 验收模拟流程。
 
 [Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.80/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.80/Comparison.png)
+
+### UI-RE-03
+
+项目行打开共用 ProjectTable，右侧加号保留新建。搜索标题和消息、按 Agent 过滤、置顶、历史多选移入与只读抽屉均使用原会话 ID。完整会话由显式操作打开，不从预览自动恢复。
+
+[Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.81/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.81/Comparison.png)

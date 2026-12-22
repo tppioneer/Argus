@@ -31,6 +31,7 @@ import { SearchCatalog, ManageProjects, SessionActions } from './LiveCatalog.js'
 import { enterToSend } from './enterToSend.js'
 import { Dropdown } from './Dropdown.js'
 import { ProjectIcon, Welcome } from './Workspace.js'
+import { LiveProjectPage } from './LiveProjectPage.js'
 import { LiveProjects } from './LiveProjects.js'
 import brand from './Argus.svg'
 import type { Preferences } from '../contracts/local.js'
@@ -138,6 +139,15 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     }
   }, [dialog, id])
   const [botPage, navigateBot] = useState<{ project?: string; name?: string }>({})
+  const [catalog, showCatalog] = useState(false)
+  const [listing] = useState(() => ({
+    queries: new Map<string, string>(),
+    positions: new Map<string, number>(),
+  }))
+  function overview(pid: string) {
+    pick(pid)
+    showCatalog(true)
+  }
   const [bots, showBots] = useState(false)
   const [collapsed, collapse] = useState(false)
   const key = projectID + '/' + id
@@ -398,7 +408,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     el.focus({ preventScroll: true })
     el.setSelectionRange(pos?.start ?? el.value.length, pos?.end ?? el.value.length, pos?.direction)
     el.scrollTop = pos?.top ?? 0
-  }, [key, showing, memory, bots])
+  }, [key, showing, memory, bots, catalog])
   useLayoutEffect(() => {
     const node = reader.current
     if (node && follow.current) node.scrollTop = node.scrollHeight
@@ -410,8 +420,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       el.style.height = minimum + 'px'
       el.style.height = Math.min(105, Math.max(minimum, el.scrollHeight)) + 'px'
     }
-  }, [text, key, showing])
+  }, [text, key, showing, catalog])
   function pick(pid: string, sid = '') {
+    showCatalog(false)
     if (sending.current) return
     save()
     open('')
@@ -502,12 +513,14 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           ? botPage.name
             ? '我的 Bot › ' + botPage.name
             : '我的 Bot'
-          : (session?.Title ?? (project ? '新建会话' : '打开项目'))
+          : catalog
+            ? '项目会话'
+            : (session?.Title ?? (project ? '新建会话' : '打开项目'))
       }
       project={bots ? botPage.project : project?.Name}
       toggle={() => collapse(!collapsed)}
       pick={manage}
-      overview={manage}
+      overview={() => (project ? overview(project.ID) : manage())}
       setup={false}
       switchMode={() => {
         save()
@@ -518,6 +531,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       <div className="body">
         {!collapsed && (
           <LiveProjects
+            overview={overview}
+            catalog={catalog}
             botPage={bots}
             search={() => open('search')}
             pendingProjects={rules.map((r) => r.Directory)}
@@ -529,6 +544,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
               save()
               inspect('')
               readCode(undefined)
+              showCatalog(false)
               showBots(true)
             }}
             inbox={() => {
@@ -560,7 +576,22 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           folder={folder}
         />
         {!bots &&
-          (!showing ? (
+          (catalog && project ? (
+            <main>
+              <div className="work-content">
+                <LiveProjectPage
+                  key={project.ID}
+                  {...listing}
+                  busy={busy}
+                  project={project}
+                  sessions={sessions}
+                  pick={pick}
+                  rename={manage}
+                  index={preferences.Index}
+                />
+              </div>
+            </main>
+          ) : !showing ? (
             <main>
               <div className="work-content">
                 {(error || failure) && (
@@ -1120,7 +1151,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         <ManageProjects
           projects={projects}
           sessions={sessions}
-          pick={pick}
+          pick={overview}
           close={() => open('')}
           folder={folder}
           busy={busy}

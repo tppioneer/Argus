@@ -64,22 +64,126 @@ export function ProjectPage({
   offline: boolean
 }) {
   const { sessions, disabled, newDraft, locate } = nav
-  const [query, search] = useState(() => queries.get(project.id) ?? '')
   const past = nav.historyProject === project.id
-  const showPast = (value: boolean) => nav.showHistory(value ? project.id : '')
+  const current = activeRows(sessions)
+  return (
+    <ProjectTable
+      project={project}
+      disabled={disabled}
+      offline={offline}
+      positions={positions}
+      queries={queries}
+      past={past}
+      showPast={(v) => nav.showHistory(v ? project.id : '')}
+      rename={() => nav.show('rename')}
+      newDraft={() => newDraft()}
+      index={!!nav.state.openCode?.indexHistory}
+      agents={
+        nav.state.openCode
+          ? [
+              { value: 'codex', label: 'Codex' },
+              { value: 'opencode', label: 'OpenCode' },
+            ]
+          : []
+      }
+      move={(ids, done) => nav.organize(ids, 'moveIn', done)}
+      preview={(id, close) => {
+        const s = sessions.find((x) => x.id === id && x.history)
+        return s && <ArchivePreview session={s} nav={nav} close={close} />
+      }}
+      sessions={[...current, ...sessions.filter((s) => s.history)].map((s) => ({
+        id: s.id,
+        title: s.title,
+        history: s.history,
+        agentId: s.agentId,
+        agent: agentName(s.agentId),
+        model: s.assignment ? '待分配' : s.modelId,
+        body: s.messages.map((m) => m.text),
+        open: () => locate(s),
+        prefix: s.listProjectId
+          ? '工作项目 ' + nav.state.projects.find((p) => p.id === s.projectId)?.name + ' · '
+          : '',
+        status: s.planPausedUntil ? (
+          <span className="status waiting">额度暂停</span>
+        ) : s.assignment ? (
+          <span className="status waiting">待分配</span>
+        ) : (
+          <Status status={s.status} />
+        ),
+        actions: (
+          <>
+            <SessionPin session={s} nav={nav} />
+            {s.sourceKey && (
+              <button
+                className="move-history"
+                disabled={!!s.pending || s.status === 'running' || disabled}
+                onClick={() => nav.organize([s.id], 'history', () => {})}
+              >
+                移回历史
+              </button>
+            )}
+          </>
+        ),
+      }))}
+    />
+  )
+}
+
+export function ProjectTable({
+  project,
+  disabled,
+  offline,
+  positions,
+  queries,
+  past,
+  showPast,
+  rename,
+  newDraft,
+  index,
+  agents,
+  move,
+  preview: drawer,
+  sessions,
+}: {
+  project: { id: string; name: string; icon?: string; path: string; branch?: string }
+  disabled: boolean
+  offline: boolean
+  positions: Positions
+  queries: Map<string, string>
+  past: boolean
+  showPast: (value: boolean) => void
+  rename: () => void
+  newDraft: () => void
+  index: boolean
+  agents: { value: string; label: string }[]
+  move: (ids: string[], done: () => void) => void
+  preview: (id: string, close: () => void) => ReactNode
+  sessions: {
+    id: string
+    title: string
+    history?: boolean
+    agentId: string
+    agent: string
+    model: string
+    body: string[]
+    open: () => void
+    prefix: string
+    status: ReactNode
+    actions: ReactNode
+  }[]
+}) {
+  const [query, search] = useState(() => queries.get(project.id) ?? '')
   const [filter, select] = useState('all')
   const [selected, check] = useState<string[]>([])
   const [preview, peek] = useState('')
-  const visible = sessions.find((s) => s.history && s.id === preview)
   const history = sessions.filter((s) => s.history)
-  const current = activeRows(sessions)
+  const current = sessions.filter((s) => !s.history)
   const term = query.trim().toLowerCase()
   const rows = (past ? history : current)
     .filter((s) => filter === 'all' || s.agentId === filter)
     .filter(
       (s) =>
-        s.title.toLowerCase().includes(term) ||
-        s.messages.some((m) => m.text.toLowerCase().includes(term)),
+        s.title.toLowerCase().includes(term) || s.body.some((m) => m.toLowerCase().includes(term)),
     )
   return (
     <section className="project-page">
@@ -92,7 +196,7 @@ export function ProjectPage({
               title="修改显示名"
               aria-label="修改项目显示名"
               className="edit-project"
-              onClick={() => nav.show('rename')}
+              onClick={() => rename()}
             >
               ···
             </button>
@@ -104,7 +208,7 @@ export function ProjectPage({
             {project.branch}
           </p>
         </div>
-        <button className="primary" disabled={disabled} onClick={() => newDraft()}>
+        <button className="primary" disabled={disabled || offline} onClick={() => newDraft()}>
           <Plus size={17} />
           新建会话
         </button>
@@ -121,7 +225,7 @@ export function ProjectPage({
             <MessagesSquare size={16} />
             项目会话<b>{current.length}</b>
           </button>
-          {(history.length > 0 || nav.state.openCode?.indexHistory) && (
+          {(history.length > 0 || index) && (
             <button aria-pressed={past} onClick={() => showPast(true)}>
               历史会话<b>{history.length}</b>
             </button>
@@ -132,7 +236,7 @@ export function ProjectPage({
             className="move-history"
             disabled={disabled}
             onClick={() =>
-              nav.organize(selected, 'moveIn', () => {
+              move(selected, () => {
                 showPast(false)
                 check([])
               })
@@ -155,16 +259,12 @@ export function ProjectPage({
             }}
           />
         </label>
-        {nav.state.openCode && (
+        {agents.length > 0 && (
           <Dropdown
             label="筛选 Agent"
             heading="按来源筛选"
             busy={disabled}
-            options={[
-              { value: 'all', label: '全部 Agent' },
-              { value: 'codex', label: 'Codex' },
-              { value: 'opencode', label: 'OpenCode' },
-            ]}
+            options={[{ value: 'all', label: '全部 Agent' }, ...agents]}
             value={filter}
             select={(id) => {
               select(id)
@@ -173,16 +273,11 @@ export function ProjectPage({
           />
         )}
       </div>
-      {visible && (
-        <ArchivePreview
-          session={visible}
-          nav={nav}
-          close={() => {
-            peek('')
-            check([])
-          }}
-        />
-      )}
+      {preview &&
+        drawer(preview, () => {
+          peek('')
+          check([])
+        })}
       <div className="columns">
         <span>会话</span>
         <span>Agent</span>
@@ -196,7 +291,7 @@ export function ProjectPage({
             {past && (
               <input
                 type="checkbox"
-                aria-label={'选择 ' + agentName(s.agentId) + ' ' + s.title}
+                aria-label={'选择 ' + s.agent + ' ' + s.title}
                 checked={selected.includes(s.id)}
                 onChange={(e) =>
                   check((old) =>
@@ -208,40 +303,22 @@ export function ProjectPage({
             <button
               className="session-row"
               disabled={disabled}
-              onClick={() => (past ? peek(s.id) : locate(s))}
+              onClick={() => (past ? peek(s.id) : s.open())}
             >
               <span>
                 <strong>{s.title}</strong>
                 <small>
-                  {s.listProjectId &&
-                    '工作项目 ' +
-                      nav.state.projects.find((p) => p.id === s.projectId)?.name +
-                      ' · '}
-                  {s.messages.at(-1)?.text || '等待首次发送'}
+                  {s.prefix}
+                  {s.body.at(-1) || '等待首次发送'}{' '}
                 </small>
               </span>
               <span>
-                <AgentIcon id={s.agentId} size={18} /> {agentName(s.agentId)}
-                <small>{s.assignment ? '待分配' : s.modelId}</small>
+                <AgentIcon id={s.agentId} size={18} /> {s.agent}
+                <small>{s.model}</small>
               </span>
-              {s.planPausedUntil ? (
-                <span className="status waiting">额度暂停</span>
-              ) : s.assignment ? (
-                <span className="status waiting">待分配</span>
-              ) : (
-                <Status status={s.status} />
-              )}
+              {s.status}
             </button>
-            {!past && <SessionPin session={s} nav={nav} />}
-            {!past && s.sourceKey && (
-              <button
-                className="move-history"
-                disabled={!!s.pending || s.status === 'running' || disabled}
-                onClick={() => nav.organize([s.id], 'history', () => {})}
-              >
-                移回历史
-              </button>
-            )}
+            {!past && s.actions}
           </div>
         ))}
         {!rows.length && !offline && (
@@ -253,6 +330,8 @@ export function ProjectPage({
                 className="link"
                 onClick={() => {
                   queries.delete(project.id)
+                  select('all')
+                  check([])
                   search('')
                 }}
               >
