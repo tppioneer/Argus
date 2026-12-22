@@ -604,3 +604,7 @@ Enter 或点击发送只下发一个 new，示例 `{Action:"new", Model:"auto", 
 ### FIX-16 · 原生线程核对
 
 Snapshot 的会话可含 NativeState。available 表示核对通过，archived 和 deleted 表示已确认的原生状态，missing 仅代表找不到已绑定 ID，unavailable 代表暂时无法核对。旧数据未核对时可省略。状态与本地 Archived 独立。离线 missing 允许 ConfirmCodexDeletion(id, thread) 记录用户对该线程的删除确认，仅修改本地标记。恢复只针对原线程，删除后禁用恢复。
+
+### FIX-17 · Codex 本地导入
+
+ImportHistoryReport(project) 返回 Imported 与 Skipped 两个计数。后者仅统计匹配项目且未能完整读取会话或没有可用对话的文件，已存在的线程不计入跳过数。原 ImportHistory(project) 保留整数返回值，调用相同实现。

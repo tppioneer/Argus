@@ -70,7 +70,19 @@ export function AgentHistory({
       const value = { ...preferences, Index: form.Index, Scope: form.Scope }
       await host('SavePreferences', value)
       save(value)
-      tell('已导入 ' + (await host<number>('ImportHistory', project)) + ' 个本地会话')
+      const { Imported, Skipped } = await host<{ Imported: number; Skipped: number }>(
+        'ImportHistoryReport',
+        project,
+      )
+      const summary = Imported ? '已导入 ' + Imported + ' 个本地会话' : '没有新增本地会话'
+      tell(
+        Skipped
+          ? summary +
+              '。已跳过 ' +
+              Skipped +
+              ' 个匹配项目的文件，无法完整读取会话或未识别到可读消息。'
+          : summary,
+      )
     } catch (e) {
       tell(String(e))
     }

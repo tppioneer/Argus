@@ -254,3 +254,52 @@ func TestOpenCodeACP(t *testing.T) {
 		t.Fatal(last.Notice)
 	}
 }
+
+func TestImportCurrentCodexHistory(t *testing.T) {
+	for _, scope := range []string{"current", "all"} {
+		t.Run(scope, func(t *testing.T) {
+			root := t.TempDir()
+			t.Setenv("CODEX_HOME", root)
+			s, err := open(root, []string{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer Close(s)
+			dir := filepath.Join(root, "sessions")
+			if err = os.MkdirAll(dir, 0700); err != nil {
+				t.Fatal(err)
+			}
+			data := string(encode(object{"type": "session_meta", "payload": object{"id": "demo-01", "cwd": s.directory}})) + `
+{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"hello"}]}}
+{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"UserMessage","content":[{"type":"text","text":"hello","text_elements":[]}]}}}
+{"type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"hi"}]}}
+{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"AgentMessage","content":[{"type":"Text","text":"hi"}],"phase":"final_answer"}}}
+`
+			if err = os.WriteFile(filepath.Join(dir, "rollout-demo.jsonl"), []byte(data), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if err = s.SavePreferences(AgentPreferences{Index: true, Scope: scope}); err != nil {
+				t.Fatal(err)
+			}
+			project := s.projects[0].ID
+			result, err := s.ImportHistoryReport(project)
+			if err != nil || result.Imported != 1 || result.Skipped != 0 {
+				t.Fatal(result, err)
+			}
+			if n, err := s.ImportHistory(project); err != nil || n != 0 {
+				t.Fatal(n, err)
+			}
+			state, err := s.Snapshot()
+			if err != nil || len(state.Sessions) != 1 {
+				t.Fatal(err)
+			}
+			a := state.Sessions[0]
+			if !a.Imported || a.ProjectID != project || a.Thread != "demo-01" || len(a.Messages) != 2 {
+				t.Fatal("history copy")
+			}
+			if a.Messages[0].Role != "user" || a.Messages[0].Text != "hello" || a.Messages[1].Role != "assistant" || a.Messages[1].Text != "hi" {
+				t.Fatal("history order")
+			}
+		})
+	}
+}

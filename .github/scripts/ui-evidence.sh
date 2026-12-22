@@ -9,6 +9,7 @@ case "$(cut -d' ' -f1 ticket.txt)" in
     FIX-14) ref=09-session; scene=direct ;;
     FIX-15) ref=14-select; scene=model-menu ;;
     FIX-16) ref=10-sessions; scene=native-status ;;
+    FIX-17) ref=02A-import-history; scene=imported ;;
     UI-RE-01) ref=09-session; scene=start ;;
     UI-RE-02) ref=02-connect; scene=onboarding ;;
     UI-RE-03) ref=07A-project; scene=project-page ;;

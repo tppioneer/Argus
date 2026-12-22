@@ -1,13 +1,11 @@
 package live
 
 import (
-	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
 	"io/fs"
 	"os"
-
 	"path/filepath"
 	"strings"
 	"time"
@@ -93,28 +91,37 @@ func (s *Service) LoginState(path string) string {
 	}
 	return "登录状态待核对"
 }
+
+type ImportResult struct{ Imported, Skipped int }
+
 func (s *Service) ImportHistory(project string) (int, error) {
+	result, err := s.ImportHistoryReport(project)
+	return result.Imported, err
+}
+
+func (s *Service) ImportHistoryReport(project string) (ImportResult, error) {
+	var result ImportResult
 	s.mu.Lock()
 	p, e := s.preferences()
 	projects := append([]Project(nil), s.projects...)
 	s.mu.Unlock()
 	if e != nil || !p.Index {
-		return 0, stale
+		return result, stale
 	}
 	dir := os.Getenv("CODEX_HOME")
 	if dir == "" {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			return 0, err
+			return result, err
 		}
 		dir = filepath.Join(home, ".codex")
 	}
-	count := 0
+
 	err := filepath.WalkDir(filepath.Join(dir, "sessions"), func(path string, d fs.DirEntry, e error) error {
 		if e != nil || d.IsDir() || !d.Type().IsRegular() || !strings.HasSuffix(path, ".jsonl") {
 			return nil
 		}
-		if count >= 200 {
+		if result.Imported >= 200 {
 			return fs.SkipAll
 		}
 		f, e := os.Open(path)
@@ -122,34 +129,7 @@ func (s *Service) ImportHistory(project string) (int, error) {
 			return nil
 		}
 		defer f.Close()
-		input := bufio.NewScanner(f)
-		input.Buffer(nil, 4<<20)
-		var sid, cwd string
-		var items []Item
-		for input.Scan() {
-			var event struct {
-				Type    string
-				Payload struct{ ID, Cwd, Type, Message string }
-			}
-			if json.Unmarshal(input.Bytes(), &event) != nil {
-				continue
-			}
-			data := event.Payload
-			if event.Type == "session_meta" {
-				sid = data.ID
-				cwd = data.Cwd
-			}
-			if event.Type == "event_msg" && (data.Type == "user_message" || data.Type == "agent_message") && data.Message != "" {
-				role := "user"
-				if data.Type == "agent_message" {
-					role = "assistant"
-				}
-				items = append(items, Item{ID: uid(), Role: role, State: "complete", Text: data.Message})
-			}
-		}
-		if input.Err() != nil || sid == "" || len(items) == 0 {
-			return nil
-		}
+		sid, cwd, items, parseErr := readRollout(f)
 		for _, pr := range projects {
 			if p.Scope != "all" && pr.ID != project || !samePath(cwd, pr.Directory) || !pr.Available {
 				continue
@@ -160,9 +140,13 @@ func (s *Service) ImportHistory(project string) (int, error) {
 				return unavailable
 			}
 			for _, a := range s.sessions {
-				if a.Thread == sid {
+				if sid != "" && a.Thread == sid {
 					return nil
 				}
+			}
+			if parseErr != nil || sid == "" || len(items) == 0 {
+				result.Skipped++
+				return nil
 			}
 			a := newSession()
 			title := []rune(items[0].Text)
@@ -175,12 +159,12 @@ func (s *Service) ImportHistory(project string) (int, error) {
 			}
 			s.sessions[a.ID] = a
 			s.order = append(s.order, a.ID)
-			count++
+			result.Imported++
 			break
 		}
 		return nil
 	})
-	return count, err
+	return result, err
 }
 func (s *Service) PinHistory(id string, show bool) error {
 	s.mu.Lock()

@@ -6,7 +6,7 @@ import { reviewMock } from './mock-review.mjs'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 
 export async function liveJourney(run) {
@@ -936,6 +936,63 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.getByRole('combobox', { name: '分配模型' }).click()
       assert.equal(await page.locator('.fixed-agent [role=option]').count(), 3)
       await page.keyboard.press('Escape')
+      // Import one anonymous history copy in the disposable CLI home.
+      const snapshot = () =>
+        page.evaluate(() =>
+          window.wails.Call.ByName('argus.local/desktop/internal/live.Service.Snapshot'),
+        )
+      const cwd = (await snapshot()).Projects.find((p) => p.Available).Directory
+      const source = join(home, 'sessions')
+      mkdirSync(source, { recursive: true })
+      const id = 'argus-history-example'
+      const records = [{ type: 'session_meta', payload: { id, cwd } }]
+      for (const [role, text] of [
+        ['user', '核对历史会话'],
+        ['assistant', '已按时间顺序整理对话。'],
+      ]) {
+        const user = role === 'user'
+        records.push({
+          type: 'response_item',
+          payload: {
+            type: 'message',
+            role,
+            content: [{ type: user ? 'input_text' : 'output_text', text }],
+          },
+        })
+        records.push({
+          type: 'event_msg',
+          payload: {
+            type: 'item_completed',
+            item: {
+              type: user ? 'UserMessage' : 'AgentMessage',
+              content: [{ type: user ? 'text' : 'Text', text }],
+            },
+          },
+        })
+      }
+      writeFileSync(
+        join(source, 'rollout-argus-example.jsonl'),
+        records.map((r) => JSON.stringify(r)).join('\n'),
+      )
+      await click('设置')
+      await click('Codex 详情')
+      const indexHistory = settings.getByRole('switch', { name: '在本机建立会话索引' })
+      await indexHistory.waitFor()
+      if ((await indexHistory.getAttribute('aria-checked')) !== 'true') await indexHistory.click()
+      await settings.getByRole('button', { name: '全部已添加项目', exact: true }).click()
+      await click('保存并导入')
+      const notice = settings.getByText(/已导入 \d+ 个本地会话/)
+      await notice.waitFor()
+      await notice.scrollIntoViewIfNeeded()
+      const imported = (await snapshot()).Sessions.filter((s) => s.Thread === id)
+      assert.equal(imported.length, 1)
+      assert(imported[0].Imported)
+      assert.deepEqual(
+        imported[0].Messages.map((m) => m.Text),
+        ['核对历史会话', '已按时间顺序整理对话。'],
+      )
+      await capture('codex-imported')
+      await save()
     })
     await run(async (page, click, capture) => {
       if (await page.locator('[data-source=live]').count()) await click('切换到 Mock')
