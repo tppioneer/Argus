@@ -12,7 +12,8 @@ export async function liveJourney(run) {
   const home = mkdtempSync(join(process.env.RUNNER_TEMP, 'ArgusCodex-'))
   const exe = process.env.ARGUS_TEST_CODEX
   assert(exe)
-  process.env.PATH = dirname(exe) + ';' + process.env.PATH
+  if (process.env.ARGUS_TEST_VERSION === '0.179.0') process.env.CODEX_INSTALL_DIR = dirname(exe)
+  else process.env.PATH = dirname(exe) + ';' + process.env.PATH
   process.env.CODEX_HOME = home
   delete process.env.OPENAI_API_KEY
   delete process.env.CODEX_API_KEY
@@ -179,14 +180,37 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
     assert.equal(content.replaceAll('\r\n', '\n'), expected)
     if (product === 'codex') assert.match(expected, /^npm install -g @openai\/codex$/m)
   }
-  const enter = async (page, verifyGuides = false) => {
+  const enter = async (page, capture) => {
     page.setDefaultTimeout(30000)
     await page.locator('button.mock').click()
     const button = (name) => page.getByRole('button', { name, exact: true })
     await button('使用默认目录').waitFor()
     await button('设置').click()
     await detected(page)
-    if (verifyGuides) {
+    if (capture) {
+      const dialog = page.getByRole('dialog', { name: '设置', exact: true })
+      const tab = (name) => dialog.getByRole('button', { name, exact: true })
+      await tab('指定 CLI 路径').waitFor()
+      await capture('codex-live-agents')
+      await tab('常规').click()
+      await tab('深色').click()
+      await tab('浅色').click()
+      for (const name of ['网页链接', 'Markdown 文档']) {
+        const trigger = dialog.getByRole('combobox', { name, exact: true })
+        await trigger.click()
+        await dialog.locator('.dropdown-menu').waitFor()
+        const fits = await dialog.evaluate((el) => {
+          const body = el.querySelector('.pref-scroll')
+          const button = el.querySelector('footer .primary')
+          const gap = el.getBoundingClientRect().bottom - button.getBoundingClientRect().bottom
+          return body.scrollWidth === body.clientWidth && gap > 0 && gap <= 20
+        })
+        assert(fits, name)
+        if (name === '网页链接') await capture('codex-general')
+        await trigger.click()
+      }
+      await tab('Agent 与模型').click()
+      await detected(page)
       const settings = page.locator('.history-config')
       for (const [name, product] of [...guides, ['OpenCode ACP', 'opencode']]) {
         const card = settings.locator('.agent-device[aria-label="本机 ' + name + '"]')
@@ -252,7 +276,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         .getByRole('button', { name: '完成', exact: true })
         .click()
       await page.getByRole('dialog').waitFor({ state: 'hidden' })
-      const input = await enter(page, true)
+      const input = await enter(page, capture)
       await capture('codex-start')
       await input.fill(title)
       await input.press('Enter')

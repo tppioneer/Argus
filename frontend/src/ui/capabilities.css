@@ -88,19 +88,8 @@
   overflow-wrap: anywhere;
   white-space: normal;
 }
-.live .live-config {
-  background: transparent;
-  padding: 0;
-  border: none;
-}
-.live .live-config > .live-folder {
-  margin: 12px 0 0;
-}
 .live .live-intro {
   margin-top: clamp(15px, 5vh, 65px);
-}
-.live .live-intro .live-config {
-  margin: 15px 0;
 }
 .live .live-intro .agent-device code {
   margin: 4px 0;
@@ -139,6 +128,8 @@
   flex-wrap: wrap;
 }
 .agent-device-top .dropdown-menu {
-  left: auto;
-  right: -100px;
+  left: 0;
+  right: auto;
+  top: calc(100% + 6px);
+  bottom: auto;
 }

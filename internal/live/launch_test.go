@@ -1,0 +1,54 @@
+package live
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestCodexInstallationAndSelection(t *testing.T) {
+	root := t.TempDir()
+	makeFile := func(rel string) string {
+		p := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+		full, err := filepath.EvalSymlinks(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return full
+	}
+	standalone := makeFile("profile/packages/standalone/current/bin/codex.exe")
+	t.Setenv("CODEX_HOME", filepath.Join(root, "profile"))
+	shim := makeFile("npm/codex.cmd")
+	native := makeFile("npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe")
+	t.Setenv("NPM_CONFIG_PREFIX", filepath.Dir(shim))
+	if err := os.Mkdir(filepath.Join(root, "db"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	var s Service
+	s.registerPrograms(root, nil)
+	found := map[string]bool{}
+	for _, i := range s.DiscoverAgents() {
+		found[i.Path] = true
+	}
+	if !found[standalone] || !found[native] {
+		t.Fatal("expected standalone and npm installations")
+	}
+	ConfigurePrograms(&s, func(id string) (string, error) { return shim, nil })
+	path, err := s.PickProgram("codex")
+	if err != nil || !strings.EqualFold(path, native) {
+		t.Fatalf("select CLI: %q %v", path, err)
+	}
+	var reopened Service
+	reopened.registerPrograms(root, nil)
+	installs := (codexAdapter{book: reopened.book}).Discover()
+	if len(installs) == 0 || installs[0].Path != native || installs[0].Source != "手动指定" {
+		t.Fatal("expected preferred CLI on reopen")
+	}
+}

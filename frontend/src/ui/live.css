@@ -21,7 +21,6 @@
   color: var(--muted);
 }
 .live-bar,
-.live-config > div,
 .live-stream section > div {
   display: flex;
   align-items: center;
@@ -49,31 +48,6 @@
 }
 .live-bar button {
   flex: none;
-}
-.live-config {
-  margin: 21px 0 13px;
-  border: var(--rule);
-  padding: 16px 19px;
-  border-radius: 16px;
-  text-align: left;
-  background: var(--argus-chat-surface);
-}
-.live-config > div {
-  justify-content: space-between;
-  font-size: 13px;
-}
-.live-config code {
-  display: block;
-  font: 12px/1.6 var(--argus-font-ui);
-  margin-top: 7px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-  user-select: text;
-}
-.live-config code + div {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: var(--rule);
 }
 .live-stream {
   width: var(--compose-width);
@@ -157,10 +131,7 @@
   text-overflow: ellipsis;
   text-align: left;
 }
-.live-config h3 {
-  margin: 18px 0 10px;
-}
-.live-config .agent-hint {
+.live-agents .agent-hint {
   font-size: 12px;
   color: var(--muted);
   line-height: 1.7;
@@ -422,55 +393,6 @@
   color: var(--accent);
   overflow-wrap: anywhere;
   white-space: normal;
-}
-dialog:has(.live-center) {
-  width: min(820px, 95vw);
-  max-width: 95vw;
-}
-.live-center {
-  display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  height: min(60vh, 620px);
-}
-.live-center nav {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  border-right: var(--rule);
-  padding: 14px 10px;
-  overflow: auto;
-}
-.live-center nav button {
-  padding: 9px 12px;
-  border-radius: 7px;
-  justify-content: start;
-}
-.live-center nav [aria-pressed='true'] {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--accent);
-}
-.live-center input:not([type='checkbox']) {
-  border: var(--rule);
-  border-radius: 6px;
-  padding: 7px;
-  color: inherit;
-  background: var(--argus-chat-bg);
-  max-width: 100%;
-}
-.live-center .live-config {
-  margin: 0;
-  border: none;
-  overflow: auto;
-  max-width: 100%;
-  width: 100%;
-  border-radius: 0;
-}
-.live-center .live-config > * + * {
-  margin-top: 15px;
-}
-.center-footer {
-  border-top: var(--rule);
-  padding: 12px 20px;
 }
 .transfer-review.git-form {
   gap: 9px;

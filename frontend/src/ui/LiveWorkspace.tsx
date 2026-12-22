@@ -170,22 +170,20 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const agentId = session ? session.Installation?.Agent || 'codex' : selected
   const isOpen = agentId !== 'codex'
   const agentLabel = programNames[agentId] || agentId
-  const codex = useInstallation(
-    'codex',
-    isOpen ? undefined : session?.Program,
-    (!isOpen && (!session || offline)) || dialog === 'settings',
-  )
+  // Settings and new sessions discover current installations. Existing sessions
+  // always use a separate probe bound to the executable of the original thread.
+  const codex = useInstallation('codex', '', (!session && !isOpen) || dialog === 'settings')
   const openCode = useInstallation(
     'opencode',
-    agentId === 'opencode' ? session?.Program : undefined,
-    (agentId === 'opencode' && (!session || offline)) || dialog === 'settings',
+    '',
+    (!session && agentId === 'opencode') || dialog === 'settings',
   )
   const native = useInstallation(
     agentId,
     session?.Program,
-    isOpen && agentId !== 'opencode' && (!session || offline),
+    session ? offline : isOpen && agentId !== 'opencode',
   )
-  const probe = !isOpen ? codex : agentId === 'opencode' ? openCode : native
+  const probe = session ? native : !isOpen ? codex : agentId === 'opencode' ? openCode : native
   const installation = session && !offline ? session.Installation : probe.info
   const program = session?.Program || installation?.Path || ''
   const features = installation?.Features
@@ -1070,25 +1068,33 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           reminder={setTiming}
           close={() => open('')}
         >
-          <LiveModels
-            pool={pool}
-            sessions={sessions}
-            update={(p) => {
-              chooseModel('auto')
-              updatePool(p)
-            }}
-          />
+          {(draft, edit) => (
+            <>
+              <h3>本机 Agent</h3>
+              <AgentHistory
+                codex={codex}
+                open={openCode}
+                project={projectID}
+                preferences={preferences}
+                form={draft}
+                edit={edit}
+                save={setPreferences}
+              />
+              <h3>模型调度</h3>
+              <LiveModels
+                pool={pool}
+                sessions={sessions}
+                update={(p) => {
+                  chooseModel('auto')
+                  updatePool(p)
+                }}
+              />
 
-          <AgentHistory
-            codex={codex}
-            open={openCode}
-            project={projectID}
-            preferences={preferences}
-            save={setPreferences}
-          />
-          <p className="agent-hint">
-            使用本机账号和默认模型，发送消息可能消耗额度。请仅选择可信安装和项目。仅显式指定文件后才发送源码。宿主写入和测试需分别确认。
-          </p>
+              <p className="pref-note">
+                使用本机账号和默认模型，发送消息可能消耗额度。请仅选择可信安装和项目。仅显式指定文件后才发送源码。宿主写入和测试需分别确认。
+              </p>
+            </>
+          )}
         </LiveSettings>
       )}
       {dialog === 'search' && (

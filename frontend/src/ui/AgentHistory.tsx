@@ -18,29 +18,27 @@ export function AgentHistory({
   open,
   project,
   preferences,
+  form,
+  edit,
   save,
 }: {
   codex: Probe
   open: Probe
   project: string
   preferences: AgentSettings
+  form: AgentSettings
+  edit: (value: AgentSettings) => void
   save: (p: AgentSettings) => void
 }) {
-  const [form, edit] = useState(preferences),
-    [note, tell] = useState(''),
-    [login, set] = useState('')
-  useEffect(() => {
-    edit(preferences)
-  }, [preferences])
-  async function persist(scan = false) {
+  const [note, tell] = useState('')
+  const [login, set] = useState('')
+  useEffect(() => set(''), [codex.info?.Path])
+  async function importHistory() {
     try {
-      await host('SavePreferences', form)
-      save(form)
-      tell(
-        scan
-          ? '已导入 ' + (await host<number>('ImportHistory', project)) + ' 个本地会话'
-          : '已保存',
-      )
+      const value = { ...preferences, Index: form.Index, Scope: form.Scope }
+      await host('SavePreferences', value)
+      save(value)
+      tell('已导入 ' + (await host<number>('ImportHistory', project)) + ' 个本地会话')
     } catch (e) {
       tell(String(e))
     }
@@ -83,11 +81,12 @@ export function AgentHistory({
           ]}
           select={(Scope) => edit({ ...form, Scope })}
         />
-        <button className="guide" disabled={!form.Index} onClick={() => persist(true)}>
+        <button className="guide" disabled={!form.Index} onClick={importHistory}>
           保存并导入
         </button>
       </div>
       <small>手动导入只读对话副本。关闭后保留已导入会话。</small>
+      {note && <small role="status">{note}</small>}
       <InstallationPanel product="opencode" name="OpenCode" probe={open} />
       <label>
         OpenCode 默认模型{' '}
@@ -101,13 +100,6 @@ export function AgentHistory({
       {additionalPrograms.map((id) => (
         <Program key={id} id={id} />
       ))}
-      <div>
-        <button onClick={() => edit(preferences)}>取消更改</button>{' '}
-        <button className="guide" onClick={() => persist()}>
-          保存接入设置
-        </button>{' '}
-        {note}
-      </div>
     </section>
   )
 }

@@ -18,7 +18,7 @@ type programBook struct {
 	mu     sync.Mutex
 	file   string
 	paths  map[string]string
-	choose func() (string, error)
+	choose func(string) (string, error)
 }
 type nativeProgram struct {
 	book                *programBook
@@ -35,13 +35,13 @@ func (s *Service) registerPrograms(root string, paths []string) {
 		b.paths = map[string]string{}
 	}
 	s.book = b
-	s.catalog = agent.New(codexAdapter{paths: paths}, openAdapter{},
+	s.catalog = agent.New(codexAdapter{paths: paths, book: b}, openAdapter{},
 		nativeProgram{b, "opencode-acp", "opencode", "ACP", inspectOpenACP},
 		nativeProgram{b, "dsh", "dsh", "ACP", inspectDSH},
 		nativeProgram{b, "agy", "agy", "ACP", inspectAgy},
 		nativeProgram{b, "zcode", "zcode", "ZCode Protocol", inspectZ})
 }
-func ConfigurePrograms(s *Service, choose func() (string, error)) {
+func ConfigurePrograms(s *Service, choose func(string) (string, error)) {
 	if s.book != nil {
 		s.book.choose = choose
 	}
@@ -56,21 +56,28 @@ func regularProgram(p string) bool {
 }
 func (s *Service) PickProgram(id string) (string, error) {
 	b := s.book
-	name := map[string]string{"opencode-acp": "opencode.exe", "agy": "agy.exe", "dsh": "dsh.exe", "zcode": "zcode.mjs"}[id]
+	name := map[string]string{"codex": "codex.exe", "opencode-acp": "opencode.exe", "agy": "agy.exe", "dsh": "dsh.exe", "zcode": "zcode.mjs"}[id]
 	if b == nil || b.choose == nil || name == "" {
 		return "", unavailable
 	}
-	p, e := b.choose()
+	p, e := b.choose(id)
 	if e != nil || p == "" {
 		return "", e
 	}
-	if !regularProgram(p) || !strings.EqualFold(filepath.Base(p), name) || id == "zcode" && !zLayout(p) {
+	if id == "codex" {
+		p = chosenCodex(p)
+		if p == "" {
+			return "", errors.New("未找到原生 codex.exe，请选择可信的 Codex CLI 或其 npm 入口")
+		}
+	} else if !regularProgram(p) || !strings.EqualFold(filepath.Base(p), name) || id == "zcode" && !zLayout(p) {
 		return "", errors.New("请指定独立 CLI " + name)
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	previous := b.paths[id]
 	b.paths[id] = p
 	if e = os.WriteFile(b.file, encode(b.paths), 0600); e != nil {
+		b.paths[id] = previous
 		return "", e
 	}
 	return p, nil

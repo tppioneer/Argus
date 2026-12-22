@@ -62,7 +62,8 @@ export function useInstallation(agent: string, pinned = '', enabled = true, port
         const candidates = (await port.discover()).filter((i) => i.Agent === agent)
         if (ticket !== generation.current) return
         setList(candidates)
-        const chosen = pinned || path || selected.current || candidates[0]?.Path
+        const previous = candidates.find((i) => i.Path === selected.current)
+        const chosen = pinned || path || previous?.Path || candidates[0]?.Path
         if (!chosen || !candidates.some((x) => x.Path === chosen)) {
           setCurrent(undefined)
           if (pinned) report('请恢复原安装后重新检测，本地历史仍可查看。')

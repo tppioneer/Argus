@@ -548,3 +548,7 @@ BatchReport 与 SaveBatchPreview 沿用现有参数。首段记录批次修订�
 ### AG-11 · 安装文档
 
 真实宿主 `live.Service.OpenAgentGuide(product string) error` 只接受 codex、opencode、dsh、agy、zcode。前端将 opencode-acp 归到 opencode。宿主选择固定官方地址并使用已保存的 Web 偏好，无需项目或会话。剪贴板沿用 Wails Clipboard.SetText，浏览器预览使用 navigator.clipboard。详见[安装引导](105-agent-install.md)。
+
+### AG-12 · Codex 安装选择
+
+沿用 `live.Service.PickProgram("codex") (string, error)`。路径来自 Windows 文件对话框，取消返回空串，成功立即保存并返回原生程序绝对路径。例：选择 npm 目录的 `codex.cmd`，调用 `DiscoverAgents()` 重新枚举，再用返回的原生路径调用 `InspectAgent("codex", path, true)` 核对版本和能力。首选项来源为「手动指定」。现有会话的 Program 不变。详见 [AG-12](107-settings-discovery.md)。

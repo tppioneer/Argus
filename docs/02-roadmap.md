@@ -201,3 +201,7 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 ### REL-02 · 历史交付归档
 
 [归档与恢复](106-release-archive.md)记录 release-archive、历史下载和 CI 升级样本。仓库维护不触发新客户端发布，原有工单自动发布规则继续生效。
+
+### AG-12 · 设置一致性与 Codex CLI 发现
+
+[Windows .78](107-settings-discovery.md) 统一真实和 Mock 的设置框架，修复菜单撑宽与底栏间距，补充独立安装、npm 和手动指定程序。GA-03 继续收集用户设备、账号与实际环境的使用结果。

@@ -144,7 +144,7 @@ dialog[open]:has(> .settings-center) {
   color: var(--muted);
 }
 .pref-main > footer {
-  height: 77px;
+  height: 64px;
   border-top: var(--rule);
   justify-content: flex-end;
 }
@@ -560,4 +560,70 @@ dialog[open]:has(> .settings-center) {
     top: calc(100% + 6px);
     bottom: auto;
   }
+}
+
+.pref-main,
+.pref-scroll,
+.pref-row > div,
+.live-agents,
+.history-config > * {
+  min-width: 0;
+}
+.pref-main > footer button {
+  height: 36px;
+}
+.pref-main > footer small {
+  overflow-wrap: anywhere;
+}
+.pref-scroll .opener-rows .dropdown.inline .dropdown-menu {
+  top: auto;
+  bottom: calc(100% + 6px);
+  right: 0;
+  left: auto;
+}
+.live-agents {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.live-agents .model-config {
+  border: var(--rule);
+  border-radius: 12px;
+  padding: 14px 18px;
+}
+.live-agents .model-config p {
+  margin: 8px 0;
+  line-height: 1.65;
+}
+.live-agents .model-config input {
+  margin-right: 8px;
+}
+.live-agents .model-config .secondary {
+  margin-top: 6px;
+}
+.live-agents input:not([type='checkbox']) {
+  border: var(--rule);
+  border-radius: 7px;
+  padding: 7px;
+  color: inherit;
+  background: var(--argus-chat-bg);
+  max-width: 100%;
+}
+.live-agents .native-program {
+  border: var(--rule);
+  padding: 10px 16px;
+  border-radius: 12px;
+}
+.live-agents .native-program > summary {
+  font-weight: 510;
+}
+.live-agents .native-program > .agent-device {
+  margin: 8px 0;
+}
+.live-agents .native-program > p {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.live-agents .history-config {
+  grid-template-columns: minmax(0, 1fr);
 }

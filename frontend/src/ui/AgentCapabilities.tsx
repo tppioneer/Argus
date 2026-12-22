@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { host } from '../client/projectBots.js'
 import { nativeAgents } from '../client/capabilities.js'
 import { Check, ChevronDown, Minus, RefreshCw } from 'lucide-react'
 import { useInstallation, type Features, type Installation } from '../client/capabilities.js'
@@ -64,6 +65,16 @@ type Props = {
 export function InstallationPanel({ product, name, probe, expanded = false, busy = false }: Props) {
   const { info, list, error, loading, scan } = probe
   const [failed, setFailed] = useState('')
+  const [pickError, setPickError] = useState('')
+  async function chooseCodex() {
+    setPickError('')
+    try {
+      const path = await host<string>('PickProgram', 'codex')
+      if (path) await scan(true, path)
+    } catch {
+      setPickError('无法保存安装位置。请选择可信的 codex.exe 或 npm 安装的 codex.cmd、codex.ps1。')
+    }
+  }
   async function reveal(i: Installation) {
     setFailed('')
     try {
@@ -96,11 +107,24 @@ export function InstallationPanel({ product, name, probe, expanded = false, busy
         <button
           className="agent-refresh"
           disabled={loading || busy}
-          onClick={() => void scan(true)}
+          onClick={() => {
+            setPickError('')
+            void scan(true)
+          }}
         >
           <RefreshCw size={13} />
           {loading ? '检测中…' : '重新检测'}
         </button>
+        {product === 'codex' && (
+          <button
+            className="agent-location"
+            disabled={busy || loading}
+            title="选择可信的 codex.exe 或 npm 入口 codex.cmd、codex.ps1，选择后立即保存"
+            onClick={chooseCodex}
+          >
+            指定 CLI 路径
+          </button>
+        )}
         {info && (
           <button
             className="agent-location"
@@ -114,7 +138,7 @@ export function InstallationPanel({ product, name, probe, expanded = false, busy
       {info && failed === info.Path && (
         <p className="agent-warning">无法打开安装位置，请重新检测。</p>
       )}
-      {error && <p className="agent-warning">{error}</p>}
+      {(pickError || error) && <p className="agent-warning">{pickError || error}</p>}
       {info && (
         <>
           <code title={info.Path}>{info.Path}</code>

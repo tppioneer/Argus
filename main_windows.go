@@ -35,8 +35,12 @@ func main() {
 			return application.Get().Dialog.OpenFile().CanChooseFiles(false).CanChooseDirectories(true).SetTitle("选择授予 Codex 只读访问的可信项目").PromptForSingleSelection()
 		})
 	})
-	live.ConfigurePrograms(codex, func() (string, error) {
-		return application.Get().Dialog.OpenFile().SetTitle("选择可信的独立 CLI").AddFilter("CLI", "*.exe;*.mjs").PromptForSingleSelection()
+	live.ConfigurePrograms(codex, func(id string) (string, error) {
+		filter := "*.exe;*.mjs"
+		if id == "codex" {
+			filter = "codex.exe;codex.cmd;codex.ps1"
+		}
+		return application.Get().Dialog.OpenFile().SetTitle("选择可信的独立 CLI").AddFilter("CLI", filter).PromptForSingleSelection()
 	})
 	live.ConfigureExport(codex, func() (string, error) {
 		return application.Get().Dialog.SaveFile().SetFilename("results.md").AddFilter("Markdown", "*.md").PromptForSingleSelection()
