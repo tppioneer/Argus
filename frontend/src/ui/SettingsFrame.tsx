@@ -230,7 +230,13 @@ export function SettingsFrame({
               value={query}
               onChange={(e) => search(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.nativeEvent.isComposing && visible[0]) go(visible[0][0])
+                if (e.nativeEvent.isComposing) return
+                if (e.key === 'Enter' && visible[0]) go(visible[0][0])
+                // WebView2 otherwise consumes Escape to clear a non-empty search field.
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  if (!busy) close()
+                }
               }}
             />
           </label>
