@@ -30,7 +30,8 @@ export const newBot = (project: string, program: string): ProjectBot => ({
   Worker: { MCP: '', Prompt: '先分析原因与验证路径，等待确认后再做修改。' },
   Examples: [
     emptyExample('按标题分析', '请逐项分析下面的问题，给出原因和验收点：'),
-    emptyExample('拆分问题单', '请按共同根因分组，说明依赖与拆分依据：'),
+    { ...emptyExample('拆分问题单', '请按共同根因分组，说明依赖与拆分依据：'), Icon: '分析' },
+    { ...emptyExample('核对报告', '请根据附加的分析报告列出待确认的修改方案：'), Icon: '资料' },
   ],
 })
 export type BotTask = {

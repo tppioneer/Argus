@@ -70,3 +70,9 @@
 悬浮球在审阅时避让。切换 Agent 复用新会话与已有会话标签，已有目标在点选和发送时按版本核对；共享 git push 和 git mr 选项卡，保留 Ctrl 重配、目标分支、同步、提示词预览及保存行为。
 
 [Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.86/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.86/Comparison.png)
+
+### UI-RE-09
+
+共用 Bot 头像、问候和示例组件，把任务输入框移至示例上方，卡片只追加草稿并可编辑。新建时展示项目、宿主和高级角色，任务区按实际批次显示阶段与进度，执行者和授权仍由宿主核验。真实主控支持 Codex，不伪造其他接入。
+
+[Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.87/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.87/Comparison.png)

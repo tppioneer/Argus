@@ -145,6 +145,39 @@ export function BotPlan({
 
   return (
     <section className="bot-plan">
+      <ol className="bot-stages" aria-label="批次进度">
+        {['核对目标', '确认方案', '派发执行', '收集结果'].map((text, i) => {
+          const stage = ['planning', 'incomplete'].includes(b.State)
+            ? 0
+            : b.State === 'review'
+              ? 1
+              : b.State === 'done'
+                ? 3
+                : 2
+          return (
+            <li
+              key={text}
+              aria-current={stage === i ? 'step' : undefined}
+              className={stage > i ? 'complete' : ''}
+            >
+              <b>{i + 1}</b>
+              {text}
+            </li>
+          )
+        })}
+      </ol>
+      {items.length > 0 && b.Authorization && (
+        <div className="bot-progress">
+          <progress
+            value={items.filter((t) => ['analyzed', 'verified', 'scoped'].includes(t.State)).length}
+            max={items.length}
+          />
+          <small>
+            {items.filter((t) => ['analyzed', 'verified', 'scoped'].includes(t.State)).length} /{' '}
+            {items.length} 已回传
+          </small>
+        </div>
+      )}
       <h2>
         {b.Sources.length} 条来源 ·{' '}
         {b.State === 'planning'

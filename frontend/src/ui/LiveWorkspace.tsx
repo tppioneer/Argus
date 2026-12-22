@@ -611,6 +611,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           />
         )}
         <ProjectBots
+          displayName={preferences.DisplayName || '本地用户'}
           navigate={navigateBot}
           space={() => open('space')}
           renderDecision={renderDecision}

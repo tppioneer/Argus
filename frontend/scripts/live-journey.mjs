@@ -579,6 +579,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('待处理')
       await page
         .getByRole('region', { name: '待处理中心' })
+        .locator('.inbox-detail')
         .getByText('退款方式？')
         .first()
         .waitFor()

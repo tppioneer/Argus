@@ -267,3 +267,120 @@
   max-height: 16vh;
   overflow-y: auto;
 }
+
+.project-bots.bot-home {
+  --lane: min(780px, 91%);
+  overflow-y: auto;
+}
+.project-bots .review-bar {
+  flex: none;
+}
+.project-bots.bot-home .relay-welcome p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.project-bots.bot-home .bot-input {
+  width: var(--lane);
+  flex: none;
+  margin: 0 auto 24px;
+  border-radius: 20px;
+  overflow: visible;
+}
+.project-bots.bot-home .bot-input .review-row > button.primary {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+}
+.relay-examples > p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.relay-examples > p button {
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  border: 0;
+  box-shadow: none;
+  border-radius: 6px;
+}
+.project-bots .bot-cards {
+  margin-top: 0;
+}
+.project-bots .bot-cards button {
+  display: block;
+  min-width: 0;
+  text-align: left;
+}
+.relay-examples em {
+  font-style: normal;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.relay-examples button:nth-child(3n + 1) span svg:first-child {
+  color: #ea5a99;
+}
+.relay-examples button:nth-child(3n + 2) span svg:first-child {
+  color: #eb8e1c;
+}
+.bot-stages,
+.bot-stages li,
+.bot-stages b,
+.bot-progress,
+.bot-intro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bot-intro {
+  padding: 10px 14px;
+  gap: 18px;
+}
+.bot-intro small {
+  display: block;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.bot-stages {
+  padding: 0;
+  margin: 0 auto 14px;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.bot-stages b {
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--argus-chat-hover);
+}
+.bot-stages li[aria-current],
+.bot-stages .complete {
+  color: var(--accent);
+}
+.bot-stages li[aria-current] b {
+  background: var(--accent);
+  color: white;
+}
+.bot-progress progress {
+  flex: 1;
+  accent-color: var(--accent);
+  height: 8px;
+}
+@media (max-width: 1050px) {
+  .project-bots .relay-examples > div {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+  .bot-host {
+    display: none;
+  }
+}

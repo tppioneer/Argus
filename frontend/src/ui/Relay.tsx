@@ -1,3 +1,4 @@
+import { Mascot, BotGreeting, BotExamples } from './BotHome.js'
 import { BotReports, ReportPicker } from './BotReports.js'
 import { BotOverview } from './BotOverview.js'
 import { BotBatch } from './BotBatch.js'
@@ -10,7 +11,6 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowUp,
   ListTodo,
-  ArrowUpRight,
   CheckCircle2,
   FileText,
   Folder,
@@ -34,14 +34,6 @@ import {
 } from '../client/relay.js'
 import './relay.css'
 
-function Mascot() {
-  return (
-    <span className="relay-face" aria-hidden="true">
-      <i />
-      <i />
-    </span>
-  )
-}
 const isTitle = (row: RelayInput) => !row.reportId && !markdownPath(row.source)
 const ask =
   /^(?:汇总|查看|查询|还有|哪些|进度|结果|现在|收集|看看|帮我看看|目前|有多少|任务进度).*(?:进度|情况|完成|待处理|待确认|确认|结果|状态|任务|多少)|^(?:进度|结果|汇总)[？?。]?$/
@@ -191,11 +183,7 @@ export function Relay({ nav }: { nav: Navigation }) {
         </button>
       </header>
       {empty ? (
-        <div className="relay-welcome">
-          <Mascot />
-          <h1>你好，Alex</h1>
-          <p>发来本地报告或问题标题，我来分发任务、收集结果。</p>
-        </div>
+        <BotGreeting name="Alex">发来本地报告或问题标题，我来分发任务、收集结果。</BotGreeting>
       ) : (
         <div className="relay-scroll" ref={reader}>
           {batches.map((batch) => (
@@ -293,23 +281,7 @@ export function Relay({ nav }: { nav: Navigation }) {
         </div>
         <small>模拟登录样例 · 仅关联工作台内的报告，不读取本地文件。</small>
       </div>
-      {empty && (
-        <div className="relay-examples">
-          <p>试试这样问</p>
-          <div>
-            {examples.map(({ title, text, Icon, click }) => (
-              <button key={title} onClick={click}>
-                <span>
-                  <Icon size={16} />
-                  {title}
-                  <ArrowUpRight size={15} />
-                </span>
-                {text}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {empty && <BotExamples examples={examples} />}
       {choosing && (
         <ReportPicker
           sources={reports.filter(({ report }) => !drafted.has(report.id))}

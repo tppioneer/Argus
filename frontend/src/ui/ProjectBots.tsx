@@ -1,9 +1,10 @@
+import { Mascot, BotGreeting, BotExamples } from './BotHome.js'
 import { programNames } from './AgentHistory.js'
 import { BotPlan } from './BotPlan.js'
 import { enterToSend } from './enterToSend.js'
 import type { Batch } from '../client/projectBots.js'
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { Bot, Plus, ArrowUp, ArrowDown, FileText, ListChecks, Search } from 'lucide-react'
+import { Plus, ArrowUp, ArrowDown, FileText, ListChecks, Search } from 'lucide-react'
 import type { LiveProject, LiveSession } from '../client/live.js'
 import { host, newBot, emptyExample, type ProjectBot } from '../client/projectBots.js'
 import { Dialog } from './Controls.js'
@@ -11,6 +12,7 @@ import { Dropdown } from './Dropdown.js'
 import './project-bots.css'
 
 type Props = {
+  displayName: string
   navigate: (info: { project?: string; name?: string }) => void
   space: () => void
   rules: import('../client/live.js').LiveDecision[]
@@ -217,9 +219,9 @@ export function ProjectBots(props: Props) {
       })
   }
   return (
-    <main className="project-bots">
+    <main className={'project-bots ' + (bot && !batch ? 'bot-home' : '')}>
       <div className="review-bar">
-        <Bot size={20} />
+        <Mascot />
         {bot ? (
           <Dropdown
             label="切换 Bot"
@@ -238,6 +240,11 @@ export function ProjectBots(props: Props) {
           />
         ) : (
           <b>我的 Bot</b>
+        )}
+        {bot && (
+          <small className="bot-host" title={bot.Program}>
+            宿主　Codex
+          </small>
         )}
         {bot && (
           <Dropdown
@@ -284,7 +291,7 @@ export function ProjectBots(props: Props) {
       {!form && error && <p role="alert">{error}</p>}
       {!bot ? (
         <div className="bot-welcome">
-          <Bot size={42} />
+          <Mascot />
           <h2>创建你的项目助手</h2>
           <p>每个 Bot 只处理一个项目。主控负责拆分任务和收集结果。</p>
           <button className="primary" onClick={create}>
@@ -316,29 +323,12 @@ export function ProjectBots(props: Props) {
               }
             />
           ) : (
-            <div className="bot-welcome">
-              <Bot size={38} />
-              <h2>{bot.Name} 可以帮你做什么？</h2>
-              <p>{project?.Name} · 宿主 Codex</p>
-              <div className="bot-cards">
-                {bot.Examples.filter((x) => !x.Hidden).map((x, i) => {
-                  const Icon = icons[x.Icon as keyof typeof icons] ?? ListChecks
-                  return (
-                    <button
-                      key={i}
-                      onClick={() =>
-                        put(draft + (draft && !draft.endsWith('\n') ? '\n' : '') + x.Text)
-                      }
-                    >
-                      <Icon size={19} />
-                      <b>{x.Title}</b>
-                      <small>{x.Text}</small>
-                    </button>
-                  )
-                })}
-              </div>
-              <button onClick={() => edit(bot)}>编辑示例</button>
-            </div>
+            <BotGreeting name={props.displayName}>
+              {project?.Name} ·{' '}
+              <button className="guide" onClick={() => show(true)}>
+                查看项目范围 ›
+              </button>
+            </BotGreeting>
           )}
           {attachment && (
             <Dialog title="核对附件项目" close={() => attach(undefined)}>
@@ -379,7 +369,7 @@ export function ProjectBots(props: Props) {
               )}
             </div>
           )}
-          <div className="review-input bot-input">
+          <div className="review-input bot-input relay-box">
             <textarea
               aria-label="任务目标"
               placeholder={
@@ -463,13 +453,26 @@ export function ProjectBots(props: Props) {
               )}
               <button
                 className="primary"
+                aria-label={live ? '询问主控' : batch ? '调整方案' : '只读规划'}
+                title={live ? '询问主控' : batch ? '调整方案' : '只读规划'}
                 disabled={live ? busy || !draft.trim() : !canPlan}
                 onClick={send}
               >
-                {live ? '询问主控' : batch ? '调整方案' : '只读规划'}
+                {live ? '询问主控' : batch ? '调整方案' : <ArrowUp size={18} />}
               </button>
             </div>
           </div>
+          {!batch && (
+            <BotExamples
+              edit={() => edit(bot)}
+              examples={bot.Examples.filter((x) => !x.Hidden).map((x) => ({
+                title: x.Title,
+                text: x.Text,
+                Icon: icons[x.Icon as keyof typeof icons] ?? ListChecks,
+                click: () => put(draft + (draft && !draft.endsWith('\n') ? '\n' : '') + x.Text),
+              }))}
+            />
+          )}
         </>
       )}
       {scope && (
@@ -480,6 +483,14 @@ export function ProjectBots(props: Props) {
       {form && (
         <Dialog title={form.ID ? '编辑示例' : '创建 Bot'} close={() => edit(undefined)} busy={busy}>
           <div className="bot-form">
+            {!form.ID && (
+              <div className="bot-intro">
+                <Mascot />
+                <span>
+                  项目助手<small>主控拆分任务、汇总结果，子 Agent 在独立会话中执行。</small>
+                </span>
+              </div>
+            )}
             {form.ID ? (
               <>
                 {form.Examples.map((x, i) => {
