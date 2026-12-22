@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+[FIX-20 工作台修订](114-workbench.md)　#20–#30 共用一个体验版，涵盖目录更换、原线程选模及阅读交互。
+
 [AG-24 自动接入](113-agent-setup.md)　Installation 新增可选 SetupStage 与 LoginAction，移除 PrepareAntigravity。
 
 [AG-18–23 原生会话](112-native-history.md)　DiscoverNative(agent, program, project) 返回候选数组，project 为空表示已添加项目。LinkNative(token) 返回本地会话 ID，RefreshNative(id) 更新消息，DetachNative(id) 解除展示。样例见实施设计。
