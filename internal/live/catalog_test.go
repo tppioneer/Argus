@@ -160,7 +160,12 @@ func TestEditLocalProject(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer Close(s)
-	if _, e = s.bind(saved, dir); e != nil {
+	// Windows can expand a short TEMP path. Use the same selected path
+	// as the client and independently verify that it names the chosen folder.
+	if !samePath(dir, choice.Directory) {
+		t.Fatal("selected directory identity")
+	}
+	if _, e = s.bind(saved, choice.Directory); e != nil {
 		t.Fatal(e)
 	}
 	for _, p := range s.projects {
