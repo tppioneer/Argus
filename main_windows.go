@@ -66,7 +66,8 @@ func main() {
 			h = min(h, screen.WorkArea.Height)
 		}
 		app.Window.NewWithOptions(application.WebviewWindowOptions{
-			Name: "workbench", Title: "Argus", URL: "/", Frameless: true,
+			EnableFileDrop: true,
+			Name:           "workbench", Title: "Argus", URL: "/", Frameless: true,
 			InitialPosition: application.WindowCentered,
 			Width:           w, Height: h, MinWidth: min(1000, w), MinHeight: min(600, h),
 		})

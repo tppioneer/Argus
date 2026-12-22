@@ -104,7 +104,7 @@ func inspectAgy(ctx context.Context, i agent.Installation) agent.Installation {
 		return i
 	}
 	i.Account = "已取得 CLI 模型 · " + i.DefaultModel
-	i.Features = agent.Features{ReadOnly: true, Text: true, Resume: h.resume() || h.AgentCapabilities.LoadSession, Questions: true, Permission: true, Queue: true, Interrupt: true, Steer: true, Stream: true, ProjectRead: true}
+	i.Features = agent.Features{Image: h.AgentCapabilities.PromptCapabilities.Image, ReadOnly: true, Text: true, Resume: h.resume() || h.AgentCapabilities.LoadSession, Questions: true, Permission: true, Queue: true, Interrupt: true, Steer: true, Stream: true, ProjectRead: true}
 	i.Reason = ""
 	return i
 }

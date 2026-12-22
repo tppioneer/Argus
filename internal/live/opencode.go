@@ -44,7 +44,16 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 	if _, e := s.bind(c.ProjectID, c.Directory); e != nil {
 		return "", e
 	}
-	text := c.Text
+	features := info.Features
+	if a != nil {
+		features = a.Installation.Features
+	}
+	for _, file := range c.Files {
+		if file.MIME != "text/plain" && !features.Image {
+			return "", errors.New("当前 Agent 未声明图片输入能力，请切换至支持图片的 Agent 或移除图片")
+		}
+	}
+	text := withTextFiles(c.Text, c.Files)
 	var attachment *Change
 	native := c.Agent != "opencode"
 	if c.ReadPath != "" {
@@ -115,7 +124,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		if a.State != "running" || !a.Installation.Features.Steer || a.nativeGuide == nil || a.Turn != c.Turn || a.waiting() {
 			return "", stale
 		}
-		guide := Item{ID: c.ID, Text: c.Text}
+		guide := Item{ID: c.ID, Text: c.Text, Files: c.Files}
 		if c.Action == "promote" {
 			i := slices.IndexFunc(a.Queue, func(q Item) bool { return q.ID == c.Target })
 			if i < 0 {
@@ -132,18 +141,20 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		guide.State = "sending"
 		guide.ExecutionID = a.ExecutionID
 		guide.Turn = a.Turn
+		outgoing := guide
+		guide.Files = fileLabels(guide.Files)
 		a.put(guide)
 		if e := s.commit(a, &c); e != nil {
 			return "", e
 		}
-		a.nativeGuide <- guide
+		a.nativeGuide <- outgoing
 		a.nativeGuide = nil
 		return a.ID, nil
 	case "enqueue":
 		if !a.Installation.Features.Queue || a.State != "running" && len(a.Queue) == 0 || strings.TrimSpace(c.Text) == "" {
 			return "", stale
 		}
-		a.Queue = append(a.Queue, Item{ID: c.ID, ExecutionID: uid(), Role: "user", Text: c.Text, State: "queued"})
+		a.Queue = append(a.Queue, Item{ID: c.ID, ExecutionID: uid(), Role: "user", Text: c.Text, Files: c.Files, State: "queued"})
 	case "remove":
 		found := false
 		for _, q := range a.Queue {
@@ -215,7 +226,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 				a.initialBatch = b
 			}
 			a.Changes = append(a.Changes, x)
-			text = x.request(c.Text)
+			text = x.request(text)
 		}
 		a.ExecutionID = execution
 		if batch != nil {
@@ -224,7 +235,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		a.Turn = uid()
 		a.State = "running"
 		a.Notice = ""
-		a.put(Item{ID: c.ID, ExecutionID: a.ExecutionID, Role: "user", State: "complete", Assignment: batch.dispatchCard(), Text: c.Text, Turn: a.Turn})
+		a.put(Item{ID: c.ID, ExecutionID: a.ExecutionID, Role: "user", State: "complete", Assignment: batch.dispatchCard(), Text: c.Text, Files: fileLabels(c.Files), Turn: a.Turn})
 		a.transition(a.ExecutionID, "running")
 	default:
 		return "", stale
@@ -235,13 +246,13 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 	if c.Action == "new" || c.Action == "send" {
 		if native {
 			a.attachment = attachment
-			s.startNative(a, text)
+			s.startNative(a, text, c.Files)
 			return a.ID, nil
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		a.checkCancel = cancel
 		s.wg.Add(1)
-		go s.runOpen(ctx, cancel, a, c.Text)
+		go s.runOpen(ctx, cancel, a, text)
 	}
 	return a.ID, nil
 }
@@ -360,6 +371,6 @@ func (s *Service) continueProposal(a *session, c Command, id, execution, label, 
 	if e := s.commit(a, &c); e != nil {
 		return e
 	}
-	s.startNative(a, text)
+	s.startNative(a, text, nil)
 	return nil
 }

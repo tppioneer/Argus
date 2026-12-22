@@ -32,7 +32,7 @@ func TestCodexConversation(t *testing.T) {
 	gate := make(chan struct{})
 	var interrupt, ask, answerSeen, plan, updatingTask atomic.Bool
 	var calls atomic.Int32
-	var guideSeen atomic.Bool
+	var guideSeen, filesSeen atomic.Bool
 	var holdTasks, stopFirstTask atomic.Bool
 	release := make(chan struct{})
 	awaitRelease := func(r *http.Request) {
@@ -54,6 +54,9 @@ func TestCodexConversation(t *testing.T) {
 			return
 		}
 		b, _ := io.ReadAll(r.Body)
+		if strings.Contains(string(b), "argus-file-ok") && strings.Contains(string(b), "input_image") && strings.Contains(string(b), "data:image/png;base64,") {
+			filesSeen.Store(true)
+		}
 		if strings.Contains(string(b), "USE_GREEN") {
 			guideSeen.Store(true)
 		}
@@ -157,6 +160,9 @@ func TestCodexConversation(t *testing.T) {
 	}()
 	send := func(id, op, text, turn string) string {
 		c := Command{ID: uid(), Session: id, Action: op, Text: text, Turn: turn, Directory: s.directory, Program: exe}
+		if text == "ALPHA" {
+			c.Files = []Attachment{{Name: "note.txt", Data: "YXJndXMtZmlsZS1vaw=="}, {Name: "screen.png", Data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="}}
+		}
 		session, e := s.Dispatch(c)
 		if e != nil {
 			t.Fatal(op, e)
@@ -213,7 +219,10 @@ func TestCodexConversation(t *testing.T) {
 	live := wait(a, func(v View) bool {
 		return len(v.Messages) >= 2 && v.Messages[1].Text == "OK" && v.Messages[1].State == "streaming"
 	})
-	t.Log("A streaming partial text before turn completion")
+	if !filesSeen.Load() || len(live.Messages[0].Files) != 2 || live.Messages[0].Text != "ALPHA" {
+		t.Fatal("message attachments not confirmed", filesSeen.Load(), len(live.Messages[0].Files))
+	}
+	t.Log("A streaming partial text before turn completion, file and image received")
 	send(a, "enqueue", "AFTER", "")
 	b := send("", "new", "BETA", "")
 	other := wait(b, ready)

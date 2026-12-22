@@ -21,6 +21,9 @@ func (s *Service) Dispatch(c Command) (string, error) {
 	return s.dispatch(c, nil)
 }
 func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
+	if err := c.validateFiles(); err != nil {
+		return "", err
+	}
 	var info agent.Installation
 	if c.Action == "new" || c.Action == "resume" {
 		// Do not suspend other threads while the selected CLI exports its schema.
@@ -154,7 +157,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	}
 	text := strings.TrimSpace(c.Text)
 	idx := slices.IndexFunc(a.Queue, func(it Item) bool { return it.ID == c.Target })
-	it := Item{ID: c.ID, Role: "user", Text: c.Text, Assignment: batch.dispatchCard()}
+	it := Item{Files: c.Files, ID: c.ID, Role: "user", Text: c.Text, Assignment: batch.dispatchCard()}
 	if c.Action == "new" || c.Action == "send" || c.Action == "enqueue" {
 		it.ExecutionID = uid()
 		if batch != nil && batch.launch != 0 {
@@ -266,8 +269,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		it.Role = "guide"
 		it.ExecutionID = a.ExecutionID
 		it.Turn = a.Turn
-		a.put(it)
 		call = action{"turn/steer", it.ID, a.input(it)}
+		it.Files = fileLabels(it.Files)
+		a.put(it)
 		call.params["expectedTurnId"] = a.Turn
 	case "stop":
 		if a.State == "testing" && a.checkCancel != nil && a.ExecutionID == c.Target {
@@ -311,7 +315,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 }
 
 func (a *session) input(it Item) object {
-	return object{"threadId": a.Thread, "clientUserMessageId": it.ID, "input": []object{{"type": "text", "text": it.Text, "text_elements": []string{}}}}
+	return object{"threadId": a.Thread, "clientUserMessageId": it.ID, "input": promptParts(withTextFiles(it.Text, it.Files), it.Files, true)}
 }
 func (a *session) start(it Item) action {
 	if it.ExecutionID == "" {
@@ -323,14 +327,15 @@ func (a *session) start(it Item) action {
 	a.Notice = ""
 	a.Turn = ""
 	it.State = "sending"
-	a.put(it)
 	params := a.input(it)
+	it.Files = fileLabels(it.Files)
+	a.put(it)
 	params["environments"] = []string{}
 	if a.Installation.Features.Questions {
 		params["collaborationMode"] = object{"mode": "plan", "settings": object{"model": a.Model, "reasoning_effort": nil, "developer_instructions": clarifyInstructions}}
 	}
 	if x := a.change(); x != nil && x.State == "planning" {
-		x.plan(params, it)
+		x.plan(params)
 	}
 	if a.Planner {
 		params["outputSchema"] = planSchema()

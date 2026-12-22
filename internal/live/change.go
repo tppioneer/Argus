@@ -170,13 +170,13 @@ func (a *session) change() *Change {
 	}
 	return x
 }
-func (x *Change) plan(params object, it Item) {
+func (x *Change) plan(params object) {
 	schema := object{"type": "object", "additionalProperties": false, "properties": object{
 		"summary": object{"type": "string"}, "verification": object{"type": "string"}, "content": object{"type": "string"},
 	}, "required": []string{"summary", "verification", "content"}}
 	params["outputSchema"] = schema
-	message := x.instructions(it.Text)
-	params["input"] = []object{{"type": "text", "text": message, "text_elements": []string{}}}
+	input := params["input"].([]object)
+	input[0]["text"] = x.instructions(input[0]["text"].(string))
 	delete(params, "collaborationMode")
 }
 func (x *Change) request(text string) string {

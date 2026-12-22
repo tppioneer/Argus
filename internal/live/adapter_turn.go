@@ -58,23 +58,24 @@ func inspectOpenACP(ctx context.Context, i agent.Installation) agent.Installatio
 		return i
 	}
 	i.Protocol = "ACP v1"
-	i.Features = agent.Features{Text: true, ReadOnly: true, Queue: true, Interrupt: true, Resume: h.resume() || h.AgentCapabilities.LoadSession, Stream: true, ProjectRead: true, Propose: true, Apply: true, Verify: true}
+	i.Features = agent.Features{Image: h.AgentCapabilities.PromptCapabilities.Image, Text: true, ReadOnly: true, Queue: true, Interrupt: true, Resume: h.resume() || h.AgentCapabilities.LoadSession, Stream: true, ProjectRead: true, Propose: true, Apply: true, Verify: true}
 	i.Tools = "工具关闭 · 仅附加用户指定的源码"
 	i.Reason = ""
 	return i
 }
 
 type nativeTurn struct {
+	files                                               []Attachment
 	identity, thread, model, root, program, agent, text string
 	attachment                                          *Change
 	guide                                               chan Item
 	stop                                                chan struct{}
 }
 
-func (s *Service) startNative(a *session, text string) {
+func (s *Service) startNative(a *session, text string, files []Attachment) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	a.checkCancel = cancel
-	n := nativeTurn{a.ExecutionID, a.Thread, a.Model, filepath.Join(filepath.Dir(s.directory), "sessions", a.ID), a.Program, a.Installation.Agent, text, a.attachment, make(chan Item, 1), make(chan struct{})}
+	n := nativeTurn{files, a.ExecutionID, a.Thread, a.Model, filepath.Join(filepath.Dir(s.directory), "sessions", a.ID), a.Program, a.Installation.Agent, text, a.attachment, make(chan Item, 1), make(chan struct{})}
 	if n.agent == "dsh" {
 		n.model = dshModel
 	}
@@ -154,11 +155,13 @@ func (s *Service) nextNative(a *session) error {
 	a.Notice = ""
 	it.Turn = a.Turn
 	it.State = "complete"
+	files := it.Files
+	it.Files = fileLabels(files)
 	a.put(it)
 	if e := s.commit(a, nil); e != nil {
 		return e
 	}
-	s.startNative(a, it.Text)
+	s.startNative(a, withTextFiles(it.Text, files), files)
 	return nil
 }
 func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *session, n *nativeTurn) (string, error) {
@@ -333,10 +336,11 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 			case <-done:
 				return
 			case it := <-n.guide:
-				err := c.send(object{"id": it.ID, "method": "session/prompt", "params": object{"sessionId": n.thread, "prompt": []object{{"type": "text", "text": it.Text}}}})
+				err := c.send(object{"id": it.ID, "method": "session/prompt", "params": object{"sessionId": n.thread, "prompt": promptParts(withTextFiles(it.Text, it.Files), it.Files, false)}})
 				s.mu.Lock()
 				defer s.mu.Unlock()
 				if a.ExecutionID == n.identity && !s.closed && !s.broken {
+					it.Files = fileLabels(it.Files)
 					it.State = "recorded"
 					if err != nil {
 						it.State = "unconfirmed"
@@ -348,7 +352,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		}()
 	}
 	var result struct{ StopReason string }
-	e = c.call("session/prompt", object{"sessionId": n.thread, "prompt": []object{{"type": "text", "text": n.text}}}, &result)
+	e = c.call("session/prompt", object{"sessionId": n.thread, "prompt": promptParts(n.text, n.files, false)}, &result)
 	if e != nil {
 		return "", e
 	}

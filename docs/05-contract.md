@@ -590,3 +590,10 @@ AG-17 在 ModelPool 返回值中增加 Products，示例为 `{"codex":{"Cursor":
 
 ### FIX-13 · 本机项目
 `PickProjectDirectory() → {Token, Directory}` 只调用原生目录选择器，取消返回空字段并保留已有草稿。宿主仅保留最近一次有效选择。示例 `CreateProject(token, "Slate Desktop", "slate") → projectID`，复核目录身份，通过同一事务写入项目和展示信息。前端按 ID 选中项目。已有可见目录提示打开，已隐藏项目沿用原 ID。原先选择即写入的 ChooseDirectory 接口退出。
+
+### FIX-12 · 本机附件与会话菜单
+`Dispatch` 的 new、send、enqueue、steer 可附 `Files`，示例 `[{"Name":"note.txt","Data":"b2s="}]`。Data 为不含 URL 前缀的 Base64。宿主检查内容并填 MIME，渲染端不传文件绝对路径。最多 12 项，共 8 MiB，UTF-8 正文和文本附件共 256000 字节。纯附件使用「请查看所附文件。」作为正文。未声明图片能力的外部适配器返回错误，草稿保留。
+
+Codex 使用 turn/start 或 turn/steer 的 text 和 image，ACP 根据 promptCapabilities.image 传图片。文本适配器收到标明文件名和边界的正文。待发送内容随准备态或队列持久化，发起后投影仅含名称与 MIME，客户端快照不回传文件体。模型服务、CLI 自身和本地队列仍可能保留内容。附件不授予写入权限。
+
+侧栏与顶部共用 OrganizeSession、ArchivePreview、Archive、RestoreArchive。两条同名记录以 ID 区分，单条归档限定 Clean=false，操作后由 ReadEvents 刷新。

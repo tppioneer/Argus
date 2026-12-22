@@ -367,7 +367,8 @@ func (a *session) merge(turnID string, n nativeItem, done bool) bool {
 			prior := a.Items[i]
 			it.ID = prior.ID
 			it.Role = prior.Role
-			if it.Text == "" {
+			it.Files = fileLabels(prior.Files)
+			if it.Text == "" || len(it.Files) > 0 {
 				it.Text = prior.Text
 			}
 			a.dropQueue(it.ID)

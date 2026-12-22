@@ -1,0 +1,72 @@
+.live .composer .attach {
+  flex: none;
+  width: 29px;
+  height: 29px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.live .composer .attach:hover {
+  color: var(--accent);
+  background: var(--argus-chat-tint);
+}
+.attachment-tray {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 2px 1px 7px;
+}
+.attachment-tray > div {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--argus-chat-tint);
+  border-radius: 10px;
+  padding: 4px;
+}
+.attachment-tray button {
+  padding: 3px;
+  gap: 6px;
+  font-size: 12px;
+}
+.attachment-tray span {
+  max-width: 155px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.attachment-tray img {
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+dialog:has(.attachment-preview) {
+  width: min(720px, 80vw);
+}
+.attachment-preview {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.attachment-preview pre {
+  overflow: auto;
+  white-space: pre-wrap;
+  max-height: 58vh;
+  user-select: text;
+}
+.attachment-preview img {
+  max-width: 100%;
+  max-height: 58vh;
+  display: block;
+  margin: 12px auto 0;
+}
+.live .write-space footer .dropdown.inline .dropdown-menu,
+.live .draft footer .dropdown.inline .dropdown-menu {
+  inset: auto 0 calc(100% + 5px) auto;
+  width: 188px;
+}
+.live .user-message .attachment-label {
+  display: block;
+  color: inherit;
+  font-size: 12px;
+  margin-top: 4px;
+}

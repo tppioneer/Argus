@@ -10,6 +10,7 @@ import (
 )
 
 type Features struct {
+	Image                                                                                          bool `json:",omitempty"`
 	ProjectRead, Propose, Apply, Verify, Permission                                                bool
 	Text, Stream, Queue, Steer, Interrupt, Resume, Pagination, Questions, ReadOnly, StructuredEdit bool
 }

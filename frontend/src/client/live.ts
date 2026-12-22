@@ -15,6 +15,7 @@ export type DispatchCard = {
   Decision: string
 }
 export type LiveItem = {
+  Files?: { Name: string; MIME: string }[]
   Assignment?: DispatchCard
   ExecutionID: string
   ID: string
@@ -89,7 +90,7 @@ type Command = {
   TargetRevision?: number
   Agent?: string
   Model?: string
-  ReadPath?: string
+  Files?: { Name: string; Data: string }[]
   EditPath?: string
   ID: string
   ProjectID: string

@@ -17,7 +17,8 @@ export async function liveJourney(run) {
   process.env.CODEX_HOME = home
   delete process.env.OPENAI_API_KEY
   delete process.env.CODEX_API_KEY
-  let mcpCalls = 0
+  let mcpCalls = 0,
+    attachmentDelivery = false
   let calls = 0,
     release
   const gate = new Promise((done) => {
@@ -38,8 +39,16 @@ export async function liveJourney(run) {
       res.end()
       return
     }
-    for await (const _ of req) {
-    } // Drain without persisting the prompts.
+    const chunks = []
+    for await (const chunk of req) if (!calls) chunks.push(chunk)
+    if (!calls) {
+      const body = Buffer.concat(chunks).toString()
+      attachmentDelivery =
+        body.includes('attachment-login') &&
+        body.includes('attachment-retry') &&
+        body.includes('input_image') &&
+        !body.includes('attachment-removed')
+    }
     const n = ++calls
     const groups = n === 9 ? [[1, 6], [2], [3], [4, 5]] : [[1, 6], [2], [3], [4], [5]]
     const sample =
@@ -336,11 +345,50 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await form.getByRole('button', { name: '取消' }).click()
       await form.waitFor({ state: 'hidden' })
       await input.fill(title)
+      const composer = page.locator('.composer')
+      const tray = composer.locator('.attachment-tray')
+      const chooseFile = page.waitForEvent('filechooser')
+      await click('添加附件')
+      await (
+        await chooseFile
+      ).setFiles([
+        { name: 'login.md', mimeType: 'text/plain', buffer: Buffer.from('attachment-login') },
+        { name: 'old.txt', mimeType: 'text/plain', buffer: Buffer.from('attachment-removed') },
+      ])
+      await click('预览 login.md')
+      await page.locator('.attachment-preview pre').getByText('attachment-login').waitFor()
+      await page.keyboard.press('Escape')
+      await click('移除 old.txt')
+      await input.evaluate((el) => {
+        const data = new DataTransfer()
+        data.items.add(new File(['attachment-retry'], 'retry.log', { type: 'text/plain' }))
+        el.dispatchEvent(
+          new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }),
+        )
+        const paste = new DataTransfer()
+        const png = Uint8Array.from(
+          atob(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+          ),
+          (c) => c.charCodeAt(0),
+        )
+        paste.items.add(new File([png], 'screen.png', { type: 'image/png' }))
+        el.dispatchEvent(
+          new ClipboardEvent('paste', { clipboardData: paste, bubbles: true, cancelable: true }),
+        )
+      })
+      await tray.locator('img').waitFor()
+      assert.equal(await tray.locator('button[aria-label^="预览 "]').count(), 3)
+      assert.equal(await input.inputValue(), title)
+      assert.equal(calls, 0)
+      await input.focus()
+      await capture('codex-attachments')
       await input.press('Enter')
       await page
         .locator('[data-role=assistant]')
         .getByText('正在整理登录超时', { exact: true })
         .waitFor()
+      assert.ok(attachmentDelivery)
       await input.fill(queued)
       await input.press('Enter')
       await page.locator('.queued').getByText(queued).waitFor()
@@ -491,7 +539,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         '-m',
         'baseline',
       )
-      await click('修改文件')
+      await page.getByRole('combobox', { name: '本轮权限' }).click()
+      await page.getByRole('option', { name: '提出修改方案' }).click()
       await page.getByRole('textbox', { name: '项目相对路径' }).fill('sum.js')
       await click('选择文件')
       const input = page.getByRole('textbox', { name: 'Codex 消息' })
@@ -731,6 +780,61 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await hit.click()
       await assignment.getByText('Bot 派发', { exact: true }).waitFor()
       assert.equal(calls, 15)
+      const first = await page.locator('aside .thread.active').getAttribute('data-record')
+      const second = await page.evaluate(async (id) => {
+        const service = 'argus.local/desktop/internal/live.Service.'
+        const snap = await window.wails.Call.ByName(service + 'Snapshot')
+        const a = snap.Sessions.find((s) => s.ID === id)
+        const b = snap.Sessions.find(
+          (s) =>
+            s.ID !== id &&
+            s.ProjectID === a.ProjectID &&
+            !s.TaskID &&
+            !s.Archived &&
+            !s.History &&
+            !s.Imported &&
+            !s.ExecutionID,
+        )
+        await window.wails.Call.ByName(service + 'OrganizeSession', b.ID, 'rename', a.Title)
+        return b.ID
+      }, first)
+      const row = page
+        .locator('aside .thread[data-record="' + second + '"]')
+        .filter({ hasText: '恢复搜索条件' })
+      await row.hover()
+      await row.locator('..').getByRole('combobox').click()
+      const archive = page.getByRole('option', { name: '归档会话', exact: true })
+      await archive.waitFor()
+      await capture('codex-side-menu', true)
+      await archive.click()
+      const confirmation = page.getByRole('dialog', { name: '归档会话', exact: true })
+      await confirmation.getByRole('button', { name: '取消', exact: true }).click()
+      await confirmation.waitFor({ state: 'hidden' })
+      assert.equal(
+        await page.locator('aside .thread').filter({ hasText: '恢复搜索条件' }).count(),
+        2,
+      )
+      await row.click({ button: 'right' })
+      await archive.click()
+      await confirmation.getByRole('button', { name: '确认', exact: true }).click()
+      await row.waitFor({ state: 'detached' })
+      assert.equal(await page.locator('aside .thread.active').getAttribute('data-record'), first)
+      assert.equal(
+        await page
+          .locator('aside .tree')
+          .getByText(/已归档/)
+          .count(),
+        0,
+      )
+      await click('归档与回收')
+      await page
+        .locator('.storage-filters button')
+        .filter({ hasText: /已归档 1/ })
+        .click()
+      await page.getByLabel('搜索会话或分支').fill('恢复搜索条件')
+      await click('恢复此会话')
+      await row.waitFor()
+      await page.locator('.space-page').waitFor({ state: 'hidden' })
       await click('我的 Bot')
       await page.locator('.crumbs').filter({ hasText: '我的 Bot › 巡检助手' }).waitFor()
       await page.locator('.project-bots').getByText('回收空间', { exact: true }).click()

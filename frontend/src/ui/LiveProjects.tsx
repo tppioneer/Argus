@@ -5,7 +5,7 @@ import type { LiveProject, LiveSession } from '../client/live.js'
 
 import { AgentIcon } from './Agent.js'
 
-import { listProject, inHistory, source } from './LiveCatalog.js'
+import { SessionActions, listProject, inHistory, source } from './LiveCatalog.js'
 type Props = {
   section?: 'inbox' | 'archive'
   search: () => void
@@ -54,7 +54,7 @@ export function LiveProjects({
 }: Props) {
   const waiting = sessions.flatMap((s) => (s.Decisions ?? []).filter((d) => d.State === 'pending'))
   const [folded, set] = useState<string[]>([])
-  const all: LiveProject[] = sessions.some((s) => !s.ProjectID)
+  const all: LiveProject[] = sessions.some((s) => !s.Archived && !s.ProjectID)
     ? [
         ...projects,
         { ID: '', Name: '本地历史', Directory: '原项目未确认', Available: false, Branch: '' },
@@ -78,7 +78,6 @@ export function LiveProjects({
     >
       {all.map((p) => {
         const expanded = !folded.includes(p.ID)
-        const archive = sessions.filter((s) => s.Archived && s.ProjectID === p.ID)
         const rows = sessions
           .filter((s) => !s.Archived && listProject(s) === p.ID)
           .sort((a, b) => Number(!!b.Pinned) - Number(!!a.Pinned))
@@ -97,28 +96,40 @@ export function LiveProjects({
           const original =
             s.ProjectID !== p.ID ? projects.find((x) => x.ID === s.ProjectID)?.Name : ''
           return (
-            <button
-              className={'thread ' + (!section && !botPage && s.ID === active ? 'active' : '')}
+            <div
               key={s.ID}
-              onClick={() => pick(s.ProjectID, s.ID)}
-              disabled={busy}
-              title={s.Title + ' · ' + agent + ' · ' + s.Directory}
-              data-record={s.ID}
+              className="live-thread-row"
+              onContextMenu={(e) => {
+                e.preventDefault()
+                if (busy) return
+                const button = e.currentTarget.querySelector<HTMLButtonElement>('.dropdown-trigger')
+                button?.focus({ preventScroll: true })
+                if (button?.getAttribute('aria-expanded') === 'false') button.click()
+              }}
             >
-              <AgentIcon id={s.Installation?.Agent || 'codex'} size={16} />
-              <span>{s.Title}</span>
-              {s.Pinned && <Pin size={12} aria-label="已置顶" />}
-              {(original || agent !== 'Codex' || rows.some((r) => source(r) !== agent)) && (
-                <small className="source-tag">{original || agent}</small>
-              )}
-              {waiting.some((d) => d.SessionID === s.ID) ? (
-                <i aria-label="待处理" />
-              ) : s.Queue?.length ? (
-                <small>排队 {s.Queue.length}</small>
-              ) : s.State === 'running' ? (
-                <i aria-label="运行中" />
-              ) : null}
-            </button>
+              <button
+                className={'thread ' + (!section && !botPage && s.ID === active ? 'active' : '')}
+                onClick={() => pick(s.ProjectID, s.ID)}
+                disabled={busy}
+                title={s.Title + ' · ' + agent + ' · ' + s.Directory}
+                data-record={s.ID}
+              >
+                <AgentIcon id={s.Installation?.Agent || 'codex'} size={16} />
+                <span>{s.Title}</span>
+                {s.Pinned && <Pin size={12} aria-label="已置顶" />}
+                {(original || agent !== 'Codex' || rows.some((r) => source(r) !== agent)) && (
+                  <small className="source-tag">{original || agent}</small>
+                )}
+                {waiting.some((d) => d.SessionID === s.ID) ? (
+                  <i aria-label="待处理" />
+                ) : s.Queue?.length ? (
+                  <small>排队 {s.Queue.length}</small>
+                ) : s.State === 'running' ? (
+                  <i aria-label="运行中" />
+                ) : null}
+              </button>
+              <SessionActions sidebar s={s} projects={projects} busy={busy} />
+            </div>
           )
         }
         return (
@@ -143,12 +154,6 @@ export function LiveProjects({
                   <details>
                     <summary>历史会话 · {history.length}</summary>
                     {history.map(thread)}
-                  </details>
-                )}
-                {archive.length > 0 && (
-                  <details>
-                    <summary>已归档 · {archive.length}</summary>
-                    {archive.map(thread)}
                   </details>
                 )}
               </div>

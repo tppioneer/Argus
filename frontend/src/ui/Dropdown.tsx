@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 
 export type Option = { value: string; label: string; description?: string; icon?: ReactNode }
@@ -12,7 +12,7 @@ type Props = {
   options: readonly Option[]
   busy: boolean
   select: (value: string) => void
-  placement?: 'below' | 'inline'
+  placement?: 'below' | 'inline' | 'floating'
 }
 
 export function Dropdown({
@@ -37,6 +37,33 @@ export function Dropdown({
   const selected = Math.max(0, values.indexOf(value))
   const indexOfCursor = cursor === null ? -1 : values.indexOf(cursor)
   const active = indexOfCursor < 0 ? selected : indexOfCursor
+
+  const anchor = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    if (!open || placement !== 'floating') return
+    const el = anchor.current,
+      menu = list.current?.parentElement
+    if (!el || !menu) return
+    const place = () => {
+      const rect = el.getBoundingClientRect()
+      menu.style.left =
+        Math.max(8, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 8)) + 'px'
+      menu.style.top =
+        Math.max(
+          8,
+          rect.bottom + menu.offsetHeight + 12 > window.innerHeight
+            ? rect.top - menu.offsetHeight - 4
+            : rect.bottom + 4,
+        ) + 'px'
+    }
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    return () => {
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+    }
+  }, [open, placement])
 
   function move(index: number) {
     setCursor(values[index] ?? null)
@@ -131,6 +158,7 @@ export function Dropdown({
       ) : (
         <button
           type="button"
+          ref={anchor}
           className="dropdown-trigger"
           title={current?.description}
           role="combobox"

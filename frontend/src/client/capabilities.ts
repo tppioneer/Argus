@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type Features = Partial<
-  Record<'ProjectRead' | 'Propose' | 'Apply' | 'Verify' | 'Permission', boolean>
+  Record<'Image' | 'ProjectRead' | 'Propose' | 'Apply' | 'Verify' | 'Permission', boolean>
 > &
   Record<
     | 'Text'

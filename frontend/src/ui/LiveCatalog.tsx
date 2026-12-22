@@ -1,5 +1,19 @@
 import { useEffect, useState } from 'react'
-import { Search, ChevronRight, Eye, EyeOff, Pencil, FolderOpen } from 'lucide-react'
+import {
+  Pin,
+  PinOff,
+  Archive,
+  History,
+  List,
+  FolderInput,
+  Ellipsis,
+  Search,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  Pencil,
+  FolderOpen,
+} from 'lucide-react'
 import { livePort, type LiveProject, type LiveSession, type Snapshot } from '../client/live.js'
 import { host } from '../client/projectBots.js'
 import { programNames } from './AgentHistory.js'
@@ -353,10 +367,12 @@ export function ManageProjects({
 
 type ArchiveRow = { ID: string; Block: string; Token: string }
 export function SessionActions({
+  sidebar = false,
   s,
   projects,
   busy,
 }: {
+  sidebar?: boolean
   s: LiveSession
   projects: LiveProject[]
   busy: boolean
@@ -368,14 +384,19 @@ export function SessionActions({
   const [writing, lock] = useState(false)
   const pending = busy || writing
   const options = [
-    { value: s.Pinned ? 'unpin' : 'pin', label: s.Pinned ? '取消置顶' : '置顶会话' },
-    { value: 'rename', label: '重命名' },
     {
+      icon: s.Pinned ? <PinOff size={15} /> : <Pin size={15} />,
+      value: s.Pinned ? 'unpin' : 'pin',
+      label: s.Pinned ? '取消置顶' : '置顶会话',
+    },
+    { icon: <Pencil size={15} />, value: 'rename', label: '重命名' },
+    {
+      icon: inHistory(s) ? <List size={15} /> : <History size={15} />,
       value: inHistory(s) ? 'list' : 'history',
       label: inHistory(s) ? '移到项目列表' : '移回历史会话',
     },
-    { value: 'move', label: '移至项目' },
-    { value: 'archive', label: '归档会话' },
+    { icon: <FolderInput size={15} />, value: 'move', label: '移至项目' },
+    { icon: <Archive size={15} />, value: 'archive', label: '归档会话' },
   ]
   const close = () => {
     set('')
@@ -413,8 +434,9 @@ export function SessionActions({
     <div className="live-session-menu">
       <Dropdown
         value=""
-        triggerLabel={s.Title}
-        label="会话菜单"
+        triggerLabel={sidebar ? <Ellipsis size={17} /> : s.Title}
+        placement={sidebar ? 'floating' : 'inline'}
+        label={sidebar ? '整理会话 · ' + s.Title : '会话菜单'}
         heading="整理会话"
         busy={pending}
         options={options}
@@ -469,19 +491,25 @@ export function SessionActions({
               </>
             )}
             {mode === 'archive' && (
-              <p>归档「{s.Title}」并断开连接。保留文件、工作树和历史，可在原项目恢复。</p>
+              <p>归档「{s.Title}」将断开连接。保留文件、工作树和历史，可从「归档与回收」恢复。</p>
             )}
+            {mode === 'archive' && <small>会话 ID · {s.ID.slice(0, 8)}</small>}
             {error && <p role="alert">{error}</p>}
-            <button
-              className="primary"
-              disabled={
-                pending ||
-                (mode === 'rename' && !name.trim()) ||
-                (mode === 'move' && (!target || target === listProject(s)))
-              }
-            >
-              确认
-            </button>
+            <footer className="session-actions">
+              <button type="button" disabled={pending} onClick={close}>
+                取消
+              </button>
+              <button
+                className="primary"
+                disabled={
+                  pending ||
+                  (mode === 'rename' && !name.trim()) ||
+                  (mode === 'move' && (!target || target === listProject(s)))
+                }
+              >
+                确认
+              </button>
+            </footer>
           </form>
         </Dialog>
       )}

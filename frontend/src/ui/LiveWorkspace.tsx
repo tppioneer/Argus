@@ -1,3 +1,4 @@
+import { useAttachments, encodeFiles } from './LiveAttachments.js'
 import { Speaker, ToolTrace } from './MessageParts.js'
 import { History, Files } from 'lucide-react'
 import { DispatchSummary, legacyCard } from './DispatchSummary.js'
@@ -11,17 +12,7 @@ import { routing, type Pool } from './LiveModels.js'
 import { ProjectBots } from './ProjectBots.js'
 import { ExecutionHistory } from './ExecutionHistory.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import {
-  ArrowUp,
-  FilePenLine,
-  ListPlus,
-  Monitor,
-  Plug,
-  ShieldCheck,
-  Square,
-  X,
-  Zap,
-} from 'lucide-react'
+import { ArrowUp, ListPlus, Monitor, Plug, ShieldCheck, Square, X, Zap } from 'lucide-react'
 import { livePort, type LiveSession, type Intent } from '../client/live.js'
 import { DesktopFrame, type Controls } from './Controls.js'
 import { AgentIcon } from './Agent.js'
@@ -82,6 +73,7 @@ export function liveMemory() {
     project: '',
     session: '',
     drafts: new Map<string, string>(),
+    files: new Map<string, File[]>(),
     choices: {} as Choices,
     paths: {} as Record<string, string>,
     notes: {} as Record<string, string>,
@@ -286,21 +278,18 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       .catch((e) => report(String(e)))
   }
   const reviewing = session?.Changes?.find((x) => x.CommandID === side)
-  const [readChoices, setRead] = useState<Record<string, boolean>>({})
-  const proposal = id && ready && !queueing && features?.Propose && !features.StructuredEdit
+  const attachments = useAttachments(memory.files, key, busy, report)
+  const message = text.trim() ? text : attachments.files.length ? '请查看所附文件。' : ''
   const canEdit =
-    (features?.StructuredEdit && (!id || (ready && !queueing))) ||
-    (proposal && (!readChoices[key] || !!session?.TaskID))
-  const canRead =
-    !canEdit && features?.ProjectRead && !session?.TaskID && (!id || (ready && !queueing))
-  const fileAction = canRead ? '查阅文件' : '修改文件'
-  const path = canEdit || canRead ? (paths[key] ?? '') : ''
+    (features?.StructuredEdit && !id) ||
+    (id && ready && !queueing && (features?.StructuredEdit || features?.Propose))
+  const path = canEdit ? (paths[key] ?? '') : ''
   const planning = change?.State === 'planning' && change.ExecutionID === session?.ExecutionID
   const canSend =
     !busy &&
     !!project?.Available &&
     !failure &&
-    !!text.trim() &&
+    !!message &&
     (id
       ? !!session && !offline && (queueing || (ready && !unconfirmed))
       : !profile.Disconnected &&
@@ -498,7 +487,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   async function submit(action: Intent, target = '') {
     if (sending.current || failure) return
     const include = ['new', 'send', 'enqueue', 'steer'].includes(action)
-    if (include && (!text.trim() || (action !== 'steer' && !canSend))) return
+    if (include && (!message || (action !== 'steer' && !canSend))) return
     sending.current = true
     lock(true)
     report('')
@@ -510,10 +499,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         Agent: agentId,
         Model: action === 'new' ? model : '',
         Action: action,
-        ReadPath: canRead && (action === 'new' || action === 'send') ? path : '',
+        Files:
+          include && attachments.files.length ? await encodeFiles(attachments.files) : undefined,
         EditPath: canEdit && (action === 'new' || action === 'send') ? path : '',
         Session: id,
-        Text: include ? text : '',
+        Text: include ? message : '',
         Target: target,
         Turn: session?.Turn ?? '',
         Program: program,
@@ -523,6 +513,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       isolate(false)
       if (include) {
         drafts.delete(key)
+        attachments.clear()
         memory.paths = { ...paths, [key]: '' }
         modify(memory.paths)
         memory.positions.delete(key)
@@ -555,7 +546,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             !!profile.Pool ||
             (product === 'codex' && !!pool.Models.length)))) &&
       canSend &&
-      text.trim()
+      message
     ) {
       save()
       showPreview(true)
@@ -808,6 +799,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                                 </small>
                               )}
                               {m.Text}
+                              {m.Files?.map((file, i) => (
+                                <small key={i} className="attachment-label">
+                                  📎 {file.Name}
+                                </small>
+                              ))}
                               {m.State !== 'recorded' && label[m.State] && (
                                 <small>{label[m.State]}</small>
                               )}
@@ -890,7 +886,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     <div>
                       {queue.map((q) => (
                         <div key={q.ID}>
-                          <span>{q.Text}</span>
+                          <span>
+                            {q.Text}
+                            {q.Files?.map((file) => ' · ' + file.Name)}
+                          </span>
                           {active && features?.Steer && (
                             <button
                               disabled={!canGuide || q.State !== 'queued'}
@@ -928,7 +927,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   </div>
                 )}
                 {pending && renderDecision(pending)}
-                <section className="composer">
+                <section className="composer" {...attachments.events}>
+                  {attachments.tray}
                   <textarea
                     aria-label={agentLabel + ' 消息'}
                     ref={input}
@@ -948,6 +948,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     onKeyDown={(e) => enterToSend(e, send)}
                   />
                   <div>
+                    {attachments.add}
                     {!id && (
                       <Dropdown
                         heading="选择本机执行者"
@@ -1024,35 +1025,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           ))}
                       </span>
                     )}
-                    {proposal && !session?.TaskID && (
-                      <Dropdown
-                        heading="文件用途"
-                        label="文件用途"
-                        options={[
-                          { value: 'read', label: '查阅' },
-                          { value: 'propose', label: '建议修改' },
-                        ]}
-                        busy={busy}
-                        value={canRead ? 'read' : 'propose'}
-                        select={(v) => {
-                          setRead({ ...readChoices, [key]: v === 'read' })
-                          modify({ ...paths, [key]: '' })
-                        }}
-                      />
-                    )}
-                    {(canEdit || canRead) && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        className="edit-trigger"
-                        aria-label={fileAction}
-                        title={path || fileAction}
-                        onClick={() => open('edit')}
-                      >
-                        <FilePenLine size={15} />
-                        <span>{path || fileAction}</span>
-                      </button>
-                    )}
                     {queueing ? (
                       <>
                         <button disabled={!canSend} className="add-next" onClick={send}>
@@ -1062,7 +1034,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         {active && features?.Steer && (
                           <button
                             className="guide"
-                            disabled={!canGuide || !text.trim()}
+                            disabled={!canGuide || !message}
                             onClick={() => submit('steer')}
                           >
                             <Zap size={14} />
@@ -1112,15 +1084,32 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   {automatic && <small>预计使用 {predicted}</small>}
                   <span>
                     <ShieldCheck size={14} />
-                    {path
-                      ? canRead
-                        ? '发送时仅附加所选源码'
-                        : '发送时读取文件 · 确认后写入'
-                      : state === 'testing'
-                        ? '验证中'
-                        : pending?.Kind === 'plan'
-                          ? '等待写入许可'
-                          : '只读'}
+                    {canEdit ? (
+                      <Dropdown
+                        label="本轮权限"
+                        heading="本轮权限"
+                        value={path ? 'edit' : 'read'}
+                        options={[
+                          { value: 'read', label: '只读' },
+                          { value: 'edit', label: '提出修改方案' },
+                        ]}
+                        triggerLabel={path ? '确认后写入 · ' + path : '只读'}
+                        busy={busy}
+                        select={(v) => {
+                          if (v === 'edit') open('edit')
+                          else {
+                            memory.paths = { ...paths, [key]: '' }
+                            modify(memory.paths)
+                          }
+                        }}
+                      />
+                    ) : state === 'testing' ? (
+                      '验证中'
+                    ) : pending?.Kind === 'plan' ? (
+                      '等待写入许可'
+                    ) : (
+                      '只读'
+                    )}
                   </span>
                 </footer>
               </div>
@@ -1165,7 +1154,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             <AllocationSummary
               project={project?.Name || directory}
               branch={project?.Branch}
-              task={text}
+              task={message}
               agent={agentId}
               name={agentLabel}
               model={predicted}
@@ -1211,7 +1200,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       )}
       {dialog === 'edit' && (
         <EditFile
-          readOnly={!!canRead}
           path={path}
           close={() => open('')}
           save={(value) => {

@@ -25,6 +25,7 @@ type DispatchCard struct {
 	Decision                      string
 }
 type Item struct {
+	Files                                            []Attachment `json:",omitempty"`
 	ID, Native, Turn, Role, Text, State, ExecutionID string
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
@@ -68,14 +69,15 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
-	TargetRevision                                              int64  `json:",omitempty"`
-	Isolated                                                    bool   `json:",omitempty"`
-	ReadPath                                                    string `json:",omitempty"`
-	Origin, TransferScope                                       string `json:",omitempty"`
-	Agent                                                       string `json:",omitempty"`
-	Model                                                       string `json:",omitempty"`
-	EditPath                                                    string `json:",omitempty"`
-	ProjectID                                                   string `json:",omitempty"`
+	Files                                                       []Attachment `json:",omitempty"`
+	TargetRevision                                              int64        `json:",omitempty"`
+	Isolated                                                    bool         `json:",omitempty"`
+	ReadPath                                                    string       `json:",omitempty"`
+	Origin, TransferScope                                       string       `json:",omitempty"`
+	Agent                                                       string       `json:",omitempty"`
+	Model                                                       string       `json:",omitempty"`
+	EditPath                                                    string       `json:",omitempty"`
+	ProjectID                                                   string       `json:",omitempty"`
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
@@ -375,6 +377,12 @@ func (s *Service) ReadEvents(after int64) (Snapshot, error) {
 		}
 		v := View{a.seq, a.Session, slices.Clone(a.Items)}
 		v.Queue = slices.Clone(a.Queue)
+		for i := range v.Queue {
+			v.Queue[i].Files = fileLabels(v.Queue[i].Files)
+		}
+		for i := range v.Messages {
+			v.Messages[i].Files = fileLabels(v.Messages[i].Files)
+		}
 		v.Changes = slices.Clone(a.Changes)
 		v.Decisions = slices.Clone(a.Decisions)
 		snap.Sessions = append(snap.Sessions, v)
