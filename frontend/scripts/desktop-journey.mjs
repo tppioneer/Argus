@@ -117,6 +117,7 @@ export async function walkthrough(run) {
     await capture('thread')
     await page.getByRole('radio').last().press('Space')
     assert(await page.getByRole('radio').last().isChecked())
+    await page.locator('.project-row').filter({ hasText: 'Nova API' }).hover()
     await click('在 Nova API 新建会话')
     await settled(page)
     assert.equal(await input.inputValue(), '核对登录接口')
