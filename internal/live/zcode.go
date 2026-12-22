@@ -22,6 +22,7 @@ type zPeer struct {
 	written func(string)
 }
 type zSnapshot struct {
+	Messages []zMessage
 	Protocol struct {
 		Name    string
 		Version int
@@ -225,6 +226,15 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 		return "", err
 	}
 	cmd := zCommand(ctx, n.program, n.root)
+	workspace := n.root
+	if n.namespace != "" {
+		linked, space, e := linkedZ(ctx, n.program, n.root)
+		if e != nil || n.thread == "" || space != n.namespace {
+			return "", stale
+		}
+		cmd = linked
+		workspace = n.cwd
+	}
 	if s.connection != nil {
 		cmd = s.connection(ctx, n)
 	} else if !zLayout(n.program) {
@@ -236,7 +246,7 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	}
 	defer c.close()
 	z := zPeer{pipe: c}
-	snap, e := z.connect(n.root, n.thread)
+	snap, e := z.connect(workspace, n.thread)
 	if e != nil {
 		return "", e
 	}
