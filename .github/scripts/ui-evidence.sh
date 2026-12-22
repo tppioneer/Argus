@@ -15,6 +15,6 @@ esac
 baseline=abe1d6dc958806c1889facd8651ba93fe02df9d7
 gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n Argus-Codex-conversation-0.179.0 -D capture
 cp "capture/codex-$scene.png" Windows.png
-gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/design/screenshots/$ref.png?ref=$baseline" > prototype.png
+curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$baseline/design/screenshots/$ref.png" -o prototype.png
 GO111MODULE=off GOTOOLCHAIN=local go run ../.github/scripts/compare.go prototype.png Windows.png Comparison.png
 files+=(Windows.png Comparison.png)
