@@ -27,7 +27,7 @@ import { DesktopFrame, type Controls } from './Controls.js'
 import { AgentIcon } from './Agent.js'
 
 import { usable, useInstallation } from '../client/capabilities.js'
-import { SearchCatalog, ManageProjects, SessionActions } from './LiveCatalog.js'
+import { NewProject, SearchCatalog, ManageProjects, SessionActions } from './LiveCatalog.js'
 import { enterToSend } from './enterToSend.js'
 import { Dropdown } from './Dropdown.js'
 import { ProjectIcon, Welcome } from './Workspace.js'
@@ -125,7 +125,16 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   }, [epoch])
 
   const [dialog, open] = useState<
-    'profile' | 'space' | 'search' | 'settings' | 'projects' | 'inbox' | 'edit' | 'records' | ''
+    | 'create'
+    | 'profile'
+    | 'space'
+    | 'search'
+    | 'settings'
+    | 'projects'
+    | 'inbox'
+    | 'edit'
+    | 'records'
+    | ''
   >('')
   const [pool, updatePool] = useState<Pool>({ Models: [], Loads: {}, Recent: [] })
   const [preview, showPreview] = useState(false)
@@ -554,22 +563,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     }
     void submit(!id ? 'new' : queueing ? 'enqueue' : 'send')
   }
-  async function folder() {
-    lock(true)
-    try {
-      const chosen = await livePort.choose()
-      if (chosen) {
-        const fresh = await livePort.snapshot()
-        update(fresh)
-        const target = fresh.Projects.find((p) => p.Directory === chosen && p.Available)
-        if (target) pick(target.ID)
-      }
-    } catch {
-      report('未能打开目录，请重新选择本地可信项目')
-    } finally {
-      lock(false)
-    }
-  }
+  const folder = () => open('create')
   return (
     <DesktopFrame
       minimize={false}
@@ -1262,6 +1256,15 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       )}
       {dialog === 'search' && (
         <SearchCatalog projects={projects} sessions={sessions} pick={pick} close={() => open('')} />
+      )}
+      {dialog === 'create' && (
+        <NewProject
+          close={back}
+          created={(pid, snap) => {
+            update(snap)
+            pick(pid)
+          }}
+        />
       )}
       {dialog === 'projects' && (
         <ManageProjects

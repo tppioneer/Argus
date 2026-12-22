@@ -587,3 +587,6 @@ ScanAgent 返回数组。以下字段摘自单个安装的模型信息，示例�
 AG-16 新增偏好 DefaultAgent、ModelMode（auto 或 fixed），产品偏好含 Disconnected 和 Extra（模型 ID 到显示服务商的映射）。opencode-acp 的产品设置键为 opencode，连接仍以真实协议和程序路径为准。
 
 AG-17 在 ModelPool 返回值中增加 Products，示例为 `{"codex":{"Cursor":1,"Loads":{"gpt-5.4":1}}}`。Loads 只统计当前产品的活跃占用。旧版 Models 是兼容池，不代表全部已发现型号。Products[id].Pool 在偏好中保存参与项的顺序，缺省使用旧池或启用目录，空数组表示不轮询。新建命令的 Model 可为 auto、default 或具体型号。手选固定项允许不入池，但必须在启用目录中。预览不写入，实际分配在派发时再次计算。
+
+### FIX-13 · 本机项目
+`PickProjectDirectory() → {Token, Directory}` 只调用原生目录选择器，取消返回空字段并保留已有草稿。宿主仅保留最近一次有效选择。示例 `CreateProject(token, "Slate Desktop", "slate") → projectID`，复核目录身份，通过同一事务写入项目和展示信息。前端按 ID 选中项目。已有可见目录提示打开，已隐藏项目沿用原 ID。原先选择即写入的 ChooseDirectory 接口退出。

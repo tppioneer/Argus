@@ -32,7 +32,7 @@ func main() {
 	}
 	codex := openProfile("本机会话", func() (*live.Service, error) {
 		return live.OpenWithStatus(func() (string, error) {
-			return application.Get().Dialog.OpenFile().CanChooseFiles(false).CanChooseDirectories(true).SetTitle("选择授予 Codex 只读访问的可信项目").PromptForSingleSelection()
+			return application.Get().Dialog.OpenFile().CanChooseFiles(false).CanChooseDirectories(true).SetTitle("选择本地项目目录").PromptForSingleSelection()
 		})
 	})
 	live.ConfigurePrograms(codex, func(id string) (string, error) {

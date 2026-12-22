@@ -164,3 +164,78 @@ func (s *Service) LookupOperation(id string) (string, error) {
 	}
 	return session, err
 }
+
+type ProjectChoice struct{ Token, Directory string }
+
+func (s *Service) PickProjectDirectory() (ProjectChoice, error) {
+	if s.pick == nil {
+		return ProjectChoice{}, unavailable
+	}
+	path, err := s.pick()
+	if err != nil {
+		return ProjectChoice{}, errors.New("无法打开目录选择器")
+	}
+	if path == "" {
+		return ProjectChoice{}, nil
+	}
+	path, err = filepath.EvalSymlinks(path)
+	if err != nil {
+		return ProjectChoice{}, errors.New("请选择有效本地目录")
+	}
+	key := identity(path)
+	if key == "" {
+		return ProjectChoice{}, errors.New("请选择有效本地目录")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return ProjectChoice{}, unavailable
+	}
+	s.pendingProject = Project{ID: uid(), Directory: path, key: key}
+	return ProjectChoice{s.pendingProject.ID, path}, nil
+}
+
+func (s *Service) CreateProject(token, name, icon string) (string, error) {
+	title, err := catalogTitle(name, 100)
+	if err != nil {
+		return "", err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return "", unavailable
+	}
+	p := s.pendingProject
+	if token == "" || token != p.ID || !projectIcon(icon) || identity(p.Directory) != p.key {
+		return "", errors.New("请重新选择本地项目目录")
+	}
+	for i, v := range s.projects {
+		if v.key == p.key && samePath(v.Directory, p.Directory) {
+			if !v.Hidden {
+				return "", errors.New("该目录已关联项目「" + v.Name + "」，请从项目管理打开")
+			}
+			if err = s.updateDisplay(i, title, icon, false); err != nil {
+				return "", err
+			}
+			s.projects[i].Available = true
+			s.projects[i].Branch = branch(p.Directory)
+			s.pendingProject = Project{}
+			return v.ID, nil
+		}
+	}
+	p.ID, p.Name, p.Icon, p.Available, p.Branch = uid(), title, icon, true, branch(p.Directory)
+	tx, err := s.db.Begin()
+	if err != nil {
+		return "", unavailable
+	}
+	defer tx.Rollback()
+	if _, err = tx.Exec("INSERT INTO live_projects VALUES(?,?,?)", p.ID, p.Directory, p.key); err != nil {
+		return "", unavailable
+	}
+	if _, err = tx.Exec("INSERT INTO project_display VALUES(?,?,?,0)", p.ID, title, icon); err != nil || tx.Commit() != nil {
+		return "", unavailable
+	}
+	s.pendingProject = Project{}
+	s.projects = append([]Project{p}, s.projects...)
+	return p.ID, nil
+}

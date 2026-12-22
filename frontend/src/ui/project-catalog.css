@@ -122,3 +122,30 @@ dialog:has(> .project-form) {
   padding: 18px;
   color: var(--muted);
 }
+.project-form .project-directory {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: -11px;
+}
+.project-form .project-directory input[readonly] {
+  min-width: 0;
+  margin: 0;
+  text-overflow: ellipsis;
+}
+.project-directory button {
+  white-space: nowrap;
+  gap: 5px;
+  padding: 10px;
+  background: var(--argus-chat-tint);
+  color: var(--accent);
+}
+.project-form footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+.project-form footer button {
+  padding: 8px 16px;
+}

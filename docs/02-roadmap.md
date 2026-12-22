@@ -219,3 +219,6 @@ UI-RE-10 后交付 0.6.0.89。[公共发现与选择](109-agent-selection.md) �
 ### AG-14 至 AG-17 交付索引
 
 [Windows .90 到 .93 的实现与复核](110-agent-experience.md)覆盖安装发现、模型查询、接入与目录、产品轮询。产品代码按工单独立提交，Windows 体验版以各提交的 GitHub Actions 成功并生成 Pre-release 为准。受测 CLI 的型号数量不作为其他版本或账号的验收常量。
+
+### 本机工作台修复
+接 AG-17 按 [工作台 OpenSpec](../openspec/changes/restore-workbench-actions/tasks.md) 顺序交付 FIX-13（新建项目）和 FIX-12（消息附件、单 Agent 与侧栏整理），每单独立体验版。

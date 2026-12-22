@@ -63,7 +63,7 @@ export type LiveSession = {
   Messages: LiveItem[] | null
   Queue: LiveItem[] | null
 }
-type Snapshot = {
+export type Snapshot = {
   Seq: number
   Projects: LiveProject[]
   Programs: string[] | null
@@ -106,7 +106,9 @@ function call<T>(method: string, ...args: unknown[]) {
 }
 export const livePort = {
   snapshot: () => call<Snapshot>('Snapshot'),
-  choose: () => call<string>('ChooseDirectory'),
+  choose: () => call<{ Token: string; Directory: string }>('PickProjectDirectory'),
+  createProject: (token: string, name: string, icon: string) =>
+    call<string>('CreateProject', token, name, icon),
   async dispatch(c: Command) {
     try {
       return await call<string>('Dispatch', c)

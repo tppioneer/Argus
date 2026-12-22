@@ -94,3 +94,33 @@ func TestLiveCatalog(t *testing.T) {
 		t.Fatal("search changed session")
 	}
 }
+
+func TestCreateNamedProject(t *testing.T) {
+	root, dir := t.TempDir(), t.TempDir()
+	s, err := open(root, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.pick = func() (string, error) { return dir, nil }
+	n := len(s.projects)
+	choice, err := s.PickProjectDirectory()
+	if err != nil || len(s.projects) != n || !samePath(dir, choice.Directory) {
+		t.Fatal(choice, err)
+	}
+	id, err := s.CreateProject(choice.Token, "Slate Desktop", "slate")
+	Close(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err = open(root, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer Close(s)
+	for _, p := range s.projects {
+		if p.ID == id && p.Name == "Slate Desktop" && p.Icon == "slate" && samePath(dir, p.Directory) && p.Available {
+			return
+		}
+	}
+	t.Fatal("missing saved project")
+}

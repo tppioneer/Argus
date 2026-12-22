@@ -36,7 +36,7 @@ func (s *Service) updateDisplay(i int, name, icon string, hidden bool) error {
 	if e != nil {
 		return e
 	}
-	if !slices.Contains([]string{"orbit", "nova", "copy", "pixel", "slate", "folder"}, icon) {
+	if !projectIcon(icon) {
 		return stale
 	}
 	if _, e = s.db.Exec("INSERT INTO project_display VALUES (?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET name=excluded.name,icon=excluded.icon,hidden=excluded.hidden", p.ID, title, icon, hidden); e != nil {
@@ -233,4 +233,8 @@ func (s *Service) SearchCatalog(query string) ([]CatalogHit, error) {
 		}
 	}
 	return out, nil
+}
+
+func projectIcon(icon string) bool {
+	return slices.Contains([]string{"orbit", "nova", "copy", "pixel", "slate", "folder"}, icon)
 }

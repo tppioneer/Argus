@@ -15,7 +15,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
-	"strings"
 	"sync"
 
 	_ "modernc.org/sqlite"
@@ -87,6 +86,7 @@ type Service struct {
 	loaded, scheduling bool
 	mu                 sync.Mutex
 	db                 *sql.DB
+	pendingProject     Project
 	pick               func() (string, error)
 	programs           []string
 	book               *programBook
@@ -380,39 +380,6 @@ func (s *Service) ReadEvents(after int64) (Snapshot, error) {
 		snap.Sessions = append(snap.Sessions, v)
 	}
 	return snap, nil
-}
-func (s *Service) ChooseDirectory() (string, error) {
-	if s.pick == nil {
-		return "", unavailable
-	}
-	path, err := s.pick()
-	if err != nil || path == "" {
-		return "", nil
-	}
-	path, err = filepath.EvalSymlinks(path)
-	if err != nil || !filepath.IsAbs(path) || strings.HasPrefix(path, `\\`) {
-		return "", errors.New("请选择本地可信目录")
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.closed || s.broken {
-		return "", unavailable
-	}
-	p, err := s.register(path)
-	if err != nil {
-		return "", err
-	}
-	if p.Hidden {
-		for i, v := range s.projects {
-			if v.ID == p.ID {
-				if err = s.updateDisplay(i, p.Name, p.Icon, false); err != nil {
-					return "", err
-				}
-				break
-			}
-		}
-	}
-	return p.Directory, nil
 }
 
 // Close is intentionally not a Wails method.

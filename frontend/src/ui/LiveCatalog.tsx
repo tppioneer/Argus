@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Search, ChevronRight, Eye, EyeOff, Pencil, FolderOpen } from 'lucide-react'
-import type { LiveProject, LiveSession } from '../client/live.js'
+import { livePort, type LiveProject, type LiveSession, type Snapshot } from '../client/live.js'
 import { host } from '../client/projectBots.js'
 import { programNames } from './AgentHistory.js'
 import { ProjectIcon } from './Workspace.js'
@@ -126,6 +126,115 @@ const icons = {
   slate: '六边形',
   folder: '文件夹',
 }
+function ProjectSymbols({ icon, choose }: { icon?: string; choose: (id: string) => void }) {
+  return (
+    <div className="project-symbols" role="group" aria-label="项目图标">
+      {Object.entries(icons).map(([id, text]) => (
+        <button
+          key={id}
+          type="button"
+          aria-label={text}
+          title={text}
+          aria-pressed={icon === id}
+          onClick={() => choose(id)}
+        >
+          <ProjectIcon id={id} />
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function NewProject({
+  close,
+  created,
+}: {
+  close: () => void
+  created: (id: string, snapshot: Snapshot) => void
+}) {
+  const [name, rename] = useState('')
+  const [icon, choose] = useState('orbit')
+  const [path, setPath] = useState({ Directory: '', Token: '' })
+  const [busy, lock] = useState(false)
+  const [error, report] = useState('')
+  async function select() {
+    lock(true)
+    report('')
+    try {
+      const result = await livePort.choose()
+      if (result.Token) setPath(result)
+    } catch (e) {
+      report(String(e))
+    } finally {
+      lock(false)
+    }
+  }
+  async function create() {
+    if (busy || !name.trim() || !path.Token) return
+    lock(true)
+    report('')
+    try {
+      const id = await livePort.createProject(path.Token, name.trim(), icon)
+      created(id, await livePort.snapshot())
+    } catch (e) {
+      report(String(e))
+    } finally {
+      lock(false)
+    }
+  }
+  return (
+    <Dialog title="新建项目" close={close} busy={busy}>
+      <form
+        className="catalog-form project-form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void create()
+        }}
+      >
+        <ProjectSymbols icon={icon} choose={choose} />
+        <label>
+          名称
+          <input
+            autoFocus
+            required
+            placeholder="输入项目名称"
+            maxLength={100}
+            value={name}
+            onChange={(e) => rename(e.target.value)}
+          />
+        </label>
+        <label htmlFor="project-dir">项目路径（必填）</label>
+        <div className="project-directory">
+          <input
+            id="project-dir"
+            readOnly
+            aria-required="true"
+            title={path.Directory}
+            placeholder="请选择本地目录"
+            value={path.Directory}
+          />
+          <button type="button" disabled={busy} onClick={select}>
+            <FolderOpen size={15} />
+            选择目录
+          </button>
+        </div>
+        <small>
+          {path.Token ? '创建后将关联此本地目录。' : '请选择有效的本地项目目录后再创建。'}
+        </small>
+        {error && <p role="alert">{error}</p>}
+        <footer>
+          <button type="button" disabled={busy} onClick={close}>
+            取消
+          </button>
+          <button className="primary" disabled={busy || !name.trim() || !path.Token}>
+            创建
+          </button>
+        </footer>
+      </form>
+    </Dialog>
+  )
+}
+
 export function ManageProjects({
   projects,
   sessions,
@@ -159,20 +268,7 @@ export function ManageProjects({
             void write(editing)
           }}
         >
-          <div className="project-symbols" role="group" aria-label="项目图标">
-            {Object.entries(icons).map(([id, text]) => (
-              <button
-                key={id}
-                type="button"
-                aria-label={text}
-                title={text}
-                aria-pressed={editing.Icon === id}
-                onClick={() => edit({ ...editing, Icon: id })}
-              >
-                <ProjectIcon id={id} />
-              </button>
-            ))}
-          </div>
+          <ProjectSymbols icon={editing.Icon} choose={(Icon) => edit({ ...editing, Icon })} />
           <label>
             项目名称
             <input
