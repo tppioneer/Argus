@@ -1,5 +1,7 @@
 # AG-07 · Antigravity 独立登录与原会话交互
 
+> 本文记录 AG-07。当前登录与配置流程以 [AG-24](113-agent-setup.md) 为准。
+
 Windows x64 0.6.0.67 · [OpenSpec](../openspec/changes/antigravity-acp/design.md) · [交互依据](64-viewshot-v2-review.md)
 
 桌面进程不能代表 agy CLI 登录与权限。原生自动允许的命令不能只依靠前端拦截。

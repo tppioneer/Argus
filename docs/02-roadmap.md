@@ -1,5 +1,7 @@
 # Argus 首版迭代与版本规划
 
+[AG-24 自动接入](113-agent-setup.md)　AG-23 后单独发布，验证配置复用、账号状态、模型与重试。
+
 [AG-18–23 原生会话](112-native-history.md)　按 AG-18 公共层 → AG-19 Codex → AG-20 OpenCode → AG-21 ZCode → AG-22 DSH → AG-23 Antigravity 依次交付。每项单独推送体验版，实机验收另记。
 
 [AG-14–17 设计与验收](110-agent-experience.md)　依次交付 AG-14 公共命令发现和启动、AG-15 模型发现、AG-16 设置与目录、AG-17 独立轮询及 Bot 联动。各项单独发布 Windows 体验版。

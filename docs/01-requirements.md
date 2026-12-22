@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+[AG-24 自动接入](113-agent-setup.md)　真实检测自动准备 Antigravity，复用登录并识别模型。
+
 [AG-18–23 原生会话](112-native-history.md)　接入用户在 Argus 外创建的原生会话，保留上下文，支持原端往返。
 
 [AG-14–17 设计与验收](110-agent-experience.md)　自动发现优先，单个产品统一接入、启用和选择默认模型，按产品管理轮询。
