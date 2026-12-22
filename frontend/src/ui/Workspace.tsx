@@ -230,9 +230,7 @@ export function Draft({
   }
   return (
     <div className="draft">
-      <img className="hero" width={60} height={60} src={brand} alt="" />
-      <h1>今天想完成什么？</h1>
-      <div className="context">
+      <DraftHeader branch={project.branch}>
         {session ? (
           <>
             <ProjectIcon id={project.icon ?? project.id} />
@@ -256,13 +254,7 @@ export function Draft({
             busy={nav.disabled}
           />
         )}
-        <GitBranch size={16} />
-        {project.branch}
-      </div>
-      <div className="mode">
-        <Bot size={17} />
-        单个 Agent
-      </div>
+      </DraftHeader>
       <section className="composer">
         <textarea
           ref={editor}
@@ -326,5 +318,27 @@ export function Draft({
         <Allocation nav={nav} project={project} close={back} estimate={estimate} />
       )}
     </div>
+  )
+}
+
+export function DraftHeader({ branch, children }: { branch?: string; children: React.ReactNode }) {
+  return (
+    <>
+      <img className="hero" width={60} height={60} src={brand} alt="" />
+      <h1>今天想完成什么？</h1>
+      <div className="context">
+        {children}
+        {branch && (
+          <>
+            <GitBranch size={16} />
+            {branch}
+          </>
+        )}
+      </div>
+      <div className="mode">
+        <Bot size={17} />
+        单个 Agent
+      </div>
+    </>
   )
 }

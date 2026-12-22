@@ -30,6 +30,7 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	Isolated                                                                                      bool   `json:",omitempty"`
 	Pinned, History                                                                               bool   `json:",omitempty"`
 	ListProjectID                                                                                 string `json:",omitempty"`
 	PendingNative                                                                                 bool
@@ -68,6 +69,7 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	Isolated                                                    bool   `json:",omitempty"`
 	ReadPath                                                    string `json:",omitempty"`
 	Origin, TransferScope                                       string `json:",omitempty"`
 	Agent                                                       string `json:",omitempty"`

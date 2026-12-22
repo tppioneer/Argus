@@ -129,3 +129,59 @@ func TestReadSelection(t *testing.T) {
 		t.Fatal("read selection")
 	}
 }
+
+func TestStandaloneWorkspace(t *testing.T) {
+	root := t.TempDir()
+	repo := filepath.Join(root, "orbit")
+	if err := os.Mkdir(repo, 0700); err != nil {
+		t.Fatal(err)
+	}
+	git := func(args ...string) string {
+		v, e := gitAt(repo, args...)
+		if e != nil {
+			t.Fatal(e)
+		}
+		return v
+	}
+	git("init", "-b", "main")
+	git("config", "core.autocrlf", "false")
+	git("config", "user.email", "argus@example.invalid")
+	git("config", "user.name", "Argus")
+	path := filepath.Join(repo, "sum.js")
+	if e := os.WriteFile(path, []byte("module.exports = 1\n"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	git("add", "sum.js")
+	git("commit", "-m", "baseline")
+	s, err := open(root, []string{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer Close(s)
+	project, err := s.register(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := newSession()
+	a.Directory = repo
+	a.ProjectID = project.ID
+	a.ID = uid()
+	a.Isolated = true
+	a.TaskBranch = "argus/" + a.ID
+	x, e := loadChange(repo, "sum.js", uid(), uid())
+	if e != nil {
+		t.Fatal(e)
+	}
+	x.Commit = git("rev-parse", "HEAD")
+	x.After = "module.exports = 2\n"
+	if e = s.apply(a, &x); e != nil {
+		t.Fatal(e)
+	}
+	if a.writeDir() != filepath.Join(root, "worktrees", a.ID) || !a.validTree() {
+		t.Fatal("dedicated checkout expected")
+	}
+	original, err := os.ReadFile(path)
+	if err != nil || string(original) != x.Before {
+		t.Fatal("preserve original")
+	}
+}

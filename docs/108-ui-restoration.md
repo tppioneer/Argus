@@ -40,3 +40,9 @@
 项目行打开共用 ProjectTable，右侧加号保留新建。搜索标题和消息、按 Agent 过滤、置顶、历史多选移入与只读抽屉均使用原会话 ID。完整会话由显式操作打开，不从预览自动恢复。
 
 [Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.81/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.81/Comparison.png)
+
+### UI-RE-04
+
+共用 DraftHeader 和 AllocationSummary，展示选择的执行者、模型与负载。轮询池或可隔离 Git 项目才显示任务预览。独立 Codex 的可修改会话使用服务端生成的分支名，批准修改后再建工作树，沿用现有路径和清理核对。
+
+[Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.82/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.82/Comparison.png)

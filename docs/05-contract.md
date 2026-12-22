@@ -556,3 +556,7 @@ BatchReport 与 SaveBatchPreview 沿用现有参数。首段记录批次修订�
 ### UI-RE · Windows 工作台还原
 
 展示层按稳定标识绑定项目、会话、任务及请求。组件不直接执行宿主命令，新增数据接口随具体工单记录。[范围与验收](108-ui-restoration.md)
+
+### UI-RE-04 · 预览与工作树
+
+`ModelPool` 返回 Cursor 与 Loads。预览仅读取，提交 `Dispatch({Action:"new",Model:"auto",Isolated:true,…})` 时在宿主锁内重新分配并保存。独立 Codex 会话在 Git 项目上显式勾选后记录 Isolated，分支 argus/会话ID。首次写入批准前仍使用项目的只读快照，写入时核对基线、创建工作树，后续验证与回收使用会话专属目录。旧会话默认 false，Bot 仍使用任务 ID。

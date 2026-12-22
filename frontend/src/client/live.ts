@@ -81,6 +81,7 @@ export type Intent =
   | 'close'
   | 'review'
 type Command = {
+  Isolated?: boolean
   Origin?: string
   TransferScope?: string
   Agent?: string

@@ -49,7 +49,7 @@ func (s *Service) archiveRow(a *session) ArchiveRow {
 func (s *Service) inspectTree(a *session, r *ArchiveRow) {
 	if r.Block == "" && r.Protect == "" {
 		switch {
-		case r.Directory != filepath.Join(filepath.Dir(s.directory), "worktrees", a.TaskID) || !a.validTree():
+		case r.Directory != filepath.Join(filepath.Dir(s.directory), "worktrees", a.treeOwner()) || !a.validTree():
 			r.Protect = "无法确认工作树身份"
 		default:
 			status, e := gitAt(r.Directory, "status", "--porcelain=v1", "--untracked-files=all", "--ignored")

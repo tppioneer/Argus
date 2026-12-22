@@ -94,6 +94,13 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		a.Session = Session{ProjectID: project, ID: uid(), Title: string(title[:min(32, len(title))]), Directory: c.Directory, Program: c.Program}
 
 		a.inherit(source)
+		if c.Isolated {
+			if batch != nil || source != nil || !info.Features.StructuredEdit || branch(a.Directory) == "" {
+				return "", errors.New("请为独立会话选择已检出分支的 Git 项目")
+			}
+			a.Isolated = true
+			a.TaskBranch = "argus/" + a.ID
+		}
 		if err = s.allocate(a, c.Model); err != nil {
 			return "", err
 		}
@@ -165,6 +172,12 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			return "", errors.New("当前连接仅支持只读对话")
 		}
 		change, err = loadChange(a.writeDir(), c.EditPath, it.ExecutionID, c.ID)
+		if err != nil {
+			return "", err
+		}
+	}
+	if change.Path != "" && a.Isolated && a.Workspace == "" {
+		change.Commit, err = gitAt(a.Directory, "rev-parse", "HEAD")
 		if err != nil {
 			return "", err
 		}

@@ -3,6 +3,7 @@ import { host } from '../client/projectBots.js'
 import type { LiveSession } from '../client/live.js'
 import { Dialog } from './Controls.js'
 export type Pool = {
+  Cursor?: number
   Models: string[]
   Loads: Record<string, number>
   Recent: { Session: string; Model: string; Reason: string; State: string; Response: string }[]

@@ -54,8 +54,17 @@ func (a *session) validTree() bool {
 	orig, err := gitAt(a.Directory, "rev-parse", "--path-format=absolute", "--git-common-dir")
 	return e == nil && err == nil && orig != "" && orig == common
 }
+func (a *session) treeOwner() string {
+	if a.TaskID != "" {
+		return a.TaskID
+	}
+	if a.Isolated {
+		return a.ID
+	}
+	return ""
+}
 func (s *Service) createTree(a *session, x *Change) error {
-	if a.TaskID == "" || a.Workspace != "" {
+	if a.treeOwner() == "" || a.Workspace != "" {
 		return nil
 	}
 	head, e := gitAt(a.Directory, "rev-parse", "HEAD")
@@ -66,7 +75,7 @@ func (s *Service) createTree(a *session, x *Change) error {
 	if os.MkdirAll(dir, 0700) != nil || identity(dir) == "" {
 		return baselineChanged
 	}
-	target := filepath.Join(dir, a.TaskID)
+	target := filepath.Join(dir, a.treeOwner())
 	if _, e = os.Lstat(target); !os.IsNotExist(e) {
 		return baselineChanged
 	}

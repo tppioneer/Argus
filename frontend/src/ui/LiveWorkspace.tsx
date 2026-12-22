@@ -13,8 +13,6 @@ import {
   ArrowUp,
   FilePenLine,
   ListPlus,
-  Bot,
-  GitBranch,
   Monitor,
   Plug,
   ShieldCheck,
@@ -33,7 +31,9 @@ import { Dropdown } from './Dropdown.js'
 import { ProjectIcon, Welcome } from './Workspace.js'
 import { LiveProjectPage } from './LiveProjectPage.js'
 import { LiveProjects } from './LiveProjects.js'
-import brand from './Argus.svg'
+import { DraftHeader } from './Workspace.js'
+import { AllocationSummary } from './Allocation.js'
+import { Dialog as PreviewDialog } from './Controls.js'
 import type { Preferences } from '../contracts/local.js'
 import { resolveDecision, type LiveDecision } from '../client/live.js'
 import { AnswerReceipt, LiveDecisionCard, DecisionInbox, type Choices } from './LiveDecision.js'
@@ -126,6 +126,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     'profile' | 'space' | 'search' | 'settings' | 'projects' | 'inbox' | 'edit' | 'records' | ''
   >('')
   const [pool, updatePool] = useState<Pool>({ Models: [], Loads: {}, Recent: [] })
+  const [preview, showPreview] = useState(false)
+  const [isolated, isolate] = useState(false)
   const [model, chooseModel] = useState('auto')
   useEffect(() => {
     let active = true
@@ -137,7 +139,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     return () => {
       active = false
     }
-  }, [dialog, id])
+  }, [dialog, id, preview, data?.Seq])
   const [botPage, navigateBot] = useState<{ project?: string; name?: string }>({})
   const [catalog, showCatalog] = useState(false)
   const [listing] = useState(() => ({
@@ -317,6 +319,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       if (dialog === 'inbox') back()
       else input.current?.focus({ preventScroll: true })
     } catch (e) {
+      showPreview(false)
+      isolate(false)
       report(e instanceof Error ? e.message : '请核对此次决定的送达状态')
     } finally {
       lock(false)
@@ -451,6 +455,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       const next = await livePort.dispatch({
         ID: crypto.randomUUID(),
         ProjectID: projectID,
+        Isolated: action === 'new' && canIsolate && isolated,
         Agent: agentId,
         Model: action === 'new' ? model : '',
         Action: action,
@@ -463,6 +468,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         Program: program,
         Directory: directory,
       })
+      showPreview(false)
+      isolate(false)
       if (include) {
         drafts.delete(key)
         memory.paths = { ...paths, [key]: '' }
@@ -476,6 +483,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         select(next)
       }
     } catch (e) {
+      showPreview(false)
+      isolate(false)
       report(e instanceof Error ? e.message : '操作未确认，请先核对会话状态')
     } finally {
       lock(false)
@@ -483,7 +492,25 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       requestAnimationFrame(() => input.current?.focus())
     }
   }
-  const send = () => void submit(!id ? 'new' : queueing ? 'enqueue' : 'send')
+  const automatic = !id && !isOpen && model === 'auto' && !!pool.Models.length
+  const canIsolate = !id && !isOpen && !!project?.Branch && !!features?.StructuredEdit
+  const rotated = pool.Models.map(
+    (_, i) => pool.Models[((pool.Cursor ?? 0) + i) % pool.Models.length]!,
+  )
+  const predicted =
+    (automatic
+      ? rotated.sort((a, b) => (pool.Loads[a] ?? 0) - (pool.Loads[b] ?? 0))[0]
+      : model !== 'auto'
+        ? model
+        : '') || '本机默认模型'
+  const send = () => {
+    if (!id && (automatic || canIsolate) && canSend && text.trim()) {
+      isolate(false)
+      showPreview(true)
+      return
+    }
+    void submit(!id ? 'new' : queueing ? 'enqueue' : 'send')
+  }
   async function folder() {
     lock(true)
     try {
@@ -746,9 +773,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
               <div className={id ? 'write-space' : 'draft'}>
                 {!id && (
                   <>
-                    <img className="hero" width={60} height={60} src={brand} alt="" />
-                    <h1>今天想完成什么？</h1>
-                    <div className="context" title={directory}>
+                    <DraftHeader branch={project?.Branch}>
+                      {' '}
                       <Dropdown
                         label="当前项目"
                         heading="本地项目"
@@ -765,17 +791,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         busy={busy}
                         placement="below"
                       />
-                      {project?.Branch && (
-                        <>
-                          <GitBranch size={16} />
-                          {project.Branch}
-                        </>
-                      )}
-                    </div>
-                    <div className="mode">
-                      <Bot size={17} />
-                      单个 Agent
-                    </div>
+                    </DraftHeader>{' '}
                   </>
                 )}
                 {(error || failure || session?.Notice || unavailable) && (
@@ -860,6 +876,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     {!id && (
                       <Dropdown
                         heading="选择本机执行者"
+                        prefix={<AgentIcon id={agentId} />}
                         label="会话 Agent"
                         options={[
                           { value: 'codex', label: 'Codex' },
@@ -1030,8 +1047,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 <footer>
                   <Monitor size={14} />
                   <button className="live-path" title={directory} onClick={manage}>
-                    {directory}
+                    本地环境
                   </button>
+                  {automatic && <small>预计使用 {predicted}</small>}
                   <span>
                     <ShieldCheck size={14} />
                     {path
@@ -1078,6 +1096,60 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           />
         )}
       </div>
+      {preview && (
+        <PreviewDialog
+          title="单个 Agent · 任务预览"
+          close={() => {
+            showPreview(false)
+            isolate(false)
+          }}
+          busy={busy}
+        >
+          <section className="allocation">
+            <AllocationSummary
+              project={project?.Name || directory}
+              branch={project?.Branch}
+              task={text}
+              agent={agentId}
+              name={agentLabel}
+              model={predicted}
+              mode={automatic ? '自动轮询' : '固定模型'}
+              load={'占用 ' + (pool.Loads[predicted] ?? 0) + ' 个会话'}
+            />
+            {canIsolate && (
+              <label className="allocation-isolate">
+                <input
+                  type="checkbox"
+                  checked={isolated}
+                  onChange={(e) => isolate(e.target.checked)}
+                />
+                <span>
+                  使用独立工作区<small>批准首次修改后创建独立分支和工作树。</small>
+                </span>
+              </label>
+            )}
+            <p>预览不占用模型。确认时按最新负载分配。</p>
+            <footer className="review-actions">
+              <button
+                disabled={busy}
+                onClick={() => {
+                  showPreview(false)
+                  isolate(false)
+                }}
+              >
+                返回编辑
+              </button>
+              <button
+                className="primary"
+                disabled={!canSend || busy}
+                onClick={() => void submit('new')}
+              >
+                开始执行
+              </button>
+            </footer>
+          </section>
+        </PreviewDialog>
+      )}
       {dialog === 'space' && <ArchiveSpace close={() => open('')} />}
       {dialog === 'records' && session && (
         <ExecutionHistory session={session} close={() => open('')} />

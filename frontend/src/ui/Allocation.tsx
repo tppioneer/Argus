@@ -37,21 +37,15 @@ export function Allocation({ nav, project, close, session, estimate }: Props) {
   return createPortal(
     <Dialog title={'单个 Agent · ' + stage} close={close} busy={nav.busy}>
       <section className="allocation">
-        <div className="allocation-project">
-          {project.name}　/　{project.branch}
-        </div>
-        <div className="allocation-task">{task}</div>
-        <div className="allocation-model" role="status">
-          <AgentIcon id={agent} size={23} />
-          <div>
-            <strong>{agentName(agent)}</strong>
-            <small>{model ?? '等待空闲模型'}</small>
-          </div>
-          <b>自动轮询</b>
-          <span>
-            {session ? (occupied ? '占用 1 个会话' : '已释放') : model ? '当前空闲' : '需要排队'}
-          </span>
-        </div>
+        <AllocationSummary
+          project={project.name}
+          branch={project.branch}
+          task={task}
+          agent={agent}
+          name={agentName(agent)}
+          model={model ?? '等待空闲模型'}
+          load={session ? (occupied ? '占用 1 个会话' : '已释放') : model ? '当前空闲' : '需要排队'}
+        />{' '}
         {session?.workspace && (
           <div className="allocation-path">
             独立工作区 <code>{session.workspace.path}</code>
@@ -104,5 +98,44 @@ export function Allocation({ nav, project, close, session, estimate }: Props) {
       </footer>
     </Dialog>,
     document.body,
+  )
+}
+
+export function AllocationSummary({
+  project,
+  branch,
+  task,
+  agent,
+  name,
+  model,
+  load,
+  mode = '自动轮询',
+}: {
+  project: string
+  branch?: string
+  task: string
+  agent: string
+  name: string
+  model: string
+  load: string
+  mode?: string
+}) {
+  return (
+    <>
+      <div className="allocation-project">
+        {project}
+        {branch && '　/　' + branch}
+      </div>
+      <div className="allocation-task">{task}</div>
+      <div className="allocation-model" role="status">
+        <AgentIcon id={agent} size={23} />
+        <div>
+          <strong>{name}</strong>
+          <small>{model}</small>
+        </div>
+        <b>{mode}</b>
+        <span>{load}</span>
+      </div>
+    </>
   )
 }
