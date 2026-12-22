@@ -154,6 +154,7 @@ export function Dialog({
   useLayoutEffect(() => {
     const element = dialog.current!
     element.showModal()
+    element.querySelector<HTMLElement>('[data-initial-focus]')?.focus({ preventScroll: true })
     return () => element.close()
   }, [])
   return (

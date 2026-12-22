@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, useLayoutEffect } from 'react'
 import { Allocation } from './Allocation.js'
 import { AgentIcon } from './Agent.js'
 import {
@@ -199,17 +199,17 @@ export function Draft({
   }
   function back() {
     showPreview(false)
-    requestAnimationFrame(() => {
-      const el = editor.current
-      if (!el) return
-      el.focus({ preventScroll: true })
-      const saved = selection.current
-      if (saved) {
-        el.setSelectionRange(saved.start, saved.end, saved.direction)
-        el.scrollTop = saved.scrollTop
-      }
-    })
   }
+  useLayoutEffect(() => {
+    if (preview) return
+    const saved = selection.current
+    const el = editor.current
+    if (!el || !saved) return
+    selection.current = null
+    el.focus({ preventScroll: true })
+    el.setSelectionRange(saved.start, saved.end, saved.direction)
+    el.scrollTop = saved.scrollTop
+  }, [preview])
   const now = Date.now()
   const estimate = inspectPool(state, now, agentFor(model))
   function choices(agent: Agent) {

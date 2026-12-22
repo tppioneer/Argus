@@ -279,7 +279,7 @@ export function ArchiveSpace({
           ))}
           {error && <p role="alert">{error}</p>}
           <footer>
-            <button disabled={busy} onClick={() => confirm(false)}>
+            <button data-initial-focus disabled={busy} onClick={() => confirm(false)}>
               返回
             </button>
             <button disabled={busy} className="primary" onClick={submit}>

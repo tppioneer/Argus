@@ -103,7 +103,7 @@ export function Space({ nav }: { nav: Navigation }) {
           </p>
         </section>
         <footer>
-          <button autoFocus disabled={nav.busy} onClick={back}>
+          <button data-initial-focus disabled={nav.busy} onClick={back}>
             返回清单
           </button>
           <button

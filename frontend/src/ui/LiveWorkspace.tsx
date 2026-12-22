@@ -404,7 +404,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     })
   }
   useLayoutEffect(() => {
-    if (!showing || bots) return
+    if (!showing || bots || preview) return
     const pos = memory.positions.get(key)
     follow.current = pos?.follow ?? true
     if (reader.current)
@@ -414,7 +414,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     el.focus({ preventScroll: true })
     el.setSelectionRange(pos?.start ?? el.value.length, pos?.end ?? el.value.length, pos?.direction)
     el.scrollTop = pos?.top ?? 0
-  }, [key, showing, memory, bots, catalog])
+  }, [key, showing, memory, bots, catalog, preview])
   useLayoutEffect(() => {
     const node = reader.current
     if (node && follow.current) node.scrollTop = node.scrollHeight
@@ -431,6 +431,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     showCatalog(false)
     if (sending.current) return
     save()
+    isolate(false)
     open('')
     inspect('')
     enlarge(false)
@@ -507,7 +508,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         : '') || '本机默认模型'
   const send = () => {
     if (!id && (automatic || canIsolate) && canSend && text.trim()) {
-      isolate(false)
+      save()
       showPreview(true)
       return
     }
@@ -1137,7 +1138,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           title="单个 Agent · 任务预览"
           close={() => {
             showPreview(false)
-            isolate(false)
           }}
           busy={busy}
         >
@@ -1170,7 +1170,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 disabled={busy}
                 onClick={() => {
                   showPreview(false)
-                  isolate(false)
                 }}
               >
                 返回编辑

@@ -82,3 +82,7 @@
 两个数据源共用回收页、统计横幅和工作区行，按来源筛选、查看占用与保护原因，归档默认保留文件，清理前重新核对。已归档支持打开来源和恢复。复验时统一阶段条、工作模式栏和输入区位置，未开放的模式只作预留。
 
 [Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.88/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.88/Comparison.png)
+
+### 整体验收包
+
+UI-RE-10 增附 [Argus-UI-Review.zip](https://github.com/tppioneer/Argus/releases/download/v0.6.0.88/Argus-UI-Review.zip)。每个目录包含同一次 Windows 构建的本机工作区、Mock、冻结对照原型和原型左右对照图。各次工单的两张原始证据图仍单独保留。统一按场景比较，区分有真实安装的项目和演示数据。回收核对对话框默认聚焦返回，取消任务预览时在绘制前还原草稿选区。

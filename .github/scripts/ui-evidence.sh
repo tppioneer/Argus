@@ -18,3 +18,6 @@ cp "capture/codex-$scene.png" Windows.png
 curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$baseline/design/screenshots/$ref.png" -o prototype.png
 GO111MODULE=off GOTOOLCHAIN=local go run ../.github/scripts/compare.go prototype.png Windows.png Comparison.png
 files+=(Windows.png Comparison.png)
+if [[ "$(cut -d' ' -f1 ticket.txt)" == UI-RE-10 ]]; then
+    source ../.github/scripts/ui-review.sh
+fi
