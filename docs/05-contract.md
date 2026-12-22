@@ -600,3 +600,7 @@ Codex 使用 turn/start 或 turn/steer 的 text 和 image，ACP 根据 promptCap
 
 ### FIX-14 · 直接首发
 Enter 或点击发送只下发一个 new，示例 `{Action:"new", Model:"auto", Isolated:true, Text:"核对登录流程"}`，其余命令字段沿用原约定。新会话 Automatic 标识轮询。宿主在锁内选择产品的空闲参与项，满载时 State=waiting_model，第一条消息为 prepared，执行记录为 queued，保留同一命令、会话和执行 ID。名额释放时复查目录和启用项，按到达顺序派发。等待中可用 stop 加 Target=ExecutionID 取消。退出后只保留未发送历史。Mock 沿用 startAuto 和原调度器。模型占用只读查询 ModelPool。固定模型及已有会话不因首发等待逻辑阻塞。
+
+### FIX-16 · 原生线程核对
+
+Snapshot 的会话可含 NativeState。available 表示核对通过，archived 和 deleted 表示已确认的原生状态，missing 仅代表找不到已绑定 ID，unavailable 代表暂时无法核对。旧数据未核对时可省略。状态与本地 Archived 独立。离线 missing 允许 ConfirmCodexDeletion(id, thread) 记录用户对该线程的删除确认，仅修改本地标记。恢复只针对原线程，删除后禁用恢复。

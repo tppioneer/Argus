@@ -126,6 +126,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     | 'projects'
     | 'inbox'
     | 'edit'
+    | 'missing'
     | 'occupancy'
     | 'records'
     | ''
@@ -245,7 +246,16 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           : 'auto'
   const program = session?.Program || installation?.Path || ''
   const features = installation?.Features
+  const deleted = session?.NativeState === 'deleted'
+  const nativeNotice =
+    offline && !session?.Archived && session?.NativeState === 'archived'
+      ? '已在 Codex 归档，请先在 Codex 取消归档'
+      : offline && deleted
+        ? '原会话已删除，仅保留 Argus 本地历史'
+        : ''
   const canResume =
+    !deleted &&
+    (isOpen || !!session?.Thread) &&
     !session?.Archived &&
     !session?.Imported &&
     project?.Available &&
@@ -253,7 +263,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     !probe.loading &&
     !!installation?.Version
   const unavailable =
-    offline && !session?.Archived && !session?.Imported && !probe.loading && !canResume
+    offline && !deleted && !session?.Archived && !session?.Imported && !probe.loading && !canResume
       ? probe.error || installation?.Reason || '当前安装无法恢复原线程，本地历史仍可查看。'
       : ''
   const directory = session?.Directory || project?.Directory || ''
@@ -744,6 +754,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                       {session.Cleaned ? '已清理 · 只读' : '恢复归档'}
                     </button>
                   )}
+                  {offline && !session?.Archived && session?.NativeState === 'missing' && (
+                    <button className="guide" onClick={() => open('missing')}>
+                      确认已在 Codex 删除
+                    </button>
+                  )}
+
                   {(ready || (offline && canResume)) && (
                     <button
                       className="guide"
@@ -751,7 +767,14 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                       onClick={() => submit(offline ? 'resume' : 'close')}
                     >
                       <Plug size={14} />
-                      {offline ? '恢复连接' : '断开连接'}
+                      {offline
+                        ? session?.NativeState === 'archived'
+                          ? '重新核对'
+                          : session?.NativeState === 'missing' ||
+                              session?.NativeState === 'unavailable'
+                            ? '重试恢复'
+                            : '恢复连接'
+                        : '断开连接'}
                     </button>
                   )}
                 </div>
@@ -863,11 +886,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     </DraftHeader>{' '}
                   </>
                 )}
-                {(error || failure || session?.Notice || unavailable) && (
+                {(error || failure || nativeNotice || session?.Notice || unavailable) && (
                   <div role="status" className="live-alert">
                     {failure
                       ? '无法读取真实会话，请重启 Argus。'
-                      : error || unavailable || session?.Notice}
+                      : error || nativeNotice || unavailable || session?.Notice}
                   </div>
                 )}
                 {queue.length > 0 && (
@@ -930,14 +953,16 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   <textarea
                     aria-label={agentLabel + ' 消息'}
                     ref={input}
-                    readOnly={busy}
+                    readOnly={busy || deleted}
                     value={text}
                     placeholder={
-                      offline
-                        ? '可先写草稿，恢复连接后发送'
-                        : active
-                          ? '输入后续任务，或立即引导当前轮次…'
-                          : '输入任务，按 Enter 发送，Shift + Enter 换行…'
+                      deleted
+                        ? '仅保留本地历史'
+                        : offline
+                          ? '可先写草稿，恢复连接后发送'
+                          : active
+                            ? '输入后续任务，或立即引导当前轮次…'
+                            : '输入任务，按 Enter 发送，Shift + Enter 换行…'
                     }
                     onChange={(e) => {
                       edit(e.target.value)
@@ -1165,6 +1190,36 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           />
         )}
       </div>
+      {dialog === 'missing' && session && (
+        <Dialog title="确认原会话已删除" close={back} busy={busy}>
+          <p>
+            仅当你已在 Codex 删除「{session.Title}」时确认。Argus
+            将停止尝试恢复此线程，保留本地记录和工作区。此操作不会删除任何文件。
+          </p>
+          <footer>
+            <button onClick={back} disabled={busy}>
+              取消
+            </button>
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={async () => {
+                lock(true)
+                try {
+                  await host('ConfirmCodexDeletion', session.ID, session.Thread)
+                } catch (e) {
+                  report(String(e))
+                } finally {
+                  lock(false)
+                  back()
+                }
+              }}
+            >
+              我已在 Codex 删除
+            </button>
+          </footer>
+        </Dialog>
+      )}
       {dialog === 'occupancy' && session && (
         <Dialog title="模型占用" close={back}>
           <section className="allocation">

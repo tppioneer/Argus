@@ -27,6 +27,15 @@ import './live-catalog.css'
 export const listProject = (s: LiveSession) =>
   s.Archived ? s.ProjectID : s.ListProjectID || s.ProjectID
 export const inHistory = (s: LiveSession) => (s.Imported ? !s.Promoted : !!s.History)
+export function threadStatus(s: LiveSession) {
+  if (s.Imported || s.Archived) return '本地历史'
+  if (s.Installation?.Agent && s.Installation.Agent !== 'codex') return ''
+  if (s.NativeState === 'deleted') return '原会话已删除'
+  if (s.NativeState === 'archived') return 'Codex 已归档'
+  if (s.NativeState === 'missing' || s.NativeState === 'unavailable') return '暂不可用'
+  if (s.State === 'offline') return '本地历史'
+  return s.NativeState === 'available' ? '已连接' : ''
+}
 export const source = (s: LiveSession) =>
   programNames[s.Installation?.Agent || 'codex'] || s.Installation?.Agent || 'Codex'
 type Props = {
@@ -100,7 +109,8 @@ export function SearchCatalog({ projects, sessions, pick, close }: Props) {
                     <span>
                       <strong>{s.Title}</strong>
                       <small title={s.Directory}>
-                        {p?.Name || s.Directory} · {source(s)} {s.TaskID ? '· Bot' : ''}
+                        {p?.Name || s.Directory} · {source(s)}{' '}
+                        {threadStatus(s) && ' · ' + threadStatus(s)} {s.TaskID ? '· Bot' : ''}
                         {filed && filed.ID !== s.ProjectID ? ' · 列表 ' + filed.Name : ''}
                         {duplicate ? ' · ' + s.ID.slice(0, 8) : ''}
                       </small>
@@ -432,6 +442,11 @@ export function SessionActions({
   if (s.Archived) return <b>{s.Title}</b>
   return (
     <div className="live-session-menu">
+      {!sidebar && s.NativeState === 'deleted' && (
+        <button className="guide" disabled={pending} onClick={() => set('archive')}>
+          整理本地副本
+        </button>
+      )}
       <Dropdown
         value=""
         triggerLabel={sidebar ? <Ellipsis size={17} /> : s.Title}

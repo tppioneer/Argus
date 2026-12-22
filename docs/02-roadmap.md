@@ -225,3 +225,6 @@ UI-RE-10 后交付 0.6.0.89。[公共发现与选择](109-agent-selection.md) �
 
 ### 首发与模型菜单
 [直接首发 OpenSpec](../openspec/changes/direct-model-dispatch/tasks.md) 接 FIX-12，按 FIX-14、FIX-15 依次发布。首发交互以本轮工单为准，取代旧版任务预览和确认排队步骤。
+
+### 原线程与历史
+按 [Codex 历史 OpenSpec](../openspec/changes/reconcile-codex-history/tasks.md) 接 FIX-15，FIX-16 核对原线程状态，FIX-17 补全历史导入。

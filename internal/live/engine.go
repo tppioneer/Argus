@@ -90,6 +90,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		}
 		return s.openCommand(c, a, info, source, batch)
 	}
+	if c.Action == "resume" && (a == nil || a.Thread == "" || a.NativeState == "deleted" || a.State != "offline") {
+		return "", stale
+	}
 	if c.Action == "new" {
 		project, err := s.bind(c.ProjectID, c.Directory)
 		if err != nil {
@@ -199,6 +202,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			return "", errors.New("原 Codex 安装不可用，请核对安装目录")
 		}
 		a.Installation = info
+		if c.Action == "resume" {
+			a.NativeState = ""
+		}
 		if a.State == "waiting_model" {
 			if change.Path != "" {
 				a.Changes = append(a.Changes, change)

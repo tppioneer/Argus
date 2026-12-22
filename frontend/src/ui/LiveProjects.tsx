@@ -5,7 +5,7 @@ import type { LiveProject, LiveSession } from '../client/live.js'
 
 import { AgentIcon } from './Agent.js'
 
-import { SessionActions, listProject, inHistory, source } from './LiveCatalog.js'
+import { SessionActions, threadStatus, listProject, inHistory, source } from './LiveCatalog.js'
 type Props = {
   section?: 'inbox' | 'archive'
   search: () => void
@@ -93,6 +93,7 @@ export function LiveProjects({
           return null
         function thread(s: LiveSession) {
           const agent = source(s)
+          const status = threadStatus(s)
           const original =
             s.ProjectID !== p.ID ? projects.find((x) => x.ID === s.ProjectID)?.Name : ''
           return (
@@ -116,6 +117,11 @@ export function LiveProjects({
               >
                 <AgentIcon id={s.Installation?.Agent || 'codex'} size={16} />
                 <span>{s.Title}</span>
+                {status && status !== '已连接' && (
+                  <small className="source-tag" title={status}>
+                    {status}
+                  </small>
+                )}
                 {s.Pinned && <Pin size={12} aria-label="已置顶" />}
                 {(original || agent !== 'Codex' || rows.some((r) => source(r) !== agent)) && (
                   <small className="source-tag">{original || agent}</small>

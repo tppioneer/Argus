@@ -30,6 +30,7 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	NativeState                                                                                   string `json:",omitempty"`
 	Automatic                                                                                     bool   `json:",omitempty"`
 	Isolated                                                                                      bool   `json:",omitempty"`
 	Pinned, History                                                                               bool   `json:",omitempty"`

@@ -36,8 +36,8 @@ type result struct {
 		NetworkAccess *bool
 	}
 	Thread struct {
-		ID, Cwd, ModelProvider string
-		Turns                  []turn
+		ID, Cwd, ModelProvider, Path string
+		Turns                        []turn
 	}
 
 	Turn turn
@@ -105,6 +105,22 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 	none := action{}
 	if f.Method != "" {
 		switch f.Method {
+		case "thread/archived", "thread/unarchived", "thread/deleted":
+			var e event
+			if json.Unmarshal(f.Params, &e) != nil || a.Thread == "" || e.ThreadID != a.Thread {
+				return none, false, ""
+			}
+			if f.Method == "thread/unarchived" {
+				if a.NativeState != "archived" {
+					return none, false, ""
+				}
+				a.NativeState = ""
+				return none, true, ""
+			}
+			if f.Method == "thread/deleted" {
+				return none, true, a.nativeStatus("deleted")
+			}
+			return none, true, a.nativeStatus("archived")
 		case "item/tool/requestUserInput":
 			return a.ask(f)
 		case "serverRequest/resolved":
@@ -157,6 +173,9 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 			}
 			return none, true, ""
 		}
+		if c.method == "thread/read" || c.method == "thread/resume" {
+			return none, true, a.nativeError(f.Error)
+		}
 		return none, true, "Codex 未受理 " + c.method + "，请核对版本、账号和原线程"
 	}
 	// Configuration and MCP responses have their own schemas. Never decode an
@@ -198,7 +217,7 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 		}
 		profile := digest(encode([]string{c.id, kind, r.UserID}))
 		if a.Profile != "" && a.Profile != profile {
-			return none, true, "Codex 账号或配置目录已变化，已停止恢复"
+			return none, true, a.nativeStatus("unavailable")
 		}
 		a.Profile = profile
 		if a.Thread != "" {
@@ -214,6 +233,9 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 		}
 		if r.Thread.ModelProvider != a.Provider {
 			return none, true, "原线程模型提供方不匹配"
+		}
+		if a.isArchivedRollout(r.Thread.Path) {
+			return none, true, a.nativeStatus("archived")
 		}
 		if c.id == "full" {
 			return a.history(r.Thread.Turns, "")
@@ -425,6 +447,7 @@ func (a *session) verifyInventory(c action, payload json.RawMessage) (action, bo
 		return a.page(""), false, ""
 	}
 	a.Thread = c.params["threadId"].(string)
+	a.NativeState = "available"
 	a.State = "ready"
 	for _, it := range a.Items {
 		if it.State == "prepared" {
@@ -468,6 +491,7 @@ func (a *session) history(turns []turn, next string) (action, bool, string) {
 		return a.page(next), true, ""
 	}
 	a.State = "ready"
+	a.NativeState = "available"
 	a.Notice = "已核对原线程，未重发消息"
 	return none, true, ""
 }

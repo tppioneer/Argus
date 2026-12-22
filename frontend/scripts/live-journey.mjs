@@ -1,4 +1,5 @@
-import { execFileSync } from 'node:child_process'
+import { createInterface } from 'node:readline'
+import { execFileSync, spawn } from 'node:child_process'
 import { reviewMock } from './mock-review.mjs'
 // Normal Windows flow. Pin the Codex binary, isolate its profile, and serve
 // deterministic SSE on loopback. Never send a test message to a paid endpoint.
@@ -168,6 +169,44 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
   writeFileSync(configPath, config)
   const version = process.env.ARGUS_TEST_VERSION
   assert(version)
+  // Only the throwaway thread created in this isolated profile. The application
+  // itself must never change archive state on behalf of the user.
+  const checkArchive = version === '0.179.0'
+  let fixtureThread = ''
+  async function fixtureArchive(archived) {
+    assert(fixtureThread && process.env.CODEX_HOME === home)
+    const child = spawn(exe, ['app-server', '-c', 'mcp_servers.notes.enabled=false'], {
+      cwd: home,
+      stdio: ['pipe', 'pipe', 'ignore'],
+      timeout: 15000,
+      windowsHide: true,
+    })
+    const closed = once(child, 'exit')
+    const messages = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
+    async function rpc(id, method, params) {
+      child.stdin.write(JSON.stringify({ id, method, params }) + '\n')
+      for (;;) {
+        const { value, done } = await messages.next()
+        assert(!done, method)
+        const result = JSON.parse(value)
+        if (result.id === id) {
+          assert(!result.error, method)
+          return
+        }
+      }
+    }
+    try {
+      await rpc(1, 'initialize', {
+        clientInfo: { name: 'argus-test', version: '1' },
+        capabilities: { experimentalApi: true },
+      })
+      child.stdin.write('{"method":"initialized","params":{}}\n')
+      await rpc(2, archived ? 'thread/archive' : 'thread/unarchive', { threadId: fixtureThread })
+    } finally {
+      child.stdin.end()
+      await closed
+    }
+  }
   const detected = async (page) => {
     const card = page.locator('.agent-device[aria-label="本机 Codex"][aria-busy=false]')
     await card.getByText(version, { exact: true }).waitFor()
@@ -427,6 +466,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         window.wails.Call.ByName('argus.local/desktop/internal/live.Service.Snapshot'),
       )
       const current = state.Sessions[0]
+      fixtureThread = current.Thread
       assert.equal(current.ProjectID, state.Projects[0].ID)
       assert.equal(current.Model, 'gpt-5.4')
       const execution = (value) => current.Messages.find((m) => m.Text === value).ExecutionID
@@ -476,11 +516,19 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'hidden' })
     })
+    if (checkArchive) await fixtureArchive(true)
     await run(async (page, click, capture) => {
       const input = await enter(page)
       await page.locator('.live-history button').first().click()
       await page.locator('[data-role=guide]').getByText(guide).waitFor()
       await click('恢复连接')
+      if (checkArchive) {
+        await page.getByRole('button', { name: '重新核对', exact: true }).waitFor()
+        await capture('codex-native-status')
+        assert.equal(calls, 3)
+        await fixtureArchive(false)
+        await click('重新核对')
+      }
       await page.getByRole('button', { name: '断开连接' }).waitFor()
       assert.equal(calls, 3)
       await input.fill(more)
