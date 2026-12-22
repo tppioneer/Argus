@@ -306,14 +306,25 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         await checkPrompt(page, card, product)
         await card.getByRole('button', { name: '官方文档' }).waitFor()
         const command = card.getByRole('button', { name: /^复制.*命令$/ })
-        const expected = await command.getAttribute('title')
-        await command.click()
-        await card.getByTitle(expected, { exact: true }).getByText('已复制').waitFor()
-        assert.equal(await page.evaluate(() => window.wails.Clipboard.Text()), expected)
+        // AG-24 only offers login after the ACP probe confirms authorization is needed.
+        if (product === 'agy') {
+          await settings.locator('.agent-device[aria-busy="false"]').waitFor()
+          assert.equal(await settings.getByRole('button', { name: '准备专用配置' }).count(), 0)
+        }
+        if (product === 'agy' && !(await card.getByText('待登录', { exact: true }).count())) {
+          assert.equal(await command.count(), 0)
+        } else {
+          const expected = await command.getAttribute('title')
+          if (product === 'agy')
+            assert(['agy login', 'agy acp --app-data-dir argus-acp --login'].includes(expected))
+          await command.click()
+          await card.getByTitle(expected, { exact: true }).getByText('已复制').waitFor()
+          assert.equal(await page.evaluate(() => window.wails.Clipboard.Text()), expected)
+        }
         await tab('返回 Agent 接入').click()
       }
       console.log(
-        'Windows clipboard verified for all six local program cards and terminal commands.',
+        'Windows clipboard verified for six install prompts and applicable terminal commands.',
       )
     }
     await page.keyboard.press('Escape')
