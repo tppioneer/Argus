@@ -24,6 +24,8 @@ export type LiveItem = {
   State: string
 }
 export type LiveSession = {
+  Isolated?: boolean
+  PendingNative?: boolean
   ListProjectID?: string
   Pinned?: boolean
   History?: boolean
@@ -84,6 +86,7 @@ type Command = {
   Isolated?: boolean
   Origin?: string
   TransferScope?: string
+  TargetRevision?: number
   Agent?: string
   Model?: string
   ReadPath?: string

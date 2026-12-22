@@ -64,3 +64,9 @@
 差异、只读代码和验证输出共用标签栏，按当前版本计算增删行，变更列表可切换文件和版本，标记已查看按命令独立保存。代码读取该版本的修改后快照，消息中的普通引用仍走宿主核验。
 
 [Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.85/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.85/Comparison.png)
+
+### UI-RE-08
+
+悬浮球在审阅时避让。切换 Agent 复用新会话与已有会话标签，已有目标在点选和发送时按版本核对；共享 git push 和 git mr 选项卡，保留 Ctrl 重配、目标分支、同步、提示词预览及保存行为。
+
+[Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.86/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.86/Comparison.png)

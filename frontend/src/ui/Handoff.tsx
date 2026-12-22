@@ -86,14 +86,7 @@ export function HandoffDialog({
           <GitBranch size={14} />
           {project.branch}
         </div>
-        <div className="handoff-tabs">
-          <button aria-pressed={!existing} onClick={() => setExisting(false)}>
-            新会话
-          </button>
-          <button aria-pressed={existing} onClick={() => setExisting(true)}>
-            已有会话
-          </button>
-        </div>
+        <HandoffTabs existing={existing} setExisting={setExisting} />
         <div className="handoff-rows">
           {!existing ? (
             <div className="handoff-option chosen">
@@ -164,5 +157,24 @@ export function HandoffDialog({
         </button>
       </footer>
     </Dialog>
+  )
+}
+
+export function HandoffTabs({
+  existing,
+  setExisting,
+}: {
+  existing: boolean
+  setExisting: (value: boolean) => void
+}) {
+  return (
+    <div className="handoff-tabs">
+      <button aria-pressed={!existing} onClick={() => setExisting(false)}>
+        新会话
+      </button>
+      <button aria-pressed={existing} onClick={() => setExisting(true)}>
+        已有会话
+      </button>
+    </div>
   )
 }

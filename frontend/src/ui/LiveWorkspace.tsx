@@ -662,6 +662,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             <main className={'conversation ' + (!id ? 'live-draft' : '')}>
               {session && !code && !reviewing && (
                 <LiveWheel
+                  sessions={sessions}
                   key={session.ID}
                   session={session}
                   settings={settings}

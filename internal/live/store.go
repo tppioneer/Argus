@@ -69,6 +69,7 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	TargetRevision                                              int64  `json:",omitempty"`
 	Isolated                                                    bool   `json:",omitempty"`
 	ReadPath                                                    string `json:",omitempty"`
 	Origin, TransferScope                                       string `json:",omitempty"`

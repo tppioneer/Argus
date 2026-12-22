@@ -115,8 +115,21 @@ func (s *Service) transferFrom(c Command) (*session, error) {
 		h, e = s.targetLocked(c.Origin, c.Agent, c.Program)
 	}
 	a := s.sessions[c.Origin]
-	if e != nil || h.Scope != c.TransferScope || h.Target != c.Agent || c.Action != "new" || c.ProjectID != a.ProjectID || c.Directory != a.Directory || !strings.HasPrefix(c.Text, h.Prompt) || c.EditPath != "" {
+	if e != nil || h.Scope != c.TransferScope || h.Target != c.Agent || c.Action != "new" && c.Action != "send" || c.ProjectID != a.ProjectID || c.Directory != a.Directory || !strings.HasPrefix(c.Text, h.Prompt) || c.EditPath != "" {
 		return nil, stale
+	}
+	if c.Action == "send" {
+		target := s.sessions[c.Session]
+		if target == nil || target == a || target.seq != c.TargetRevision || target.ProjectID != a.ProjectID || target.Directory != a.Directory || target.TaskID != "" || target.Planner || target.Isolated || target.Workspace != "" || target.Imported || target.Archived || target.Program != c.Program || target.Installation.Agent != c.Agent || target.State != "ready" || target.ExecutionID != "" || target.Paused || len(target.Queue) > 0 || target.unconfirmed() || target.PendingNative || target.shipping() || c.ReadPath != "" || c.Isolated {
+			return nil, stale
+		}
+		for _, d := range target.Decisions {
+			if d.State == "pending" {
+				return nil, stale
+			}
+		}
+		// The reviewed text is a regular user message. Keep the destination's own history and grants.
+		return nil, nil
 	}
 	return a, nil
 }

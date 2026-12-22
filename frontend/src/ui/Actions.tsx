@@ -1,16 +1,14 @@
+import { DeliveryMethods } from './DeliveryMethods.js'
 import { useState, useRef } from 'react'
 import {
   ArrowRight,
   ArrowRightLeft,
-  Check,
   Files,
   GitBranch,
-  GitPullRequest,
   GitCommitHorizontal,
   MousePointerClick,
   RefreshCw,
   Send,
-  Upload,
   Zap,
 } from 'lucide-react'
 import { Dialog } from './Controls.js'
@@ -148,11 +146,6 @@ export function Wheel({
   )
 }
 
-const methods = [
-  { method: 'git push', description: '推送到远端分支', Icon: Upload },
-  { method: 'git mr', description: '发起企业 PR', Icon: GitPullRequest },
-] as const
-
 function SubmitDialog({
   nav,
   session,
@@ -190,23 +183,7 @@ function SubmitDialog({
         <p>
           {nav.project?.name}　·　发送到当前 {agentName(session.agentId)} 会话
         </p>
-        <div className="method">
-          {methods.map(({ method: name, description, Icon }) => (
-            <button
-              key={name}
-              aria-label={name}
-              aria-pressed={method === name}
-              onClick={() => choose(name)}
-            >
-              <Icon size={19} />
-              <span>
-                <strong>{name}</strong>
-                <small>{description}</small>
-              </span>
-              {method === name && <Check size={16} />}
-            </button>
-          ))}
-        </div>
+        <DeliveryMethods method={method} choose={choose} />
         <div className="target">
           <div>
             <b>当前分支</b>

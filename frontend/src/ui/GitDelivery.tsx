@@ -1,3 +1,4 @@
+import { DeliveryMethods } from './DeliveryMethods.js'
 import { useState, useEffect, useRef } from 'react'
 import { host, type Batch } from '../client/projectBots.js'
 import type { LiveSession } from '../client/live.js'
@@ -48,18 +49,25 @@ function Settings({
 }) {
   return (
     <>
-      <Dropdown
-        label="交付方式"
-        heading="最高动作"
-        busy={false}
-        value={p.Method}
-        select={(v) => set({ Method: v, Target: '', Sync: false })}
-        options={[
-          ...(batch ? [{ value: 'commit', label: '仅提交' }] : []),
-          { value: 'push', label: 'git push · 提交并推送' },
-          { value: 'mr', label: 'git mr · 提交并创建 MR' },
-        ]}
-      />
+      {batch ? (
+        <Dropdown
+          label="交付方式"
+          heading="最高动作"
+          busy={false}
+          value={p.Method}
+          select={(v) => set({ Method: v, Target: '', Sync: false })}
+          options={[
+            ...(batch ? [{ value: 'commit', label: '仅提交' }] : []),
+            { value: 'push', label: 'git push · 提交并推送' },
+            { value: 'mr', label: 'git mr · 提交并创建 MR' },
+          ]}
+        />
+      ) : (
+        <DeliveryMethods
+          method={p.Method === 'mr' ? 'git mr' : 'git push'}
+          choose={(m) => set({ Method: m === 'git mr' ? 'mr' : 'push', Target: '', Sync: false })}
+        />
+      )}
       {p.Method !== 'commit' && (
         <>
           <div className="target">

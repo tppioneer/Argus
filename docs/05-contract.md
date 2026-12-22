@@ -563,3 +563,7 @@ BatchReport 与 SaveBatchPreview 沿用现有参数。首段记录批次修订�
 
 ### UI-RE-05 · 消息展示
 Markdown 围栏 mermaid 使用隔离的渲染线程，chart 支持 JSON 数值数组或带 labels 和 values 的折线数据。summary 围栏只展示 Agent 提供的工作摘要。内联图片限消息携带的 PNG、JPEG、GIF、WebP 数据。外部资源只能点击后走既有 OpenReference 核对。Mock 只提供预览提示。普通代码保留原文和复制操作。
+
+### UI-RE-08 已有会话接手
+
+交接预览仍使用 HandoffFor。新会话传 new。已选空闲会话传 send、Session、TargetRevision（用户点选时的 Seq）、Origin、TransferScope 和预览正文加备注。宿主在同一把锁内复核两端修订、程序、目录、项目、执行和授权状态。只追加用户消息，保留接手线程自己的标题与历史，不复制源会话的权限、草稿、队列或工作树。
