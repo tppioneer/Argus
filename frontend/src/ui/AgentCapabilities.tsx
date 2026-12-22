@@ -3,7 +3,7 @@ import { host } from '../client/projectBots.js'
 import { nativeAgents, usable } from '../client/capabilities.js'
 import { Check, ChevronDown, Minus, RefreshCw } from 'lucide-react'
 import { useInstallation, type Features, type Installation } from '../client/capabilities.js'
-import { InstallationHelp, InstallActions, type Product } from './CopyInstallPrompt.js'
+import { InstallActions, type Product } from './CopyInstallPrompt.js'
 import { Dropdown } from './Dropdown.js'
 import './capabilities.css'
 
@@ -162,17 +162,5 @@ export function InstallationPanel({ product, name, probe, expanded = false, busy
       )}
       <InstallActions product={product} commands />
     </section>
-  )
-}
-export function LocalAgentSettings() {
-  const probe = useInstallation('codex')
-  return (
-    <>
-      <h3>本机 Agent</h3>
-      <InstallationHelp />
-      <InstallationPanel product="codex" name="Codex" probe={probe} expanded />
-      <p className="pref-note">检测只读取版本与协议。登录、模型和只读权限将在连接时核对。</p>
-      <h3>模拟工作区</h3>
-    </>
   )
 }

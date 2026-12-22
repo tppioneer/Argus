@@ -4,6 +4,8 @@ import { AgentIcon } from './Agent.js'
 import './products.css'
 
 export type ProductModels = {
+  Extra?: Record<string, string> | null
+  Disconnected?: boolean
   Default?: string
   Disabled?: string[] | null
 }

@@ -31,6 +31,7 @@ export async function checkSettings(run) {
     await center.getByRole('button', { name: /持续显示摘要/ }).click()
     await center.getByRole('switch', { name: '显示已完成的会话数' }).click()
     await press('Agent 与模型')
+    await press('Codex 详情')
     await press('GPT-5.4 默认模型')
     await press('仅现有项目')
     await capture('settings-models')

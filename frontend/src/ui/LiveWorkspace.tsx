@@ -181,7 +181,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   })
   useEffect(() => {
     host<AgentSettings>('Preferences')
-      .then(setPreferences)
+      .then((p) => {
+        setPreferences(p)
+        if (p.DefaultAgent) setAgent(p.DefaultAgent)
+      })
       .catch(() => report('接入偏好读取失败'))
   }, [])
   const agentId = session ? session.Installation?.Agent || 'codex' : selected
@@ -208,9 +211,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   )
   const probe = session ? native : !isOpen ? codex : agentId === 'opencode' ? openCode : native
   const installation = session && !offline ? session.Installation : probe.info
-  const codexChoices = [...new Set([...pool.Models, ...(codex.info?.Models ?? [])])].filter(
-    (m) => !preferences.Products?.codex?.Disabled?.includes(m),
-  )
+  const codexChoices = [
+    ...new Set([
+      ...pool.Models,
+      ...(codex.info?.Models ?? []),
+      ...Object.keys(preferences.Products?.codex?.Extra || {}),
+    ]),
+  ].filter((m) => !preferences.Products?.codex?.Disabled?.includes(m))
   const program = session?.Program || installation?.Path || ''
   const features = installation?.Features
   const canResume =
@@ -394,7 +401,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     !unconfirmed &&
     !failure
   const messages = session?.Messages ?? []
-  const connected = !!features?.Text && !!features?.ReadOnly
+  const connected =
+    !!features?.Text &&
+    !!features?.ReadOnly &&
+    (!!id || !preferences.Products?.[agentId.replace('-acp', '')]?.Disconnected)
   const showing = !!data && !!(project || id)
   function save() {
     const el = input.current
@@ -1219,7 +1229,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         <LiveSettings
           initial={dialog === 'profile' ? '个人资料' : undefined}
           preferences={preferences}
-          save={setPreferences}
+          save={(p) => {
+            setPreferences(p)
+            setAgent(p.DefaultAgent || preferred[0] || 'codex')
+            chooseModel('auto')
+          }}
           theme={theme}
           apply={setTheme}
           timing={timing}
@@ -1236,20 +1250,21 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 form={draft}
                 edit={edit}
                 save={setPreferences}
-              />
-              <h3>模型调度</h3>
-              <LiveModels
-                pool={pool}
-                sessions={sessions}
-                update={(p) => {
-                  chooseModel('auto')
-                  updatePool(p)
-                }}
-              />
+                legacy={pool.Models}
+              >
+                <LiveModels
+                  pool={pool}
+                  sessions={sessions}
+                  update={(p) => {
+                    chooseModel('auto')
+                    updatePool(p)
+                  }}
+                />
 
-              <p className="pref-note">
-                使用本机账号和默认模型，发送消息可能消耗额度。请仅选择可信安装和项目。仅显式指定文件后才发送源码。宿主写入和测试需分别确认。
-              </p>
+                <p className="pref-note">
+                  使用本机账号和默认模型，发送消息可能消耗额度。请仅选择可信安装和项目。仅显式指定文件后才发送源码。宿主写入和测试需分别确认。
+                </p>
+              </AgentHistory>
             </>
           )}
         </LiveSettings>

@@ -586,6 +586,7 @@ export async function walkthrough(run) {
     await page.setViewportSize(size)
     await click('设置')
     await page.getByRole('button', { name: /Agent 与模型/ }).click()
+    await click('轮询池')
     await page.getByRole('switch').first().waitFor()
     await capture('pool-settings')
     await page

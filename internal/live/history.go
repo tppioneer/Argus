@@ -17,10 +17,13 @@ const agentPrefsSchema = `CREATE TABLE agent_preferences(id INTEGER PRIMARY KEY 
 INSERT INTO agent_preferences VALUES(1,'{}');`
 
 type ProductModels struct {
-	Default  string
-	Disabled []string
+	Default      string
+	Extra        map[string]string
+	Disconnected bool
+	Disabled     []string
 }
 type AgentPreferences struct {
+	DefaultAgent, ModelMode    string
 	Products                   map[string]ProductModels
 	Web, Markdown, DisplayName string
 	ExpandHistory              bool
@@ -49,6 +52,13 @@ func (s *Service) SavePreferences(p AgentPreferences) error {
 	}
 	if p.OpenModel != "" && (!modelID.MatchString(p.OpenModel) || !strings.Contains(p.OpenModel, "/")) {
 		return errors.New("模型格式为 provider/model")
+	}
+	for id, profile := range p.Products {
+		for m := range profile.Extra {
+			if !modelID.MatchString(m) || m == "auto" || id == "opencode" && !strings.Contains(m, "/") || id != "codex" && id != "opencode" {
+				return errors.New("请核对补充模型的名称和所属 Agent")
+			}
+		}
 	}
 	_, e := s.db.Exec("UPDATE agent_preferences SET data=?", string(encode(p)))
 	return e

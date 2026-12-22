@@ -33,3 +33,9 @@
 - ScanAgent 返回的 Installation 增加 ModelSource，与 Models、DefaultModel 一起标识来源。Codex 的短时独立进程只初始化、读取配置与分页模型列表，不建会话。OpenCode 使用隔离环境的 models 命令，未报告默认时显示首个候选，已保存的 provider/model 优先。Antigravity 取 ACP 选项，ZCode 取当前配置，DSH 仅列当前执行配置固定的模型。没有查询能力时不编造结果。重新检测可刷新目录。
 - Preferences.Products 按产品保存 Default、Disabled。Codex 详情勾选、默认星标进入草稿。保存后新会话可用检测结果，原手动池保持兼容。历史索引仍需明确保存导入。
 - Linux 使用临时账号目录、独立官方 Codex CLI 和本地回环服务跑通 TestCodexConversation。0.172.0 报告 12 个模型，0.179.0 报告 13 个，均读取配置默认 gpt-5.4，完成流式对话和重开，原始配置未变。此计数随 CLI 和环境变化。未连接商业模型验证额度。
+
+### [AG-16 · 0.6.0.92](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.92)
+
+- 真实与 Mock 设置使用 ProductCenter、ProductDetail，共用三段分区、产品行、默认值、勾选和星标。Mock 按既有演示目录显示，不读取真实安装或导入外部模型。真实工作区通过「安装与诊断」查看程序、版本、协议、安装指引和登录检查。OpenCode 两种协议合为一行，分别保留核验。断开只改变 Argus 偏好，不注销账号。
+- 目录可搜索和启停。Codex、OpenCode 支持手动补充，填写名称与服务商；多个执行者可用时额外选择所属产品。「添加」暂存，设置「完成」才写 SQLite。「取消」丢弃目录草稿，历史导入与指定 CLI 仍为明确的即时操作。此版保留旧轮询编辑器供过渡。
+- 本地 Chromium 以注入的安装数据打开实际 React 组件，核对 1340 × 836 下的接入、详情、目录和添加弹窗，检查星标和补充模型随完成保存。Windows 流程另验五款产品六个通道的提示词与终端指令，附件增加 agent-detail、agent-catalog 和 agent-add 三组实拍对照。图表异步替换代码块时按样例内容定位代码，再独立校验图表。

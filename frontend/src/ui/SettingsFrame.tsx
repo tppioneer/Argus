@@ -283,7 +283,7 @@ export function SettingsFrame({
             {reset && page !== '关于 Argus' && (
               <button className="pref-reset" disabled={busy} onClick={reset}>
                 <RotateCcw size={14} />
-                恢复本页默认值
+                {page === 'Agent 与模型' ? '重置新会话默认值' : '恢复本页默认值'}
               </button>
             )}
             {invalid && <small role="status">{invalid}</small>}

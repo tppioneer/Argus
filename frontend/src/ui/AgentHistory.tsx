@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { host } from '../client/projectBots.js'
-import { ProductDetail, HistoryOptions, type ProductModels } from './ProductDetail.js'
-import { Dropdown } from './Dropdown.js'
+import { HistoryOptions, type ProductModels } from './ProductDetail.js'
+import { ProductCenter, type Product } from './ProductCenter.js'
 import { InstallationPanel } from './AgentCapabilities.js'
-import { useInstallation } from '../client/capabilities.js'
+import { usable, useInstallation } from '../client/capabilities.js'
 type Probe = ReturnType<typeof useInstallation>
 export type AgentSettings = {
   Products?: Record<string, ProductModels> | null
+  DefaultAgent?: string
+  ModelMode?: string
   Web?: string
   Markdown?: string
   DisplayName?: string
@@ -16,6 +18,8 @@ export type AgentSettings = {
   Scope: string
 }
 export function AgentHistory({
+  children,
+  legacy,
   codex,
   open,
   project,
@@ -24,6 +28,8 @@ export function AgentHistory({
   edit,
   save,
 }: {
+  children: React.ReactNode
+  legacy: string[]
   codex: Probe
   open: Probe
   project: string
@@ -33,7 +39,26 @@ export function AgentHistory({
   save: (p: AgentSettings) => void
 }) {
   const [note, tell] = useState('')
-  const [detail, show] = useState(false)
+  const probes = {
+    codex,
+    opencode: open,
+    'opencode-acp': useInstallation('opencode-acp'),
+    agy: useInstallation('agy'),
+    zcode: useInstallation('zcode'),
+    dsh: useInstallation('dsh'),
+  }
+  const [initial] = useState<string[]>(() =>
+    JSON.parse(localStorage.getItem('argus-agents') || '[]'),
+  )
+  const preferred = form.DefaultAgent || initial[0]?.replace('-acp', '') || 'codex'
+  const vendors = {
+    codex: 'OpenAI',
+    zcode: 'Z.ai',
+    dsh: 'DeepSeek',
+    agy: 'Google',
+    opencode: 'OpenCode',
+  }
+
   const [login, set] = useState('')
   useEffect(() => set(''), [codex.info?.Path])
   async function importHistory() {
@@ -46,76 +71,118 @@ export function AgentHistory({
       tell(String(e))
     }
   }
-  if (detail)
-    return (
-      <ProductDetail
-        id="codex"
-        title="Codex"
-        defaultAgent
-        back={() => show(false)}
-        models={codex.info?.Models || []}
-        source={codex.info?.ModelSource}
-        current={codex.info?.DefaultModel}
-        profile={form.Products?.codex || {}}
-        update={(codex) => edit({ ...form, Products: { ...form.Products, codex } })}
-      >
-        <HistoryOptions
-          index={form.Index}
-          scope={form.Scope}
-          change={(Index, Scope) => edit({ ...form, Index, Scope })}
-          submit={importHistory}
-          note={note}
-        />
-      </ProductDetail>
-    )
+  const products: Product[] = (Object.keys(vendors) as (keyof typeof vendors)[]).map((id) => {
+    const probe = probes[id]
+    const secondary = id === 'opencode' ? probes['opencode-acp'] : undefined
+    const info = probe.info && usable(probe.info) ? probe.info : secondary?.info || probe.info
+    const profile = form.Products?.[id] || {}
+    const connected = !!info && usable(info)
+    const ready = connected && !profile.Disconnected
+    const models = [
+      ...new Set([
+        ...(info?.Models || []),
+        ...Object.keys(profile.Extra || {}),
+        ...(id === 'codex' ? legacy : id === 'opencode' && form.OpenModel ? [form.OpenModel] : []),
+      ]),
+    ]
+    const update = (value: ProductModels) =>
+      edit({
+        ...form,
+        Products: { ...form.Products, [id]: value },
+        ...(id === 'opencode'
+          ? { OpenModel: value.Default || models.find((m) => !value.Disabled?.includes(m)) || '' }
+          : {}),
+      })
+    const title = programNames[id]!
+    return {
+      id,
+      title,
+      vendor: vendors[id],
+      models,
+      profile,
+      current: id === 'opencode' ? form.OpenModel || models[0] : info?.DefaultModel,
+      source: info?.ModelSource,
+      ready,
+      update,
+      status: probe.loading
+        ? '检测中'
+        : connected
+          ? '已检测'
+          : info
+            ? '需检查配置'
+            : '未检测到 CLI',
+      connect:
+        connected && !ready ? (
+          <button className="guide" onClick={() => update({ ...profile, Disconnected: false })}>
+            接入 {title}
+          </button>
+        ) : undefined,
+      disconnect: ready ? () => update({ ...profile, Disconnected: true }) : undefined,
+      details: (
+        <>
+          {id === 'codex' && (
+            <HistoryOptions
+              index={form.Index}
+              scope={form.Scope}
+              change={(Index, Scope) => edit({ ...form, Index, Scope })}
+              submit={importHistory}
+              note={note}
+            />
+          )}
+          <details className="product-diagnostics" open={!ready}>
+            <summary>安装与诊断</summary>
+            {id === 'codex' ? (
+              <>
+                <InstallationPanel product="codex" name="Codex" probe={codex} expanded />
+                <button
+                  className="guide"
+                  disabled={!codex.info?.Path}
+                  onClick={() =>
+                    host<string>('LoginState', codex.info!.Path)
+                      .then(set)
+                      .catch(() => set('状态待核对'))
+                  }
+                >
+                  检查登录状态
+                </button>{' '}
+                {login}
+              </>
+            ) : id === 'opencode' ? (
+              <>
+                <InstallationPanel name="OpenCode" product="opencode" probe={open} />
+                <Program
+                  id="opencode-acp"
+                  probe={probes['opencode-acp']}
+                  changed={() => void open.scan(true)}
+                />
+              </>
+            ) : (
+              <Program id={id} probe={probe} />
+            )}
+          </details>
+        </>
+      ),
+    }
+  })
   return (
-    <section className="history-config">
-      <InstallationPanel product="codex" name="Codex" probe={codex} expanded />
-      <div>
-        <button className="guide" onClick={() => show(true)}>
-          管理 Codex 模型
-        </button>
-        {codex.info?.DefaultModel || '本机默认模型'}
-        <button
-          className="guide"
-          disabled={!codex.info?.Path}
-          onClick={() =>
-            host<string>('LoginState', codex.info!.Path)
-              .then(set)
-              .catch(() => set('状态待核对'))
-          }
-        >
-          检查登录状态
-        </button>{' '}
-        {login}
-      </div>
-      <InstallationPanel product="opencode" name="OpenCode" probe={open} />
-      <label>
-        OpenCode 默认模型{' '}
-        {open.info?.Models?.length ? (
-          <Dropdown
-            label="OpenCode 默认模型"
-            heading="本机模型"
-            busy={false}
-            value={form.OpenModel || open.info.Models[0] || ''}
-            options={[
-              ...new Set([...(form.OpenModel ? [form.OpenModel] : []), ...open.info.Models]),
-            ].map((value) => ({ label: value, value }))}
-            select={(OpenModel) => edit({ ...form, OpenModel })}
-          />
-        ) : (
-          <input
-            placeholder="provider/model"
-            value={form.OpenModel}
-            onChange={(e) => edit({ ...form, OpenModel: e.target.value.trim() })}
-          />
-        )}
-      </label>
-      <small>使用 OpenCode 本机授权。仅发送对话文本，不启用工具。</small>
-      {additionalPrograms.map((id) => (
-        <Program key={id} id={id} />
-      ))}
-    </section>
+    <ProductCenter
+      products={products}
+      preferred={preferred}
+      select={(DefaultAgent) => edit({ ...form, DefaultAgent })}
+      mode={form.ModelMode || 'auto'}
+      changeMode={(ModelMode) => edit({ ...form, ModelMode })}
+      pool={children}
+      busy={Object.values(probes).some((p) => p.loading)}
+      rescan={() => Object.values(probes).forEach((p) => void p.scan(true))}
+      add={(id, m, vendor) => {
+        const p = products.find((p) => p.id === id)!
+        p.update({
+          ...p.profile,
+          Extra: { ...p.profile.Extra, [m]: vendor },
+          Default: p.profile.Default || (!p.models.length ? m : ''),
+        })
+      }}
+    />
   )
 }
 
@@ -128,8 +195,15 @@ export const programNames: Record<string, string> = {
   zcode: 'ZCode',
 }
 const additionalPrograms = ['opencode-acp', 'dsh', 'agy', 'zcode'] as const
-function Program({ id }: { id: (typeof additionalPrograms)[number] }) {
-  const probe = useInstallation(id)
+function Program({
+  id,
+  probe,
+  changed,
+}: {
+  id: (typeof additionalPrograms)[number]
+  probe: Probe
+  changed?: () => void
+}) {
   const [desktop, set] = useState(false),
     [note, tell] = useState('')
   useEffect(() => {
@@ -141,13 +215,16 @@ function Program({ id }: { id: (typeof additionalPrograms)[number] }) {
     tell('')
     try {
       const p = await host<string>('PickProgram', id)
-      if (p) await probe.scan(true)
+      if (p) {
+        await probe.scan(true)
+        changed?.()
+      }
     } catch (e) {
       tell(String(e))
     }
   }
   return (
-    <details className="native-program">
+    <details open className="native-program">
       <summary>
         {programNames[id]} ·{' '}
         {probe.loading

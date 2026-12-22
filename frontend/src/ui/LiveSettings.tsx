@@ -59,6 +59,9 @@ export function LiveSettings({
   function reset() {
     report('')
     switch (page) {
+      case 'Agent 与模型':
+        edit({ ...form, DefaultAgent: '', ModelMode: 'auto' })
+        break
       case '常规':
         preview('system')
         edit({ ...form, Web: 'system', Markdown: 'system' })
@@ -85,7 +88,7 @@ export function LiveSettings({
       busy={busy}
       close={cancel}
       done={done}
-      reset={page === 'Agent 与模型' ? undefined : reset}
+      reset={reset}
     >
       {error && (
         <p className="pref-note" role="alert">
@@ -164,7 +167,7 @@ export function LiveSettings({
           <div className="pref-about">
             <img src={brand} width="72" alt="" />
             <h2>Argus</h2>
-            <small>Windows x64 · 0.6.0.91</small>
+            <small>Windows x64 · 0.6.0.92</small>
           </div>
           <div className="pref-group">
             <Row title="本机工作区" note="本机 Agent 独立运行，使用本机账号和授权。">

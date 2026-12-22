@@ -1,4 +1,4 @@
-import { LocalAgentSettings } from './AgentCapabilities.js'
+import { ProductCenter, type Product } from './ProductCenter.js'
 import { useState } from 'react'
 import {
   ArrowUpRight,
@@ -65,7 +65,6 @@ function AgentSettings({
   const pool = draft[active]!
   const models = active === 'codex' ? modelsFor(nav.state, active) : openCodeModels
   const { enabled, limit } = pool
-  const scope = desktop.history[active]
   function change(next: PoolSettings) {
     update({
       [active]: next,
@@ -77,134 +76,63 @@ function AgentSettings({
           : desktop,
     })
   }
-  function setHistory(next: HistoryScope) {
-    update({ desktop: { ...desktop, history: { ...desktop.history, [active]: next } } })
-  }
-  return (
-    <>
-      {window.wails?.Call && <LocalAgentSettings />}
-      <div className="pool-heading">
-        <div className="pool-agents" role="group" aria-label="轮询池">
-          {(['codex', 'opencode'] as const).map((id) =>
-            id === 'opencode' && !draft.opencode ? null : (
-              <button key={id} aria-pressed={id === active} onClick={() => choose(id)}>
-                <AgentIcon id={id} />
-                {agentName(id)} 轮询池
-              </button>
-            ),
-          )}
-        </div>
-        <ScheduleLog state={nav.state} />
-      </div>
-      <p className="pref-note">
-        {active === 'codex'
-          ? nav.connected
-            ? '已登录 · 已接入'
-            : draft.connected
-              ? '完成后接入'
-              : '尚未接入'
-          : nav.state.openCode
-            ? '已接入'
-            : '完成后接入'}{' '}
-        · 模拟环境　星标指定新会话的默认模型，取消星标后沿用上次选择。
-      </p>
-      {!draft.connected && active === 'codex' && (
-        <button
-          className="pref-connect"
-          disabled={nav.state.codex.status !== 'available'}
-          onClick={() => update({ connected: true })}
-        >
-          {nav.state.codex.status === 'available' ? '接入 Codex' : '请先安装并登录 Codex'}
-        </button>
-      )}
-      <h3>
-        轮询模型{' '}
-        <small>
-          {enabled.length} / {models.length}
-        </small>
-      </h3>
-      <div className="pool-models">
-        {models.map((id) => (
-          <div key={id}>
-            <label>
-              <input
-                type="checkbox"
-                role="switch"
-                aria-label={id}
-                checked={enabled.includes(id)}
-                onChange={(e) => {
-                  const checked = e.target.checked
-                  const ids = models.filter((m) => (id === m ? checked : enabled.includes(m)))
-                  change({ enabled: ids, limit: Math.min(ids.length, Math.max(1, limit)) })
-                }}
+  const products: Product[] = (['codex', 'opencode'] as const).map((id) => {
+    const scope = desktop.history[id]
+    const setHistory = (next: HistoryScope) =>
+      update({ desktop: { ...desktop, history: { ...desktop.history, [id]: next } } })
+    const choices = id === 'codex' ? modelsFor(nav.state, id) : openCodeModels
+    const config = draft[id]
+    return {
+      id,
+      title: agentName(id),
+      vendor: id === 'codex' ? 'OpenAI' : 'OpenCode',
+      ready: !!config,
+      status: '已检测 · 模拟',
+      models: config ? choices : [],
+      source: '模拟数据',
+      profile: {
+        Default: desktop.defaultModel,
+        Disabled: choices.filter((m) => !config?.enabled.includes(m)),
+      },
+      update: (profile) => {
+        if (!config) return
+        const enabled = choices.filter((m) => !profile.Disabled?.includes(m))
+        update({
+          [id]: { enabled, limit: Math.min(enabled.length, config.limit) },
+          desktop: { ...desktop, defaultModel: profile.Default || '' },
+        })
+      },
+      details: (
+        <>
+          {' '}
+          <h3>历史会话</h3>
+          <div className="pref-group">
+            <Row title="在本机建立会话索引" note="仅索引模拟历史。停用后保留已导入的记录。">
+              <Toggle
+                label={agentName(id) + ' 历史索引'}
+                checked={scope !== 'off'}
+                change={(on) => setHistory(on ? 'existing' : 'off')}
               />
-              <strong>{id}</strong>
-              <small>{modelUsage(nav.state, id)}</small>
-            </label>
-            <button
-              aria-label={id + ' 默认模型'}
-              aria-pressed={id === desktop.defaultModel}
-              disabled={!enabled.includes(id)}
-              onClick={() =>
-                update({
-                  desktop: { ...desktop, defaultModel: desktop.defaultModel === id ? '' : id },
-                })
-              }
-            >
-              {id === desktop.defaultModel && '默认'}
-              <Star size={16} fill={id === desktop.defaultModel ? 'currentColor' : 'none'} />
-            </button>
+            </Row>
+            <Row title="同步范围">
+              <div className="scope-segment">
+                {(['existing', 'all'] as const).map((option) => (
+                  <button
+                    key={option}
+                    disabled={scope === 'off'}
+                    aria-pressed={scope === option}
+                    onClick={() => setHistory(option)}
+                  >
+                    {option === 'existing' ? '仅现有项目' : '含后续项目'}
+                  </button>
+                ))}
+              </div>
+            </Row>
           </div>
-        ))}
-      </div>
-      <div className="pool-stepper">
-        同时分配的任务数
-        <button
-          aria-label="减少名额"
-          disabled={limit <= 1}
-          onClick={() => change({ ...pool, limit: limit - 1 })}
-        >
-          −
-        </button>
-        <strong>{limit}</strong>
-        <button
-          aria-label="增加名额"
-          disabled={limit >= enabled.length}
-          onClick={() => change({ ...pool, limit: limit + 1 })}
-        >
-          +
-        </button>
-      </div>
-      <h3>历史会话</h3>
-      <div className="pref-group">
-        <Row title="在本机建立会话索引" note="仅索引模拟历史。停用后保留已导入的记录。">
-          <Toggle
-            label={agentName(active) + ' 历史索引'}
-            checked={scope !== 'off'}
-            change={(on) => setHistory(on ? 'existing' : 'off')}
-          />
-        </Row>
-        <Row title="同步范围">
-          <div className="scope-segment">
-            {(['existing', 'all'] as const).map((id) => (
-              <button
-                key={id}
-                disabled={scope === 'off'}
-                aria-pressed={scope === id}
-                onClick={() => setHistory(id)}
-              >
-                {id === 'existing' ? '仅现有项目' : '含后续项目'}
-              </button>
-            ))}
-          </div>
-        </Row>
-      </div>
-      {!draft.opencode && (
+        </>
+      ),
+      connect: !config ? (
         <div className="library-settings">
-          <strong>
-            <AgentIcon id="opencode" />
-            OpenCode <small>已检测 · 模拟</small>
-          </strong>
           <div>
             <label>
               <input type="checkbox" checked={index} onChange={(e) => check(e.target.checked)} />
@@ -225,8 +153,129 @@ function AgentSettings({
             </button>
           </div>
         </div>
-      )}
-    </>
+      ) : undefined,
+    }
+  })
+  return (
+    <ProductCenter
+      products={products}
+      preferred={
+        desktop.defaultModel && openCodeModels.includes(desktop.defaultModel) ? 'opencode' : 'codex'
+      }
+      mode={desktop.defaultModel ? 'fixed' : 'auto'}
+      select={(id) =>
+        update({
+          desktop: {
+            ...desktop,
+            defaultModel: draft[id === 'opencode' ? 'opencode' : 'codex']?.enabled[0] || '',
+          },
+        })
+      }
+      changeMode={(mode) =>
+        update({
+          desktop: {
+            ...desktop,
+            defaultModel: mode === 'fixed' ? draft.codex.enabled[0] || '' : '',
+          },
+        })
+      }
+      pool={
+        <>
+          <div className="pool-heading">
+            <div className="pool-agents" role="group" aria-label="轮询池">
+              {(['codex', 'opencode'] as const).map((id) =>
+                id === 'opencode' && !draft.opencode ? null : (
+                  <button key={id} aria-pressed={id === active} onClick={() => choose(id)}>
+                    <AgentIcon id={id} />
+                    {agentName(id)} 轮询池
+                  </button>
+                ),
+              )}
+            </div>
+            <ScheduleLog state={nav.state} />
+          </div>
+          <p className="pref-note">
+            {active === 'codex'
+              ? nav.connected
+                ? '已登录 · 已接入'
+                : draft.connected
+                  ? '完成后接入'
+                  : '尚未接入'
+              : nav.state.openCode
+                ? '已接入'
+                : '完成后接入'}{' '}
+            · 模拟环境　星标指定新会话的默认模型，取消星标后沿用上次选择。
+          </p>
+          {!draft.connected && active === 'codex' && (
+            <button
+              className="pref-connect"
+              disabled={nav.state.codex.status !== 'available'}
+              onClick={() => update({ connected: true })}
+            >
+              {nav.state.codex.status === 'available' ? '接入 Codex' : '请先安装并登录 Codex'}
+            </button>
+          )}
+          <h3>
+            轮询模型{' '}
+            <small>
+              {enabled.length} / {models.length}
+            </small>
+          </h3>
+          <div className="pool-models">
+            {models.map((id) => (
+              <div key={id}>
+                <label>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    aria-label={id}
+                    checked={enabled.includes(id)}
+                    onChange={(e) => {
+                      const checked = e.target.checked
+                      const ids = models.filter((m) => (id === m ? checked : enabled.includes(m)))
+                      change({ enabled: ids, limit: Math.min(ids.length, Math.max(1, limit)) })
+                    }}
+                  />
+                  <strong>{id}</strong>
+                  <small>{modelUsage(nav.state, id)}</small>
+                </label>
+                <button
+                  aria-label={id + ' 默认模型'}
+                  aria-pressed={id === desktop.defaultModel}
+                  disabled={!enabled.includes(id)}
+                  onClick={() =>
+                    update({
+                      desktop: { ...desktop, defaultModel: desktop.defaultModel === id ? '' : id },
+                    })
+                  }
+                >
+                  {id === desktop.defaultModel && '默认'}
+                  <Star size={16} fill={id === desktop.defaultModel ? 'currentColor' : 'none'} />
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="pool-stepper">
+            同时分配的任务数
+            <button
+              aria-label="减少名额"
+              disabled={limit <= 1}
+              onClick={() => change({ ...pool, limit: limit - 1 })}
+            >
+              −
+            </button>
+            <strong>{limit}</strong>
+            <button
+              aria-label="增加名额"
+              disabled={limit >= enabled.length}
+              onClick={() => change({ ...pool, limit: limit + 1 })}
+            >
+              +
+            </button>
+          </div>
+        </>
+      }
+    />
   )
 }
 
@@ -429,7 +478,7 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
           <div className="pref-about">
             <img src={brand} width="72" alt="" />
             <h2>Argus</h2>
-            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.91'} · Mock</small>
+            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.92'} · Mock</small>
           </div>
           <div className="pref-group">
             <Row title="本地演示" note="使用预设数据演示对话、工具记录与代码变更。">

@@ -583,3 +583,5 @@ ScanAgent 返回数组。以下字段摘自单个安装的模型信息，示例�
 ```
 
 模型列表允许为空。默认配置和 CLI 报告列表均不承诺已授权。SavePreferences 的 Products 以产品 ID 为键，例如 `{"codex":{"Default":"gpt-5.4","Disabled":["gpt-5.3-codex"]}}`，旧配置缺项沿用本机默认。
+
+AG-16 新增偏好 DefaultAgent、ModelMode（auto 或 fixed），产品偏好含 Disconnected 和 Extra（模型 ID 到显示服务商的映射）。opencode-acp 的产品设置键为 opencode，连接仍以真实协议和程序路径为准。

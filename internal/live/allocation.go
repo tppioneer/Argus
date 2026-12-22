@@ -95,6 +95,9 @@ func (s *Service) allocate(a *session, request string, available ...string) erro
 		return e
 	}
 	profile := pref.Products["codex"]
+	for m := range profile.Extra {
+		available = append(available, m)
+	}
 	p.Models = slices.DeleteFunc(p.Models, func(m string) bool { return slices.Contains(profile.Disabled, m) })
 	a.assignment = "本机默认"
 	if request != "" && request != "auto" {
@@ -105,7 +108,7 @@ func (s *Service) allocate(a *session, request string, available ...string) erro
 		a.assignment = "固定"
 		return nil
 	}
-	if len(p.Models) == 0 {
+	if len(p.Models) == 0 || pref.ModelMode == "fixed" {
 		if slices.Contains(available, profile.Default) && !slices.Contains(profile.Disabled, profile.Default) {
 			a.Model = profile.Default
 			a.assignment = "产品默认"
