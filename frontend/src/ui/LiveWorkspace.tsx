@@ -39,7 +39,7 @@ import { Dialog as PreviewDialog } from './Controls.js'
 import type { Preferences } from '../contracts/local.js'
 import { resolveDecision, type LiveDecision } from '../client/live.js'
 import { AnswerReceipt, LiveDecisionCard, DecisionInbox, type Choices } from './LiveDecision.js'
-import { TestResults } from './Verification.js'
+
 import { ChangeApproval, ChangeReview, EditFile } from './LiveChange.js'
 import './live.css'
 import './scrollbars.css'
@@ -660,7 +660,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             </main>
           ) : (
             <main className={'conversation ' + (!id ? 'live-draft' : '')}>
-              {session && !code && (
+              {session && !code && !reviewing && (
                 <LiveWheel
                   key={session.ID}
                   session={session}
@@ -1096,15 +1096,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   </span>
                 </footer>
               </div>
-              {change?.Exit != null &&
-                (change.Tests ? (
-                  <TestResults change={change} />
-                ) : (
-                  <details className="check-output">
-                    <summary>测试输出 · 退出码 {change.Exit}</summary>
-                    <pre>{change.Output}</pre>
-                  </details>
-                ))}
+              {change?.Exit != null && !reviewing && !code && (
+                <button className="result-entry" onClick={() => inspect(change.CommandID)}>
+                  查看验证结果 · 退出码 {change.Exit}
+                </button>
+              )}
             </main>
           ))}
         {code && !bots && (
@@ -1112,7 +1108,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         )}
         {reviewing && !code && (
           <ChangeReview
-            code={() => visit(reviewing.Path)}
+            changes={session?.Changes ?? []}
+            select={inspect}
             x={reviewing}
             close={() => {
               inspect('')

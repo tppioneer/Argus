@@ -198,3 +198,37 @@
   flex: none;
   padding: 0 16px;
 }
+
+.live-diff.inspector {
+  flex-basis: clamp(355px, 36vw, 680px);
+}
+.live-diff .line-stats {
+  margin-left: auto;
+  color: var(--danger, #c54b40);
+}
+.live-diff .line-stats b {
+  color: #249669;
+}
+.live-diff .inspector-context {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.live-diff .inspector-context button {
+  flex: none;
+}
+.live-diff header button[aria-label='放大查看'],
+.live-diff header button[aria-label='退出放大'] {
+  margin-left: auto;
+}
+.live-diff header button {
+  padding-inline: 5px;
+}
+.live-diff .verify-log .check-output {
+  max-height: none;
+}
+.live .conversation > .result-entry {
+  padding: 6px 14px;
+  border-top: var(--rule);
+  font-size: 12px;
+  color: var(--accent);
+}

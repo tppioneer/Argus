@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react'
 import { Maximize2, Minimize2, X, FileCode2, ShieldCheck } from 'lucide-react'
 import { lineDiff } from '../client/results.js'
 import type { ChangeRecord, LiveSession } from '../client/live.js'
-import { highlight } from './Inspector.js'
+import { TestResults } from './Verification.js'
+import { sourceLanguage } from '../client/sources.js'
+import { highlight, SourceLines, InspectorTabs, type InspectorView } from './Inspector.js'
 import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
 import './live-change.css'
@@ -213,7 +215,8 @@ export function EditFile({
 }
 
 export function ChangeReview({
-  code,
+  changes,
+  select,
   x,
   close,
   wide,
@@ -221,7 +224,8 @@ export function ChangeReview({
   seen,
   mark,
 }: {
-  code: () => void
+  changes: ChangeRecord[]
+  select: (id: string) => void
   x: ChangeRecord
   close: () => void
   wide: boolean
@@ -229,6 +233,8 @@ export function ChangeReview({
   seen: boolean
   mark: () => void
 }) {
+  const [tab, choose] = useState<InspectorView['tab']>('diff')
+  const language = sourceLanguage(x.Path)
   const rows = useMemo(() => {
     if (x.Before.split('\n').length * x.After.split('\n').length > 2400000) return null
     return lineDiff({ path: x.Path, before: x.Before, after: x.After, language: 'code' })
@@ -236,11 +242,7 @@ export function ChangeReview({
   const body = (
     <section className="inspector live-diff">
       <header>
-        <b>文件变更</b>
-        <button onClick={code}>查看代码</button>
-        <button onClick={mark} aria-pressed={seen}>
-          {seen ? '已查看' : '标记已查看'}
-        </button>
+        <InspectorTabs tab={tab} choose={choose} path={x.Path} live />
         <button aria-label={wide ? '退出放大' : '放大查看'} onClick={expand}>
           {wide ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
         </button>
@@ -248,30 +250,72 @@ export function ChangeReview({
           <X size={16} />
         </button>
       </header>
-      <div className="source-path">
-        {x.Path}　v{x.Version}
-      </div>
-      <div className="source-viewport" tabIndex={0}>
-        {rows ? (
-          <div className="source-table">
-            {rows.map((row, i) => (
-              <div key={i} className={'source-row ' + row.kind}>
-                <span>{row.old}</span>
-                <span>{row.next}</span>
-                <i>{row.kind === 'added' ? '+' : row.kind === 'removed' ? '−' : ''}</i>
-                <code>{highlight(row.text, 'code')}</code>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <>
-            <b>修改前</b>
-            <pre>{x.Before}</pre>
-            <b>修改后</b>
-            <pre>{x.After}</pre>
-          </>
+
+      <div className="inspector-context">
+        v{x.Version} · {x.Branch || '当前工作区'} · 只读
+        {rows && (
+          <span className="line-stats">
+            <b>+{rows.filter((r) => r.kind === 'added').length}</b> −
+            {rows.filter((r) => r.kind === 'removed').length}
+          </span>
         )}
+        <button className="guide" onClick={mark} aria-pressed={seen}>
+          {seen ? '已查看' : '标记已查看'}
+        </button>
       </div>
+      <div className="source-path">
+        <Dropdown
+          label="变更文件"
+          heading="本会话的变更和版本"
+          busy={false}
+          value={x.CommandID}
+          select={select}
+          options={changes.map((c) => ({
+            value: c.CommandID,
+            label: c.Path + ' · v' + c.Version,
+            description: c.Branch || c.Summary,
+          }))}
+        />
+        <small>{language}</small>
+      </div>
+      {tab === 'verification' ? (
+        <div className="verify-log">
+          {x.Tests ? (
+            <TestResults change={x} />
+          ) : x.Exit != null ? (
+            <>
+              <h3 className="test-state">测试输出 · 退出码 {x.Exit}</h3>
+              <pre>{x.Output}</pre>
+            </>
+          ) : (
+            <p>本次变更暂无验证输出</p>
+          )}
+        </div>
+      ) : tab === 'code' ? (
+        <SourceLines key={x.CommandID} text={x.After} language={language} />
+      ) : (
+        <div key={x.CommandID} className="source-viewport" tabIndex={0}>
+          {rows ? (
+            <div className="source-table">
+              {rows.map((row, i) => (
+                <div key={i} className={'source-row ' + row.kind}>
+                  <span>{row.old}</span>
+                  <span>{row.next}</span>
+                  <i>{row.kind === 'added' ? '+' : row.kind === 'removed' ? '−' : ''}</i>
+                  <code>{highlight(row.text, language)}</code>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <>
+              <b>修改前</b>
+              <pre>{x.Before}</pre>
+              <b>修改后</b>
+              <pre>{x.After}</pre>
+            </>
+          )}
+        </div>
+      )}
     </section>
   )
   return wide ? (

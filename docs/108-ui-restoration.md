@@ -58,3 +58,9 @@
 待处理中心复用分栏和状态切换，工作台保留原会话位置与输入选区。后台任务从会话执行、排队及等待状态生成。已处理仅展示宿主已持久化的答复。标题栏与设置共享专注时机。
 
 [Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.84/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.84/Comparison.png)
+
+### UI-RE-07
+
+差异、只读代码和验证输出共用标签栏，按当前版本计算增删行，变更列表可切换文件和版本，标记已查看按命令独立保存。代码读取该版本的修改后快照，消息中的普通引用仍走宿主核验。
+
+[Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.85/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.85/Comparison.png)

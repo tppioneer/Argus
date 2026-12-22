@@ -166,23 +166,7 @@ export function Inspector({
       }}
     >
       <header>
-        <button aria-pressed={tab === 'diff'} onClick={() => choose('diff')}>
-          文件变更
-        </button>
-        {change && (
-          <button aria-pressed={tab === 'code'} onClick={() => choose('code')}>
-            <FileCode2 size={15} />
-            <span>{path.split('/').at(-1)}</span>
-          </button>
-        )}
-        {tab === 'code' && (
-          <button aria-label="关闭代码页" onClick={() => choose('diff')}>
-            <X size={13} />
-          </button>
-        )}
-        <button aria-pressed={tab === 'verification'} onClick={() => choose('verification')}>
-          验证输出
-        </button>
+        <InspectorTabs tab={tab} choose={choose} path={change ? path : ''} />{' '}
         <button className="close-result" ref={dismiss} aria-label="关闭修复详情" onClick={close}>
           <X size={16} />
         </button>
@@ -251,5 +235,44 @@ export function Inspector({
         </div>
       )}
     </section>
+  )
+}
+
+export function InspectorTabs({
+  tab,
+  choose,
+  path,
+  live = false,
+}: {
+  tab: InspectorView['tab']
+  choose: (tab: InspectorView['tab']) => void
+  path: string
+  live?: boolean
+}) {
+  return (
+    <>
+      {' '}
+      <button aria-pressed={tab === 'diff'} onClick={() => choose('diff')}>
+        文件变更
+      </button>
+      {path && (
+        <button
+          aria-label={live ? '查看代码' : undefined}
+          aria-pressed={tab === 'code'}
+          onClick={() => choose('code')}
+        >
+          <FileCode2 size={15} />
+          <span>{path.split('/').at(-1)}</span>
+        </button>
+      )}
+      {tab === 'code' && (
+        <button aria-label={live ? '关闭代码' : '关闭代码页'} onClick={() => choose('diff')}>
+          <X size={13} />
+        </button>
+      )}
+      <button aria-pressed={tab === 'verification'} onClick={() => choose('verification')}>
+        验证输出
+      </button>
+    </>
   )
 }
