@@ -6,10 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
-	"slices"
 	"strings"
 	"sync"
 )
@@ -35,7 +32,8 @@ func (s *Service) registerPrograms(root string, paths []string) {
 		b.paths = map[string]string{}
 	}
 	s.book = b
-	s.catalog = agent.New(codexAdapter{paths: paths, book: b}, openAdapter{},
+	s.catalog = agent.New(codexAdapter{paths: paths, book: b},
+		nativeProgram{b, "opencode", "opencode", "run · JSON", inspectOpen},
 		nativeProgram{b, "opencode-acp", "opencode", "ACP", inspectOpenACP},
 		nativeProgram{b, "dsh", "dsh", "ACP", inspectDSH},
 		nativeProgram{b, "agy", "agy", "ACP", inspectAgy},
@@ -94,50 +92,6 @@ func (s *Service) DesktopPresent(id string) bool {
 	}
 	return false
 }
-func (n nativeProgram) Discover() []agent.Installation {
-	n.book.mu.Lock()
-	manual := n.book.paths[n.id]
-	n.book.mu.Unlock()
-	name := n.name
-	if runtime.GOOS == "windows" {
-		name += ".exe"
-	}
-	if n.id == "zcode" {
-		name = "zcode.mjs"
-	}
-	path, _ := exec.LookPath(name)
-	candidates := []string{manual, path, filepath.Join(os.Getenv("LOCALAPPDATA"), n.name, "bin", name)}
-	if n.id == "opencode-acp" {
-		for _, i := range (openAdapter{}).Discover() {
-			candidates = append(candidates, i.Path)
-		}
-	}
-	if n.id == "zcode" {
-		for _, d := range filepath.SplitList(os.Getenv("PATH")) {
-			candidates = append(candidates, filepath.Join(d, name))
-		}
-	}
-	var found []agent.Installation
-	for j, p := range candidates {
-		if !regularProgram(p) || !strings.EqualFold(filepath.Base(p), name) || slices.ContainsFunc(found, func(x agent.Installation) bool { return x.Path == p }) {
-			continue
-		}
-		if n.id == "zcode" && !zLayout(p) {
-			continue
-		}
-		src := "本机"
-		if j == 0 {
-			src = "手动指定"
-		} else if j == 1 {
-			src = "PATH"
-		}
-		found = append(found, agent.Installation{Path: p, Agent: n.id, Source: src, Transport: n.transport})
-	}
-	if n.id == "dsh" {
-		found = append(findDSH(), found...)
-	}
-	return found
-}
 func (n nativeProgram) Inspect(ctx context.Context, i agent.Installation) agent.Installation {
 	if n.inspect != nil {
 		return n.inspect(ctx, i)
@@ -158,17 +112,9 @@ func (s *Service) HandoffTargets(id string) ([]agent.Installation, error) {
 	if e != nil {
 		return nil, e
 	}
-	var out []agent.Installation
-	for _, item := range s.DiscoverAgents() {
-		if item.Agent == from || strings.HasPrefix(item.Agent, "opencode") && pref.OpenModel == "" {
-			continue
-		}
-		info := s.catalog.Inspect(item.Agent, item.Path, false)
-		if info.Features.Text && info.Features.ReadOnly && info.Reason == "" {
-			out = append(out, info)
-		}
-	}
-	return out, nil
+	return s.catalog.Preferred(func(id string) bool {
+		return id != from && (!strings.HasPrefix(id, "opencode") || pref.OpenModel != "")
+	}), nil
 }
 
 func (s *Service) WorkerPrograms() ([]agent.Installation, error) {
@@ -179,15 +125,7 @@ func (s *Service) WorkerPrograms() ([]agent.Installation, error) {
 	if e != nil {
 		return nil, e
 	}
-	var found = []agent.Installation{}
-	for _, i := range s.catalog.Discover() {
-		if !external(i.Agent) || strings.HasPrefix(i.Agent, "opencode") && pref.OpenModel == "" {
-			continue
-		}
-		info := s.catalog.Inspect(i.Agent, i.Path, false)
-		if info.Features.ReadOnly && info.Features.Text && info.Reason == "" {
-			found = append(found, info)
-		}
-	}
-	return found, nil
+	return s.catalog.Preferred(func(id string) bool {
+		return external(id) && (!strings.HasPrefix(id, "opencode") || pref.OpenModel != "")
+	}), nil
 }

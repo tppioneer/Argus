@@ -39,7 +39,11 @@ func TestDshAnalysis(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer Close(s)
-	c := Command{Agent: "dsh", Program: findDSH()[0].Path, Directory: s.directory, ProjectID: s.projects[0].ID, Text: "test"}
+	programs, e := s.ScanAgent("dsh", "", false)
+	if e != nil || len(programs) == 0 || !programs[0].Usable() {
+		t.Fatal("DSH discovery", e)
+	}
+	c := Command{Agent: "dsh", Program: programs[0].Path, Directory: s.directory, ProjectID: s.projects[0].ID, Text: "test"}
 	var thread string
 	for _, act := range []string{"new", "close", "resume", "send"} {
 		c.Action = act

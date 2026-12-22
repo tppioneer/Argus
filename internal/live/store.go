@@ -437,8 +437,7 @@ func Close(s *Service) {
 	}
 }
 
-// DiscoverAgents only enumerates native programs. Inspection is scoped to
-// the selected candidate. The catalog re-resolves its path on the host.
+// DiscoverAgents only enumerates programs. ScanAgent validates on user entry.
 func (s *Service) DiscoverAgents() []agent.Installation {
 	if s.catalog == nil {
 		return []agent.Installation{}
@@ -454,6 +453,13 @@ func (s *Service) DiscoverAgents() []agent.Installation {
 	}
 	return list
 }
+func (s *Service) ScanAgent(id, pinned string, force bool) ([]agent.Installation, error) {
+	if s.catalog == nil {
+		return nil, unavailable
+	}
+	return s.catalog.Scan(id, pinned, force), nil
+}
+
 func (s *Service) InspectAgent(id, path string, force bool) (agent.Installation, error) {
 	if s.catalog == nil {
 		return agent.Installation{}, unavailable

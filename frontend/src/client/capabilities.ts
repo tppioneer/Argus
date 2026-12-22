@@ -35,13 +35,17 @@ export type Installation = {
 export interface AgentDiscovery {
   discover(): Promise<Installation[]>
   reveal(agent: string, program: string): Promise<void>
-  inspect(agent: string, program: string, force: boolean): Promise<Installation>
+  scan(agent: string, pinned: string, force: boolean): Promise<Installation[]>
 }
 const service = 'argus.local/desktop/internal/live.Service.'
 export const nativeAgents: AgentDiscovery = {
   discover: () => window.wails.Call.ByName(service + 'DiscoverAgents'),
   reveal: (id, path) => window.wails.Call.ByName(service + 'RevealAgent', id, path),
-  inspect: (id, path, force) => window.wails.Call.ByName(service + 'InspectAgent', id, path, force),
+  scan: (id, pinned, force) => window.wails.Call.ByName(service + 'ScanAgent', id, pinned, force),
+}
+
+export function usable(i: Installation) {
+  return !!i.Version && !i.Reason && i.Features.Text && i.Features.ReadOnly
 }
 
 // A session pins its original path. When the CLI is replaced on disk, only a
@@ -54,30 +58,37 @@ export function useInstallation(agent: string, pinned = '', enabled = true, port
   const generation = useRef(0)
   const selected = useRef('')
   const scan = useCallback(
-    async (force = false, path = '') => {
+    async (force = false) => {
       const ticket = ++generation.current
       start(true)
       report('')
       try {
-        const candidates = (await port.discover()).filter((i) => i.Agent === agent)
+        const candidates = await port.scan(agent, pinned, force)
         if (ticket !== generation.current) return
         setList(candidates)
-        const previous = candidates.find((i) => i.Path === selected.current)
-        const chosen = pinned || path || previous?.Path || candidates[0]?.Path
-        if (!chosen || !candidates.some((x) => x.Path === chosen)) {
-          setCurrent(undefined)
-          if (pinned) report('请恢复原安装后重新检测，本地历史仍可查看。')
-          else if (candidates.length) {
-            selected.current = ''
-            report('原安装已变化，请重新选择本机程序。')
-          } else report('未发现本机程序。安装后可重新检测。')
-          return
+        // Only an explicit dropdown choice overrides automatic selection.
+        // Rechecking restores source priority, including a newly saved path.
+        const requested = force ? '' : selected.current
+        const explicit = candidates.find((i) => i.Path === requested && usable(i))
+        selected.current = explicit?.Path ?? ''
+        const chosen = explicit ?? candidates[0]
+        setCurrent(chosen)
+        if (!chosen) {
+          report(
+            pinned
+              ? '请恢复原安装后重新检测，本地历史仍可查看。'
+              : '未发现本机程序。安装后可重新检测。',
+          )
+        } else if (
+          !explicit &&
+          usable(chosen) &&
+          candidates.some((i) => i.Source === '手动指定' && !usable(i))
+        ) {
+          report('指定的程序暂不可用，已自动选择兼容版本。原路径仍保留。')
         }
-        if (!pinned) selected.current = chosen
-        const info = await port.inspect(agent, chosen, force)
-        if (ticket === generation.current) setCurrent(info)
       } catch {
         if (ticket === generation.current) {
+          setList([])
           setCurrent(undefined)
           report('读取本机安装信息失败，请重新检测。')
         }
@@ -110,5 +121,12 @@ export function useInstallation(agent: string, pinned = '', enabled = true, port
     loading,
     error,
     scan,
+    select(path: string) {
+      const item = list.find((i) => i.Path === path)
+      if (!item || pinned || loading) return
+      selected.current = path
+      setCurrent(item)
+      report('')
+    },
   }
 }

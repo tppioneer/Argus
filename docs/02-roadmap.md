@@ -209,3 +209,7 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 ### UI-RE · Windows 工作台还原
 
 在 GA-03 最终验收前按 UI-RE-01 至 UI-RE-10 连续推进，逐项发布体验版。[范围与验收](108-ui-restoration.md)
+
+### AG-13 · 本机 CLI 多版本选择
+
+UI-RE-10 后交付 0.6.0.89。[公共发现与选择](109-agent-selection.md) 覆盖五款产品，不改变 GA 验收范围。

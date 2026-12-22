@@ -12,34 +12,16 @@ import (
 )
 
 // Resolve npm's JavaScript entry directly. Shell shims do not receive arguments.
-func findDSH() []agent.Installation {
-	var list []agent.Installation
-	name := filepath.Join("@deepseek-ai", "dsh", "lib", "bin.js")
-	candidates := []string{filepath.Join(os.Getenv("APPDATA"), "npm", "node_modules", name)}
-	for _, d := range filepath.SplitList(os.Getenv("PATH")) {
-		if !filepath.IsAbs(d) {
-			continue
-		}
-		candidates = append(candidates, filepath.Join(d, "node_modules", name), filepath.Join(d, "..", "lib", "node_modules", name))
-		if filepath.Base(d) == ".bin" {
-			candidates = append(candidates, filepath.Join(d, "..", name))
-		}
+func dshLayout(p string) bool {
+	if !regularProgram(p) {
+		return false
 	}
-	for _, p := range candidates {
-		if !regularProgram(p) {
-			continue
-		}
-		var pkg struct {
-			Name string
-			Bin  struct{ Dsh string }
-		}
-		b, e := os.ReadFile(filepath.Join(filepath.Dir(p), "..", "package.json"))
-		if e == nil && json.Unmarshal(b, &pkg) == nil && pkg.Name == "@deepseek-ai/dsh" && pkg.Bin.Dsh == "lib/bin.js" {
-			list = append(list, agent.Installation{Agent: "dsh", Path: p, Source: "npm", Transport: "ACP"})
-			break
-		}
+	var pkg struct {
+		Name string
+		Bin  struct{ Dsh string }
 	}
-	return list
+	b, e := os.ReadFile(filepath.Join(filepath.Dir(p), "..", "package.json"))
+	return e == nil && json.Unmarshal(b, &pkg) == nil && pkg.Name == "@deepseek-ai/dsh" && pkg.Bin.Dsh == "lib/bin.js"
 }
 func dshProgram(path string, args ...string) (string, []string) {
 	if filepath.Base(path) == "bin.js" {

@@ -126,7 +126,7 @@ function Program({ id }: { id: (typeof additionalPrograms)[number] }) {
     tell('')
     try {
       const p = await host<string>('PickProgram', id)
-      if (p) await probe.scan(true, p)
+      if (p) await probe.scan(true)
     } catch (e) {
       tell(String(e))
     }

@@ -165,3 +165,7 @@ V0.1 要先解决三个具体耦合点。[现有启动](../internal/live/engine.
 ### UI-RE · Windows 工作台还原
 
 共用展示组件，按来源注入数据和动作，禁止模拟状态触发真实操作。[范围与验收](108-ui-restoration.md)
+
+### AG-13 · 本机 CLI 多版本选择
+
+公共发现器收集可信本机路径，适配器单独验证入口与协议，Catalog 稳定优先可用程序。[设计](../openspec/changes/select-agent-installations/design.md)

@@ -4,20 +4,23 @@
 
 ## 使用
 
+从 0.6.0.89 起，五款 Agent 的选择规则见 [AG-13](109-agent-selection.md)。
+
 - 在「设置 → Agent 与模型 → 本机 Agent」查看检测结果。版本、来源、路径与对话能力来自实际程序。点击「重新检测」可强制刷新。点击「查看安装位置」打开 Windows 安装目录。下方仍为模拟工作区设置。
-- 点击标题栏「使用 Codex」进入真实对话。多份安装可在新会话中选择，请先核对程序路径与默认目录。已有会话固定原生程序路径，升级后在该路径重新探测。运行中的连接保留原能力，断开并恢复后使用新版本。
+- 点击标题栏「使用 Codex」进入真实对话。多份安装会为新会话自动选用首个兼容项，请先核对程序路径与默认目录。已有会话固定原生程序路径，升级后在该路径重新探测。运行中的连接保留原能力，断开并恢复后使用新版本。
 - 「支持只读对话」说明程序声明了主流程需要的协议。检测不会访问在线模型。在本机终端使用 `codex login status` 核对登录。模型、账号、只读权限和线程身份由连接实际确认。输入可能消耗模型额度。窗口底部的「查看能力」显示该连接的能力。
 - 缺少增量时等待完整回复，缺少引导时继续使用本地队列。没有安全恢复能力时仍可回看本地消息。不代答问题，不执行聊天命令，不自动更换 Agent 或重发消息。
 
 ## 软件与接口
 
-[Go 接口](../internal/agent/capabilities.go)定义 Adapter、Installation、Features 与 Catalog。注册适配器时实现 ID、Discover 和 Inspect。Catalog 只接受适配器枚举出的原生程序，安装按主机路径和文件身份、修改时间与大小缓存。启动仅发现路径，进入对应页面按需读取选中项，窗口回到前台、重新检测和建立连接时重新核对。临时协议目录在探测结束后删除。检测不启动常驻服务，不触发对话，不保存凭据。
+[Go 接口](../internal/agent/capabilities.go)定义 Adapter、Installation、Features 与 Catalog。注册适配器时实现 ID、Discover 和 Inspect。Catalog 只接受适配器枚举出的原生程序，安装按主机路径和文件身份、修改时间与大小缓存。启动仅发现路径，进入对应页面按需检查该通道的全部候选，固定会话只检查原路径，窗口回到前台、重新检测和建立连接时重新核对。临时协议目录在探测结束后删除。检测不启动常驻服务，不触发对话，不保存凭据。
 
-[前端契约](../frontend/src/client/capabilities.ts)与[通用卡片](../frontend/src/ui/AgentCapabilities.tsx)消费同一描述，界面不判断 CLI 版本号。当前只注册 Codex。其他 Agent 可复用发现和能力接口，各自的真实会话传输仍需单独适配。SQLite 不新增表，live_sessions 的可选 Installation 保存连接快照。旧数据在主动恢复时重新检测。
+[前端契约](../frontend/src/client/capabilities.ts)与[通用卡片](../frontend/src/ui/AgentCapabilities.tsx)消费同一描述，界面不判断 CLI 版本号。Codex、OpenCode、DSH、Antigravity、ZCode 复用发现与能力接口，分别适配真实会话传输。SQLite 不新增表，live_sessions 的可选 Installation 保存连接快照。旧数据在主动恢复时重新检测。
 
 | Wails 方法 | 约束与结果 |
 | --- | --- |
 | DiscoverAgents() | 返回当前候选，含 Agent 标识、Path、Source、Transport |
+| ScanAgent(id, pinned, force) | 返回按兼容性和来源优先级排列的候选，pinned 非空时仅核验原路径 |
 | InspectAgent(id, path, force) | 再次枚举并匹配，返回 Version、Features、DeclaresQuestions 和 Reason |
 | RevealAgent(id, path) | 仅对当前候选打开所在文件夹 |
 | Snapshot、ReadEvents | 连接更新时返回所属会话的实际能力 |

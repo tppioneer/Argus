@@ -1,4 +1,4 @@
-import { nativeAgents, type Installation } from '../client/capabilities.js'
+import { nativeAgents, usable, type Installation } from '../client/capabilities.js'
 import { AgentIcon } from './Agent.js'
 import { programNames } from './AgentHistory.js'
 import { useEffect, useState } from 'react'
@@ -252,7 +252,35 @@ export function LocalSetup({ finish }: { finish: (ids: string[]) => void }) {
   const [generation, rescan] = useState(0)
   const [loading, scan] = useState(true)
   const [failed, fail] = useState(false)
+  const [checking, check] = useState(false)
+  const [note, tell] = useState('')
+  async function connect() {
+    check(true)
+    tell('')
+    try {
+      const scans = await Promise.all(selection.map((id) => nativeAgents.scan(id, '', true)))
+      const verified = scans.flatMap((items) => items.slice(0, 1))
+      const ready = verified.filter(usable).map((i) => i.Agent)
+      if (ready.length === selection.length) {
+        finish(ready)
+        return
+      }
+      found((current) =>
+        current.map((item) => verified.find((i) => i.Agent === item.Agent) ?? item),
+      )
+      select(ready)
+      const unavailable = selection
+        .filter((id) => !ready.includes(id))
+        .map((id) => programNames[id] || id)
+      tell(unavailable.join('、') + ' 暂不可用。可稍后在设置中查看诊断。')
+    } catch {
+      tell('无法核对程序，请重新检测。')
+    } finally {
+      check(false)
+    }
+  }
   useEffect(() => {
+    tell('')
     let closed = false
     scan(true)
     fail(false)
@@ -286,7 +314,7 @@ export function LocalSetup({ finish }: { finish: (ids: string[]) => void }) {
       native
       scanning={loading}
       skip={() => finish([])}
-      busy={false}
+      busy={checking}
       refresh={() => rescan(generation + 1)}
       subtitle={
         failed
@@ -302,6 +330,7 @@ export function LocalSetup({ finish }: { finish: (ids: string[]) => void }) {
           return (
             <button
               key={p.Agent}
+              disabled={checking}
               className={'agent-card ' + (picked ? 'picked' : '')}
               title={p.Path}
               aria-pressed={picked}
@@ -314,15 +343,15 @@ export function LocalSetup({ finish }: { finish: (ids: string[]) => void }) {
                 <AgentIcon id={p.Agent} size={36} />
               </div>
               <strong>{programNames[p.Agent] || p.Agent}</strong>
-              <small>{p.Source}</small>
+              <small>{p.Reason ? '暂不可用' : p.Version || p.Source}</small>
               <footer>{selection[0] === p.Agent ? '默认 Agent' : p.Transport}</footer>
             </button>
           )
         })}
       </div>
-      <p className="setup-note">首选项用于新建会话，可在会话中切换。</p>
-      <button className="primary" disabled={!selection.length} onClick={() => finish(selection)}>
-        接入所选 Agent
+      <p className="setup-note">{note || '已发现本机入口，接入时检查所选程序的版本和协议。'}</p>
+      <button className="primary" disabled={checking || !selection.length} onClick={connect}>
+        {checking ? '正在核对…' : '接入所选 Agent'}
         <ArrowRight size={17} />
       </button>
     </SetupFrame>

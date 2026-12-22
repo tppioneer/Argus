@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { host } from '../client/projectBots.js'
-import { nativeAgents } from '../client/capabilities.js'
+import { nativeAgents, usable } from '../client/capabilities.js'
 import { Check, ChevronDown, Minus, RefreshCw } from 'lucide-react'
 import { useInstallation, type Features, type Installation } from '../client/capabilities.js'
 import { InstallationHelp, InstallActions, type Product } from './CopyInstallPrompt.js'
@@ -25,7 +25,8 @@ const names: [keyof Features, string][] = [
 ]
 function status(info: Installation) {
   const f = info.Features
-  if (info.Reason || !f.Text || !f.ReadOnly) return '不可连接'
+  if (!info.Version) return '版本未确认'
+  if (!usable(info)) return '已安装 · 暂不可用'
   if (!f.Stream || !f.Steer || !f.Interrupt || !f.Resume) return '部分支持'
   return '支持只读对话'
 }
@@ -70,9 +71,9 @@ export function InstallationPanel({ product, name, probe, expanded = false, busy
     setPickError('')
     try {
       const path = await host<string>('PickProgram', 'codex')
-      if (path) await scan(true, path)
+      if (path) await scan(true)
     } catch {
-      setPickError('无法保存安装位置。请选择可信的 codex.exe 或 npm 安装的 codex.cmd、codex.ps1。')
+      setPickError('无法保存安装位置。请选择可信的 Codex CLI、官方 x64 独立程序或 npm 入口。')
     }
   }
   async function reveal(i: Installation) {
@@ -90,15 +91,16 @@ export function InstallationPanel({ product, name, probe, expanded = false, busy
         {list.length > 1 ? (
           <Dropdown
             label={'本机 ' + name}
-            heading="选择可信的原生程序"
+            heading="选择本机程序 · 重新检测恢复自动选择"
+            triggerLabel={info?.Version || info?.Source}
             value={info?.Path ?? ''}
-            options={list.map((i, index) => ({
+            options={list.map((i) => ({
               value: i.Path,
-              label: i.Source + ' ' + (index + 1),
+              label: [i.Source, i.Version, status(i)].filter(Boolean).join(' · '),
               description: i.Path,
             }))}
             busy={busy || loading}
-            select={(path) => void scan(false, path)}
+            select={probe.select}
             placement="below"
           />
         ) : (
@@ -119,7 +121,7 @@ export function InstallationPanel({ product, name, probe, expanded = false, busy
           <button
             className="agent-location"
             disabled={busy || loading}
-            title="选择可信的 codex.exe 或 npm 入口 codex.cmd、codex.ps1，选择后立即保存"
+            title="选择可信的 codex.exe、官方 x64 独立程序或 npm 入口 codex.cmd、codex.ps1，选择后立即保存"
             onClick={chooseCodex}
           >
             指定 CLI 路径
@@ -146,7 +148,7 @@ export function InstallationPanel({ product, name, probe, expanded = false, busy
             <summary>
               <strong>{info.Version || '版本未知'}</strong>
               <small>{info.Transport}</small>
-              <span data-available={!!info.Features.Text}>{status(info)}</span>
+              <span data-available={usable(info)}>{status(info)}</span>
               <ChevronDown size={14} />
             </summary>
             <p>

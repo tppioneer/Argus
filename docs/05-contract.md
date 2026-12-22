@@ -567,3 +567,7 @@ Markdown 围栏 mermaid 使用隔离的渲染线程，chart 支持 JSON 数值�
 ### UI-RE-08 已有会话接手
 
 交接预览仍使用 HandoffFor。新会话传 new。已选空闲会话传 send、Session、TargetRevision（用户点选时的 Seq）、Origin、TransferScope 和预览正文加备注。宿主在同一把锁内复核两端修订、程序、目录、项目、执行和授权状态。只追加用户消息，保留接手线程自己的标题与历史，不复制源会话的权限、草稿、队列或工作树。
+
+### AG-13 · 本机 CLI 多版本选择
+
+`DiscoverAgents()` 保持被动枚举。`ScanAgent(id, pinned, force) → Installation[]` 返回指定通道核验后的所有候选，可用项优先。同组保持发现顺序，强制时绕过缓存。非空 pinned 仅匹配原程序。无匹配返回 []。例如 ScanAgent("codex", "", true) 重新识别所有本机 Codex。原 InspectAgent 仍精确核对执行路径。[设计](109-agent-selection.md)

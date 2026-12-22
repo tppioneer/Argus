@@ -26,7 +26,7 @@ import { livePort, type LiveSession, type Intent } from '../client/live.js'
 import { DesktopFrame, type Controls } from './Controls.js'
 import { AgentIcon } from './Agent.js'
 
-import { useInstallation } from '../client/capabilities.js'
+import { usable, useInstallation } from '../client/capabilities.js'
 import { SearchCatalog, ManageProjects, SessionActions } from './LiveCatalog.js'
 import { enterToSend } from './enterToSend.js'
 import { Dropdown } from './Dropdown.js'
@@ -192,7 +192,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const codex = useInstallation(
     'codex',
     '',
-    (!session && !isOpen) || dialog === 'settings' || dialog === 'profile',
+    bots || (!session && !isOpen) || dialog === 'settings' || dialog === 'profile',
   )
   const openCode = useInstallation(
     'opencode',
@@ -202,7 +202,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const native = useInstallation(
     agentId,
     session?.Program,
-    session ? offline : isOpen && agentId !== 'opencode',
+    session ? offline : isOpen && agentId !== 'opencode' && dialog !== 'settings' && dialog !== 'profile',
   )
   const probe = session ? native : !isOpen ? codex : agentId === 'opencode' ? openCode : native
   const installation = session && !offline ? session.Installation : probe.info
@@ -626,7 +626,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           visible={bots}
           projects={projects}
           initial={projectID}
-          programs={data?.Programs ?? []}
+          programs={codex.list.filter(usable).map(i => i.Path)}
           sessions={sessions}
           pick={pick}
           folder={folder}

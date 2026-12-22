@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -19,28 +18,7 @@ func external(id string) bool {
 	return id == "opencode" || id == "opencode-acp" || id == "dsh" || id == "agy" || id == "zcode"
 }
 
-type openAdapter struct{}
-
-func (openAdapter) ID() string { return "opencode" }
-func (openAdapter) Discover() []agent.Installation {
-	name := "opencode"
-	if runtime.GOOS == "windows" {
-		name += ".exe"
-	}
-	path, _ := exec.LookPath(name)
-	home, _ := os.UserHomeDir()
-	for _, p := range []string{path, filepath.Join(home, ".opencode", "bin", name), filepath.Join(os.Getenv("APPDATA"), "npm", "node_modules", "opencode-ai", "node_modules", "opencode-windows-x64", "bin", name)} {
-		if !filepath.IsAbs(p) || strings.HasPrefix(p, `\\`) {
-			continue
-		}
-		f, e := os.Stat(p)
-		if e == nil && f.Mode().IsRegular() {
-			return []agent.Installation{{Agent: "opencode", Path: p, Source: "本机", Transport: "run · JSON"}}
-		}
-	}
-	return nil
-}
-func (openAdapter) Inspect(ctx context.Context, i agent.Installation) agent.Installation {
+func inspectOpen(ctx context.Context, i agent.Installation) agent.Installation {
 	run := func(args ...string) string {
 		cmd := exec.CommandContext(ctx, i.Path, args...)
 		prepare(cmd)

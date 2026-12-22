@@ -231,3 +231,7 @@ ProjectBots 按名称显示项目内 Bot，选择子执行者与名额。OpenCod
 ### UI-RE · Windows 工作台还原
 
 页面结构、字号、间距及交互对齐 viewshot-v2。共享布局与组件，不合并原型代码。[范围与验收](108-ui-restoration.md)
+
+### AG-13 · 本机 CLI 多版本选择
+
+首次接入区分发现和验证。真实设置与新会话共用探测，版本菜单复用 Dropdown，显示来源、路径、兼容情况，保留手动选择与重新检测。[交互](109-agent-selection.md)

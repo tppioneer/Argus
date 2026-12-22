@@ -23,6 +23,8 @@ func TestCodexInstallationAndSelection(t *testing.T) {
 		}
 		return full
 	}
+	archive := makeFile("tools/codex-x86_64-pc-windows-msvc.exe")
+	t.Setenv("PATH", filepath.Dir(archive))
 	standalone := makeFile("profile/packages/standalone/current/bin/codex.exe")
 	t.Setenv("CODEX_HOME", filepath.Join(root, "profile"))
 	shim := makeFile("npm/codex.cmd")
@@ -37,8 +39,8 @@ func TestCodexInstallationAndSelection(t *testing.T) {
 	for _, i := range s.DiscoverAgents() {
 		found[i.Path] = true
 	}
-	if !found[standalone] || !found[native] {
-		t.Fatal("expected standalone and npm installations")
+	if !found[archive] || !found[standalone] || !found[native] {
+		t.Fatal("expected standalone, archive and npm installations")
 	}
 	ConfigurePrograms(&s, func(id string) (string, error) { return shim, nil })
 	path, err := s.PickProgram("codex")
