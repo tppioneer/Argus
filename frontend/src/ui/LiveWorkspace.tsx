@@ -132,6 +132,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   >('')
   const [pool, updatePool] = useState<Pool>({ Models: [], Loads: {}, Recent: [] })
   const [isolated, isolate] = useState(false)
+  const [catalogTarget, showModels] = useState('')
   const [requested, chooseModel] = useState('')
   useEffect(() => {
     let active = true
@@ -218,6 +219,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const choicesForProduct = [
     ...new Set([
       ...(installation?.Models || []),
+      ...(installation?.DefaultModel ? [installation.DefaultModel] : []),
       ...Object.keys(profile.Extra || {}).sort(),
       ...(product === 'codex'
         ? pool.Models
@@ -234,11 +236,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     choicesForProduct[0],
   ].find((m) => m && choicesForProduct.includes(m))
   const model =
-    (requested === 'auto' && route.models.length) || choicesForProduct.includes(requested)
-      ? requested
-      : preferences.ModelMode === 'fixed' || !route.models.length
-        ? fixed || 'default'
-        : 'auto'
+    choicesForProduct.length === 1
+      ? choicesForProduct[0]!
+      : (requested === 'auto' && route.models.length) || choicesForProduct.includes(requested)
+        ? requested
+        : preferences.ModelMode === 'fixed' || !route.models.length
+          ? fixed || 'default'
+          : 'auto'
   const program = session?.Program || installation?.Path || ''
   const features = installation?.Features
   const canResume =
@@ -981,7 +985,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         {probe.loading ? '检测中…' : '接入 Agent'}
                       </button>
                     ) : (
-                      <span className="fixed-agent">
+                      <span className="fixed-agent" title={session?.Model || fixed}>
                         {id && (
                           <>
                             <AgentIcon id={agentId} />
@@ -992,9 +996,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         {session?.Model ||
                           (state === 'waiting_model' ? '等待空闲模型' : '') ||
                           (id || choicesForProduct.length < 2 ? (
-                            fixed || '本机默认模型'
+                            <span className="model-name">{fixed || '本机默认模型'}</span>
                           ) : (
                             <Dropdown
+                              placement="floating"
                               label="分配模型"
                               heading="按会话负载选择"
                               options={[
@@ -1113,6 +1118,20 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     )}
                   </span>
                 </footer>
+                {!id && connected && !probe.loading && choicesForProduct.length === 1 && (
+                  <div className="single-model">
+                    当前仅启用一个模型
+                    <button
+                      className="link"
+                      onClick={() => {
+                        showModels(product)
+                        settings()
+                      }}
+                    >
+                      前往模型目录
+                    </button>
+                  </div>
+                )}
                 {canIsolate && (
                   <IsolationChoice checked={isolated} disabled={busy} change={isolate} />
                 )}
@@ -1190,18 +1209,24 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           preferences={preferences}
           save={(p) => {
             setPreferences(p)
-            setAgent(p.DefaultAgent || preferred[0] || 'codex')
-            chooseModel('')
+            if (!catalogTarget || p.Products?.[catalogTarget]?.Disconnected) {
+              setAgent(p.DefaultAgent || preferred[0] || 'codex')
+              chooseModel('')
+            }
           }}
           theme={theme}
           apply={setTheme}
           timing={timing}
           reminder={setTiming}
-          close={() => open('')}
+          close={() => {
+            showModels('')
+            open('')
+          }}
         >
           {(draft, edit) => (
             <>
               <AgentHistory
+                catalogTarget={catalogTarget}
                 codex={codex}
                 open={openCode}
                 project={projectID}

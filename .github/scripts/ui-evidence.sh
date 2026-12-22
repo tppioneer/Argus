@@ -7,6 +7,7 @@ case "$(cut -d' ' -f1 ticket.txt)" in
     FIX-13) ref=08-new-project; scene=new-project ;;
     FIX-12) ref=09-session; scene=attachments ;;
     FIX-14) ref=09-session; scene=direct ;;
+    FIX-15) ref=14-select; scene=model-menu ;;
     UI-RE-01) ref=09-session; scene=start ;;
     UI-RE-02) ref=02-connect; scene=onboarding ;;
     UI-RE-03) ref=07A-project; scene=project-page ;;

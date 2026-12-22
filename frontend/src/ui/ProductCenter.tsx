@@ -28,6 +28,7 @@ function chosen(p: Product) {
   return [p.profile.Default, p.current].find((m) => m && active.includes(m)) || active[0]
 }
 export function ProductCenter({
+  catalogTarget,
   products,
   preferred,
   select,
@@ -38,6 +39,7 @@ export function ProductCenter({
   pool,
   add,
 }: {
+  catalogTarget?: string
   products: Product[]
   preferred: string
   select?: (id: string) => void
@@ -48,9 +50,9 @@ export function ProductCenter({
   pool: ReactNode | ((add: (id: string) => void) => ReactNode)
   add?: (id: string, model: string, vendor: string) => void
 }) {
-  const [tab, show] = useState('Agent 接入')
+  const [tab, show] = useState(catalogTarget ? '模型目录' : 'Agent 接入')
   const [detail, open] = useState('')
-  const [filter, search] = useState('')
+  const [filter, search] = useState(() => products.find((p) => p.id === catalogTarget)?.title || '')
   const [target, setTarget] = useState('')
   const [name, edit] = useState('')
   const [vendor, brand] = useState('')
@@ -217,7 +219,10 @@ export function ProductCenter({
                 onClick={() => {
                   edit('')
                   brand('')
-                  setTarget(canAdd.find((p) => p.id === current?.id)?.id || canAdd[0]!.id)
+                  setTarget(
+                    canAdd.find((p) => p.id === (catalogTarget || current?.id))?.id ||
+                      canAdd[0]!.id,
+                  )
                 }}
               >
                 <Plus size={15} />

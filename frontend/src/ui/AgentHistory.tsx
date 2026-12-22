@@ -20,6 +20,7 @@ export type AgentSettings = {
   Scope: string
 }
 export function AgentHistory({
+  catalogTarget,
   pool,
   sessions,
   codex,
@@ -30,6 +31,7 @@ export function AgentHistory({
   edit,
   save,
 }: {
+  catalogTarget?: string
   pool: Pool
   sessions: LiveSession[]
   codex: Probe
@@ -83,6 +85,8 @@ export function AgentHistory({
     const models = [
       ...new Set([
         ...(info?.Models || []),
+        ...(info?.DefaultModel ? [info.DefaultModel] : []),
+        ...(secondary?.info?.Models || []),
         ...Object.keys(profile.Extra || {}).sort(),
         ...(id === 'codex'
           ? pool.Models
@@ -188,6 +192,7 @@ export function AgentHistory({
   })
   return (
     <ProductCenter
+      catalogTarget={catalogTarget}
       products={products}
       preferred={preferred}
       select={(DefaultAgent) => edit({ ...form, DefaultAgent })}

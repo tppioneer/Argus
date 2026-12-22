@@ -336,6 +336,28 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.getByRole('dialog').waitFor({ state: 'hidden' })
       const input = await enter(page, capture)
       await capture('codex-start')
+      const picker = page.getByRole('combobox', { name: '分配模型' })
+      await picker.click()
+      const models = page.getByRole('listbox', { name: '分配模型' })
+      const firstOption = models.getByRole('option').first()
+      await firstOption.waitFor()
+      assert(
+        await firstOption.evaluate((el) => {
+          const box = el.getBoundingClientRect()
+          return el.contains(
+            document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
+          )
+        }),
+      )
+      await capture('codex-model-menu')
+      await picker.press('End')
+      await picker.press('Enter')
+      await picker.click()
+      await models.getByRole('option', { name: /自动轮询/ }).click()
+      await picker.click()
+      await models.getByTitle('gpt-5.4', { exact: true }).click()
+      assert.equal(await picker.innerText(), 'gpt-5.4')
+
       await click('添加项目')
       const form = page.getByRole('dialog', { name: '新建项目', exact: true })
       await form.getByRole('textbox', { name: '名称' }).fill('Slate Desktop')
@@ -406,6 +428,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       )
       const current = state.Sessions[0]
       assert.equal(current.ProjectID, state.Projects[0].ID)
+      assert.equal(current.Model, 'gpt-5.4')
       const execution = (value) => current.Messages.find((m) => m.Text === value).ExecutionID
       assert.ok(execution(title))
       assert.equal(execution(title), execution(guide))
@@ -844,6 +867,26 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('.project-bots').getByText('回收空间', { exact: true }).click()
       await page.locator('.archive-project .storage-entry').first().waitFor()
       await capture('codex-archive')
+      await page.keyboard.press('Escape')
+      await page.locator('.space-page').waitFor({ state: 'hidden' })
+      await click('新建会话')
+      await click('设置')
+      const settings = page.getByRole('dialog', { name: '设置', exact: true })
+      const save = async () => {
+        await settings.getByRole('button', { name: '完成', exact: true }).click()
+        await settings.waitFor({ state: 'hidden' })
+      }
+      await click('模型目录')
+      const modelSwitches = settings.getByRole('switch', { name: /^Codex / })
+      await modelSwitches.first().waitFor()
+      const total = await modelSwitches.count()
+      for (let i = total - 1; i > 0; i--) await modelSwitches.nth(i).click()
+      await save()
+      await click('前往模型目录')
+      await modelSwitches.nth(1).click()
+      await save()
+      await page.getByRole('combobox', { name: '分配模型' }).click()
+      assert.equal(await page.locator('.fixed-agent [role=option]').count(), 3)
       await page.keyboard.press('Escape')
     })
     await run(async (page, click, capture) => {

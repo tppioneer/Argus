@@ -160,7 +160,9 @@ export function Dropdown({
           type="button"
           ref={anchor}
           className="dropdown-trigger"
-          title={current?.description}
+          title={
+            current?.description ? current.label + ' · ' + current.description : current?.label
+          }
           role="combobox"
           aria-label={label}
           aria-expanded={open}
@@ -191,6 +193,7 @@ export function Dropdown({
           <div role="listbox" aria-label={label} id={id} ref={list}>
             {options.map(({ value: name, label, description, icon }, index) => (
               <div
+                title={label}
                 key={name}
                 id={id + '-' + index}
                 role="option"
