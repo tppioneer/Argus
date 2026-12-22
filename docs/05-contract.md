@@ -560,3 +560,6 @@ BatchReport 与 SaveBatchPreview 沿用现有参数。首段记录批次修订�
 ### UI-RE-04 · 预览与工作树
 
 `ModelPool` 返回 Cursor 与 Loads。预览仅读取，提交 `Dispatch({Action:"new",Model:"auto",Isolated:true,…})` 时在宿主锁内重新分配并保存。独立 Codex 会话在 Git 项目上显式勾选后记录 Isolated，分支 argus/会话ID。首次写入批准前仍使用项目的只读快照，写入时核对基线、创建工作树，后续验证与回收使用会话专属目录。旧会话默认 false，Bot 仍使用任务 ID。
+
+### UI-RE-05 · 消息展示
+Markdown 围栏 mermaid 使用隔离的渲染线程，chart 支持 JSON 数值数组或带 labels 和 values 的折线数据。summary 围栏只展示 Agent 提供的工作摘要。内联图片限消息携带的 PNG、JPEG、GIF、WebP 数据。外部资源只能点击后走既有 OpenReference 核对。Mock 只提供预览提示。普通代码保留原文和复制操作。

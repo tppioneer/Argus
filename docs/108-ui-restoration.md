@@ -46,3 +46,9 @@
 共用 DraftHeader 和 AllocationSummary，展示选择的执行者、模型与负载。轮询池或可隔离 Git 项目才显示任务预览。独立 Codex 的可修改会话使用服务端生成的分支名，批准修改后再建工作树，沿用现有路径和清理核对。
 
 [Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.82/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.82/Comparison.png)
+
+### UI-RE-05
+
+共享 Speaker、ToolTrace 与 Markdown 围栏展示，统一气泡和工具活动。流程图在线程中离线排版，仅作为静态图片呈现。图表、代码与图像不依赖模拟结论。工具调用和工作摘要只展示实际消息提供的内容。
+
+[Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.83/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.83/Comparison.png)

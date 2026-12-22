@@ -1,0 +1,94 @@
+.speaker,
+.message-block > div:first-child,
+.copy-text,
+.message-link,
+.message-link .guide {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.speaker {
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+.speaker small,
+.copy-text,
+.message-block > div:first-child {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--muted);
+}
+.message-link {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: middle;
+  gap: 2px;
+}
+.message-link .guide {
+  overflow-wrap: anywhere;
+  text-align: left;
+  min-width: 0;
+}
+.copy-text {
+  padding: 4px;
+  flex-shrink: 0;
+}
+.message-block {
+  border: var(--rule);
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.message-block > div:first-child {
+  padding: 7px 14px;
+  background: var(--argus-chat-surface);
+}
+.message-block > div:first-child b {
+  margin-right: auto;
+}
+.message-block pre {
+  margin: 0;
+  border-radius: 0;
+}
+.inline-figure {
+  width: 100%;
+  cursor: zoom-in;
+}
+.inline-figure img,
+.figure-full {
+  display: block;
+  max-width: 100%;
+  margin: auto;
+  max-height: 320px;
+  border-radius: 8px;
+}
+.figure-full {
+  max-height: 72vh;
+}
+dialog[open]:has(> .figure-full) {
+  width: min(94vw, 1220px);
+}
+.live .live-stream {
+  width: min(816.5px, max(68.03%, min(658px, 90%)));
+  gap: 20px;
+}
+.live-stream .live-rich {
+  padding: 0;
+}
+.live-stream section[data-role='user'] > p,
+.live-stream section[data-role='guide'] > p {
+  background: var(--argus-chat-bubble);
+  border-radius: 18px;
+}
+.live-stream section[data-role='user'] > div:empty {
+  display: none;
+}
+.live-bar .guide {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.live-bar .icon-action {
+  color: var(--muted);
+  background: transparent;
+  padding: 6px;
+}

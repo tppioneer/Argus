@@ -1,3 +1,5 @@
+import { Speaker, ToolTrace } from './MessageParts.js'
+import { History, Files } from 'lucide-react'
 import { DispatchSummary, legacyCard } from './DispatchSummary.js'
 import { LiveSettings } from './LiveSettings.js'
 import { LiveReply, CodePreview, type CodePage } from './LiveReply.js'
@@ -662,12 +664,22 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   <span>
                     {pending?.Blocking ? '等待答复' : state === 'ready' ? '' : label[state]}
                   </span>
-                  <button className="guide" onClick={() => open('records')}>
-                    执行记录
+                  <button
+                    className="guide icon-action"
+                    title="执行记录"
+                    aria-label="执行记录"
+                    onClick={() => open('records')}
+                  >
+                    <History size={16} />
                   </button>
                   {change?.After && (
-                    <button className="guide" onClick={() => inspect(change.CommandID)}>
-                      文件变更
+                    <button
+                      className="guide icon-action"
+                      title="文件变更"
+                      aria-label="文件变更"
+                      onClick={() => inspect(change.CommandID)}
+                    >
+                      <Files size={16} />
                     </button>
                   )}
                   {session?.Archived && (
@@ -718,27 +730,28 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         />
                       ) : (
                         <section key={m.ID} data-role={m.Role}>
-                          <div>
-                            {m.Role === 'assistant' ? (
-                              <>
-                                <AgentIcon id={agentId} />
-                                {agentLabel}
-                              </>
-                            ) : m.Role === 'result' ? (
-                              '执行结果'
-                            ) : m.Role === 'tool' ? (
-                              '工具活动'
-                            ) : m.Role === 'guide' ? (
-                              '你 · 引导'
-                            ) : (
-                              '你'
-                            )}
-                            {m.State !== 'recorded' && label[m.State] && (
-                              <small>{label[m.State]}</small>
-                            )}
-                          </div>
-                          {m.Role === 'assistant' &&
-                          !(planning && m.ExecutionID === change.ExecutionID) ? (
+                          {m.Role === 'assistant' ? (
+                            <Speaker id={agentId} name={agentLabel} model={session?.Model || ''} />
+                          ) : m.Role === 'result' ? (
+                            <div>执行结果</div>
+                          ) : null}
+                          {m.Role === 'tool' ? (
+                            <ToolTrace text={m.Text} />
+                          ) : m.Role === 'user' || m.Role === 'guide' ? (
+                            <p className="user-message">
+                              {m.Role === 'guide' && (
+                                <small>
+                                  <Zap size={14} />
+                                  立即引导
+                                </small>
+                              )}
+                              {m.Text}
+                              {m.State !== 'recorded' && label[m.State] && (
+                                <small>{label[m.State]}</small>
+                              )}
+                            </p>
+                          ) : m.Role === 'assistant' &&
+                            !(planning && m.ExecutionID === change.ExecutionID) ? (
                             <LiveReply text={m.Text} visit={visit} />
                           ) : (
                             <p>{planning && m.Role === 'assistant' ? '正在准备方案…' : m.Text}</p>

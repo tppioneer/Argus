@@ -626,6 +626,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await original.locator('pre code').waitFor()
       assert.equal(await original.innerHTML(), expected)
       await capture('codex-dispatch')
+      await original.scrollIntoViewIfNeeded()
+      await capture('codex-rich')
       const menu = page.getByRole('combobox', { name: '会话菜单' })
       await menu.click()
       await capture('codex-session-menu')

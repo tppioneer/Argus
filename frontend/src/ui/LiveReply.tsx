@@ -1,8 +1,11 @@
-import Markdown from 'react-markdown'
+import { MessageLink, MessageBlock, MessageImage } from './MessageParts.js'
+import { Children, isValidElement, type ReactNode } from 'react'
+const embedded = /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i
+import Markdown, { defaultUrlTransform } from 'react-markdown'
 import gfm from 'remark-gfm'
 import { X, Maximize2, Minimize2 } from 'lucide-react'
 import { sourceLanguage } from '../client/sources.js'
-import { highlight, SourceLines } from './Inspector.js'
+import { SourceLines } from './Inspector.js'
 import { Dialog } from './Controls.js'
 import { useState } from 'react'
 export type CodePage = { Path: string; Text: string; External?: boolean }
@@ -13,9 +16,9 @@ export function LiveReply({ text, visit }: { text: string; visit: (path: string)
     typeof v === 'string'
       ? v.split(link).map((t, i) =>
           i % 2 ? (
-            <button key={i} className="guide" onClick={() => visit(t)}>
+            <MessageLink key={i} value={t} visit={visit}>
               {t}
-            </button>
+            </MessageLink>
           ) : (
             t
           ),
@@ -27,40 +30,51 @@ export function LiveReply({ text, visit }: { text: string; visit: (path: string)
     <article className="live-rich">
       <Markdown
         skipHtml
+        urlTransform={(value, key) =>
+          key === 'src' && value.length < 4000000 && embedded.test(value)
+            ? value
+            : defaultUrlTransform(value)
+        }
         remarkPlugins={[gfm]}
         components={{
-          a: ({ href, children }) => (
-            <button className="guide" onClick={() => href && visit(decodeURI(href))}>
-              {children}
-            </button>
-          ),
-          img: ({ src, alt }) => (
-            <button className="guide" onClick={() => typeof src === 'string' && visit(src)}>
-              {alt || '打开图片'}
-            </button>
-          ),
+          a: ({ href, children }) =>
+            href ? (
+              <MessageLink value={href} visit={visit}>
+                {children}
+              </MessageLink>
+            ) : (
+              children
+            ),
+          img: ({ src, alt }) =>
+            typeof src === 'string' && src ? (
+              embedded.test(src) ? (
+                <MessageImage src={src} alt={alt || '图片'} />
+              ) : (
+                <MessageLink value={src} visit={visit}>
+                  {alt || '打开图片'}
+                </MessageLink>
+              )
+            ) : (
+              alt
+            ),
           table: ({ children }) => (
             <div className="reply-table" tabIndex={0} role="region" aria-label="回答表格">
               <table>{children}</table>
             </div>
           ),
           p: ({ children }) => <p>{pieces(children)}</p>,
-          code: ({ children, className }) => {
-            const v = String(children)
+          code: ({ children }) => <code>{pieces(String(children))}</code>,
+          pre: ({ children }) => {
+            const code = Children.toArray(children)[0]
+            if (!isValidElement<{ className?: string; children: ReactNode }>(code))
+              return <pre>{children}</pre>
             return (
-              <code>
-                {className || v.includes('\n')
-                  ? v.split('\n').map((line, i) => (
-                      <span key={i}>
-                        {highlight(line, 'code')}
-                        {'\n'}
-                      </span>
-                    ))
-                  : pieces(v)}
-              </code>
+              <MessageBlock
+                lang={code.props.className?.replace(/^language-/, '') || ''}
+                text={String(code.props.children).replace(/\n$/, '')}
+              />
             )
           },
-          pre: ({ children }) => <pre>{children}</pre>,
         }}
       >
         {text}

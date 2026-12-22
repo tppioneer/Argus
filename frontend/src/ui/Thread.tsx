@@ -3,7 +3,7 @@ import { AgentReply } from './PerformanceReply.js'
 import { Allocation } from './Allocation.js'
 import { changedFiles, destination } from '../client/actions.js'
 import { waitingFor } from '../client/pool.js'
-import { AgentIcon } from './Agent.js'
+import { Speaker, ToolTrace } from './MessageParts.js'
 import { agentName } from '../client/agents.js'
 import { RichReply } from './RichReply.js'
 import { readOrigin, type OriginRecord } from '../client/handoff-history.js'
@@ -15,16 +15,7 @@ import { Inspector, MessageInspector, type InspectorView } from './Inspector.js'
 import { repairs } from '../client/results.js'
 import { ResultSummary } from './Results.js'
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
-import {
-  CirclePause,
-  ChevronRight,
-  FileSearch,
-  FileText,
-  GitBranch,
-  LoaderCircle,
-  RotateCcw,
-  Zap,
-} from 'lucide-react'
+import { CirclePause, FileText, GitBranch, LoaderCircle, RotateCcw, Zap } from 'lucide-react'
 import type { Project, Session } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
 import { Status } from './Sessions.js'
@@ -249,22 +240,14 @@ export function Thread({
               if (m.role === 'tool') {
                 const toolKey = JSON.stringify([id, m.id])
                 return (
-                  <details
-                    className="tool"
+                  <ToolTrace
                     key={m.id}
+                    text={m.text}
                     open={nav.expandedTools.has(toolKey)}
-                    onToggle={(e) => {
-                      if (e.currentTarget.open) nav.expandedTools.add(toolKey)
-                      else nav.expandedTools.delete(toolKey)
-                    }}
-                  >
-                    <summary>
-                      <FileSearch size={16} />
-                      工具调用 · {m.text.split('，')[0]}
-                      <ChevronRight size={14} />
-                    </summary>
-                    <p>{m.text}</p>
-                  </details>
+                    remember={(v) =>
+                      v ? nav.expandedTools.add(toolKey) : nav.expandedTools.delete(toolKey)
+                    }
+                  />
                 )
               }
               if (m.role === 'system')
@@ -277,10 +260,11 @@ export function Thread({
               if (!m.text && !active) return null
               return (
                 <section className="reply" key={m.id}>
-                  <h3>
-                    <AgentIcon id={session.agentId} size={23} />
-                    {agentName(session.agentId)} <small>{session.modelId}</small>
-                  </h3>
+                  <Speaker
+                    id={session.agentId}
+                    name={agentName(session.agentId)}
+                    model={session.modelId}
+                  />
                   <AgentReply
                     streaming={active}
                     message={m}

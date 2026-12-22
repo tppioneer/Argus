@@ -1,3 +1,4 @@
+import { LiveReply } from './LiveReply.js'
 import { useRef, useState, type ReactNode } from 'react'
 import {
   ArrowUpRight,
@@ -205,27 +206,31 @@ export function ReplyBody({
     .filter(({ index }) => !parts.some((p) => p.kind === 'source' && p.source === index))
   return (
     <>
-      <p>
-        {parts.map((part, i) => {
-          if (part.kind === 'strong') return <strong key={i}>{part.label}</strong>
-          if (part.kind === 'text') return part.label
-          const { kind, source, target } = part
-          return (
-            <Reference
-              key={i}
-              apps={apps}
-              part={part}
-              expired={!!site?.stopped}
-              select={select}
-              open={() => {
-                if (kind === 'source') {
-                  if (source !== undefined && source >= 0) reveal?.(source)
-                } else open(kind, target)
-              }}
-            />
-          )
-        })}
-      </p>
+      {!site && !message.sources?.length && /^```/m.test(message.text) ? (
+        <LiveReply text={message.text} visit={(v) => show({ text: 'Mock · ' + v })} />
+      ) : (
+        <p>
+          {parts.map((part, i) => {
+            if (part.kind === 'strong') return <strong key={i}>{part.label}</strong>
+            if (part.kind === 'text') return part.label
+            const { kind, source, target } = part
+            return (
+              <Reference
+                key={i}
+                apps={apps}
+                part={part}
+                expired={!!site?.stopped}
+                select={select}
+                open={() => {
+                  if (kind === 'source') {
+                    if (source !== undefined && source >= 0) reveal?.(source)
+                  } else open(kind, target)
+                }}
+              />
+            )
+          })}
+        </p>
+      )}
       {site && (
         <>
           <div className="site-note">
