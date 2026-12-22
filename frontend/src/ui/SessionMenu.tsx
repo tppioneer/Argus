@@ -1,3 +1,4 @@
+import { ThreadTools } from './WorkbenchRail.js'
 import { useState } from 'react'
 import { Archive, FolderInput, History, Pencil, Pin, PinOff } from 'lucide-react'
 import type { Session } from '../contracts/argus.js'
@@ -9,12 +10,21 @@ import { Dropdown, type Option } from './Dropdown.js'
 import { ProjectIcon } from './Workspace.js'
 import './session-menu.css'
 
-export function SessionMenu({ session: s, nav }: { session: Session; nav: Navigation }) {
+export function SessionMenu({
+  session: s,
+  nav,
+  sidebar,
+}: {
+  sidebar?: boolean
+  session: Session
+  nav: Navigation
+}) {
   const [mode, open] = useState('')
   const [title, set] = useState('')
   const [target, select] = useState('')
   const close = () => open('')
-  if (s.archived || s.history || !independent(nav.state, s.id)) return <strong>{s.title}</strong>
+  if (s.archived || s.history || !independent(nav.state, s.id))
+    return sidebar ? null : <strong>{s.title}</strong>
   const origin = nav.state.projects.find((p) => p.id === s.projectId)!
   const locations = nav.state.projects.filter((p) => p.id !== listProject(s))
   const reason = archiveReason(s)
@@ -33,7 +43,8 @@ export function SessionMenu({ session: s, nav }: { session: Session; nav: Naviga
   actions.push({ value: 'archive', label: '归档会话', icon: <Archive size={16} /> })
   const blocked = (mode === 'archive' || mode === 'history') && reason
   function choose(action: string) {
-    if (action === 'pin') return nav.organize([s.id], s.pinned ? 'unpin' : 'pin', close)
+    if (action === 'pin' || action === 'unpin')
+      return nav.organize([s.id], s.pinned ? 'unpin' : 'pin', close)
     set(s.title)
     select(locations[0]?.id ?? '')
     open(action)
@@ -47,17 +58,27 @@ export function SessionMenu({ session: s, nav }: { session: Session; nav: Naviga
   }
   return (
     <>
-      <div className="session-menu" title={s.title}>
-        <Dropdown
-          label="当前会话菜单"
-          heading="整理会话"
-          triggerLabel={<strong>{s.title}</strong>}
-          value=""
+      {sidebar ? (
+        <ThreadTools
+          pinned={!!s.pinned}
+          title={s.title}
           busy={nav.disabled}
+          choose={choose}
           options={actions}
-          select={choose}
         />
-      </div>
+      ) : (
+        <div className="session-menu" title={s.title}>
+          <Dropdown
+            label="当前会话菜单"
+            heading="整理会话"
+            triggerLabel={<strong>{s.title}</strong>}
+            value=""
+            busy={nav.disabled}
+            options={actions}
+            select={choose}
+          />
+        </div>
+      )}
       {mode && (
         <Dialog
           title={actions.find((o) => o.value === mode)?.label ?? '整理会话'}

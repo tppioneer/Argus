@@ -612,3 +612,7 @@ ImportHistoryReport(project) 返回 Imported 与 Skipped 两个计数。后者�
 ### FIX-18 · 用户发起的双端归档与恢复
 
 会话视图的 LocalArchiveReason 和 ArchivePreview 的 LocalReason 说明无法同步的原因。Archive 继续按 ID、Token、Clean 逐条确认。仅当预览明确标示无法同步且用户明确同意整理本地副本时设置 LocalOnly。可同步会话不得在对端失败后转为仅本地。RestoreArchive(id) 核对并恢复同一原生线程，再更新本地标志，不发起推理。仅本地副本恢复时明确显示范围。外部变更的被动核对沿用 FIX-16。
+
+### FIX-19 · 置顶区与项目行
+
+OrganizeSession 的 pin 与 unpin 只改变置顶标志，保留列表归属及历史属性。会话 JSON 可含 ListOrder，记录置顶前的排序位置。取消置顶后按该顺序回到原列表，未置顶的新消息仍按最新事件排序。事件游标继续使用 Seq。项目编辑沿用 SetProjectDisplay，不接受目录变更。归档继续使用 FIX-18 的范围与确认。

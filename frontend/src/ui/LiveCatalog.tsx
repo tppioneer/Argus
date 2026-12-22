@@ -1,3 +1,4 @@
+import { ThreadTools } from './WorkbenchRail.js'
 import { useEffect, useState } from 'react'
 import {
   Pin,
@@ -6,7 +7,6 @@ import {
   History,
   List,
   FolderInput,
-  Ellipsis,
   Search,
   ChevronRight,
   Eye,
@@ -260,14 +260,16 @@ export function NewProject({
 }
 
 export function ManageProjects({
+  initial,
   projects,
   sessions,
   pick,
   close,
   folder,
   busy,
-}: Props & { folder: () => void; busy: boolean }) {
-  const [editing, edit] = useState<LiveProject>()
+}: Props & { initial?: LiveProject; folder: () => void; busy: boolean }) {
+  const [editing, edit] = useState<LiveProject | undefined>(initial)
+  const finish = () => (initial ? close() : edit(undefined))
   const [error, report] = useState('')
   const [writing, lock] = useState(false)
   async function write(p: LiveProject) {
@@ -275,7 +277,7 @@ export function ManageProjects({
     report('')
     try {
       await host('SetProjectDisplay', p.ID, p.Name, p.Icon || 'orbit', !!p.Hidden)
-      edit(undefined)
+      finish()
     } catch (e) {
       report(String(e))
     } finally {
@@ -284,7 +286,7 @@ export function ManageProjects({
   }
   if (editing)
     return (
-      <Dialog title="编辑项目" close={() => edit(undefined)} busy={writing}>
+      <Dialog title={initial ? '重新编辑工作区域' : '编辑项目'} close={finish} busy={writing}>
         <form
           className="catalog-form project-form"
           onSubmit={(e) => {
@@ -307,6 +309,9 @@ export function ManageProjects({
             <input readOnly value={editing.Directory} />
           </label>
           {error && <p role="alert">{error}</p>}
+          <button type="button" disabled={writing} onClick={finish}>
+            取消
+          </button>
           <button className="primary" disabled={writing || !editing.Name.trim()}>
             保存项目
           </button>
@@ -441,6 +446,13 @@ export function SessionActions({
       lock(false)
     }
   }
+  function choose(action: string) {
+    rename(s.Title)
+    move(listProject(s))
+    report('')
+    if (['rename', 'move', 'archive'].includes(action)) set(action)
+    else void apply(action)
+  }
   if (s.Archived) return <b>{s.Title}</b>
   return (
     <div className="live-session-menu">
@@ -449,22 +461,26 @@ export function SessionActions({
           整理本地副本
         </button>
       )}
-      <Dropdown
-        value=""
-        triggerLabel={sidebar ? <Ellipsis size={17} /> : s.Title}
-        placement={sidebar ? 'floating' : 'inline'}
-        label={sidebar ? '整理会话 · ' + s.Title : '会话菜单'}
-        heading="整理会话"
-        busy={pending}
-        options={options}
-        select={(action) => {
-          rename(s.Title)
-          move(listProject(s))
-          report('')
-          if (['rename', 'move', 'archive'].includes(action)) set(action)
-          else void apply(action)
-        }}
-      />
+      {sidebar ? (
+        <ThreadTools
+          pinned={!!s.Pinned}
+          title={s.Title}
+          options={options}
+          busy={pending}
+          choose={choose}
+        />
+      ) : (
+        <Dropdown
+          value=""
+          triggerLabel={s.Title}
+          placement="inline"
+          label="会话菜单"
+          heading="整理会话"
+          busy={pending}
+          options={options}
+          select={choose}
+        />
+      )}
       {mode && (
         <Dialog
           title={options.find((o) => o.value === mode)?.label || '整理会话'}

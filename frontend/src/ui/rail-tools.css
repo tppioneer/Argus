@@ -1,0 +1,101 @@
+.tree .live-thread-row {
+  position: relative;
+}
+.tree .live-thread-row > .live-session-menu {
+  max-width: none;
+}
+.tree .thread-tools {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  right: 3px;
+  top: calc(50% - 12px);
+}
+.tree .project-row .project-edit {
+  flex: 0 0 24px;
+}
+.tree .project-row :is(.project-edit, .project-create),
+.tree .thread-tools {
+  opacity: 0;
+  pointer-events: none;
+}
+.tree
+  .project-row:is(:hover, :focus-within, :has([aria-expanded='true'].dropdown-trigger))
+  :is(.project-edit, .project-create),
+.tree
+  .live-thread-row:is(:hover, :focus-within, :has(.dropdown-trigger[aria-expanded='true']))
+  .thread-tools {
+  opacity: 1;
+  pointer-events: auto;
+}
+.tree .live-thread-row .thread-tools > button,
+.tree .thread-tools button.dropdown-trigger,
+.tree .project-row .project-edit button.dropdown-trigger {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.tree .live-thread-row .thread-tools button:hover,
+.tree .project-row .project-edit button:hover {
+  background: var(--hover);
+  color: var(--accent);
+}
+.tree :is(.thread-tools, .project-edit) .dropdown-trigger > svg {
+  display: none;
+}
+.tree :is(.thread-tools, .project-edit) .dropdown-name {
+  display: flex;
+  align-items: center;
+}
+.tree .project-row button.dropdown-trigger[aria-expanded='true'] svg {
+  transform: none;
+}
+.tree .pinned-threads .live-thread-row button.thread {
+  padding-left: 10px;
+}
+.tree .live-thread-row .thread-agent {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.tree .live-thread-row .thread .source-tag {
+  font-size: 11px;
+  max-width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tree
+  .live-thread-row:is(:hover, :focus-within, :has(.dropdown-trigger[aria-expanded='true']))
+  button.thread {
+  padding-right: 78px;
+  gap: 6px;
+}
+.tree
+  .live-thread-row:is(:hover, :focus-within, :has(.dropdown-trigger[aria-expanded='true']))
+  .thread
+  .source-tag {
+  display: none;
+}
+.tree :is(.project-edit, .thread-tools) .dropdown.floating .dropdown-menu {
+  position: fixed;
+  z-index: 80;
+  width: 198px;
+  max-width: calc(100vw - 16px);
+  border: var(--rule);
+  text-align: left;
+}
+.tree :is(.project-edit, .thread-tools) .dropdown.floating [role='listbox'] {
+  max-height: min(245px, 65vh);
+}
+.tree :is(.project-edit, .thread-tools) .dropdown-menu button[role='option'] {
+  justify-content: flex-start;
+  width: 100%;
+  padding: 0 9px;
+}

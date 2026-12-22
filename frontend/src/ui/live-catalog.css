@@ -73,35 +73,6 @@
     max-width: 25%;
   }
 }
-.live-thread-row {
-  position: relative;
-}
-.live .tree .live-thread-row button.thread {
-  padding-right: 31px;
-}
-.live-thread-row > .live-session-menu {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  margin-top: -13px;
-}
-.live .tree .live-thread-row button.dropdown-trigger {
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  opacity: 0;
-}
-.live-thread-row .dropdown-trigger > svg {
-  display: none;
-}
-.live .tree .live-thread-row:hover button.dropdown-trigger,
-.live .tree .live-thread-row:focus-within button.dropdown-trigger {
-  opacity: 1;
-}
-.live-thread-row .dropdown-name {
-  display: flex;
-}
 .live .dropdown.floating .dropdown-menu {
   position: fixed;
   z-index: 80;

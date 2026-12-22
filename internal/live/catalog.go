@@ -51,7 +51,7 @@ func (s *Service) OrganizeSession(id, action, value string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	a := s.sessions[id]
-	if s.closed || s.broken || a == nil || a.Planner || a.Archived {
+	if s.closed || s.broken || a == nil || a.archiving || a.Planner || a.Archived {
 		return stale
 	}
 	switch action {
@@ -62,13 +62,10 @@ func (s *Service) OrganizeSession(id, action, value string) error {
 		}
 		a.Title = title
 	case "pin", "unpin":
-		a.Pinned = action == "pin"
-		if a.Pinned {
-			a.History = false
-			if a.Imported {
-				a.Promoted = true
-			}
+		if a.ListOrder == 0 {
+			a.ListOrder = a.seq
 		}
+		a.Pinned = action == "pin"
 	case "history", "list":
 		history := action == "history"
 		if history && (a.waiting() || a.ExecutionID != "" || a.shipping() || len(a.Queue) > 0) {

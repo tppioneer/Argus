@@ -83,6 +83,10 @@ func TestLiveCatalog(t *testing.T) {
 	if a.History || !a.Pinned || a.Archived || a.ListProjectID != filed.ID || a.Directory != work.Directory || a.ProjectID != work.ID || a.Thread != "original" {
 		t.Fatal("session location")
 	}
+	position := a.ListOrder
+	if err := s.OrganizeSession(a.ID, "unpin", ""); err != nil || a.Pinned || position == 0 || a.ListOrder != position || a.ListProjectID != filed.ID {
+		t.Fatal("unpin order", err)
+	}
 	seq := s.seq
 	for _, q := range []string{"检索体验", "运营", "保留列表筛选", "#1055", "复用原参数", "五项测试", "review/108", work.Directory} {
 		hits, e := s.SearchCatalog(q)

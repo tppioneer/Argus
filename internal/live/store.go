@@ -30,6 +30,7 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	ListOrder                                                                                     int64  `json:",omitempty"`
 	NativeState                                                                                   string `json:",omitempty"`
 	Automatic                                                                                     bool   `json:",omitempty"`
 	Isolated                                                                                      bool   `json:",omitempty"`
@@ -266,6 +267,9 @@ func (a *session) remember(it Item, i int) {
 	}
 }
 func (a *session) put(it Item) {
+	if !a.Pinned {
+		a.ListOrder = 0
+	}
 	i, ok := a.index[it.ID]
 	if ok && it.Assignment == nil {
 		it.Assignment = a.Items[i].Assignment

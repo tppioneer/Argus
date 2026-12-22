@@ -230,3 +230,5 @@ UI-RE-10 后交付 0.6.0.89。[公共发现与选择](109-agent-selection.md) �
 按 [Codex 历史 OpenSpec](../openspec/changes/reconcile-codex-history/tasks.md) 接 FIX-15，FIX-16 核对原线程状态，FIX-17 补全历史导入。
 
 - FIX-18 · 在 #16 的被动核对之外，为用户主动选择的会话增加双端归档及恢复。按原 ID 核实结果，不自动同步旧归档，不扩大工作树清理范围。
+
+- FIX-19 · 跨项目置顶、直接归档、项目编辑与项目草稿。保留 #12 会话菜单和 #18 同步范围，目录只读。

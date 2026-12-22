@@ -1,5 +1,10 @@
+import { Dropdown, type Option } from './Dropdown.js'
+import './rail-tools.css'
 import {
   Archive,
+  Ellipsis,
+  Pin,
+  PinOff,
   Bot,
   ChevronRight,
   Inbox,
@@ -14,6 +19,7 @@ import type { ReactNode } from 'react'
 
 type Action = () => void
 interface RailProps {
+  pinned?: ReactNode
   current?: 'new' | 'inbox' | 'bots' | 'archive'
   pending: number
   name: string
@@ -55,6 +61,12 @@ export function WorkbenchRail(p: RailProps) {
         </button>
       </nav>
       <div className="tree">
+        {p.pinned && (
+          <>
+            <div className="label">置顶</div>
+            <div className="pinned-threads">{p.pinned}</div>
+          </>
+        )}
         <div className="label">
           项目
           <button disabled={p.busy} title="项目管理" aria-label="项目管理" onClick={p.manage}>
@@ -99,6 +111,7 @@ export function ProjectRow({
   toggle,
   select,
   create,
+  edit,
   label,
 }: {
   current: boolean
@@ -112,6 +125,7 @@ export function ProjectRow({
   toggle: Action
   select: Action
   create: Action
+  edit?: Action
   label?: string
 }) {
   return (
@@ -130,14 +144,96 @@ export function ProjectRow({
           {duplicate && <small>{path}</small>}
         </span>
       </button>
+      {edit && (
+        <div className="project-edit">
+          <Dropdown
+            label={'工作区域菜单 · ' + name}
+            heading="工作区域"
+            value=""
+            busy={disabled}
+            placement="floating"
+            triggerLabel={<Ellipsis size={16} />}
+            options={[{ value: 'edit', label: '重新编辑工作区域' }]}
+            select={edit}
+          />
+        </div>
+      )}
       <button
-        title="新建会话"
+        className="project-create"
+        title="新增会话"
         aria-label={'在 ' + name + ' 新建会话'}
         onClick={create}
         disabled={disabled || unavailable}
       >
         <SquarePen size={15} />
       </button>
+    </div>
+  )
+}
+
+export function ThreadTools({
+  pinned,
+  title,
+  busy,
+  options,
+  choose,
+}: {
+  pinned: boolean
+  title: string
+  busy: boolean
+  options: Option[]
+  choose: (action: string) => void
+}) {
+  const pin = pinned ? '取消置顶' : '置顶'
+  return (
+    <div className="thread-tools">
+      <button
+        type="button"
+        title={pin}
+        aria-label={pin + ' · ' + title}
+        onClick={() => choose(pinned ? 'unpin' : 'pin')}
+        disabled={busy}
+      >
+        {pinned ? <PinOff size={14} /> : <Pin size={14} />}
+      </button>
+      <button
+        type="button"
+        title="归档"
+        aria-label={'归档 · ' + title}
+        onClick={() => choose('archive')}
+        disabled={busy}
+      >
+        <Archive size={14} />
+      </button>
+      <Dropdown
+        label={'整理会话 · ' + title}
+        heading="整理会话"
+        value=""
+        busy={busy}
+        placement="floating"
+        triggerLabel={<Ellipsis size={16} />}
+        options={options}
+        select={choose}
+      />
+    </div>
+  )
+}
+
+export function ThreadRow({ busy, children }: { busy: boolean; children: ReactNode }) {
+  return (
+    <div
+      className="live-thread-row"
+      onContextMenu={(e) => {
+        const button = e.currentTarget.querySelector<HTMLButtonElement>(
+          '.thread-tools .dropdown-trigger',
+        )
+        if (!button || busy) return
+        e.preventDefault()
+        button.focus({ preventScroll: true })
+        if (button.getAttribute('aria-expanded') === 'false') button.click()
+      }}
+    >
+      {children}
     </div>
   )
 }

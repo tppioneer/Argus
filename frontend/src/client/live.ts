@@ -31,6 +31,7 @@ export type LiveSession = {
   Isolated?: boolean
   PendingNative?: boolean
   ListProjectID?: string
+  ListOrder?: number
   Pinned?: boolean
   History?: boolean
   Deliveries?: import('../ui/GitDelivery.js').Receipt[] | null
