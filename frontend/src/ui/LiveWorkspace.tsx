@@ -839,6 +839,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   }}
                 >
                   <div className="live-stream">
+                    {session?.Coverage === 'partial' && (
+                      <small className="history-coverage">已关联原会话 · 可续聊，较早消息未展示</small>
+                    )}
                     {messages.map((m, index) => {
                       const assignment =
                         m.Assignment ??

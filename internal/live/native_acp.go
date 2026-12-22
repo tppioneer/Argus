@@ -106,6 +106,10 @@ func acpHistory(ctx context.Context, i agent.Installation, scope []Project, targ
 							return nil, e
 						}
 					}
+					if i.Agent == "dsh" {
+						r.model = "deepseek-v4-flash"
+						r.provider = "deepseek-official"
+					}
 					if i.Agent == "opencode-acp" {
 						if e = openStoredModel(ctx, i.Path, dir, &r); e != nil {
 							return nil, e

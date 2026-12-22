@@ -242,3 +242,5 @@ UI-RE-10 后交付 0.6.0.89。[公共发现与选择](109-agent-selection.md) �
 - [AG-20 · 0.6.0.104](112-native-history.md#交付记录)　OpenCode 原生会话跨 CLI 与 ACP 续聊
 
 - [AG-21 · 0.6.0.105](112-native-history.md#交付记录)　ZCode 独立 CLI 工作区快照与原生续聊
+
+- [AG-22 · 0.6.0.106](112-native-history.md#交付记录)　DeepSeek Harness 原 ID 恢复与回放范围提示

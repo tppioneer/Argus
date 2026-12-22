@@ -175,3 +175,7 @@ OpenCode 原生会话跨 CLI 与 ACP 续聊。通过前端与 Go 主流程。Lin
 ### AG-21 · 0.6.0.105
 
 ZCode 独立 CLI 工作区快照与原生续聊。前端 verify 与 Go 主流程通过。Linux 官方源码构建 4.2.0、临时 ZCODE_DATA_BASE_DIR 与回环模型实测，外部创建 → Argus 关联、续聊、刷新 → 独立进程读回同一 ID 和两轮内容。仅恢复 guarded 权限的空闲交互会话，过滤 model-only 记录。按项目最多列出 10000 条；桌面专属任务映射尚未实测。
+
+### AG-22 · 0.6.0.106
+
+DeepSeek Harness 原 ID 恢复与回放范围提示。前端 verify 与 Go 主流程通过。Linux 0.3.0-rc.4 外部 ACP 创建，Go 关联后回环请求携带首轮问答，结束后原端重新列出同一 ID。通过原 DSH_HOME 和固定工作目录接入，禁用工具的补丁保留在 Argus，沿用既有 Flash 模型。当前官方 ACP 不回放旧消息，只显示关联后收集的内容。Host 历史分页需另有已授权的 Session Controller，不直接解析私有日志。
