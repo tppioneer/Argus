@@ -95,6 +95,10 @@ async function run(journey) {
       if (m.type() === 'error') console.error(m.text())
     })
     await page.locator('[data-host=windows]').waitFor()
+    if (journeySuite !== liveJourney && (await page.locator('[data-source=live]').count())) {
+      await page.getByRole('button', { name: '切换到 Mock' }).click()
+      await page.locator('[data-source=mock]').waitFor()
+    }
     const click = async (name) => page.getByRole('button', { name, exact: true }).first().click()
     const capture = async (name, keepHover = false) => {
       if (!keepHover) await page.mouse.move(1, 1)
@@ -106,7 +110,12 @@ async function run(journey) {
       'Native client area',
       await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]),
     )
-    await journey(page, click, capture, { pid: app.pid, evidence, version: browser.version(), home })
+    await journey(page, click, capture, {
+      pid: app.pid,
+      evidence,
+      version: browser.version(),
+      home,
+    })
     await page.locator('[aria-busy=false]').waitFor()
     const exited = once(app, 'exit', { signal: AbortSignal.timeout(15000) })
     // Closing the native window also disposes the connected WebView.

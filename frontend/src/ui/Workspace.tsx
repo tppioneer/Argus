@@ -38,11 +38,17 @@ export function CodexIcon({ size = 18 }: { size?: number }) {
 }
 
 export function Welcome({
+  agentId = 'codex',
+  agentLabel = 'Codex',
+  count = 1,
   local,
   connected,
   pick,
   agent,
 }: {
+  agentId?: string
+  agentLabel?: string
+  count?: number
   local?: () => void
   connected: boolean
   pick: () => void
@@ -54,7 +60,11 @@ export function Welcome({
       <div className="start">
         <div className="welcome" role="status">
           {connected ? <CircleCheck size={18} /> : <CircleDashed size={18} />}
-          {connected ? '初始化完成，已接入 1 个 Agent' : '初始化完成，尚未接入 Agent'}
+          {connected
+            ? count > 1
+              ? '初始化完成，已选择 ' + count + ' 个入口'
+              : '初始化完成，已接入 1 个 Agent'
+            : '初始化完成，尚未接入 Agent'}
         </div>
         <section className="open">
           <div className="illustration" aria-hidden="true">
@@ -76,7 +86,7 @@ export function Welcome({
           <div className="choice">
             {connected ? (
               <>
-                默认使用 <CodexIcon size={17} /> Codex
+                默认使用 <AgentIcon id={agentId} /> {agentLabel}
               </>
             ) : (
               <button onClick={agent}>接入 Agent</button>

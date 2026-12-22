@@ -292,3 +292,39 @@
     margin: 26px 0 40px;
   }
 }
+.setup:has(.detected-agents) {
+  overflow: auto;
+}
+.setup section:has(.detected-agents) {
+  width: 100%;
+}
+.detected-agents {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  max-width: min(94%, 1040px);
+}
+.detected-agents .agent-card {
+  width: 210px;
+  height: 196px;
+}
+.detected-agents .agent-card strong {
+  font-size: 16px;
+  margin: 11px 0 6px;
+}
+.detected-agents .agent-card:hover {
+  border-color: var(--accent);
+}
+.detected-agents .agent-card footer {
+  font-size: 13px;
+  color: var(--muted);
+}
+@media (max-height: 740px) {
+  .detected-agents .agent-card {
+    height: 164px;
+    margin-top: 12px;
+    width: 184px;
+  }
+}

@@ -17,7 +17,7 @@ import { Dialog, DesktopFrame, type Controls } from './Controls.js'
 import { Draft, ProjectList, Welcome } from './Workspace.js'
 
 import { Sidebar } from './Sidebar.js'
-import { Setup } from './Setup.js'
+import { Setup, LocalSetup } from './Setup.js'
 import { useNavigation } from './useNavigation.js'
 import { ProjectPage } from './Sessions.js'
 
@@ -53,7 +53,14 @@ export function Workbench({
   covers,
 }: Props) {
   const [review, setReview] = useState<Preferences['theme']>()
-  const [live, setLive] = useState(false)
+  const [live, switchSource] = useState(
+    () => !!controls && localStorage.getItem('argus-source') !== 'mock',
+  )
+  const [intro, showIntro] = useState(() => !localStorage.getItem('argus-agents'))
+  function setLive(next: boolean) {
+    localStorage.setItem('argus-source', next ? 'live' : 'mock')
+    switchSource(next)
+  }
   const [memory] = useState(liveMemory)
   const nav = useNavigation(workspace, state, transport === 'online', covers)
   const {
@@ -154,6 +161,31 @@ export function Workbench({
   function overview() {
     if (project) nav.choose(project)
   }
+  if (live && controls && intro)
+    return (
+      <DesktopFrame
+        controls={controls}
+        setup
+        busy={false}
+        page="接入本机 Agent"
+        live
+        minimize={false}
+        collapsed={false}
+        reminder={false}
+        setReminder={() => {}}
+        toggle={() => {}}
+        pick={() => {}}
+        overview={() => {}}
+        switchMode={() => setLive(false)}
+      >
+        <LocalSetup
+          finish={(ids) => {
+            localStorage.setItem('argus-agents', JSON.stringify(ids))
+            showIntro(false)
+          }}
+        />
+      </DesktopFrame>
+    )
   if (live && controls)
     return (
       <LiveWorkspace

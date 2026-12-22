@@ -28,3 +28,9 @@
 导航顺序、置顶会话的项目行、添加项目、归档和个人资料入口共用 WorkbenchRail 与 ProjectRow。新建和切换项目仍由各自数据源处理。标题栏 46、项目栏 266、导航 37、会话 33 CSS 像素沿用基线令牌，紧凑状态按容器收窄。发布脚本接受 UI-RE 编号并校验两张图片的摘要。
 
 [Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.79/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.79/Comparison.png)
+
+### UI-RE-02
+
+共用 SetupFrame，桌面首次进入本机发现，选择顺序确定默认入口，程序发现与登录、协议核验分开。仅保存来源与入口 ID，不读取凭据。Windows 场景先验证真实卡片，再显式进入 Mock 验收模拟流程。
+
+[Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.80/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.80/Comparison.png)

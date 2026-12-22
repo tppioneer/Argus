@@ -156,7 +156,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const project = projects.find((p) => p.ID === projectID)
   const local = projects.find((p) => p.Directory === data?.Directory)
   const offline = session?.State === 'offline'
-  const [selected, setAgent] = useState('codex')
+  const [preferred] = useState<string[]>(() =>
+    JSON.parse(localStorage.getItem('argus-agents') || '[]'),
+  )
+  const [selected, setAgent] = useState(preferred[0] || 'codex')
   const [preferences, setPreferences] = useState<AgentSettings>({
     OpenModel: '',
     Scope: 'current',
@@ -565,6 +568,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 )}
                 {data && (
                   <Welcome
+                    agentId={selected}
+                    agentLabel={agentLabel}
+                    count={preferred.length}
                     connected={connected}
                     agent={settings}
                     pick={folder}
@@ -839,7 +845,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                             description: '可附加指定源码',
                           },
                           { value: 'opencode', label: 'OpenCode · 兼容模式' },
-                        ]}
+                        ].sort(
+                          (a, b) =>
+                            (preferred.includes(a.value) ? preferred.indexOf(a.value) : 99) -
+                            (preferred.includes(b.value) ? preferred.indexOf(b.value) : 99),
+                        )}
                         value={agentId}
                         select={(v) => {
                           setAgent(v)

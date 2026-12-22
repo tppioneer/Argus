@@ -182,7 +182,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
   }
   const enter = async (page, capture) => {
     page.setDefaultTimeout(30000)
-    await page.locator('button.mock').click()
+    if (await page.locator('[data-source=mock]').count()) await page.locator('button.mock').click()
     const button = (name) => page.getByRole('button', { name, exact: true })
     await button('使用默认目录').waitFor()
     await button('设置').click()
@@ -242,6 +242,11 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
   try {
     await run(async (page, click, capture) => {
       page.setDefaultTimeout(30000)
+      await page.locator('.detected-agents button').filter({ hasText: 'Codex' }).waitFor()
+      await capture('codex-onboarding')
+      await click('接入所选 Agent')
+      await page.getByRole('button', { name: '使用默认目录' }).waitFor()
+      await click('切换到 Mock')
       if (!(await page.locator('.scan').isVisible())) await click('重新检测')
       await page.locator('.agent-card').waitFor()
       await capture('codex-install')
@@ -642,7 +647,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await capture('codex-archive')
       await page.keyboard.press('Escape')
     })
-    await run(reviewMock)
+    await run(async (page, click, capture) => {
+      if (await page.locator('[data-source=live]').count()) await click('切换到 Mock')
+      await reviewMock(page, click, capture)
+    })
     assert.equal(calls, 15)
     assert.equal(mcpCalls, 0)
     assert.equal(readFileSync(configPath, 'utf8'), config)

@@ -1,3 +1,6 @@
+import { nativeAgents, type Installation } from '../client/capabilities.js'
+import { AgentIcon } from './Agent.js'
+import { programNames } from './AgentHistory.js'
 import { useEffect, useState } from 'react'
 import { ArrowRight, Check, RefreshCw, ShieldCheck } from 'lucide-react'
 import type { Snapshot } from '../contracts/argus.js'
@@ -110,12 +113,99 @@ export function Setup({
     return () => clearTimeout(timer)
   }, [scanning])
   return (
+    <SetupFrame
+      scanning={scanning}
+      skip={nav.leaveSetup}
+      busy={nav.busy}
+      connected={nav.connected}
+      refresh={() => {
+        nav.clearDetectionError()
+        scan(true)
+        refresh()
+      }}
+      subtitle={
+        offline
+          ? '无法读取模拟连接状态。'
+          : available
+            ? '检测到 1 个 Agent，沿用已有模型配置。'
+            : '完成安装和登录后，请重新检测。'
+      }
+    >
+      <div className={'agent-card ' + (available && !offline ? 'picked' : '')}>
+        {available && !offline && <Check size={19} />}
+        <div>
+          <CodexIcon size={36} />
+        </div>
+        <h2>Codex</h2>
+        <small>{description}</small>
+        {available && !!models.length && !offline && (
+          <footer>
+            {nav.connected ? (
+              <span>{models.join(' · ')}</span>
+            ) : (
+              <Dropdown
+                label="默认模型"
+                heading="Codex 的模型"
+                value={model}
+                options={models.map((value) => ({ value, label: value }))}
+                busy={nav.disabled}
+                select={choose}
+              />
+            )}
+          </footer>
+        )}
+      </div>
+      <p className="setup-note" role="status">
+        {nav.error || '仅使用模拟数据，不会启动本机程序。'}
+      </p>
+      {nav.reload ? (
+        <button className="primary" onClick={() => location.reload()}>
+          重新加载
+        </button>
+      ) : nav.connected ? (
+        <button className="primary" onClick={nav.leaveSetup}>
+          完成
+        </button>
+      ) : (
+        <button
+          className="primary"
+          disabled={nav.disabled || !available || offline}
+          onClick={() => nav.connect(model)}
+        >
+          {nav.busy ? '连接中…' : '连接 Codex'}
+          <ArrowRight size={17} />
+        </button>
+      )}
+    </SetupFrame>
+  )
+}
+
+function SetupFrame({
+  children,
+  native,
+  scanning,
+  skip,
+  busy,
+  connected,
+  refresh,
+  subtitle,
+}: {
+  children: React.ReactNode
+  native?: boolean
+  scanning: boolean
+  skip: () => void
+  busy: boolean
+  connected?: boolean
+  refresh: () => void
+  subtitle: string
+}) {
+  return (
     <main className="setup">
       <Orbits />
       <header>
         {!scanning && (
-          <button onClick={nav.leaveSetup} disabled={nav.busy}>
-            {nav.connected ? '返回工作台' : '稍后设置'}
+          <button onClick={skip} disabled={busy}>
+            {connected ? '返回工作台' : '稍后设置'}
           </button>
         )}
       </header>
@@ -136,68 +226,10 @@ export function Setup({
         <section>
           <img className="hero" width={63} src={brand} alt="" />
           <h1>接入本机 Agent</h1>
-          <p>
-            {offline
-              ? '无法读取模拟连接状态。'
-              : available
-                ? '检测到 1 个 Agent，沿用已有模型配置。'
-                : '完成安装和登录后，请重新检测。'}
-          </p>
-          <div className={'agent-card ' + (available && !offline ? 'picked' : '')}>
-            {available && !offline && <Check size={19} />}
-            <div>
-              <CodexIcon size={36} />
-            </div>
-            <h2>Codex</h2>
-            <small>{description}</small>
-            {available && !!models.length && !offline && (
-              <footer>
-                {nav.connected ? (
-                  <span>{models.join(' · ')}</span>
-                ) : (
-                  <Dropdown
-                    label="默认模型"
-                    heading="Codex 的模型"
-                    value={model}
-                    options={models.map((value) => ({ value, label: value }))}
-                    busy={nav.disabled}
-                    select={choose}
-                  />
-                )}
-              </footer>
-            )}
-          </div>
-          <p className="setup-note" role="status">
-            {nav.error || '仅使用模拟数据，不会启动本机程序。'}
-          </p>
-          {nav.reload ? (
-            <button className="primary" onClick={() => location.reload()}>
-              重新加载
-            </button>
-          ) : nav.connected ? (
-            <button className="primary" onClick={nav.leaveSetup}>
-              完成
-            </button>
-          ) : (
-            <button
-              className="primary"
-              disabled={nav.disabled || !available || offline}
-              onClick={() => nav.connect(model)}
-            >
-              {nav.busy ? '连接中…' : '连接 Codex'}
-              <ArrowRight size={17} />
-            </button>
-          )}
+          <p>{subtitle}</p>
+          {children}
           <div className="setup-helpers">
-            <button
-              className="rescan"
-              disabled={nav.busy}
-              onClick={() => {
-                nav.clearDetectionError()
-                scan(true)
-                refresh()
-              }}
-            >
+            <button className="rescan" disabled={busy} onClick={refresh}>
               <RefreshCw size={14} />
               重新检测
             </button>
@@ -208,8 +240,91 @@ export function Setup({
       )}
       <footer>
         <ShieldCheck size={15} />
-        模拟检测，不读取项目文件或密钥。
+        {native ? '仅查找本机安装，发送时再连接所选 Agent。' : '模拟检测，不读取项目文件或密钥。'}
       </footer>
     </main>
+  )
+}
+
+export function LocalSetup({ finish }: { finish: (ids: string[]) => void }) {
+  const [agents, found] = useState<Installation[]>([])
+  const [selection, select] = useState<string[]>([])
+  const [generation, rescan] = useState(0)
+  const [loading, scan] = useState(true)
+  const [failed, fail] = useState(false)
+  useEffect(() => {
+    let closed = false
+    scan(true)
+    fail(false)
+    const pause = new Promise<void>((resolve) => setTimeout(resolve, 900))
+    Promise.all([nativeAgents.discover(), pause])
+      .then(([list]) => {
+        if (closed) return
+        const items = list.filter((p, i) => list.findIndex((q) => q.Agent === p.Agent) === i)
+        found(items)
+        select((previous) => {
+          const kept = previous.filter((id) => items.some((p) => p.Agent === id))
+          return kept.length ? kept : items.slice(0, 1).map((p) => p.Agent)
+        })
+      })
+      .catch(() => {
+        if (!closed) {
+          fail(true)
+          found([])
+          select([])
+        }
+      })
+      .finally(() => {
+        if (!closed) scan(false)
+      })
+    return () => {
+      closed = true
+    }
+  }, [generation])
+  return (
+    <SetupFrame
+      native
+      scanning={loading}
+      skip={() => finish([])}
+      busy={false}
+      refresh={() => rescan(generation + 1)}
+      subtitle={
+        failed
+          ? '读取安装信息失败，请重新检测。'
+          : agents.length
+            ? '检测到 ' + agents.length + ' 个本机入口，沿用已有模型配置。'
+            : '暂未找到 Agent，可查看安装指引或稍后设置。'
+      }
+    >
+      <div className="detected-agents">
+        {agents.map((p) => {
+          const picked = selection.includes(p.Agent)
+          return (
+            <button
+              key={p.Agent}
+              className={'agent-card ' + (picked ? 'picked' : '')}
+              title={p.Path}
+              aria-pressed={picked}
+              onClick={() =>
+                select(picked ? selection.filter((id) => id !== p.Agent) : [...selection, p.Agent])
+              }
+            >
+              {picked && <Check size={19} />}
+              <div>
+                <AgentIcon id={p.Agent} size={36} />
+              </div>
+              <strong>{programNames[p.Agent] || p.Agent}</strong>
+              <small>{p.Source}</small>
+              <footer>{selection[0] === p.Agent ? '默认 Agent' : p.Transport}</footer>
+            </button>
+          )
+        })}
+      </div>
+      <p className="setup-note">首选项用于新建会话，可在会话中切换。</p>
+      <button className="primary" disabled={!selection.length} onClick={() => finish(selection)}>
+        接入所选 Agent
+        <ArrowRight size={17} />
+      </button>
+    </SetupFrame>
   )
 }

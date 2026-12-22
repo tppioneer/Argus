@@ -103,10 +103,10 @@ function Titlebar({
           className="mock"
           disabled={busy}
           onClick={switchMode}
-          title={live ? '返回模拟工作区，后台对话继续运行' : '连接真实 Codex App Server'}
+          aria-label={live ? '切换到 Mock' : '使用本机 Agent'}
+          title={live ? '切换到 Mock，后台对话继续运行' : '使用本机 Agent'}
         >
-          {live ? '本机 Agent' : 'Mock · 模拟数据'}
-          <span className="mode-link">{live ? '返回 Mock' : '使用 Codex'}</span>
+          {live ? '本机 Agent' : 'Mock · 模拟数据'} <ChevronRight size={14} />
         </button>
       ) : (
         <span className="mock">Mock · 模拟数据</span>
