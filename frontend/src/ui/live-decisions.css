@@ -129,3 +129,41 @@
 .live .write-space:has(.live-question) .live-alert {
   max-height: 35px;
 }
+
+.window.live .body:has(> .decision-page) > :not(aside, .decision-page) {
+  display: none;
+}
+.window.live .body > .decision-page {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.live dialog:has(.decision-page) {
+  width: min(960px, 92vw);
+}
+.live dialog .decision-page {
+  position: relative;
+  height: min(600px, 72vh);
+}
+.decision-page .monitor {
+  width: 100%;
+  margin-top: 20px;
+}
+.decision-page .inbox-content h3 {
+  overflow-wrap: anywhere;
+  margin-bottom: 24px;
+}
+.decision-page .open-origin {
+  margin-top: 20px;
+  gap: 14px;
+}
+.decision-page .inbox-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.decision-page .live-question {
+  border-radius: 16px;
+  padding: 20px;
+  background: var(--argus-chat-surface);
+}

@@ -89,7 +89,7 @@ function Titlebar({
           <b>{page}</b>
         </div>
       )}
-      {!setup && !live && !rehearsing && (
+      {!setup && !rehearsing && (
         <FocusPolicy continuous={reminder} change={setReminder} busy={busy} compact />
       )}
       {rehearsal && (

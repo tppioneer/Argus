@@ -52,3 +52,9 @@
 共享 Speaker、ToolTrace 与 Markdown 围栏展示，统一气泡和工具活动。流程图在线程中离线排版，仅作为静态图片呈现。图表、代码与图像不依赖模拟结论。工具调用和工作摘要只展示实际消息提供的内容。
 
 [Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.83/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.83/Comparison.png)
+
+### UI-RE-06
+
+待处理中心复用分栏和状态切换，工作台保留原会话位置与输入选区。后台任务从会话执行、排队及等待状态生成。已处理仅展示宿主已持久化的答复。标题栏与设置共享专注时机。
+
+[Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.84/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.84/Comparison.png)

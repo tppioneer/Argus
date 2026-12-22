@@ -6,7 +6,7 @@ import type { Snapshot } from '../contracts/argus.js'
 import { requestKey, type Navigation } from './useNavigation.js'
 import { ProjectIcon } from './Workspace.js'
 import { Question, Receipt } from './Question.js'
-import './inbox.css'
+import { DecisionTabs } from './DecisionTabs.js'
 
 export function InboxView({
   state,
@@ -120,26 +120,13 @@ export function InboxView({
       {notice}
       <div className="inbox-body">
         <section className="inbox-list" ref={list}>
-          <div className="switch">
-            <button
-              aria-pressed={!done}
-              onClick={() => {
-                setDone(false)
-                select('')
-              }}
-            >
-              待我处理
-            </button>
-            <button
-              aria-pressed={done}
-              onClick={() => {
-                setDone(true)
-                select('')
-              }}
-            >
-              已处理
-            </button>
-          </div>
+          <DecisionTabs
+            done={done}
+            change={(v) => {
+              setDone(v)
+              select('')
+            }}
+          />
           {!current && (recap ? <div className="recap-narrow">{recap}</div> : empty)}
           {items.map((row) => (
             <button

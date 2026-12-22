@@ -532,19 +532,25 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   return (
     <DesktopFrame
       minimize={false}
-      reminder={false}
-      setReminder={() => {}}
+      reminder={timing === 'always'}
+      setReminder={(v) => {
+        const when = v ? 'always' : 'gap'
+        localStorage.setItem('argus-focus', when)
+        setTiming(when)
+      }}
       controls={controls}
       collapsed={collapsed}
       busy={busy}
       page={
-        bots
-          ? botPage.name
-            ? '我的 Bot › ' + botPage.name
-            : '我的 Bot'
-          : catalog
-            ? '项目会话'
-            : (session?.Title ?? (project ? '新建会话' : '打开项目'))
+        dialog === 'inbox'
+          ? '待处理'
+          : bots
+            ? botPage.name
+              ? '我的 Bot › ' + botPage.name
+              : '我的 Bot'
+            : catalog
+              ? '项目会话'
+              : (session?.Title ?? (project ? '新建会话' : '打开项目'))
       }
       project={bots ? botPage.project : project?.Name}
       toggle={() => collapse(!collapsed)}
@@ -570,6 +576,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             space={() => open('space')}
             rules={rules.length}
             bots={() => {
+              open('')
               save()
               inspect('')
               readCode(undefined)
@@ -589,6 +596,18 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             manage={manage}
             settings={settings}
             folder={folder}
+          />
+        )}
+        {dialog === 'inbox' && (
+          <DecisionInbox
+            list={[...rules, ...sessions]}
+            close={back}
+            render={renderDecision}
+            error={error}
+            busy={busy}
+            pick={pick}
+            origin={bots ? '我的 Bot' : session?.Title || '工作台'}
+            sessions={sessions}
           />
         )}
         <ProjectBots
@@ -1178,15 +1197,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             open('')
             requestAnimationFrame(() => input.current?.focus())
           }}
-        />
-      )}
-      {dialog === 'inbox' && (
-        <DecisionInbox
-          list={[...rules, ...sessions]}
-          close={back}
-          render={renderDecision}
-          error={error}
-          busy={busy}
         />
       )}
       {(dialog === 'settings' || dialog === 'profile') && (

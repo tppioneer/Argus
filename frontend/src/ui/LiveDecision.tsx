@@ -1,8 +1,10 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react'
 import type { LiveDecision, LiveSession } from '../client/live.js'
 import { Dialog } from './Controls.js'
 import './live-decisions.css'
+import { DecisionTabs } from './DecisionTabs.js'
+import { ArrowLeft, Inbox } from 'lucide-react'
 
 export type Choice = { option?: number; text?: string }
 export type Choices = Record<string, Record<string, Choice>>
@@ -155,7 +157,7 @@ export function AnswerReceipt({ d }: { d: LiveDecision }) {
           {d.State === 'delivered' ? '已确认' : d.State === 'submitted' ? '正在回送' : '送达待核对'}
         </small>
         <button className="secondary" onClick={() => toggle(!show)}>
-          {show ? '收起' : '重新选择'}
+          {show ? '收起' : '查看答复'}
         </button>
       </div>
       {show && (
@@ -175,11 +177,17 @@ export function AnswerReceipt({ d }: { d: LiveDecision }) {
 
 export function DecisionInbox({
   list,
+  pick,
+  origin,
+  sessions = [],
   close,
   render,
   error,
   busy,
 }: {
+  pick?: (pid: string, id: string) => void
+  origin?: string
+  sessions?: LiveSession[]
   list: Pick<LiveSession, 'Title' | 'Decisions' | 'Directory'>[]
   close: () => void
   render: (d: LiveDecision, later: () => void) => React.ReactNode
@@ -187,45 +195,157 @@ export function DecisionInbox({
   busy: boolean
 }) {
   const [active, select] = useState('')
+
+  const [done, history] = useState(false)
+  const [detail, expand] = useState(true)
+  const [overview, monitor] = useState(false)
+  useEffect(() => {
+    if (!pick) return
+    function key(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !busy && !e.defaultPrevented) close()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [pick, busy, close])
   const rows = list.flatMap((s) =>
-    (s.Decisions ?? []).filter((d) => d.State === 'pending').map((d) => ({ d, s })),
+    (s.Decisions ?? []).filter((d) => (d.State !== 'pending') === done).map((d) => ({ s, d })),
   )
   const item = rows.find(({ d }) => d.ID === active) ?? rows[0]
-  return (
-    <Dialog title="待处理" close={close} busy={busy}>
+  const owner = sessions.find((s) => s.ID === item?.d.SessionID)
+  const running = sessions.filter((s) => s.ExecutionID || s.Queue?.length)
+  const body = (
+    <section
+      className={'inbox-view decision-page ' + (detail && (item || overview) ? 'detail' : '')}
+      aria-label="待处理中心"
+    >
+      {pick && (
+        <header className="toolbar">
+          待处理
+          <button disabled={busy} onClick={close}>
+            <ArrowLeft size={15} />
+            回到「{origin}」
+          </button>
+        </header>
+      )}
       {error && (
         <div className="live-alert" role="alert">
           {error}
         </div>
       )}
-      {!item ? (
-        <p>目前没有待处理的请求</p>
-      ) : (
-        <div className="live-inbox">
-          <div>
-            {rows.map(({ s, d }) => (
-              <button
-                className={item.d.ID === d.ID ? 'active' : ''}
-                key={d.ID}
-                onClick={() => select(d.ID)}
-              >
-                <small>{s.Title}</small>
+      <div className="inbox-body">
+        <section className="inbox-list">
+          <DecisionTabs
+            done={done}
+            change={(v) => {
+              history(v)
+              select('')
+              expand(false)
+              monitor(false)
+            }}
+          />
+          {rows.map(({ s, d }) => (
+            <button
+              key={d.ID}
+              className="inbox-row"
+              aria-pressed={!overview && item?.d.ID === d.ID}
+              onClick={() => {
+                select(d.ID)
+                expand(true)
+                monitor(false)
+              }}
+            >
+              <span>
+                {s.Directory.split(/[\\/]/).pop()}
+                <small>
+                  {d.Kind === 'plan' ? '修改方案' : d.Kind === 'command' ? '命令许可' : '提问'}
+                </small>
+              </span>
+              <strong>
                 {d.Kind === 'plan'
                   ? '核对修改方案'
                   : d.Kind === 'command'
                     ? '请求执行测试命令'
                     : d.Questions[0]?.Question}
-              </button>
-            ))}
+              </strong>
+              <span>{s.Title}</span>
+            </button>
+          ))}
+          {!item && (
+            <div className="empty">
+              <Inbox size={24} />
+              {done ? '暂无已处理事项' : '暂无待处理事项'}
+            </div>
+          )}
+          {pick && (
+            <button
+              className="secondary monitor"
+              aria-pressed={overview}
+              onClick={() => {
+                monitor(true)
+                expand(true)
+              }}
+            >
+              后台任务 · {running.length}
+            </button>
+          )}
+        </section>
+        <section className="inbox-detail">
+          <button className="return-list" onClick={() => expand(false)}>
+            <ArrowLeft size={14} />
+            返回列表
+          </button>
+          <div className="inbox-content">
+            {overview ? (
+              <>
+                <h3>后台任务</h3>
+                {!running.length && <p>目前没有正在运行的任务</p>}
+                {running.map((s) => (
+                  <button
+                    className="open-origin"
+                    key={s.ID}
+                    onClick={() => pick?.(s.ProjectID, s.ID)}
+                  >
+                    <span>{s.Title}</span>
+                    {s.Decisions?.some((d) => d.State === 'pending')
+                      ? '等待处理'
+                      : s.Paused
+                        ? '已暂停'
+                        : s.ExecutionID
+                          ? '进行中'
+                          : '排队中'}{' '}
+                    · 排队 {s.Queue?.length || 0}
+                  </button>
+                ))}
+              </>
+            ) : item ? (
+              <>
+                <h3>
+                  {item.s.Directory.split(/[\\/]/).pop()}　/　{item.s.Title}
+                </h3>
+                {done ? <AnswerReceipt d={item.d} /> : render(item.d, close)}
+                {owner && (
+                  <button
+                    className="open-origin"
+                    disabled={busy}
+                    onClick={() => pick?.(owner.ProjectID, owner.ID)}
+                  >
+                    打开原会话<span>{owner.Title}</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              <p>在左侧查看后台任务</p>
+            )}
           </div>
-          <div>
-            <small title={item.s.Directory}>
-              {item.s.Directory.split(/[\\/]/).pop()}　/　{item.s.Title}
-            </small>
-            {render(item.d, close)}
-          </div>
-        </div>
-      )}
+        </section>
+      </div>
+    </section>
+  )
+  return pick ? (
+    body
+  ) : (
+    <Dialog title="待处理" close={close} busy={busy}>
+      {body}
     </Dialog>
   )
 }

@@ -381,7 +381,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await dock.locator('.question-head').click()
       assert.equal(await dock.locator(':checked').count(), 1)
       await click('待处理')
-      const panel = page.getByRole('dialog', { name: '待处理' })
+      const panel = page.getByRole('region', { name: '待处理中心' })
       await panel.locator('.live-question').waitFor()
       assert.equal(await panel.locator('input:checked').count(), 1)
       await capture('codex-inbox')
@@ -457,9 +457,15 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('开始修复')
       await page.getByText('允许在此项目运行测试吗？').waitFor()
       await click('待处理')
-      await page.getByRole('dialog').getByText('允许在此项目运行测试吗？').waitFor()
+      await page
+        .getByRole('region', { name: '待处理中心' })
+        .getByText('允许在此项目运行测试吗？')
+        .waitFor()
       await capture('codex-command')
-      await page.getByRole('dialog').getByRole('button', { name: '仅允许本次' }).click()
+      await page
+        .getByRole('region', { name: '待处理中心' })
+        .getByRole('button', { name: '仅允许本次' })
+        .click()
       await page
         .locator('[data-role=result]')
         .getByText(/测试通过/)
@@ -571,10 +577,17 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await capture('codex-bot-plan')
       await page.locator('.bot-question').getByText('人工审核').click()
       await click('待处理')
-      await page.getByRole('dialog').getByText('退款方式？').first().waitFor()
+      await page
+        .getByRole('region', { name: '待处理中心' })
+        .getByText('退款方式？')
+        .first()
+        .waitFor()
       await capture('codex-bot-rule')
-      await page.getByRole('dialog').getByRole('button', { name: '确认并继续' }).click()
-      await page.getByRole('dialog').waitFor({ state: 'detached' })
+      await page
+        .getByRole('region', { name: '待处理中心' })
+        .getByRole('button', { name: '确认并继续' })
+        .click()
+      await page.getByRole('region', { name: '待处理中心' }).waitFor({ state: 'detached' })
       await page
         .locator('.bot-task')
         .getByText(/退款方式.*人工审核/)
