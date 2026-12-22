@@ -177,7 +177,9 @@ func TestStandaloneWorkspace(t *testing.T) {
 	if e = s.apply(a, &x); e != nil {
 		t.Fatal(e)
 	}
-	if a.writeDir() != filepath.Join(root, "worktrees", a.ID) || !a.validTree() {
+	expected, wantErr := os.Stat(filepath.Join(root, "worktrees", a.ID))
+	actual, gotErr := os.Stat(a.writeDir())
+	if wantErr != nil || gotErr != nil || !os.SameFile(expected, actual) || !a.validTree() {
 		t.Fatal("dedicated checkout expected")
 	}
 	original, err := os.ReadFile(path)
