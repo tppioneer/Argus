@@ -1,3 +1,5 @@
+import { BatchStages } from './BatchStages.js'
+import { Mascot } from './BotHome.js'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, Bot, RotateCcw } from 'lucide-react'
 import { AgentIcon } from './Agent.js'
@@ -117,11 +119,7 @@ function Sample({ notify, inboxVisit }: Props) {
         <div className="sample-steps">
           <ProjectIcon id="orbit" />
           Orbit Web
-          {phases.map((name, i) => (
-            <span key={name} className={step === i + 1 ? 'current' : ''}>
-              {step > i + 1 ? '✓' : i + 1} {name}
-            </span>
-          ))}
+          <BatchStages stage={step - 1} phases={phases} />
           <small>模拟演练</small>
         </div>
       )}
@@ -129,7 +127,7 @@ function Sample({ notify, inboxVisit }: Props) {
         <div className="sample-center">
           {step === 0 && (
             <section className="sample-home">
-              <Bot size={44} />
+              <Mascot />
               <h2>想交给小汐什么任务？</h2>
               <p>在 Orbit Web 中体验任务拆解、追加和分支交付。</p>
               <button className="review-card" onClick={() => move(1)}>

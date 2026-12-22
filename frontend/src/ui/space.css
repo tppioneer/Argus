@@ -157,3 +157,214 @@ dialog:has(.space-review) h2 {
   justify-content: flex-end;
   font-size: 13px;
 }
+.window .body:has(> .space-page) > :not(aside, .space-page) {
+  display: none;
+}
+.space-page {
+  flex: 1;
+  min-width: 0;
+  background: var(--argus-chat-bg);
+  display: flex;
+  flex-direction: column;
+  color: var(--argus-chat-ink);
+}
+.space-content {
+  flex: 1;
+  min-height: 0;
+  width: min(1160px, 100%);
+  padding: 0 clamp(16px, 3vw, 46px) 18px;
+  margin: auto;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+.space-content > * {
+  flex: none;
+}
+.space-page .toolbar {
+  gap: 20px;
+}
+.space-page .space-summary {
+  margin: 6px 0 17px;
+  padding: 22px clamp(12px, 2.5vw, 36px);
+  gap: 22px;
+  background: linear-gradient(
+    110deg,
+    var(--argus-chat-tint),
+    color-mix(in srgb, #8283fa 14%, var(--argus-chat-bg))
+  );
+  border-radius: 18px;
+}
+.space-summary .storage-icon {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 52px;
+  flex: none;
+  border-radius: 13px;
+  transform: rotate(-9deg);
+  background: linear-gradient(135deg, #75c5ff, #1756ec);
+  box-shadow: 0 8px 16px #427efa38;
+}
+.storage-icon svg {
+  color: white;
+}
+.space-summary strong {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+}
+.space-action {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  gap: 10px;
+  flex: none;
+}
+.space-action label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  margin: 0;
+}
+.space-action .primary {
+  padding: 9px 22px;
+  border-radius: 21px;
+}
+.space-page .space-list {
+  max-height: none;
+  min-height: 140px;
+  flex: 1 0 140px;
+  overflow: auto;
+  border: var(--rule);
+  border-radius: 14px;
+  padding: 0;
+}
+.space-page .space-list label {
+  padding: 14px;
+}
+.space-page footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
+}
+.space-tools input[type='search'] {
+  background: var(--argus-chat-surface);
+  border: var(--rule);
+  border-radius: 9px;
+  font-size: 13px;
+  color: inherit;
+  padding: 7px 10px;
+  width: min(40%, 250px);
+}
+.storage-entry > small {
+  width: 26%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.storage-entry > small:last-child {
+  width: 20%;
+}
+.storage-entry > small svg {
+  flex: none;
+}
+.storage-entry:has(:checked) {
+  background: color-mix(in srgb, var(--argus-chat-tint) 35%, transparent);
+}
+.storage-entry progress {
+  accent-color: var(--accent);
+  height: 8px;
+  width: 45%;
+}
+.storage-filters {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 12px;
+  flex-wrap: wrap;
+}
+.storage-filters span {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+.storage-filters button {
+  font-size: 12px;
+  padding: 5px 9px;
+  border-radius: 8px;
+}
+.storage-filters button[aria-pressed='true'] {
+  background: var(--argus-chat-tint);
+  color: var(--accent);
+}
+.archive-project.space-list {
+  max-height: none;
+  margin: 0;
+}
+.archive-project.space-list .storage-head {
+  display: flex;
+  align-items: center;
+  background: var(--argus-chat-surface);
+  position: sticky;
+  top: 0;
+  gap: 10px;
+  padding: 0 14px;
+  border-bottom: var(--rule);
+  font-size: 12px;
+  z-index: 1;
+}
+.storage-head label {
+  flex: 1;
+  border: 0;
+}
+.storage-head span {
+  flex: none;
+  width: 20%;
+  color: var(--muted);
+}
+.archive-project .storage-entry > small {
+  width: 20%;
+}
+.archive-project section {
+  border-bottom: var(--rule);
+}
+.archive-project section label {
+  border: 0;
+  padding-bottom: 4px !important;
+}
+.archive-project section details {
+  padding: 0 14px 10px 39px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.archive-project section summary {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.archive-project details button {
+  display: inline-flex;
+  margin-left: 12px;
+}
+@media (max-width: 1080px) {
+  .storage-icon,
+  .storage-entry progress {
+    display: none !important;
+  }
+  .space-page .space-summary {
+    padding: 14px;
+    gap: 10px;
+  }
+  .space-summary strong {
+    font-size: 15px;
+  }
+}

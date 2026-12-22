@@ -176,9 +176,6 @@
   overflow-anchor: none;
   scrollbar-gutter: stable both-edges;
 }
-.live .draft {
-  padding-top: clamp(20px, calc(50cqh - 280px), 150px);
-}
 .live .draft .fixed-agent {
   background: var(--argus-chrome-active);
   color: var(--accent);

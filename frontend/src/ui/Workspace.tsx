@@ -335,9 +335,19 @@ export function DraftHeader({ branch, children }: { branch?: string; children: R
           </>
         )}
       </div>
-      <div className="mode">
-        <Bot size={17} />
-        单个 Agent
+      <div className="mode" role="group" aria-label="工作模式">
+        <span aria-current="true">
+          <Bot size={17} />
+          单个 Agent
+        </span>
+        <span aria-disabled="true" title="规划中">
+          <Layers2 size={15} />
+          并行对比
+        </span>
+        <span aria-disabled="true" title="规划中">
+          <Component size={15} />
+          团队协作
+        </span>
       </div>
     </>
   )

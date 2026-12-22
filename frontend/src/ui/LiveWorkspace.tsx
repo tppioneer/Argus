@@ -542,15 +542,17 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       collapsed={collapsed}
       busy={busy}
       page={
-        dialog === 'inbox'
-          ? '待处理'
-          : bots
-            ? botPage.name
-              ? '我的 Bot › ' + botPage.name
-              : '我的 Bot'
-            : catalog
-              ? '项目会话'
-              : (session?.Title ?? (project ? '新建会话' : '打开项目'))
+        dialog === 'space'
+          ? '回收空间'
+          : dialog === 'inbox'
+            ? '待处理'
+            : bots
+              ? botPage.name
+                ? '我的 Bot › ' + botPage.name
+                : '我的 Bot'
+              : catalog
+                ? '项目会话'
+                : (session?.Title ?? (project ? '新建会话' : '打开项目'))
       }
       project={bots ? botPage.project : project?.Name}
       toggle={() => collapse(!collapsed)}
@@ -610,6 +612,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             sessions={sessions}
           />
         )}
+        {dialog === 'space' && (
+          <ArchiveSpace sessions={sessions} pickSession={pick} close={() => open('')} />
+        )}{' '}
         <ProjectBots
           displayName={preferences.DisplayName || '本地用户'}
           navigate={navigateBot}
@@ -1181,7 +1186,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           </section>
         </PreviewDialog>
       )}
-      {dialog === 'space' && <ArchiveSpace close={() => open('')} />}
+
       {dialog === 'records' && session && (
         <ExecutionHistory session={session} close={() => open('')} />
       )}

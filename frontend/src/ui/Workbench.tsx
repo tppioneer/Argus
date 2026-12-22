@@ -206,7 +206,15 @@ export function Workbench({
         reminder={prefs.continuousSummary}
         setReminder={(continuousSummary) => configure({ continuousSummary })}
         controls={controls}
-        page={inbox ? '待处理' : nav.bot ? '我的 Bot · ' + currentBot(state).name : page}
+        page={
+          panel === 'space'
+            ? '回收空间'
+            : inbox
+              ? '待处理'
+              : nav.bot
+                ? '我的 Bot · ' + currentBot(state).name
+                : page
+        }
         project={inbox || nav.bot ? undefined : project?.name}
         collapsed={prefs.sidebarCollapsed}
         busy={busy}
@@ -258,9 +266,10 @@ export function Workbench({
               </div>
               {inbox && <InboxView nav={nav} state={state} notice={notice} />}
             </main>
+            {panel === 'space' && <Space nav={nav} />}
           </div>
         )}
-        {panel === 'space' && <Space nav={nav} />}
+
         {panel === 'projects' && <ProjectManager nav={nav} />}
         {panel === 'search' && <SearchAll nav={nav} />}
         {(panel === 'projectName' || panel === 'rename') && (

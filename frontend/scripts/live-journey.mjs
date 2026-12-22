@@ -663,7 +663,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('我的 Bot')
       await page.locator('.crumbs').filter({ hasText: '我的 Bot › 巡检助手' }).waitFor()
       await page.locator('.project-bots').getByText('回收空间', { exact: true }).click()
-      await page.locator('.archive-project').first().waitFor()
+      await page.locator('.archive-project .storage-entry').first().waitFor()
       await capture('codex-archive')
       await page.keyboard.press('Escape')
     })

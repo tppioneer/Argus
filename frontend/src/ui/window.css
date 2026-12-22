@@ -781,3 +781,34 @@ button.dropdown-trigger[aria-expanded='true'] {
 .recovery button:not(.primary) {
   border: var(--rule);
 }
+
+.draft .mode {
+  padding: 4px;
+  gap: 0;
+  border: 0;
+  background: var(--argus-history-header);
+  box-shadow: none;
+  max-width: 100%;
+}
+.mode span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  padding: 8px 14px;
+}
+.mode [aria-current] {
+  background: var(--argus-history-surface);
+  box-shadow: var(--argus-chat-shadow);
+  border-radius: 10px;
+}
+.mode [aria-disabled] {
+  color: var(--muted);
+  font-weight: 450;
+  cursor: default;
+}
+@container (max-width:490px) {
+  .mode [aria-disabled] {
+    display: none;
+  }
+}

@@ -76,3 +76,9 @@
 共用 Bot 头像、问候和示例组件，把任务输入框移至示例上方，卡片只追加草稿并可编辑。新建时展示项目、宿主和高级角色，任务区按实际批次显示阶段与进度，执行者和授权仍由宿主核验。真实主控支持 Codex，不伪造其他接入。
 
 [Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.87/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.87/Comparison.png)
+
+### UI-RE-10
+
+两个数据源共用回收页、统计横幅和工作区行，按来源筛选、查看占用与保护原因，归档默认保留文件，清理前重新核对。已归档支持打开来源和恢复。复验时统一阶段条、工作模式栏和输入区位置，未开放的模式只作预留。
+
+[Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.88/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.88/Comparison.png)

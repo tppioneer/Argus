@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { CircleCheck, GitBranch, HardDrive, ShieldCheck } from 'lucide-react'
+import { SpaceSurface, SpaceBanner, SpaceEntry } from './SpaceSurface.js'
+import { HardDrive, GitBranch, ShieldCheck } from 'lucide-react'
 import { agentName } from '../client/agents.js'
 import { archiveReason, cleanupReason } from '../client/space.js'
 import type { CleanupTarget, Session, Snapshot } from '../contracts/argus.js'
@@ -124,7 +125,7 @@ export function Space({ nav }: { nav: Navigation }) {
     )
   }
   return (
-    <Dialog title="归档与回收" close={nav.close} busy={nav.busy}>
+    <SpaceSurface close={nav.close} busy={nav.busy}>
       <div className="space-tools">
         <Dropdown
           label="回收项目"
@@ -147,91 +148,38 @@ export function Space({ nav }: { nav: Navigation }) {
           已归档会话
         </button>
       </div>
-      <section className="space-summary">
-        {message ? (
-          <>
-            <CircleCheck size={22} />
-            <div>
-              <strong className="space-outcome" role="status">
-                {message}
-              </strong>
-              <small>可在「已归档会话」中恢复对话和变更记录。</small>
-            </div>
-          </>
-        ) : (
-          <>
-            <HardDrive size={22} />
-            <div>
-              <strong>
-                {cleanup ? '归档并清理' : '仅归档'} · {chosen.length} 个会话
-              </strong>
-              <small>
-                {clean
-                  ? '可清理 ' +
-                    targets.length +
-                    ' 个模拟工作区 · 保留 ' +
-                    keep +
-                    ' 个 · 清理前可核对'
-                  : '只从项目列表收起，保留工作区和所有记录。'}
-              </small>
-            </div>
-          </>
-        )}
-      </section>
-      {!!available.length && (
-        <label className="select-all">
+      <SpaceBanner
+        title={
+          message ? (
+            <span className="space-outcome" role="status">
+              {message}
+            </span>
+          ) : (
+            <>
+              {cleanup ? '归档并清理' : '将归档'} {chosen.length} 个会话
+            </>
+          )
+        }
+        detail={
+          message
+            ? '可在「已归档会话」中恢复对话和变更记录。'
+            : clean
+              ? '可清理 ' + targets.length + ' 个模拟工作区 · 保留 ' + keep + ' 个 · 清理前可核对'
+              : '只从项目列表收起，保留工作区和所有记录。'
+        }
+      >
+        <label className="clean-option">
           <input
             type="checkbox"
             disabled={disabled}
-            checked={chosen.length === available.length}
-            onChange={(e) => pick(e.target.checked ? available.map((s) => s.id) : [])}
+            checked={clean}
+            onChange={(e) => {
+              note('')
+              select(e.target.checked)
+            }}
           />
-          全选可用会话
+          同时清理未更改的独立模拟工作区
         </label>
-      )}
-      <div className="space-list">
-        {!items.length && <p>暂无项目会话。</p>}
-        {items.map((s) => (
-          <label key={s.id}>
-            <input
-              type="checkbox"
-              checked={!archiveReason(s) && ids.includes(s.id)}
-              disabled={!!archiveReason(s) || disabled}
-              onChange={(e) =>
-                pick(e.target.checked ? [...ids, s.id] : ids.filter((v) => v !== s.id))
-              }
-            />
-            <span>
-              <strong>{s.title}</strong>
-              <small>
-                {agentName(s.agentId)} · {s.id} ·{' '}
-                {s.workspace?.branch ?? (s.reclaimed ? '已清理' : '项目目录')}
-              </small>
-            </span>
-            <small>
-              {archiveReason(s) ||
-                cleanupReason(s, state) ||
-                (clean && ids.includes(s.id) ? '将清理' : '保留工作区')}
-            </small>
-          </label>
-        ))}
-      </div>
-      <label className="clean-option">
-        <input
-          type="checkbox"
-          disabled={disabled}
-          checked={clean}
-          onChange={(e) => {
-            note('')
-            select(e.target.checked)
-          }}
-        />
-        同时清理未更改的独立模拟工作区
-      </label>
-      <footer>
-        <button disabled={nav.busy} onClick={nav.close}>
-          完成
-        </button>
         <button
           className="primary"
           disabled={disabled || !chosen.length}
@@ -248,7 +196,53 @@ export function Space({ nav }: { nav: Navigation }) {
         >
           {cleanup ? '归档并清理' : '仅归档'}
         </button>
+      </SpaceBanner>
+      {!!available.length && (
+        <label className="select-all">
+          <input
+            type="checkbox"
+            disabled={disabled}
+            checked={chosen.length === available.length}
+            onChange={(e) => pick(e.target.checked ? available.map((s) => s.id) : [])}
+          />
+          全选可用会话
+        </label>
+      )}
+      <div className="space-list">
+        {!items.length && <p>暂无项目会话。</p>}
+        {items.map((s) => (
+          <SpaceEntry
+            key={s.id}
+            title={s.title}
+            branch={
+              agentName(s.agentId) +
+              ' · ' +
+              s.id +
+              ' · ' +
+              (s.workspace?.branch ?? (s.reclaimed ? '已清理' : '项目目录'))
+            }
+            reason={
+              archiveReason(s) ||
+              cleanupReason(s, state) ||
+              (clean && ids.includes(s.id) ? '将清理' : '保留工作区')
+            }
+          >
+            <input
+              type="checkbox"
+              checked={!archiveReason(s) && ids.includes(s.id)}
+              disabled={!!archiveReason(s) || disabled}
+              onChange={(e) =>
+                pick(e.target.checked ? [...ids, s.id] : ids.filter((v) => v !== s.id))
+              }
+            />
+          </SpaceEntry>
+        ))}
+      </div>
+      <footer>
+        <button className="secondary" disabled={nav.busy} onClick={nav.close}>
+          完成
+        </button>
       </footer>
-    </Dialog>
+    </SpaceSurface>
   )
 }
