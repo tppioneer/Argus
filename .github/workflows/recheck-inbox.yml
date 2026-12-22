@@ -1,0 +1,114 @@
+name: Verify desktop inbox and publish original preview
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Windows UI ticket build
+        type: choice
+        options: ['84','85','86']
+        required: true
+permissions:
+  contents: read
+  actions: read
+concurrency: recheck-inbox-${{ inputs.version }}
+jobs:
+  source:
+    if: github.ref == 'refs/heads/main' && github.repository == 'tppioneer/Argus'
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      run: ${{ steps.source.outputs.run }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - id: source
+        env:
+          BUILD: ${{ inputs.version }}
+        run: |
+          [[ "$BUILD" =~ ^(84|85|86)$ ]]
+          read -r id run sha < <(awk -v n="$BUILD" '$1 == n' .github/scripts/recover-evidence.sh)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+  live-conversation:
+    needs: source
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cli: '0.172.0'
+            integrity: '48pULjlTwpBZ/TfbOnpnmloHaTQAYELbaiKHEX7qmrtLFIcnPigaNN3omyetPdAuvrRXrmNFRlKfvQme19ZmRA=='
+          - cli: '0.179.0'
+            integrity: '+5PWoSzczP4pq5IiBTSSyQme0kbpYBRYqKbpZ8lxkH3InEa93WlHhYEAJ/yWem1zE2/YboHeF4hgoSC8Aj+mdg=='
+    name: Live conversation (Codex ${{ matrix.cli }})
+    env:
+      ARGUS_TEST_VERSION: ${{ matrix.cli }}
+    runs-on: windows-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: ${{ needs.source.outputs.sha }}
+      - name: Locate the question in the active detail pane
+        shell: bash
+        run: |
+          sed -i "/\.getByText('退款方式？')/i\        .locator('.inbox-detail')" frontend/scripts/live-journey.mjs
+          git diff --stat
+          test "$(git diff --numstat | cut -f1,2 | tr '\t' ' ')" = "1 0"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22.x'
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: go.sum
+      - name: Verify official Codex x64 archive for this runner
+        run: |
+          $dir = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/argus-cli"
+          $archive = "$dir/codex.tgz"
+          Invoke-WebRequest 'https://registry.npmjs.org/@openai/codex/-/codex-${{ matrix.cli }}-win32-x64.tgz' -OutFile $archive
+          $hash = (Get-FileHash -Algorithm SHA512 $archive).Hash
+          if ([Convert]::ToBase64String([Convert]::FromHexString($hash)) -cne '${{ matrix.integrity }}') { throw 'Codex package does not match npm integrity' }
+          tar -xzf $archive -C $dir
+          $exe = (Resolve-Path "$dir/package/vendor/x86_64-pc-windows-msvc/bin/codex.exe").Path
+          "ARGUS_TEST_CODEX=$exe" >> $env:GITHUB_ENV
+      - name: Verify two real App Servers with a loopback Responses fixture
+        run: go test -mod=readonly -count=1 -v -timeout 180s ./internal/live
+      - name: Build isolated Windows WebView2 capture host
+        run: ./scripts/windows/build.ps1 -BuildCaptureHost
+      - name: Stream, queue, steer and resume through Wails with the loopback fixture
+        working-directory: frontend
+        run: node scripts/windows-walkthrough.mjs --live
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: Argus-Codex-conversation-${{ matrix.cli }}
+          path: build/screens/codex-*.png
+          if-no-files-found: warn
+
+  preview:
+    needs: [source, live-conversation]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify the original package and adapters before publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORIGINAL_RUN: ${{ needs.source.outputs.run }}
+          ORIGINAL_SHA: ${{ needs.source.outputs.sha }}
+          VERSION: 0.6.0.${{ inputs.version }}
+        run: |
+          run="repos/$GITHUB_REPOSITORY/actions/runs/$ORIGINAL_RUN"
+          gh api "$run" | jq -e --arg sha "$ORIGINAL_SHA" '.event=="push" and .head_branch=="main" and .head_sha==$sha and .path==".github/workflows/contracts.yml"'
+          until [[ "$(gh api "$run" --jq .status)" == completed ]]; do sleep 40; done
+          gh api "$run/jobs" | jq -e 'any(.jobs[]; .name=="main-flow" and .conclusion=="success") and any(.jobs[]; .name=="adapters / opencode" and .conclusion=="success")'
+          CAPTURE_RUN="$GITHUB_RUN_ID" GITHUB_SHA="$ORIGINAL_SHA" GITHUB_RUN_ID="$ORIGINAL_RUN" bash .github/scripts/publish-preview.sh

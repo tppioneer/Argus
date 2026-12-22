@@ -36,6 +36,10 @@ if [[ "$release" == null ]]; then
             echo "[Windows 运行截图]($link/Windows.png) · [原型 $ref]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$baseline/design/screenshots/$ref.png)"
             echo
             echo "左为原型，右为 Windows WebView2。使用独立测试目录和回环模型，数据和窗口尺寸有差异。"
+            if [[ -n "${CAPTURE_RUN:-}" ]]; then
+                echo "[双版本 Windows 会话复验]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$CAPTURE_RUN) · 仅修正窄窗口详情选择器，客户端仍取自原工单。"
+                echo
+            fi
             echo "![界面对照]($link/Comparison.png)"
         fi
     } > notes.md

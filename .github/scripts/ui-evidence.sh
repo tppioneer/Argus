@@ -13,7 +13,7 @@ case "$(cut -d' ' -f1 ticket.txt)" in
     *) return 0 ;;
 esac
 baseline=abe1d6dc958806c1889facd8651ba93fe02df9d7
-gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n Argus-Codex-conversation-0.179.0 -D capture
+gh run download "${CAPTURE_RUN:-$GITHUB_RUN_ID}" -R "$GITHUB_REPOSITORY" -n Argus-Codex-conversation-0.179.0 -D capture
 cp "capture/codex-$scene.png" Windows.png
 curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$baseline/design/screenshots/$ref.png" -o prototype.png
 GO111MODULE=off GOTOOLCHAIN=local go run ../.github/scripts/compare.go prototype.png Windows.png Comparison.png
