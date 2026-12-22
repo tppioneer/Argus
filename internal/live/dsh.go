@@ -4,7 +4,7 @@ import (
 	"argus.local/desktop/internal/agent"
 	"context"
 	"encoding/json"
-	"errors"
+
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -23,13 +23,6 @@ func dshLayout(p string) bool {
 	b, e := os.ReadFile(filepath.Join(filepath.Dir(p), "..", "package.json"))
 	return e == nil && json.Unmarshal(b, &pkg) == nil && pkg.Name == "@deepseek-ai/dsh" && pkg.Bin.Dsh == "lib/bin.js"
 }
-func dshProgram(path string, args ...string) (string, []string) {
-	if filepath.Base(path) == "bin.js" {
-		node, _ := exec.LookPath("node")
-		return node, append([]string{path}, args...)
-	}
-	return path, args
-}
 
 const dshModel = `["deepseek-official","deepseek-v4-flash"]`
 
@@ -42,18 +35,13 @@ func dshCommand(ctx context.Context, path, root string) (*exec.Cmd, error) {
 	if e := os.WriteFile(patch, encode(rows), 0600); e != nil {
 		return nil, e
 	}
-	program, args := dshProgram(path, "--profile", "acp", "--patch", patch)
-	if program == "" {
-		return nil, errors.New("请检查 Node.js 安装")
-	}
-	cmd := exec.CommandContext(ctx, program, args...)
+	cmd := agentCommand(ctx, path, "--profile", "acp", "--patch", patch)
 	cmd.Dir = root
 	cmd.Env = append(isolatedEnv("DSH_", "NODE_OPTIONS=", "NODE_PATH="), "DSH_HOME="+filepath.Join(root, "profile"))
 	return cmd, nil
 }
 func inspectDSH(ctx context.Context, i agent.Installation) agent.Installation {
-	program, args := dshProgram(i.Path, "--version")
-	i.Version = cliOutput(ctx, program, args...)
+	i.Version = cliOutput(ctx, i.Path, "--version")
 	i.Reason = "无法核验 DSH acp profile，请检查官方发行版和 Node.js"
 	dir, e := os.MkdirTemp("", "argus-dsh-")
 	if e != nil {

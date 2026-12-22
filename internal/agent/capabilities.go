@@ -31,9 +31,10 @@ type Adapter interface {
 type entry struct {
 	identity os.FileInfo
 	info     Installation
+	checked  time.Time
 }
 type Catalog struct {
-	probe    sync.Mutex
+	probes   sync.Map
 	mu       sync.Mutex
 	adapters []Adapter
 	cache    map[string]entry
@@ -70,7 +71,12 @@ func (c *Catalog) Scan(id, pinned string, force bool) []Installation {
 		if a.ID() != id {
 			continue
 		}
-		for _, item := range a.Discover() {
+		discover := a.Discover
+		// Old sessions may still be bound to the native executable behind a package shim.
+		if old, ok := a.(interface{ WithLegacy() []Installation }); pinned != "" && ok {
+			discover = old.WithLegacy
+		}
+		for _, item := range discover() {
 			if pinned != "" && item.Path != pinned {
 				continue
 			}
@@ -116,19 +122,22 @@ func changed(id, path string) Installation {
 	return Installation{Agent: id, Path: path, Reason: "安装已变化，请重新检测本机 Agent"}
 }
 
-// Only host-discovered candidates reach this helper. Serialize one probe at
-// a time, allowing a foreground request between background candidates.
+// Only host-discovered candidates reach this helper. Serialize probes for
+// the same installation without delaying other products.
 func (c *Catalog) inspect(a Adapter, item Installation, force bool) Installation {
-	c.probe.Lock()
-	defer c.probe.Unlock()
+
 	id, path := item.Agent, item.Path
 	key := id + "\x00" + path
+	lock, _ := c.probes.LoadOrStore(key, &sync.Mutex{})
+	m := lock.(*sync.Mutex)
+	m.Lock()
+	defer m.Unlock()
 	before, err := os.Stat(path)
 	if err != nil {
 		return changed(id, path)
 	}
 	c.mu.Lock()
-	if old, ok := c.cache[key]; !force && ok && sameFile(old.identity, before) {
+	if old, ok := c.cache[key]; !force && ok && sameFile(old.identity, before) && (old.info.Reason == "" || time.Since(old.checked) < 10*time.Second) {
 		c.mu.Unlock()
 		old.info.Source = item.Source
 		return old.info
@@ -142,11 +151,9 @@ func (c *Catalog) inspect(a Adapter, item Installation, force bool) Installation
 	if !sameFile(before, after) {
 		return changed(id, path)
 	}
-	if result.Reason == "" {
-		c.mu.Lock()
-		c.cache[key] = entry{after, result}
-		c.mu.Unlock()
-	}
+	c.mu.Lock()
+	c.cache[key] = entry{after, result, time.Now()}
+	c.mu.Unlock()
 	return result
 }
 

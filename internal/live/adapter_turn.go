@@ -26,7 +26,7 @@ outer:
 	return env
 }
 func cliOutput(ctx context.Context, path string, args ...string) string {
-	cmd := exec.CommandContext(ctx, path, args...)
+	cmd := agentCommand(ctx, path, args...)
 	prepare(cmd)
 	cmd.WaitDelay = time.Second
 	b, e := cmd.CombinedOutput()
@@ -37,7 +37,7 @@ func cliOutput(ctx context.Context, path string, args ...string) string {
 }
 
 func openACPCommand(ctx context.Context, path, root string) *exec.Cmd {
-	cmd := exec.CommandContext(ctx, path, "acp", "--pure", "--cwd", root)
+	cmd := agentCommand(ctx, path, "acp", "--pure", "--cwd", root)
 	cmd.Dir = root
 	cmd.Env = append(isolatedEnv("OPENCODE_", "XDG_CONFIG_HOME="), "XDG_CONFIG_HOME="+filepath.Join(root, "config"), "OPENCODE_DISABLE_PROJECT_CONFIG=1", "OPENCODE_DISABLE_AUTOUPDATE=1", "OPENCODE_DISABLE_DEFAULT_PLUGINS=1", "OPENCODE_DISABLE_MODELS_FETCH=1", "OPENCODE_DISABLE_CLAUDE_CODE=1", "OPENCODE_DISABLE_EXTERNAL_SKILLS=1", "OPENCODE_DISABLE_LSP_DOWNLOAD=1", `OPENCODE_CONFIG_CONTENT={"permission":{"*":"deny"},"mcp":{},"share":"disabled","autoupdate":false}`)
 	return cmd

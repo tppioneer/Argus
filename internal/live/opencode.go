@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"os/exec"
+
 	"path/filepath"
 	"slices"
 	"strings"
@@ -20,7 +20,7 @@ func external(id string) bool {
 
 func inspectOpen(ctx context.Context, i agent.Installation) agent.Installation {
 	run := func(args ...string) string {
-		cmd := exec.CommandContext(ctx, i.Path, args...)
+		cmd := agentCommand(ctx, i.Path, args...)
 		prepare(cmd)
 		b, e := cmd.CombinedOutput()
 		if e != nil {
@@ -268,7 +268,7 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 	if a.Thread != "" {
 		args = append(args, "--session", a.Thread)
 	}
-	cmd := exec.CommandContext(ctx, a.Program, args...)
+	cmd := agentCommand(ctx, a.Program, args...)
 	prepare(cmd)
 	cmd.WaitDelay = 2 * time.Second
 	cmd.Dir = filepath.Join(filepath.Dir(s.directory), "opencode")

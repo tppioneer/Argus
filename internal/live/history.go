@@ -7,7 +7,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"os/exec"
+
 	"path/filepath"
 	"strings"
 	"time"
@@ -55,7 +55,7 @@ func (s *Service) LoginState(path string) string {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, i.Path, "login", "status")
+	cmd := agentCommand(ctx, i.Path, "login", "status")
 	prepare(cmd)
 	b, err := cmd.CombinedOutput()
 	text := strings.ToLower(string(b))

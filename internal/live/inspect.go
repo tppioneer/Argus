@@ -78,7 +78,7 @@ func (c codexAdapter) Inspect(ctx context.Context, info agent.Installation) agen
 	}
 	defer os.RemoveAll(dir)
 	command := func(args ...string) *exec.Cmd {
-		cmd := exec.CommandContext(ctx, info.Path, args...)
+		cmd := agentCommand(ctx, info.Path, args...)
 		prepare(cmd)
 		cmd.Dir = dir
 		cmd.WaitDelay = time.Second

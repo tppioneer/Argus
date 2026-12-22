@@ -57,8 +57,7 @@ func zLayout(path string) bool {
 	return e == nil && json.Unmarshal(b, &pkg) == nil && pkg.Name == "zcode-runtime" && pkg.Version != "" && regularProgram(filepath.Join(dir, "agent", "zcode.cjs")) && filepath.Base(filepath.Dir(path)) == "bin" && filepath.Base(path) == "zcode.mjs"
 }
 func zCommand(ctx context.Context, path, dir string) *exec.Cmd {
-	node, _ := exec.LookPath("node")
-	cmd := exec.CommandContext(ctx, node, path, "app-server", "--stdio")
+	cmd := agentCommand(ctx, path, "app-server", "--stdio")
 	cmd.Dir = dir
 	home, _ := os.UserHomeDir()
 	cmd.Env = append(isolatedEnv("ZCODE_", "NODE_OPTIONS=", "NODE_PATH="), "ZCODE_DATA_BASE_DIR="+filepath.Join(home, ".argus", "zcode"))
@@ -181,11 +180,11 @@ func (p *zPeer) connect(dir, thread string) (zSnapshot, error) {
 }
 func inspectZ(ctx context.Context, i agent.Installation) agent.Installation {
 	i.Reason = "请选择独立包 bin/zcode.mjs，桌面程序不作 CLI"
-	node, e := exec.LookPath("node")
+	_, e := exec.LookPath("node")
 	if e != nil || !zLayout(i.Path) {
 		return i
 	}
-	i.Version = cliOutput(ctx, node, i.Path, "--version")
+	i.Version = cliOutput(ctx, i.Path, "--version")
 	if i.Version == "" {
 		return i
 	}

@@ -304,11 +304,11 @@
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  max-width: min(94%, 1040px);
+  max-width: min(94%, 1250px);
 }
 .detected-agents .agent-card {
-  width: 210px;
-  height: 196px;
+  width: min(242px, 17vw);
+  height: 218px;
 }
 .detected-agents .agent-card strong {
   font-size: 16px;

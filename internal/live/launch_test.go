@@ -54,3 +54,27 @@ func TestCodexInstallationAndSelection(t *testing.T) {
 		t.Fatal("expected preferred CLI on reopen")
 	}
 }
+
+func TestPackageCommand(t *testing.T) {
+	root := t.TempDir()
+	shim := filepath.Join(root, "codex.cmd")
+	pkg := filepath.Join(root, "node_modules", "@openai", "codex")
+	entry := filepath.Join(pkg, "cli", "main.mjs")
+	if err := os.MkdirAll(filepath.Dir(entry), 0700); err != nil {
+		t.Fatal(err)
+	}
+	for p, body := range map[string]string{shim: "", filepath.Join(pkg, "package.json"): `{"name":"@openai/codex","bin":{"codex":"cli/main.mjs"}}`, entry: "console.log(process.argv[2])"} {
+		if err := os.WriteFile(p, []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("NPM_CONFIG_PREFIX", root)
+	selected := chosenCodex(shim)
+	if selected != entry {
+		t.Fatal(selected)
+	}
+	b, err := agentCommand(t.Context(), selected, "package command").Output()
+	if err != nil || strings.TrimSpace(string(b)) != "package command" {
+		t.Fatal(string(b), err)
+	}
+}

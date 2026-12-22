@@ -36,9 +36,9 @@ func main() {
 		})
 	})
 	live.ConfigurePrograms(codex, func(id string) (string, error) {
-		filter := "*.exe;*.mjs"
+		filter := "*.exe;*.mjs;*.cmd;*.ps1;*.bat"
 		if id == "codex" {
-			filter = "codex.exe;codex-x86_64-pc-windows-msvc.exe;codex.cmd;codex.ps1"
+			filter = "codex.exe;codex-x86_64-pc-windows-msvc.exe;codex.cmd;codex.ps1;codex.bat"
 		}
 		return application.Get().Dialog.OpenFile().SetTitle("选择可信的独立 CLI").AddFilter("CLI", filter).PromptForSingleSelection()
 	})

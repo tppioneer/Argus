@@ -45,7 +45,7 @@ func agySettings(create bool) error {
 	return nil
 }
 func agyCommand(ctx context.Context, path, root string) *exec.Cmd {
-	cmd := exec.CommandContext(ctx, path, "acp", "--app-data-dir", "argus-acp", "--sandbox", "--include-default-customizations=false", "--disable-telemetry")
+	cmd := agentCommand(ctx, path, "acp", "--app-data-dir", "argus-acp", "--sandbox", "--include-default-customizations=false", "--disable-telemetry")
 	cmd.Dir = root
 	return cmd
 }

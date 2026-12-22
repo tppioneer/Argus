@@ -288,7 +288,11 @@ export function LocalSetup({ finish }: { finish: (ids: string[]) => void }) {
     Promise.all([nativeAgents.discover(), pause])
       .then(([list]) => {
         if (closed) return
-        const items = list.filter((p, i) => list.findIndex((q) => q.Agent === p.Agent) === i)
+        const items = list.filter(
+          (p, i) =>
+            list.findIndex((q) => q.Agent.replace(/-acp$/, '') === p.Agent.replace(/-acp$/, '')) ===
+            i,
+        )
         found(items)
         select((previous) => {
           const kept = previous.filter((id) => items.some((p) => p.Agent === id))
@@ -320,7 +324,7 @@ export function LocalSetup({ finish }: { finish: (ids: string[]) => void }) {
         failed
           ? '读取安装信息失败，请重新检测。'
           : agents.length
-            ? '检测到 ' + agents.length + ' 个本机入口，沿用已有模型配置。'
+            ? '检测到 ' + agents.length + ' 个 Agent，选择后即可使用已有配置。'
             : '暂未找到 Agent，可查看安装指引或稍后设置。'
       }
     >
@@ -349,9 +353,9 @@ export function LocalSetup({ finish }: { finish: (ids: string[]) => void }) {
           )
         })}
       </div>
-      <p className="setup-note">{note || '已发现本机入口，接入时检查所选程序的版本和协议。'}</p>
+      <p className="setup-note">{note || '接入时检查所选程序的版本和协议。'}</p>
       <button className="primary" disabled={checking || !selection.length} onClick={connect}>
-        {checking ? '正在核对…' : '接入所选 Agent'}
+        {checking ? '正在核对…' : '接入 ' + selection.length + ' 个 Agent'}
         <ArrowRight size={17} />
       </button>
     </SetupFrame>

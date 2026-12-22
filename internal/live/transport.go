@@ -4,7 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
-	"os/exec"
+
 	"sync/atomic"
 	"time"
 )
@@ -41,7 +41,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		args = append(args, "-c", "features."+key+"=false")
 	}
 	args = append(args, "-c", `web_search="disabled"`)
-	cmd := exec.CommandContext(ctx, program, args...)
+	cmd := agentCommand(ctx, program, args...)
 	cmd.Dir = dir
 	prepare(cmd)
 	in, err := cmd.StdinPipe()
@@ -102,7 +102,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 		return json.NewEncoder(in).Encode(msg) == nil
 	}
-	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.89"}, "capabilities": object{"experimentalApi": true}}}) {
+	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.90"}, "capabilities": object{"experimentalApi": true}}}) {
 		return
 	}
 	for {

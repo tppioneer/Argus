@@ -14,6 +14,11 @@ const codexArchive = "codex-x86_64-pc-windows-msvc.exe"
 // Discovery never executes a command. LookPath gives the default only, so we
 // also enumerate every local PATH entry, including fresh registry changes.
 func (n nativeProgram) Discover() []agent.Installation {
+	return n.discover(false)
+}
+
+func (n nativeProgram) WithLegacy() []agent.Installation { return n.discover(true) }
+func (n nativeProgram) discover(legacy bool) []agent.Installation {
 	name := n.name
 	if runtime.GOOS == "windows" || n.id == "codex" {
 		name += ".exe"
@@ -37,9 +42,13 @@ func (n nativeProgram) Discover() []agent.Installation {
 			if source != "手动指定" && strings.Contains(strings.ToLower(filepath.ToSlash(p)), "/node_modules/@openai/") {
 				source = "npm"
 			}
-		case n.id == "dsh" && base == "bin.js":
-			if !dshLayout(p) {
+		case nodeProducts[n.name] != "" && !strings.EqualFold(base, name):
+			p = nodeEntry(n.name, p)
+			if p == "" {
 				return
+			}
+			if source != "手动指定" {
+				source = "npm"
 			}
 		default:
 			if !strings.EqualFold(base, name) || !regularProgram(p) || n.id == "zcode" && !zLayout(p) {
@@ -84,11 +93,11 @@ func (n nativeProgram) Discover() []agent.Installation {
 			add(filepath.Join(dir, name), "PATH")
 			if n.id == "codex" {
 				add(filepath.Join(dir, codexArchive), "PATH")
-				if !regularProgram(filepath.Join(dir, "codex.cmd")) && !regularProgram(filepath.Join(dir, "codex.ps1")) {
+				if !regularProgram(filepath.Join(dir, "codex.cmd")) && !regularProgram(filepath.Join(dir, "codex.ps1")) && !regularProgram(filepath.Join(dir, "codex.bat")) {
 					continue
 				}
 			}
-			n.packages(dir, name, add)
+			n.packages(legacy, dir, name, add)
 		}
 	}
 	if n.id == "codex" {
@@ -101,10 +110,10 @@ func (n nativeProgram) Discover() []agent.Installation {
 		}
 	}
 	for _, env := range envs {
-		n.packages(env("NPM_CONFIG_PREFIX"), name, add)
-		n.packages(env("NVM_SYMLINK"), name, add)
+		n.packages(legacy, env("NPM_CONFIG_PREFIX"), name, add)
+		n.packages(legacy, env("NVM_SYMLINK"), name, add)
 	}
-	n.packages(filepath.Join(os.Getenv("APPDATA"), "npm"), name, add)
+	n.packages(legacy, filepath.Join(os.Getenv("APPDATA"), "npm"), name, add)
 	return found
 }
 
@@ -116,11 +125,19 @@ func npmModules(dir string) string {
 }
 
 // Script entry points are never executed via the shell.
-func (n nativeProgram) packages(dir, name string, add func(string, string)) {
+func (n nativeProgram) packages(legacy bool, dir, name string, add func(string, string)) {
 	if !localPath(dir) {
 		return
 	}
 	modules := npmModules(dir)
+	if entry := packageEntry(modules, n.name); entry != "" {
+		add(entry, "npm")
+		if !legacy {
+			return
+		}
+	}
+	// Compatibility with pre-manifest archives.
+
 	switch n.name {
 	case "codex":
 		for _, p := range npmCodexPrograms(modules) {

@@ -1,5 +1,6 @@
 # Sourced from preview/, after the Windows artifact checks.
 case "$(cut -d' ' -f1 ticket.txt)" in
+    AG-14) ref=02-connect; scene=onboarding ;;
     UI-RE-01) ref=09-session; scene=start ;;
     UI-RE-02) ref=02-connect; scene=onboarding ;;
     UI-RE-03) ref=07A-project; scene=project-page ;;

@@ -250,7 +250,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       page.setDefaultTimeout(30000)
       await page.locator('.detected-agents button').filter({ hasText: 'Codex' }).waitFor()
       await capture('codex-onboarding')
-      await click('接入所选 Agent')
+      await click('接入 1 个 Agent')
       await page.getByRole('button', { name: '使用默认目录' }).waitFor()
       await click('切换到 Mock')
       if (!(await page.locator('.scan').isVisible())) await click('重新检测')

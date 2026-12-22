@@ -27,6 +27,12 @@ func (c codexAdapter) Discover() []agent.Installation {
 	return found
 }
 
+func (c codexAdapter) WithLegacy() []agent.Installation {
+	if c.paths != nil {
+		return c.Discover()
+	}
+	return (nativeProgram{book: c.book, id: c.ID(), name: "codex", transport: "App Server · stdio"}).WithLegacy()
+}
 func localPath(p string) bool {
 	return filepath.IsAbs(p) && !strings.HasPrefix(p, `\\`)
 }
@@ -64,12 +70,15 @@ func chosenCodex(p string) string {
 	if !localPath(p) {
 		return ""
 	}
+	if entry := nodeEntry("codex", p); entry != "" {
+		return entry
+	}
 	switch strings.ToLower(filepath.Base(p)) {
 	case "codex.exe", codexArchive:
 		if exe := codexProgram(p); strings.EqualFold(filepath.Ext(exe), ".exe") {
 			return exe
 		}
-	case "codex.cmd", "codex.ps1":
+	case "codex.cmd", "codex.ps1", "codex.bat":
 		if regularProgram(p) {
 			dir := filepath.Dir(p)
 			if paths := npmCodexPrograms(npmModules(dir)); len(paths) > 0 {

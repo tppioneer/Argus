@@ -65,8 +65,10 @@ func (s *Service) PickProgram(id string) (string, error) {
 	if id == "codex" {
 		p = chosenCodex(p)
 		if p == "" {
-			return "", errors.New("未找到原生 codex.exe，请选择可信的 Codex CLI 或其 npm 入口")
+			return "", errors.New("请选择可信的 Codex CLI 或其 npm 入口")
 		}
+	} else if entry := nodeEntry(strings.TrimSuffix(name, ".exe"), p); entry != "" {
+		p = entry
 	} else if !regularProgram(p) || !strings.EqualFold(filepath.Base(p), name) || id == "zcode" && !zLayout(p) {
 		return "", errors.New("请指定独立 CLI " + name)
 	}
