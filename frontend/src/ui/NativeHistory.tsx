@@ -66,7 +66,7 @@ export function NativeHistory({
       <div className="pref-group">
         <div className="pref-row">
           <div className="scope-segment">
-            {['当前项目', '全部已添加项目'].map((label, i) => (
+            {['当前项目', '所有已添加项目'].map((label, i) => (
               <button
                 key={i}
                 disabled={busy}
