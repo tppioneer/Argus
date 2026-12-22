@@ -3,7 +3,6 @@ package live
 import (
 	"database/sql"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -24,21 +23,7 @@ CREATE TABLE native_turns(execution_id TEXT PRIMARY KEY REFERENCES executions, t
 CREATE TABLE command_bindings(command_id TEXT PRIMARY KEY,execution_id TEXT NOT NULL REFERENCES executions);
 `
 
-func (s *Service) migrate(version int) error {
-	if version == 10 {
-		return nil
-	}
-	if version != 0 {
-		backup := filepath.Join(filepath.Dir(s.directory), "db", fmt.Sprintf("codex-v%d-%s.db", version, uid()))
-		if _, err := s.db.Exec("VACUUM INTO ?", backup); err != nil {
-			return err
-		}
-	}
-	tx, err := s.db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
+func migrateLive(tx *sql.Tx, version int) error {
 	migrations := ""
 	if version < 2 {
 		migrations = schema + workbenchSchema
@@ -65,17 +50,8 @@ func (s *Service) migrate(version int) error {
 		migrations += agentPrefsSchema
 	}
 	migrations += catalogSchema
-	if _, err = tx.Exec(migrations); err != nil {
-		return err
-	}
-	var check string
-	if err = tx.QueryRow("PRAGMA quick_check").Scan(&check); err != nil || check != "ok" {
-		return unavailable
-	}
-	if _, err = tx.Exec("PRAGMA user_version=10"); err != nil {
-		return err
-	}
-	return tx.Commit()
+	_, err := tx.Exec(migrations + "PRAGMA user_version=10;")
+	return err
 }
 
 func identity(dir string) string {

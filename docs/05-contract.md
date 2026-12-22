@@ -540,3 +540,7 @@ BatchReport 与 SaveBatchPreview 沿用现有参数。首段记录批次修订�
 - SetProjectDisplay(id, name, icon, hidden) 仅修改已登记项目的显示信息。ReadEvents 总是包含项目快照，项目变化独立于会话序号。
 - OrganizeSession(id, action, value) 支持 pin、unpin、rename、history、list、move。move 的 value 是展示项目 ID，写入 ListProjectID，保留 ProjectID、Directory、Workspace、Thread、TaskID。历史会话返回原项目。归档复用 ArchivePreview 与 Archive，标题操作固定 Clean=false。
 - SearchCatalog(query) 返回 ID、Kind、Excerpt 列表。按会话去重，大小写无关，空查询列出可见会话。跳转仅使用 ID 关联本机快照，不修改执行或发起连接。执行记录展示测试、决定和 Git 交付记录。
+
+### GA-02 · 宿主约定
+
+仅宿主使用 profile.Upgrade 和 live.OpenWithStatus。桥接接口、数据格式、事件及前端契约保持不变。Mock v3 与实际会话 v10 共用错误分类 ErrBackup、ErrMigration、ErrSchema，分别处理。还原启动沿用原有离线语义，历史授权不触发再次发送、执行或交付。

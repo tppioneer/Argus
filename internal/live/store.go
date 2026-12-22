@@ -3,6 +3,7 @@ package live
 
 import (
 	"argus.local/desktop/internal/agent"
+	"argus.local/desktop/internal/profile"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -129,23 +130,29 @@ func digest(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(
 
 // Only main passes a native directory chooser. The renderer cannot choose an arbitrary executable.
 func Open(pick func() (string, error)) *Service {
+	s, _ := OpenWithStatus(pick)
+	return s
+}
+
+// OpenWithStatus keeps the simulator available when the live database cannot open.
+func OpenWithStatus(pick func() (string, error)) (*Service, error) {
 	home, err := os.UserHomeDir()
-	if err == nil {
-		root := filepath.Join(home, ".argus")
-		s, e := open(root, nil)
-		if e == nil {
-			s.pick = pick
-			return s
-		}
+	if err != nil {
+		return &Service{broken: true}, err
 	}
-	return &Service{broken: true}
+	s, err := open(filepath.Join(home, ".argus"), nil)
+	if err != nil {
+		return &Service{broken: true}, err
+	}
+	s.pick = pick
+	return s, nil
 }
 func open(root string, programs []string) (*Service, error) {
 	dir := filepath.Join(root, "db")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return nil, err
 	}
-	db, err := sql.Open("sqlite", filepath.Join(dir, "codex.db")+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)")
+	db, err := sql.Open("sqlite", filepath.Join(dir, "codex.db")+"?_pragma=busy_timeout(5000)")
 	if err != nil {
 		return nil, err
 	}
@@ -171,11 +178,8 @@ func (s *Service) load() error {
 	if path, err := filepath.EvalSymlinks(s.directory); err == nil && samePath(path, s.directory) {
 		s.directory = path
 	}
-	var version int
-	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 10 {
-		return unavailable
-	}
-	if err := s.migrate(version); err != nil {
+	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 10, migrateLive)
+	if err != nil {
 		return err
 	}
 	if err := s.projectsLoad(); err != nil {

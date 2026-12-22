@@ -1,8 +1,9 @@
 // Command profilecheck checks an isolated installation rehearsal, never a user's profile.
-// Run from the project root. Only the empty v2 fixture may be populated.
+// Run from the project root. Only empty v2 Mock and v9 live fixtures may be populated.
 package main
 
 import (
+	"argus.local/desktop/internal/profiletest"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -56,13 +57,29 @@ func populate(db *sql.DB, checkpoint string) error {
 	return tx.Commit()
 }
 
+func validLocation(phase, dir, file string) bool {
+	if strings.HasPrefix(phase, "live-") {
+		if dir != "Live" && dir != "Portable" && dir != "Recovered" {
+			return false
+		}
+		if phase == "live-backup" {
+			return strings.HasPrefix(file, "codex-v9-") && strings.HasSuffix(file, ".db")
+		}
+		return file == "codex.db" && (phase != "live-seed" || dir == "Live")
+	}
+	if phase == "seed" {
+		return dir == "Profile" && file == "argus.db"
+	}
+	return dir == "Profile" || dir == "Restored"
+}
+
 func main() {
 	log.SetFlags(0)
 	if len(os.Args) != 3 {
-		log.Fatal("usage: profilecheck seed|backup|upgrade|restore database")
+		log.Fatal("usage: profilecheck seed|backup|upgrade|restore|live-seed|live-backup|live-current database")
 	}
 	phase := os.Args[1]
-	expected := map[string]int{"seed": 2, "backup": 2, "upgrade": 3, "restore": 3}[phase]
+	expected := map[string]int{"seed": 2, "backup": 2, "upgrade": 3, "restore": 3, "live-seed": 9, "live-backup": 9, "live-current": 10}[phase]
 	path, err := filepath.Abs(os.Args[2])
 	check(err)
 	// The verifier accepts only generated rehearsal profiles beneath the runner's temp area.
@@ -71,8 +88,8 @@ func main() {
 	check(err)
 	parts := strings.Split(filepath.ToSlash(rel), "/")
 	if expected == 0 || !filepath.IsAbs(root) || len(parts) != 5 || !strings.HasPrefix(parts[0], "ArgusSetup-") ||
-		(parts[1] != "Profile" && parts[1] != "Restored") || parts[2] != ".argus" || parts[3] != "db" ||
-		(phase == "seed" && (parts[1] != "Profile" || parts[4] != "argus.db")) {
+		parts[2] != ".argus" || parts[3] != "db" ||
+		!validLocation(phase, parts[1], parts[4]) {
 		log.Fatal("expected an isolated installer rehearsal")
 	}
 	_, err = os.Stat(path)
@@ -85,6 +102,25 @@ func main() {
 	check(db.QueryRow("PRAGMA user_version").Scan(&schema))
 	if schema != expected {
 		log.Fatalf("unexpected %s schema %d", phase, schema)
+	}
+	if strings.HasPrefix(phase, "live-") {
+		if phase == "live-seed" {
+			check(profiletest.Seed(db))
+		}
+		check(profiletest.Verify(db))
+		var ok string
+		check(db.QueryRow("PRAGMA quick_check").Scan(&ok))
+		if ok != "ok" {
+			log.Fatal("live profile integrity check failed")
+		}
+		if schema == 10 {
+			var rows int
+			check(db.QueryRow("SELECT count(*) FROM project_display").Scan(&rows))
+		}
+		summary, err := json.Marshal(map[string]any{"phase": phase, "schema": schema, "linkedRecords": true, "integrity": true})
+		check(err)
+		fmt.Println(string(summary))
+		return
 	}
 	var demo struct {
 		Memory   map[string]any `json:"memory"`

@@ -1,10 +1,12 @@
 # Argus · Windows 客户端
 
-**GA-01 · Windows 0.6.0.75**　[本机项目整理、跨项目搜索与会话管理](docs/102-live-catalog.md)
+**GA-02 · Windows 0.6.0.76**　[安装版与便携版的本地数据升级和恢复](docs/103-profile-upgrade.md)
 
-[下载 0.6.0.75 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.75/Argus-Setup-Windows-x64.zip) · [0.6.0.75 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
+[下载 0.6.0.75 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.75/Argus-Setup-Windows-x64.zip) · [0.6.0.76 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
 
-**本轮升级**　[.74 完整 V0.9.1](releases/0.6.0.74/Argus-Setup-Windows-x64.zip) 包含 [并发报告](docs/99-live-report.md)、[任务阅读](docs/100-task-markdown.md) 和 [Node 分项与集成验证](docs/101-scoped-verification.md)。.75 增加项目和会话整理及跨项目搜索，自动备份并升级本机会话库到 v10。若需分开体验，请先安装 .74 再升级到 .75。
+**GA-02**　安装版与免安装版共用本机用户资料。退出旧版后覆盖安装，或将便携包解压到新目录再运行。.75 升到 .76 无需转换数据库。[备份与恢复说明](docs/21-windows-release.md#从升级前快照恢复)
+
+**上一轮升级**　[.74 完整 V0.9.1](releases/0.6.0.74/Argus-Setup-Windows-x64.zip) 包含 [并发报告](docs/99-live-report.md)、[任务阅读](docs/100-task-markdown.md) 和 [Node 分项与集成验证](docs/101-scoped-verification.md)。.75 增加项目和会话整理及跨项目搜索，自动备份并升级本机会话库到 v10。若需分开体验，请先安装 .74 再升级到 .75。
 
 **体验入口**　从标题栏点「Mock 体验」。[九页截图指南](releases/0.6.0.42/Argus-Mock-UI.pdf) · [演练与验收](docs/69-mock-ui.md)。产品负责人已确认体验通过。
 
@@ -121,7 +123,7 @@
 ./build/windows/Argus.exe
 ```
 
-[下载 Windows x75 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip.sha256)。在 [Windows CI](https://github.com/tppioneer/Argus/actions/workflows/contracts.yml) 的成功运行中也可下载 Argus-Windows-x64，解压后启动 Argus.exe。便携程序未签名。界面开发可在 frontend 下执行 `npm.cmd ci` 和 `npm.cmd run dev`，浏览器使用独立模拟存储，原生窗控仅在 Windows 客户端可用。
+[下载 Windows x76 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip.sha256)。在 [Windows CI](https://github.com/tppioneer/Argus/actions/workflows/contracts.yml) 的成功运行中也可下载 Argus-Windows-x64，解压后启动 Argus.exe。便携程序未签名。界面开发可在 frontend 下执行 `npm.cmd ci` 和 `npm.cmd run dev`，浏览器使用独立模拟存储，原生窗控仅在 Windows 客户端可用。
 
 ## 开发入口
 

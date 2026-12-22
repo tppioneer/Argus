@@ -52,12 +52,12 @@ function Confirm-ArgusInstall([string]$installer, [string]$expected) {
         }
     }
 }
-function Open-ArgusProfile([string]$profileDir) {
+function Open-ArgusProfile([string]$profileDir, [string]$programDir = $target) {
     $database = Join-Path $profileDir '.argus/db/argus.db'
     $previousProfile = $env:USERPROFILE
     try {
         $env:USERPROFILE = $profileDir
-        $process = Start-Process (Join-Path $target 'Argus.exe') -WorkingDirectory $target -PassThru
+        $process = Start-Process (Join-Path $programDir 'Argus.exe') -WorkingDirectory $programDir -PassThru
         for ($i = 0; $i -lt 120; $i++) {
             $process.Refresh()
             if ($process.HasExited) { throw 'Installed client exited during startup' }
@@ -126,3 +126,82 @@ $evidence = New-Item -ItemType Directory -Path (Join-Path $root 'build/native-di
     checks = @($seed, $upgrade, $backup, $restore)
 } | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 (Join-Path $evidence.FullName 'upgrade-profile.json')
 Write-Host 'M01 installation, upgrade, snapshot recovery, three launches and profile retention verified.'
+
+# GA-02. Use the published .74 binary to create the old schema, and the
+# committed portable ZIP for its own upgrades. Never upload profile files.
+function Expand-VerifiedClient([string]$source, [string]$expectedHash, [string]$to) {
+    if ((Get-FileHash -LiteralPath $source).Hash -ne $expectedHash) { throw 'Unexpected client archive' }
+    Expand-Archive -LiteralPath $source -DestinationPath $to
+}
+function Copy-ProfileFixture([string]$source, [string]$destination) {
+    $dbDir = New-Item -ItemType Directory -Path (Join-Path $destination '.argus/db') -Force
+    $copy = Join-Path $dbDir.FullName 'codex.db'
+    if (Test-Path $copy) { throw 'Expected a new live rehearsal directory' }
+    Copy-Item -LiteralPath $source -Destination $copy
+    return $copy
+}
+function Confirm-Snapshot([string]$db) {
+    $folder = Split-Path $db
+    $copies = @(Get-ChildItem -LiteralPath $folder -Filter 'codex-v9-*.db' -File)
+    if ($copies.Count -ne 1 -or (Get-ChildItem -LiteralPath $folder -Filter '*.partial' -File)) {
+        throw 'Expected one finished live snapshot'
+    }
+    return $copies[0].FullName
+}
+$legacyDir = Join-Path $stage.FullName 'LegacyLive'
+$portable = Join-Path $stage.FullName 'PortableProgram'
+$liveProfile = Join-Path $stage.FullName 'Live'
+$portableProfile = Join-Path $stage.FullName 'Portable'
+$recoveredProfile = Join-Path $stage.FullName 'Recovered'
+$oldZip = Join-Path $root 'releases/0.6.0.74/Argus-Setup-Windows-x64.zip'
+Expand-VerifiedClient $oldZip '57ee90e2e3ec14a3c02e0b5c62feae7299b92aa5273c81b87a16699c1762b868' $legacyDir
+$portableZip = Join-Path $root 'releases/Argus-Windows-x64.zip'
+Expand-VerifiedClient $portableZip ((Get-Content -Raw "$portableZip.sha256") -split '\s+')[0] $portable
+$version = (Get-Item (Join-Path $current 'Argus.exe')).VersionInfo.ProductVersion
+if ((Get-Item (Join-Path $portable 'Argus.exe')).VersionInfo.ProductVersion -ne $version) {
+    throw 'Expected portable and installer builds of the same version'
+}
+Invoke-ArgusInstaller (Join-Path $legacyDir $name) "/NOICONS /DIR=`"$target`""
+Open-ArgusProfile $liveProfile
+$liveDb = Join-Path $liveProfile '.argus/db/codex.db'
+$liveSeed = Confirm-ArgusData 'live-seed' $liveDb
+$portableDb = Copy-ProfileFixture $liveDb $portableProfile
+$oldHash = (Get-FileHash $liveDb).Hash
+Confirm-ArgusInstall $setup $current
+if ((Get-FileHash $liveDb).Hash -ne $oldHash) { throw 'Installer modified live data' }
+Open-ArgusProfile $liveProfile
+$installedData = Confirm-ArgusData 'live-current' $liveDb
+$snapshot = Confirm-Snapshot $liveDb
+$sourceData = Confirm-ArgusData 'live-backup' $snapshot
+# Run the portable executable first on a v9 profile, then on the already
+# upgraded installer profile to check that it does not create a second copy.
+Open-ArgusProfile $portableProfile $portable
+$portableData = Confirm-ArgusData 'live-current' $portableDb
+$portableBackup = Confirm-ArgusData 'live-backup' (Confirm-Snapshot $portableDb)
+Open-ArgusProfile $liveProfile $portable
+$reopenedData = Confirm-ArgusData 'live-current' $liveDb
+if ((Confirm-Snapshot $liveDb) -ne $snapshot) { throw 'Snapshot changed on reopen' }
+$recoveredDb = Copy-ProfileFixture $snapshot $recoveredProfile
+Open-ArgusProfile $recoveredProfile $portable
+$recoveredData = Confirm-ArgusData 'live-current' $recoveredDb
+$beforeRemove = @{}
+foreach ($path in @($liveDb,$snapshot,$portableDb,$recoveredDb)) {
+    $beforeRemove[$path] = (Get-FileHash $path).Hash
+}
+Invoke-ArgusInstaller (Join-Path $target 'unins000.exe') ''
+if (Test-Path (Join-Path $target 'Argus.exe')) { throw 'Installed client still present' }
+foreach ($path in $beforeRemove.Keys) {
+    if ((Get-FileHash $path).Hash -ne $beforeRemove[$path]) { throw 'Uninstall modified live data' }
+}
+[ordered]@{
+    version = $version
+    fromVersion = '0.6.0.74'
+    profilesPreserved = $true
+    installed = $installedData
+    portable = $portableData
+    sharedProfile = $reopenedData
+    restoredFromSnapshot = $recoveredData
+    beforeUpgrade = $liveSeed
+    snapshots = @($sourceData,$portableBackup)
+} | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 (Join-Path $evidence.FullName 'upgrade-live.json')
+Write-Host 'Installed and portable clients verified with v9 records, shared reopen, snapshot recovery and uninstall.'

@@ -2,6 +2,7 @@
 package storage
 
 import (
+	"argus.local/desktop/internal/profile"
 	"database/sql"
 	_ "embed"
 	"errors"
@@ -21,13 +22,6 @@ var extendSnapshot string
 
 //go:embed migrations/003.sql
 var addSummaryPreference string
-
-// Keep database errors on the host. The startup dialog uses only these categories.
-var (
-	ErrBackup    = errors.New("cannot create Argus migration snapshot")
-	ErrMigration = errors.New("cannot migrate Argus profile")
-	ErrSchema    = errors.New("unsupported Argus schema")
-)
 
 type Service struct{ db *sql.DB }
 
@@ -73,71 +67,15 @@ func openAt(root string) (*Service, error) {
 }
 
 func initialize(db *sql.DB, dir string) error {
-	// Reject incompatible databases before making persistent journal mode changes.
-	var previous int
-	if err := db.QueryRow("PRAGMA user_version").Scan(&previous); err != nil {
-		return err
-	}
-	if previous < 0 || previous > 3 {
-		return fmt.Errorf("%w: %d", ErrSchema, previous)
-	}
-	if _, err := db.Exec("PRAGMA journal_mode=WAL"); err != nil {
-		return err
-	}
-	// Capture committed pages, including WAL contents, before migrating an existing profile.
-	if previous == 1 || previous == 2 {
-		if err := snapshotProfile(db, dir, previous); err != nil {
-			return fmt.Errorf("%w: %w", ErrBackup, err)
+	_, err := profile.Upgrade(db, dir, "argus", 3, func(tx *sql.Tx, version int) error {
+		for _, script := range []string{migration, extendSnapshot, addSummaryPreference}[version:] {
+			if _, err := tx.Exec(script); err != nil {
+				return err
+			}
 		}
-	}
-	tx, err := db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	var version int
-	if err = tx.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
-		return err
-	}
-	switch version {
-	case 0:
-		if _, err = tx.Exec(migration); err != nil {
-			return fmt.Errorf("initialize Argus schema: %w", err)
-		}
-		fallthrough
-	case 1:
-		if _, err = tx.Exec(extendSnapshot); err != nil {
-			return fmt.Errorf("%w: workspace sections: %w", ErrMigration, err)
-		}
-		fallthrough
-	case 2:
-		if _, err = tx.Exec(addSummaryPreference); err != nil {
-			return fmt.Errorf("%w: reminder settings: %w", ErrMigration, err)
-		}
-	case 3:
-	default:
-		return fmt.Errorf("%w: %d", ErrSchema, version)
-	}
-	if err = tx.Commit(); err != nil && (version == 1 || version == 2) {
-		return fmt.Errorf("%w: commit: %w", ErrMigration, err)
-	}
+		return nil
+	})
 	return err
-}
-
-func snapshotProfile(db *sql.DB, dir string, previous int) error {
-	f, err := os.CreateTemp(dir, fmt.Sprintf("argus-v%d-*.db.partial", previous))
-	if err != nil {
-		return err
-	}
-	path := f.Name()
-	defer os.Remove(path)
-	if err = f.Close(); err != nil {
-		return err
-	}
-	if _, err = db.Exec("VACUUM INTO ?", path); err != nil {
-		return err
-	}
-	return os.Rename(path, path[:len(path)-len(".partial")])
 }
 
 func (s *Service) Close() error { return s.db.Close() }

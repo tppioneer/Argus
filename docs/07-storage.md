@@ -143,3 +143,7 @@ codex.db v6 增加 project_bots，v7 增加 bot_batches 及 bot_revisions。配�
 真实库 v9 新增 agent_preferences 保存历史开关、范围和 OpenCode 模型标识。历史按原线程标识在本地去重，首次放入项目下折叠历史。导入仅解析 Codex event_msg 的用户及助手文本。旧库迁移前自动备份。原生凭证由 CLI 管理。
 
 0.6.0.55 沿用 v9，Batch.Worker 随批次 JSON 保存。GitReceipt 与配置随会话存储，结果按原任务查询，无需新建表。历史批次缺省使用 Codex。
+
+### v10 与 GA-02
+
+v10 由 GA-01 引入 project_display 表。GA-02 保持 v10，跨版本时先用 SQLite VACUUM INTO 写入同目录的 .partial 文件，检查旧版本和 quick_check，关闭临时库再改名发布。新库和已达目标版本的库不创建快照。程序目录不保存用户库。安装包与便携包共用 [恢复步骤](21-windows-release.md#从升级前快照恢复)。

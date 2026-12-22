@@ -4,6 +4,7 @@ package main
 
 import (
 	"argus.local/desktop/internal/live"
+	"argus.local/desktop/internal/storage"
 	"embed"
 	"io/fs"
 	"log"
@@ -25,12 +26,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	db := openProfile()
+	db := openProfile("本地工作区", storage.Open)
 	if db == nil {
 		os.Exit(1)
 	}
-	codex := live.Open(func() (string, error) {
-		return application.Get().Dialog.OpenFile().CanChooseFiles(false).CanChooseDirectories(true).SetTitle("选择授予 Codex 只读访问的可信项目").PromptForSingleSelection()
+	codex := openProfile("本机会话", func() (*live.Service, error) {
+		return live.OpenWithStatus(func() (string, error) {
+			return application.Get().Dialog.OpenFile().CanChooseFiles(false).CanChooseDirectories(true).SetTitle("选择授予 Codex 只读访问的可信项目").PromptForSingleSelection()
+		})
 	})
 	live.ConfigurePrograms(codex, func() (string, error) {
 		return application.Get().Dialog.OpenFile().SetTitle("选择可信的独立 CLI").AddFilter("CLI", "*.exe;*.mjs").PromptForSingleSelection()
