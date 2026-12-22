@@ -18,7 +18,7 @@
 
 ## 使用方式
 
-[离线验收 ZIP](../releases/0.6.0.13/Argus-Device-Check.zip) · [校验值](../releases/0.6.0.13/Argus-Device-Check.zip.sha256) · [操作说明](../scripts/windows/device/README.txt)。解压后在有 WebView2 的 Windows x64 测试账户中运行 `.\Check-Argus.ps1`。遵循设备脚本策略。只需测试样例账号，无需安装开发工具。直接启动 EXE 会使用普通用户目录，无法记录本次隔离测试。
+[离线验收 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.13/Argus-Device-Check.zip) · [校验值](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.13/Argus-Device-Check.zip.sha256) · [操作说明](../scripts/windows/device/README.txt)。解压后在有 WebView2 的 Windows x64 测试账户中运行 `.\Check-Argus.ps1`。遵循设备脚本策略。只需测试样例账号，无需安装开发工具。直接启动 EXE 会使用普通用户目录，无法记录本次隔离测试。
 
 | 记录 | 复核依据 |
 | --- | --- |

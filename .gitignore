@@ -22,6 +22,6 @@ Thumbs.db
 /frontend/web/
 
 # REL-01: publish Windows packages to GitHub Releases
-/releases/**/*.zip
-/releases/**/*.zip.sha256
+/releases/
+/.baseline/
 *.msi

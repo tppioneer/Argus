@@ -33,7 +33,7 @@ $target = Join-Path $stage.FullName 'Installed'
 $profileDir = (New-Item -ItemType Directory -Path (Join-Path $stage.FullName 'Profile')).FullName
 $database = Join-Path $profileDir '.argus/db/argus.db'
 $previous = Join-Path $stage.FullName 'Previous'
-$archive = Join-Path $root '.baseline/releases/Argus-Windows-x64.zip'
+$archive = Join-Path $root '.baseline/m01/releases/Argus-Windows-x64.zip'
 if ((Get-FileHash $archive).Hash -ne 'fe433302334169691a9ff16505cf918ca1f5ffb32d1d757ad00114c723dca916') {
     throw 'Unexpected M01 archive'
 }
@@ -153,7 +153,7 @@ $portable = Join-Path $stage.FullName 'PortableProgram'
 $liveProfile = Join-Path $stage.FullName 'Live'
 $portableProfile = Join-Path $stage.FullName 'Portable'
 $recoveredProfile = Join-Path $stage.FullName 'Recovered'
-$oldZip = Join-Path $root 'releases/0.6.0.74/Argus-Setup-Windows-x64.zip'
+$oldZip = Join-Path $root '.baseline/live/releases/0.6.0.74/Argus-Setup-Windows-x64.zip'
 Expand-VerifiedClient $oldZip '57ee90e2e3ec14a3c02e0b5c62feae7299b92aa5273c81b87a16699c1762b868' $legacyDir
 $portableZip = Join-Path $root 'build/packages/Argus-Windows-x64.zip'
 Expand-VerifiedClient $portableZip ((Get-Content -Raw "$portableZip.sha256") -split '\s+')[0] $portable

@@ -32,7 +32,7 @@ Windows 新工作树可能按 Git 配置检出 CRLF。ZCode 4.2.0 的会话协�
 
 ## Windows 交付
 
-[构建 17f97c9](https://github.com/tppioneer/Argus/actions/runs/50859708627) · [安装包](../releases/0.6.0.71/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.71/Argus-Setup-Windows-x64.zip.sha256)
+[构建 17f97c9](https://github.com/tppioneer/Argus/actions/runs/50859708627) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.71/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.71/Argus-Setup-Windows-x64.zip.sha256)
 
 Windows WebView2 实拍　[交接摘要](evidence/ag-10.1/codex-transfer.png) · [授权范围](evidence/ag-10.1/codex-bot-scope.png) · [结果预览](evidence/ag-10.1/codex-bot-results.png) · [子会话派发卡片](evidence/ag-10.1/codex-dispatch.png)。模型响应由本地测试服务提供。
 

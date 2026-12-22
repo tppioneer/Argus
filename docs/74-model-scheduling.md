@@ -20,6 +20,6 @@ UI-09 和 UI-10 要求普通会话和 Bot 使用相同的真实执行记录，�
 
 ## Windows 交付
 
-[构建 799cf69](https://github.com/tppioneer/Argus/actions/runs/50834367580) · [安装包](../releases/0.6.0.47/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.47/Argus-Setup-Windows-x64.zip.sha256)
+[构建 799cf69](https://github.com/tppioneer/Argus/actions/runs/50834367580) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.47/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.47/Argus-Setup-Windows-x64.zip.sha256)
 
 Windows WebView2 实拍　[bot-pool](evidence/sch-01/codex-bot-pool.png)。模型响应由本地测试服务提供。

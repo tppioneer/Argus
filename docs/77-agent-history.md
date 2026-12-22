@@ -26,6 +26,6 @@ Windows 请将原生 opencode.exe 放入 PATH，已在 OpenCode 完成相应提�
 
 ## Windows 交付
 
-[构建 d69dfa1](https://github.com/tppioneer/Argus/actions/runs/50836118592) · [安装包](../releases/0.6.0.50/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.50/Argus-Setup-Windows-x64.zip.sha256)
+[构建 d69dfa1](https://github.com/tppioneer/Argus/actions/runs/50836118592) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.50/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.50/Argus-Setup-Windows-x64.zip.sha256)
 
 Windows WebView2 实拍　[negotiated](evidence/ag-01/codex-negotiated.png)。模型响应由本地测试服务提供。

@@ -26,6 +26,6 @@ Windows x64 0.6.0.74 · [OpenSpec](../openspec/changes/scoped-verification/desig
 
 ## Windows 交付
 
-[构建 114d69c](https://github.com/tppioneer/Argus/actions/runs/50867322327) · [安装包](../releases/0.6.0.74/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.74/Argus-Setup-Windows-x64.zip.sha256)
+[构建 114d69c](https://github.com/tppioneer/Argus/actions/runs/50867322327) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.74/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.74/Argus-Setup-Windows-x64.zip.sha256)
 
 Windows 的 [Go 测试记录](https://github.com/tppioneer/Argus/actions/runs/50867322327/job/157004723276)显示五任务集成通过。另在 Chromium 使用模拟宿主核对输入测试名、命令确认、勾选两个任务并提交准确 ID。后者仅覆盖组件操作，不作为真实模型实测。

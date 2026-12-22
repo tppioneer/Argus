@@ -20,6 +20,6 @@ Windows x64 0.6.0.62 · [OpenSpec](../openspec/changes/bot-navigation/design.md)
 
 ## Windows 交付
 
-[构建 0d270b9](https://github.com/tppioneer/Argus/actions/runs/50851426396) · [安装包](../releases/0.6.0.62/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.62/Argus-Setup-Windows-x64.zip.sha256)
+[构建 0d270b9](https://github.com/tppioneer/Argus/actions/runs/50851426396) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.62/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.62/Argus-Setup-Windows-x64.zip.sha256)
 
 Windows WebView2 实拍　[bot-home](evidence/issue-06/codex-bot-home.png)。模型响应由本地测试服务提供。

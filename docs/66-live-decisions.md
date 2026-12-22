@@ -16,7 +16,7 @@ Windows 0.6.0.39 · [OpenSpec](../openspec/changes/live-decisions/design.md) · 
 
 ## UI-02 实测
 
-[f3d3749](https://github.com/tppioneer/Argus/commit/f3d37490920bc680b16dc50a6e06eaeae0d9926e) 的 [0.172.0](https://github.com/tppioneer/Argus/actions/runs/50816230038/job/156826813040) 与 [0.179.0](https://github.com/tppioneer/Argus/actions/runs/50816230038/job/156826812970) 分别用 Windows 官方 CLI、WebView2 和本地 Responses 服务核对问答。[安装升级](https://github.com/tppioneer/Argus/actions/runs/50816230038/job/156826812425)与[安装包](../releases/0.6.0.39/Argus-Setup-Windows-x64.zip)。本地已通过前端 32 项、契约回放 13 个事件、Go 主流程和 OpenSpec。没有使用用户付费账号。
+[f3d3749](https://github.com/tppioneer/Argus/commit/f3d37490920bc680b16dc50a6e06eaeae0d9926e) 的 [0.172.0](https://github.com/tppioneer/Argus/actions/runs/50816230038/job/156826813040) 与 [0.179.0](https://github.com/tppioneer/Argus/actions/runs/50816230038/job/156826812970) 分别用 Windows 官方 CLI、WebView2 和本地 Responses 服务核对问答。[安装升级](https://github.com/tppioneer/Argus/actions/runs/50816230038/job/156826812425)与[安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.39/Argus-Setup-Windows-x64.zip)。本地已通过前端 32 项、契约回放 13 个事件、Go 主流程和 OpenSpec。没有使用用户付费账号。
 
 | 步骤 | 1024 × 720 浅色 Windows 客户端 |
 | --- | --- |

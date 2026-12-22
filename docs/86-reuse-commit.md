@@ -20,4 +20,4 @@ Windows x64 0.6.0.59 · [OpenSpec](../openspec/changes/reuse-commit/design.md) �
 
 ## Windows 交付
 
-[构建 766002b](https://github.com/tppioneer/Argus/actions/runs/50850759872) · [安装包](../releases/0.6.0.59/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.59/Argus-Setup-Windows-x64.zip.sha256)
+[构建 766002b](https://github.com/tppioneer/Argus/actions/runs/50850759872) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.59/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.59/Argus-Setup-Windows-x64.zip.sha256)

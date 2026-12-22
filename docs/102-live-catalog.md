@@ -28,7 +28,7 @@ v10 首次打开后旧客户端无法直接读取新版会话库。如需对比�
 
 ## Windows 交付
 
-[构建 b13d1cc](https://github.com/tppioneer/Argus/actions/runs/50868232080) · [安装包](../releases/0.6.0.75/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.75/Argus-Setup-Windows-x64.zip.sha256)
+[构建 b13d1cc](https://github.com/tppioneer/Argus/actions/runs/50868232080) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.75/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.75/Argus-Setup-Windows-x64.zip.sha256)
 
 Windows WebView2 实拍　[projects](evidence/ga-01/codex-projects.png) · [session-menu](evidence/ga-01/codex-session-menu.png) · [catalog-search](evidence/ga-01/codex-catalog-search.png)。模型响应由本地测试服务提供。
 

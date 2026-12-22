@@ -20,7 +20,7 @@ Snapshot 和 ReadEvents 返回 Projects、会话 ProjectID、消息及队列的 
 
 ## Windows · UI-01
 
-[产品 e4a17a1](https://github.com/tppioneer/Argus/commit/e4a17a19625bf55a12d6465185eb297b1d176b6c) 已修复首次运行时 Windows 短目录名问题。通过 [0.172.0](https://github.com/tppioneer/Argus/actions/runs/50814946899/job/156822391001) 与 [0.179.0](https://github.com/tppioneer/Argus/actions/runs/50814946899/job/156822390752) 的原生会话主流程。[安装升级与重开](https://github.com/tppioneer/Argus/actions/runs/50814946899/job/156822390546)生成[安装包](../releases/0.6.0.38/Argus-Setup-Windows-x64.zip)。选「使用 Codex」，打开本地项目或选「使用默认目录」。设置入口在左下角。
+[产品 e4a17a1](https://github.com/tppioneer/Argus/commit/e4a17a19625bf55a12d6465185eb297b1d176b6c) 已修复首次运行时 Windows 短目录名问题。通过 [0.172.0](https://github.com/tppioneer/Argus/actions/runs/50814946899/job/156822391001) 与 [0.179.0](https://github.com/tppioneer/Argus/actions/runs/50814946899/job/156822390752) 的原生会话主流程。[安装升级与重开](https://github.com/tppioneer/Argus/actions/runs/50814946899/job/156822390546)生成[安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.38/Argus-Setup-Windows-x64.zip)。选「使用 Codex」，打开本地项目或选「使用默认目录」。设置入口在左下角。
 
 | [原型 09](https://github.com/tppioneer/Argus/blob/abe1d6dc958806c1889facd8651ba93fe02df9d7/design/screenshots/09-session.png) 对照 | Windows WebView2 158.0.4370.61 · 1024 × 720 · 100% |
 | --- | --- |

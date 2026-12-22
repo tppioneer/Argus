@@ -53,6 +53,6 @@ Windows 实拍中发现 Bot 名称误显示内部编号，主控按钮换行。�
 
 ## Windows 交付
 
-[构建 e8f2a00](https://github.com/tppioneer/Argus/actions/runs/50839602288) · [安装包](../releases/0.6.0.55/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.55/Argus-Setup-Windows-x64.zip.sha256)
+[构建 e8f2a00](https://github.com/tppioneer/Argus/actions/runs/50839602288) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.55/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.55/Argus-Setup-Windows-x64.zip.sha256)
 
 Windows WebView2 实拍　[bot-plan](evidence/v0.5-复验/codex-bot-plan.png) · [git-preview](evidence/v0.5-复验/codex-git-preview.png) · [code](evidence/v0.5-复验/codex-code.png) · [transfer](evidence/v0.5-复验/codex-transfer.png) · [archive](evidence/v0.5-复验/codex-archive.png) · [focus-settings](evidence/v0.5-复验/codex-focus-settings.png)。模型响应由本地测试服务提供。

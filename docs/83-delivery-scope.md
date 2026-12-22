@@ -30,7 +30,7 @@ Codex 计划默认到修改与测试，逐文件、逐命令仍须授权。仅�
 
 ## Windows 交付
 
-[构建 321ca68](https://github.com/tppioneer/Argus/actions/runs/50840200060) · [安装包](../releases/0.6.0.56/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.56/Argus-Setup-Windows-x64.zip.sha256)
+[构建 321ca68](https://github.com/tppioneer/Argus/actions/runs/50840200060) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.56/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.56/Argus-Setup-Windows-x64.zip.sha256)
 
 Windows WebView2 实拍　[我的 Bot](evidence/v0.5-交付核对/codex-bot-home.png) · [授权范围](evidence/v0.5-交付核对/codex-bot-scope.png) · [计划与依赖](evidence/v0.5-交付核对/codex-bot-plan.png) · [执行汇总](evidence/v0.5-交付核对/codex-bot-results.png) · [快捷提交](evidence/v0.5-交付核对/codex-git-preview.png) · [切换 Agent](evidence/v0.5-交付核对/codex-transfer.png) · [代码预览](evidence/v0.5-交付核对/codex-code.png) · [归档](evidence/v0.5-交付核对/codex-archive.png) · [专注设置](evidence/v0.5-交付核对/codex-focus-settings.png)。模型响应由本地测试服务提供。
 

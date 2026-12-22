@@ -14,7 +14,7 @@
 - 安装程序 Argus-Setup-Windows-x64.exe，免安装 Argus-Windows-x64.zip，现场工具 Argus-Device-Check.zip。SHA256SUMS.txt 收录前三项。GitHub 另附的 Source code 只含源码。截图、日志和验收记录保留在 Actions 或文档。
 - 自动流程仅允许 Pre-release，关闭 Latest。正式版需要产品负责人明确确认后另行发布。下载中心指向 Releases 列表，避免 latest 跳过体验版。
 - 上传中断时重跑同一次发布作业，复用同一提交、同名体验版草稿，仅补传缺少的附件。若校验不一致，检查原产物并保留草稿。已公开的版本不覆盖，修正要用新版本。
-- 本地打包写入已忽略的 build 目录。CI 核对原有 Argus ZIP 和 Windows 可执行安装文件清单。保留旧归档和固定的 M01、.74 升级样本，不清理历史。将来迁移历史样本时同步更新校验规则。
+- 本地打包写入已忽略的 build 目录。[REL-02](106-release-archive.md) 将旧包归档到 release-archive。CI 从固定提交检出 M01 和 .74 样本，核验原始摘要。main 禁止跟踪旧目录和 Windows 客户端包。
 
 ## 首次发布
 

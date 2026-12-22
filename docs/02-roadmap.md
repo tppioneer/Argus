@@ -144,7 +144,7 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 <a id="mock-ui-review"></a>
 ### MOCK-UI · V0.2 开发前的客户端整体验收
 
-**客户端、用户体验均通过**　[0.6.0.42 安装包](../releases/0.6.0.42/Argus-Setup-Windows-x64.zip)与[实拍、结果和待办](69-mock-ui.md)已交付。已允许开始 BOT-01。沿用现有分期，用模拟数据串联后续交互，持续标明 Mock，不启动真实 Agent、不访问用户仓库、不执行真实 Git 操作。
+**客户端、用户体验均通过**　[0.6.0.42 安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.42/Argus-Setup-Windows-x64.zip)与[实拍、结果和待办](69-mock-ui.md)已交付。已允许开始 BOT-01。沿用现有分期，用模拟数据串联后续交互，持续标明 Mock，不启动真实 Agent、不访问用户仓库、不执行真实 Git 操作。
 
 1. **交付体验版**　提供含安装程序的 Windows x64 下载包，记录下载链接、版本、构建提交、SHA-256、安装步骤与进入 Mock 示例的路径。
 2. **连贯体验**　从普通会话提问转到待处理并返回，检查草稿、滚动和选区恢复，再走设置、归档、Bot 示例拆单、执行中追加和分支交付预览。按[验收表](64-viewshot-v2-review.md#逐项验收)核对 UI-02、UI-06、UI-12、UI-24，分别演练自动交付授权和仅提交单条分支后重开清单。
@@ -197,3 +197,7 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 ### AG-11 · 统一安装引导
 
 [Windows .77](105-agent-install.md) 统一五款 Agent 的提示词、文档和命令复制。取代 R04 的固定安装目标，保留动态探测。GA-03 继续核对真实账号和端到端使用。
+
+### REL-02 · 历史交付归档
+
+[归档与恢复](106-release-archive.md)记录 release-archive、历史下载和 CI 升级样本。仓库维护不触发新客户端发布，原有工单自动发布规则继续生效。

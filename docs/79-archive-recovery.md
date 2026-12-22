@@ -22,6 +22,6 @@ UI-18、63 至 67A 要求会话整理与删除工作区分离，默认仅归档�
 
 ## Windows 交付
 
-[构建 890b65d](https://github.com/tppioneer/Argus/actions/runs/50836926189) · [安装包](../releases/0.6.0.52/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.52/Argus-Setup-Windows-x64.zip.sha256)
+[构建 890b65d](https://github.com/tppioneer/Argus/actions/runs/50836926189) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.52/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.52/Argus-Setup-Windows-x64.zip.sha256)
 
 Windows WebView2 实拍　[archive](evidence/ag-03/codex-archive.png)。模型响应由本地测试服务提供。

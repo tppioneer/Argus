@@ -26,6 +26,6 @@ SCH-02 初版在从工作区进入 Bot 时新增了条件执行的 React 状态�
 
 ## Windows 交付
 
-[构建 f0e165a](https://github.com/tppioneer/Argus/actions/runs/50835908766) · [安装包](../releases/0.6.0.49/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.49/Argus-Setup-Windows-x64.zip.sha256)
+[构建 f0e165a](https://github.com/tppioneer/Argus/actions/runs/50835908766) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.49/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.49/Argus-Setup-Windows-x64.zip.sha256)
 
 Windows WebView2 实拍　[bot-results](evidence/sch-03/codex-bot-results.png)。模型响应由本地测试服务提供。

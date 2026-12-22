@@ -22,6 +22,6 @@ UI-06 要求把用户来源、模型建议和执行许可分开，保留每次�
 
 ## Windows 交付
 
-[构建 e510d81](https://github.com/tppioneer/Argus/actions/runs/50832523110) · [安装包](../releases/0.6.0.44/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.44/Argus-Setup-Windows-x64.zip.sha256)
+[构建 e510d81](https://github.com/tppioneer/Argus/actions/runs/50832523110) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.44/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.44/Argus-Setup-Windows-x64.zip.sha256)
 
 Windows WebView2 实拍　[bot-plan](evidence/bot-02/codex-bot-plan.png) · [bot-scope](evidence/bot-02/codex-bot-scope.png)。模型响应由本地测试服务提供。

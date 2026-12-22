@@ -15,7 +15,7 @@
 
 ## Windows 与 V0.1 结论
 
-[f0bdd5a](https://github.com/tppioneer/Argus/commit/f0bdd5a) 已用 [0.172.0](https://github.com/tppioneer/Argus/actions/runs/50819312379/job/156837405604) 和 [0.179.0](https://github.com/tppioneer/Argus/actions/runs/50819312379/job/156837404872) 的 Windows 原生进程及 WebView2 验证上述主流程。[安装与升级](https://github.com/tppioneer/Argus/actions/runs/50819312379/job/156837405601)另行核对。[Windows 安装包](../releases/0.6.0.41/Argus-Setup-Windows-x64.zip)。
+[f0bdd5a](https://github.com/tppioneer/Argus/commit/f0bdd5a) 已用 [0.172.0](https://github.com/tppioneer/Argus/actions/runs/50819312379/job/156837405604) 和 [0.179.0](https://github.com/tppioneer/Argus/actions/runs/50819312379/job/156837404872) 的 Windows 原生进程及 WebView2 验证上述主流程。[安装与升级](https://github.com/tppioneer/Argus/actions/runs/50819312379/job/156837405601)另行核对。[Windows 安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.41/Argus-Setup-Windows-x64.zip)。
 
 - [验证后查看](evidence/live08/codex-records.png)与[退出再开查看来源](evidence/live08/codex-records-reopen.png)。结果仅一份，sum.js v2 的测试输出、退出码 0、两轮决定来源可读，模型请求总数仍为 8。首次脚本漏关弹窗，已更正退出顺序并复跑。
 - 本地前端 32 项、契约连续回放 13 个事件、冻结基线 39 份、9 个 OpenSpec、Go 主流程与 vet 通过。V0.1 的 LIVE-05 至 LIVE-08 已完成受控主流程。写入限定可信项目内指定的单个现有源文件。命令限单次许可的测试，普通对话只读。

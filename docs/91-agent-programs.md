@@ -26,6 +26,6 @@ Windows x64 0.6.0.64 · [OpenSpec](../openspec/changes/agent-programs/design.md)
 
 ## Windows 交付
 
-[构建 43559ea](https://github.com/tppioneer/Argus/actions/runs/50852277291) · [安装包](../releases/0.6.0.64/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.64/Argus-Setup-Windows-x64.zip.sha256)
+[构建 43559ea](https://github.com/tppioneer/Argus/actions/runs/50852277291) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.64/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.64/Argus-Setup-Windows-x64.zip.sha256)
 
 此构建保留作历史记录。单一安装的交接摘要在 0.6.0.69 恢复，建议使用 [0.6.0.71](21-windows-release.md)。

@@ -10,9 +10,11 @@ Windows 10/11 x64 需要 WebView2 Runtime。安装版和免安装版均未签名
 
 **GA-02**　安装版与免安装版共用本机用户资料。退出旧版后覆盖安装，或将便携包解压到新目录再运行。.75 升到 .76 无需转换数据库。[备份与恢复说明](docs/21-windows-release.md#从升级前快照恢复)
 
-**上一轮升级**　[.74 完整 V0.9.1](releases/0.6.0.74/Argus-Setup-Windows-x64.zip) 包含 [并发报告](docs/99-live-report.md)、[任务阅读](docs/100-task-markdown.md) 和 [Node 分项与集成验证](docs/101-scoped-verification.md)。.75 增加项目和会话整理及跨项目搜索，自动备份并升级本机会话库到 v10。若需分开体验，请先安装 .74 再升级到 .75。
+[历史安装包与校验文件](https://github.com/tppioneer/Argus/tree/release-archive/releases) · [归档说明与浅克隆](docs/106-release-archive.md)
 
-**体验入口**　从标题栏点「Mock 体验」。[九页截图指南](releases/0.6.0.42/Argus-Mock-UI.pdf) · [演练与验收](docs/69-mock-ui.md)。产品负责人已确认体验通过。
+**上一轮升级**　[.74 完整 V0.9.1](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.74/Argus-Setup-Windows-x64.zip) 包含 [并发报告](docs/99-live-report.md)、[任务阅读](docs/100-task-markdown.md) 和 [Node 分项与集成验证](docs/101-scoped-verification.md)。.75 增加项目和会话整理及跨项目搜索，自动备份并升级本机会话库到 v10。若需分开体验，请先安装 .74 再升级到 .75。
+
+**体验入口**　从标题栏点「Mock 体验」。[九页截图指南](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.42/Argus-Mock-UI.pdf) · [演练与验收](docs/69-mock-ui.md)。产品负责人已确认体验通过。
 
 **本机工作区**　标题栏选择「使用 Codex」，添加本地项目后从「我的 Bot」开始。确认拆单计划后查看各子会话、执行记录和分支交付。设置中检测可用的本机 CLI，核对方案时可逐项选择执行者。各程序的模型、工具权限和实测范围见[联验记录](docs/97-mixed-execution.md)。企业 MR 命令仍需现场核对。下方早期 Mock 版本记录只描述模拟工作区。
 

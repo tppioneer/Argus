@@ -34,7 +34,7 @@ Windows x64 0.6.0.57 · [OpenSpec](../openspec/changes/mock-task-actions/design.
 
 ## Windows 交付
 
-[构建 44473fd](https://github.com/tppioneer/Argus/actions/runs/50845420887) · [安装包](../releases/0.6.0.57/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.57/Argus-Setup-Windows-x64.zip.sha256)
+[构建 44473fd](https://github.com/tppioneer/Argus/actions/runs/50845420887) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.57/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.57/Argus-Setup-Windows-x64.zip.sha256)
 
 Windows WebView2 实拍　[手动交付 · 1340 × 836](evidence/issue-02/codex-mock-queued-manual.png) · [自动创建 MR · 1340 × 836](evidence/issue-02/codex-mock-queued-mr.png) · [滚动到最后一项 · 1000 × 600](evidence/issue-02/codex-mock-queued-scroll.png)。两种演练均使用内存样例，不执行 Git 或访问外部服务。
 

@@ -1,6 +1,6 @@
 # Windows x64 安装与恢复
 
-请从 [GitHub Releases](https://github.com/tppioneer/Argus/releases) 下载。自 [0.6.0.76 体验版](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.76) 起，Assets 直接提供安装程序 EXE、免安装 ZIP、现场验收 ZIP 和 SHA256SUMS.txt。使用 `Get-FileHash .\Argus-Setup-Windows-x64.exe -Algorithm SHA256` 与同版清单核对。下方旧安装 ZIP 的校验值仅用于历史归档。详见 [REL-01](104-github-releases.md)。
+请从 [GitHub Releases](https://github.com/tppioneer/Argus/releases) 下载。自 [0.6.0.76 体验版](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.76) 起，Assets 直接提供安装程序 EXE、免安装 ZIP、现场验收 ZIP 和 SHA256SUMS.txt。使用 `Get-FileHash .\Argus-Setup-Windows-x64.exe -Algorithm SHA256` 与同版清单核对。[历史归档](https://github.com/tppioneer/Argus/tree/release-archive/releases)保留旧安装 ZIP、校验文件和截图指南。下方每个旧包的校验值仅适用于对应归档。详见 [REL-01](104-github-releases.md)。
 
 0.6.0.76 的 Mock 数据库保持版本 3，独立 Codex 会话库使用版本 10。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
 
@@ -47,7 +47,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## GA-02 · 0.6.0.76 历史归档
 
-[安装 ZIP](../releases/0.6.0.76/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.76/Argus-Setup-Windows-x64.zip.sha256) 来自 [31ef477 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50935407462/artifacts/17494798287)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](103-profile-upgrade.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.76/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.76/Argus-Setup-Windows-x64.zip.sha256) 来自 [31ef477 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50935407462/artifacts/17494798287)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](103-profile-upgrade.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -58,7 +58,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## GA-01 · 0.6.0.75 交付文件
 
-[安装 ZIP](../releases/0.6.0.75/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.75/Argus-Setup-Windows-x64.zip.sha256) 来自 [b13d1cc 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50868232080/artifacts/17466887690)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](102-live-catalog.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.75/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.75/Argus-Setup-Windows-x64.zip.sha256) 来自 [b13d1cc 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50868232080/artifacts/17466887690)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](102-live-catalog.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -69,7 +69,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## ISSUE-11 · 0.6.0.74 交付文件
 
-[安装 ZIP](../releases/0.6.0.74/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.74/Argus-Setup-Windows-x64.zip.sha256) 来自 [114d69c 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50867322327/artifacts/17467411490)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](101-scoped-verification.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.74/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.74/Argus-Setup-Windows-x64.zip.sha256) 来自 [114d69c 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50867322327/artifacts/17467411490)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](101-scoped-verification.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -80,7 +80,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## ISSUE-10 · 0.6.0.73 交付文件
 
-[安装 ZIP](../releases/0.6.0.73/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.73/Argus-Setup-Windows-x64.zip.sha256) 来自 [58a0c49 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50866169744/artifacts/17466597709)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](100-task-markdown.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.73/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.73/Argus-Setup-Windows-x64.zip.sha256) 来自 [58a0c49 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50866169744/artifacts/17466597709)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](100-task-markdown.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -91,7 +91,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## ISSUE-09 · 0.6.0.72 交付文件
 
-[安装 ZIP](../releases/0.6.0.72/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.72/Argus-Setup-Windows-x64.zip.sha256) 来自 [36aca7f 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50865713461/artifacts/17466975119)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](99-live-report.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.72/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.72/Argus-Setup-Windows-x64.zip.sha256) 来自 [36aca7f 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50865713461/artifacts/17466975119)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](99-live-report.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -102,7 +102,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## AG-10.1 · 0.6.0.71 交付文件
 
-[安装 ZIP](../releases/0.6.0.71/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.71/Argus-Setup-Windows-x64.zip.sha256) 来自 [17f97c9 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50859708627/artifacts/17464135362)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](98-native-checkout.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.71/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.71/Argus-Setup-Windows-x64.zip.sha256) 来自 [17f97c9 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50859708627/artifacts/17464135362)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](98-native-checkout.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -113,7 +113,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## AG-10 · 0.6.0.70 交付文件
 
-[安装 ZIP](../releases/0.6.0.70/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.70/Argus-Setup-Windows-x64.zip.sha256) 来自 [e76e6ae 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50858077257/artifacts/17462077600)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](97-mixed-execution.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.70/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.70/Argus-Setup-Windows-x64.zip.sha256) 来自 [e76e6ae 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50858077257/artifacts/17462077600)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](97-mixed-execution.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -124,7 +124,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## AG-09 · 0.6.0.69 交付文件
 
-[安装 ZIP](../releases/0.6.0.69/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.69/Argus-Setup-Windows-x64.zip.sha256) 来自 [772bc4c 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50855998562/artifacts/17462132035)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](96-agent-proposals.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.69/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.69/Argus-Setup-Windows-x64.zip.sha256) 来自 [772bc4c 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50855998562/artifacts/17462132035)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](96-agent-proposals.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -135,7 +135,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## AG-08 · 0.6.0.68 交付文件
 
-[安装 ZIP](../releases/0.6.0.68/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.68/Argus-Setup-Windows-x64.zip.sha256) 来自 [32b6648 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50855221529/artifacts/17462250453)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](95-zcode-stdio.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.68/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.68/Argus-Setup-Windows-x64.zip.sha256) 来自 [32b6648 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50855221529/artifacts/17462250453)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](95-zcode-stdio.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -146,7 +146,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## AG-07 · 0.6.0.67 交付文件
 
-[安装 ZIP](../releases/0.6.0.67/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.67/Argus-Setup-Windows-x64.zip.sha256) 来自 [6188d7b 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50854624701/artifacts/17459928811)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](94-antigravity-acp.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.67/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.67/Argus-Setup-Windows-x64.zip.sha256) 来自 [6188d7b 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50854624701/artifacts/17459928811)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](94-antigravity-acp.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -157,7 +157,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## AG-06 · 0.6.0.66 交付文件
 
-[安装 ZIP](../releases/0.6.0.66/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.66/Argus-Setup-Windows-x64.zip.sha256) 来自 [917eb88 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50853804866/artifacts/17459389519)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](93-dsh-session.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.66/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.66/Argus-Setup-Windows-x64.zip.sha256) 来自 [917eb88 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50853804866/artifacts/17459389519)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](93-dsh-session.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -168,7 +168,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## AG-05 · 0.6.0.65 交付文件
 
-[安装 ZIP](../releases/0.6.0.65/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.65/Argus-Setup-Windows-x64.zip.sha256) 来自 [fc57e4d 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50853100349/artifacts/17461325518)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](92-opencode-acp.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.65/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.65/Argus-Setup-Windows-x64.zip.sha256) 来自 [fc57e4d 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50853100349/artifacts/17461325518)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](92-opencode-acp.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -179,7 +179,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## AG-04 · 0.6.0.64 交付文件
 
-[安装 ZIP](../releases/0.6.0.64/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.64/Argus-Setup-Windows-x64.zip.sha256) 来自 [43559ea 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50852277291/artifacts/17460946386)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](91-agent-programs.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.64/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.64/Argus-Setup-Windows-x64.zip.sha256) 来自 [43559ea 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50852277291/artifacts/17460946386)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](91-agent-programs.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -190,7 +190,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## ISSUE-08 · 0.6.0.63 交付文件
 
-[安装 ZIP](../releases/0.6.0.63/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.63/Argus-Setup-Windows-x64.zip.sha256) 来自 [6126f70 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50851752360/artifacts/17460890113)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](90-dispatch-card.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.63/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.63/Argus-Setup-Windows-x64.zip.sha256) 来自 [6126f70 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50851752360/artifacts/17460890113)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](90-dispatch-card.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -201,7 +201,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## ISSUE-06 · 0.6.0.62 交付文件
 
-[安装 ZIP](../releases/0.6.0.62/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.62/Argus-Setup-Windows-x64.zip.sha256) 来自 [0d270b9 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50851426396/artifacts/17460141002)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](89-bot-navigation.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.62/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.62/Argus-Setup-Windows-x64.zip.sha256) 来自 [0d270b9 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50851426396/artifacts/17460141002)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](89-bot-navigation.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -212,7 +212,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## ISSUE-07 · 0.6.0.61 交付文件
 
-[安装 ZIP](../releases/0.6.0.61/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.61/Argus-Setup-Windows-x64.zip.sha256) 来自 [0715264 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50851202173/artifacts/17460685148)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](88-delivery-titles.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.61/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.61/Argus-Setup-Windows-x64.zip.sha256) 来自 [0715264 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50851202173/artifacts/17460685148)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](88-delivery-titles.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -223,7 +223,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## ISSUE-03 · 0.6.0.60 交付文件
 
-[安装 ZIP](../releases/0.6.0.60/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.60/Argus-Setup-Windows-x64.zip.sha256) 来自 [64353e8 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50850982447/artifacts/17458874545)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](87-delivery-progress.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.60/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.60/Argus-Setup-Windows-x64.zip.sha256) 来自 [64353e8 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50850982447/artifacts/17458874545)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](87-delivery-progress.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -234,7 +234,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## ISSUE-04 · 0.6.0.59 交付文件
 
-[安装 ZIP](../releases/0.6.0.59/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.59/Argus-Setup-Windows-x64.zip.sha256) 来自 [766002b 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50850759872/artifacts/17458957286)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](86-reuse-commit.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.59/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.59/Argus-Setup-Windows-x64.zip.sha256) 来自 [766002b 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50850759872/artifacts/17458957286)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](86-reuse-commit.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -245,7 +245,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## ISSUE-05 · 0.6.0.58 交付文件
 
-[安装 ZIP](../releases/0.6.0.58/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.58/Argus-Setup-Windows-x64.zip.sha256) 来自 [110634b 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50850528442/artifacts/17458289144)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](85-verification-sources.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.58/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.58/Argus-Setup-Windows-x64.zip.sha256) 来自 [110634b 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50850528442/artifacts/17458289144)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](85-verification-sources.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -256,7 +256,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## ISSUE-02 · 0.6.0.57 交付文件
 
-[安装 ZIP](../releases/0.6.0.57/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.57/Argus-Setup-Windows-x64.zip.sha256) 来自 [44473fd 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50845420887/artifacts/17456547371)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](84-mock-task-actions.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.57/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.57/Argus-Setup-Windows-x64.zip.sha256) 来自 [44473fd 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50845420887/artifacts/17456547371)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](84-mock-task-actions.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -267,7 +267,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## V0.5-交付核对 · 0.6.0.56 交付文件
 
-[安装 ZIP](../releases/0.6.0.56/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.56/Argus-Setup-Windows-x64.zip.sha256) 来自 [321ca68 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50840200060/artifacts/17454043684)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](83-delivery-scope.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.56/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.56/Argus-Setup-Windows-x64.zip.sha256) 来自 [321ca68 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50840200060/artifacts/17454043684)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](83-delivery-scope.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -278,7 +278,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## V0.5-复验 · 0.6.0.55 交付文件
 
-[安装 ZIP](../releases/0.6.0.55/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.55/Argus-Setup-Windows-x64.zip.sha256) 来自 [e8f2a00 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50839602288/artifacts/17454778350)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](82-task-integration.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.55/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.55/Argus-Setup-Windows-x64.zip.sha256) 来自 [e8f2a00 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50839602288/artifacts/17454778350)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](82-task-integration.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -289,7 +289,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## GIT-02 · 0.6.0.54 交付文件
 
-[安装 ZIP](../releases/0.6.0.54/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.54/Argus-Setup-Windows-x64.zip.sha256) 来自 [a8ea45d 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50838325102/artifacts/17454817463)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](81-git-delivery.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.54/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.54/Argus-Setup-Windows-x64.zip.sha256) 来自 [a8ea45d 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50838325102/artifacts/17454817463)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](81-git-delivery.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -300,7 +300,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## GIT-01 · 0.6.0.53 交付文件
 
-[安装 ZIP](../releases/0.6.0.53/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.53/Argus-Setup-Windows-x64.zip.sha256) 来自 [5419d9b 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50837491203/artifacts/17452289526)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](80-conversation-files.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.53/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.53/Argus-Setup-Windows-x64.zip.sha256) 来自 [5419d9b 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50837491203/artifacts/17452289526)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](80-conversation-files.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -311,7 +311,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## AG-03 · 0.6.0.52 交付文件
 
-[安装 ZIP](../releases/0.6.0.52/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.52/Argus-Setup-Windows-x64.zip.sha256) 来自 [890b65d 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50836926189/artifacts/17452754930)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](79-archive-recovery.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.52/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.52/Argus-Setup-Windows-x64.zip.sha256) 来自 [890b65d 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50836926189/artifacts/17452754930)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](79-archive-recovery.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -322,7 +322,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## AG-02 · 0.6.0.51 交付文件
 
-[安装 ZIP](../releases/0.6.0.51/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.51/Argus-Setup-Windows-x64.zip.sha256) 来自 [265a278 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50836469518/artifacts/17453607458)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](78-agent-handoff.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.51/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.51/Argus-Setup-Windows-x64.zip.sha256) 来自 [265a278 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50836469518/artifacts/17453607458)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](78-agent-handoff.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -333,7 +333,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## AG-01 · 0.6.0.50 交付文件
 
-[安装 ZIP](../releases/0.6.0.50/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.50/Argus-Setup-Windows-x64.zip.sha256) 来自 [d69dfa1 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50836118592/artifacts/17453590606)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](77-agent-history.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.50/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.50/Argus-Setup-Windows-x64.zip.sha256) 来自 [d69dfa1 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50836118592/artifacts/17453590606)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](77-agent-history.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -344,7 +344,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## SCH-03 · 0.6.0.49 交付文件
 
-[安装 ZIP](../releases/0.6.0.49/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.49/Argus-Setup-Windows-x64.zip.sha256) 来自 [f0e165a 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50835908766/artifacts/17452129121)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](76-focus-decisions.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.49/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.49/Argus-Setup-Windows-x64.zip.sha256) 来自 [f0e165a 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50835908766/artifacts/17452129121)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](76-focus-decisions.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -355,7 +355,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## SCH-01 · 0.6.0.47 交付文件
 
-[安装 ZIP](../releases/0.6.0.47/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.47/Argus-Setup-Windows-x64.zip.sha256) 来自 [799cf69 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50834367580/artifacts/17450639306)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](74-model-scheduling.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.47/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.47/Argus-Setup-Windows-x64.zip.sha256) 来自 [799cf69 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50834367580/artifacts/17450639306)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](74-model-scheduling.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -366,7 +366,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## BOT-04 · 0.6.0.46 交付文件
 
-[安装 ZIP](../releases/0.6.0.46/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.46/Argus-Setup-Windows-x64.zip.sha256) 来自 [fdc8b09 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50833539414/artifacts/17450453818)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](73-task-decisions.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.46/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.46/Argus-Setup-Windows-x64.zip.sha256) 来自 [fdc8b09 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50833539414/artifacts/17450453818)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](73-task-decisions.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -377,7 +377,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## BOT-03 · 0.6.0.45 交付文件
 
-[安装 ZIP](../releases/0.6.0.45/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.45/Argus-Setup-Windows-x64.zip.sha256) 来自 [7501dcf 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50833166761/artifacts/17451686735)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](72-bot-dispatch.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.45/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.45/Argus-Setup-Windows-x64.zip.sha256) 来自 [7501dcf 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50833166761/artifacts/17451686735)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](72-bot-dispatch.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -388,7 +388,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## BOT-02 · 0.6.0.44 交付文件
 
-[安装 ZIP](../releases/0.6.0.44/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.44/Argus-Setup-Windows-x64.zip.sha256) 来自 [e510d81 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50832523110/artifacts/17451856269)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](71-bot-planning.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.44/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.44/Argus-Setup-Windows-x64.zip.sha256) 来自 [e510d81 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50832523110/artifacts/17451856269)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](71-bot-planning.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -399,7 +399,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## BOT-01 · 0.6.0.43 交付文件
 
-[安装 ZIP](../releases/0.6.0.43/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.43/Argus-Setup-Windows-x64.zip.sha256) 来自 [89cf219 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50832007274/artifacts/17450996963)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](70-project-bots.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.43/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.43/Argus-Setup-Windows-x64.zip.sha256) 来自 [89cf219 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50832007274/artifacts/17450996963)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](70-project-bots.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -410,7 +410,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## MOCK-UI · 0.6.0.42 交付文件
 
-[安装 ZIP](../releases/0.6.0.42/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.42/Argus-Setup-Windows-x64.zip.sha256) 来自 [0526443 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50821212770/artifacts/17446199631)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](69-mock-ui.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.42/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.42/Argus-Setup-Windows-x64.zip.sha256) 来自 [0526443 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50821212770/artifacts/17446199631)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](69-mock-ui.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -421,7 +421,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## LIVE-08 · 0.6.0.41 交付文件
 
-[安装 ZIP](../releases/0.6.0.41/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.41/Argus-Setup-Windows-x64.zip.sha256) 来自 [f0bdd5a 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50819312379/artifacts/17446285580)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](68-execution-receipts.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.41/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.41/Argus-Setup-Windows-x64.zip.sha256) 来自 [f0bdd5a 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50819312379/artifacts/17446285580)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](68-execution-receipts.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -432,7 +432,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## LIVE-07 · 0.6.0.40 交付文件
 
-[安装 ZIP](../releases/0.6.0.40/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.40/Argus-Setup-Windows-x64.zip.sha256) 来自 [8ace38c 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50817786710/artifacts/17445660680)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](67-controlled-edits.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.40/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.40/Argus-Setup-Windows-x64.zip.sha256) 来自 [8ace38c 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50817786710/artifacts/17445660680)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](67-controlled-edits.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -443,7 +443,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## LIVE-06 · 0.6.0.39 交付文件
 
-[安装 ZIP](../releases/0.6.0.39/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.39/Argus-Setup-Windows-x64.zip.sha256) 来自 [f3d3749 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50816230038/artifacts/17443948018)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](66-live-decisions.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.39/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.39/Argus-Setup-Windows-x64.zip.sha256) 来自 [f3d3749 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50816230038/artifacts/17443948018)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](66-live-decisions.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -454,7 +454,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## LIVE-05 · 0.6.0.38 交付文件
 
-[安装 ZIP](../releases/0.6.0.38/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.38/Argus-Setup-Windows-x64.zip.sha256) 来自 [e4a17a1 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50814946899/artifacts/17443529250)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](65-live-workbench.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.38/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.38/Argus-Setup-Windows-x64.zip.sha256) 来自 [e4a17a1 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50814946899/artifacts/17443529250)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](65-live-workbench.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -465,7 +465,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## R04 · 0.6.0.37 交付文件
 
-[安装 ZIP](../releases/0.6.0.37/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.37/Argus-Setup-Windows-x64.zip.sha256) 来自 [2af408c 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50798036518/artifacts/17435064685)。解压运行 Argus-Setup-Windows-x64.exe。安装目录与应用标识沿用旧版。Argus 使用已安装的本机 CLI，不随安装器分发或替换模型程序。详见[复制安装提示词](62-install-prompt.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.37/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.37/Argus-Setup-Windows-x64.zip.sha256) 来自 [2af408c 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50798036518/artifacts/17435064685)。解压运行 Argus-Setup-Windows-x64.exe。安装目录与应用标识沿用旧版。Argus 使用已安装的本机 CLI，不随安装器分发或替换模型程序。详见[复制安装提示词](62-install-prompt.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -476,7 +476,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## R03 · 0.6.0.36 交付文件
 
-[安装 ZIP](../releases/0.6.0.36/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.36/Argus-Setup-Windows-x64.zip.sha256) 来自 [64a8602 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50795510133/artifacts/17435985501)。解压运行 Argus-Setup-Windows-x64.exe。安装目录与应用标识沿用旧版。Argus 使用已安装的本机 CLI，不随安装器分发或替换模型程序。详见[只读会话与本机 MCP](61-codex-mcp-isolation.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.36/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.36/Argus-Setup-Windows-x64.zip.sha256) 来自 [64a8602 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50795510133/artifacts/17435985501)。解压运行 Argus-Setup-Windows-x64.exe。安装目录与应用标识沿用旧版。Argus 使用已安装的本机 CLI，不随安装器分发或替换模型程序。详见[只读会话与本机 MCP](61-codex-mcp-isolation.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -487,7 +487,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## R02 · 0.6.0.35 交付文件
 
-[安装 ZIP](../releases/0.6.0.35/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.35/Argus-Setup-Windows-x64.zip.sha256) 来自 [762eeb2 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50787497618/artifacts/17432480551)。解压运行 Argus-Setup-Windows-x64.exe。安装目录与应用标识沿用旧版。Argus 使用已安装的本机 CLI，不随安装器分发或替换模型程序。详见[本机 Agent 能力](60-agent-capabilities.md)。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.35/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.35/Argus-Setup-Windows-x64.zip.sha256) 来自 [762eeb2 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50787497618/artifacts/17432480551)。解压运行 Argus-Setup-Windows-x64.exe。安装目录与应用标识沿用旧版。Argus 使用已安装的本机 CLI，不随安装器分发或替换模型程序。详见[本机 Agent 能力](60-agent-capabilities.md)。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -498,7 +498,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## R01 · 0.6.0.34 交付文件
 
-[安装 ZIP](../releases/0.6.0.34/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.34/Argus-Setup-Windows-x64.zip.sha256) 来自 [bed77db 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50771363629/artifacts/17423389590)。解压运行 Argus-Setup-Windows-x64.exe。沿用原安装标识与默认目录，开始菜单名称为 Argus。该历史版本使用 [Codex CLI 0.179.0](59-codex-live.md)。后续版本按[本机能力](60-agent-capabilities.md)检测。升级测试使用旧版 Mock 数据。真实对话的原线程恢复单独核对。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.34/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.34/Argus-Setup-Windows-x64.zip.sha256) 来自 [bed77db 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50771363629/artifacts/17423389590)。解压运行 Argus-Setup-Windows-x64.exe。沿用原安装标识与默认目录，开始菜单名称为 Argus。该历史版本使用 [Codex CLI 0.179.0](59-codex-live.md)。后续版本按[本机能力](60-agent-capabilities.md)检测。升级测试使用旧版 Mock 数据。真实对话的原线程恢复单独核对。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -509,7 +509,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q35 · 0.6.0.33 交付文件
 
-[安装 ZIP](../releases/0.6.0.33/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.33/Argus-Setup-Windows-x64.zip.sha256) 对应 [a8ba310 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50759377226/artifacts/17419677071)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。[启动与恢复](58-startup-recovery.md)的正常迁移和备份恢复已验证，提示未做故障注入。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.33/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.33/Argus-Setup-Windows-x64.zip.sha256) 对应 [a8ba310 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50759377226/artifacts/17419677071)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。[启动与恢复](58-startup-recovery.md)的正常迁移和备份恢复已验证，提示未做故障注入。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -520,7 +520,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q33 · 0.6.0.32 交付文件
 
-[安装 ZIP](../releases/0.6.0.32/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.32/Argus-Setup-Windows-x64.zip.sha256) 对应 [6f088e0 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50750182819/artifacts/17416273245)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。本次核对[带数据升级与快照恢复](56-upgrade-profile.md)。[现场验收包](57-device-release.md)跟随便携版更新，历史 Q14 包保留。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.32/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.32/Argus-Setup-Windows-x64.zip.sha256) 对应 [6f088e0 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50750182819/artifacts/17416273245)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。本次核对[带数据升级与快照恢复](56-upgrade-profile.md)。[现场验收包](57-device-release.md)跟随便携版更新，历史 Q14 包保留。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -530,7 +530,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q32 · 0.6.0.31 交付文件
 
-[安装 ZIP](../releases/0.6.0.31/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.31/Argus-Setup-Windows-x64.zip.sha256) 对应 [536b54d 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50747693625/artifacts/17414983777)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[会话整理与跨项目移动](55-session-menu.md)。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.31/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.31/Argus-Setup-Windows-x64.zip.sha256) 对应 [536b54d 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50747693625/artifacts/17414983777)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[会话整理与跨项目移动](55-session-menu.md)。Q14 现场工具仍绑定 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -540,7 +540,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q31 · 0.6.0.30 交付文件
 
-[安装 ZIP](../releases/0.6.0.30/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.30/Argus-Setup-Windows-x64.zip.sha256) 对应 [4c88f2f 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50744683638/artifacts/17414043163)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[多项目管理与跨项目全文检索](54-project-catalog.md)。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.30/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.30/Argus-Setup-Windows-x64.zip.sha256) 对应 [4c88f2f 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50744683638/artifacts/17414043163)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[多项目管理与跨项目全文检索](54-project-catalog.md)。Q14 现场工具仍绑定 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -550,7 +550,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q30 · 0.6.0.29 交付文件
 
-[安装 ZIP](../releases/0.6.0.29/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.29/Argus-Setup-Windows-x64.zip.sha256) 对应 [f746618 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50741819451/artifacts/17413445193)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[统一设置中心与跨页保存](53-settings-center.md)。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.29/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.29/Argus-Setup-Windows-x64.zip.sha256) 对应 [f746618 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50741819451/artifacts/17413445193)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[统一设置中心与跨页保存](53-settings-center.md)。Q14 现场工具仍绑定 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -560,7 +560,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q29 · 0.6.0.28 交付文件
 
-[安装 ZIP](../releases/0.6.0.28/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.28/Argus-Setup-Windows-x64.zip.sha256) 对应 [c2985f9 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50736755565/artifacts/17410682011)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[聊天富文本与同一回复内的四种视图](52-rich-results.md)。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.28/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.28/Argus-Setup-Windows-x64.zip.sha256) 对应 [c2985f9 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50736755565/artifacts/17410682011)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[聊天富文本与同一回复内的四种视图](52-rich-results.md)。Q14 现场工具仍绑定 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -570,7 +570,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q28 · 0.6.0.27 交付文件
 
-[安装 ZIP](../releases/0.6.0.27/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.27/Argus-Setup-Windows-x64.zip.sha256) 对应 [8bb9e7a 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50732243813/artifacts/17407979356)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[聊天链接与默认打开方式](51-chat-links.md)。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.27/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.27/Argus-Setup-Windows-x64.zip.sha256) 对应 [8bb9e7a 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50732243813/artifacts/17407979356)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[聊天链接与默认打开方式](51-chat-links.md)。Q14 现场工具仍绑定 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -580,7 +580,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q27 · 0.6.0.26 交付文件
 
-[安装 ZIP](../releases/0.6.0.26/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.26/Argus-Setup-Windows-x64.zip.sha256) 对应 [28771bf 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50724896203/artifacts/17405991512)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[快捷提交配置、预览和当前会话回执](50-quick-submit.md)。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.26/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.26/Argus-Setup-Windows-x64.zip.sha256) 对应 [28771bf 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50724896203/artifacts/17405991512)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[快捷提交配置、预览和当前会话回执](50-quick-submit.md)。Q14 现场工具仍绑定 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -590,7 +590,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q26 · 0.6.0.25 交付文件
 
-[安装 ZIP](../releases/0.6.0.25/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.25/Argus-Setup-Windows-x64.zip.sha256) 对应 [981c447 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50721332449/artifacts/17404456457)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[在归档列表中直接查阅原对话与变更](49-archive-reader.md)。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.25/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.25/Argus-Setup-Windows-x64.zip.sha256) 对应 [981c447 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50721332449/artifacts/17404456457)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[在归档列表中直接查阅原对话与变更](49-archive-reader.md)。Q14 现场工具仍绑定 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -600,7 +600,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q25 · 0.6.0.24 交付文件
 
-[安装 ZIP](../releases/0.6.0.24/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.24/Argus-Setup-Windows-x64.zip.sha256) 对应 [a644338 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50717732929/artifacts/17402558195)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[独立会话清理前的范围复核与恢复](48-cleanup-review.md)。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.24/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.24/Argus-Setup-Windows-x64.zip.sha256) 对应 [a644338 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50717732929/artifacts/17402558195)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[独立会话清理前的范围复核与恢复](48-cleanup-review.md)。Q14 现场工具仍绑定 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -610,7 +610,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q24 · 0.6.0.23 交付文件
 
-[安装 ZIP](../releases/0.6.0.23/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.23/Argus-Setup-Windows-x64.zip.sha256) 对应 [2938628 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50714011475/artifacts/17402285093)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[套餐暂停时的草稿和跨 Agent 交接](47-plan-pause.md)。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.23/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.23/Argus-Setup-Windows-x64.zip.sha256) 对应 [2938628 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50714011475/artifacts/17402285093)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[套餐暂停时的草稿和跨 Agent 交接](47-plan-pause.md)。Q14 现场工具仍绑定 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -620,7 +620,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q23 · 0.6.0.22 交付文件
 
-[安装 ZIP](../releases/0.6.0.22/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.22/Argus-Setup-Windows-x64.zip.sha256) 对应 [274af1f 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50710390897/artifacts/17399464663)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[只读回看交接时的会话与变更](46-handoff-history.md)。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.22/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.22/Argus-Setup-Windows-x64.zip.sha256) 对应 [274af1f 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50710390897/artifacts/17399464663)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[只读回看交接时的会话与变更](46-handoff-history.md)。Q14 现场工具仍绑定 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -630,7 +630,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q22 · 0.6.0.21 交付文件
 
-[安装 ZIP](../releases/0.6.0.21/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.21/Argus-Setup-Windows-x64.zip.sha256) 对应 [8a9b222 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50707037561/artifacts/17398717141)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[跨 Agent 交给新会话或已有会话继续](45-session-handoff.md)。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.21/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.21/Argus-Setup-Windows-x64.zip.sha256) 对应 [8a9b222 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50707037561/artifacts/17398717141)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本支持[跨 Agent 交给新会话或已有会话继续](45-session-handoff.md)。Q14 现场工具仍绑定 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -640,7 +640,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q21 · 0.6.0.20 交付文件
 
-[安装 ZIP](../releases/0.6.0.20/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.20/Argus-Setup-Windows-x64.zip.sha256) 对应 [fa1768e 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50703408133/artifacts/17396834053)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本提供[同一项目下独立会话的工作区隔离](44-session-worktree.md)。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.20/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.20/Argus-Setup-Windows-x64.zip.sha256) 对应 [fa1768e 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50703408133/artifacts/17396834053)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本提供[同一项目下独立会话的工作区隔离](44-session-worktree.md)。Q14 现场工具仍绑定 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -650,7 +650,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q20 · 0.6.0.19 交付文件
 
-[安装 ZIP](../releases/0.6.0.19/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.19/Argus-Setup-Windows-x64.zip.sha256) 对应 [0fdb74d 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50700115249/artifacts/17395333787)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本提供[独立会话的轮询预览与名额释放](43-session-allocation.md)。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.19/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.19/Argus-Setup-Windows-x64.zip.sha256) 对应 [0fdb74d 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50700115249/artifacts/17395333787)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本提供[独立会话的轮询预览与名额释放](43-session-allocation.md)。Q14 现场工具仍绑定 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -660,7 +660,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q19 · 0.6.0.18 交付文件
 
-[安装 ZIP](../releases/0.6.0.18/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.18/Argus-Setup-Windows-x64.zip.sha256) 对应 [4eb5fa9 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50697803451/artifacts/17394404774)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本提供[两个 Agent 的独立轮询池](42-agent-pools.md)。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.18/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.18/Argus-Setup-Windows-x64.zip.sha256) 对应 [4eb5fa9 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50697803451/artifacts/17394404774)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本提供[两个 Agent 的独立轮询池](42-agent-pools.md)。Q14 现场工具仍绑定 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -670,7 +670,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q18 · 0.6.0.17 交付文件
 
-[安装 ZIP](../releases/0.6.0.17/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.17/Argus-Setup-Windows-x64.zip.sha256) 对应 [789cd4f 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50694422364/artifacts/17393184744)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本新增[Bot 同批补选项目](41-bot-project.md)。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.17/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.17/Argus-Setup-Windows-x64.zip.sha256) 对应 [789cd4f 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50694422364/artifacts/17393184744)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此版本新增[Bot 同批补选项目](41-bot-project.md)。Q14 现场工具仍绑定 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -680,7 +680,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q17 · 0.6.0.16 交付文件
 
-[安装 ZIP](../releases/0.6.0.16/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.16/Argus-Setup-Windows-x64.zip.sha256) 对应 [9342077 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50691664135/artifacts/17392492138)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此次更新了[外来报告的项目确认](40-external-reports.md)。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.16/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.16/Argus-Setup-Windows-x64.zip.sha256) 对应 [9342077 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50691664135/artifacts/17392492138)。解压运行 Argus-Setup-Windows-x64.exe。已验证安装、升级和重开。此次更新了[外来报告的项目确认](40-external-reports.md)。Q14 现场工具仍绑定 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -690,7 +690,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q16 · 0.6.0.15 交付文件
 
-[安装 ZIP](../releases/0.6.0.15/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.15/Argus-Setup-Windows-x64.zip.sha256) 对应 [53175f2 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50689004916/artifacts/17391353917)。解压运行 Argus-Setup-Windows-x64.exe。安装、覆盖升级、重开、卸载保留数据及[批次结果与恢复](39-bot-results.md)通过。Q14 现场工具仍绑定 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.15/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.15/Argus-Setup-Windows-x64.zip.sha256) 对应 [53175f2 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50689004916/artifacts/17391353917)。解压运行 Argus-Setup-Windows-x64.exe。安装、覆盖升级、重开、卸载保留数据及[批次结果与恢复](39-bot-results.md)通过。Q14 现场工具仍绑定 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -700,7 +700,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q15 · 0.6.0.14 交付文件
 
-[安装 ZIP](../releases/0.6.0.14/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.14/Argus-Setup-Windows-x64.zip.sha256) 对应 [3a24a75 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50686065425/artifacts/17390476550)。解压后运行 Argus-Setup-Windows-x64.exe。安装、覆盖升级、重开和卸载保留数据均已验证。[多份报告选择与阅读](38-bot-reports.md)使用工作台快照。Q14 离线验收工具保留原来独立打包的 0.6.0.13。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.14/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.14/Argus-Setup-Windows-x64.zip.sha256) 对应 [3a24a75 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50686065425/artifacts/17390476550)。解压后运行 Argus-Setup-Windows-x64.exe。安装、覆盖升级、重开和卸载保留数据均已验证。[多份报告选择与阅读](38-bot-reports.md)使用工作台快照。Q14 离线验收工具保留原来独立打包的 0.6.0.13。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -710,7 +710,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q13 · 0.6.0.13 交付文件
 
-[安装 ZIP](../releases/0.6.0.13/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.13/Argus-Setup-Windows-x64.zip.sha256) 对应 [30f03cb 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50680943314/artifacts/17388272637)。解压后运行 Argus-Setup-Windows-x64.exe。安装、覆盖升级、重开和卸载保留数据均已验证。[小窗口操作与实测](36-wheel-clearance.md)覆盖收起时的卡片间距和展开时的按钮位置。沿用数据库版本 3。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.13/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.13/Argus-Setup-Windows-x64.zip.sha256) 对应 [30f03cb 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50680943314/artifacts/17388272637)。解压后运行 Argus-Setup-Windows-x64.exe。安装、覆盖升级、重开和卸载保留数据均已验证。[小窗口操作与实测](36-wheel-clearance.md)覆盖收起时的卡片间距和展开时的按钮位置。沿用数据库版本 3。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -720,7 +720,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q11 · 0.6.0.12 交付文件
 
-[安装 ZIP](../releases/0.6.0.12/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.12/Argus-Setup-Windows-x64.zip.sha256) 对应 [5b28d3d 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50676311378/artifacts/17386795870)。解压运行 Argus-Setup-Windows-x64.exe。安装、覆盖升级、卸载保留数据及[补充要求后重开审批](34-proposal-revision.md)通过。沿用版本 3 数据库。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.12/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.12/Argus-Setup-Windows-x64.zip.sha256) 对应 [5b28d3d 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50676311378/artifacts/17386795870)。解压运行 Argus-Setup-Windows-x64.exe。安装、覆盖升级、卸载保留数据及[补充要求后重开审批](34-proposal-revision.md)通过。沿用版本 3 数据库。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -730,7 +730,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q10 · 0.6.0.11 交付文件
 
-[安装 ZIP](../releases/0.6.0.11/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.11/Argus-Setup-Windows-x64.zip.sha256) 对应 [dcd3293 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50673943524/artifacts/17385084238)。解压后运行 Argus-Setup-Windows-x64.exe。安装、升级、卸载保留数据和[任务概览重开](33-bot-overview.md)通过。0.6.0.9 和 0.6.0.10 用户沿用现有数据库版本。任务活动只从本次升级后的新变化开始记录。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.11/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.11/Argus-Setup-Windows-x64.zip.sha256) 对应 [dcd3293 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50673943524/artifacts/17385084238)。解压后运行 Argus-Setup-Windows-x64.exe。安装、升级、卸载保留数据和[任务概览重开](33-bot-overview.md)通过。0.6.0.9 和 0.6.0.10 用户沿用现有数据库版本。任务活动只从本次升级后的新变化开始记录。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -740,7 +740,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q09 · 0.6.0.10 交付文件
 
-[安装 ZIP](../releases/0.6.0.10/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.10/Argus-Setup-Windows-x64.zip.sha256) 对应 [d27c5ae 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50671351084/artifacts/17384391528)。安装、覆盖升级、卸载保留用户数据和[跨项目分发](32-bot-scope.md)通过。解压运行 Argus-Setup-Windows-x64.exe。已使用 0.6.0.9 的环境沿用数据库版本 3。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.10/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.10/Argus-Setup-Windows-x64.zip.sha256) 对应 [d27c5ae 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50671351084/artifacts/17384391528)。安装、覆盖升级、卸载保留用户数据和[跨项目分发](32-bot-scope.md)通过。解压运行 Argus-Setup-Windows-x64.exe。已使用 0.6.0.9 的环境沿用数据库版本 3。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -750,7 +750,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q08 · 0.6.0.9 交付文件
 
-[安装 ZIP](../releases/0.6.0.9/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.9/Argus-Setup-Windows-x64.zip.sha256) 对应 [c06ced6 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50669508508/artifacts/17382933769)。解压运行 Argus-Setup-Windows-x64.exe。安装、覆盖升级、卸载保留数据和 [Windows 桌面演练](31-focus.md)通过。启动前请阅读上文的数据库升级说明。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.9/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.9/Argus-Setup-Windows-x64.zip.sha256) 对应 [c06ced6 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50669508508/artifacts/17382933769)。解压运行 Argus-Setup-Windows-x64.exe。安装、覆盖升级、卸载保留数据和 [Windows 桌面演练](31-focus.md)通过。启动前请阅读上文的数据库升级说明。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -760,7 +760,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q07 · 0.6.0.8 交付文件
 
-[安装 ZIP](../releases/0.6.0.8/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.8/Argus-Setup-Windows-x64.zip.sha256) 对应 [07d3600 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50668038516/artifacts/17382438113)。安装、升级与原生操作均已通过。下载后解压，运行 Argus-Setup-Windows-x64.exe。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.8/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.8/Argus-Setup-Windows-x64.zip.sha256) 对应 [07d3600 的 Windows 产物](https://github.com/tppioneer/Argus/actions/runs/50668038516/artifacts/17382438113)。安装、升级与原生操作均已通过。下载后解压，运行 Argus-Setup-Windows-x64.exe。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -770,7 +770,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q06 · 0.6.0.7 交付文件
 
-[安装 ZIP](../releases/0.6.0.7/Argus-Setup-Windows-x64.zip) 与 [SHA-256](../releases/0.6.0.7/Argus-Setup-Windows-x64.zip.sha256) 来自 [3261e3c 的安装器产物](https://github.com/tppioneer/Argus/actions/runs/50665321895/artifacts/17382306001)。安装、覆盖升级和卸载保留已通过。首次工作流在后续 WebView2 验收启动环节停止，修正验收脚本后整套复验通过，详情见[桌面验收记录](29-history-preview.md)。安装 ZIP 与产物摘要相符，解压后复核了内部安装程序的 SHA-256。启动 Argus-Setup-Windows-x64.exe 即可安装。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.7/Argus-Setup-Windows-x64.zip) 与 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.7/Argus-Setup-Windows-x64.zip.sha256) 来自 [3261e3c 的安装器产物](https://github.com/tppioneer/Argus/actions/runs/50665321895/artifacts/17382306001)。安装、覆盖升级和卸载保留已通过。首次工作流在后续 WebView2 验收启动环节停止，修正验收脚本后整套复验通过，详情见[桌面验收记录](29-history-preview.md)。安装 ZIP 与产物摘要相符，解压后复核了内部安装程序的 SHA-256。启动 Argus-Setup-Windows-x64.exe 即可安装。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -780,7 +780,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## Q04 · 0.6.0.6 交付文件
 
-[安装 ZIP](../releases/0.6.0.6/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.6/Argus-Setup-Windows-x64.zip.sha256) 对应 [44338fc 的 Windows 工作流](https://github.com/tppioneer/Argus/actions/runs/50663934902)。下载后解压，运行 Argus-Setup-Windows-x64.exe。安装器 ZIP 与 GitHub 产物摘要一致，内部 exe 已按附带摘要复核。
+[安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.6/Argus-Setup-Windows-x64.zip) 和 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.6/Argus-Setup-Windows-x64.zip.sha256) 对应 [44338fc 的 Windows 工作流](https://github.com/tppioneer/Argus/actions/runs/50663934902)。下载后解压，运行 Argus-Setup-Windows-x64.exe。安装器 ZIP 与 GitHub 产物摘要一致，内部 exe 已按附带摘要复核。
 
 | 文件 | SHA-256 |
 | --- | --- |
@@ -790,7 +790,7 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 
 ## M02 · 0.6.0.2 历史交付
 
-[安装包 ZIP](../releases/0.6.0.2/Argus-Setup-Windows-x64.zip) 与 [SHA-256](../releases/0.6.0.2/Argus-Setup-Windows-x64.zip.sha256) 来自 [63f8fef 的 Windows 工作流](https://github.com/tppioneer/Argus/actions/runs/50660104033) 产物 Argus-Windows-Setup。解压后双击 Argus-Setup-Windows-x64.exe。启动安装向导的引导程序是标准 Inno Setup 32 位程序，安装的 Argus.exe 是 Windows x64 GUI 程序。可用 PowerShell 的 Get-FileHash 校验。
+[安装包 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.2/Argus-Setup-Windows-x64.zip) 与 [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.2/Argus-Setup-Windows-x64.zip.sha256) 来自 [63f8fef 的 Windows 工作流](https://github.com/tppioneer/Argus/actions/runs/50660104033) 产物 Argus-Windows-Setup。解压后双击 Argus-Setup-Windows-x64.exe。启动安装向导的引导程序是标准 Inno Setup 32 位程序，安装的 Argus.exe 是 Windows x64 GUI 程序。可用 PowerShell 的 Get-FileHash 校验。
 
 | 文件 | SHA-256 |
 | --- | --- |

@@ -20,6 +20,6 @@ Windows x64 0.6.0.43 · [OpenSpec](../openspec/changes/project-bots/design.md) �
 
 ## Windows 交付
 
-[构建 89cf219](https://github.com/tppioneer/Argus/actions/runs/50832007274) · [安装包](../releases/0.6.0.43/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.43/Argus-Setup-Windows-x64.zip.sha256)
+[构建 89cf219](https://github.com/tppioneer/Argus/actions/runs/50832007274) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.43/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.43/Argus-Setup-Windows-x64.zip.sha256)
 
 Windows WebView2 实拍　[bot-role](evidence/bot-01/codex-bot-role.png) · [bot-home](evidence/bot-01/codex-bot-home.png)。模型响应由本地测试服务提供。

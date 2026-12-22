@@ -24,6 +24,6 @@ UI-20、UI-21 和 C20 规定设置与真实对话使用统一入口，代码预�
 
 ## Windows 交付
 
-[构建 5419d9b](https://github.com/tppioneer/Argus/actions/runs/50837491203) · [安装包](../releases/0.6.0.53/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.53/Argus-Setup-Windows-x64.zip.sha256)
+[构建 5419d9b](https://github.com/tppioneer/Argus/actions/runs/50837491203) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.53/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.53/Argus-Setup-Windows-x64.zip.sha256)
 
 Windows WebView2 实拍　[code](evidence/git-01/codex-code.png) · [focus-settings](evidence/git-01/codex-focus-settings.png)。模型响应由本地测试服务提供。

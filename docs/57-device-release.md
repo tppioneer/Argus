@@ -6,14 +6,16 @@ R12-A 与 R12-B 需要真实 Windows 设备。两项现已由产品负责人[手
 
 ## 设计
 
-- Windows 打包脚本在生成便携 ZIP 后调用独立的现场工具打包脚本。也可以单独针对仓库已发布的便携 ZIP 生成工具包。核对原 ZIP 校验文件，在独立目录解包，只收录 Argus.exe、两份声明、验收脚本、测量源码、说明和版本清单。新包与便携包并列，单独发布 SHA-256。
+- Windows 打包脚本在生成便携 ZIP 后调用独立的现场工具打包脚本。也可以单独针对 build/packages 下本次构建的便携 ZIP 生成工具包。核对原 ZIP 校验文件，在独立目录解包，只收录 Argus.exe、两份声明、验收脚本、测量源码、说明和版本清单。新包与便携包并列，单独发布 SHA-256。
 - 脚本启动前核对 EXE 的 SHA-256 与 Windows 文件版本。记录客户端版本和便携 ZIP 的 SHA-256，便于区分不同批次。测量沿用 Q14 的单独临时用户目录、只读计数和原生窗口测量。人工测试与 CI 启动仍分别记为 operator 与 ci-startup。测试不会更改输入法、桌面缩放或采集其他窗口。
 - 提示明确区分候选确认动作与发送，记录回车确认候选的实际观察结果。场景提示随当前设置和工作台调整。仅在有人操作时记录实体体验，不把 CI 数据算作真人操作。
 - 验证交付包内每一个源文件与本次仓库内容一致。Windows CI 验证解压后的程序、许可和脚本，运行独立测试进程，核对版本及空白数据库。运行正常主流程，保留原生启动结果和单独的 WebView2 宿主测量。
 
 ## 下载与复验
 
-[当前便携版对应的现场包](../releases/Argus-Device-Check.zip) · [校验值](../releases/Argus-Device-Check.zip.sha256) · [操作说明](../scripts/windows/device/README.txt) · [日常安装与便携版](21-windows-release.md)
+从 [GitHub Releases](https://github.com/tppioneer/Argus/releases) 选择相应版本的 Argus-Device-Check.zip 和 SHA256SUMS.txt。
+
+[.76 现场包归档](https://github.com/tppioneer/Argus/raw/release-archive/releases/Argus-Device-Check.zip) · [校验值](https://github.com/tppioneer/Argus/raw/release-archive/releases/Argus-Device-Check.zip.sha256) · [操作说明](../scripts/windows/device/README.txt) · [日常安装与便携版](21-windows-release.md)
 
 在 Windows 测试账户中核对 SHA-256，解压到独立目录，退出其他 Argus 窗口。在解压目录按本机允许的方式使用 64 位 Windows PowerShell 5.1 运行 `./Check-Argus.ps1`。脚本只调整自己启动的测试窗口，按提示操作模拟项目。操作期间不改变系统缩放，不连接真实 Agent。仅保留经核对的 result.json 和脱敏样例局部图，不提交数据库、日志或整个临时目录。
 
@@ -24,7 +26,7 @@ R12-A 与 R12-B 需要真实 Windows 设备。两项现已由产品负责人[手
 
 在模块根目录用 PowerShell 7 运行 `./scripts/windows/package.ps1` 会一起准备便携 ZIP 和现场 ZIP。已有便携 ZIP 时使用 `./scripts/windows/package-device.ps1`，只核对时加 `-VerifyOnly`。版本从已打包程序的 Windows 产品版本资源读取。工具包只有 9 个文件，不依赖安装版。
 
-以下校验值对应 [Q34 的历史现场包](https://github.com/tppioneer/Argus/raw/680981aed0f2267c6aae66aa4d5bd3d6a8c92537/releases/Argus-Device-Check.zip)。当前包请使用上方随版本更新的校验文件。
+以下校验值对应 [Q34 的历史现场包](https://github.com/tppioneer/Argus/raw/680981aed0f2267c6aae66aa4d5bd3d6a8c92537/releases/Argus-Device-Check.zip)。当前包请使用同一 Release 内的 SHA256SUMS.txt。
 
 | Q34 交付 | SHA-256 |
 | --- | --- |

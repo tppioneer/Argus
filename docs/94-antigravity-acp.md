@@ -26,6 +26,6 @@ Linux 官方 1.6.1 的 --version、acp --help、独立数据目录、ACP v1 握�
 
 ## Windows 交付
 
-[构建 6188d7b](https://github.com/tppioneer/Argus/actions/runs/50854624701) · [安装包](../releases/0.6.0.67/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.67/Argus-Setup-Windows-x64.zip.sha256)
+[构建 6188d7b](https://github.com/tppioneer/Argus/actions/runs/50854624701) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.67/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.67/Argus-Setup-Windows-x64.zip.sha256)
 
 此构建保留作历史记录。单一安装的交接摘要在 0.6.0.69 恢复，建议使用 [0.6.0.71](21-windows-release.md)。

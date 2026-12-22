@@ -25,14 +25,14 @@ Windows x64 0.6.0.76 · [OpenSpec](../openspec/changes/profile-upgrade/design.md
 ## 验证方式
 
 - TestLiveProfileUpgradeAndRestore 在临时目录构造 v9，写入两个项目关联的两条会话、三条消息、一项 Bot 任务及其决定、测试、交付和偏好。正常迁移并复开，再从唯一一份快照恢复。核对检索 #1055、决定、测试和 MR 指向同一会话及原始回执。
-- Windows 演练在临时用户目录运行 .74 已发布客户端以建立旧库，写入上述固定记录。分别运行当前安装程序和仓库中已校验的便携 ZIP。交替打开同一用户资料，另在独立临时目录用便携版从旧快照恢复。核对卸载前后的文件哈希。只保存版本及核对结果。
+- Windows 演练在临时用户目录运行 .74 已发布客户端以建立旧库，写入上述固定记录。分别运行当前安装程序和本次构建已校验的便携 ZIP。历史样本的来源见 [REL-02](106-release-archive.md)。交替打开同一用户资料，另在独立临时目录用便携版从旧快照恢复。核对卸载前后的文件哈希。只保存版本及核对结果。
 - 记录来自固定数据。未连接用户账号、在线模型或企业 MR 服务。未进行故障注入。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 6a4f0e409b3b70e458c8d74417b3b5c831ade2507a40dfb2f185443d3b6b2cf3。
 
 ## Windows 交付
 
-[构建 31ef477](https://github.com/tppioneer/Argus/actions/runs/50935407462) · [安装包](../releases/0.6.0.76/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.76/Argus-Setup-Windows-x64.zip.sha256)
+[构建 31ef477](https://github.com/tppioneer/Argus/actions/runs/50935407462) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.76/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.76/Argus-Setup-Windows-x64.zip.sha256)
 
 [Windows 本机会话验收记录](evidence/ga-02/upgrade-live.json) · [Mock 工作区记录](evidence/ga-02/upgrade-profile.json) · [Windows 原始验收归档](https://github.com/tppioneer/Argus/actions/runs/50935407462/artifacts/17494448953)
 

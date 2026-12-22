@@ -1,6 +1,6 @@
 # MOCK-UI · V0.2 前的 Windows 体验
 
-[下载 0.6.0.42 安装 ZIP](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.42/Argus-Setup-Windows-x64.zip) · [九页截图指南 PDF](../releases/0.6.0.42/Argus-Mock-UI.pdf) · [校验文件](../releases/0.6.0.42/Argus-Setup-Windows-x64.zip.sha256)
+[下载 0.6.0.42 安装 ZIP](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.42/Argus-Setup-Windows-x64.zip) · [九页截图指南 PDF](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.42/Argus-Mock-UI.pdf) · [校验文件](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.42/Argus-Setup-Windows-x64.zip.sha256)
 
 Windows 10/11 x64 需要 WebView2 Runtime。先退出旧版，解压 ZIP，运行 Argus-Setup-Windows-x64.exe，从开始菜单启动。程序未签名，请核对来源和 SHA-256 并遵循组织软件策略。安装包 SHA-256 为 `e9b57b2d19b20eb1b75f7e2f4bc92c3dfb50742769117d133d35cbf2d8cda1dc`。已有真实会话库升级到 v5，升级前会留存备份。详见[安装与恢复](21-windows-release.md)。
 

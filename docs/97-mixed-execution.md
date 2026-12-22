@@ -44,6 +44,6 @@ Windows x64 0.6.0.70 · [OpenSpec](../openspec/changes/mixed-execution/design.md
 
 ## Windows 交付
 
-[构建 e76e6ae](https://github.com/tppioneer/Argus/actions/runs/50858077257) · [安装包](../releases/0.6.0.70/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.70/Argus-Setup-Windows-x64.zip.sha256)
+[构建 e76e6ae](https://github.com/tppioneer/Argus/actions/runs/50858077257) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.70/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.70/Argus-Setup-Windows-x64.zip.sha256)
 
 此构建的 Windows 并发工作树验收在写入前停止。请使用 [0.6.0.71](98-native-checkout.md)。

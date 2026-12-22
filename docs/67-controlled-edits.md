@@ -19,7 +19,7 @@
 
 ## Windows 验收
 
-[8ace38c](https://github.com/tppioneer/Argus/commit/8ace38c) 的 [0.172.0](https://github.com/tppioneer/Argus/actions/runs/50817786710/job/156832192063) 和 [0.179.0](https://github.com/tppioneer/Argus/actions/runs/50817786710/job/156832192021) 均在 Windows WebView2 通过。使用官方 CLI 和本地固定 Responses 服务，在临时项目写入真实文件并执行真实测试。[安装升级](https://github.com/tppioneer/Argus/actions/runs/50817786710/job/156832191337)与[安装包](../releases/0.6.0.40/Argus-Setup-Windows-x64.zip)。
+[8ace38c](https://github.com/tppioneer/Argus/commit/8ace38c) 的 [0.172.0](https://github.com/tppioneer/Argus/actions/runs/50817786710/job/156832192063) 和 [0.179.0](https://github.com/tppioneer/Argus/actions/runs/50817786710/job/156832192021) 均在 Windows WebView2 通过。使用官方 CLI 和本地固定 Responses 服务，在临时项目写入真实文件并执行真实测试。[安装升级](https://github.com/tppioneer/Argus/actions/runs/50817786710/job/156832191337)与[安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.40/Argus-Setup-Windows-x64.zip)。
 
 1. [修改要求](evidence/live07/codex-revision.png)后检查[放大差异](evidence/live07/codex-diff-wide.png)，只批准 [v2 方案](evidence/live07/codex-proposal.png)。核对 sum.js 中减法已改为加法。
 2. 从待处理[授权一次 node --test](evidence/live07/codex-command.png)，核对[真实输出与退出码](evidence/live07/codex-verified.png)。图为 1024 × 720，另在本地 Chromium 检查 1000 × 600 下的确认区、侧栏和放大视图。

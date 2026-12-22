@@ -20,7 +20,7 @@ Windows x64 0.6.0.63 · [OpenSpec](../openspec/changes/dispatch-card/design.md) 
 
 ## Windows 交付
 
-[构建 6126f70](https://github.com/tppioneer/Argus/actions/runs/50851752360) · [安装包](../releases/0.6.0.63/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.63/Argus-Setup-Windows-x64.zip.sha256)
+[构建 6126f70](https://github.com/tppioneer/Argus/actions/runs/50851752360) · [安装包](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.63/Argus-Setup-Windows-x64.zip) · [SHA-256](https://github.com/tppioneer/Argus/raw/release-archive/releases/0.6.0.63/Argus-Setup-Windows-x64.zip.sha256)
 
 Windows WebView2 实拍　[dispatch](evidence/issue-08/codex-dispatch.png)。模型响应由本地测试服务提供。
 
