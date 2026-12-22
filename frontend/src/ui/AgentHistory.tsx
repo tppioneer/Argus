@@ -162,7 +162,11 @@ export function AgentHistory({
           <NativeHistory
             key={id + project}
             agent={id === 'opencode' ? 'opencode-acp' : id}
-            program={ready ? secondary?.info?.Path || info?.Path || '' : ''}
+            program={
+              ready || (id === 'agy' && info?.Protocol === 'ACP v1' && !profile.Disconnected)
+                ? secondary?.info?.Path || info?.Path || ''
+                : ''
+            }
             project={project}
           />
           {id === 'codex' && (

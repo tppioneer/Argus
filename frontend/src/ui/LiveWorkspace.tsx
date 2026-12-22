@@ -214,7 +214,15 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       : isOpen && agentId !== 'opencode' && dialog !== 'settings' && dialog !== 'profile',
   )
   const probe = session ? native : !isOpen ? codex : agentId === 'opencode' ? openCode : native
-  const installation = session && !offline ? session.Installation : probe.info
+  const installation =
+    session &&
+    (!offline ||
+      (session.Namespace &&
+        agentId === 'agy' &&
+        probe.info?.Protocol === 'ACP v1' &&
+        probe.info.Path === session.Program))
+      ? session.Installation
+      : probe.info
   const product = agentId.replace('-acp', '')
   const profile = preferences.Products?.[product] || {}
   const choicesForProduct = [
@@ -840,7 +848,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 >
                   <div className="live-stream">
                     {session?.Coverage === 'partial' && (
-                      <small className="history-coverage">已关联原会话 · 可续聊，较早消息未展示</small>
+                      <small className="history-coverage">
+                        已关联原会话 · 可续聊，较早消息未展示
+                      </small>
                     )}
                     {messages.map((m, index) => {
                       const assignment =

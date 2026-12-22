@@ -618,3 +618,7 @@ ImportHistoryReport(project) 返回 Imported 与 Skipped 两个计数。后者�
 ### FIX-19 · 置顶区与项目行
 
 OrganizeSession 的 pin 与 unpin 只改变置顶标志，保留列表归属及历史属性。会话 JSON 可含 ListOrder，记录置顶前的排序位置。取消置顶后按该顺序回到原列表，未置顶的新消息仍按最新事件排序。事件游标继续使用 Seq。项目编辑沿用 SetProjectDisplay，不接受目录变更。归档继续使用 FIX-18 的范围与确认。
+
+### AG-18–23 最终契约
+
+原生关联重用 Dispatch(send)，在来源、安装、工作区、权限和新增内容核对后才投递。会话 Imported 标明外部来源，Namespace 非空表示已关联的来源摘要，Detached 为解除关联，Coverage 为 full 或 partial。候选以 Token 选择，关联和刷新都重新查原端。详见[交接规则与逐款限制](112-native-history.md#原端交接说明)。

@@ -244,3 +244,5 @@ UI-RE-10 后交付 0.6.0.89。[公共发现与选择](109-agent-selection.md) �
 - [AG-21 · 0.6.0.105](112-native-history.md#交付记录)　ZCode 独立 CLI 工作区快照与原生续聊
 
 - [AG-22 · 0.6.0.106](112-native-history.md#交付记录)　DeepSeek Harness 原 ID 恢复与回放范围提示
+
+- [AG-23 · 0.6.0.107](112-native-history.md#交付记录)　Antigravity 默认会话库与独立只读设置

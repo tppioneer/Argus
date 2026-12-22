@@ -61,6 +61,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", unavailable
 	}
 	a := s.sessions[c.Session]
+	if c.Action == "resume" && a != nil && a.Namespace != "" && a.Installation.Agent == info.Agent {
+		info = historyInstallation(info)
+	}
 	if a != nil && a.archiving {
 		return "", errors.New("正在同步归档状态")
 	}

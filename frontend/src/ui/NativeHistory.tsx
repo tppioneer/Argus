@@ -3,7 +3,7 @@ import { History } from 'lucide-react'
 import { host } from '../client/projectBots.js'
 
 type Row = { Token: string; Project: string; Title: string; Updated: string; Coverage: string }
-const available = new Set<string>(['codex', 'opencode-acp', 'zcode', 'dsh'])
+const available = new Set<string>(['codex', 'opencode-acp', 'zcode', 'dsh', 'agy'])
 export function NativeHistory({
   agent,
   program,
@@ -136,7 +136,9 @@ export function NativeHistory({
             ? '此通道将在后续版本开放。'
             : mock
               ? '仅演示选择流程。'
-              : '手动关联原会话。续聊前请先结束原端操作。')}
+              : agent === 'agy'
+                ? '使用 agy 默认会话库和独立只读设置。请先在终端通过 agy acp --login 登录。'
+                : '手动关联原会话。续聊前请先结束原端操作。')}
       </small>
     </section>
   )

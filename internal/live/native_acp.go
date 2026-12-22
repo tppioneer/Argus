@@ -80,6 +80,10 @@ func acpHistory(ctx context.Context, i agent.Installation, scope []Project, targ
 				NextCursor string
 			}
 			if e = c.call("session/list", params, &page); e != nil {
+				var rpc *rpcFailure
+				if i.Agent == "agy" && errors.As(e, &rpc) && rpc.Code == -32000 {
+					return nil, errors.New("请在终端运行 agy acp --login 登录原生配置，然后重新查找会话")
+				}
 				return nil, e
 			}
 			for _, record := range page.Sessions {

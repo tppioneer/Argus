@@ -18,7 +18,10 @@ func agySettings(create bool) error {
 	if e != nil {
 		return e
 	}
-	dir := filepath.Join(home, ".gemini", "argus-acp")
+	return ensureAgyPolicy(filepath.Join(home, ".gemini", "argus-acp"), create)
+}
+func ensureAgyPolicy(dir string, create bool) error {
+	var e error
 	file := filepath.Join(dir, "settings.json")
 	if create {
 		if e = os.MkdirAll(dir, 0700); e != nil {

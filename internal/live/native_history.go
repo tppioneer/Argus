@@ -31,6 +31,7 @@ func (s *Service) nativeRows(agentID, path, project, thread string) ([]nativeRow
 		return nil, errors.New("当前版本尚未开放此 Agent 的原生关联")
 	}
 	info, err := s.InspectAgent(agentID, path, false)
+	info = historyInstallation(info)
 	if err != nil || info.Path != path || info.Agent != agentID || !info.Usable() || !info.Features.Resume || !info.Features.ReadOnly {
 		return nil, errors.New("请先确认原安装支持只读会话恢复")
 	}
@@ -70,9 +71,20 @@ func (s *Service) DiscoverNative(agentID, path, project string) ([]NativeCandida
 	s.nativeCandidates = map[string]nativeRow{}
 	out := []NativeCandidate{}
 	seen := map[string]bool{}
+	owned := map[string]bool{}
+	for _, a := range s.sessions {
+		if nativeProduct(a.Installation.Agent) != nativeProduct(agentID) || a.Thread == "" {
+			continue
+		}
+		if !a.Imported {
+			owned[a.Thread] = true
+		} else if a.Namespace != "" && !a.Detached {
+			seen[a.Namespace+"/"+a.Thread] = true
+		}
+	}
 	for _, r := range rows {
 		k := r.namespace + "/" + r.thread
-		if r.thread == "" || r.namespace == "" || seen[k] {
+		if r.thread == "" || r.namespace == "" || seen[k] || owned[r.thread] {
 			continue
 		}
 		seen[k] = true
@@ -251,6 +263,7 @@ func (s *Service) prepareNativeSend(c Command) error {
 		return stale
 	}
 	n := len(a.Items)
+	model := a.Model
 	a.checking = true
 	s.mu.Unlock()
 	defer func() { s.mu.Lock(); a.checking = false; s.mu.Unlock() }()
@@ -259,7 +272,7 @@ func (s *Service) prepareNativeSend(c Command) error {
 	}
 	s.mu.Lock()
 	offline := a.State == "offline"
-	changed := len(a.Items) != n
+	changed := len(a.Items) != n || a.Model != model
 	s.mu.Unlock()
 	if !changed && offline {
 		if _, e := s.dispatch(Command{ID: uid(), Session: c.Session, Action: "resume", Agent: c.Agent, Program: c.Program, ProjectID: c.ProjectID, Directory: c.Directory}, nil); e != nil {
@@ -270,7 +283,11 @@ func (s *Service) prepareNativeSend(c Command) error {
 	for {
 		s.mu.Lock()
 		state, notice, count := a.State, a.Notice, len(a.Items)
+		modelChanged := model != "" && model != a.Model
 		s.mu.Unlock()
+		if modelChanged {
+			return errors.New("原端模型已变化，请核对后再发送。草稿已保留")
+		}
 		if count != n {
 			return errors.New("原端有新消息，请阅读后再发送。草稿已保留")
 		}

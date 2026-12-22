@@ -300,7 +300,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	item := uid()
 	c.written = func(key string) { s.nativeWritten(a, key) }
 	c.event = func(method string, id, p json.RawMessage) any {
-		if len(id) > 0 && n.agent == "agy" {
+		if len(id) > 0 && n.agent == "agy" && (n.namespace == "" || method == "elicitation/create") {
 			return s.nativeRequest(ctx, a, n, method, id, p)
 		}
 		var u struct {
@@ -349,7 +349,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		c.cancel(n.thread)
 		<-done
 	}()
-	if n.agent == "agy" {
+	if n.agent == "agy" && n.namespace == "" {
 		c.promptSent = func() { s.mu.Lock(); a.nativeGuide = n.guide; s.mu.Unlock() }
 		go func() {
 			select {
