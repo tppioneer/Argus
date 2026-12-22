@@ -761,6 +761,38 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                       {session.Cleaned ? '已清理 · 只读' : '恢复归档'}
                     </button>
                   )}
+                  {session?.Namespace && !session.Archived && (offline || ready) && (
+                    <>
+                      <button
+                        className="guide"
+                        disabled={busy}
+                        onClick={async () => {
+                          lock(true)
+                          report('')
+                          try {
+                            await host('RefreshNative', id)
+                          } catch (e) {
+                            report(String(e))
+                          } finally {
+                            lock(false)
+                          }
+                        }}
+                      >
+                        刷新历史
+                      </button>
+                      <button
+                        className="guide"
+                        disabled={busy || !!queue.length}
+                        onClick={() =>
+                          host('DetachNative', id)
+                            .then(() => pick(projectID))
+                            .catch((e) => report(String(e)))
+                        }
+                      >
+                        解除关联
+                      </button>
+                    </>
+                  )}
                   {offline && !session?.Archived && session?.NativeState === 'missing' && (
                     <button className="guide" onClick={() => open('missing')}>
                       确认已在 Codex 删除

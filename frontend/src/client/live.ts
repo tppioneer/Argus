@@ -42,6 +42,9 @@ export type LiveSession = {
   Origin: string
   LimitReason: string
   Snapshots: ChangeRecord[] | null
+  Namespace?: string
+  Detached?: boolean
+  Coverage?: string
   Imported: boolean
   Promoted: boolean
   TaskBranch: string
@@ -140,7 +143,7 @@ export const livePort = {
         if (cursor !== snap.Seq || stamp !== projectStamp) {
           projectStamp = stamp
           if (cursor > snap.Seq) sessions.clear()
-          for (const s of snap.Sessions) sessions.set(s.ID, s)
+          for (const s of snap.Sessions) s.Detached ? sessions.delete(s.ID) : sessions.set(s.ID, s)
           const list = [...sessions.values()].sort((a, b) => b.Seq - a.Seq)
           update({ ...snap, Sessions: list })
           cursor = snap.Seq

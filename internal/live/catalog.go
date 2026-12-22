@@ -139,7 +139,7 @@ func (s *Service) SearchCatalog(query string) ([]CatalogHit, error) {
 	}
 	for _, id := range s.order {
 		a := s.sessions[id]
-		if a.Planner {
+		if a.Planner || a.Detached {
 			continue
 		}
 		if q == "" {

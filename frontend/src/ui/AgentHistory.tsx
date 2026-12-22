@@ -1,3 +1,4 @@
+import { NativeHistory } from './NativeHistory.js'
 import { useEffect, useState } from 'react'
 import { host } from '../client/projectBots.js'
 import { HistoryOptions, type ProductModels } from './ProductDetail.js'
@@ -158,6 +159,12 @@ export function AgentHistory({
       disconnect: ready ? () => update({ ...profile, Disconnected: true }) : undefined,
       details: (
         <>
+          <NativeHistory
+            key={id + project}
+            agent={id === 'opencode' ? 'opencode-acp' : id}
+            program={ready ? secondary?.info?.Path || info?.Path || '' : ''}
+            project={project}
+          />
           {id === 'codex' && (
             <HistoryOptions
               index={form.Index}

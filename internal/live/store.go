@@ -30,6 +30,8 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	Namespace, Coverage                                                                           string `json:",omitempty"`
+	Detached                                                                                      bool   `json:",omitempty"`
 	ListOrder                                                                                     int64  `json:",omitempty"`
 	NativeState                                                                                   string `json:",omitempty"`
 	Automatic                                                                                     bool   `json:",omitempty"`
@@ -85,7 +87,8 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
-	firstTurns []initialTurn
+	nativeCandidates map[string]nativeRow
+	firstTurns       []initialTurn
 
 	integrating        context.CancelFunc
 	connection         func(context.Context, *nativeTurn) *exec.Cmd
@@ -190,7 +193,7 @@ func (s *Service) load() error {
 	if path, err := filepath.EvalSymlinks(s.directory); err == nil && samePath(path, s.directory) {
 		s.directory = path
 	}
-	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 10, migrateLive)
+	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 11, migrateLive)
 	if err != nil {
 		return err
 	}
@@ -337,6 +340,11 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 	}
 	if _, err = tx.Exec("INSERT INTO live_sessions VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,seq=excluded.seq", a.ID, string(encode(a.Session)), n); err != nil {
 		return err
+	}
+	if a.Namespace != "" {
+		if _, err = tx.Exec("INSERT INTO native_bindings VALUES(?,?,?,?,?) ON CONFLICT(session) DO NOTHING", a.ID, nativeProduct(a.Installation.Agent), a.Namespace, a.Thread, a.ProjectID); err != nil {
+			return err
+		}
 	}
 	for i := range a.dirty {
 		if _, err = tx.Exec("INSERT INTO live_items VALUES(?,?,?) ON CONFLICT(session,position) DO UPDATE SET data=excluded.data", a.ID, i, string(encode(a.Items[i]))); err != nil {

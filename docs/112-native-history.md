@@ -155,3 +155,11 @@
 - [OpenAI Codex App Server](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/app-server/README.md) · [OpenCode ACP 实现](https://github.com/anomalyco/opencode/blob/8e3d88a87c70e083754ea1a87e2900adc4bb4eb7/packages/cli/src/acp/service.ts#L174)
 - [DeepSeek Harness ACP](https://github.com/deepseek-ai/deepseek-harness/blob/9e7a0955611d0ce6ad198b8b750cbb90ee1d120b/packages/acp/acp/README.md#L61) · [DSH Host 历史接口](https://github.com/deepseek-ai/deepseek-harness/blob/9e7a0955611d0ce6ad198b8b750cbb90ee1d120b/packages/api/session-controller/README.md#L43)
 - [ZCode 会话服务](https://github.com/zai-org/ZCode/blob/82a618d43999f50b22115cfba5d602ec2c6b9e8b/apps/zcode-cli/packages/bootstrap/src/zcode-protocol/server-operations.ts#L1881) · [Google Antigravity ACP](https://antigravity.google/docs/cli/acp/)
+
+## 交付记录
+
+示例：DiscoverNative("codex", installedPath, projectID) → [{Token, Project, Title, Updated, Coverage}]，LinkNative(Token) → localID。Coverage 取 full（可读文本）或 partial（仅已知消息）。会话 Namespace 为来源摘要，Detached 表示已解除。设置中的关联即时生效，Mock 只演示选择，不访问本机。
+
+### AG-18 · 0.6.0.102
+
+统一原生历史关联与 SQLite 迁移。新增原生身份约束，主流程覆盖关联、解除、重开和追加回放。UI 共用候选选择组件，通道随下一批逐项启用。

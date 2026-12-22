@@ -1,3 +1,4 @@
+import { NativeHistory } from './NativeHistory.js'
 import { ProductCenter, type Product } from './ProductCenter.js'
 import { useState } from 'react'
 import {
@@ -104,8 +105,8 @@ function AgentSettings({
       },
       details: (
         <>
-          {' '}
-          <h3>历史会话</h3>
+          <NativeHistory key={id} agent={id} program="" project="" mock />
+          <h3>模拟索引</h3>
           <div className="pref-group">
             <Row title="在本机建立会话索引" note="仅索引模拟历史。停用后保留已导入的记录。">
               <Toggle
@@ -457,7 +458,7 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
           <div className="pref-about">
             <img src={brand} width="72" alt="" />
             <h2>Argus</h2>
-            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.101'} · Mock</small>
+            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.102'} · Mock</small>
           </div>
           <div className="pref-group">
             <Row title="本地演示" note="使用预设数据演示对话、工具记录与代码变更。">

@@ -468,3 +468,9 @@ dialog[open]:has(> .product-form) {
 .product-center[data-count='5'] .product-item > button:not(.guide) {
   min-height: 47px;
 }
+
+.native-history .pref-row { flex-wrap: wrap; gap: 8px; }
+.native-choices { max-height: 220px; overflow: auto; padding: 4px 12px; }
+.native-choices label { display: flex; align-items: center; gap: 10px; padding: 9px 0; cursor: pointer; }
+.native-choices span { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.native-choices small, .native-history > small { display: block; opacity: .76; margin-top: 4px; overflow-wrap: anywhere; }

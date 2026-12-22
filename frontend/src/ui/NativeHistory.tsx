@@ -1,0 +1,143 @@
+import { useState } from 'react'
+import { History } from 'lucide-react'
+import { host } from '../client/projectBots.js'
+
+type Row = { Token: string; Project: string; Title: string; Updated: string; Coverage: string }
+const available = new Set<string>([])
+export function NativeHistory({
+  agent,
+  program,
+  project,
+  mock = false,
+}: {
+  agent: string
+  program: string
+  project: string
+  mock?: boolean
+}) {
+  const [all, scope] = useState(false)
+  const [rows, list] = useState<Row[]>([])
+  const [picked, pick] = useState<string[]>([])
+  const [busy, lock] = useState(false)
+  const [note, tell] = useState('')
+  const ready = mock || available.has(agent)
+  async function run(link: boolean) {
+    lock(true)
+    tell('')
+    let count = 0
+    try {
+      if (link) {
+        for (const token of picked) {
+          if (!mock) await host<string>('LinkNative', token)
+          count++
+          pick((prev) => prev.filter((k) => k !== token))
+          list((prev) => prev.filter((r) => r.Token !== token))
+        }
+        tell((mock ? '模拟 · ' : '') + '已关联 ' + count + ' 个会话，可在项目历史中打开。')
+      } else {
+        pick([])
+        list([])
+        const found = mock
+          ? [
+              {
+                Token: 'demo',
+                Title: '分析构建记录',
+                Project: '模拟项目',
+                Updated: '',
+                Coverage: 'full',
+              },
+            ]
+          : await host<Row[]>('DiscoverNative', agent, program, all ? '' : project)
+        list(found)
+        if (!found.length) tell('未找到当前范围内可关联的会话。')
+      }
+    } catch (e) {
+      tell((count ? '已关联 ' + count + ' 个。' : '') + String(e))
+    } finally {
+      lock(false)
+    }
+  }
+  return (
+    <section className="native-history">
+      <h3>
+        <History size={16} />
+        原生历史会话
+      </h3>
+      <div className="pref-group">
+        <div className="pref-row">
+          <div className="scope-segment">
+            {['当前项目', '全部已添加项目'].map((label, i) => (
+              <button
+                key={i}
+                disabled={busy}
+                aria-pressed={all === !!i}
+                onClick={() => {
+                  scope(!!i)
+                  list([])
+                  pick([])
+                  tell('')
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            className="guide"
+            disabled={!ready || busy || (!mock && (!program || (!all && !project)))}
+            onClick={() => void run(false)}
+          >
+            {busy ? '处理中…' : '查找会话'}
+          </button>
+        </div>
+        {!!rows.length && (
+          <div className="native-choices">
+            {rows.map((r) => (
+              <label key={r.Token}>
+                <input
+                  type="checkbox"
+                  disabled={busy}
+                  checked={picked.includes(r.Token)}
+                  onChange={(e) =>
+                    pick(
+                      e.target.checked ? [...picked, r.Token] : picked.filter((k) => k !== r.Token),
+                    )
+                  }
+                />
+                <span>
+                  {r.Title}
+                  <small>
+                    {[
+                      r.Project,
+                      r.Updated,
+                      r.Coverage === 'full' ? '可回看与续聊' : '可续聊 · 较早消息未展示',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </small>
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
+      </div>
+      {!!rows.length && (
+        <button
+          className="product-action"
+          disabled={busy || !picked.length}
+          onClick={() => void run(true)}
+        >
+          关联所选会话（{picked.length}）
+        </button>
+      )}
+      <small role="status">
+        {note ||
+          (!ready
+            ? '此通道将在后续版本开放。'
+            : mock
+              ? '仅演示选择流程。'
+              : '手动关联原会话。续聊前请先结束原端操作。')}
+      </small>
+    </section>
+  )
+}

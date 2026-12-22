@@ -1,0 +1,238 @@
+package live
+
+import (
+	"argus.local/desktop/internal/agent"
+	"context"
+	"errors"
+	"strings"
+	"time"
+)
+
+const bindingSchema = `CREATE TABLE native_bindings(
+ session TEXT PRIMARY KEY REFERENCES live_sessions(id),product TEXT NOT NULL,namespace TEXT NOT NULL,
+ thread TEXT NOT NULL,project TEXT NOT NULL, UNIQUE(product,namespace,thread));`
+
+// Never accept a directory, provider, native thread or permission from the renderer.
+type NativeCandidate struct{ Token, Project, Title, Updated, Coverage string }
+type nativeRow struct {
+	project                                                               Project
+	info                                                                  agent.Installation
+	namespace, profile, thread, title, updated, coverage, model, provider string
+	items                                                                 []Item
+}
+type nativeSource func(context.Context, agent.Installation, []Project, string) ([]nativeRow, error)
+
+var nativeSources = map[string]nativeSource{}
+
+func nativeProduct(id string) string { return strings.TrimSuffix(id, "-acp") }
+func (s *Service) nativeRows(agentID, path, project, thread string) ([]nativeRow, error) {
+	source := nativeSources[agentID]
+	if source == nil {
+		return nil, errors.New("当前版本尚未开放此 Agent 的原生关联")
+	}
+	info, err := s.InspectAgent(agentID, path, false)
+	if err != nil || info.Path != path || info.Agent != agentID || !info.Usable() || !info.Features.Resume || !info.Features.ReadOnly {
+		return nil, errors.New("请先确认原安装支持只读会话恢复")
+	}
+	s.mu.Lock()
+	prefs, err := s.preferences()
+	var scope []Project
+	for _, p := range s.projects {
+		if (project == "" && !p.Hidden || project == p.ID) && p.Available && identity(p.Directory) == p.key && p.key != "" {
+			scope = append(scope, p)
+		}
+	}
+	s.mu.Unlock()
+	if err != nil || prefs.Products[nativeProduct(agentID)].Disconnected || len(scope) == 0 {
+		return nil, errors.New("请先接入 Agent 并选择可用项目")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	rows, e := source(ctx, info, scope, thread)
+	if e != nil {
+		return nil, e
+	}
+	for j := range rows {
+		rows[j].info = info
+	}
+	return rows, nil
+}
+func (s *Service) DiscoverNative(agentID, path, project string) ([]NativeCandidate, error) {
+	rows, e := s.nativeRows(agentID, path, project, "")
+	if e != nil {
+		return nil, e
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return nil, unavailable
+	}
+	s.nativeCandidates = map[string]nativeRow{}
+	out := []NativeCandidate{}
+	seen := map[string]bool{}
+	for _, r := range rows {
+		k := r.namespace + "/" + r.thread
+		if r.thread == "" || r.namespace == "" || seen[k] {
+			continue
+		}
+		seen[k] = true
+		if r.title == "" {
+			r.title = r.thread
+		}
+		token := uid()
+		s.nativeCandidates[token] = r
+		out = append(out, NativeCandidate{token, r.project.Name, string([]rune(r.title)[:min(90, len([]rune(r.title)))]), r.updated, r.coverage})
+	}
+	return out, nil
+}
+func (s *Service) LinkNative(token string) (string, error) {
+	s.mu.Lock()
+	r, ok := s.nativeCandidates[token]
+	s.mu.Unlock()
+	if !ok {
+		return "", stale
+	}
+	return s.syncNative(r, "", 0)
+}
+func (s *Service) RefreshNative(id string) error {
+	s.mu.Lock()
+	a := s.sessions[id]
+	if a == nil || a.Namespace == "" || a.Detached || a.Archived || a.archiving || a.ExecutionID != "" || a.State != "offline" && a.State != "ready" {
+		s.mu.Unlock()
+		return stale
+	}
+	r := nativeRow{info: a.Installation, thread: a.Thread, namespace: a.Namespace, project: Project{ID: a.ProjectID}, profile: a.Profile}
+	seq := a.seq
+	s.mu.Unlock()
+	_, e := s.syncNative(r, id, seq)
+	return e
+}
+func (s *Service) syncNative(ref nativeRow, id string, seq int64) (string, error) {
+	rows, err := s.nativeRows(ref.info.Agent, ref.info.Path, ref.project.ID, ref.thread)
+	if err != nil {
+		return "", err
+	}
+	for _, r := range rows {
+		if r.thread == ref.thread && r.namespace == ref.namespace && r.project.ID == ref.project.ID && r.profile == ref.profile {
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			return s.bindNative(r, id, seq)
+		}
+	}
+	return "", errors.New("原会话不可用或正在使用，请核对原账号、工作目录与会话状态")
+}
+func sameMessage(a, b Item) bool {
+	return (a.Role == b.Role || a.Role == "guide" && b.Role == "user") && (strings.TrimSpace(a.Text) == strings.TrimSpace(b.Text) || len(a.Files) > 0 && strings.HasPrefix(b.Text, a.Text))
+}
+func dialogue(items []Item) []Item {
+	var out []Item
+	for _, it := range items {
+		if (it.Role == "user" || it.Role == "guide" || it.Role == "assistant") && it.State != "rejected" && it.State != "unsent" {
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
+// Only append a verified suffix. Repeated identical messages at different positions are distinct.
+func (s *Service) bindNative(r nativeRow, id string, seq int64) (string, error) {
+	if s.closed || s.broken {
+		return "", unavailable
+	}
+	if _, err := s.bind(r.project.ID, r.project.Directory); err != nil {
+		return "", err
+	}
+	var a *session
+	for _, x := range s.sessions {
+		if x.Thread != r.thread {
+			continue
+		}
+		if x.Namespace == r.namespace && nativeProduct(x.Installation.Agent) == nativeProduct(r.info.Agent) || x.Profile == "local-index" && r.info.Agent == "codex" {
+			a = x
+			break
+		}
+		if !x.Imported && (x.Profile == r.profile || nativeProduct(x.Installation.Agent) == nativeProduct(r.info.Agent)) {
+			return "", errors.New("此会话已在 Argus 中，请打开原记录")
+		}
+	}
+	if id != "" && (a == nil || a.ID != id || a.seq != seq) {
+		return "", stale
+	}
+	fresh := a == nil
+	if fresh {
+		a = newSession()
+		a.Session = Session{ID: uid(), ProjectID: r.project.ID, Directory: r.project.Directory, Thread: r.thread, Title: r.title, State: "offline", Imported: true}
+		if a.Title == "" {
+			a.Title = r.thread
+		}
+	} else if a.ProjectID != r.project.ID || a.Archived || a.archiving || a.PendingNative || a.ExecutionID != "" || a.State != "offline" && a.State != "ready" || a.Namespace != "" && (a.Profile != r.profile || a.Provider != r.provider || a.Program != r.info.Path) {
+		return "", stale
+	}
+	legacy := a.Profile == "local-index"
+	prior, next := dialogue(a.Items), dialogue(r.items)
+	if r.coverage == "full" {
+		if len(prior) > len(next) || legacy && len(prior) == 0 {
+			return "", errors.New("原端历史尚未对齐，已保留本地记录")
+		}
+		for i, v := range prior {
+			if !sameMessage(v, next[i]) {
+				return "", errors.New("原端历史有变化，请核对来源，已保留原记录")
+			}
+		}
+	} else if legacy {
+		return "", stale
+	}
+	if legacy {
+		a.Items = nil
+		a.index = map[string]int{}
+	}
+	if r.coverage == "full" {
+		if legacy || fresh {
+			for _, it := range r.items {
+				a.put(it)
+			}
+		} else if len(next) > len(prior) {
+			if a.link != nil {
+				a.disconnect("原端已有新消息，请阅读后继续")
+			}
+			for _, it := range next[len(prior):] {
+				a.put(it)
+			}
+		}
+	}
+	a.Namespace = r.namespace
+	a.Detached = false
+	a.Coverage = r.coverage
+	a.Program = r.info.Path
+	a.Installation = r.info
+	a.Version = r.info.Version
+	a.Profile = r.profile
+	a.Provider = r.provider
+	if r.model != "" {
+		a.Model = r.model
+	}
+	if fresh || legacy {
+		a.Notice = ""
+	}
+	if err := s.commit(a, nil); err != nil {
+		return "", err
+	}
+	if fresh {
+		s.sessions[a.ID] = a
+		s.order = append(s.order, a.ID)
+	}
+	return a.ID, nil
+}
+func (s *Service) DetachNative(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a := s.sessions[id]
+	if s.closed || s.broken || a == nil || a.Namespace == "" || a.Archived || a.archiving || len(a.Queue) > 0 || a.ExecutionID != "" || a.State != "offline" && a.State != "ready" {
+		return stale
+	}
+	if a.State == "ready" {
+		a.disconnect("")
+	}
+	a.Detached = true
+	return s.commit(a, nil)
+}

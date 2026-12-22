@@ -49,8 +49,11 @@ func migrateLive(tx *sql.Tx, version int) error {
 	if version < 9 {
 		migrations += agentPrefsSchema
 	}
-	migrations += catalogSchema
-	_, err := tx.Exec(migrations + "PRAGMA user_version=10;")
+	if version < 10 {
+		migrations += catalogSchema
+	}
+	migrations += bindingSchema
+	_, err := tx.Exec(migrations + "PRAGMA user_version=11;")
 	return err
 }
 
