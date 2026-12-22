@@ -65,6 +65,7 @@ func inspectOpenACP(ctx context.Context, i agent.Installation) agent.Installatio
 }
 
 type nativeTurn struct {
+	cwd, namespace                                      string
 	files                                               []Attachment
 	identity, thread, model, root, program, agent, text string
 	attachment                                          *Change
@@ -75,7 +76,7 @@ type nativeTurn struct {
 func (s *Service) startNative(a *session, text string, files []Attachment) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	a.checkCancel = cancel
-	n := nativeTurn{files, a.ExecutionID, a.Thread, a.Model, filepath.Join(filepath.Dir(s.directory), "sessions", a.ID), a.Program, a.Installation.Agent, text, a.attachment, make(chan Item, 1), make(chan struct{})}
+	n := nativeTurn{a.Directory, a.Namespace, files, a.ExecutionID, a.Thread, a.Model, filepath.Join(filepath.Dir(s.directory), "sessions", a.ID), a.Program, a.Installation.Agent, text, a.attachment, make(chan Item, 1), make(chan struct{})}
 	if n.agent == "dsh" {
 		n.model = dshModel
 	}
@@ -172,7 +173,20 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		s.prepareProvider(n.root)
 	}
 	cmd := openACPCommand(ctx, n.program, n.root)
-	if n.agent == "agy" {
+	if n.namespace != "" {
+		spec, ok := linkedAgents[n.agent]
+		if !ok || n.thread == "" {
+			return "", stale
+		}
+		linked, namespace, e := spec.command(ctx, n.program, n.root, n.cwd)
+		if e != nil {
+			return "", e
+		}
+		if namespace != n.namespace {
+			return "", stale
+		}
+		cmd = linked
+	} else if n.agent == "agy" {
 		if e := agySettings(false); e != nil {
 			return "", e
 		}
@@ -186,7 +200,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 			n.text += "\n本轮可申请读取用户选择的源码副本 " + name
 		}
 	}
-	if n.agent == "dsh" {
+	if n.agent == "dsh" && n.namespace == "" {
 		if !dshBundles(n.program) {
 			return "", stale
 		}
@@ -210,6 +224,12 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		return "", e
 	}
 	params := object{"cwd": n.root, "mcpServers": []object{}}
+	if n.namespace != "" {
+		if !strings.EqualFold(h.AgentInfo.Name, linkedAgents[n.agent].name) {
+			return "", stale
+		}
+		params["cwd"] = n.cwd
+	}
 	start := "session/new"
 	if n.thread != "" {
 		params["sessionId"] = n.thread

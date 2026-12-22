@@ -1,0 +1,236 @@
+package live
+
+import (
+	"argus.local/desktop/internal/agent"
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+)
+
+type linkedACP struct {
+	name    string
+	command func(context.Context, string, string, string) (*exec.Cmd, string, error)
+}
+
+var linkedAgents = map[string]linkedACP{}
+
+func registerACP(id string, v linkedACP) { linkedAgents[id] = v; nativeSources[id] = acpHistory }
+func init()                              { registerACP("opencode-acp", linkedACP{"OpenCode", linkedOpen}) }
+
+// Keep the private configuration and denied tools, but select the original
+// native data store and workspace. Never put an Argus config in a repository.
+func linkedOpen(ctx context.Context, path, root, cwd string) (*exec.Cmd, string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, "", err
+	}
+	data := os.Getenv("XDG_DATA_HOME")
+	if data == "" {
+		data = filepath.Join(home, ".local", "share")
+	}
+	if !filepath.IsAbs(data) || os.Getenv("OPENCODE_DB") != "" {
+		return nil, "", errors.New("请核对 OpenCode 数据目录，目前只支持默认数据库")
+	}
+	cmd := openACPCommand(ctx, path, root)
+	cmd.Args[len(cmd.Args)-1] = cwd
+	return cmd, digest(encode([]string{"opencode", filepath.Clean(data)})), nil
+}
+
+type acpRecord struct {
+	SessionID, Cwd, Title, UpdatedAt string
+	Meta                             map[string]json.RawMessage `json:"_meta"`
+}
+
+func acpHistory(ctx context.Context, i agent.Installation, scope []Project, target string) ([]nativeRow, error) {
+	spec := linkedAgents[i.Agent]
+	dir, e := os.MkdirTemp("", "argus-read-")
+	if e != nil {
+		return nil, e
+	}
+	defer os.RemoveAll(dir)
+	cmd, namespace, e := spec.command(ctx, i.Path, dir, scope[0].Directory)
+	if e != nil {
+		return nil, e
+	}
+	c, e := startACP(cmd)
+	if e != nil {
+		return nil, e
+	}
+	defer c.close()
+	c.forms = i.Agent == "agy"
+	hello, e := c.initialize()
+	if e != nil {
+		return nil, e
+	}
+	caps := hello.AgentCapabilities
+	if !strings.EqualFold(hello.AgentInfo.Name, spec.name) || !declares(caps.SessionCapabilities.List) || !hello.resume() && !caps.LoadSession {
+		return nil, errors.New("当前 ACP 没有声明原生历史与恢复能力")
+	}
+	rows := []nativeRow{}
+	for _, p := range scope {
+		params := object{"cwd": p.Directory}
+		seen := map[string]bool{}
+		for {
+			var page struct {
+				Sessions   []acpRecord
+				NextCursor string
+			}
+			if e = c.call("session/list", params, &page); e != nil {
+				return nil, e
+			}
+			for _, record := range page.Sessions {
+				if record.SessionID == "" || !samePath(p.Directory, record.Cwd) || target != "" && record.SessionID != target {
+					continue
+				}
+				child := false
+				for _, raw := range record.Meta {
+					var sub struct{ ParentID string }
+					if json.Unmarshal(raw, &sub) == nil && sub.ParentID != "" {
+						child = true
+					}
+				}
+				if child {
+					continue
+				}
+				r := nativeRow{thread: record.SessionID, project: p, title: record.Title, updated: record.UpdatedAt, namespace: namespace, profile: namespace, coverage: "partial"}
+				if caps.LoadSession {
+					r.coverage = "full"
+				}
+				if target != "" {
+					if caps.LoadSession {
+						if e = c.replay(&r); e != nil {
+							return nil, e
+						}
+					}
+					if i.Agent == "opencode-acp" {
+						if e = openStoredModel(ctx, i.Path, dir, &r); e != nil {
+							return nil, e
+						}
+					}
+					return []nativeRow{r}, nil
+				}
+				rows = append(rows, r)
+			}
+			if page.NextCursor == "" {
+				break
+			}
+			if seen[page.NextCursor] {
+				return nil, stale
+			}
+			seen[page.NextCursor] = true
+			params["cursor"] = page.NextCursor
+		}
+	}
+	return rows, nil
+}
+func declares(raw json.RawMessage) bool {
+	return len(raw) > 0 && string(raw) != "null" && string(raw) != "false"
+}
+
+// session/load streams notifications before the response. This handler
+// collects text only and cannot approve requests or submit a prompt.
+func (c *acpClient) replay(r *nativeRow) error {
+	defer func() { c.event = nil }()
+	last := ""
+	c.event = func(method string, id, p json.RawMessage) any {
+		var u struct {
+			SessionID string
+			Update    struct {
+				SessionUpdate, MessageID string
+				Content                  struct{ Type, Text string }
+			}
+		}
+		if method != "session/update" || len(id) > 0 || json.Unmarshal(p, &u) != nil || u.SessionID != r.thread {
+			return nil
+		}
+		v := u.Update
+		role := "user"
+		switch v.SessionUpdate {
+		case "agent_message_chunk":
+			role = "assistant"
+		case "user_message_chunk":
+		default:
+			last = ""
+			return nil
+		}
+		if v.Content.Type != "text" || v.Content.Text == "" {
+			return nil
+		}
+		key := role + "/" + v.MessageID
+		if key != last {
+			r.items = append(r.items, Item{ID: uid(), Native: v.MessageID, Role: role, State: "complete"})
+			last = key
+		}
+		r.items[len(r.items)-1].Text += v.Content.Text
+		return nil
+	}
+	var response struct {
+		SessionID     string
+		ConfigOptions []struct{ ID, CurrentValue string }
+	}
+	if e := c.call("session/load", object{"sessionId": r.thread, "cwd": r.project.Directory, "mcpServers": []object{}}, &response); e != nil {
+		return e
+	}
+	if response.SessionID != "" && response.SessionID != r.thread {
+		return stale
+	}
+	for _, o := range response.ConfigOptions {
+		if o.ID == "model" {
+			r.model = o.CurrentValue
+		}
+	}
+	if len(r.items) == 0 {
+		r.coverage = "partial"
+	}
+	return nil
+}
+
+// A catalog fallback in an isolated ACP process is not proof of the
+// persisted provider. Read the CLI's public export, never its private DB.
+func openStoredModel(ctx context.Context, path, root string, r *nativeRow) error {
+	if !strings.HasPrefix(r.thread, "ses_") {
+		return stale
+	}
+	cmd := agentCommand(ctx, path, "export", r.thread)
+	cmd.Dir = root
+	cmd.Env = openACPCommand(ctx, path, root).Env
+	prepare(cmd)
+	b, e := cmd.Output()
+	var history struct {
+		Info struct {
+			ID, Directory string
+			Model         struct{ ProviderID, ID string }
+		}
+		Messages []struct {
+			Info struct {
+				Role, ModelID, ProviderID string
+				Model                     struct{ ProviderID, ModelID string }
+			}
+		}
+	}
+	if e != nil || json.Unmarshal(b, &history) != nil || history.Info.ID != r.thread || !samePath(history.Info.Directory, r.project.Directory) {
+		return errors.New("无法通过 OpenCode export 核对原会话及模型")
+	}
+	provider, model := history.Info.Model.ProviderID, history.Info.Model.ID
+	if provider == "" || model == "" {
+		for _, msg := range history.Messages {
+			x := msg.Info
+			if x.Role == "assistant" && x.ModelID != "" {
+				provider, model = x.ProviderID, x.ModelID
+			}
+			if x.Role == "user" && x.Model.ModelID != "" {
+				provider, model = x.Model.ProviderID, x.Model.ModelID
+			}
+		}
+	}
+	if provider == "" || model == "" {
+		return errors.New("OpenCode 未返回原生模型，请先在原端选择模型")
+	}
+	r.provider = provider
+	r.model = provider + "/" + model
+	return nil
+}

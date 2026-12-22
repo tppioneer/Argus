@@ -36,6 +36,17 @@ func TestNativeHandoff(t *testing.T) {
 			t.Fatal(n, e)
 		}
 	}
+	if agentID == "opencode-acp" {
+		s.prepareProvider = func(root string) {
+			dir := filepath.Join(root, "config", "opencode")
+			if e := os.MkdirAll(dir, 0700); e != nil {
+				t.Error(e)
+			}
+			if e := os.WriteFile(filepath.Join(dir, "opencode.json"), []byte(os.Getenv("OPENCODE_CONFIG_CONTENT")), 0600); e != nil {
+				t.Error(e)
+			}
+		}
+	}
 	candidates, err := s.DiscoverNative(agentID, path, p.ID)
 	if err != nil || len(candidates) != 1 {
 		t.Fatal("discover", err, len(candidates))
@@ -45,6 +56,7 @@ func TestNativeHandoff(t *testing.T) {
 		t.Fatal("link", err)
 	}
 	a := s.sessions[id]
+	t.Log("linked", a.Coverage)
 	if a.Thread != thread || len(s.sessions) != 1 || a.Coverage == "full" && len(dialogue(a.Items)) != 2 {
 		t.Fatal("initial history", a.Thread, len(a.Items))
 	}

@@ -487,6 +487,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('新建会话')
       await input.fill('新会话的草稿')
       await page.locator('.live-history button').first().click()
+      await page.locator('.write-space textarea:focus').waitFor()
       assert.deepEqual(
         await input.evaluate((el) => [
           el.value,
@@ -572,6 +573,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await panel.getByRole('button', { name: '确认并继续' }).click()
       await page.locator('.live-receipt').getByText('已确认', { exact: true }).waitFor()
       await page.getByRole('button', { name: '断开连接' }).waitFor()
+      await page.locator('.write-space textarea:focus').waitFor()
       assert.deepEqual(
         await input.evaluate((el) => [
           el.value,
@@ -843,8 +845,12 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await plot.waitFor({ state: 'attached' })
       assert.equal(await original.innerHTML(), expected)
       await capture('codex-dispatch')
-      await plot.scrollIntoViewIfNeeded()
-      await plot.evaluate((img) => img.decode())
+      // Re-resolve after streaming Markdown replaces the image element.
+      await plot.evaluate(async (img) => {
+        img.scrollIntoView({ block: 'center' })
+        await img.decode()
+      })
+      await plot.waitFor({ state: 'visible' })
       await capture('codex-rich')
       const menu = page.getByRole('combobox', { name: '会话菜单' })
       await menu.click()

@@ -32,7 +32,7 @@ type acpHello struct {
 	AgentCapabilities struct {
 		PromptCapabilities  struct{ Image bool }
 		LoadSession         bool
-		SessionCapabilities struct{ Resume json.RawMessage }
+		SessionCapabilities struct{ List, Resume json.RawMessage }
 	}
 }
 

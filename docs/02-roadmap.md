@@ -238,3 +238,5 @@ UI-RE-10 后交付 0.6.0.89。[公共发现与选择](109-agent-selection.md) �
 - [AG-18 · 0.6.0.102](112-native-history.md#交付记录)　统一原生历史关联与 SQLite 迁移
 
 - [AG-19 · 0.6.0.103](112-native-history.md#交付记录)　Codex 原线程续聊及只读索引升级
+
+- [AG-20 · 0.6.0.104](112-native-history.md#交付记录)　OpenCode 原生会话跨 CLI 与 ACP 续聊
