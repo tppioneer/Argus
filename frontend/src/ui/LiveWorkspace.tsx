@@ -257,13 +257,18 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     !deleted &&
     (isOpen || !!session?.Thread) &&
     !session?.Archived &&
-    !session?.Imported &&
+    (!session?.Imported || !!session?.Namespace) &&
     project?.Available &&
     !!features?.Resume &&
     !probe.loading &&
     !!installation?.Version
   const unavailable =
-    offline && !deleted && !session?.Archived && !session?.Imported && !probe.loading && !canResume
+    offline &&
+    !deleted &&
+    !session?.Archived &&
+    (!session?.Imported || !!session?.Namespace) &&
+    !probe.loading &&
+    !canResume
       ? probe.error || installation?.Reason || '当前安装无法恢复原线程，本地历史仍可查看。'
       : ''
   const directory = session?.Directory || project?.Directory || ''
@@ -297,7 +302,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const message = text.trim() ? text : attachments.files.length ? '请查看所附文件。' : ''
   const canEdit =
     (features?.StructuredEdit && !id) ||
-    (id && ready && !queueing && (features?.StructuredEdit || features?.Propose))
+    (id &&
+      !session?.Imported &&
+      ready &&
+      !queueing &&
+      (features?.StructuredEdit || features?.Propose))
   const path = canEdit ? (paths[key] ?? '') : ''
   const planning = change?.State === 'planning' && change.ExecutionID === session?.ExecutionID
   const canSend =
@@ -306,7 +315,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     !failure &&
     !!message &&
     (id
-      ? !!session && !offline && (queueing || (ready && !unconfirmed))
+      ? !!session &&
+        ((!offline && (queueing || (ready && !unconfirmed))) ||
+          (!!session.Namespace && offline && canResume && !queue.length && !unconfirmed))
       : !profile.Disconnected &&
         !!program &&
         !!directory &&
@@ -997,7 +1008,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     placeholder={
                       deleted
                         ? '仅保留本地历史'
-                        : offline
+                        : offline && !session?.Namespace
                           ? '可先写草稿，恢复连接后发送'
                           : active
                             ? '输入后续任务，或立即引导当前轮次…'

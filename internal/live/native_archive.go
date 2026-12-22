@@ -12,7 +12,7 @@ import (
 // failed native operation.
 func localArchiveReason(a *session) string {
 	switch {
-	case a.Imported:
+	case a.Imported && a.Namespace == "":
 		return "导入的只读副本"
 	case a.NativeState == "deleted":
 		return "原会话已删除"

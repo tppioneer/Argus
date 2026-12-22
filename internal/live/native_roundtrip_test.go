@@ -1,0 +1,82 @@
+package live
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+// Opt-in bridge for the isolated, loopback-only CLI rehearsal. The driver
+// creates turn one outside Argus and independently reads back turn two.
+func TestNativeHandoff(t *testing.T) {
+	root := os.Getenv("ARGUS_HANDOFF_FIXTURE")
+	if root == "" {
+		t.Skip("requires temporary external CLI fixture")
+	}
+	agentID, path, thread := os.Getenv("ARGUS_FIXTURE_AGENT"), os.Getenv("ARGUS_FIXTURE_PROGRAM"), os.Getenv("ARGUS_FIXTURE_THREAD")
+	s, err := open(filepath.Join(root, "argus"), []string{path})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer Close(s)
+	p, err := s.register(filepath.Join(root, "project"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if agentID != "codex" {
+		s.book.paths[agentID] = path
+		s.DiscoverAgents()
+	}
+	if agentID == "codex" {
+		if err = s.SavePreferences(AgentPreferences{Index: true}); err != nil {
+			t.Fatal(err)
+		}
+		if n, e := s.ImportHistory(p.ID); e != nil || n != 1 {
+			t.Fatal(n, e)
+		}
+	}
+	candidates, err := s.DiscoverNative(agentID, path, p.ID)
+	if err != nil || len(candidates) != 1 {
+		t.Fatal("discover", err, len(candidates))
+	}
+	id, err := s.LinkNative(candidates[0].Token)
+	if err != nil {
+		t.Fatal("link", err)
+	}
+	a := s.sessions[id]
+	if a.Thread != thread || len(s.sessions) != 1 || a.Coverage == "full" && len(dialogue(a.Items)) != 2 {
+		t.Fatal("initial history", a.Thread, len(a.Items))
+	}
+	_, err = s.Dispatch(Command{ID: uid(), Action: "send", Session: id, ProjectID: p.ID, Directory: p.Directory, Agent: agentID, Program: path, Text: "followUP8812"})
+	if err != nil {
+		t.Fatal("send", err)
+	}
+	deadline := time.Now().Add(time.Minute)
+	for {
+		snap, e := s.Snapshot()
+		if e != nil {
+			t.Fatal(e)
+		}
+		v := snap.Sessions[0]
+		if v.State == "ready" && v.ExecutionID == "" {
+			t.Log("receipt", v.Notice, len(v.Messages))
+			if v.Thread != thread || len(dialogue(v.Messages)) < 2 || v.Messages[len(v.Messages)-1].Role != "assistant" {
+				t.Fatal("receipt incomplete")
+			}
+			break
+		}
+		if v.State == "offline" || time.Now().After(deadline) {
+			t.Fatal(v.State, v.Notice)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if _, err = s.Dispatch(Command{Action: "close", ID: uid(), Session: id, Program: path, Directory: p.Directory, ProjectID: p.ID, Agent: agentID}); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(time.Second)
+	n := len(a.Items)
+	if err = s.RefreshNative(id); err != nil || len(a.Items) != n {
+		t.Fatal("refresh", err, n, len(a.Items))
+	}
+}

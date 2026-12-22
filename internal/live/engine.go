@@ -17,6 +17,11 @@ type object map[string]any
 // Dispatch validates against current state, commits the intent, then releases it to
 // this session's private writer. Never hold the service mutex during pipe I/O.
 func (s *Service) Dispatch(c Command) (string, error) {
+	if c.Action == "send" {
+		if err := s.prepareNativeSend(c); err != nil {
+			return "", err
+		}
+	}
 	return s.dispatch(c, nil)
 }
 func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
@@ -84,7 +89,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	if e != nil {
 		return "", e
 	}
-	if a != nil && (a.Imported || a.Archived) {
+	if a != nil && (a.Imported && (a.Namespace == "" || a.Detached || a.Thread == "" || c.Action == "new" || c.EditPath != "" || c.ReadPath != "") || a.Archived) {
 		return "", stale
 	}
 	if external(c.Agent) || a != nil && external(a.Installation.Agent) {

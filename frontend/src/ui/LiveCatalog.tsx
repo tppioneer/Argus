@@ -28,7 +28,8 @@ export const listProject = (s: LiveSession) =>
   s.Archived ? s.ProjectID : s.ListProjectID || s.ProjectID
 export const inHistory = (s: LiveSession) => (s.Imported ? !s.Promoted : !!s.History)
 export function threadStatus(s: LiveSession) {
-  if (s.Imported || s.Archived) return '本地历史'
+  if (s.Namespace && !s.Archived && s.State === 'offline') return '可续聊'
+  if ((s.Imported && !s.Namespace) || s.Archived) return '本地历史'
   if (s.Installation?.Agent && s.Installation.Agent !== 'codex') return ''
   if (s.NativeState === 'deleted') return '原会话已删除'
   if (s.NativeState === 'archived') return 'Codex 已归档'

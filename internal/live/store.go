@@ -111,6 +111,7 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	checking                       bool
 	archiving                      bool
 	pendingAnswer                  *nativeAnswer
 	nativeGuide                    chan Item

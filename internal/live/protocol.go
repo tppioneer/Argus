@@ -84,7 +84,9 @@ func (a *session) threadCall(servers map[string]struct{}) action {
 		if a.Installation.Features.Pagination {
 			params["excludeTurns"] = true
 		}
-		params["model"] = a.Model
+		if a.Model != "" {
+			params["model"] = a.Model
+		}
 		return action{"thread/resume", "", params}
 	}
 	if a.Model != "" {
@@ -246,9 +248,10 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 			return none, true, "未确认项目、模型或只读沙箱，已停止连接"
 		}
 		if c.method == "thread/resume" {
-			if r.Thread.ID != a.Thread || r.ModelProvider != a.Provider || a.Model != r.Model {
+			if r.Thread.ID != a.Thread || r.ModelProvider != a.Provider || a.Model != "" && a.Model != r.Model {
 				return none, true, "原生线程、模型或提供方已变化"
 			}
+			a.Model = r.Model
 			return inventory(r.Thread.ID, c.method), false, ""
 		}
 		a.Model = r.Model

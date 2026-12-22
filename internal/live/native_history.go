@@ -236,3 +236,53 @@ func (s *Service) DetachNative(id string) error {
 	a.Detached = true
 	return s.commit(a, nil)
 }
+
+// A single explicit send may reopen its original binding. No delayed send
+// survives a failed handshake, a changed transcript, a restart or a timeout.
+func (s *Service) prepareNativeSend(c Command) error {
+	s.mu.Lock()
+	a := s.sessions[c.Session]
+	if a == nil || a.Namespace == "" {
+		s.mu.Unlock()
+		return nil
+	}
+	if a.Detached || a.Archived || a.Thread == "" || a.Installation.Agent != c.Agent || a.Program != c.Program || a.Directory != c.Directory || a.ProjectID != c.ProjectID || a.PendingNative || a.checking || len(a.Queue) > 0 {
+		s.mu.Unlock()
+		return stale
+	}
+	n := len(a.Items)
+	a.checking = true
+	s.mu.Unlock()
+	defer func() { s.mu.Lock(); a.checking = false; s.mu.Unlock() }()
+	if err := s.RefreshNative(c.Session); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	offline := a.State == "offline"
+	changed := len(a.Items) != n
+	s.mu.Unlock()
+	if !changed && offline {
+		if _, e := s.dispatch(Command{ID: uid(), Session: c.Session, Action: "resume", Agent: c.Agent, Program: c.Program, ProjectID: c.ProjectID, Directory: c.Directory}, nil); e != nil {
+			return e
+		}
+	}
+	deadline := time.Now().Add(45 * time.Second)
+	for {
+		s.mu.Lock()
+		state, notice, count := a.State, a.Notice, len(a.Items)
+		s.mu.Unlock()
+		if count != n {
+			return errors.New("原端有新消息，请阅读后再发送。草稿已保留")
+		}
+		if state == "ready" {
+			return nil
+		}
+		if state != "connecting" || time.Now().After(deadline) {
+			if notice != "" {
+				return errors.New(notice)
+			}
+			return stale
+		}
+		time.Sleep(60 * time.Millisecond)
+	}
+}

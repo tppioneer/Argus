@@ -128,13 +128,13 @@ export function HistoryOptions({
     <>
       <h3>
         <History size={16} />
-        历史会话
+        旧版只读索引
       </h3>
       <div className="pref-group">
         <div className="pref-row">
           <div>
             <strong>在本机建立会话索引</strong>
-            <small>手动导入只读副本，原始记录保留在 Codex。</small>
+            <small>可在上方查找并关联原线程，核对成功后可续聊。</small>
           </div>
           <button
             className="pref-switch"

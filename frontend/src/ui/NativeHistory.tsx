@@ -3,7 +3,7 @@ import { History } from 'lucide-react'
 import { host } from '../client/projectBots.js'
 
 type Row = { Token: string; Project: string; Title: string; Updated: string; Coverage: string }
-const available = new Set<string>([])
+const available = new Set<string>(['codex'])
 export function NativeHistory({
   agent,
   program,
