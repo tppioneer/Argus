@@ -137,5 +137,5 @@ func (c codexAdapter) Inspect(ctx context.Context, info agent.Installation) agen
 		req.method("thread/turns/list", "threadId", "cursor", "sortDirection", "itemsView", "limit") &&
 		loadSchema(root, "v2/ThreadTurnsListResponse").Properties.has("data", "nextCursor")
 	info.Reason = ""
-	return info
+	return discoverModels(ctx, info)
 }

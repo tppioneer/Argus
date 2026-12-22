@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"os/exec"
 
 	"sync/atomic"
 	"time"
@@ -36,14 +37,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 			s.commit(a, nil)
 		}
 	}()
-	args := []string{"app-server", "--listen", "stdio://"}
-	for _, key := range []string{"shell_tool", "unified_exec", "multi_agent", "multi_agent_v2", "hooks", "apps", "plugins", "shell_snapshot"} {
-		args = append(args, "-c", "features."+key+"=false")
-	}
-	args = append(args, "-c", `web_search="disabled"`)
-	cmd := agentCommand(ctx, program, args...)
-	cmd.Dir = dir
-	prepare(cmd)
+	cmd := codexServer(ctx, program, dir)
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return
@@ -102,7 +96,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 		return json.NewEncoder(in).Encode(msg) == nil
 	}
-	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.90"}, "capabilities": object{"experimentalApi": true}}}) {
+	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.91"}, "capabilities": object{"experimentalApi": true}}}) {
 		return
 	}
 	for {
@@ -169,4 +163,16 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 			}
 		}
 	}
+}
+
+func codexServer(ctx context.Context, program, dir string) *exec.Cmd {
+	args := []string{"app-server", "--listen", "stdio://"}
+	for _, key := range []string{"shell_tool", "unified_exec", "multi_agent", "multi_agent_v2", "hooks", "apps", "plugins", "shell_snapshot"} {
+		args = append(args, "-c", "features."+key+"=false")
+	}
+	args = append(args, "-c", `web_search="disabled"`)
+	cmd := agentCommand(ctx, program, args...)
+	cmd.Dir = dir
+	prepare(cmd)
+	return cmd
 }

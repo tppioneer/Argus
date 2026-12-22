@@ -27,3 +27,9 @@
 - Windows 在命令解析后按已知包名核对 bin 声明。识别本机原生程序及 npm 或 pnpm 的标准 node_modules 布局，兼容 .bin 目录。脚本包装只提供位置，启动实际入口用参数数组。保留旧原生目录用于旧会话和无入口清单的发行包。自定义 PowerShell 函数和 WSL 不在范围内。
 - 首次接入按产品折叠 OpenCode 通道，显示本机发现的来源与所选数量。此阶段不展示未经核验的型号或账号，选择后再检查协议。同一路径串行探测，不同程序可并行。未通过的结果最多复用十秒，可强制刷新。
 - 本地核验包含安装目录及首选恢复、Node 包声明启动、Go 主流程、前端 32 项和 13 个契约事件，冻结资料 39 份。Windows 原生入口与 WebView2 截图见发布附件，测试环境不代表用户账号或所有包管理器发行形态。
+
+### [AG-15 · 0.6.0.91](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.91)
+
+- ScanAgent 返回的 Installation 增加 ModelSource，与 Models、DefaultModel 一起标识来源。Codex 的短时独立进程只初始化、读取配置与分页模型列表，不建会话。OpenCode 使用隔离环境的 models 命令，未报告默认时显示首个候选，已保存的 provider/model 优先。Antigravity 取 ACP 选项，ZCode 取当前配置，DSH 仅列当前执行配置固定的模型。没有查询能力时不编造结果。重新检测可刷新目录。
+- Preferences.Products 按产品保存 Default、Disabled。Codex 详情勾选、默认星标进入草稿。保存后新会话可用检测结果，原手动池保持兼容。历史索引仍需明确保存导入。
+- Linux 使用临时账号目录、独立官方 Codex CLI 和本地回环服务跑通 TestCodexConversation。0.172.0 报告 12 个模型，0.179.0 报告 13 个，均读取配置默认 gpt-5.4，完成流式对话和重开，原始配置未变。此计数随 CLI 和环境变化。未连接商业模型验证额度。

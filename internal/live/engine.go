@@ -101,7 +101,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			a.Isolated = true
 			a.TaskBranch = "argus/" + a.ID
 		}
-		if err = s.allocate(a, c.Model); err != nil {
+		if err = s.allocate(a, c.Model, info.Models...); err != nil {
 			return "", err
 		}
 		if batch != nil {

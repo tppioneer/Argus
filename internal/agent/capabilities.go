@@ -14,7 +14,7 @@ type Features struct {
 	Text, Stream, Queue, Steer, Interrupt, Resume, Pagination, Questions, ReadOnly, StructuredEdit bool
 }
 type Installation struct {
-	DefaultModel                            string
+	DefaultModel, ModelSource               string
 	Models                                  []string
 	Protocol, Account, Reply, Tools         string
 	Agent, Path, Source, Version, Transport string

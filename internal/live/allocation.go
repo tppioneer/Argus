@@ -85,14 +85,20 @@ func (s *Service) ModelPool() (Pool, error) {
 	}
 	return p, rows.Err()
 }
-func (s *Service) allocate(a *session, request string) error {
+func (s *Service) allocate(a *session, request string, available ...string) error {
 	p, e := s.pool()
 	if e != nil {
 		return e
 	}
+	pref, e := s.preferences()
+	if e != nil {
+		return e
+	}
+	profile := pref.Products["codex"]
+	p.Models = slices.DeleteFunc(p.Models, func(m string) bool { return slices.Contains(profile.Disabled, m) })
 	a.assignment = "本机默认"
 	if request != "" && request != "auto" {
-		if !slices.Contains(p.Models, request) {
+		if !slices.Contains(p.Models, request) && (!slices.Contains(available, request) || slices.Contains(profile.Disabled, request)) {
 			return errors.New("模型目录已更新，请重新选择")
 		}
 		a.Model = request
@@ -100,6 +106,10 @@ func (s *Service) allocate(a *session, request string) error {
 		return nil
 	}
 	if len(p.Models) == 0 {
+		if slices.Contains(available, profile.Default) && !slices.Contains(profile.Disabled, profile.Default) {
+			a.Model = profile.Default
+			a.assignment = "产品默认"
+		}
 		return nil
 	}
 	best := p.Cursor % len(p.Models)

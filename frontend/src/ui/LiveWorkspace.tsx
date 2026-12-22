@@ -202,10 +202,15 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const native = useInstallation(
     agentId,
     session?.Program,
-    session ? offline : isOpen && agentId !== 'opencode' && dialog !== 'settings' && dialog !== 'profile',
+    session
+      ? offline
+      : isOpen && agentId !== 'opencode' && dialog !== 'settings' && dialog !== 'profile',
   )
   const probe = session ? native : !isOpen ? codex : agentId === 'opencode' ? openCode : native
   const installation = session && !offline ? session.Installation : probe.info
+  const codexChoices = [...new Set([...pool.Models, ...(codex.info?.Models ?? [])])].filter(
+    (m) => !preferences.Products?.codex?.Disabled?.includes(m),
+  )
   const program = session?.Program || installation?.Path || ''
   const features = installation?.Features
   const canResume =
@@ -626,7 +631,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           visible={bots}
           projects={projects}
           initial={projectID}
-          programs={codex.list.filter(usable).map(i => i.Path)}
+          programs={codex.list.filter(usable).map((i) => i.Path)}
           sessions={sessions}
           pick={pick}
           folder={folder}
@@ -982,17 +987,24 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           ) : agentId === 'dsh' ? (
                             'deepseek-v4-flash'
                           ) : isOpen ? (
-                            preferences.OpenModel || '请配置模型'
+                            preferences.OpenModel || installation?.Models?.[0] || '请配置模型'
                           ) : null) ||
-                          (!pool.Models.length ? (
+                          (!codexChoices.length ? (
                             '本机默认模型'
                           ) : (
                             <Dropdown
                               label="分配模型"
                               heading="按会话负载选择"
                               options={[
-                                { label: '自动轮询', value: 'auto' },
-                                ...pool.Models.map((value) => ({
+                                {
+                                  label: pool.Models.length
+                                    ? '自动轮询'
+                                    : preferences.Products?.codex?.Default ||
+                                      installation?.DefaultModel ||
+                                      '本机默认模型',
+                                  value: 'auto',
+                                },
+                                ...codexChoices.map((value) => ({
                                   value,
                                   label: value,
                                   description: '占用 ' + (pool.Loads[value] ?? 0),
@@ -1216,7 +1228,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         >
           {(draft, edit) => (
             <>
-              <h3>本机 Agent</h3>
               <AgentHistory
                 codex={codex}
                 open={openCode}

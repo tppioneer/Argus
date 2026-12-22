@@ -16,7 +16,12 @@ import (
 const agentPrefsSchema = `CREATE TABLE agent_preferences(id INTEGER PRIMARY KEY CHECK(id=1),data TEXT NOT NULL);
 INSERT INTO agent_preferences VALUES(1,'{}');`
 
+type ProductModels struct {
+	Default  string
+	Disabled []string
+}
 type AgentPreferences struct {
+	Products                   map[string]ProductModels
 	Web, Markdown, DisplayName string
 	ExpandHistory              bool
 	OpenModel, Scope           string

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { host } from '../client/projectBots.js'
+import { ProductDetail, HistoryOptions, type ProductModels } from './ProductDetail.js'
 import { Dropdown } from './Dropdown.js'
 import { InstallationPanel } from './AgentCapabilities.js'
 import { useInstallation } from '../client/capabilities.js'
 type Probe = ReturnType<typeof useInstallation>
 export type AgentSettings = {
+  Products?: Record<string, ProductModels> | null
   Web?: string
   Markdown?: string
   DisplayName?: string
@@ -31,6 +33,7 @@ export function AgentHistory({
   save: (p: AgentSettings) => void
 }) {
   const [note, tell] = useState('')
+  const [detail, show] = useState(false)
   const [login, set] = useState('')
   useEffect(() => set(''), [codex.info?.Path])
   async function importHistory() {
@@ -43,11 +46,36 @@ export function AgentHistory({
       tell(String(e))
     }
   }
+  if (detail)
+    return (
+      <ProductDetail
+        id="codex"
+        title="Codex"
+        defaultAgent
+        back={() => show(false)}
+        models={codex.info?.Models || []}
+        source={codex.info?.ModelSource}
+        current={codex.info?.DefaultModel}
+        profile={form.Products?.codex || {}}
+        update={(codex) => edit({ ...form, Products: { ...form.Products, codex } })}
+      >
+        <HistoryOptions
+          index={form.Index}
+          scope={form.Scope}
+          change={(Index, Scope) => edit({ ...form, Index, Scope })}
+          submit={importHistory}
+          note={note}
+        />
+      </ProductDetail>
+    )
   return (
     <section className="history-config">
       <InstallationPanel product="codex" name="Codex" probe={codex} expanded />
       <div>
-        本机默认模型 ·{' '}
+        <button className="guide" onClick={() => show(true)}>
+          管理 Codex 模型
+        </button>
+        {codex.info?.DefaultModel || '本机默认模型'}
         <button
           className="guide"
           disabled={!codex.info?.Path}
@@ -61,40 +89,27 @@ export function AgentHistory({
         </button>{' '}
         {login}
       </div>
-      <label>
-        <input
-          type="checkbox"
-          checked={form.Index}
-          onChange={(e) => edit({ ...form, Index: e.target.checked })}
-        />{' '}
-        允许索引本机 Codex 历史
-      </label>
-      <div>
-        <Dropdown
-          label="历史范围"
-          heading="仅匹配项目目录"
-          value={form.Scope || 'current'}
-          busy={!form.Index}
-          options={[
-            { value: 'current', label: '当前项目' },
-            { value: 'all', label: '全部已添加项目' },
-          ]}
-          select={(Scope) => edit({ ...form, Scope })}
-        />
-        <button className="guide" disabled={!form.Index} onClick={importHistory}>
-          保存并导入
-        </button>
-      </div>
-      <small>手动导入只读对话副本。关闭后保留已导入会话。</small>
-      {note && <small role="status">{note}</small>}
       <InstallationPanel product="opencode" name="OpenCode" probe={open} />
       <label>
         OpenCode 默认模型{' '}
-        <input
-          placeholder="provider/model"
-          value={form.OpenModel}
-          onChange={(e) => edit({ ...form, OpenModel: e.target.value.trim() })}
-        />
+        {open.info?.Models?.length ? (
+          <Dropdown
+            label="OpenCode 默认模型"
+            heading="本机模型"
+            busy={false}
+            value={form.OpenModel || open.info.Models[0] || ''}
+            options={[
+              ...new Set([...(form.OpenModel ? [form.OpenModel] : []), ...open.info.Models]),
+            ].map((value) => ({ label: value, value }))}
+            select={(OpenModel) => edit({ ...form, OpenModel })}
+          />
+        ) : (
+          <input
+            placeholder="provider/model"
+            value={form.OpenModel}
+            onChange={(e) => edit({ ...form, OpenModel: e.target.value.trim() })}
+          />
+        )}
       </label>
       <small>使用 OpenCode 本机授权。仅发送对话文本，不启用工具。</small>
       {additionalPrograms.map((id) => (

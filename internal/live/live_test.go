@@ -204,6 +204,10 @@ func TestCodexConversation(t *testing.T) {
 	if e != nil || info.Reason != "" || !info.Features.Steer || !info.Features.Resume || !info.Features.Pagination || !info.Features.Interrupt || !info.Features.Stream || !info.Features.Queue {
 		t.Fatal("protocol declaration", info.Features, info.Reason, e)
 	}
+	if len(info.Models) == 0 || info.DefaultModel != "gpt-5.4" {
+		t.Fatal("Codex model discovery", info.ModelSource, info.DefaultModel)
+	}
+	t.Log("Model discovery", info.ModelSource, len(info.Models))
 	t.Log("Codex", info.Version, "capabilities", info.Features)
 	a := send("", "new", "ALPHA", "")
 	live := wait(a, func(v View) bool {

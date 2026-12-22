@@ -67,6 +67,14 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 	}
 	if c.Action == "new" {
 		pref, err := s.preferences()
+		if strings.HasPrefix(c.Agent, "opencode") {
+			if pref.OpenModel == "" && len(info.Models) > 0 {
+				pref.OpenModel = info.Models[0]
+			}
+			if slices.Contains(info.Models, c.Model) {
+				pref.OpenModel = c.Model
+			}
+		}
 		if c.Agent == "agy" || c.Agent == "zcode" {
 			pref.OpenModel = info.DefaultModel
 			if c.Model != "" && c.Model != "auto" && slices.Contains(info.Models, c.Model) {
@@ -273,11 +281,7 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 	cmd.WaitDelay = 2 * time.Second
 	cmd.Dir = filepath.Join(filepath.Dir(s.directory), "opencode")
 	e := os.MkdirAll(cmd.Dir, 0700)
-	for _, v := range os.Environ() {
-		if !strings.HasPrefix(strings.ToUpper(v), "OPENCODE_") {
-			cmd.Env = append(cmd.Env, v)
-		}
-	}
+	cmd.Env = isolatedEnv("OPENCODE_", "XDG_CONFIG_HOME=", "NODE_OPTIONS=", "NODE_PATH=")
 	cmd.Env = append(cmd.Env, "XDG_CONFIG_HOME="+cmd.Dir, "OPENCODE_DISABLE_PROJECT_CONFIG=1", "OPENCODE_DISABLE_AUTOUPDATE=1", "OPENCODE_DISABLE_DEFAULT_PLUGINS=1", "OPENCODE_DISABLE_MODELS_FETCH=1", `OPENCODE_CONFIG_CONTENT={"permission":{"*":"deny"},"share":"disabled"}`)
 	cmd.Stdin = strings.NewReader(text)
 	parts, ok, failed, limited := 0, false, false, false

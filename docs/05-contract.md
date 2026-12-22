@@ -573,3 +573,13 @@ Markdown 围栏 mermaid 使用隔离的渲染线程，chart 支持 JSON 数值�
 ### AG-13 · 本机 CLI 多版本选择
 
 `DiscoverAgents()` 保持被动枚举。`ScanAgent(id, pinned, force) → Installation[]` 返回指定通道核验后的所有候选，可用项优先。同组保持发现顺序，强制时绕过缓存。非空 pinned 仅匹配原程序。无匹配返回 []。例如 ScanAgent("codex", "", true) 重新识别所有本机 Codex。原 InspectAgent 仍精确核对执行路径。[设计](109-agent-selection.md)
+
+### 本机安装返回示例（AG-15）
+
+ScanAgent 返回数组。以下字段摘自单个安装的模型信息，示例省略其他型号和协议字段。
+
+```json
+{"Agent":"codex","ModelSource":"Codex model/list","DefaultModel":"gpt-5.4","Models":["gpt-5.4","gpt-5.3-codex"]}
+```
+
+模型列表允许为空。默认配置和 CLI 报告列表均不承诺已授权。SavePreferences 的 Products 以产品 ID 为键，例如 `{"codex":{"Default":"gpt-5.4","Disabled":["gpt-5.3-codex"]}}`，旧配置缺项沿用本机默认。

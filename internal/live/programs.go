@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -96,7 +97,7 @@ func (s *Service) DesktopPresent(id string) bool {
 }
 func (n nativeProgram) Inspect(ctx context.Context, i agent.Installation) agent.Installation {
 	if n.inspect != nil {
-		return n.inspect(ctx, i)
+		return discoverModels(ctx, n.inspect(ctx, i))
 	}
 	i.Reason = "已定位程序，暂未核验协议与工具权限"
 	return i
@@ -114,9 +115,9 @@ func (s *Service) HandoffTargets(id string) ([]agent.Installation, error) {
 	if e != nil {
 		return nil, e
 	}
-	return s.catalog.Preferred(func(id string) bool {
-		return id != from && (!strings.HasPrefix(id, "opencode") || pref.OpenModel != "")
-	}), nil
+	return eligiblePrograms(pref, s.catalog.Preferred(func(id string) bool {
+		return id != from
+	})), nil
 }
 
 func (s *Service) WorkerPrograms() ([]agent.Installation, error) {
@@ -127,7 +128,13 @@ func (s *Service) WorkerPrograms() ([]agent.Installation, error) {
 	if e != nil {
 		return nil, e
 	}
-	return s.catalog.Preferred(func(id string) bool {
-		return external(id) && (!strings.HasPrefix(id, "opencode") || pref.OpenModel != "")
-	}), nil
+	return eligiblePrograms(pref, s.catalog.Preferred(func(id string) bool {
+		return external(id)
+	})), nil
+}
+
+func eligiblePrograms(pref AgentPreferences, list []agent.Installation) []agent.Installation {
+	return slices.DeleteFunc(list, func(i agent.Installation) bool {
+		return strings.HasPrefix(i.Agent, "opencode") && pref.OpenModel == "" && len(i.Models) == 0
+	})
 }
