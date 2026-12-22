@@ -13,7 +13,6 @@ jobs:
   main-flow:
     outputs:
       version: ${{ steps.stage.outputs.version }}
-      source: ${{ steps.stage.outputs.source }}
     runs-on: windows-latest
     timeout-minutes: 22
     defaults:
@@ -219,5 +218,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.main-flow.outputs.version }}
-          SOURCE: ${{ needs.main-flow.outputs.source }}
         run: bash .github/scripts/publish-preview.sh

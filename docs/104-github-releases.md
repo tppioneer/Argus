@@ -21,3 +21,9 @@
 [GA-02 验收](103-profile-upgrade.md) 的源码为 [31ef477](https://github.com/tppioneer/Argus/commit/31ef477f8d08eade2344b95fbde779a4bc3e31e8)，安装 ZIP 在后续提交 bb3ab8e 归档。v0.6.0.76 指向原始构建提交。仅此一次提取原始 EXE，并按[三份原始 SHA-256](21-windows-release.md#ga-02--06076-历史归档)核验两份 ZIP 与 EXE。REL-01 不改变客户端版本。
 
 本地检查覆盖前端 32 项主流程、Go 主流程和 vet、39 份设计参考、Windows 交叉打包及两个 ZIP 的校验。Windows 实际安装和公开附件以对应的 CI 和 Release 为准。
+
+### 首版核验记录
+
+- [Windows CI](https://github.com/tppioneer/Argus/actions/runs/50946337707) 的主流程、两版 Codex 与适配器检查通过。CI 读取原始归档并上传到草稿。回填老版本时，Actions 对既有草稿的发布请求返回 403。维护者通道创建指向 31ef477 的标签并只更新草稿发布状态。复跑发布作业通过，未替换任何附件。
+- 公开状态为 Pre-release。重新下载四个附件，三份文件经 SHA256SUMS.txt 校验，并与 GA-02 归档逐字节核对一致。[清单](https://github.com/tppioneer/Argus/releases/download/v0.6.0.76/SHA256SUMS.txt) 本身的 SHA-256 为 `83ce582e9e8efbbe09e2eb9d88b74fb5f205c91bb888609adcea5170a6caa489`。
+- 首次回填逻辑随验收结束移除。后续草稿直接绑定工单提交，公开时只修改发布状态。新工单创建草稿、上传、检查和发布的主流程已用本地模拟接口演练。首次新版本自动发布的线上结果待下一张工单记录。
