@@ -597,3 +597,6 @@ AG-17 在 ModelPool 返回值中增加 Products，示例为 `{"codex":{"Cursor":
 Codex 使用 turn/start 或 turn/steer 的 text 和 image，ACP 根据 promptCapabilities.image 传图片。文本适配器收到标明文件名和边界的正文。待发送内容随准备态或队列持久化，发起后投影仅含名称与 MIME，客户端快照不回传文件体。模型服务、CLI 自身和本地队列仍可能保留内容。附件不授予写入权限。
 
 侧栏与顶部共用 OrganizeSession、ArchivePreview、Archive、RestoreArchive。两条同名记录以 ID 区分，单条归档限定 Clean=false，操作后由 ReadEvents 刷新。
+
+### FIX-14 · 直接首发
+Enter 或点击发送只下发一个 new，示例 `{Action:"new", Model:"auto", Isolated:true, Text:"核对登录流程"}`，其余命令字段沿用原约定。新会话 Automatic 标识轮询。宿主在锁内选择产品的空闲参与项，满载时 State=waiting_model，第一条消息为 prepared，执行记录为 queued，保留同一命令、会话和执行 ID。名额释放时复查目录和启用项，按到达顺序派发。等待中可用 stop 加 Target=ExecutionID 取消。退出后只保留未发送历史。Mock 沿用 startAuto 和原调度器。模型占用只读查询 ModelPool。固定模型及已有会话不因首发等待逻辑阻塞。

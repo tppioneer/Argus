@@ -25,6 +25,7 @@ export type LiveItem = {
   State: string
 }
 export type LiveSession = {
+  Automatic?: boolean
   Isolated?: boolean
   PendingNative?: boolean
   ListProjectID?: string

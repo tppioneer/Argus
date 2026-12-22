@@ -609,7 +609,11 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.equal(await input.inputValue(), '保留当前草稿')
     })
     await run(async (page, click, capture) => {
-      await enter(page)
+      const draft = await enter(page)
+      await draft.fill('检查登录超时问题，补充回归测试。')
+      const isolate = page.getByRole('checkbox', { name: '使用独立工作区', exact: true })
+      await isolate.check()
+      await capture('codex-direct')
       await page.locator('.live-history button').first().click()
       await click('执行记录')
       const records = page.locator('.execution-records')

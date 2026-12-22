@@ -114,6 +114,10 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		if c.Agent == "dsh" {
 			a.Provider = "deepseek-official"
 		}
+		if a.State == "waiting_model" {
+			a.attachment = attachment
+			return s.waitForModel(a, c, Item{ID: c.ID, ExecutionID: uid(), Role: "user", Text: c.Text, Files: c.Files}, text)
+		}
 		s.sessions[a.ID] = a
 		s.order = append([]string{a.ID}, s.order...)
 	} else if a == nil || a.Installation.Agent != c.Agent || a.ProjectID != c.ProjectID || a.Directory != c.Directory || a.Program != c.Program {
@@ -244,15 +248,8 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		return "", e
 	}
 	if c.Action == "new" || c.Action == "send" {
-		if native {
-			a.attachment = attachment
-			s.startNative(a, text, c.Files)
-			return a.ID, nil
-		}
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-		a.checkCancel = cancel
-		s.wg.Add(1)
-		go s.runOpen(ctx, cancel, a, text)
+		a.attachment = attachment
+		s.sendExternal(a, text, c.Files)
 	}
 	return a.ID, nil
 }

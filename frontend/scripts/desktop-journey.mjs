@@ -643,7 +643,6 @@ export async function walkthrough(run) {
     await capture('pool-preview')
     await modelPicker.press('Escape')
     await draft.press('Enter')
-    await click('模拟分配')
     await page.locator('.thread-title .running').waitFor()
     await settled(page)
     assert.equal((await checkpoint(page)).sessions[0].modelId, prediction)

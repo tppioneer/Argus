@@ -69,6 +69,9 @@ func (s *Service) SavePreferences(p AgentPreferences) error {
 		}
 	}
 	_, e = s.db.Exec("UPDATE agent_preferences SET data=?", string(encode(p)))
+	if e == nil {
+		s.releaseFirstTurns()
+	}
 	return e
 }
 func (s *Service) LoginState(path string) string {

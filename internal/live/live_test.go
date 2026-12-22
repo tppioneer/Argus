@@ -161,6 +161,7 @@ func TestCodexConversation(t *testing.T) {
 	send := func(id, op, text, turn string) string {
 		c := Command{ID: uid(), Session: id, Action: op, Text: text, Turn: turn, Directory: s.directory, Program: exe}
 		if text == "ALPHA" {
+			c.Model = "auto"
 			c.Files = []Attachment{{Name: "note.txt", Data: "YXJndXMtZmlsZS1vaw=="}, {Name: "screen.png", Data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="}}
 		}
 		session, e := s.Dispatch(c)
@@ -215,11 +216,27 @@ func TestCodexConversation(t *testing.T) {
 	}
 	t.Log("Model discovery", info.ModelSource, len(info.Models))
 	t.Log("Codex", info.Version, "capabilities", info.Features)
+	if e = s.SetPool([]string{"gpt-5.4"}); e != nil {
+		t.Fatal(e)
+	}
+	// One occupied slot. Releasing it must dispatch the original item, including attachments.
+	occupied := newSession()
+	occupied.Session = Session{ID: uid(), Installation: info, Model: "gpt-5.4", State: "running", ExecutionID: uid(), ProjectID: s.projects[0].ID, Directory: s.directory}
+	s.sessions[occupied.ID] = occupied
 	a := send("", "new", "ALPHA", "")
+	queued := wait(a, func(v View) bool { return v.State == "waiting_model" })
+	if calls.Load() != 0 || len(queued.Messages) != 1 {
+		t.Fatal("expected one queued first turn")
+	}
+	s.mu.Lock()
+	delete(s.sessions, occupied.ID)
+	s.releaseFirstTurns()
+	s.mu.Unlock()
+	t.Log("First automatic message waited for its model")
 	live := wait(a, func(v View) bool {
 		return len(v.Messages) >= 2 && v.Messages[1].Text == "OK" && v.Messages[1].State == "streaming"
 	})
-	if !filesSeen.Load() || len(live.Messages[0].Files) != 2 || live.Messages[0].Text != "ALPHA" {
+	if live.ExecutionID != queued.ExecutionID || live.Model != "gpt-5.4" || !filesSeen.Load() || len(live.Messages[0].Files) != 2 || live.Messages[0].Text != "ALPHA" {
 		t.Fatal("message attachments not confirmed", filesSeen.Load(), len(live.Messages[0].Files))
 	}
 	t.Log("A streaming partial text before turn completion, file and image received")

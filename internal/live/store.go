@@ -30,6 +30,7 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	Automatic                                                                                     bool   `json:",omitempty"`
 	Isolated                                                                                      bool   `json:",omitempty"`
 	Pinned, History                                                                               bool   `json:",omitempty"`
 	ListProjectID                                                                                 string `json:",omitempty"`
@@ -81,6 +82,8 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	firstTurns []initialTurn
+
 	integrating        context.CancelFunc
 	connection         func(context.Context, *nativeTurn) *exec.Cmd
 	prepareProvider    func(string)
@@ -352,6 +355,9 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 		terminal = a.states[a.Ship.Execution]
 	}
 	clear(a.states)
+	if !inUse(a) && a.State != "waiting_model" {
+		s.releaseFirstTurns()
+	}
 	if terminal != "" {
 		s.finishPrompt(a, terminal)
 	}

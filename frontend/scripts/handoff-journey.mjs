@@ -21,7 +21,6 @@ export async function handoffJourney(run) {
     const box = page.getByRole('textbox', { name: '任务草稿' })
     await box.fill(sourceTask)
     await box.press('Enter')
-    await click('模拟分配')
     await page.locator('article').getByRole('radio').last().press('Space')
     await click('确认选择')
     const completed = page.locator('.thread-title .completed')

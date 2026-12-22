@@ -6,6 +6,7 @@ case "$(cut -d' ' -f1 ticket.txt)" in
     AG-17) ref=18-pool; scene=agent-pool ;;
     FIX-13) ref=08-new-project; scene=new-project ;;
     FIX-12) ref=09-session; scene=attachments ;;
+    FIX-14) ref=09-session; scene=direct ;;
     UI-RE-01) ref=09-session; scene=start ;;
     UI-RE-02) ref=02-connect; scene=onboarding ;;
     UI-RE-03) ref=07A-project; scene=project-page ;;

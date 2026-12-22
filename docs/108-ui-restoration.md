@@ -43,7 +43,7 @@
 
 ### UI-RE-04
 
-共用 DraftHeader 和 AllocationSummary，展示选择的执行者、模型与负载。轮询池或可隔离 Git 项目才显示任务预览。独立 Codex 的可修改会话使用服务端生成的分支名，批准修改后再建工作树，沿用现有路径和清理核对。
+共用 DraftHeader 和 AllocationSummary，展示选择的执行者、模型与负载。按 FIX-14，首发直接提交，隔离选项提前至输入框下方，轮询满载时直接排队。独立 Codex 的可修改会话使用服务端生成的分支名，批准修改后再建工作树，沿用现有路径和清理核对。
 
 [Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.82/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.82/Comparison.png)
 

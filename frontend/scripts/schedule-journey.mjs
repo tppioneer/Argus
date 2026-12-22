@@ -181,7 +181,6 @@ export async function providerDelay(run) {
     const box = page.getByRole('textbox', { name: '任务草稿' })
     await box.fill('登录失效后恢复页面')
     await box.press('Enter')
-    await click('确认排队')
     await page
       .locator('article')
       .getByText(/模型受限/)

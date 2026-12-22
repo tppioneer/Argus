@@ -2,7 +2,6 @@ package live
 
 import (
 	"argus.local/desktop/internal/agent"
-	"context"
 	"database/sql"
 	"errors"
 	"slices"
@@ -57,6 +56,13 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", unavailable
 	}
 	a := s.sessions[c.Session]
+	if a != nil && a.State == "waiting_model" {
+		if c.Action != "stop" || c.Target != a.ExecutionID {
+			return "", stale
+		}
+		a.disconnect("已取消排队，首条消息未发送")
+		return a.ID, s.commit(a, &c)
+	}
 	if a != nil && a.shipping() && c.Action != "stop" {
 		return "", errors.New("请等待本轮交付回执")
 	}
@@ -193,6 +199,12 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			return "", errors.New("原 Codex 安装不可用，请核对安装目录")
 		}
 		a.Installation = info
+		if a.State == "waiting_model" {
+			if change.Path != "" {
+				a.Changes = append(a.Changes, change)
+			}
+			return s.waitForModel(a, c, it, "")
+		}
 		a.State = "connecting"
 		a.Notice = ""
 		start = true
@@ -303,11 +315,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", err
 	}
 	if start {
-		ctx, cancel := context.WithCancel(context.Background())
-		l := &link{cancel: cancel, out: make(chan action, 8)}
-		a.link = l
-		s.wg.Add(1)
-		go s.run(ctx, a, l, a.Program, a.Directory)
+		s.connectFirst(a)
 	} else if call.method != "" {
 		a.post(call)
 	}

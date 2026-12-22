@@ -49,10 +49,13 @@ func (s *Service) SetPool(models []string) error {
 		clean = append(clean, v)
 	}
 	_, e := s.db.Exec("UPDATE model_pool SET models=?,cursor=0 WHERE id=1", string(encode(clean)))
+	if e == nil {
+		s.releaseFirstTurns()
+	}
 	return e
 }
 func inUse(a *session) bool {
-	return a != nil && a.ExecutionID != "" && !a.waiting() && a.State != "review" && a.State != "offline"
+	return a != nil && a.ExecutionID != "" && !a.waiting() && a.State != "review" && a.State != "waiting_model" && a.State != "offline"
 }
 func (s *Service) pool() (Pool, error) {
 	p := Pool{Loads: map[string]int{}, Recent: []Allocation{}}
@@ -173,6 +176,9 @@ func (s *Service) allocate(a *session, request string, info agent.Installation, 
 		a.assignment = "固定"
 		return nil
 	}
+	if len(rotation) == 0 && request == "auto" && !batch {
+		return errors.New("当前产品没有参与轮询的模型，请在设置中选择")
+	}
 	if len(rotation) == 0 || request == "default" || (!batch && request == "" && pref.ModelMode == "fixed") {
 		a.assignment = "本机默认"
 		defaults := []string{profile.Default, info.DefaultModel}
@@ -197,6 +203,11 @@ func (s *Service) allocate(a *session, request string, info agent.Installation, 
 		if load.Loads[rotation[k]] < load.Loads[rotation[best]] {
 			best = k
 		}
+	}
+	a.Automatic = true
+	if !batch && request == "auto" && load.Loads[rotation[best]] > 0 {
+		a.State = "waiting_model"
+		return nil
 	}
 	a.Model = rotation[best]
 	a.assignment = "低负载轮询"

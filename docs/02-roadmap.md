@@ -222,3 +222,6 @@ UI-RE-10 后交付 0.6.0.89。[公共发现与选择](109-agent-selection.md) �
 
 ### 本机工作台修复
 接 AG-17 按 [工作台 OpenSpec](../openspec/changes/restore-workbench-actions/tasks.md) 顺序交付 FIX-13（新建项目）和 FIX-12（消息附件、单 Agent 与侧栏整理），每单独立体验版。
+
+### 首发与模型菜单
+[直接首发 OpenSpec](../openspec/changes/direct-model-dispatch/tasks.md) 接 FIX-12，按 FIX-14、FIX-15 依次发布。首发交互以本轮工单为准，取代旧版任务预览和确认排队步骤。

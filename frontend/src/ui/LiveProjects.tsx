@@ -124,6 +124,8 @@ export function LiveProjects({
                   <i aria-label="待处理" />
                 ) : s.Queue?.length ? (
                   <small>排队 {s.Queue.length}</small>
+                ) : s.State === 'waiting_model' ? (
+                  <small>排队中</small>
                 ) : s.State === 'running' ? (
                   <i aria-label="运行中" />
                 ) : null}

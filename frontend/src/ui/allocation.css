@@ -66,15 +66,17 @@ dialog[open]:has(.allocation) {
 }
 .allocation-isolate {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   cursor: pointer;
-  margin: 0 0 12px;
+  width: 100%;
+  margin: 9px 0 0;
+  font-size: 13px;
 }
 .allocation-isolate input {
   width: 16px;
   height: 16px;
-  margin: 4px 0 0 2px;
+  margin: 0 0 0 3px;
   accent-color: var(--accent);
 }
 .allocation-isolate small {
@@ -89,4 +91,14 @@ dialog[open]:has(.allocation) {
 .allocation-path code {
   margin-left: 8px;
   user-select: text;
+}
+
+.draft .allocation-isolate small {
+  font-size: 12px;
+}
+.model-estimate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

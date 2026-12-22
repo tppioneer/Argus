@@ -25,8 +25,8 @@ import { ProjectIcon, Welcome } from './Workspace.js'
 import { LiveProjectPage } from './LiveProjectPage.js'
 import { LiveProjects } from './LiveProjects.js'
 import { DraftHeader } from './Workspace.js'
-import { AllocationSummary } from './Allocation.js'
-import { Dialog as PreviewDialog } from './Controls.js'
+import { IsolationChoice, AllocationSummary } from './Allocation.js'
+import { Dialog } from './Controls.js'
 import type { Preferences } from '../contracts/local.js'
 import { resolveDecision, type LiveDecision } from '../client/live.js'
 import { AnswerReceipt, LiveDecisionCard, DecisionInbox, type Choices } from './LiveDecision.js'
@@ -36,6 +36,7 @@ import './live.css'
 import './scrollbars.css'
 
 const label: Record<string, string> = {
+  waiting_model: '等待空闲模型',
   delivering: '交付中',
   testing: '运行测试',
   review: '等待确认',
@@ -125,11 +126,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     | 'projects'
     | 'inbox'
     | 'edit'
+    | 'occupancy'
     | 'records'
     | ''
   >('')
   const [pool, updatePool] = useState<Pool>({ Models: [], Loads: {}, Recent: [] })
-  const [preview, showPreview] = useState(false)
   const [isolated, isolate] = useState(false)
   const [requested, chooseModel] = useState('')
   useEffect(() => {
@@ -142,7 +143,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     return () => {
       active = false
     }
-  }, [dialog, id, preview, data?.Seq])
+  }, [dialog, id, data?.Seq])
   const [botPage, navigateBot] = useState<{ project?: string; name?: string }>({})
   const [catalog, showCatalog] = useState(false)
   const [listing] = useState(() => ({
@@ -355,8 +356,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       if (dialog === 'inbox') back()
       else input.current?.focus({ preventScroll: true })
     } catch (e) {
-      showPreview(false)
-      isolate(false)
       report(e instanceof Error ? e.message : '请核对此次决定的送达状态')
     } finally {
       lock(false)
@@ -441,7 +440,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     })
   }
   useLayoutEffect(() => {
-    if (!showing || bots || preview) return
+    if (!showing || bots) return
     const pos = memory.positions.get(key)
     follow.current = pos?.follow ?? true
     if (reader.current)
@@ -451,7 +450,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     el.focus({ preventScroll: true })
     el.setSelectionRange(pos?.start ?? el.value.length, pos?.end ?? el.value.length, pos?.direction)
     el.scrollTop = pos?.top ?? 0
-  }, [key, showing, memory, bots, catalog, preview])
+  }, [key, showing, memory, bots, catalog])
   useLayoutEffect(() => {
     const node = reader.current
     if (node && follow.current) node.scrollTop = node.scrollHeight
@@ -509,7 +508,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         Program: program,
         Directory: directory,
       })
-      showPreview(false)
       isolate(false)
       if (include) {
         drafts.delete(key)
@@ -525,8 +523,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         select(next)
       }
     } catch (e) {
-      showPreview(false)
-      isolate(false)
       report(e instanceof Error ? e.message : '操作未确认，请先核对会话状态')
     } finally {
       lock(false)
@@ -537,23 +533,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const automatic = !id && model === 'auto' && route.models.length > 0
   const canIsolate = !id && !isOpen && !!project?.Branch && !!features?.StructuredEdit
   const predicted = (automatic ? route.next : model === 'default' ? fixed : model) || '本机默认模型'
-  const send = () => {
-    if (
-      !id &&
-      (canIsolate ||
-        (automatic &&
-          (requested === 'auto' ||
-            !!profile.Pool ||
-            (product === 'codex' && !!pool.Models.length)))) &&
-      canSend &&
-      message
-    ) {
-      save()
-      showPreview(true)
-      return
-    }
-    void submit(!id ? 'new' : queueing ? 'enqueue' : 'send')
-  }
+  const send = () => void submit(!id ? 'new' : queueing ? 'enqueue' : 'send')
   const folder = () => open('create')
   return (
     <DesktopFrame
@@ -733,6 +713,20 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                       onClick={() => inspect(change.CommandID)}
                     >
                       <Files size={16} />
+                    </button>
+                  )}
+                  {session?.Automatic && (
+                    <button className="guide" onClick={() => open('occupancy')}>
+                      模型占用
+                    </button>
+                  )}
+                  {state === 'waiting_model' && (
+                    <button
+                      className="guide"
+                      disabled={busy}
+                      onClick={() => void submit('stop', session?.ExecutionID)}
+                    >
+                      取消排队
                     </button>
                   )}
                   {session?.Archived && (
@@ -996,6 +990,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           </>
                         )}
                         {session?.Model ||
+                          (state === 'waiting_model' ? '等待空闲模型' : '') ||
                           (id || choicesForProduct.length < 2 ? (
                             fixed || '本机默认模型'
                           ) : (
@@ -1081,7 +1076,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   <button className="live-path" title={directory} onClick={manage}>
                     本地环境
                   </button>
-                  {automatic && <small>预计使用 {predicted}</small>}
+                  {automatic && (
+                    <small className="model-estimate" title={predicted}>
+                      {(route.loads[predicted] ?? 0) > 0
+                        ? '模型忙碌，发送后排队'
+                        : '预计使用 ' + predicted}
+                    </small>
+                  )}
                   <span>
                     <ShieldCheck size={14} />
                     {canEdit ? (
@@ -1112,6 +1113,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     )}
                   </span>
                 </footer>
+                {canIsolate && (
+                  <IsolationChoice checked={isolated} disabled={busy} change={isolate} />
+                )}
               </div>
               {change?.Exit != null && !reviewing && !code && (
                 <button className="result-entry" onClick={() => inspect(change.CommandID)}>
@@ -1142,59 +1146,29 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           />
         )}
       </div>
-      {preview && (
-        <PreviewDialog
-          title="单个 Agent · 任务预览"
-          close={() => {
-            showPreview(false)
-          }}
-          busy={busy}
-        >
+      {dialog === 'occupancy' && session && (
+        <Dialog title="模型占用" close={back}>
           <section className="allocation">
             <AllocationSummary
               project={project?.Name || directory}
-              branch={project?.Branch}
-              task={message}
+              branch={session.TaskBranch || project?.Branch}
+              task={messages.find((m) => m.Role === 'user')?.Text || session.Title}
               agent={agentId}
               name={agentLabel}
-              model={predicted}
-              mode={automatic ? '自动轮询' : '固定模型'}
-              load={'占用 ' + (route.loads[predicted] ?? 0) + ' 个会话'}
+              model={session.Model || '等待空闲模型'}
+              mode={session.Automatic ? '自动轮询' : '固定模型'}
+              load={
+                session.Model ? '占用 ' + (route.loads[session.Model] ?? 0) + ' 个会话' : '排队中'
+              }
             />
-            {canIsolate && (
-              <label className="allocation-isolate">
-                <input
-                  type="checkbox"
-                  checked={isolated}
-                  onChange={(e) => isolate(e.target.checked)}
-                />
-                <span>
-                  使用独立工作区<small>批准首次修改后创建独立分支和工作树。</small>
-                </span>
-              </label>
+            {session.Workspace && (
+              <div className="allocation-path">
+                独立工作区 <code>{session.Workspace}</code>
+              </div>
             )}
-            <p>预览不占用模型。确认时按最新负载分配。</p>
-            <footer className="review-actions">
-              <button
-                disabled={busy}
-                onClick={() => {
-                  showPreview(false)
-                }}
-              >
-                返回编辑
-              </button>
-              <button
-                className="primary"
-                disabled={!canSend || busy}
-                onClick={() => void submit('new')}
-              >
-                开始执行
-              </button>
-            </footer>
           </section>
-        </PreviewDialog>
+        </Dialog>
       )}
-
       {dialog === 'records' && session && (
         <ExecutionHistory session={session} close={() => open('')} />
       )}
