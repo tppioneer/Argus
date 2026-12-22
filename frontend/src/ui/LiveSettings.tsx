@@ -6,6 +6,7 @@ import { host } from '../client/projectBots.js'
 import type { AgentSettings } from './AgentHistory.js'
 type Theme = Preferences['theme']
 export function LiveSettings({
+  initial,
   children,
   preferences,
   save,
@@ -15,6 +16,7 @@ export function LiveSettings({
   reminder,
   close,
 }: {
+  initial?: Page
   children: (draft: AgentSettings, edit: (value: AgentSettings) => void) => React.ReactNode
   preferences: AgentSettings
   save: (p: AgentSettings) => void
@@ -24,7 +26,7 @@ export function LiveSettings({
   reminder: (t: string) => void
   close: () => void
 }) {
-  const [page, choose] = useState<Page>('Agent 与模型')
+  const [page, choose] = useState<Page>(initial ?? 'Agent 与模型')
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState(theme)
   const [when, setWhen] = useState(timing)
@@ -162,7 +164,7 @@ export function LiveSettings({
           <div className="pref-about">
             <img src={brand} width="72" alt="" />
             <h2>Argus</h2>
-            <small>Windows x64 · 0.6.0.78</small>
+            <small>Windows x64 · 0.6.0.79</small>
           </div>
           <div className="pref-group">
             <Row title="本机工作区" note="本机 Agent 独立运行，使用本机账号和授权。">

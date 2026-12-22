@@ -122,7 +122,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   }, [epoch])
 
   const [dialog, open] = useState<
-    'space' | 'search' | 'settings' | 'projects' | 'inbox' | 'edit' | 'records' | ''
+    'profile' | 'space' | 'search' | 'settings' | 'projects' | 'inbox' | 'edit' | 'records' | ''
   >('')
   const [pool, updatePool] = useState<Pool>({ Models: [], Loads: {}, Recent: [] })
   const [model, chooseModel] = useState('auto')
@@ -172,11 +172,15 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const agentLabel = programNames[agentId] || agentId
   // Settings and new sessions discover current installations. Existing sessions
   // always use a separate probe bound to the executable of the original thread.
-  const codex = useInstallation('codex', '', (!session && !isOpen) || dialog === 'settings')
+  const codex = useInstallation(
+    'codex',
+    '',
+    (!session && !isOpen) || dialog === 'settings' || dialog === 'profile',
+  )
   const openCode = useInstallation(
     'opencode',
     '',
-    (!session && agentId === 'opencode') || dialog === 'settings',
+    (!session && agentId === 'opencode') || dialog === 'settings' || dialog === 'profile',
   )
   const native = useInstallation(
     agentId,
@@ -514,7 +518,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             botPage={bots}
             search={() => open('search')}
             pendingProjects={rules.map((r) => r.Directory)}
-            displayName={preferences.DisplayName || '本地项目'}
+            profile={() => open('profile')}
+            displayName={preferences.DisplayName || '本地用户'}
             space={() => open('space')}
             rules={rules.length}
             bots={() => {
@@ -1058,8 +1063,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           busy={busy}
         />
       )}
-      {dialog === 'settings' && (
+      {(dialog === 'settings' || dialog === 'profile') && (
         <LiveSettings
+          initial={dialog === 'profile' ? '个人资料' : undefined}
           preferences={preferences}
           save={setPreferences}
           theme={theme}

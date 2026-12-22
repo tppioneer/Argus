@@ -13,6 +13,7 @@ files=(Argus-Setup-Windows-x64.exe Argus-Windows-x64.zip Argus-Device-Check.zip)
 sha256sum "${files[@]}" > actual.txt
 diff -u <(tr -d '\r' < SHA256SUMS.txt) actual.txt
 files+=(SHA256SUMS.txt)
+source ../.github/scripts/ui-evidence.sh
 
 # Draft releases are visible to this job via the authenticated list endpoint.
 releases=$(gh api --paginate "$repo/releases?per_page=100" | jq -sc --arg tag "$tag" 'add | map(select(.tag_name == $tag))')
@@ -29,6 +30,14 @@ if [[ "$release" == null ]]; then
         echo '- Argus-Device-Check.zip　可选的现场验收工具'
         echo
         echo "[安装和恢复]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/21-windows-release.md) · [Windows 验收]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+        if [[ -f Comparison.png ]]; then
+            link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag"
+            echo
+            echo "[Windows 运行截图]($link/Windows.png) · [原型 $ref]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$baseline/design/screenshots/$ref.png)"
+            echo
+            echo "左为原型，右为 Windows WebView2。使用独立测试目录和回环模型，数据和窗口尺寸有差异。"
+            echo "![界面对照]($link/Comparison.png)"
+        fi
     } > notes.md
     echo "Creating pre-release draft for $tag"
     release=$(gh api "$repo/releases" -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" \
@@ -47,7 +56,7 @@ if [[ $(jq -r .draft <<<"$release") == true ]]; then
     done
 fi
 assets=$(gh api "$repo/releases/$id/assets")
-[[ $(jq length <<<"$assets") == 4 ]]
+[[ $(jq length <<<"$assets") == ${#files[@]} ]]
 for file in "${files[@]}"; do
     digest="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
     jq -e --arg file "$file" --arg digest "$digest" \

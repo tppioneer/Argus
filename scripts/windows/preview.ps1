@@ -3,7 +3,7 @@
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $subject = git log -1 --format=%s
-if ($subject -cnotmatch '^([A-Z][A-Z0-9]*-[0-9]+(?:\.[0-9]+)? · .+) · Windows (\d+\.\d+\.\d+\.\d+)$') {
+if ($subject -cnotmatch '^([A-Z][A-Z0-9]*(?:-[A-Z]+)*-[0-9]+(?:\.[0-9]+)? · .+) · Windows (\d+\.\d+\.\d+\.\d+)$') {
     Write-Host 'No completed Windows ticket in this push.'
     return
 }

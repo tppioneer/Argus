@@ -22,3 +22,9 @@
 每项先核对原型标注、操作与能力，再复用组件，检查 Mock 和本机主流程。Windows CI 使用独立用户目录、官方 CLI 和本机回环模型。运行截图与左右对照图随该工单发布，不进入安装包。左为固定原型，右为本次运行，数据、可用操作和窗口大小可能不同。对照图用于人工复核，不代表逐像素相同或外部服务已验收。原设备的 DPI 和账号场景另验。
 
 ## 实施记录
+
+### UI-RE-01
+
+导航顺序、置顶会话的项目行、添加项目、归档和个人资料入口共用 WorkbenchRail 与 ProjectRow。新建和切换项目仍由各自数据源处理。标题栏 46、项目栏 266、导航 37、会话 33 CSS 像素沿用基线令牌，紧凑状态按容器收窄。发布脚本接受 UI-RE 编号并校验两张图片的摘要。
+
+[Windows 截图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.79/Windows.png) · [对照图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.79/Comparison.png)
