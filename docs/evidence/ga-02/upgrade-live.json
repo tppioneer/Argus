@@ -1,0 +1,49 @@
+{
+  "version": "0.6.0.76",
+  "fromVersion": "0.6.0.74",
+  "profilesPreserved": true,
+  "installed": {
+    "integrity": true,
+    "linkedRecords": true,
+    "phase": "live-current",
+    "schema": 10
+  },
+  "portable": {
+    "integrity": true,
+    "linkedRecords": true,
+    "phase": "live-current",
+    "schema": 10
+  },
+  "sharedProfile": {
+    "integrity": true,
+    "linkedRecords": true,
+    "phase": "live-current",
+    "schema": 10
+  },
+  "restoredFromSnapshot": {
+    "integrity": true,
+    "linkedRecords": true,
+    "phase": "live-current",
+    "schema": 10
+  },
+  "beforeUpgrade": {
+    "integrity": true,
+    "linkedRecords": true,
+    "phase": "live-seed",
+    "schema": 9
+  },
+  "snapshots": [
+    {
+      "integrity": true,
+      "linkedRecords": true,
+      "phase": "live-backup",
+      "schema": 9
+    },
+    {
+      "integrity": true,
+      "linkedRecords": true,
+      "phase": "live-backup",
+      "schema": 9
+    }
+  ]
+}

@@ -29,3 +29,20 @@ Windows x64 0.6.0.76 · [OpenSpec](../openspec/changes/profile-upgrade/design.md
 - 记录来自固定数据。未连接用户账号、在线模型或企业 MR 服务。未进行故障注入。
 
 本地验证通过前端主流程和契约回放、Go 主流程与 vet、冻结参考及 OpenSpec。Windows 构建与交互验收单独记录。便携包 SHA-256 为 6a4f0e409b3b70e458c8d74417b3b5c831ade2507a40dfb2f185443d3b6b2cf3。
+
+## Windows 交付
+
+[构建 31ef477](https://github.com/tppioneer/Argus/actions/runs/50935407462) · [安装包](../releases/0.6.0.76/Argus-Setup-Windows-x64.zip) · [SHA-256](../releases/0.6.0.76/Argus-Setup-Windows-x64.zip.sha256)
+
+[Windows 本机会话验收记录](evidence/ga-02/upgrade-live.json) · [Mock 工作区记录](evidence/ga-02/upgrade-profile.json) · [Windows 原始验收归档](https://github.com/tppioneer/Argus/actions/runs/50935407462/artifacts/17494448953)
+
+| Windows 主流程 | 核对结果 |
+| --- | --- |
+| 覆盖安装及首次启动 | 旧版文件哈希在启动前不变，启动后 v9 → v10，旧副本 v9 可读 |
+| 免安装 ZIP 解压后独立升级 | v9 → v10，旧副本 v9 可读，原始关联保留 |
+| 便携版打开安装版用户目录 | v10，仍为同一份升级前快照 |
+| 从安装版旧快照恢复后用便携版启动 | v10，原记录关联、SQLite 完整性检查通过 |
+| 卸载安装版 | 原库、升级前快照、便携资料和还原库哈希不变 |
+| 模拟工作区 | v2 → v3，恢复后消息、偏好和检查点一致 |
+
+安装程序和便携包均未签名。首次打开新结构后不建议直接降级，详见[本地恢复步骤](21-windows-release.md#从升级前快照恢复)。

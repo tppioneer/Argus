@@ -2,7 +2,7 @@
 
 **GA-02 · Windows 0.6.0.76**　[安装版与便携版的本地数据升级和恢复](docs/103-profile-upgrade.md)
 
-[下载 0.6.0.75 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.75/Argus-Setup-Windows-x64.zip) · [0.6.0.76 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
+[下载 0.6.0.76 Windows x64 安装包](https://github.com/tppioneer/Argus/raw/main/releases/0.6.0.76/Argus-Setup-Windows-x64.zip) · [0.6.0.76 便携包](https://github.com/tppioneer/Argus/raw/main/releases/Argus-Windows-x64.zip) · [本机 Agent 检测与使用](docs/60-agent-capabilities.md)
 
 **GA-02**　安装版与免安装版共用本机用户资料。退出旧版后覆盖安装，或将便携包解压到新目录再运行。.75 升到 .76 无需转换数据库。[备份与恢复说明](docs/21-windows-release.md#从升级前快照恢复)
 

@@ -1,10 +1,10 @@
 # Windows x64 安装与恢复
 
-当前便携版和安装版均为 0.6.0.75。Mock 数据库保持版本 3，独立 Codex 会话库使用版本 10。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
+当前便携版和安装版均为 0.6.0.76。Mock 数据库保持版本 3，独立 Codex 会话库使用版本 10。Windows 10/11 x64 需要 WebView2 Runtime。便携版和安装版均未签名。安装器不联网、不自动启动、不申请管理员权限。用户应核对来源和 SHA-256，遵循所在组织的软件策略。
 
 ## 本轮使用哪个版本
 
-V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。V0.9.1 的 #9、#10、#11 依次对应 .72、.73、.74。GA-01 的 .75 包含以上全部修复。一般使用请安装 .75。各期归档保留原始构建和校验值，供定位版本使用。
+V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。V0.9.1 的 #9、#10、#11 依次对应 .72、.73、.74。GA-01 的 .75 包含以上全部修复。[GA-02 的 .76](103-profile-upgrade.md) 统一安装版与便携版的升级和备份流程，推荐使用 .76。各期归档保留原始构建和校验值，供定位版本使用。
 
 - **升级顺序**　如需单独验证 V0.9.1，请先安装 .74 再升级 .75。首次打开 .75 时会在用户目录的 `.argus/db` 中备份原有的 v9 会话库，并迁移到 v10。旧客户端无法直接使用 v10 库。并排核对请使用独立的 Windows 用户。
 - **验证入口**　打开 Bot 任务后，Node 项目的命令批准卡提供“相关测试与基线对照”。按测试名称片段运行，选中至少两个同一提交的候选任务做集成。工作台的“搜索”可用单号找回原会话。详见 [V0.9.1 验证](101-scoped-verification.md) 和 [GA-01 验证](102-live-catalog.md)。
@@ -42,6 +42,17 @@ V0.5 的 #3 至 #8 对应 0.6.0.58 至 .63。V0.6 至 V0.9 对应 .64 至 .71。
 - Go 主流程用临时目录生成含项目、会话、消息、偏好的 schema 1 库。核对迁移后的记录和独立备份，从备份恢复到另一临时目录后再读取。
 - Windows CI 用固定的 M01 便携包作为旧版程序，套用同一安装模板，在临时目录安装、启动、退出，再写入模拟会话和偏好并覆盖升级到当前编译的生产宿主。另在全新目录恢复 v2 快照。核对完整检查点，卸载后检查两份用户数据仍在。另用验收宿主演练 WebView2 工作台与持久化。只走正常流程。
 - 在 Windows 上使用 PowerShell 7 运行 scripts/windows/build.ps1，然后使用 Inno Setup 6 和 scripts/windows/installer.ps1 打包。标准安装向导为英文。输出在 build/installer，保留主程序及两份第三方声明。未做代码签名、应用商店分发和自动更新。
+
+## GA-02 · 0.6.0.76 交付文件
+
+[安装 ZIP](../releases/0.6.0.76/Argus-Setup-Windows-x64.zip) 和 [SHA-256](../releases/0.6.0.76/Argus-Setup-Windows-x64.zip.sha256) 来自 [31ef477 的 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/50935407462/artifacts/17494798287)。解压后运行 Argus-Setup-Windows-x64.exe。详见[设计与实测记录](103-profile-upgrade.md)。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| 安装 ZIP | `34b4314ab97b1819eede56520d06a636b26ef2b77ca380b3afa6ab3e942a2551` |
+| 压缩包内安装程序 | `5ef2389ac50e635933716566cde23d3f32e0c684952c66dd00ca3c70873810c8` |
+| [便携 ZIP](https://github.com/tppioneer/Argus/raw/31ef477f8d08eade2344b95fbde779a4bc3e31e8/releases/Argus-Windows-x64.zip) | `6a4f0e409b3b70e458c8d74417b3b5c831ade2507a40dfb2f185443d3b6b2cf3` |
+| [现场 ZIP](https://github.com/tppioneer/Argus/raw/31ef477f8d08eade2344b95fbde779a4bc3e31e8/releases/Argus-Device-Check.zip) | `b8554d191e0e108c828a791850d4aec516cd4c83e89eb8b5fdc99d71b6037d34` |
 
 ## GA-01 · 0.6.0.75 交付文件
 
