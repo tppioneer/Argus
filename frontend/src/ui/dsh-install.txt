@@ -1,0 +1,6 @@
+请帮我安装并验证 DeepSeek Harness（DSH），供 Argus 使用。
+
+1. 检查 Node.js、npm、Get-Command dsh -All 和 dsh --version，核对官方 @deepseek-ai/dsh 包的 lib/bin.js 与 acp profile。
+2. 缺少 CLI 时使用 npm install -g @deepseek-ai/dsh@0.3.0-rc.4。该版本的插件布局已在 Argus 联验。安装后检查 npm root -g 下的官方入口、dsh-base 和 dsh-acp-app。不要改动插件或跳过 Argus 的布局校验。
+3. 只使用 Test-Path Env:DEEPSEEK_API_KEY 检查变量是否存在。如需配置，由我在本机私下完成，不索要、不打印、不写入脚本或聊天。请勿启动 Web UI 代替 ACP。
+4. 汇报路径、版本和环境变量是否存在。环境变量变化后从已生效的环境重启 Argus，在「设置 → Agent 与模型」展开 DeepSeek Harness 并重新检测，核对 ACP 和模型状态。

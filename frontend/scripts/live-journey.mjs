@@ -159,13 +159,52 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
     await card.getByText('查看安装位置', { exact: true }).waitFor()
     return card
   }
-  const enter = async (page) => {
+  const readGuide = (file) =>
+    readFileSync(new URL('../src/ui/' + file + '.txt', import.meta.url), 'utf8')
+      .replaceAll('\r\n', '\n')
+      .trim()
+  const guides = [
+    ['Codex', 'codex'],
+    ['OpenCode', 'opencode'],
+    ['DeepSeek Harness', 'dsh'],
+    ['Antigravity', 'agy'],
+    ['ZCode', 'zcode'],
+  ]
+  async function checkPrompt(page, root, product) {
+    const button = root.getByRole('button', { name: '复制安装提示词', exact: true })
+    await button.click()
+    await root.getByRole('button', { name: '已复制', exact: true }).waitFor()
+    const content = await page.evaluate(() => window.wails.Clipboard.Text())
+    const expected = readGuide('install-common') + '\n\n' + readGuide(product + '-install')
+    assert.equal(content.replaceAll('\r\n', '\n'), expected)
+    if (product === 'codex') assert.match(expected, /^npm install -g @openai\/codex$/m)
+  }
+  const enter = async (page, verifyGuides = false) => {
     page.setDefaultTimeout(30000)
     await page.locator('button.mock').click()
     const button = (name) => page.getByRole('button', { name, exact: true })
     await button('使用默认目录').waitFor()
     await button('设置').click()
     await detected(page)
+    if (verifyGuides) {
+      const settings = page.locator('.history-config')
+      for (const [name, product] of [...guides, ['OpenCode ACP', 'opencode']]) {
+        const card = settings.locator('.agent-device[aria-label="本机 ' + name + '"]')
+        if (name !== 'Codex' && name !== 'OpenCode') {
+          await settings.locator('.native-program > summary').filter({ hasText: name }).click()
+        }
+        await checkPrompt(page, card, product)
+        await card.getByRole('button', { name: '官方文档' }).waitFor()
+        const command = card.getByRole('button', { name: /^复制.*命令$/ })
+        const expected = await command.getAttribute('title')
+        await command.click()
+        await card.getByTitle(expected, { exact: true }).getByText('已复制').waitFor()
+        assert.equal(await page.evaluate(() => window.wails.Clipboard.Text()), expected)
+      }
+      console.log(
+        'Windows clipboard verified for all six local program cards and terminal commands.',
+      )
+    }
     await page.keyboard.press('Escape')
     await button('使用默认目录').click()
     await page.locator('.draft .fixed-agent').waitFor()
@@ -182,13 +221,19 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       if (!(await page.locator('.scan').isVisible())) await click('重新检测')
       await page.locator('.agent-card').waitFor()
       await capture('codex-install')
-      await click('复制安装提示词')
-      await page.getByRole('button', { name: '已复制', exact: true }).waitFor()
-      const expected = readFileSync(new URL('../src/ui/codex-install.txt', import.meta.url), 'utf8')
-      const copied = await page.evaluate(() => window.wails.Clipboard.Text())
-      assert.equal(copied.replaceAll('\r\n', '\n'), expected.replaceAll('\r\n', '\n'))
-      console.log('Windows clipboard matches the complete Codex CLI installation prompt.')
+      await checkPrompt(page, page.locator('.setup-helpers'), 'codex')
       await capture('codex-copied')
+      await click('安装指引')
+      const directory = page.getByRole('dialog', { name: 'Agent 安装指引' })
+      await directory.waitFor()
+      await capture('codex-agent-guides')
+      for (const [name, product] of guides) {
+        const row = directory.getByRole('group', { name, exact: true })
+        await checkPrompt(page, row, product)
+        await row.getByRole('button', { name: '官方文档' }).waitFor()
+      }
+      await directory.getByRole('button', { name: '关闭', exact: true }).click()
+      console.log('Five complete Windows installation prompts verified.')
       await click('连接 Codex')
       await page.getByText('初始化完成，已接入 1 个 Agent').waitFor()
       await click('打开本地项目')
@@ -207,7 +252,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         .getByRole('button', { name: '完成', exact: true })
         .click()
       await page.getByRole('dialog').waitFor({ state: 'hidden' })
-      const input = await enter(page)
+      const input = await enter(page, true)
       await capture('codex-start')
       await input.fill(title)
       await input.press('Enter')

@@ -1,0 +1,6 @@
+请帮我安装并验证独立 ZCode CLI，供 Argus 使用。
+
+1. 检查 Node.js 和现有独立发行包。核对包名 zcode-runtime、bin/zcode.mjs、agent/zcode.cjs 和 app-server --stdio 能力。ZCode 桌面版和其他同名 npm 包不能替代此入口。
+2. 缺少独立包时，先查阅 https://github.com/zai-org/ZCode 的官方 CLI 构建与发行说明。优先使用可核验的 Windows 独立发行包。若只有源码或桌面版，报告现状并先征得我同意再按官方说明构建，不下载第三方重打包、不修改桌面安装目录。
+3. 仅在当前 PowerShell 窗口设置 $env:ZCODE_DATA_BASE_DIR = Join-Path $HOME '.argus\zcode'，不要修改全局变量。按官方 CLI 指南在该独立目录复用或由我配置模型。不要复制其他客户端凭据。
+4. 汇报独立包版本和 bin/zcode.mjs 的完整路径。提醒我在 Argus「设置 → Agent 与模型 → ZCode」指定该文件并重新检测，核对 ZCode Protocol、模型和只读分析状态。

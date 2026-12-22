@@ -1,18 +1,69 @@
-button.copy-install {
+button.copy-install,
+button.install-help,
+.install-actions button {
   color: var(--accent);
-  min-width: 128px;
   padding: 5px 8px;
+  gap: 5px;
   font-size: 13px;
   white-space: nowrap;
 }
 button.copy-install[data-state='copied'] {
   color: var(--argus-success);
 }
-button.copy-install[data-state='failed'] {
+button.copy-install[data-state='failed'],
+.install-actions small {
   color: var(--argus-warning);
 }
-.agent-device .copy-install {
-  margin: 6px 0 -3px -8px;
+.install-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.install-actions small {
+  flex-basis: 100%;
+}
+.agent-device .install-actions {
+  margin: 7px 0 -4px -8px;
+}
+.agent-device .install-actions button {
   font-size: 12px;
-  min-width: 0;
+}
+.install-directory {
+  font-size: 13px;
+}
+.install-directory p,
+.install-row small {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.install-directory p:first-child {
+  padding-bottom: 13px;
+}
+.install-directory p:last-child {
+  padding-top: 14px;
+  border-top: var(--rule);
+}
+.install-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-top: var(--rule);
+  padding: 13px 0;
+}
+.install-row b {
+  font-weight: 600;
+}
+.install-row small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+}
+.install-row .install-actions {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+.install-row .copy-install {
+  min-width: 122px;
 }

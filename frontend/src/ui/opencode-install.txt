@@ -1,0 +1,6 @@
+请帮我安装并验证 OpenCode CLI，供 Argus 的 Run 和 ACP 通道共用。
+
+1. 用 Get-Command opencode -All 查找程序，核对 opencode --version、opencode run --help 和 opencode acp --help。确认原生 opencode.exe 可用，run 支持 --pure、--format、--model，acp 支持 --pure。桌面客户端不能替代 CLI。
+2. 如果缺少 CLI，使用官方发行渠道。Argus 已联验的 Windows 示例为 npm install -g opencode-ai@1.19.6，先确认 Node.js 和 npm 可用。已有兼容安装时无需更换包名或版本。安装后定位实际 opencode.exe，不能只提供 npm 的 .cmd 启动脚本。
+3. 用 opencode auth list 检查已配置的提供商，保留原授权。仅在缺少需要的授权时，提示我自行运行 opencode auth login 并在终端完成登录。用 opencode models 确认可用的 provider/model。
+4. 汇报原生路径、版本和两个通道的能力。在 Argus 的「设置 → Agent 与模型」填写已有的 provider/model，重新检测 OpenCode 和 OpenCode ACP。需要时在 ACP 卡片指定原生程序路径。

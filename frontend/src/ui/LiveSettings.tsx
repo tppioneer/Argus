@@ -6,7 +6,10 @@ import { host } from '../client/projectBots.js'
 import type { AgentSettings } from './AgentHistory.js'
 const pages = [
   ['常规', '外观 主题 亮色 深色 浏览器 网址 网页 打开方式 Markdown Chrome VS Code'],
-  ['Agent 与模型', '接入 模型池 限流 429 登录 模型目录 历史索引'],
+  [
+    'Agent 与模型',
+    '安装 指引 Codex OpenCode DeepSeek Harness DSH Antigravity agy ZCode 接入 模型池 限流 429 登录 模型目录 历史索引',
+  ],
   ['通知与专注', '决定 提醒'],
   ['项目与会话', '工作树 Worktree 默认 导入 历史'],
   ['个人资料', '名称 用户'],
@@ -188,7 +191,7 @@ export function LiveSettings({
           )}
           {current === 5 && (
             <p>
-              Argus · Windows x64 · 0.6.0.76
+              Argus · Windows x64 · 0.6.0.77
               <br />
               本机 Agent 独立运行。Mock 体验保留在单独的工作区。
             </p>

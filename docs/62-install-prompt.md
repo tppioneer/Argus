@@ -1,8 +1,10 @@
 # R04 · 复制 Codex CLI 安装提示词
 
-Windows x64 0.6.0.37 在「接入本机 Agent」主按钮下方提供「复制安装提示词」。点击复制完整的[原文](../frontend/src/ui/codex-install.txt)，按钮短暂显示「已复制」。同一行仍可重新检测，页面不展开正文。未找到本机程序时，设置中心和真实会话的 Codex 卡片也提供入口。
+> 本页保留 R04 历史验收记录。自 [AG-11 · 0.6.0.77](105-agent-install.md) 起，安装引导覆盖五款产品，Codex 不再指定安装版本。
 
-提示词保留用户指定的安装目标 0.179.0。若用户在其他工具中执行这段提示词，可能改变全局 npm 安装版本。Argus 只负责复制文本，不安装软件、不改代理、不读取凭据或自动发送消息，也不会把这个版本作为接入限制。兼容性仍由[本机能力检测](60-agent-capabilities.md)判断。
+Windows x64 0.6.0.37 在「接入本机 Agent」主按钮下方提供「复制安装提示词」。点击复制完整的[当时的原文](https://github.com/tppioneer/Argus/blob/v0.6.0.76/frontend/src/ui/codex-install.txt)，按钮短暂显示「已复制」。同一行仍可重新检测，页面不展开正文。未找到本机程序时，设置中心和真实会话的 Codex 卡片也提供入口。
+
+当时的提示词保留用户指定的安装目标 0.179.0。若用户在其他工具中执行这段提示词，可能改变全局 npm 安装版本。Argus 只负责复制文本，不安装软件、不改代理、不读取凭据或自动发送消息，也不会把这个版本作为接入限制。兼容性仍由[本机能力检测](60-agent-capabilities.md)判断。
 
 [OpenSpec](../openspec/changes/copy-codex-install-prompt/design.md) · [React 组件](../frontend/src/ui/CopyInstallPrompt.tsx) · [Windows 验收流程](../frontend/scripts/live-journey.mjs)
 

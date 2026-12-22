@@ -1,9 +1,77 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Copy } from 'lucide-react'
-import prompt from './codex-install.txt?raw'
+import { createPortal } from 'react-dom'
+import { Check, Copy, ExternalLink, Terminal } from 'lucide-react'
+import { host } from '../client/projectBots.js'
+import { Dialog } from './Controls.js'
+import codexIcon from '@lobehub/icons-static-svg/icons/openai.svg'
+import openIcon from '@lobehub/icons-static-svg/icons/opencode.svg'
+import dshIcon from '@lobehub/icons-static-svg/icons/deepseek.svg'
+import agyIcon from '@lobehub/icons-static-svg/icons/antigravity.svg'
+import zcodeIcon from '@lobehub/icons-static-svg/icons/zai.svg'
+import common from './install-common.txt?raw'
+import codex from './codex-install.txt?raw'
+import opencode from './opencode-install.txt?raw'
+import dsh from './dsh-install.txt?raw'
+import agy from './agy-install.txt?raw'
+import zcode from './zcode-install.txt?raw'
 import './copy-install.css'
 
-export function CopyInstallPrompt() {
+const guides = {
+  codex: {
+    name: 'Codex',
+    icon: codexIcon,
+    prompt: codex,
+    hint: '复用本机 CLI 和已有登录',
+    label: '复制登录检查命令',
+    command: 'codex login status',
+  },
+  opencode: {
+    name: 'OpenCode',
+    icon: openIcon,
+    prompt: opencode,
+    hint: 'Run 和 ACP 共用同一个 CLI',
+    label: '复制授权检查命令',
+    command: 'opencode auth list',
+  },
+  dsh: {
+    name: 'DeepSeek Harness',
+    icon: dshIcon,
+    prompt: dsh,
+    hint: '需要 Node.js 和本机 API 密钥',
+    label: '复制环境检查命令',
+    command: 'Test-Path Env:DEEPSEEK_API_KEY',
+  },
+  agy: {
+    name: 'Antigravity',
+    icon: agyIcon,
+    prompt: agy,
+    hint: '先在 Argus 准备专用配置，再登录',
+    label: '复制登录命令',
+    command: 'agy acp --app-data-dir argus-acp --login',
+  },
+  zcode: {
+    name: 'ZCode',
+    icon: zcodeIcon,
+    prompt: zcode,
+    hint: '需要独立包中的 bin/zcode.mjs',
+    label: '复制配置命令',
+    command: "$env:ZCODE_DATA_BASE_DIR = Join-Path $HOME '.argus\\zcode'",
+  },
+}
+export type Product = keyof typeof guides
+const products = Object.keys(guides) as Product[]
+
+function CopyButton({
+  text,
+  label,
+  title,
+  command = false,
+}: {
+  text: string
+  label: string
+  title: string
+  command?: boolean
+}) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -11,27 +79,98 @@ export function CopyInstallPrompt() {
   async function copy() {
     window.clearTimeout(timer.current)
     try {
-      if (window.wails?.Clipboard) await window.wails.Clipboard.SetText(prompt)
-      else await navigator.clipboard.writeText(prompt)
+      if (window.wails?.Clipboard) await window.wails.Clipboard.SetText(text)
+      else await navigator.clipboard.writeText(text)
       setState('copied')
     } catch {
       setState('failed')
     }
     timer.current = window.setTimeout(() => setState('idle'), 2200)
   }
-
+  const Icon = state === 'copied' ? Check : command ? Terminal : Copy
   return (
-    <button
-      type="button"
-      className="copy-install"
-      data-state={state}
-      title="复制 Codex CLI 0.179.0 安装与登录提示词，不会执行安装"
-      onClick={copy}
-    >
-      {state === 'copied' ? <Check size={14} /> : <Copy size={14} />}
+    <button type="button" className="copy-install" data-state={state} title={title} onClick={copy}>
+      <Icon size={14} />
       <span aria-live="polite">
-        {state === 'copied' ? '已复制' : state === 'failed' ? '复制失败，重试' : '复制安装提示词'}
+        {state === 'copied' ? '已复制' : state === 'failed' ? '复制失败，重试' : label}
       </span>
     </button>
+  )
+}
+
+export function CopyInstallPrompt({ product }: { product: Product }) {
+  const guide = guides[product]
+  return (
+    <CopyButton
+      text={common.trim() + '\n\n' + guide.prompt.trim()}
+      label="复制安装提示词"
+      title={`复制 ${guide.name} 安装引导，不会执行安装`}
+    />
+  )
+}
+
+export function InstallActions({
+  product,
+  commands = false,
+}: {
+  product: Product
+  commands?: boolean
+}) {
+  const [error, report] = useState('')
+  const guide = guides[product]
+  async function docs() {
+    report('')
+    try {
+      await host('OpenAgentGuide', product)
+    } catch {
+      report('无法打开官方文档，请检查外部浏览器设置。')
+    }
+  }
+  return (
+    <div className="install-actions" data-product={product}>
+      <CopyInstallPrompt product={product} />
+      <button type="button" onClick={docs} title={`在外部浏览器打开 ${guide.name} 官方文档`}>
+        <ExternalLink size={13} />
+        官方文档
+      </button>
+      {commands && (
+        <CopyButton command text={guide.command} title={guide.command} label={guide.label} />
+      )}
+      {error && <small role="status">{error}</small>}
+    </div>
+  )
+}
+
+export function InstallationHelp() {
+  const [open, show] = useState(false)
+  return (
+    <>
+      <button className="install-help" type="button" onClick={() => show(true)}>
+        安装指引
+      </button>
+      {open &&
+        createPortal(
+          <Dialog title="Agent 安装指引" close={() => show(false)}>
+            <div className="install-directory">
+              <p>复制给可信的本机助手执行。Argus 不会自动安装或登录。</p>
+              {products.map((product) => {
+                const guide = guides[product]
+                return (
+                  <div className="install-row" role="group" aria-label={guide.name} key={product}>
+                    <img className="codex" src={guide.icon} width={22} height={22} alt="" />
+                    <div>
+                      <b>{guide.name}</b>
+                      <small>{guide.hint}</small>
+                    </div>
+                    <InstallActions product={product} />
+                  </div>
+                )
+              })}
+              <p>完成后，在「设置 → Agent 与模型」重新检测对应程序。</p>
+            </div>
+          </Dialog>,
+          document.body,
+        )}
+    </>
   )
 }

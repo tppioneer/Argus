@@ -47,7 +47,7 @@ export function AgentHistory({
   }
   return (
     <section className="history-config">
-      <InstallationPanel name="Codex" probe={codex} expanded />
+      <InstallationPanel product="codex" name="Codex" probe={codex} expanded />
       <div>
         本机默认模型 ·{' '}
         <button
@@ -88,7 +88,7 @@ export function AgentHistory({
         </button>
       </div>
       <small>手动导入只读对话副本。关闭后保留已导入会话。</small>
-      <InstallationPanel name="OpenCode" probe={open} />
+      <InstallationPanel product="opencode" name="OpenCode" probe={open} />
       <label>
         OpenCode 默认模型{' '}
         <input
@@ -98,11 +98,9 @@ export function AgentHistory({
         />
       </label>
       <small>使用 OpenCode 本机授权。仅发送对话文本，不启用工具。</small>
-      {Object.keys(programNames)
-        .slice(2)
-        .map((id) => (
-          <Program key={id} id={id} />
-        ))}
+      {additionalPrograms.map((id) => (
+        <Program key={id} id={id} />
+      ))}
       <div>
         <button onClick={() => edit(preferences)}>取消更改</button>{' '}
         <button className="guide" onClick={() => persist()}>
@@ -122,7 +120,8 @@ export const programNames: Record<string, string> = {
   agy: 'Antigravity',
   zcode: 'ZCode',
 }
-function Program({ id }: { id: string }) {
+const additionalPrograms = ['opencode-acp', 'dsh', 'agy', 'zcode'] as const
+function Program({ id }: { id: (typeof additionalPrograms)[number] }) {
   const probe = useInstallation(id)
   const [desktop, set] = useState(false),
     [note, tell] = useState('')
@@ -154,10 +153,14 @@ function Program({ id }: { id: string }) {
                 ? '已安装桌面版，未检测到 ' + programNames[id] + ' CLI'
                 : '未检测到 CLI'}
       </summary>
-      <InstallationPanel name={programNames[id] || id} probe={probe} />
+      <InstallationPanel
+        product={id === 'opencode-acp' ? 'opencode' : id}
+        name={programNames[id] || id}
+        probe={probe}
+      />
       {id === 'agy' && probe.info?.Protocol && (
         <>
-          <p>使用独立的 ~/.gemini/argus-acp 配置，仅对该 CLI 生效。不会覆盖现有设置。</p>
+          <p>专用配置保存在 ~/.gemini/argus-acp，不覆盖已有设置。</p>
           <button
             className="guide"
             onClick={async () => {
@@ -172,42 +175,18 @@ function Program({ id }: { id: string }) {
           >
             准备专用配置
           </button>
-          <button
-            className="guide"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText('agy acp --app-data-dir argus-acp --login')
-                tell('已复制官方登录命令')
-              } catch {
-                tell('agy acp --app-data-dir argus-acp --login')
-              }
-            }}
-          >
-            复制登录命令
-          </button>
           {probe.info.Models?.length ? <p>可用模型 · {probe.info.Models.join('、')}</p> : null}
         </>
       )}
       <button className="guide" onClick={choose}>
         指定 CLI 路径
       </button>
-      <details>
-        <summary>查看安装指引</summary>
-        <p>
-          {
-            (
-              {
-                agy: '从 antigravity.google/cli 安装官方 agy.exe，先准备专用配置，再在终端运行 agy acp --app-data-dir argus-acp --login。',
-                zcode:
-                  '安装 Node.js，指定 zai-org/ZCode 独立包中的 bin/zcode.mjs。通过官方 CLI 使用用户目录中 .argus/zcode 作为 ZCODE_DATA_BASE_DIR 配置模型。',
-                dsh: '使用官方 @deepseek-ai/dsh 的 acp profile。',
-                'opencode-acp': '请安装支持 acp --pure 的 OpenCode 本机程序。',
-              } as Record<string, string>
-            )[id]
-          }{' '}
-          完成后重新检测。
-        </p>
-      </details>
+      {id === 'agy' && <p>先准备专用配置，确认需要登录后再在终端执行登录命令。</p>}
+      {id === 'zcode' && (
+        <p>指定独立包的 bin/zcode.mjs。请在当前 PowerShell 窗口配置独立数据目录后设置模型。</p>
+      )}
+      {id === 'dsh' && <p>在 PowerShell 检查 DEEPSEEK_API_KEY 是否存在。更新后请重启 Argus。</p>}
+      {id === 'opencode-acp' && <p>与 OpenCode 共用 CLI，需支持 acp --pure。</p>}
       {note}
     </details>
   )

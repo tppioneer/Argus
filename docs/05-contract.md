@@ -544,3 +544,7 @@ BatchReport 与 SaveBatchPreview 沿用现有参数。首段记录批次修订�
 ### GA-02 · 宿主约定
 
 仅宿主使用 profile.Upgrade 和 live.OpenWithStatus。桥接接口、数据格式、事件及前端契约保持不变。Mock v3 与实际会话 v10 共用错误分类 ErrBackup、ErrMigration、ErrSchema，分别处理。还原启动沿用原有离线语义，历史授权不触发再次发送、执行或交付。
+
+### AG-11 · 安装文档
+
+真实宿主 `live.Service.OpenAgentGuide(product string) error` 只接受 codex、opencode、dsh、agy、zcode。前端将 opencode-acp 归到 opencode。宿主选择固定官方地址并使用已保存的 Web 偏好，无需项目或会话。剪贴板沿用 Wails Clipboard.SetText，浏览器预览使用 navigator.clipboard。详见[安装引导](105-agent-install.md)。

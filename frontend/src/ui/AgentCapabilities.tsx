@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { nativeAgents } from '../client/capabilities.js'
 import { Check, ChevronDown, Minus, RefreshCw } from 'lucide-react'
 import { useInstallation, type Features, type Installation } from '../client/capabilities.js'
-import { CopyInstallPrompt } from './CopyInstallPrompt.js'
+import { InstallationHelp, InstallActions, type Product } from './CopyInstallPrompt.js'
 import { Dropdown } from './Dropdown.js'
 import './capabilities.css'
 
@@ -55,12 +55,13 @@ export function FeatureList({ info }: { info: Installation }) {
   )
 }
 type Props = {
+  product: Product
   name: string
   probe: ReturnType<typeof useInstallation>
   expanded?: boolean
   busy?: boolean
 }
-export function InstallationPanel({ name, probe, expanded = false, busy = false }: Props) {
+export function InstallationPanel({ product, name, probe, expanded = false, busy = false }: Props) {
   const { info, list, error, loading, scan } = probe
   const [failed, setFailed] = useState('')
   async function reveal(i: Installation) {
@@ -114,7 +115,6 @@ export function InstallationPanel({ name, probe, expanded = false, busy = false 
         <p className="agent-warning">无法打开安装位置，请重新检测。</p>
       )}
       {error && <p className="agent-warning">{error}</p>}
-      {name === 'Codex' && !loading && !list.length && <CopyInstallPrompt />}
       {info && (
         <>
           <code title={info.Path}>{info.Path}</code>
@@ -134,6 +134,7 @@ export function InstallationPanel({ name, probe, expanded = false, busy = false 
           </details>
         </>
       )}
+      <InstallActions product={product} commands />
     </section>
   )
 }
@@ -142,7 +143,8 @@ export function LocalAgentSettings() {
   return (
     <>
       <h3>本机 Agent</h3>
-      <InstallationPanel name="Codex" probe={probe} expanded />
+      <InstallationHelp />
+      <InstallationPanel product="codex" name="Codex" probe={probe} expanded />
       <p className="pref-note">检测只读取版本与协议。登录、模型和只读权限将在连接时核对。</p>
       <h3>模拟工作区</h3>
     </>

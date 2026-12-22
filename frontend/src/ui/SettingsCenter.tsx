@@ -48,7 +48,11 @@ const pages = [
     '外观 主题 浅色 深色 跟随系统 打开方式 网页 浏览器 HTTP Markdown Chrome Edge VS Code 启动 窗口 退出',
   ],
   ['通知与专注', Bell, '后台提醒 工作间隙 持续显示摘要 合并 已完成'],
-  ['Agent 与模型', AgentSymbol, '接入 Codex OpenCode 模型池 自动轮询 并发 名额 调度 历史索引'],
+  [
+    'Agent 与模型',
+    AgentSymbol,
+    '安装 指引 DeepSeek Harness DSH Antigravity agy ZCode 接入 Codex OpenCode 模型池 自动轮询 并发 名额 调度 历史索引',
+  ],
   ['项目与会话', FolderKanban, '默认工作模式 导入历史 折叠 工作树 归档 回收'],
   ['关于 Argus', Info, '版本 Windows 本地 模拟'],
   ['个人资料', Pencil, '用户 显示名称 昵称 账户'],
@@ -628,7 +632,7 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
                 <div className="pref-about">
                   <img src={brand} width="72" alt="" />
                   <h2>Argus</h2>
-                  <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.76'} · Mock</small>
+                  <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.77'} · Mock</small>
                 </div>
                 <div className="pref-group">
                   <Row title="本地演示" note="使用预设数据演示对话、工具记录与代码变更。">

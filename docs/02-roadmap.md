@@ -18,7 +18,7 @@ T01–T22 已提供模拟主流程和 [31 条逐项验收记录](15-acceptance.m
 
 [LIVE-05 项目工作台](65-live-workbench.md)及 [LIVE-06 真实提问](66-live-decisions.md)已交付。[LIVE-07 受控修改](67-controlled-edits.md)已交付。[LIVE-08 结果与恢复](68-execution-receipts.md)已交付。
 
-[R04 安装提示词](62-install-prompt.md)已加入接入页，复制与安装分开。
+[AG-11 安装引导](105-agent-install.md)扩展原有 [R04](62-install-prompt.md)，覆盖五款产品，复制与安装分开。
 
 | 范围 | 可复核的交付 | 正式验收依赖 |
 | --- | --- | --- |
@@ -193,3 +193,7 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 ### REL-01 · 工单交付
 
 [GitHub Releases 发布规则](104-github-releases.md) 自 GA-02 的 .76 启用，沿用既有工单版本。后续工单在 Windows 验收通过后自动发布体验版。GA-03 的实机复验和正式版确认仍分别进行。
+
+### AG-11 · 统一安装引导
+
+[Windows .77](105-agent-install.md) 统一五款 Agent 的提示词、文档和命令复制。取代 R04 的固定安装目标，保留动态探测。GA-03 继续核对真实账号和端到端使用。

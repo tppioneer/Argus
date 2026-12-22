@@ -2,7 +2,7 @@
 
 **[Windows 客户端下载 · GitHub Releases](https://github.com/tppioneer/Argus/releases)**　选择标有 **Pre-release** 的体验版，展开 Assets。正式版须经产品负责人确认。
 
-[首个体验版 0.6.0.76](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.76) · [安装程序 EXE](https://github.com/tppioneer/Argus/releases/download/v0.6.0.76/Argus-Setup-Windows-x64.exe) · [免安装 ZIP](https://github.com/tppioneer/Argus/releases/download/v0.6.0.76/Argus-Windows-x64.zip) · [现场验收包](https://github.com/tppioneer/Argus/releases/download/v0.6.0.76/Argus-Device-Check.zip) · [SHA-256](https://github.com/tppioneer/Argus/releases/download/v0.6.0.76/SHA256SUMS.txt)
+[AG-11 体验版 0.6.0.77](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.77) · [安装程序 EXE](https://github.com/tppioneer/Argus/releases/download/v0.6.0.77/Argus-Setup-Windows-x64.exe) · [免安装 ZIP](https://github.com/tppioneer/Argus/releases/download/v0.6.0.77/Argus-Windows-x64.zip) · [现场验收包](https://github.com/tppioneer/Argus/releases/download/v0.6.0.77/Argus-Device-Check.zip) · [SHA-256](https://github.com/tppioneer/Argus/releases/download/v0.6.0.77/SHA256SUMS.txt)
 
 Windows 10/11 x64 需要 WebView2 Runtime。安装版和免安装版均未签名，建议先用 PowerShell 的 `Get-FileHash` 核对文件。GitHub 自动生成的 Source code 压缩包只含源码。
 
@@ -20,7 +20,7 @@ Windows 10/11 x64 需要 WebView2 Runtime。安装版和免安装版均未签名
 
 [LIVE-07 · 受控修改](docs/67-controlled-edits.md) · [LIVE-06 · 真实提问](docs/66-live-decisions.md) · [LIVE-05 · 项目工作台](docs/65-live-workbench.md)　选择「使用 Codex」，从本地项目或默认目录开始对话。
 
-**R04 · 安装提示词**　0.6.0.37 在接入本机 Agent 时可一键复制 Codex CLI 安装提示词。[使用说明](docs/62-install-prompt.md)
+**[AG-11 · 安装指引](docs/105-agent-install.md)**　在首次接入页点「安装指引」，或前往「设置 → Agent 与模型」，复制 Codex、OpenCode、DeepSeek Harness、Antigravity、ZCode 的安装提示词。Codex 会优先复用已有 CLI，提示词不再锁定版本。
 
 **R03 · 只读对话兼容本机 MCP**　0.6.0.36 在 Argus 会话内禁用 MCP，保留其他客户端配置。旧版被拦截的首条消息需新建会话后手动发送。[原因与重试步骤](docs/61-codex-mcp-isolation.md)
 
@@ -30,7 +30,7 @@ Windows 10/11 x64 需要 WebView2 Runtime。安装版和免安装版均未签名
 
 **Q35 · 启动和恢复**　0.6.0.33 安装版和便携版。Windows 在打开 SQLite 前后分别提供恢复提示，工作台恢复失败可重新加载或退出。[设计和验证](docs/58-startup-recovery.md)
 
-**Q34 · 实机复验**　[Windows 现场验收包](https://github.com/tppioneer/Argus/releases/download/v0.6.0.76/Argus-Device-Check.zip)与便携版使用同一份主程序。用于独立测试账户下的输入法及显示缩放检查。[说明和校验值](docs/57-device-release.md)
+**Q34 · 实机复验**　[Windows 现场验收包](https://github.com/tppioneer/Argus/releases/download/v0.6.0.77/Argus-Device-Check.zip)与便携版使用同一份主程序。用于独立测试账户下的输入法及显示缩放检查。[说明和校验值](docs/57-device-release.md)
 
 **Q33 · Windows 升级和恢复**　0.6.0.32 安装版和便携版。使用含偏好与完整会话的旧版样例核对迁移和从快照重开。[设计与验收](docs/56-upgrade-profile.md)
 

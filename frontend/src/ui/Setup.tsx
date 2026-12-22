@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowRight, Check, RefreshCw, ShieldCheck } from 'lucide-react'
 import type { Snapshot } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
-import { CopyInstallPrompt } from './CopyInstallPrompt.js'
+import { CopyInstallPrompt, InstallationHelp } from './CopyInstallPrompt.js'
 import { Dropdown } from './Dropdown.js'
 import { CodexIcon } from './Workspace.js'
 import brand from './Argus.svg'
@@ -201,7 +201,8 @@ export function Setup({
               <RefreshCw size={14} />
               重新检测
             </button>
-            <CopyInstallPrompt />
+            <CopyInstallPrompt product="codex" />
+            <InstallationHelp />
           </div>
         </section>
       )}
