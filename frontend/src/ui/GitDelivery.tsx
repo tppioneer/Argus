@@ -1,4 +1,4 @@
-import { DeliveryMethods } from './DeliveryMethods.js'
+import { DeliveryFields, DeliveryMethods } from './DeliveryMethods.js'
 import { useState, useEffect, useRef } from 'react'
 import { host, type Batch } from '../client/projectBots.js'
 import type { LiveSession } from '../client/live.js'
@@ -36,38 +36,21 @@ export const describe = (p: Plan) =>
 export function submit(row: Scope, Plan: Plan, SaveOnly = false) {
   return host('SubmitGit', { Session: row.Session, Token: row.Token, Plan, SaveOnly })
 }
-function Settings({
-  p,
-  set,
-  batch,
-  branches,
-}: {
-  p: Plan
-  set: (p: Plan) => void
-  batch: boolean
-  branches: string[]
-}) {
+function Settings({ p, set, branches }: { p: Plan; set: (p: Plan) => void; branches: string[] }) {
   return (
     <>
-      {batch ? (
-        <Dropdown
-          label="交付方式"
-          heading="最高动作"
-          busy={false}
-          value={p.Method}
-          select={(v) => set({ Method: v, Target: '', Sync: false })}
-          options={[
-            ...(batch ? [{ value: 'commit', label: '仅提交' }] : []),
-            { value: 'push', label: 'git push · 提交并推送' },
-            { value: 'mr', label: 'git mr · 提交并创建 MR' },
-          ]}
-        />
-      ) : (
-        <DeliveryMethods
-          method={p.Method === 'mr' ? 'git mr' : 'git push'}
-          choose={(m) => set({ Method: m === 'git mr' ? 'mr' : 'push', Target: '', Sync: false })}
-        />
-      )}
+      <Dropdown
+        label="交付方式"
+        heading="最高动作"
+        busy={false}
+        value={p.Method}
+        select={(v) => set({ Method: v, Target: '', Sync: false })}
+        options={[
+          { value: 'commit', label: '仅提交' },
+          { value: 'push', label: 'git push · 提交并推送' },
+          { value: 'mr', label: 'git mr · 提交并创建 MR' },
+        ]}
+      />
       {p.Method !== 'commit' && (
         <>
           <div className="target">
@@ -112,55 +95,76 @@ export function GitForm({ row, close }: { row: Scope; close: () => void }) {
       lock(false)
     }
   }
+
+  const revision = useRef(0)
+  const method = p.Method === 'mr' ? 'git mr' : 'git push'
+  function change(next: Plan) {
+    revision.current++
+    set(next)
+    show('')
+    tell('')
+  }
+  function load() {
+    const id = ++revision.current
+    if (!valid) return
+    host<string>('GitPrompt', row.Branch, p)
+      .then((v) => {
+        if (revision.current === id) show(v)
+      })
+      .catch((e) => {
+        if (revision.current === id) tell(String(e))
+      })
+  }
   return (
-    <Dialog title="快捷提交" close={close} busy={busy}>
-      <div className="transfer-review git-form">
-        <b>
-          {row.Branch || '未绑定分支'} · 工作区 {row.Count} 个文件有改动
-        </b>
-        <small>
-          {row.Directory} · {row.Remote || '未设置 origin'}
-        </small>
-        <Settings
-          p={p}
-          set={(p) => {
-            set(p)
-            show('')
-            tell('')
-          }}
-          branches={row.Branches ?? []}
-          batch={false}
-        />
-        <p>由当前 Agent 生成提交说明。下次单击直接按保存的设置执行，Ctrl + 鼠标左键重新配置。</p>
-        <button
-          className="guide"
-          disabled={!valid}
-          onClick={() =>
-            host<string>('GitPrompt', row.Branch, p)
-              .then(show)
-              .catch((e) => tell(String(e)))
+    <Dialog title="提交代码" close={close} busy={busy}>
+      <div className="submit-plan">
+        <p title={row.Directory}>
+          {row.Directory.split(/[\\/]/).pop()} · 发送到当前会话 · {row.Remote || '未设置 origin'}
+        </p>
+        <DeliveryMethods
+          method={method}
+          choose={(m) =>
+            change({
+              Method: m === 'git mr' ? 'mr' : 'push',
+              Target: m === 'git push' ? row.Branch : '',
+              Sync: p.Sync,
+            })
           }
-        >
-          预览提示词
-        </button>
-        {preview && <pre>{preview}</pre>}
-        {(error || row.Reason) && <small role="status">{error || row.Reason}</small>}
-        <div className="review-actions">
-          <button disabled={busy} onClick={close}>
-            取消
-          </button>
-          <button disabled={!valid || busy} onClick={() => run(true)}>
-            仅保存配置
-          </button>
-          <button
-            className="primary"
-            disabled={busy || !valid || !!row.Reason || !row.Origin || !row.Owned}
-            onClick={() => run(false)}
-          >
-            保存并发送
-          </button>
-        </div>
+        />
+        <DeliveryFields
+          live
+          branch={row.Branch || '未绑定分支'}
+          method={method}
+          target={p.Target}
+          sync={p.Sync}
+          options={(row.Branches ?? [])
+            .filter((v) => p.Method !== 'mr' || v !== row.Branch)
+            .map((value) => ({ value, label: value }))}
+          select={(v) => change({ ...p, Target: v.trim() })}
+          setSync={(v) => change({ ...p, Sync: v })}
+          busy={busy}
+          count={row.Count}
+          error={error || (!valid ? '请核对目标分支' : '')}
+          load={load}
+          prompt={preview}
+        />
+        {row.Reason && <small role="status">{row.Reason}</small>}
       </div>
+      <footer>
+        <button disabled={busy} onClick={close}>
+          取消
+        </button>
+        <button disabled={!valid || busy} onClick={() => run(true)}>
+          仅保存配置
+        </button>
+        <button
+          className="primary"
+          disabled={busy || !valid || !!row.Reason || !row.Origin || !row.Owned}
+          onClick={() => run(false)}
+        >
+          保存并发送
+        </button>
+      </footer>
     </Dialog>
   )
 }
@@ -305,7 +309,6 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
           <div className="transfer-review git-form">
             {!review ? (
               <Settings
-                batch
                 branches={[...new Set(rows.flatMap((row) => row.Branches ?? []))]}
                 p={p}
                 set={set}

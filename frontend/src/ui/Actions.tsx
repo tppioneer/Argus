@@ -1,18 +1,7 @@
-import { DeliveryMethods } from './DeliveryMethods.js'
+import { DeliveryFields, DeliveryMethods } from './DeliveryMethods.js'
 import { useState, useRef } from 'react'
-import {
-  ArrowRight,
-  ArrowRightLeft,
-  Files,
-  GitBranch,
-  GitCommitHorizontal,
-  MousePointerClick,
-  RefreshCw,
-  Send,
-  Zap,
-} from 'lucide-react'
+import { ArrowRightLeft, GitBranch, GitCommitHorizontal, Zap } from 'lucide-react'
 import { Dialog } from './Controls.js'
-import { Dropdown } from './Dropdown.js'
 import type { Navigation } from './useNavigation.js'
 import type { CommitPlan, Session } from '../contracts/argus.js'
 import {
@@ -184,70 +173,19 @@ function SubmitDialog({
           {nav.project?.name}　·　发送到当前 {agentName(session.agentId)} 会话
         </p>
         <DeliveryMethods method={method} choose={choose} />
-        <div className="target">
-          <div>
-            <b>当前分支</b>
-            <span title={branch}>
-              <GitBranch size={15} />
-              <span>{branch}</span>
-            </span>
-          </div>
-          <ArrowRight size={16} />
-          <div>
-            <b>目标分支</b>
-            <Dropdown
-              key={method}
-              editable
-              label="目标分支"
-              heading="模拟远端分支"
-              options={options}
-              prefix={method === 'git push' ? <span>origin/</span> : undefined}
-              value={plan.branch}
-              busy={nav.busy}
-              select={(name) => update({ ...targets, [method]: shortTarget(name) })}
-            />
-          </div>
-        </div>
-        {error && <p role="alert">{error}</p>}
-        <label className="sync-row">
-          <RefreshCw size={18} />
-          <span>
-            <strong>提交前同步目标分支</strong>
-            <small>
-              {error
-                ? '请先选择目标分支'
-                : (sync ? '先获取' : '开启后获取') +
-                  ' origin/' +
-                  plan.branch +
-                  '，再对当前分支执行 rebase'}
-            </small>
-          </span>
-          <input type="checkbox" checked={sync} onChange={(e) => setSync(e.target.checked)} />
-        </label>
-        <details
-          onToggle={(e) => {
-            if (e.currentTarget.open) e.currentTarget.scrollIntoView({ block: 'nearest' })
-          }}
-        >
-          <summary>
-            <Files size={17} />
-            <span>
-              <strong>工作区有 {changedFiles(nav.state, session)} 个文件改动</strong>
-              <small>由当前 Agent 预检并生成提交说明</small>
-            </span>
-            <Send size={15} />
-            预览提示词
-          </summary>
-          <p className="prompt-text">{error || submission(plan, branch)}</p>
-        </details>
-        <div className="submit-hint">
-          <MousePointerClick size={17} />
-          <span>
-            下次单击「提交代码」按此配置直接发送到当前会话。
-            <br />
-            <kbd>Ctrl</kbd> + 鼠标左键　重新配置
-          </span>
-        </div>
+        <DeliveryFields
+          branch={branch}
+          method={method}
+          target={plan.branch}
+          sync={sync}
+          options={options}
+          select={(value) => update({ ...targets, [method]: value })}
+          setSync={setSync}
+          busy={nav.busy}
+          count={changedFiles(nav.state, session)}
+          error={error || ''}
+          prompt={error || submission(plan, branch)}
+        />
         <p className="submit-state">
           {session.planPausedUntil
             ? '套餐额度已用尽，可先保存配置，恢复后再发送。'

@@ -14,7 +14,7 @@ import type { ReactNode } from 'react'
 
 type Action = () => void
 interface RailProps {
-  current?: 'new' | 'inbox' | 'bots'
+  current?: 'new' | 'inbox' | 'bots' | 'archive'
   pending: number
   name: string
   busy: boolean
@@ -66,7 +66,12 @@ export function WorkbenchRail(p: RailProps) {
         </div>
         {p.children}
       </div>
-      <button className="archive-trigger" disabled={p.busy} onClick={p.archive}>
+      <button
+        aria-current={p.current === 'archive' ? 'page' : undefined}
+        className="archive-trigger"
+        disabled={p.busy}
+        onClick={p.archive}
+      >
         <Archive size={17} />
         归档与回收
       </button>

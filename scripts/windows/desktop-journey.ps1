@@ -1,6 +1,6 @@
 #Requires -Version 7
 # Runs only on the disposable GitHub desktop. No registry update, DPI or language change.
-param([switch]$CheckDeviceKit)
+param([switch]$CheckDeviceKit, [switch]$Live)
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows -or $env:GITHUB_ACTIONS -ne 'true') { throw 'Requires Windows CI' }
 Add-Type -TypeDefinition @'
@@ -62,7 +62,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Device kit startup failed' }
         Copy-Item -LiteralPath (Join-Path $kit 'startup.json') -Destination $evidence
     }
-    & node (Join-Path $PSScriptRoot '../../frontend/scripts/windows-walkthrough.mjs') --native-display
+    $journey = if ($Live) { '--live' } else { '--native-display' }
+    & node (Join-Path $PSScriptRoot '../../frontend/scripts/windows-walkthrough.mjs') $journey
     if ($LASTEXITCODE -ne 0) { throw "Windows journey failed ($LASTEXITCODE)" }
 } finally {
     [TestDesktop]::Restore()

@@ -569,6 +569,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       <div className="body">
         {!collapsed && (
           <LiveProjects
+            section={dialog === 'inbox' ? 'inbox' : dialog === 'space' ? 'archive' : undefined}
             overview={overview}
             catalog={catalog}
             botPage={bots}

@@ -73,6 +73,12 @@ export async function liveJourney(run) {
               '```js',
               'restore(filter)',
               '```',
+              '',
+              '回归样例 · 每轮通过的检查项',
+              '',
+              '```chart',
+              '[2, 4, 3, 5, 6, 7]',
+              '```',
             ].join('\n')
           : n >= 7
             ? JSON.stringify({
@@ -496,8 +502,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('git mr')
       await page.getByLabel('Git 目标分支', { exact: true }).fill('develop')
       await page.getByRole('checkbox', { name: /提交前同步/ }).check()
-      await click('预览提示词')
-      await page.locator('.git-form pre').waitFor()
+      await page.locator('.submit-plan summary').click()
+      await page.locator('.submit-plan .prompt-text').filter({ hasText: 'git mr' }).waitFor()
       await capture('codex-git-preview')
       await click('仅保存配置')
       await page.getByRole('dialog').waitFor({ state: 'detached' })
@@ -627,6 +633,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.equal(await detail.locator('.source-checks dd').count(), 2)
       const answer = detail.locator('.live-rich')
       await answer.locator('pre code').waitFor()
+      await answer.locator('.inline-figure img').waitFor({ state: 'attached' })
       const expected = await answer.innerHTML()
       for (const selector of ['h2', 'h3', 'ol li', 'table td', 'p'])
         assert.ok(await answer.locator(selector).count())
@@ -638,9 +645,12 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.doesNotMatch(await assignment.innerText(), /依赖结论 null/)
       const original = page.locator('.live-rich').filter({ hasText: '已核对来源' }).first()
       await original.locator('pre code').waitFor()
+      const plot = original.locator('.inline-figure img')
+      await plot.waitFor({ state: 'attached' })
       assert.equal(await original.innerHTML(), expected)
       await capture('codex-dispatch')
-      await original.scrollIntoViewIfNeeded()
+      await plot.scrollIntoViewIfNeeded()
+      await plot.evaluate((img) => img.decode())
       await capture('codex-rich')
       const menu = page.getByRole('combobox', { name: '会话菜单' })
       await menu.click()

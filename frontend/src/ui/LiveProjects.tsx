@@ -7,6 +7,7 @@ import { AgentIcon } from './Agent.js'
 
 import { listProject, inHistory, source } from './LiveCatalog.js'
 type Props = {
+  section?: 'inbox' | 'archive'
   search: () => void
   pendingProjects: string[]
   displayName: string
@@ -29,6 +30,7 @@ type Props = {
   settings: () => void
 }
 export function LiveProjects({
+  section,
   displayName,
   search,
   pendingProjects,
@@ -60,7 +62,7 @@ export function LiveProjects({
     : projects
   return (
     <WorkbenchRail
-      current={botPage ? 'bots' : !active && !catalog ? 'new' : undefined}
+      current={section ?? (botPage ? 'bots' : !active && !catalog ? 'new' : undefined)}
       pending={waiting.length + rules}
       name={displayName}
       busy={busy}
@@ -96,7 +98,7 @@ export function LiveProjects({
             s.ProjectID !== p.ID ? projects.find((x) => x.ID === s.ProjectID)?.Name : ''
           return (
             <button
-              className={'thread ' + (!botPage && s.ID === active ? 'active' : '')}
+              className={'thread ' + (!section && !botPage && s.ID === active ? 'active' : '')}
               key={s.ID}
               onClick={() => pick(s.ProjectID, s.ID)}
               disabled={busy}

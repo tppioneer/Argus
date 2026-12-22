@@ -202,7 +202,7 @@ jobs:
         run: ./scripts/windows/build.ps1 -BuildCaptureHost
       - name: Stream, queue, steer and resume through Wails with the loopback fixture
         working-directory: frontend
-        run: node scripts/windows-walkthrough.mjs --live
+        run: ../scripts/windows/desktop-journey.ps1 -Live
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

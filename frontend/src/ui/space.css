@@ -368,3 +368,8 @@ dialog:has(.space-review) h2 {
     font-size: 15px;
   }
 }
+
+.window .body:has(> .space-page) .archive-trigger {
+  color: var(--accent);
+  background: var(--argus-chat-tint);
+}
