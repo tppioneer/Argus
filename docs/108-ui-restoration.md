@@ -1,0 +1,24 @@
+# Windows 工作台还原
+
+[OpenSpec](../openspec/changes/restore-windows-workbench/specs/shared-workbench/spec.md) · [原型](https://github.com/tppioneer/Argus/tree/abe1d6dc958806c1889facd8651ba93fe02df9d7/design) · [权限及场景修订](64-viewshot-v2-review.md)
+
+按序实施，版本号为预留，交付以对应 GitHub Pre-release 和成功的 Windows 运行记录为准。差异列沿用 .78 审查编号，与文档 64 中的 UI 编号独立。团队协作、并行对比、外部 MR 检视另排。设置沿用 AG-12。
+
+| 工单 | 模块 | 差异 | 原型 | 交付范围 | 体验版 |
+|---|---|---|---|---|---|
+| UI-RE-01 | 工作台框架 | 03、07 | 06、09、20 | 共用侧栏导航、页面标题、身份和主题变量，统一紧凑窗口与滚动容器 | [0.6.0.79](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.79) |
+| UI-RE-02 | 首次启动与接入 | 01、02 | 01–06 | 真实首启使用设备探测、卡片选择和保存，模拟演练明确标记 | [0.6.0.80](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.80) |
+| UI-RE-03 | 项目与历史 | 03、04 | 07–08、10、11 | 复用项目列表、来源、历史预览和筛选，统一个人入口 | [0.6.0.81](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.81) |
+| UI-RE-04 | 新会话与输入区 | 05、06、08 | 09、09A、14–19 | 共用新建布局、图标、预计模型和自动分配预览，明确隔离方式 | [0.6.0.82](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.82) |
+| UI-RE-05 | 对话内容与引用 | 07、09、11–13 | 20、C01–C16 | 统一消息、工具摘要、代码与图文展示，保留来源和链接动作 | [0.6.0.83](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.83) |
+| UI-RE-06 | 待处理与专注 | 10、17、23 | 20–23、F01–F13 | 独立待处理页、已处理、详情、返回位置、后台任务和专注入口 | [0.6.0.84](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.84) |
+| UI-RE-07 | 代码和验证 | 14–16 | 23–25、C17–C20 | 共用源文件与差异标签、变更统计、只读验证输出和放大入口 | [0.6.0.85](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.85) |
+| UI-RE-08 | 交接与提交 | 18–20 | H01–H02K、26 | 统一悬浮球避让、交接目标与 Git 动作配置 | [0.6.0.86](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.86) |
+| UI-RE-09 | 我的 Bot 与任务 | 21、22、23 | 35–61、B01–B13 | 共用创建、示例、阶段导航、任务进度和结果卡，保留真实授权 | [0.6.0.87](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.87) |
+| UI-RE-10 | 回收归档与复验 | 24 | 63–69A | 统一回收统计、筛选、归档浏览、恢复和分项目复核 | [0.6.0.88](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.88) |
+
+## 验收
+
+每项先核对原型标注、操作与能力，再复用组件，检查 Mock 和本机主流程。Windows CI 使用独立用户目录、官方 CLI 和本机回环模型。运行截图与左右对照图随该工单发布，不进入安装包。左为固定原型，右为本次运行，数据、可用操作和窗口大小可能不同。对照图用于人工复核，不代表逐像素相同或外部服务已验收。原设备的 DPI 和账号场景另验。
+
+## 实施记录

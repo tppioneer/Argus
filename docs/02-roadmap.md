@@ -205,3 +205,7 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 ### AG-12 · 设置一致性与 Codex CLI 发现
 
 [Windows .78](107-settings-discovery.md) 统一真实和 Mock 的设置框架，修复菜单撑宽与底栏间距，补充独立安装、npm 和手动指定程序。GA-03 继续收集用户设备、账号与实际环境的使用结果。
+
+### UI-RE · Windows 工作台还原
+
+在 GA-03 最终验收前按 UI-RE-01 至 UI-RE-10 连续推进，逐项发布体验版。[范围与验收](108-ui-restoration.md)

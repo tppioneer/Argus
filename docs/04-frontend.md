@@ -227,3 +227,7 @@ ProjectBots 按名称显示项目内 Bot，选择子执行者与名额。OpenCod
 ### AG-12 · 共用设置中心
 
 真实与 Mock 使用同一 SettingsFrame，标题和操作栏固定，中间内容独立滚动。外观卡片即时预览，取消或关闭还原，完成保存。网页和 Markdown 使用靠右对齐的 Dropdown。真实设置按工作区能力展示选项，安装卡片不受当前会话的路径限制。[布局及实测](107-settings-discovery.md)
+
+### UI-RE · Windows 工作台还原
+
+页面结构、字号、间距及交互对齐 viewshot-v2。共享布局与组件，不合并原型代码。[范围与验收](108-ui-restoration.md)

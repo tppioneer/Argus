@@ -161,3 +161,7 @@ V0.1 要先解决三个具体耦合点。[现有启动](../internal/live/engine.
 ## GA-02 · 共享迁移流程
 
 主机在 WebView 初始化前分别打开两个数据库。internal/profile 负责版本判断、升级前快照和事务，具体迁移语句仍由各库维护。先核对快照的 user_version 与 quick_check，再同目录改名。事务内重读版本、执行脚本、核对目标版本及 quick_check 后提交。两库独立，本机会话库无法打开时仍保留模拟工作区入口。见 [GA-02](103-profile-upgrade.md)。
+
+### UI-RE · Windows 工作台还原
+
+共用展示组件，按来源注入数据和动作，禁止模拟状态触发真实操作。[范围与验收](108-ui-restoration.md)

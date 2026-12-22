@@ -552,3 +552,7 @@ BatchReport 与 SaveBatchPreview 沿用现有参数。首段记录批次修订�
 ### AG-12 · Codex 安装选择
 
 沿用 `live.Service.PickProgram("codex") (string, error)`。路径来自 Windows 文件对话框，取消返回空串，成功立即保存并返回原生程序绝对路径。例：选择 npm 目录的 `codex.cmd`，调用 `DiscoverAgents()` 重新枚举，再用返回的原生路径调用 `InspectAgent("codex", path, true)` 核对版本和能力。首选项来源为「手动指定」。现有会话的 Program 不变。详见 [AG-12](107-settings-discovery.md)。
+
+### UI-RE · Windows 工作台还原
+
+展示层按稳定标识绑定项目、会话、任务及请求。组件不直接执行宿主命令，新增数据接口随具体工单记录。[范围与验收](108-ui-restoration.md)
