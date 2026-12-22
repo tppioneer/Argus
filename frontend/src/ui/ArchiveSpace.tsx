@@ -5,6 +5,7 @@ import { Dropdown } from './Dropdown.js'
 import type { LiveSession } from '../client/live.js'
 import { Dialog } from './Controls.js'
 type Row = {
+  LocalReason: string
   ID: string
   Title: string
   Directory: string
@@ -45,16 +46,18 @@ export function ArchiveSpace({
     host<Row[]>('ArchivePreview')
       .then((rows) => {
         set(rows)
-        pick(rows.filter((r) => !r.Archived && !r.Protect && !r.Block).map((r) => r.ID))
+        pick([])
       })
       .catch((e) => tell(String(e)))
       .finally(() => lock(false))
   }, [])
   const scope = items.filter((r) => selected.includes(r.ID))
+  const local = scope.filter((r) => !r.Archived && r.LocalReason).length
+  const syncing = scope.filter((r) => !r.Archived && !r.LocalReason).length
   const removable = scope.filter((r) => !r.Protect && !r.Block)
   const removing = clean && removable.length > 0
   async function submit() {
-    if (removing && !review) {
+    if (!review) {
       confirm(true)
       return
     }
@@ -63,9 +66,19 @@ export function ArchiveSpace({
       result(
         await host<string[]>(
           'Archive',
-          scope.map((r) => ({ ID: r.ID, Token: r.Token, Clean: removing && !r.Protect })),
+          scope.map((r) => ({
+            ID: r.ID,
+            Token: r.Token,
+            LocalOnly: !!r.LocalReason,
+            Clean: removing && !r.Protect,
+          })),
         ),
       )
+      const latest = await host<Row[]>('ArchivePreview')
+      set(latest)
+      pick(latest.filter((r) => selected.includes(r.ID) && !r.Archived).map((r) => r.ID))
+      enable(false)
+      confirm(false)
     } catch (e) {
       tell(String(e))
     } finally {
@@ -143,6 +156,17 @@ export function ArchiveSpace({
       {done.length ? (
         <>
           <SpaceBanner title="处理结果" detail="分支和会话记录保留">
+            {scope.length > 0 && (
+              <button
+                className="guide"
+                onClick={() => {
+                  result([])
+                  tell('')
+                }}
+              >
+                重试未完成项（{scope.length}）
+              </button>
+            )}
             <button className="primary" onClick={close}>
               完成
             </button>
@@ -223,7 +247,9 @@ export function ArchiveSpace({
                       ' · ' +
                       (r.Branch || '项目目录')
                     }
-                    reason={r.Block || r.Protect || (r.Archived ? '已归档' : '可回收')}
+                    reason={
+                      r.Block || r.LocalReason || r.Protect || (r.Archived ? '已归档' : '可回收')
+                    }
                     amount={
                       <small>
                         <progress max={Math.max(1, total)} value={r.Bytes} />
@@ -256,6 +282,15 @@ export function ArchiveSpace({
                       </button>
                     )}
                     {r.Archived && session && !session.Cleaned && (
+                      <small>
+                        {' '}
+                        ·{' '}
+                        {r.LocalReason
+                          ? r.LocalReason + '，仅恢复 Argus 副本'
+                          : '同时恢复 Argus 和 Codex'}
+                      </small>
+                    )}
+                    {r.Archived && session && !session.Cleaned && (
                       <button disabled={busy} className="guide" onClick={() => restore(r.ID)}>
                         恢复此会话
                       </button>
@@ -268,11 +303,23 @@ export function ArchiveSpace({
         </>
       )}
       {review && (
-        <Dialog title="核对清理范围" busy={busy} close={() => confirm(false)}>
-          <p>仅移除下列标明清理的工作树，保留分支和会话记录。</p>
+        <Dialog
+          title={removing ? '核对清理范围' : '归档会话'}
+          busy={busy}
+          close={() => confirm(false)}
+        >
+          {syncing > 0 && <p>将在 Argus 和 Codex 中同时归档 {syncing} 个会话。</p>}
+          {local > 0 && <p>{local} 个会话无法同步，仅整理 Argus 本地副本。</p>}
+          <p>
+            {removing
+              ? '仅移除下列标明清理的工作树，保留分支和会话记录。'
+              : '保留全部工作区、分支和会话历史。'}
+          </p>
           {scope.map((r) => (
             <p key={r.ID}>
-              {r.Title} · {r.Branch} · {r.Protect ? '保留文件' : '清理 ' + size(r.Bytes)}
+              {r.Title} · {r.ID.slice(0, 8)} ·{' '}
+              {r.Archived ? '已归档' : r.LocalReason || 'Argus 和 Codex'} ·{' '}
+              {!removing || r.Protect ? '保留文件' : '清理 ' + size(r.Bytes)}
               <br />
               {r.Directory || r.Project}
             </p>
@@ -283,7 +330,13 @@ export function ArchiveSpace({
               返回
             </button>
             <button disabled={busy} className="primary" onClick={submit}>
-              确认归档并清理
+              {busy
+                ? '正在处理…'
+                : removing
+                  ? '确认归档并清理'
+                  : local && !syncing
+                    ? '仅归档本地副本'
+                    : '确认归档'}
             </button>
           </footer>
         </Dialog>

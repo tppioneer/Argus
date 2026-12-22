@@ -65,7 +65,55 @@ func codexModels(ctx context.Context, i *agent.Installation) {
 		return
 	}
 	defer os.RemoveAll(dir)
-	cmd := codexServer(ctx, i.Path, dir)
+	withCodex(ctx, i.Path, dir, func(_ result, call codexRPC) {
+		var cfg struct{ Config struct{ Model string } }
+		if call("config", "config/read", object{"includeLayers": false, "cwd": dir}, &cfg) && modelID.MatchString(cfg.Config.Model) {
+			i.DefaultModel = cfg.Config.Model
+			i.ModelSource = "Codex 当前配置"
+		}
+		cursor := ""
+		seen := map[string]bool{}
+		for !seen[cursor] {
+			seen[cursor] = true
+			params := object{"limit": 100, "includeHidden": false}
+			if cursor != "" {
+				params["cursor"] = cursor
+			}
+			var page struct {
+				Data []struct {
+					Model, ID         string
+					IsDefault, Hidden bool
+				}
+				NextCursor string
+			}
+			if !call("models", "model/list", params, &page) {
+				return
+			}
+			for _, m := range page.Data {
+				name := m.Model
+				if name == "" {
+					name = m.ID
+				}
+				if m.Hidden || !modelID.MatchString(name) || slices.Contains(i.Models, name) {
+					continue
+				}
+				i.Models = append(i.Models, name)
+				if m.IsDefault && i.DefaultModel == "" {
+					i.DefaultModel = name
+				}
+			}
+			if len(i.Models) > 0 {
+				i.ModelSource = "Codex model/list"
+			}
+			cursor = page.NextCursor
+		}
+	})
+}
+
+type codexRPC func(id, method string, params object, result any) bool
+
+func withCodex(ctx context.Context, path, dir string, use func(result, codexRPC)) {
+	cmd := codexServer(ctx, path, dir)
 	in, e := cmd.StdinPipe()
 	if e != nil {
 		return
@@ -86,7 +134,7 @@ func codexModels(ctx context.Context, i *agent.Installation) {
 	}
 	defer func() { in.Close(); cmd.Wait(); release() }()
 	reader := bufio.NewScanner(out)
-	reader.Buffer(nil, 8<<20)
+	reader.Buffer(nil, 32<<20)
 	write := json.NewEncoder(in)
 	call := func(id, method string, params object, result any) bool {
 		if write.Encode(object{"id": id, "method": method, "params": params}) != nil {
@@ -104,49 +152,9 @@ func codexModels(ctx context.Context, i *agent.Installation) {
 		}
 		return false
 	}
-	var handshake object
-	if !call("init", "initialize", object{"clientInfo": object{"name": "argus", "version": "1"}}, &handshake) || write.Encode(object{"method": "initialized"}) != nil {
+	var handshake result
+	if !call("init", "initialize", object{"clientInfo": object{"name": "argus", "version": "1"}, "capabilities": object{"experimentalApi": true}}, &handshake) || write.Encode(object{"method": "initialized"}) != nil {
 		return
 	}
-	var cfg struct{ Config struct{ Model string } }
-	if call("config", "config/read", object{"includeLayers": false, "cwd": dir}, &cfg) && modelID.MatchString(cfg.Config.Model) {
-		i.DefaultModel = cfg.Config.Model
-		i.ModelSource = "Codex 当前配置"
-	}
-	cursor := ""
-	seen := map[string]bool{}
-	for !seen[cursor] {
-		seen[cursor] = true
-		params := object{"limit": 100, "includeHidden": false}
-		if cursor != "" {
-			params["cursor"] = cursor
-		}
-		var page struct {
-			Data []struct {
-				Model, ID         string
-				IsDefault, Hidden bool
-			}
-			NextCursor string
-		}
-		if !call("models", "model/list", params, &page) {
-			return
-		}
-		for _, m := range page.Data {
-			name := m.Model
-			if name == "" {
-				name = m.ID
-			}
-			if m.Hidden || !modelID.MatchString(name) || slices.Contains(i.Models, name) {
-				continue
-			}
-			i.Models = append(i.Models, name)
-			if m.IsDefault && i.DefaultModel == "" {
-				i.DefaultModel = name
-			}
-		}
-		if len(i.Models) > 0 {
-			i.ModelSource = "Codex model/list"
-		}
-		cursor = page.NextCursor
-	}
+	use(handshake, call)
 }

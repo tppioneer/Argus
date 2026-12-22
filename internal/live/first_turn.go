@@ -86,7 +86,7 @@ func (s *Service) releaseFirstTurns() {
 
 func (s *Service) connectFirst(a *session) {
 	ctx, cancel := context.WithCancel(context.Background())
-	l := &link{cancel: cancel, out: make(chan action, 8)}
+	l := &link{stopped: make(chan struct{}), cancel: cancel, out: make(chan action, 8)}
 	a.link = l
 	s.wg.Add(1)
 	go s.run(ctx, a, l, a.Program, a.Directory)

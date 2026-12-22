@@ -608,3 +608,7 @@ Snapshot 的会话可含 NativeState。available 表示核对通过，archived �
 ### FIX-17 · Codex 本地导入
 
 ImportHistoryReport(project) 返回 Imported 与 Skipped 两个计数。后者仅统计匹配项目且未能完整读取会话或没有可用对话的文件，已存在的线程不计入跳过数。原 ImportHistory(project) 保留整数返回值，调用相同实现。
+
+### FIX-18 · 用户发起的双端归档与恢复
+
+会话视图的 LocalArchiveReason 和 ArchivePreview 的 LocalReason 说明无法同步的原因。Archive 继续按 ID、Token、Clean 逐条确认。仅当预览明确标示无法同步且用户明确同意整理本地副本时设置 LocalOnly。可同步会话不得在对端失败后转为仅本地。RestoreArchive(id) 核对并恢复同一原生线程，再更新本地标志，不发起推理。仅本地副本恢复时明确显示范围。外部变更的被动核对沿用 FIX-16。

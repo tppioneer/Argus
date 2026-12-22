@@ -95,7 +95,7 @@ func TestTaskWorkspace(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if _, e = s.Archive([]ArchiveRequest{{ID: a.ID, Token: rows[0].Token}}); e != nil || !a.Archived || !a.validTree() {
+	if _, e = s.Archive([]ArchiveRequest{{ID: a.ID, Token: rows[0].Token, LocalOnly: true}}); e != nil || !a.Archived || !a.validTree() {
 		t.Fatal("archive", e)
 	}
 	if _, e = gitAt(a.Workspace, "commit", "-am", "fix upload"); e != nil {

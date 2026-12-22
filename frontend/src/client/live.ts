@@ -25,6 +25,7 @@ export type LiveItem = {
   State: string
 }
 export type LiveSession = {
+  LocalArchiveReason?: string
   NativeState?: 'archived' | 'deleted' | 'missing' | 'unavailable' | 'available'
   Automatic?: boolean
   Isolated?: boolean

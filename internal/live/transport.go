@@ -16,9 +16,10 @@ type frame struct {
 	Params, Result, Error json.RawMessage
 }
 type link struct {
-	pid    atomic.Int64
-	cancel context.CancelFunc
-	out    chan action
+	stopped chan struct{}
+	pid     atomic.Int64
+	cancel  context.CancelFunc
+	out     chan action
 }
 type waiting struct {
 	action
@@ -37,6 +38,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 			s.commit(a, nil)
 		}
 	}()
+	defer close(l.stopped)
 	cmd := codexServer(ctx, program, dir)
 	in, err := cmd.StdinPipe()
 	if err != nil {
@@ -96,7 +98,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 		return json.NewEncoder(in).Encode(msg) == nil
 	}
-	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.99"}, "capabilities": object{"experimentalApi": true}}}) {
+	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.100"}, "capabilities": object{"experimentalApi": true}}}) {
 		return
 	}
 	for {

@@ -170,7 +170,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
   const version = process.env.ARGUS_TEST_VERSION
   assert(version)
   // Only the throwaway thread created in this isolated profile. The application
-  // itself must never change archive state on behalf of the user.
+  // must not change native state during passive verification.
   const checkArchive = version === '0.179.0'
   let fixtureThread = ''
   async function fixtureArchive(archived) {
@@ -883,6 +883,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await capture('codex-side-menu', true)
       await archive.click()
       const confirmation = page.getByRole('dialog', { name: '归档会话', exact: true })
+      await confirmation.getByText(/将在 Argus 和 Codex 中同时归档/).waitFor()
+      await capture('codex-sync-archive')
       await confirmation.getByRole('button', { name: '取消', exact: true }).click()
       await confirmation.waitFor({ state: 'hidden' })
       assert.equal(
@@ -907,6 +909,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         .filter({ hasText: /已归档 1/ })
         .click()
       await page.getByLabel('搜索会话或分支').fill('恢复搜索条件')
+      await page
+        .getByText(/同时恢复 Argus 和 Codex/)
+        .first()
+        .waitFor()
       await click('恢复此会话')
       await row.waitFor()
       await page.locator('.space-page').waitFor({ state: 'hidden' })

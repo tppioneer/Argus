@@ -711,6 +711,38 @@ func TestCodexConversation(t *testing.T) {
 	}
 	t.Log("restored original coverage and explicitly requested read-only supplement")
 	t.Log("native read-only planner preserved six sources through two revisions and scoped approval")
+	rows, err := s.ArchivePreview()
+	if err != nil {
+		t.Fatal(err)
+	}
+	originalCalls := calls.Load()
+	var token string
+	for _, row := range rows {
+		if row.ID == b {
+			token = row.Token
+		}
+	}
+	notes, err := s.Archive([]ArchiveRequest{{ID: b, Token: token}})
+	if err != nil || len(notes) != 1 || !strings.Contains(notes[0], "已同步归档") {
+		t.Fatal(notes, err)
+	}
+	if err = s.RestoreArchive(b); err != nil {
+		t.Fatal(err)
+	}
+	after, err := s.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, v := range after.Sessions {
+		if v.ID == b && v.Thread == other.Thread && !v.Archived && v.NativeState == "available" && len(v.Messages) == len(other.Messages) {
+			found = true
+		}
+	}
+	if !found || originalCalls != calls.Load() {
+		t.Fatal("archive identity or message continuity")
+	}
+	t.Log("archived and restored original Codex thread without a new model request")
 	Close(s)
 	s = nil
 	onDisk, err := os.ReadFile(filepath.Join(home, "config.toml"))

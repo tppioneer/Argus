@@ -7,19 +7,20 @@ import (
 )
 
 type ArchiveRow struct {
+	LocalReason                                                  string
 	ID, Project, Title, Directory, Branch, Block, Protect, Token string
 	Bytes                                                        int64
 	Seq                                                          int64
 	Archived                                                     bool
 }
 type ArchiveRequest struct {
-	ID, Token string
-	Clean     bool
+	ID, Token        string
+	Clean, LocalOnly bool
 }
 
 func (s *Service) archiveRow(a *session) ArchiveRow {
-	r := ArchiveRow{ID: a.ID, Project: a.Directory, Title: a.Title, Directory: a.Workspace, Branch: a.TaskBranch, Seq: a.seq, Archived: a.Archived}
-	if a.shipping() || a.ExecutionID != "" || a.waiting() || a.unconfirmed() || len(a.Queue) > 0 || a.State != "ready" && a.State != "offline" {
+	r := ArchiveRow{LocalReason: localArchiveReason(a), ID: a.ID, Project: a.Directory, Title: a.Title, Directory: a.Workspace, Branch: a.TaskBranch, Seq: a.seq, Archived: a.Archived}
+	if a.archiving || a.shipping() || a.ExecutionID != "" || a.waiting() || a.unconfirmed() || len(a.Queue) > 0 || a.State != "ready" && a.State != "offline" {
 		r.Block = "正在执行或有未处理的请求"
 	}
 	if a.TaskID != "" {
@@ -112,33 +113,64 @@ func (s *Service) Archive(req []ArchiveRequest) ([]string, error) {
 			result = append(result, r.Title+" · 状态有变，已保留")
 			continue
 		}
+		status := "已归档"
 		if !a.Archived {
-			a.disconnect("已归档")
+			if r.LocalReason != "" {
+				if !c.LocalOnly {
+					result = append(result, r.Title+" · "+r.LocalReason+"，未同步")
+					continue
+				}
+				status = "仅整理 Argus 副本"
+			} else {
+				if c.LocalOnly {
+					result = append(result, r.Title+" · 请重新核对范围")
+					continue
+				}
+				if err := s.syncArchive(a, true); err != nil {
+					if s.closed || s.broken {
+						return result, err
+					}
+					result = append(result, r.Title+" · "+err.Error())
+					continue
+				}
+				status = "Argus 与 Codex 已同步归档"
+			}
+			a.disconnect(status)
 			a.Archived = true
 			if e := s.commit(a, nil); e != nil {
-				return result, e
+				if c.LocalOnly {
+					return result, e
+				}
+				return result, errors.New("Codex 已归档，Argus 本地保存未确认，请重新核对")
 			}
 		}
 		if c.Clean {
+			// Recheck workspace identity and dirtiness after native IO.
+			r = s.archiveRow(a)
+			s.inspectTree(a, &r)
+			if r.Block != "" {
+				result = append(result, r.Title+" · "+status+"，"+r.Block+"，未清理")
+				continue
+			}
 			if r.Protect != "" {
-				result = append(result, r.Title+" · "+r.Protect)
+				result = append(result, r.Title+" · "+status+"，"+r.Protect)
 				continue
 			}
 			if _, e := s.bind(a.ProjectID, a.Directory); e != nil {
-				result = append(result, r.Title+" · 项目已变化")
+				result = append(result, r.Title+" · "+status+"，项目已变化")
 				continue
 			}
 			if _, e := gitAt(a.Directory, "worktree", "remove", "--", a.Workspace); e != nil {
-				result = append(result, r.Title+" · 已归档，清理未完成")
+				result = append(result, r.Title+" · "+status+"，清理未完成")
 				continue
 			}
 			a.Cleaned = true
 			if e := s.commit(a, nil); e != nil {
 				return result, e
 			}
-			result = append(result, r.Title+" · 已归档并移除工作树，分支保留")
+			result = append(result, r.Title+" · "+status+"并移除工作树，分支保留")
 		} else {
-			result = append(result, r.Title+" · 已归档，保留文件")
+			result = append(result, r.Title+" · "+status+"，保留文件")
 		}
 	}
 	return result, nil
@@ -147,13 +179,24 @@ func (s *Service) RestoreArchive(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	a := s.sessions[id]
-	if s.closed || s.broken || a == nil || !a.Archived {
+	if s.closed || s.broken || a == nil || a.archiving || !a.Archived {
 		return stale
 	}
 	if a.Cleaned {
 		return errors.New("已移除工作树，可查看归档记录或交接到新会话")
 	}
+	if localArchiveReason(a) == "" {
+		if err := s.syncArchive(a, false); err != nil {
+			return err
+		}
+		a.Notice = "Argus 与 Codex 已同步恢复，可连接原线程继续"
+	} else {
+		a.Notice = localArchiveReason(a) + "，仅恢复 Argus 本地历史"
+	}
 	a.Archived = false
-	a.Notice = "已恢复历史"
-	return s.commit(a, nil)
+	err := s.commit(a, nil)
+	if err != nil && localArchiveReason(a) == "" {
+		return errors.New("Codex 已恢复，Argus 本地保存未确认，请重新核对")
+	}
+	return err
 }

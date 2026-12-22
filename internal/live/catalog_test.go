@@ -68,7 +68,7 @@ func TestLiveCatalog(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if _, e = s.Archive([]ArchiveRequest{{ID: a.ID, Token: rows[0].Token}}); e != nil || !a.Archived {
+	if _, e = s.Archive([]ArchiveRequest{{ID: a.ID, Token: rows[0].Token, LocalOnly: true}}); e != nil || !a.Archived {
 		t.Fatal(e)
 	}
 	if e = s.RestoreArchive(a.ID); e != nil {

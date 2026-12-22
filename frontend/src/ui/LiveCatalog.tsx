@@ -375,7 +375,7 @@ export function ManageProjects({
   )
 }
 
-type ArchiveRow = { ID: string; Block: string; Token: string }
+type ArchiveRow = { LocalReason: string; ID: string; Block: string; Token: string }
 export function SessionActions({
   sidebar = false,
   s,
@@ -418,8 +418,10 @@ export function SessionActions({
       if (action === 'archive') {
         const row = (await host<ArchiveRow[]>('ArchivePreview')).find((r) => r.ID === s.ID)
         if (!row || row.Block) throw new Error(row?.Block || '无法核对会话')
+        if ((row.LocalReason || '') !== (s.LocalArchiveReason || ''))
+          throw new Error('归档范围已变化，请重新核对')
         const notes = await host<string[]>('Archive', [
-          { ID: s.ID, Token: row.Token, Clean: false },
+          { ID: s.ID, Token: row.Token, Clean: false, LocalOnly: !!row.LocalReason },
         ])
         const updated = await host<{ Sessions: LiveSession[] }>('Snapshot')
         if (!updated.Sessions.some((row) => row.ID === s.ID && row.Archived))
@@ -506,7 +508,12 @@ export function SessionActions({
               </>
             )}
             {mode === 'archive' && (
-              <p>归档「{s.Title}」将断开连接。保留文件、工作树和历史，可从「归档与回收」恢复。</p>
+              <p>
+                {s.LocalArchiveReason
+                  ? s.LocalArchiveReason + '，仅在 Argus 归档'
+                  : '将在 Argus 和 Codex 中同时归档'}
+                「{s.Title}」。保留历史、文件和工作树，可从「归档与回收」恢复。
+              </p>
             )}
             {mode === 'archive' && <small>会话 ID · {s.ID.slice(0, 8)}</small>}
             {error && <p role="alert">{error}</p>}
@@ -522,7 +529,13 @@ export function SessionActions({
                   (mode === 'move' && (!target || target === listProject(s)))
                 }
               >
-                确认
+                {mode === 'archive' && pending
+                  ? '正在归档…'
+                  : mode === 'archive' && error
+                    ? '重试归档'
+                    : mode === 'archive' && s.LocalArchiveReason
+                      ? '仅归档本地副本'
+                      : '确认'}
               </button>
             </footer>
           </form>

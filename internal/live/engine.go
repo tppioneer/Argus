@@ -56,6 +56,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", unavailable
 	}
 	a := s.sessions[c.Session]
+	if a != nil && a.archiving {
+		return "", errors.New("正在同步归档状态")
+	}
 	if a != nil && a.State == "waiting_model" {
 		if c.Action != "stop" || c.Target != a.ExecutionID {
 			return "", stale

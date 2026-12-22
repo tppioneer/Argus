@@ -743,6 +743,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                       取消排队
                     </button>
                   )}
+                  {session?.Archived && !session.Cleaned && (
+                    <small>
+                      {session.LocalArchiveReason
+                        ? session.LocalArchiveReason + '，仅恢复本地副本'
+                        : '同时恢复 Argus 和 Codex'}
+                    </small>
+                  )}
                   {session?.Archived && (
                     <button
                       className="guide"

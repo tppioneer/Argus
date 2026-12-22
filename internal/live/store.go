@@ -59,7 +59,8 @@ type Session struct {
 	Items                                                                                         []Item `json:"-"`
 }
 type View struct {
-	Seq int64
+	LocalArchiveReason string
+	Seq                int64
 	Session
 	Messages []Item
 }
@@ -106,6 +107,7 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	archiving                      bool
 	pendingAnswer                  *nativeAnswer
 	nativeGuide                    chan Item
 	attachment                     *Change
@@ -382,7 +384,7 @@ func (s *Service) ReadEvents(after int64) (Snapshot, error) {
 		if a.seq <= after && after <= s.seq {
 			continue
 		}
-		v := View{a.seq, a.Session, slices.Clone(a.Items)}
+		v := View{localArchiveReason(a), a.seq, a.Session, slices.Clone(a.Items)}
 		v.Queue = slices.Clone(a.Queue)
 		for i := range v.Queue {
 			v.Queue[i].Files = fileLabels(v.Queue[i].Files)

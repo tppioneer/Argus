@@ -1,0 +1,160 @@
+package live
+
+import (
+	"context"
+	"errors"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+// A local copy may be organized explicitly, never as a fallback after a
+// failed native operation.
+func localArchiveReason(a *session) string {
+	switch {
+	case a.Imported:
+		return "导入的只读副本"
+	case a.NativeState == "deleted":
+		return "原会话已删除"
+	case a.Thread == "":
+		return "未绑定原生会话"
+	case a.Installation.Agent != "codex":
+		return "当前 Agent 通道不支持归档同步"
+	case a.Program == "" || a.Profile == "":
+		return "未绑定原安装或配置"
+	}
+	return ""
+}
+
+func (s *Service) codexArchive(a *session, archive bool) error {
+	info, e := s.InspectAgent("codex", a.Program, false)
+	if e != nil || !info.Usable() || info.Path != a.Program {
+		return errors.New("原 Codex 安装不可用，请重新检测")
+	}
+	a.Installation = info
+	ctx, cancel := context.WithTimeout(context.Background(), 18*time.Second)
+	defer cancel()
+	err := errors.New("Codex 未连接，原线程状态待核对")
+	withCodex(ctx, a.Program, a.Directory, func(hello result, call codexRPC) {
+		// Use the same platform, CLI version, profile and account checks as resume.
+		next, _, why := a.receive(action{method: "initialize"}, frame{Result: encode(hello)})
+		if why != "" || next.method != "account/read" {
+			err = errors.New("无法核对原 Codex 安装")
+			return
+		}
+		var account result
+		if !call("account", next.method, next.params, &account) {
+			err = errors.New("Codex 账号不可用")
+			return
+		}
+		read, _, why := a.receive(next, frame{Result: encode(account)})
+		if why != "" || read.method != "thread/read" {
+			err = errors.New("无法核对原 Codex 账号或配置目录")
+			return
+		}
+		state := func(id string) (bool, bool) {
+			var r struct {
+				Thread struct {
+					ID, Cwd, ModelProvider, Path string
+					Status                       struct{ Type string }
+				}
+			}
+			if !call(id, read.method, read.params, &r) || r.Thread.ID != a.Thread || !samePath(r.Thread.Cwd, a.Directory) || r.Thread.ModelProvider != a.Provider {
+				return false, false
+			}
+			if r.Thread.Status.Type == "active" {
+				return false, false
+			}
+			if a.isArchivedRollout(r.Thread.Path) {
+				return true, samePath(filepath.Dir(r.Thread.Path), filepath.Join(hello.CodexHome, "archived_sessions"))
+			}
+			if !filepath.IsAbs(r.Thread.Path) || !strings.HasSuffix(filepath.Base(r.Thread.Path), "-"+a.Thread+".jsonl") {
+				return false, false
+			}
+			// Windows may return an extended-length or long form of CODEX_HOME.
+			for dir := filepath.Dir(r.Thread.Path); dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
+				if strings.EqualFold(filepath.Base(dir), "sessions") && samePath(dir, filepath.Join(hello.CodexHome, "sessions")) {
+					return false, true
+				}
+			}
+			return false, false
+		}
+		current, ok := state("before")
+		if !ok {
+			err = errors.New("无法确认 Codex 原线程或线程正忙，请核对账号与配置后重试")
+			return
+		}
+		if current == archive {
+			err = nil
+			return
+		}
+		method := "thread/archive"
+		if !archive {
+			method = "thread/unarchive"
+		}
+		var receipt object
+		accepted := call("update", method, object{"threadId": a.Thread}, &receipt)
+		current, ok = state("after")
+		switch {
+		case ok && current == archive:
+			err = nil
+		case !ok:
+			err = errors.New("Codex 结果待核对，请重试")
+		case !accepted:
+			err = errors.New("Codex 未受理，请检查版本与线程占用后重试")
+		default:
+			err = errors.New("Codex 尚未同步，请重试")
+		}
+	})
+	return err
+}
+
+// Enter and return holding s.mu. Other sessions continue streaming during IO.
+func (s *Service) syncArchive(a *session, target bool) error {
+	a.archiving = true
+	defer func() { a.archiving = false }()
+	var stopped <-chan struct{}
+	if a.link != nil {
+		stopped = a.link.stopped
+		a.disconnect("正在核对 Codex 归档状态")
+		if err := s.commit(a, nil); err != nil {
+			return err
+		}
+	}
+	seq := a.seq
+	copy := &session{Session: a.Session}
+	s.wg.Add(1)
+	s.mu.Unlock()
+	var err error
+	if stopped != nil {
+		select {
+		case <-stopped:
+		case <-time.After(5 * time.Second):
+			err = errors.New("正在断开 Codex 连接，请重试")
+		}
+	}
+	if err == nil {
+		err = s.codexArchive(copy, target)
+	}
+	s.mu.Lock()
+	s.wg.Done()
+	if s.closed || s.broken {
+		return unavailable
+	}
+	if err != nil {
+		a.Notice = err.Error() + "，Argus 归档状态未改变"
+		if e := s.commit(a, nil); e != nil {
+			return e
+		}
+		return errors.New(a.Notice)
+	}
+	if seq != a.seq || s.sessions[a.ID] != a {
+		return errors.New("Codex 已同步，Argus 记录有变化，请重新核对")
+	}
+	if target {
+		a.NativeState = "archived"
+	} else {
+		a.NativeState = "available"
+	}
+	return nil
+}
