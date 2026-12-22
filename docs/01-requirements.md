@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+[AG-14–17 设计与验收](110-agent-experience.md)　自动发现优先，单个产品统一接入、启用和选择默认模型，按产品管理轮询。
+
 当前正式规划见[我的 Bot 需求](#bot-requirements)与[版本顺序](02-roadmap.md#release-gates)。下文 R01–R12 和 31 条验收描述历史 Mock。普通会话报告入口、跨项目分派和模型并发规则如有冲突，以新版需求为准。
 
 **V0.1.0-mock · Windows 桌面 · 单 Codex · 两轮、四个可验收增量**

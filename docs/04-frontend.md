@@ -1,5 +1,7 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+[AG-14–17 设计与验收](110-agent-experience.md)　统一接入、目录、轮询池三段和独立详情，沿用主题、Dropdown 和固定页脚。
+
 [当前产品交互](#bot-ui)按 viewshot-v2 裁定。开发与验收查[逐项对照表](64-viewshot-v2-review.md)。下文冻结编号和历史实现保留用于复核，不再要求真实会话重复旧版报告审批入口。
 
 第一轮交付从连接 Codex 到回答问题，第二轮交付从查看报告到核对修复结果。以下是 React + TypeScript 的实现规格。Windows 容器目标为 Go + Wails v3。界面偏好与本地恢复通过 [LocalData](07-storage.md) 实际存储。Agent 业务通过 [ArgusPort](../frontend/src/contracts/argus.ts) 的 Mock 实现，组件只持有数据和回调。窗口启动、断线、弹窗和只读回看期间都保留「Mock · 模拟数据」标识。

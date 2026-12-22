@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+[AG-14–17 设计与验收](110-agent-experience.md)　沿用 Installation.models 和 defaultModel，按产品关联启用、默认和轮询偏好。发现不等于服务端授权。
+
 [真实执行与 Bot 契约草案](#execution-vnext)用于后续实现。下列 ArgusPort v1、relay、poolSave 与 Q 系列只记录既有 Mock 契约。跨项目派发、模型并发上限、批次放慢和自动重派不进入新版接口。
 
 [权威类型](../frontend/src/contracts/argus.ts) · [内存实现](../frontend/src/mock/index.ts) · [客户端同步](../frontend/src/client/sync.ts) · [完整 JSON 交互记录](../frontend/examples/walkthrough.json)
