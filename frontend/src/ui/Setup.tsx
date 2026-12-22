@@ -1,8 +1,9 @@
 import { nativeAgents, usable, type Installation } from '../client/capabilities.js'
 import { AgentIcon } from './Agent.js'
-import { programNames } from './AgentHistory.js'
+import { host } from '../client/projectBots.js'
+import { programNames, type AgentSettings } from './AgentHistory.js'
 import { useEffect, useState } from 'react'
-import { ArrowRight, Check, RefreshCw, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Check, History, RefreshCw, ShieldCheck } from 'lucide-react'
 import type { Snapshot } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
 import { CopyInstallPrompt, InstallationHelp } from './CopyInstallPrompt.js'
@@ -254,19 +255,72 @@ export function LocalSetup({ finish }: { finish: (ids: string[]) => void }) {
   const [failed, fail] = useState(false)
   const [checking, check] = useState(false)
   const [note, tell] = useState('')
+  const [models, choose] = useState<Record<string, string>>({})
+  const [history, scope] = useState('')
+  async function inspect(id: string, force: boolean) {
+    const [candidate] = await nativeAgents.scan(id, '', force)
+    if (id === 'opencode' && (!candidate || !usable(candidate))) {
+      const [other] = await nativeAgents.scan('opencode-acp', '', force)
+      if (other && usable(other)) return other
+    }
+    return candidate
+  }
+  async function preview(id: string) {
+    check(true)
+    try {
+      const candidate = await inspect(id, true)
+      if (candidate)
+        found((items) =>
+          items.map((item) => (item.Agent === id ? { ...candidate, Agent: id } : item)),
+        )
+      tell(
+        candidate?.Reason ||
+          (!candidate?.Models?.length ? '程序未返回模型列表，可沿用本机默认。' : ''),
+      )
+    } catch {
+      tell('未能核对模型，可稍后在设置中重试。')
+    } finally {
+      check(false)
+    }
+  }
   async function connect() {
     check(true)
     tell('')
     try {
-      const scans = await Promise.all(selection.map((id) => nativeAgents.scan(id, '', true)))
-      const verified = scans.flatMap((items) => items.slice(0, 1))
-      const ready = verified.filter(usable).map((i) => i.Agent)
+      const scans = await Promise.all(selection.map((id) => inspect(id, false)))
+      const ready = selection.filter((_, i) => scans[i] && usable(scans[i]!))
       if (ready.length === selection.length) {
-        finish(ready)
+        const prefs = await host<AgentSettings>('Preferences')
+        const Products = { ...prefs.Products }
+        for (const item of agents) {
+          const id = item.Agent.replace('-acp', '')
+          const picked = ready.includes(item.Agent)
+          const current = scans[selection.indexOf(item.Agent)]
+          const model = models[item.Agent]
+          Products[id] = {
+            ...Products[id],
+            Disconnected: !picked,
+            ...(model && current?.Models?.includes(model) ? { Default: model } : {}),
+          }
+        }
+        const ids = scans.map((i) => i!.Agent)
+        await host('SavePreferences', {
+          ...prefs,
+          Products,
+          DefaultAgent: ids[0],
+          ...(models[selection[0] || ''] ? { ModelMode: 'fixed' } : {}),
+          ...(history && ready.includes('codex')
+            ? { Index: history !== 'off', Scope: history }
+            : {}),
+        })
+        finish(ids)
         return
       }
-      found((current) =>
-        current.map((item) => verified.find((i) => i.Agent === item.Agent) ?? item),
+      found((items) =>
+        items.map((item) => {
+          const info = scans[selection.indexOf(item.Agent)]
+          return info ? { ...info, Agent: item.Agent } : item
+        }),
       )
       select(ready)
       const unavailable = selection
@@ -319,7 +373,10 @@ export function LocalSetup({ finish }: { finish: (ids: string[]) => void }) {
       scanning={loading}
       skip={() => finish([])}
       busy={checking}
-      refresh={() => rescan(generation + 1)}
+      refresh={() => {
+        choose({})
+        rescan(generation + 1)
+      }}
       subtitle={
         failed
           ? '读取安装信息失败，请重新检测。'
@@ -332,28 +389,72 @@ export function LocalSetup({ finish }: { finish: (ids: string[]) => void }) {
         {agents.map((p) => {
           const picked = selection.includes(p.Agent)
           return (
-            <button
-              key={p.Agent}
-              disabled={checking}
-              className={'agent-card ' + (picked ? 'picked' : '')}
-              title={p.Path}
-              aria-pressed={picked}
-              onClick={() =>
-                select(picked ? selection.filter((id) => id !== p.Agent) : [...selection, p.Agent])
-              }
-            >
-              {picked && <Check size={19} />}
-              <div>
-                <AgentIcon id={p.Agent} size={36} />
-              </div>
-              <strong>{programNames[p.Agent] || p.Agent}</strong>
-              <small>{p.Reason ? '暂不可用' : p.Version || p.Source}</small>
-              <footer>{selection[0] === p.Agent ? '默认 Agent' : p.Transport}</footer>
-            </button>
+            <div className={'agent-card ' + (picked ? 'picked' : '')} key={p.Agent}>
+              <button
+                className="setup-product"
+                disabled={checking}
+                title={p.Path}
+                aria-pressed={picked}
+                onClick={() =>
+                  select(
+                    picked ? selection.filter((id) => id !== p.Agent) : [...selection, p.Agent],
+                  )
+                }
+              >
+                {picked && <Check size={19} />}
+                <span>
+                  <AgentIcon id={p.Agent} size={36} />
+                </span>
+                <strong>{programNames[p.Agent] || p.Agent}</strong>
+                <small>
+                  {p.Reason
+                    ? '暂不可用'
+                    : p.Models?.length
+                      ? p.Models.length + ' 个模型可选'
+                      : p.Source}
+                </small>
+              </button>
+              <footer>
+                {p.Models?.length ? (
+                  <Dropdown
+                    label={p.Agent + ' 默认模型'}
+                    heading="新会话默认模型"
+                    options={p.Models.map((value) => ({ value, label: value }))}
+                    busy={checking}
+                    value={models[p.Agent] || p.DefaultModel || p.Models[0] || ''}
+                    select={(m) => choose({ ...models, [p.Agent]: m })}
+                  />
+                ) : (
+                  <button disabled={checking} onClick={() => preview(p.Agent)}>
+                    检测模型
+                  </button>
+                )}
+              </footer>
+            </div>
           )
         })}
       </div>
-      <p className="setup-note">{note || '接入时检查所选程序的版本和协议。'}</p>
+      {selection.includes('codex') && (
+        <div className="setup-history">
+          <History size={15} /> Codex 历史会话
+          <Dropdown
+            label="Codex 历史范围"
+            heading="接入后可在设置中导入"
+            value={history || 'keep'}
+            options={[
+              { value: 'keep', label: '沿用本机设置' },
+              { value: 'all', label: '全部已添加项目' },
+              { value: 'current', label: '当前项目' },
+              { value: 'off', label: '暂不索引' },
+            ]}
+            select={(v) => scope(v === 'keep' ? '' : v)}
+            busy={checking}
+          />
+        </div>
+      )}
+      <p className="setup-note" role="status">
+        {note}
+      </p>
       <button className="primary" disabled={checking || !selection.length} onClick={connect}>
         {checking ? '正在核对…' : '接入 ' + selection.length + ' 个 Agent'}
         <ArrowRight size={17} />

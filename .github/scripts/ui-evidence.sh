@@ -3,6 +3,7 @@ case "$(cut -d' ' -f1 ticket.txt)" in
     AG-14) ref=02-connect; scene=onboarding ;;
     AG-15) ref=P02-codex; scene=agent-detail ;;
     AG-16) ref=04-center; scene=agent-access ;;
+    AG-17) ref=18-pool; scene=agent-pool ;;
     UI-RE-01) ref=09-session; scene=start ;;
     UI-RE-02) ref=02-connect; scene=onboarding ;;
     UI-RE-03) ref=07A-project; scene=project-page ;;
@@ -24,8 +25,8 @@ files+=(Windows.png Comparison.png)
 if [[ "$(cut -d' ' -f1 ticket.txt)" == UI-RE-10 ]]; then
     source ../.github/scripts/ui-review.sh
 fi
-if [[ "$scene" == agent-access ]]; then
-    for pair in 'agent-detail P02-codex' 'agent-catalog 12-models' 'agent-add 13-models-add'; do
+if [[ "$scene" == agent-access || "$scene" == agent-pool ]]; then
+    for pair in 'agent-access 04-center' 'onboarding 02-connect' 'agent-detail P02-codex' 'agent-catalog 12-models' 'agent-add 13-models-add'; do
         read -r screen shot <<< "$pair"
         cp "capture/codex-$screen.png" "$screen-Windows.png"
         curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$baseline/design/screenshots/$shot.png" -o "$shot.png"

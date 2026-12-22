@@ -45,7 +45,7 @@ export function ProductCenter({
   changeMode?: (mode: string) => void
   rescan?: () => void
   busy?: boolean
-  pool: ReactNode
+  pool: ReactNode | ((add: (id: string) => void) => ReactNode)
   add?: (id: string, model: string, vendor: string) => void
 }) {
   const [tab, show] = useState('Agent 接入')
@@ -100,7 +100,7 @@ export function ProductCenter({
     })),
   )
   return (
-    <section className="product-center">
+    <section className="product-center" data-count={products.length}>
       <div className="product-tabs">
         {['Agent 接入', '模型目录', '轮询池'].map((t) => (
           <button key={t} aria-pressed={tab === t} onClick={() => show(t)}>
@@ -264,63 +264,69 @@ export function ProductCenter({
             对话工作台已启用 {active.reduce((count, p) => count + enabledModels(p).length, 0)}{' '}
             个模型。仅启用的模型会显示在对话的模型选择器中。
           </p>
-          {destination && (
-            <Dialog title="添加模型" close={() => setTarget('')}>
-              <div className="product-form">
-                {canAdd.length > 1 && (
-                  <Dropdown
-                    label="所属 Agent"
-                    heading="选择执行者"
-                    value={target}
-                    select={setTarget}
-                    options={canAdd.map((p) => ({ label: p.title, value: p.id }))}
-                    busy={false}
-                  />
-                )}
-                <label>
-                  模型名称
-                  <input
-                    autoFocus
-                    aria-label="模型名称"
-                    placeholder={target === 'opencode' ? 'provider/model' : '模型 ID'}
-                    value={name}
-                    onChange={(e) => edit(e.target.value)}
-                  />
-                </label>
-                <label>
-                  服务商
-                  <input
-                    aria-label="服务商"
-                    value={vendor}
-                    placeholder={destination.vendor}
-                    onChange={(e) => brand(e.target.value)}
-                  />
-                </label>
-                <small>
-                  {name && !valid
-                    ? '请使用未重复的模型 ID，OpenCode 需使用 provider/model。'
-                    : '点击设置中心的「完成」后保存到本机，不修改 CLI 配置。'}
-                </small>
-                <div>
-                  <button onClick={() => setTarget('')}>取消</button>
-                  <button
-                    className="primary"
-                    disabled={!valid}
-                    onClick={() => {
-                      add?.(target, name.trim(), vendor.trim() || destination.vendor)
-                      setTarget('')
-                      search('')
-                    }}
-                  >
-                    添加
-                  </button>
-                </div>
-              </div>
-            </Dialog>
-          )}
         </>
+      ) : typeof pool === 'function' ? (
+        pool((id) => {
+          edit('')
+          brand('')
+          setTarget(id)
+        })
       ) : (
         pool
+      )}
+      {destination && (
+        <Dialog title="添加模型" close={() => setTarget('')}>
+          <div className="product-form">
+            {canAdd.length > 1 && (
+              <Dropdown
+                label="所属 Agent"
+                heading="选择执行者"
+                value={target}
+                select={setTarget}
+                options={canAdd.map((p) => ({ label: p.title, value: p.id }))}
+                busy={false}
+              />
+            )}
+            <label>
+              模型名称
+              <input
+                autoFocus
+                aria-label="模型名称"
+                placeholder={target === 'opencode' ? 'provider/model' : '模型 ID'}
+                value={name}
+                onChange={(e) => edit(e.target.value)}
+              />
+            </label>
+            <label>
+              服务商
+              <input
+                aria-label="服务商"
+                value={vendor}
+                placeholder={destination.vendor}
+                onChange={(e) => brand(e.target.value)}
+              />
+            </label>
+            <small>
+              {name && !valid
+                ? '请使用未重复的模型 ID，OpenCode 需使用 provider/model。'
+                : '点击设置中心的「完成」后保存到本机，不修改 CLI 配置。'}
+            </small>
+            <div>
+              <button onClick={() => setTarget('')}>取消</button>
+              <button
+                className="primary"
+                disabled={!valid}
+                onClick={() => {
+                  add?.(target, name.trim(), vendor.trim() || destination.vendor)
+                  setTarget('')
+                  search('')
+                }}
+              >
+                添加
+              </button>
+            </div>
+          </div>
+        </Dialog>
       )}
     </section>
   )

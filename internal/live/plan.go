@@ -170,7 +170,7 @@ func (s *Service) preparePlan(c PlanIntent) (Batch, Command, error) {
 				}
 			}
 			pref, err := s.preferences()
-			if len(agents) == 0 || err != nil || strings.HasPrefix(b.Program, "opencode") && pref.OpenModel == "" && len(agents[0].Models) == 0 {
+			if len(agents) == 0 || err != nil || strings.HasPrefix(b.Program, "opencode") && pref.OpenModel == "" && len(agents[0].Models) == 0 && len(pref.Products["opencode"].Extra) == 0 {
 				return b, cmd, errors.New("请在设置中核对子 Agent 与默认模型")
 			}
 			b.Program = agents[0].Path

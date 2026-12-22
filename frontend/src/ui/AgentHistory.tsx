@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { host } from '../client/projectBots.js'
 import { HistoryOptions, type ProductModels } from './ProductDetail.js'
+import { LiveModels, type Pool } from './LiveModels.js'
+import type { LiveSession } from '../client/live.js'
 import { ProductCenter, type Product } from './ProductCenter.js'
 import { InstallationPanel } from './AgentCapabilities.js'
 import { usable, useInstallation } from '../client/capabilities.js'
@@ -18,8 +20,8 @@ export type AgentSettings = {
   Scope: string
 }
 export function AgentHistory({
-  children,
-  legacy,
+  pool,
+  sessions,
   codex,
   open,
   project,
@@ -28,8 +30,8 @@ export function AgentHistory({
   edit,
   save,
 }: {
-  children: React.ReactNode
-  legacy: string[]
+  pool: Pool
+  sessions: LiveSession[]
   codex: Probe
   open: Probe
   project: string
@@ -81,16 +83,36 @@ export function AgentHistory({
     const models = [
       ...new Set([
         ...(info?.Models || []),
-        ...Object.keys(profile.Extra || {}),
-        ...(id === 'codex' ? legacy : id === 'opencode' && form.OpenModel ? [form.OpenModel] : []),
+        ...Object.keys(profile.Extra || {}).sort(),
+        ...(id === 'codex'
+          ? pool.Models
+          : id === 'opencode' && form.OpenModel
+            ? [form.OpenModel]
+            : []),
       ]),
     ]
     const update = (value: ProductModels) =>
       edit({
         ...form,
         Products: { ...form.Products, [id]: value },
+        ...(value.Disconnected && preferred === id
+          ? {
+              DefaultAgent:
+                Object.entries(probes).find(
+                  ([k, v]) =>
+                    k.replace('-acp', '') !== id &&
+                    v.info &&
+                    usable(v.info) &&
+                    !form.Products?.[k.replace('-acp', '')]?.Disconnected,
+                )?.[0] || '',
+            }
+          : {}),
         ...(id === 'opencode'
-          ? { OpenModel: value.Default || models.find((m) => !value.Disabled?.includes(m)) || '' }
+          ? {
+              OpenModel:
+                value.Default ||
+                (form.OpenModel && !value.Disabled?.includes(form.OpenModel) ? form.OpenModel : ''),
+            }
           : {}),
       })
     const title = programNames[id]!
@@ -171,7 +193,16 @@ export function AgentHistory({
       select={(DefaultAgent) => edit({ ...form, DefaultAgent })}
       mode={form.ModelMode || 'auto'}
       changeMode={(ModelMode) => edit({ ...form, ModelMode })}
-      pool={children}
+      pool={(add) => (
+        <LiveModels
+          products={products}
+          preferred={preferred}
+          pool={pool}
+          sessions={sessions}
+          openModel={form.OpenModel}
+          add={add}
+        />
+      )}
       busy={Object.values(probes).some((p) => p.loading)}
       rescan={() => Object.values(probes).forEach((p) => void p.scan(true))}
       add={(id, m, vendor) => {
@@ -179,6 +210,11 @@ export function AgentHistory({
         p.update({
           ...p.profile,
           Extra: { ...p.profile.Extra, [m]: vendor },
+          Pool: p.profile.Pool
+            ? [...p.profile.Pool, m]
+            : id === 'codex' && pool.Models.length
+              ? [...pool.Models, m]
+              : null,
           Default: p.profile.Default || (!p.models.length ? m : ''),
         })
       }}

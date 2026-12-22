@@ -169,7 +169,7 @@ export async function providerDelay(run) {
     await page.getByRole('button', { name: /Agent 与模型/ }).click()
     await click('轮询池')
     await page
-      .locator('.pool-models')
+      .locator('.rotation-list')
       .getByText(/受限至/)
       .first()
       .waitFor()

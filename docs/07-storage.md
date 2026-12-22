@@ -147,3 +147,7 @@ codex.db v6 增加 project_bots，v7 增加 bot_batches 及 bot_revisions。配�
 ### v10 与 GA-02
 
 v10 由 GA-01 引入 project_display 表。GA-02 保持 v10，跨版本时先用 SQLite VACUUM INTO 写入同目录的 .partial 文件，检查旧版本和 quick_check，关闭临时库再改名发布。新库和已达目标版本的库不创建快照。程序目录不保存用户库。安装包与便携包共用 [恢复步骤](21-windows-release.md#从升级前快照恢复)。
+
+## AG-17 分产品调度
+
+沿用 model_pool 的 Codex 游标，其他产品的游标保存在 agent_preferences.data 的 Cursors 字段。OpenCode 两个通道共用 opencode 键。派发事务同时写入执行记录、allocations 和游标，保存偏好先保留库中的最新游标。旧数据无需改表或重新导入。

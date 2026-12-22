@@ -7,7 +7,7 @@ import { ArchiveSpace } from './ArchiveSpace.js'
 import { LiveWheel } from './LiveWheel.js'
 import { programNames, AgentHistory, type AgentSettings } from './AgentHistory.js'
 import { host } from '../client/projectBots.js'
-import { LiveModels, type Pool } from './LiveModels.js'
+import { routing, type Pool } from './LiveModels.js'
 import { ProjectBots } from './ProjectBots.js'
 import { ExecutionHistory } from './ExecutionHistory.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -130,7 +130,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const [pool, updatePool] = useState<Pool>({ Models: [], Loads: {}, Recent: [] })
   const [preview, showPreview] = useState(false)
   const [isolated, isolate] = useState(false)
-  const [model, chooseModel] = useState('auto')
+  const [requested, chooseModel] = useState('')
   useEffect(() => {
     let active = true
     host<Pool>('ModelPool')
@@ -211,13 +211,32 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   )
   const probe = session ? native : !isOpen ? codex : agentId === 'opencode' ? openCode : native
   const installation = session && !offline ? session.Installation : probe.info
-  const codexChoices = [
+  const product = agentId.replace('-acp', '')
+  const profile = preferences.Products?.[product] || {}
+  const choicesForProduct = [
     ...new Set([
-      ...pool.Models,
-      ...(codex.info?.Models ?? []),
-      ...Object.keys(preferences.Products?.codex?.Extra || {}),
+      ...(installation?.Models || []),
+      ...Object.keys(profile.Extra || {}).sort(),
+      ...(product === 'codex'
+        ? pool.Models
+        : product === 'opencode' && preferences.OpenModel
+          ? [preferences.OpenModel]
+          : []),
     ]),
-  ].filter((m) => !preferences.Products?.codex?.Disabled?.includes(m))
+  ].filter((m) => !profile.Disabled?.includes(m))
+  const route = routing(pool, product, choicesForProduct, profile, preferences.OpenModel)
+  const fixed = [
+    profile.Default,
+    installation?.DefaultModel,
+    product === 'opencode' ? preferences.OpenModel : '',
+    choicesForProduct[0],
+  ].find((m) => m && choicesForProduct.includes(m))
+  const model =
+    (requested === 'auto' && route.models.length) || choicesForProduct.includes(requested)
+      ? requested
+      : preferences.ModelMode === 'fixed' || !route.models.length
+        ? fixed || 'default'
+        : 'auto'
   const program = session?.Program || installation?.Path || ''
   const features = installation?.Features
   const canResume =
@@ -275,7 +294,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     !!text.trim() &&
     (id
       ? !!session && !offline && (queueing || (ready && !unconfirmed))
-      : !!program && !!directory && !probe.loading && !!features?.Text && !!features.ReadOnly)
+      : !profile.Disconnected &&
+        !!program &&
+        !!directory &&
+        !probe.loading &&
+        !!features?.Text &&
+        !!features.ReadOnly)
   const pending = session?.Decisions?.find((d) => d.State === 'pending')
   const [choices, choose] = useState(memory.choices)
   const [timing, setTiming] = useState(() => localStorage.getItem('argus-focus') ?? 'gap')
@@ -510,19 +534,20 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       requestAnimationFrame(() => input.current?.focus())
     }
   }
-  const automatic = !id && !isOpen && model === 'auto' && !!pool.Models.length
+  const automatic = !id && model === 'auto' && route.models.length > 0
   const canIsolate = !id && !isOpen && !!project?.Branch && !!features?.StructuredEdit
-  const rotated = pool.Models.map(
-    (_, i) => pool.Models[((pool.Cursor ?? 0) + i) % pool.Models.length]!,
-  )
-  const predicted =
-    (automatic
-      ? rotated.sort((a, b) => (pool.Loads[a] ?? 0) - (pool.Loads[b] ?? 0))[0]
-      : model !== 'auto'
-        ? model
-        : '') || '本机默认模型'
+  const predicted = (automatic ? route.next : model === 'default' ? fixed : model) || '本机默认模型'
   const send = () => {
-    if (!id && (automatic || canIsolate) && canSend && text.trim()) {
+    if (
+      !id &&
+      (canIsolate ||
+        (automatic &&
+          (requested === 'auto' ||
+            !!profile.Pool ||
+            (product === 'codex' && !!pool.Models.length)))) &&
+      canSend &&
+      text.trim()
+    ) {
       save()
       showPreview(true)
       return
@@ -957,7 +982,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         value={agentId}
                         select={(v) => {
                           setAgent(v)
-                          chooseModel('auto')
+                          chooseModel('')
                         }}
                         busy={busy}
                       />
@@ -976,48 +1001,26 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           </>
                         )}
                         {session?.Model ||
-                          (agentId === 'zcode' ? (
-                            installation?.DefaultModel || '核对 CLI 模型'
-                          ) : agentId === 'agy' ? (
-                            installation?.Models?.length ? (
-                              <Dropdown
-                                label="Antigravity 模型"
-                                heading="当前 CLI 账号"
-                                busy={busy}
-                                value={model === 'auto' ? installation.DefaultModel || '' : model}
-                                options={installation.Models.map((value) => ({
-                                  value,
-                                  label: value,
-                                }))}
-                                select={chooseModel}
-                              />
-                            ) : (
-                              installation?.DefaultModel || '登录后选择'
-                            )
-                          ) : agentId === 'dsh' ? (
-                            'deepseek-v4-flash'
-                          ) : isOpen ? (
-                            preferences.OpenModel || installation?.Models?.[0] || '请配置模型'
-                          ) : null) ||
-                          (!codexChoices.length ? (
-                            '本机默认模型'
+                          (id || choicesForProduct.length < 2 ? (
+                            fixed || '本机默认模型'
                           ) : (
                             <Dropdown
                               label="分配模型"
                               heading="按会话负载选择"
                               options={[
-                                {
-                                  label: pool.Models.length
-                                    ? '自动轮询'
-                                    : preferences.Products?.codex?.Default ||
-                                      installation?.DefaultModel ||
-                                      '本机默认模型',
-                                  value: 'auto',
-                                },
-                                ...codexChoices.map((value) => ({
+                                ...(route.models.length
+                                  ? [
+                                      {
+                                        label: '自动轮询',
+                                        value: 'auto',
+                                        description: '预计使用 ' + (route.next || '本机默认'),
+                                      },
+                                    ]
+                                  : []),
+                                ...choicesForProduct.map((value) => ({
                                   value,
                                   label: value,
-                                  description: '占用 ' + (pool.Loads[value] ?? 0),
+                                  description: '占用 ' + (route.loads[value] || 0),
                                 })),
                               ]}
                               value={model}
@@ -1173,7 +1176,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
               name={agentLabel}
               model={predicted}
               mode={automatic ? '自动轮询' : '固定模型'}
-              load={'占用 ' + (pool.Loads[predicted] ?? 0) + ' 个会话'}
+              load={'占用 ' + (route.loads[predicted] ?? 0) + ' 个会话'}
             />
             {canIsolate && (
               <label className="allocation-isolate">
@@ -1232,7 +1235,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           save={(p) => {
             setPreferences(p)
             setAgent(p.DefaultAgent || preferred[0] || 'codex')
-            chooseModel('auto')
+            chooseModel('')
           }}
           theme={theme}
           apply={setTheme}
@@ -1250,21 +1253,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 form={draft}
                 edit={edit}
                 save={setPreferences}
-                legacy={pool.Models}
-              >
-                <LiveModels
-                  pool={pool}
-                  sessions={sessions}
-                  update={(p) => {
-                    chooseModel('auto')
-                    updatePool(p)
-                  }}
-                />
-
-                <p className="pref-note">
-                  使用本机账号和默认模型，发送消息可能消耗额度。请仅选择可信安装和项目。仅显式指定文件后才发送源码。宿主写入和测试需分别确认。
-                </p>
-              </AgentHistory>
+                pool={pool}
+                sessions={sessions}
+              />
             </>
           )}
         </LiveSettings>

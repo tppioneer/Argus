@@ -5,14 +5,14 @@ import {
   FolderKanban,
   Info,
   Inbox,
-  Star,
   MessageSquare,
   SquareTerminal,
   ArrowUp,
 } from 'lucide-react'
 import { defaults } from '../client/actions.js'
 import { agentName, modelsFor, openCodeModels, type Agent } from '../client/agents.js'
-import { modelUsage } from '../client/pool.js'
+import { PoolRows } from './LiveModels.js'
+import { modelUsage, inspectPool, occupancy } from '../client/pool.js'
 import {
   desktopDefaults,
   settingsDraft,
@@ -204,7 +204,7 @@ function AgentSettings({
               : nav.state.openCode
                 ? '已接入'
                 : '完成后接入'}{' '}
-            · 模拟环境　星标指定新会话的默认模型，取消星标后沿用上次选择。
+            · 模拟环境　优先分配空闲模型，数量相同时轮询。
           </p>
           {!draft.connected && active === 'codex' && (
             <button
@@ -221,40 +221,19 @@ function AgentSettings({
               {enabled.length} / {models.length}
             </small>
           </h3>
-          <div className="pool-models">
-            {models.map((id) => (
-              <div key={id}>
-                <label>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    aria-label={id}
-                    checked={enabled.includes(id)}
-                    onChange={(e) => {
-                      const checked = e.target.checked
-                      const ids = models.filter((m) => (id === m ? checked : enabled.includes(m)))
-                      change({ enabled: ids, limit: Math.min(ids.length, Math.max(1, limit)) })
-                    }}
-                  />
-                  <strong>{id}</strong>
-                  <small>{modelUsage(nav.state, id)}</small>
-                </label>
-                <button
-                  aria-label={id + ' 默认模型'}
-                  aria-pressed={id === desktop.defaultModel}
-                  disabled={!enabled.includes(id)}
-                  onClick={() =>
-                    update({
-                      desktop: { ...desktop, defaultModel: desktop.defaultModel === id ? '' : id },
-                    })
-                  }
-                >
-                  {id === desktop.defaultModel && '默认'}
-                  <Star size={16} fill={id === desktop.defaultModel ? 'currentColor' : 'none'} />
-                </button>
-              </div>
-            ))}
-          </div>
+          <PoolRows
+            id={active}
+            models={models}
+            selected={enabled}
+            next={inspectPool(nav.state, Date.now(), active).model}
+            loads={Object.fromEntries(models.map((m) => [m, occupancy(nav.state, m)]))}
+            vendor={() => agentName(active)}
+            status={(m) => modelUsage(nav.state, m)}
+            toggle={(id, checked) => {
+              const ids = models.filter((m) => (id === m ? checked : enabled.includes(m)))
+              change({ enabled: ids, limit: Math.min(ids.length, Math.max(1, limit)) })
+            }}
+          />
           <div className="pool-stepper">
             同时分配的任务数
             <button
@@ -478,7 +457,7 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
           <div className="pref-about">
             <img src={brand} width="72" alt="" />
             <h2>Argus</h2>
-            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.92'} · Mock</small>
+            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.93'} · Mock</small>
           </div>
           <div className="pref-group">
             <Row title="本地演示" note="使用预设数据演示对话、工具记录与代码变更。">

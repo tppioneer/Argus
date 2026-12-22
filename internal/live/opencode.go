@@ -66,33 +66,16 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		}
 	}
 	if c.Action == "new" {
-		pref, err := s.preferences()
-		if strings.HasPrefix(c.Agent, "opencode") {
-			if pref.OpenModel == "" && len(info.Models) > 0 {
-				pref.OpenModel = info.Models[0]
-			}
-			if slices.Contains(info.Models, c.Model) {
-				pref.OpenModel = c.Model
-			}
-		}
-		if c.Agent == "agy" || c.Agent == "zcode" {
-			pref.OpenModel = info.DefaultModel
-			if c.Model != "" && c.Model != "auto" && slices.Contains(info.Models, c.Model) {
-				pref.OpenModel = c.Model
-			}
-		}
-		if c.Agent == "dsh" {
-			pref.OpenModel = dshModel
-		}
-		if err != nil || pref.OpenModel == "" {
-			return "", errors.New("请先设置 OpenCode 模型 provider/model")
-		}
 		if strings.TrimSpace(c.Text) == "" {
 			return "", stale
 		}
 		a = newSession()
-		a.Session = Session{ID: uid(), Profile: info.Agent, Program: info.Path, ProjectID: c.ProjectID, Directory: c.Directory, Installation: info, Version: info.Version, Title: string([]rune(c.Text)[:min(32, len([]rune(c.Text)))]), Model: pref.OpenModel, Provider: strings.Split(pref.OpenModel, "/")[0], State: "ready"}
+		a.Session = Session{ID: uid(), Profile: info.Agent, Program: info.Path, ProjectID: c.ProjectID, Directory: c.Directory, Installation: info, Version: info.Version, Title: string([]rune(c.Text)[:min(32, len([]rune(c.Text)))]), State: "ready"}
 		a.inherit(source)
+		if err := s.allocate(a, c.Model, info, batch != nil); err != nil {
+			return "", err
+		}
+		a.Provider = strings.Split(a.Model, "/")[0]
 		if batch != nil {
 			current, e := batchFrom(s.db, batch.ID)
 			if e != nil || current.Revision != batch.Revision {
@@ -116,18 +99,11 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			t.State = "running"
 			t.SessionID = a.ID
 		}
-		a.assignment = "OpenCode 默认"
-		if c.Agent == "zcode" {
-			a.assignment = "ZCode CLI"
-		}
 		if c.Agent == "agy" {
-			a.assignment = "Antigravity CLI"
 			a.Provider = "Google"
 		}
 		if c.Agent == "dsh" {
 			a.Provider = "deepseek-official"
-			a.Model = "deepseek-v4-flash"
-			a.assignment = "DSH 默认"
 		}
 		s.sessions[a.ID] = a
 		s.order = append([]string{a.ID}, s.order...)

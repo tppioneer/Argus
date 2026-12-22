@@ -135,6 +135,7 @@ func (s *Service) WorkerPrograms() ([]agent.Installation, error) {
 
 func eligiblePrograms(pref AgentPreferences, list []agent.Installation) []agent.Installation {
 	return slices.DeleteFunc(list, func(i agent.Installation) bool {
-		return strings.HasPrefix(i.Agent, "opencode") && pref.OpenModel == "" && len(i.Models) == 0
+		product := productID(i.Agent)
+		return pref.Products[product].Disconnected || product == "opencode" && pref.OpenModel == "" && len(i.Models) == 0 && len(pref.Products[product].Extra) == 0
 	})
 }

@@ -1,6 +1,7 @@
 package live
 
 import (
+	"argus.local/desktop/internal/agent"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -16,11 +17,16 @@ CREATE TABLE allocations(execution TEXT PRIMARY KEY,session TEXT NOT NULL,model 
 `
 
 type Allocation struct{ Session, Model, Reason, Response, State string }
-type Pool struct {
-	Models []string
-	Loads  map[string]int
-	Recent []Allocation
+type ProductLoad struct {
 	Cursor int
+	Loads  map[string]int
+}
+type Pool struct {
+	Products map[string]ProductLoad
+	Models   []string
+	Loads    map[string]int
+	Recent   []Allocation
+	Cursor   int
 }
 
 var modelID = regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9.:/_-]{0,127}$`)
@@ -54,9 +60,19 @@ func (s *Service) pool() (Pool, error) {
 	if s.db.QueryRow("SELECT models,cursor FROM model_pool WHERE id=1").Scan(&raw, &p.Cursor) != nil || json.Unmarshal(raw, &p.Models) != nil {
 		return p, unavailable
 	}
+	pref, e := s.preferences()
+	if e != nil {
+		return p, e
+	}
+	p.Products = map[string]ProductLoad{"codex": {p.Cursor, p.Loads}}
+	for _, id := range []string{"opencode", "agy", "dsh", "zcode"} {
+		p.Products[id] = ProductLoad{pref.Cursors[id], map[string]int{}}
+	}
 	for _, a := range s.sessions {
 		if inUse(a) {
-			p.Loads[a.Model]++
+			if loads := p.Products[productID(a.Installation.Agent)].Loads; loads != nil {
+				loads[a.Model]++
+			}
 		}
 	}
 	return p, nil
@@ -85,7 +101,56 @@ func (s *Service) ModelPool() (Pool, error) {
 	}
 	return p, rows.Err()
 }
-func (s *Service) allocate(a *session, request string, available ...string) error {
+func productID(id string) string {
+	if id == "" {
+		return "codex"
+	}
+	return strings.TrimSuffix(id, "-acp")
+}
+
+// A legacy OpenCode selection and a legacy Codex pool retain their scope until
+// the owner explicitly chooses participants in the product's pool.
+func candidates(info agent.Installation, pref AgentPreferences, legacy []string) (enabled, rotation []string) {
+	id := productID(info.Agent)
+	profile := pref.Products[id]
+	all := slices.Clone(info.Models)
+	if info.DefaultModel != "" && !slices.Contains(all, info.DefaultModel) {
+		all = append(all, info.DefaultModel)
+	}
+	manual := make([]string, 0, len(profile.Extra))
+	for m := range profile.Extra {
+		manual = append(manual, m)
+	}
+	slices.Sort(manual)
+	all = append(all, manual...)
+	participants := profile.Pool
+	if id == "codex" {
+		all = append(all, legacy...)
+		if participants == nil && len(legacy) > 0 {
+			participants = legacy
+		}
+	} else if id == "opencode" && pref.OpenModel != "" {
+		all = append(all, pref.OpenModel)
+		if participants == nil && profile.Default == "" && len(profile.Extra) == 0 {
+			participants = []string{pref.OpenModel}
+		}
+	}
+	for _, m := range all {
+		if m != "" && !slices.Contains(profile.Disabled, m) && !slices.Contains(enabled, m) {
+			enabled = append(enabled, m)
+		}
+	}
+	if participants == nil {
+		return enabled, enabled
+	}
+	for _, m := range participants {
+		if slices.Contains(enabled, m) && !slices.Contains(rotation, m) {
+			rotation = append(rotation, m)
+		}
+	}
+	return enabled, rotation
+}
+func (s *Service) allocate(a *session, request string, info agent.Installation, batch bool) error {
 	p, e := s.pool()
 	if e != nil {
 		return e
@@ -94,35 +159,46 @@ func (s *Service) allocate(a *session, request string, available ...string) erro
 	if e != nil {
 		return e
 	}
-	profile := pref.Products["codex"]
-	for m := range profile.Extra {
-		available = append(available, m)
+	id := productID(info.Agent)
+	profile := pref.Products[id]
+	if profile.Disconnected {
+		return errors.New("请先在设置中接入所选 Agent")
 	}
-	p.Models = slices.DeleteFunc(p.Models, func(m string) bool { return slices.Contains(profile.Disabled, m) })
-	a.assignment = "本机默认"
-	if request != "" && request != "auto" {
-		if !slices.Contains(p.Models, request) && (!slices.Contains(available, request) || slices.Contains(profile.Disabled, request)) {
+	active, rotation := candidates(info, pref, p.Models)
+	if request != "" && request != "auto" && request != "default" {
+		if !slices.Contains(active, request) {
 			return errors.New("模型目录已更新，请重新选择")
 		}
 		a.Model = request
 		a.assignment = "固定"
 		return nil
 	}
-	if len(p.Models) == 0 || pref.ModelMode == "fixed" {
-		if slices.Contains(available, profile.Default) && !slices.Contains(profile.Disabled, profile.Default) {
-			a.Model = profile.Default
-			a.assignment = "产品默认"
+	if len(rotation) == 0 || request == "default" || (!batch && request == "" && pref.ModelMode == "fixed") {
+		a.assignment = "本机默认"
+		defaults := []string{profile.Default, info.DefaultModel}
+		if id == "opencode" {
+			defaults = append(defaults, pref.OpenModel)
+		}
+		for _, m := range append(defaults, active...) {
+			if slices.Contains(active, m) {
+				a.Model = m
+				return nil
+			}
+		}
+		if id != "codex" || len(info.Models) > 0 {
+			return errors.New("请在设置中启用可用模型")
 		}
 		return nil
 	}
-	best := p.Cursor % len(p.Models)
-	for i := 1; i < len(p.Models); i++ {
-		k := (i + p.Cursor) % len(p.Models)
-		if p.Loads[p.Models[k]] < p.Loads[p.Models[best]] {
+	load := p.Products[id]
+	best := load.Cursor % len(rotation)
+	for i := 1; i < len(rotation); i++ {
+		k := (load.Cursor + i) % len(rotation)
+		if load.Loads[rotation[k]] < load.Loads[rotation[best]] {
 			best = k
 		}
 	}
-	a.Model = p.Models[best]
+	a.Model = rotation[best]
 	a.assignment = "低负载轮询"
 	a.nextCursor = best + 1
 	return nil
@@ -130,7 +206,13 @@ func (s *Service) allocate(a *session, request string, available ...string) erro
 func (a *session) recordAllocation(tx *sql.Tx) error {
 	if a.assignment != "" {
 		if a.nextCursor > 0 {
-			if _, e := tx.Exec("UPDATE model_pool SET cursor=?", a.nextCursor); e != nil {
+			var e error
+			if id := productID(a.Installation.Agent); id == "codex" {
+				_, e = tx.Exec("UPDATE model_pool SET cursor=?", a.nextCursor)
+			} else {
+				_, e = tx.Exec("UPDATE agent_preferences SET data=json_patch(data,json_object('Cursors',json_object(?,?))) WHERE id=1", id, a.nextCursor)
+			}
+			if e != nil {
 				return e
 			}
 		}

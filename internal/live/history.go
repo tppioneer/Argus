@@ -21,8 +21,10 @@ type ProductModels struct {
 	Extra        map[string]string
 	Disconnected bool
 	Disabled     []string
+	Pool         []string
 }
 type AgentPreferences struct {
+	Cursors                    map[string]int
 	DefaultAgent, ModelMode    string
 	Products                   map[string]ProductModels
 	Web, Markdown, DisplayName string
@@ -53,6 +55,12 @@ func (s *Service) SavePreferences(p AgentPreferences) error {
 	if p.OpenModel != "" && (!modelID.MatchString(p.OpenModel) || !strings.Contains(p.OpenModel, "/")) {
 		return errors.New("模型格式为 provider/model")
 	}
+	saved, e := s.preferences()
+	if e != nil {
+		return e
+	}
+	// Never overwrite rotations made while the settings dialog was open.
+	p.Cursors = saved.Cursors
 	for id, profile := range p.Products {
 		for m := range profile.Extra {
 			if !modelID.MatchString(m) || m == "auto" || id == "opencode" && !strings.Contains(m, "/") || id != "codex" && id != "opencode" {
@@ -60,7 +68,7 @@ func (s *Service) SavePreferences(p AgentPreferences) error {
 			}
 		}
 	}
-	_, e := s.db.Exec("UPDATE agent_preferences SET data=?", string(encode(p)))
+	_, e = s.db.Exec("UPDATE agent_preferences SET data=?", string(encode(p)))
 	return e
 }
 func (s *Service) LoginState(path string) string {

@@ -215,3 +215,7 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 ### AG-13 · 本机 CLI 多版本选择
 
 UI-RE-10 后交付 0.6.0.89。[公共发现与选择](109-agent-selection.md) 覆盖五款产品，不改变 GA 验收范围。
+
+### AG-14 至 AG-17 交付索引
+
+[Windows .90 到 .93 的实现与复核](110-agent-experience.md)覆盖安装发现、模型查询、接入与目录、产品轮询。产品代码按工单独立提交，Windows 体验版以各提交的 GitHub Actions 成功并生成 Pre-release 为准。受测 CLI 的型号数量不作为其他版本或账号的验收常量。
