@@ -137,7 +137,7 @@ export function NativeHistory({
             : mock
               ? '仅演示选择流程。'
               : agent === 'agy'
-                ? '使用 agy 默认会话库和独立只读设置。请先在终端通过 agy acp --login 登录。'
+                ? '使用 agy 默认会话库和独立只读设置，查找时核对原生会话授权。'
                 : '手动关联原会话。续聊前请先结束原端操作。')}
       </small>
     </section>

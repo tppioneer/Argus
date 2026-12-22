@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, Copy, ExternalLink, Terminal } from 'lucide-react'
+import type { Installation } from '../client/capabilities.js'
 import { host } from '../client/projectBots.js'
 import { Dialog } from './Controls.js'
 import codexIcon from '@lobehub/icons-static-svg/icons/openai.svg'
@@ -45,7 +46,7 @@ const guides = {
     name: 'Antigravity',
     icon: agyIcon,
     prompt: agy,
-    hint: '先在 Argus 准备专用配置，再登录',
+    hint: '自动配置，复用已有 Google 登录',
     label: '复制登录命令',
     command: 'agy acp --app-data-dir argus-acp --login',
   },
@@ -112,12 +113,15 @@ export function CopyInstallPrompt({ product }: { product: Product }) {
 export function InstallActions({
   product,
   commands = false,
+  loginAction,
 }: {
   product: Product
   commands?: boolean
+  loginAction?: Installation['LoginAction']
 }) {
   const [error, report] = useState('')
   const guide = guides[product]
+  const command = product === 'agy' && loginAction === 'unified' ? 'agy login' : guide.command
   async function docs() {
     report('')
     try {
@@ -133,9 +137,7 @@ export function InstallActions({
         <ExternalLink size={13} />
         官方文档
       </button>
-      {commands && (
-        <CopyButton command text={guide.command} title={guide.command} label={guide.label} />
-      )}
+      {commands && <CopyButton command text={command} title={command} label={guide.label} />}
       {error && <small role="status">{error}</small>}
     </div>
   )

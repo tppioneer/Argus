@@ -80,7 +80,11 @@ func (c *acpClient) cancel(thread string) error {
 	return c.send(object{"method": "session/cancel", "params": object{"sessionId": thread}})
 }
 
-type rpcFailure struct{ Code int }
+type rpcFailure struct {
+	Code int
+	// For local classification only. Never forward server messages to the UI.
+	Message string
+}
 
 func (e *rpcFailure) Error() string {
 	return "协议请求未完成，请检查登录与模型（" + strconv.Itoa(e.Code) + "）"

@@ -169,3 +169,59 @@ func TestAgyHandshake(t *testing.T) {
 	}
 	t.Log(info.Version, info.Protocol)
 }
+
+// Exercise the production probe and command arguments against a signed-in
+// stdio peer. The first server process sees the policy before initialize.
+func TestAgySetup(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node is required for the ACP fixture")
+	}
+	root := t.TempDir()
+	for _, k := range []string{"HOME", "USERPROFILE"} {
+		t.Setenv(k, root)
+	}
+	path := filepath.Join(root, "agy.cjs")
+	const peer = `
+const fs=require('fs')
+const args=process.argv.slice(2)
+if(args[0]==='--version') console.log('1.6.2')
+else if(args.includes('--help')) console.log('--sandbox --app-data-dir --include-default-customizations --stdio --disable-telemetry --login')
+else if(args[0]==='models') console.log("gemini-4-neon-high            Gemini Neon (High)\ngemini-4-neon-low             Gemini Neon (Low)")
+else {
+ const dir=args[args.indexOf('--app-data-dir')+1]
+ fs.readFileSync(require('path').join(process.env.HOME,'.gemini',dir,'settings.json'))
+ require('readline').createInterface({input:process.stdin}).on('line',line=>{
+  const {id,method}=JSON.parse(line)
+  const result={
+   initialize:{protocolVersion:1,agentInfo:{name:'Antigravity ACP Server'}},
+   'session/new':{sessionId:'setup',configOptions:[{id:'model',currentValue:'gemini-4-neon-high'}],models:{currentModelId:'gemini-4-neon-high'}}
+  }[method]
+  console.log(JSON.stringify({jsonrpc:'2.0',id,result}))
+ })
+}`
+	if err := os.WriteFile(path, []byte(peer), 0600); err != nil {
+		t.Fatal(err)
+	}
+	check := func() os.FileInfo {
+		t.Helper()
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		info := inspectAgy(ctx, agent.Installation{Agent: "agy", Path: path})
+		if !info.Usable() || info.SetupStage != "ready" || info.Account != "已登录" || info.LoginAction != "" || info.DefaultModel != "gemini-4-neon-high" || strings.Join(info.Models, ",") != "gemini-4-neon-high,gemini-4-neon-low" || info.ModelSource != "ACP + agy models" {
+			t.Fatal(info)
+		}
+		if err := agySettings(false); err != nil {
+			t.Fatal(err)
+		}
+		file, err := os.Stat(filepath.Join(root, ".gemini", "argus-acp", "settings.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return file
+	}
+	first := check()
+	again := check()
+	if !os.SameFile(first, again) || !first.ModTime().Equal(again.ModTime()) {
+		t.Fatal("expected to reuse dedicated profile")
+	}
+}

@@ -17,6 +17,8 @@ export type Features = Partial<
     boolean
   >
 export type Installation = {
+  SetupStage?: 'cli' | 'profile' | 'protocol' | 'session' | 'models' | 'ready'
+  LoginAction?: 'unified' | 'profile'
   Protocol?: string
   Account?: string
   ModelSource?: string
@@ -58,9 +60,11 @@ export function useInstallation(agent: string, pinned = '', enabled = true, port
   const [error, report] = useState('')
   const generation = useRef(0)
   const selected = useRef('')
+  const waitingForLogin = useRef(false)
   const scan = useCallback(
     async (force = false) => {
       const ticket = ++generation.current
+      waitingForLogin.current = false
       start(true)
       report('')
       try {
@@ -73,6 +77,7 @@ export function useInstallation(agent: string, pinned = '', enabled = true, port
         const explicit = candidates.find((i) => i.Path === requested && usable(i))
         selected.current = explicit?.Path ?? ''
         const chosen = explicit ?? candidates[0]
+        waitingForLogin.current = !!chosen?.LoginAction
         setCurrent(chosen)
         if (!chosen) {
           report(
@@ -108,7 +113,7 @@ export function useInstallation(agent: string, pinned = '', enabled = true, port
     if (!enabled) return
     void scan()
     const refresh = () => {
-      void scan()
+      void scan(waitingForLogin.current)
     }
     window.addEventListener('focus', refresh)
     return () => {
@@ -126,6 +131,7 @@ export function useInstallation(agent: string, pinned = '', enabled = true, port
       const item = list.find((i) => i.Path === path)
       if (!item || pinned || loading) return
       selected.current = path
+      waitingForLogin.current = !!item.LoginAction
       setCurrent(item)
       report('')
     },

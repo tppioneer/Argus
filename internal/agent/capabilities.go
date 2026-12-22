@@ -15,6 +15,10 @@ type Features struct {
 	Text, Stream, Queue, Steer, Interrupt, Resume, Pagination, Questions, ReadOnly, StructuredEdit bool
 }
 type Installation struct {
+	// Optional diagnostics for adapters that manage an isolated profile.
+	// LoginAction is a hint for a copy button, never an executable command.
+	SetupStage                              string `json:",omitempty"`
+	LoginAction                             string `json:",omitempty"`
 	DefaultModel, ModelSource               string
 	Models                                  []string
 	Protocol, Account, Reply, Tools         string
@@ -156,6 +160,17 @@ func (c *Catalog) inspect(a Adapter, item Installation, force bool) Installation
 	c.cache[key] = entry{after, result, time.Now()}
 	c.mu.Unlock()
 	return result
+}
+
+// Invalidate expires a probe when a live session reports a change outside
+// the executable, for example an expired login. It never starts a new probe.
+func (c *Catalog) Invalidate(i Installation) {
+	key := i.Agent + "\x00" + i.Path
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if old, ok := c.cache[key]; ok && old.info.Version == i.Version {
+		delete(c.cache, key)
+	}
 }
 
 // Restrict carries a method-not-found observation into subsequent connections.

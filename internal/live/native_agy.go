@@ -21,6 +21,7 @@ func historyInstallation(i agent.Installation) agent.Installation {
 		return i
 	}
 	i.Features = agent.Features{Text: true, Resume: true, ReadOnly: true, Queue: true, Interrupt: true, Stream: true}
+	i.SetupStage, i.LoginAction, i.ModelSource = "", "", ""
 	i.Account = "Antigravity CLI · 原生会话"
 	i.Tools = "独立权限设置 · 不批准工具请求"
 	i.DefaultModel = ""

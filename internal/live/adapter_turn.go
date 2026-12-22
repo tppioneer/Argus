@@ -104,13 +104,20 @@ func (s *Service) startNative(a *session, text string, files []Attachment) {
 		a.stopNative = nil
 		if err != nil || state == "" {
 			state = "failed"
-			a.Notice = "未取得完整回执，请核对本机登录、模型和会话。未自动重发。"
-			var rpc *rpcFailure
-			if errors.As(err, &rpc) {
-				a.Notice = rpc.Error()
-			}
-			if err != nil && strings.Contains(err.Error(), "模型") {
-				a.Notice = err.Error()
+			if n.agent == "agy" {
+				a.Notice = agyTurnNotice(ctx, err, n.namespace != "") + "未自动重发。"
+				if n.namespace == "" && s.catalog != nil {
+					s.catalog.Invalidate(a.Installation)
+				}
+			} else {
+				a.Notice = "未取得完整回执，请核对本机登录、模型和会话。未自动重发。"
+				var rpc *rpcFailure
+				if errors.As(err, &rpc) {
+					a.Notice = rpc.Error()
+				}
+				if err != nil && strings.Contains(err.Error(), "模型") {
+					a.Notice = err.Error()
+				}
 			}
 		} else if state == "stopped" {
 			a.Notice = "已确认停止"
@@ -188,7 +195,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		cmd = linked
 	} else if n.agent == "agy" {
 		if e := agySettings(false); e != nil {
-			return "", e
+			return "", agyProfileChanged
 		}
 		cmd = agyCommand(ctx, n.program, n.root)
 		if n.attachment != nil {
@@ -241,13 +248,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 			return "", stale
 		}
 	}
-	var data struct {
-		SessionID     string
-		ConfigOptions []struct {
-			ID, CurrentValue string
-			Options          []struct{ Value string }
-		}
-	}
+	var data acpSession
 	if e = c.call(start, params, &data); e != nil {
 		return "", e
 	}
@@ -258,27 +259,8 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		return "", stale
 	}
 	if n.model != "" {
-		current := ""
-		for _, opt := range data.ConfigOptions {
-			if opt.ID == "model" {
-				current = opt.CurrentValue
-			}
-		}
-		if current != n.model {
-			var answer struct {
-				ConfigOptions []struct{ ID, CurrentValue string }
-			}
-			if e = c.call("session/set_config_option", object{"sessionId": n.thread, "configId": "model", "value": n.model}, &answer); e != nil {
-				return "", e
-			}
-			for _, opt := range answer.ConfigOptions {
-				if opt.ID == "model" {
-					current = opt.CurrentValue
-				}
-			}
-			if current != n.model {
-				return "", errors.New("请核对 ACP 中可用的模型名称")
-			}
+		if e = data.selectModel(c, n.thread, n.model); e != nil {
+			return "", e
 		}
 	}
 	s.mu.Lock()

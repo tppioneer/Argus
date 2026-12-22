@@ -5,7 +5,7 @@ import { HistoryOptions, type ProductModels } from './ProductDetail.js'
 import { LiveModels, type Pool } from './LiveModels.js'
 import type { LiveSession } from '../client/live.js'
 import { ProductCenter, type Product } from './ProductCenter.js'
-import { InstallationPanel } from './AgentCapabilities.js'
+import { InstallationPanel, diagnosticLabel } from './AgentCapabilities.js'
 import { usable, useInstallation } from '../client/capabilities.js'
 type Probe = ReturnType<typeof useInstallation>
 export type AgentSettings = {
@@ -148,7 +148,9 @@ export function AgentHistory({
         : connected
           ? '已检测'
           : info
-            ? '需检查配置'
+            ? info.SetupStage
+              ? diagnosticLabel(info)
+              : '需检查配置'
             : '未检测到 CLI',
       connect:
         connected && !ready ? (
@@ -304,32 +306,12 @@ function Program({
       <InstallationPanel
         product={id === 'opencode-acp' ? 'opencode' : id}
         name={programNames[id] || id}
+        expanded={id === 'agy'}
         probe={probe}
       />
-      {id === 'agy' && probe.info?.Protocol && (
-        <>
-          <p>专用配置保存在 ~/.gemini/argus-acp，不覆盖已有设置。</p>
-          <button
-            className="guide"
-            onClick={async () => {
-              try {
-                await host('PrepareAntigravity', probe.info?.Path)
-                tell('已准备专用权限配置。在终端登录后重新检测。')
-                await probe.scan(true)
-              } catch (e) {
-                tell(String(e))
-              }
-            }}
-          >
-            准备专用配置
-          </button>
-          {probe.info.Models?.length ? <p>可用模型 · {probe.info.Models.join('、')}</p> : null}
-        </>
-      )}
       <button className="guide" onClick={choose}>
         指定 CLI 路径
       </button>
-      {id === 'agy' && <p>先准备专用配置，确认需要登录后再在终端执行登录命令。</p>}
       {id === 'zcode' && (
         <p>指定独立包的 bin/zcode.mjs。请在当前 PowerShell 窗口配置独立数据目录后设置模型。</p>
       )}

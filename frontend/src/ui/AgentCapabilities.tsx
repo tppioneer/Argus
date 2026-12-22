@@ -23,10 +23,27 @@ const names: [keyof Features, string][] = [
   ['Permission', '单次许可'],
   ['StructuredEdit', '生成修改方案'],
 ]
+export function diagnosticLabel(info: Installation) {
+  if (info.LoginAction) return '待登录'
+  switch (info.SetupStage) {
+    case 'cli':
+      return '需检查 CLI'
+    case 'profile':
+      return '需检查专用配置'
+    case 'protocol':
+      return '握手未完成'
+    case 'session':
+      return '会话连接未完成'
+    case 'models':
+      return '需检查模型'
+    default:
+      return '已安装 · 暂不可用'
+  }
+}
 function status(info: Installation) {
   const f = info.Features
   if (!info.Version) return '版本未确认'
-  if (!usable(info)) return '已安装 · 暂不可用'
+  if (!usable(info)) return diagnosticLabel(info)
   if (!f.Stream || !f.Steer || !f.Interrupt || !f.Resume) return '部分支持'
   return '支持只读对话'
 }
@@ -152,15 +169,31 @@ export function InstallationPanel({ product, name, probe, expanded = false, busy
               <ChevronDown size={14} />
             </summary>
             <p>
-              {info.Protocol || info.Transport} · {info.Account || '登录待核对'} ·{' '}
-              {info.Reply || '模型未验证'}
+              {info.SetupStage
+                ? [
+                    info.Protocol || info.Transport,
+                    info.Account,
+                    info.Models?.length ? info.Models.length + ' 个模型' : '',
+                    info.DefaultModel && '默认 ' + info.DefaultModel,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                : [
+                    info.Protocol || info.Transport,
+                    info.Account || '登录待核对',
+                    info.Reply || '模型未验证',
+                  ].join(' · ')}
             </p>
             {info.Tools && <p>{info.Tools}</p>}
             <FeatureList info={info} />
           </details>
         </>
       )}
-      <InstallActions product={product} commands />
+      <InstallActions
+        product={product}
+        commands={product !== 'agy' || (!loading && !!info?.LoginAction)}
+        loginAction={info?.LoginAction}
+      />
     </section>
   )
 }

@@ -21,3 +21,11 @@ ScanAgent、InspectAgent 仍返回 Installation，移除 PrepareAntigravity。�
 ## 验收
 
 正常流程验证自动创建和复用、空会话及模型目录、安装引导和状态刷新。官方 CLI 握手、协议样例、Windows CI 和用户真实 Google 账号分开记录。
+
+### 本地验证记录
+
+- 前端 `npm ci`、`npm run verify` 通过。32 项主流程，13 个连续事件契约回放一致。
+- Chromium 中加载实际 InstallationPanel 与 useInstallation，使用模拟的宿主和剪贴板。复制 agy login、窗口重新聚焦后强制检测、显示已登录和两个模型、手动重新检测均通过。
+- Go 主流程及 vet 通过。TestAgySetup 使用临时用户目录和已授权的 ACP 协议样例，首个进程启动即读取专用文件，CLI 补全两个模型，再次检测复用原文件。TestAgyFlow 验证对话、提问和许可。
+- 官方 Linux agy 1.6.2 在临时目录完成 ACP v1 握手。用户先前提供的 Windows 1.6.2 结果属于旧版排查依据。云端无真实 Google 登录，不能据此确认新版在该账号下的模型数量或实际回复。
+- Windows 自动构建与独立官方 CLI 检查见[主分支工作流](https://github.com/tppioneer/Argus/actions/workflows/contracts.yml)，产物见[体验版](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.108)。有登录或配置变化导致发送失败时，保留会话，失效的检测结果在下一次检查时刷新，不自动重发。
