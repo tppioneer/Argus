@@ -128,3 +128,45 @@ func TestCreateNamedProject(t *testing.T) {
 	}
 	t.Fatal("missing saved project")
 }
+
+func TestEditLocalProject(t *testing.T) {
+	root := t.TempDir()
+	s, e := open(root, nil)
+	if e != nil {
+		t.Fatal(e)
+	}
+	dir := t.TempDir()
+	s.pick = func() (string, error) { return dir, nil }
+	choice, e := s.PickProjectDirectory()
+	if e != nil {
+		t.Fatal(e)
+	}
+	id, e := s.CreateProject(choice.Token, "Slate", "slate")
+	if e != nil {
+		t.Fatal(e)
+	}
+	dir = t.TempDir()
+	choice, e = s.PickProjectDirectory()
+	if e != nil {
+		t.Fatal(e)
+	}
+	saved, e := s.EditProject(id, choice.Token, "Slate Desktop", "orbit")
+	if e != nil {
+		t.Fatal(e)
+	}
+	Close(s)
+	s, e = open(root, nil)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer Close(s)
+	if _, e = s.bind(saved, dir); e != nil {
+		t.Fatal(e)
+	}
+	for _, p := range s.projects {
+		if p.ID == saved && p.Name == "Slate Desktop" && p.Icon == "orbit" {
+			return
+		}
+	}
+	t.Fatal("edited project")
+}

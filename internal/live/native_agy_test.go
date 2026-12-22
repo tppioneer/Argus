@@ -24,7 +24,7 @@ func TestAgyHistory(t *testing.T) {
 			var request struct {
 				ID     int
 				Method string
-				Params struct{ Cwd, SessionID string }
+				Params struct{ Cwd, SessionID, Value string }
 			}
 			if decoder.Decode(&request) != nil {
 				os.Exit(0)
@@ -46,7 +46,9 @@ func TestAgyHistory(t *testing.T) {
 					event("user", "分析")
 					event("agent", "初步结论")
 				}
-				data = object{"configOptions": []object{{"id": "model", "currentValue": "fixture"}}}
+				data = object{"configOptions": []object{{"id": "model", "currentValue": "fixture", "options": []object{{"value": "fixture"}, {"value": "fixture-two"}}}}}
+			case "session/set_config_option":
+				data = object{"configOptions": []object{{"id": "model", "currentValue": request.Params.Value}}}
 			case "session/prompt":
 				if request.Params.SessionID != "original" {
 					os.Exit(1)
@@ -82,6 +84,9 @@ func TestAgyHistory(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	if e = s.SetSessionModel(id, "fixture-two"); e != nil {
+		t.Fatal(e)
+	}
 	_, e = s.Dispatch(Command{Action: "send", ID: uid(), Agent: "agy", ProjectID: p.ID, Directory: p.Directory, Session: id, Program: os.Args[0], Text: "继续"})
 	if e != nil {
 		t.Fatal(e)
@@ -89,7 +94,7 @@ func TestAgyHistory(t *testing.T) {
 	for end := time.Now().Add(12 * time.Second); time.Now().Before(end); {
 		snap, _ := s.Snapshot()
 		a := snap.Sessions[0]
-		if a.State == "ready" && len(a.Messages) == 4 && a.Messages[3].Text == "接续结论" && a.Thread == "original" {
+		if a.State == "ready" && len(a.Messages) == 4 && a.Messages[3].Text == "接续结论" && a.Thread == "original" && a.Messages[3].Model == "fixture-two" {
 			return
 		}
 		time.Sleep(30 * time.Millisecond)

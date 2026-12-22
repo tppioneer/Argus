@@ -15,6 +15,7 @@ export type DispatchCard = {
   Decision: string
 }
 export type LiveItem = {
+  Model?: string
   Files?: { Name: string; MIME: string }[]
   Assignment?: DispatchCard
   ExecutionID: string
@@ -27,6 +28,7 @@ export type LiveItem = {
 export type LiveSession = {
   LocalArchiveReason?: string
   NativeState?: 'archived' | 'deleted' | 'missing' | 'unavailable' | 'available'
+  ModelChoice?: string
   Automatic?: boolean
   Isolated?: boolean
   PendingNative?: boolean

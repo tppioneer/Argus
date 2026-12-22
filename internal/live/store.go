@@ -25,19 +25,22 @@ type DispatchCard struct {
 	Decision                      string
 }
 type Item struct {
+	Model                                            string       `json:",omitempty"`
 	Files                                            []Attachment `json:",omitempty"`
 	ID, Native, Turn, Role, Text, State, ExecutionID string
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
-	Namespace, Coverage                                                                           string `json:",omitempty"`
-	Detached                                                                                      bool   `json:",omitempty"`
-	ListOrder                                                                                     int64  `json:",omitempty"`
-	NativeState                                                                                   string `json:",omitempty"`
-	Automatic                                                                                     bool   `json:",omitempty"`
-	Isolated                                                                                      bool   `json:",omitempty"`
-	Pinned, History                                                                               bool   `json:",omitempty"`
-	ListProjectID                                                                                 string `json:",omitempty"`
+	ModelChoice                                                                                   string      `json:",omitempty"`
+	PreviousModel                                                                                 *priorModel `json:",omitempty"`
+	Namespace, Coverage                                                                           string      `json:",omitempty"`
+	Detached                                                                                      bool        `json:",omitempty"`
+	ListOrder                                                                                     int64       `json:",omitempty"`
+	NativeState                                                                                   string      `json:",omitempty"`
+	Automatic                                                                                     bool        `json:",omitempty"`
+	Isolated                                                                                      bool        `json:",omitempty"`
+	Pinned, History                                                                               bool        `json:",omitempty"`
+	ListProjectID                                                                                 string      `json:",omitempty"`
 	PendingNative                                                                                 bool
 	NativeCursor                                                                                  int64
 	NativeRequest                                                                                 string
@@ -242,7 +245,14 @@ func (s *Service) load() error {
 		return err
 	}
 	for _, a := range s.sessions {
-		migrated := false
+		// Old local conversations used a single model until switching was introduced.
+		for j, it := range a.Items {
+			if it.Role == "assistant" && it.Model == "" && !a.Imported && a.Model != "" && a.ModelChoice == "" {
+				a.Items[j].Model = a.Model
+				a.dirty[j] = true
+			}
+		}
+		migrated := len(a.dirty) > 0
 		if version < 2 && a.ProjectID == "" {
 			if p, e := s.register(a.Directory); e == nil {
 				a.ProjectID = p.ID
@@ -284,6 +294,14 @@ func (a *session) put(it Item) {
 		}
 		if it.ExecutionID == "" && it.Turn != "" && it.Turn == a.Turn {
 			it.ExecutionID = a.ExecutionID
+		}
+	}
+	if it.Role == "assistant" && it.Model == "" {
+		if ok {
+			it.Model = a.Items[i].Model
+		}
+		if it.Model == "" && it.ExecutionID != "" && it.ExecutionID == a.ExecutionID {
+			it.Model = a.Model
 		}
 	}
 	if !ok {

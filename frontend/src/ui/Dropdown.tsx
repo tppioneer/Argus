@@ -1,7 +1,13 @@
 import { useLayoutEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 
-export type Option = { value: string; label: string; description?: string; icon?: ReactNode }
+export type Option = {
+  value: string
+  label: string
+  description?: string
+  hint?: string
+  icon?: ReactNode
+}
 type Props = {
   editable?: boolean
   triggerLabel?: ReactNode
@@ -32,6 +38,7 @@ export function Dropdown({
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
+  const [pointerAway, setPointerAway] = useState(false)
   const [cursor, setCursor] = useState<string | null>(null)
   const open = cursor !== null && !busy && values.length > 0
   const selected = Math.max(0, values.indexOf(value))
@@ -66,6 +73,7 @@ export function Dropdown({
   }, [open, placement])
 
   function move(index: number) {
+    setPointerAway(false)
     setCursor(values[index] ?? null)
     requestAnimationFrame(() => list.current?.children[index]?.scrollIntoView({ block: 'nearest' }))
   }
@@ -116,7 +124,9 @@ export function Dropdown({
   }
 
   return (
-    <div className={'dropdown ' + placement}>
+    <div
+      className={'dropdown ' + placement + (options.some((o) => o.hint) ? ' agent-choices' : '')}
+    >
       {editable ? (
         <div className="dropdown-editor">
           {prefix}
@@ -161,7 +171,8 @@ export function Dropdown({
           ref={anchor}
           className="dropdown-trigger"
           title={
-            current?.description ? current.label + ' · ' + current.description : current?.label
+            current?.hint ||
+            (current?.description ? current.label + ' · ' + current.description : current?.label)
           }
           role="combobox"
           aria-label={label}
@@ -190,16 +201,26 @@ export function Dropdown({
       {open && (
         <div className="dropdown-menu" onMouseDown={(event) => event.preventDefault()}>
           <div className="dropdown-heading">{heading}</div>
-          <div role="listbox" aria-label={label} id={id} ref={list}>
-            {options.map(({ value: name, label, description, icon }, index) => (
+          <div
+            role="listbox"
+            aria-label={label}
+            id={id}
+            ref={list}
+            onMouseLeave={() => setPointerAway(true)}
+          >
+            {options.map(({ value: name, label, description, icon, hint }, index) => (
               <div
-                title={label}
+                title={hint ? undefined : label}
+                aria-description={hint}
                 key={name}
                 id={id + '-' + index}
                 role="option"
                 aria-selected={value === name}
                 className={active === index ? 'highlighted' : undefined}
-                onMouseEnter={() => setCursor(name)}
+                onMouseEnter={() => {
+                  setPointerAway(false)
+                  setCursor(name)
+                }}
                 onClick={() => confirm(name)}
               >
                 {icon}
@@ -211,6 +232,15 @@ export function Dropdown({
               </div>
             ))}
           </div>
+          {options[active]?.hint && (
+            <div
+              role="tooltip"
+              className="choice-hint"
+              style={{ visibility: pointerAway ? 'hidden' : 'visible' }}
+            >
+              {options[active]?.hint}
+            </div>
+          )}
         </div>
       )}
     </div>

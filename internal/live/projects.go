@@ -242,3 +242,74 @@ func (s *Service) CreateProject(token, name, icon string) (string, error) {
 	s.projects = append([]Project{p}, s.projects...)
 	return p.ID, nil
 }
+
+// EditProject consumes only a host-issued folder token. Keep an immutable
+// project identity for existing threads, worktrees and bot bindings.
+func (s *Service) EditProject(id, token, name, icon string) (string, error) {
+	title, err := catalogTitle(name, 100)
+	if err != nil {
+		return "", err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken || !projectIcon(icon) {
+		return "", unavailable
+	}
+	next := s.pendingProject
+	if token != "" && (next.ID != token || next.key == "" || identity(next.Directory) != next.key) {
+		return "", errors.New("文件夹已变化，请重新选择")
+	}
+	index := -1
+	for j, p := range s.projects {
+		if p.ID == id {
+			index = j
+		} else if token != "" && p.key == next.key {
+			return "", errors.New("该文件夹已关联项目「" + p.Name + "」")
+		}
+	}
+	if index < 0 {
+		return "", stale
+	}
+	prev := s.projects[index]
+	if token == "" || prev.key == next.key {
+		return id, s.updateDisplay(index, title, icon, prev.Hidden)
+	}
+	keep := prev.Directory == s.directory
+	for _, a := range s.sessions {
+		if a.ProjectID == id || a.ListProjectID == id {
+			keep = true
+			break
+		}
+	}
+	var linked bool
+	if err = s.db.QueryRow("SELECT EXISTS(SELECT 1 FROM project_bots WHERE project=?)", id).Scan(&linked); err != nil {
+		return "", unavailable
+	}
+	keep = keep || linked
+	next.Name, next.Icon, next.Available, next.Branch, next.Hidden = title, icon, true, branch(next.Directory), prev.Hidden
+	tx, err := s.db.Begin()
+	if err != nil {
+		return "", unavailable
+	}
+	defer tx.Rollback()
+	if keep {
+		next.ID = uid()
+		_, err = tx.Exec("INSERT INTO live_projects VALUES(?,?,?)", next.ID, next.Directory, next.key)
+	} else {
+		next.ID = id
+		_, err = tx.Exec("UPDATE live_projects SET directory=?,identity=? WHERE id=?", next.Directory, next.key, id)
+	}
+	if err != nil {
+		return "", unavailable
+	}
+	if _, err = tx.Exec("INSERT INTO project_display VALUES(?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET name=excluded.name,icon=excluded.icon", next.ID, title, icon, next.Hidden); err != nil || tx.Commit() != nil {
+		return "", unavailable
+	}
+	if keep {
+		s.projects = append([]Project{next}, s.projects...)
+	} else {
+		s.projects[index] = next
+	}
+	s.pendingProject = Project{}
+	return next.ID, nil
+}

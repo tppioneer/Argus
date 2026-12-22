@@ -1,3 +1,6 @@
+import { AgentChoice } from './AgentChoice.js'
+import { QuestionTimeline } from './QuestionTimeline.js'
+
 import { useAttachments, encodeFiles } from './LiveAttachments.js'
 import { Speaker, ToolTrace } from './MessageParts.js'
 import { History, Files } from 'lucide-react'
@@ -12,7 +15,7 @@ import { routing, type Pool } from './LiveModels.js'
 import { ProjectBots } from './ProjectBots.js'
 import { ExecutionHistory } from './ExecutionHistory.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowUp, ListPlus, Monitor, Plug, ShieldCheck, Square, X, Zap } from 'lucide-react'
+import { ArrowUp, ListPlus, Monitor, Plug, FilePenLine, Square, X, Zap } from 'lucide-react'
 import { livePort, type LiveSession, type Intent } from '../client/live.js'
 import { DesktopFrame, type Controls } from './Controls.js'
 import { AgentIcon } from './Agent.js'
@@ -34,6 +37,7 @@ import { AnswerReceipt, LiveDecisionCard, DecisionInbox, type Choices } from './
 import { ChangeApproval, ChangeReview, EditFile } from './LiveChange.js'
 import './live.css'
 import './scrollbars.css'
+import './workbench-update.css'
 
 const label: Record<string, string> = {
   waiting_model: '等待空闲模型',
@@ -76,7 +80,6 @@ export function liveMemory() {
     drafts: new Map<string, string>(),
     files: new Map<string, File[]>(),
     choices: {} as Choices,
-    paths: {} as Record<string, string>,
     notes: {} as Record<string, string>,
     positions: new Map<string, Position>(),
   }
@@ -133,7 +136,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   >('')
   const [pool, updatePool] = useState<Pool>({ Models: [], Loads: {}, Recent: [] })
   const [isolated, isolate] = useState(false)
-  const [catalogTarget, showModels] = useState('')
   const [requested, chooseModel] = useState('')
   useEffect(() => {
     let active = true
@@ -286,7 +288,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const queueing = (active && !!features?.Queue) || state === 'starting' || queue.length > 0
   const unconfirmed = busyItem(session)
   const ready = state === 'ready'
-  const [paths, modify] = useState(memory.paths)
   const [notes, setNotes] = useState(memory.notes)
   const [side, inspect] = useState('')
   const [wide, enlarge] = useState(false)
@@ -315,7 +316,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       ready &&
       !queueing &&
       (features?.StructuredEdit || features?.Propose))
-  const path = canEdit ? (paths[key] ?? '') : ''
   const planning = change?.State === 'planning' && change.ExecutionID === session?.ExecutionID
   const canSend =
     !busy &&
@@ -516,7 +516,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   }
   const manage = () => open('projects')
   const settings = () => open('settings')
-  async function submit(action: Intent, target = '') {
+  async function submit(action: Intent, target = '', editPath = '') {
     if (sending.current || failure) return
     const include = ['new', 'send', 'enqueue', 'steer'].includes(action)
     if (include && (!message || (action !== 'steer' && !canSend))) return
@@ -533,7 +533,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         Action: action,
         Files:
           include && attachments.files.length ? await encodeFiles(attachments.files) : undefined,
-        EditPath: canEdit && (action === 'new' || action === 'send') ? path : '',
+        EditPath: canEdit && (action === 'new' || action === 'send') ? editPath : '',
         Session: id,
         Text: include ? message : '',
         Target: target,
@@ -545,8 +545,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       if (include) {
         drafts.delete(key)
         attachments.clear()
-        memory.paths = { ...paths, [key]: '' }
-        modify(memory.paths)
         memory.positions.delete(key)
         edit('')
         follow.current = true
@@ -561,6 +559,46 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       lock(false)
       sending.current = false
       requestAnimationFrame(() => input.current?.focus())
+    }
+  }
+  const unavailableModel = !session
+    ? ''
+    : !session.Thread ||
+        (offline && !canResume) ||
+        session.Archived ||
+        session.Detached ||
+        (session.Imported && !session.Namespace) ||
+        deleted ||
+        session.NativeState === 'archived'
+      ? '此会话无法续聊'
+      : session.TaskID || !['codex', 'opencode', 'opencode-acp', 'agy'].includes(agentId)
+        ? '当前执行者不支持在原线程切换模型'
+        : (!ready && !offline) ||
+            queue.length ||
+            session.ExecutionID ||
+            pending ||
+            unconfirmed ||
+            session.PendingNative
+          ? '请在执行、排队与待处理请求结束后切换模型'
+          : profile.Disconnected || !choicesForProduct.length
+            ? '请先在设置中接入 Agent 并启用模型'
+            : ''
+  const sessionSelection = session?.ModelChoice || (session?.Automatic ? 'auto' : session?.Model)
+  async function switchModel(value: string) {
+    if (!id) {
+      chooseModel(value)
+      return
+    }
+    if (busy || unavailableModel) return
+    lock(true)
+    report('')
+    try {
+      await host('SetSessionModel', id, value)
+      update(await livePort.snapshot())
+    } catch (e) {
+      report(String(e))
+    } finally {
+      lock(false)
     }
   }
   const automatic = !id && model === 'auto' && route.models.length > 0
@@ -838,91 +876,102 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 </div>
               )}
               {id && (
-                <div
-                  className="live-reader"
-                  ref={reader}
-                  onScroll={(e) => {
-                    const el = e.currentTarget
-                    follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 70
-                  }}
-                >
-                  <div className="live-stream">
-                    {session?.Coverage === 'partial' && (
-                      <small className="history-coverage">
-                        已关联原会话 · 可续聊，较早消息未展示
-                      </small>
-                    )}
-                    {messages.map((m, index) => {
-                      const assignment =
-                        m.Assignment ??
-                        (index === 0 && session?.TaskID && m.Role === 'user'
-                          ? legacyCard(m.Text)
-                          : undefined)
-                      if (assignment)
-                        return <DispatchSummary key={m.ID} card={assignment} text={m.Text} />
-                      return m.Role === 'answer' ? (
-                        <AnswerReceipt
-                          key={m.ID}
-                          d={session!.Decisions!.find((d) => d.ID === m.ID)!}
-                        />
-                      ) : (
-                        <section key={m.ID} data-role={m.Role}>
-                          {m.Role === 'assistant' ? (
-                            <Speaker id={agentId} name={agentLabel} model={session?.Model || ''} />
-                          ) : m.Role === 'result' ? (
-                            <div>执行结果</div>
-                          ) : null}
-                          {m.Role === 'tool' ? (
-                            <ToolTrace text={m.Text} />
-                          ) : m.Role === 'user' || m.Role === 'guide' ? (
-                            <p className="user-message">
-                              {m.Role === 'guide' && (
-                                <small>
-                                  <Zap size={14} />
-                                  立即引导
-                                </small>
-                              )}
-                              {m.Text}
-                              {m.Files?.map((file, i) => (
-                                <small key={i} className="attachment-label">
-                                  📎 {file.Name}
-                                </small>
-                              ))}
-                              {m.State !== 'recorded' && label[m.State] && (
-                                <small>{label[m.State]}</small>
-                              )}
-                            </p>
-                          ) : m.Role === 'assistant' &&
-                            !(planning && m.ExecutionID === change.ExecutionID) ? (
-                            <LiveReply text={m.Text} visit={visit} />
-                          ) : (
-                            <p>{planning && m.Role === 'assistant' ? '正在准备方案…' : m.Text}</p>
-                          )}
-                          {m.Role === 'assistant' &&
-                            session?.Changes?.filter((x) => x.After && x.Turn === m.Turn).map(
-                              (x) => (
-                                <button
-                                  key={x.CommandID}
-                                  className="guide"
-                                  onClick={() => inspect(x.CommandID)}
-                                >
-                                  {x.Path} · v{x.Version} · 查看差异
-                                </button>
-                              ),
+                <div className="reading-area">
+                  <div
+                    className="live-reader"
+                    ref={reader}
+                    onScroll={(e) => {
+                      const el = e.currentTarget
+                      follow.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 3
+                    }}
+                  >
+                    <div className="live-stream">
+                      {session?.Coverage === 'partial' && (
+                        <small className="history-coverage">
+                          已关联原会话 · 可续聊，较早消息未展示
+                        </small>
+                      )}
+                      {messages.map((m, index) => {
+                        const assignment =
+                          m.Assignment ??
+                          (index === 0 && session?.TaskID && m.Role === 'user'
+                            ? legacyCard(m.Text)
+                            : undefined)
+                        if (assignment)
+                          return (
+                            <div key={m.ID} data-question={m.Role === 'user' ? m.ID : undefined}>
+                              <DispatchSummary card={assignment} text={m.Text} />
+                            </div>
+                          )
+                        return m.Role === 'answer' ? (
+                          <AnswerReceipt
+                            key={m.ID}
+                            d={session!.Decisions!.find((d) => d.ID === m.ID)!}
+                          />
+                        ) : (
+                          <section
+                            key={m.ID}
+                            data-role={m.Role}
+                            data-question={m.Role === 'user' ? m.ID : undefined}
+                          >
+                            {m.Role === 'assistant' ? (
+                              <Speaker id={agentId} name={agentLabel} model={m.Model || ''} />
+                            ) : m.Role === 'result' ? (
+                              <div>执行结果</div>
+                            ) : null}
+                            {m.Role === 'tool' ? (
+                              <ToolTrace text={m.Text} />
+                            ) : m.Role === 'user' || m.Role === 'guide' ? (
+                              <p className="user-message">
+                                {m.Role === 'guide' && (
+                                  <small>
+                                    <Zap size={14} />
+                                    立即引导
+                                  </small>
+                                )}
+                                {m.Text}
+                                {m.Files?.map((file, i) => (
+                                  <small key={i} className="attachment-label">
+                                    📎 {file.Name}
+                                  </small>
+                                ))}
+                                {m.State !== 'recorded' && label[m.State] && (
+                                  <small>{label[m.State]}</small>
+                                )}
+                              </p>
+                            ) : m.Role === 'assistant' &&
+                              !(planning && m.ExecutionID === change.ExecutionID) ? (
+                              <LiveReply text={m.Text} visit={visit} />
+                            ) : (
+                              <p>{planning && m.Role === 'assistant' ? '正在准备方案…' : m.Text}</p>
                             )}
-                          {m.State === 'unknown' && ready && (
-                            <button
-                              className="guide"
-                              disabled={busy}
-                              onClick={() => submit('review', m.ID)}
-                            >
-                              已核对，不重发
-                            </button>
-                          )}
-                        </section>
-                      )
-                    })}
+                            {m.Role === 'assistant' &&
+                              session?.Changes?.filter((x) => x.After && x.Turn === m.Turn).map(
+                                (x) => (
+                                  <button
+                                    key={x.CommandID}
+                                    className="guide"
+                                    onClick={() => inspect(x.CommandID)}
+                                  >
+                                    {x.Path} · v{x.Version} · 查看差异
+                                  </button>
+                                ),
+                              )}
+                            {m.State === 'unknown' && ready && (
+                              <button
+                                className="guide"
+                                disabled={busy}
+                                onClick={() => submit('review', m.ID)}
+                              >
+                                已核对，不重发
+                              </button>
+                            )}
+                          </section>
+                        )
+                      })}
+                    </div>
                   </div>
+                  <QuestionTimeline key={id} reader={reader} follow={follow} messages={messages} />
                 </div>
               )}
               <div className={id ? 'write-space' : 'draft'}>
@@ -1036,31 +1085,15 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   <div>
                     {attachments.add}
                     {!id && (
-                      <Dropdown
-                        heading="选择本机执行者"
-                        prefix={<AgentIcon id={agentId} />}
-                        label="会话 Agent"
-                        options={[
-                          { value: 'codex', label: 'Codex' },
-                          { value: 'zcode', label: 'ZCode', description: '独立发行版 · 文本分析' },
-                          { value: 'agy', label: 'Antigravity', description: 'CLI · 专用权限配置' },
-                          {
-                            value: 'dsh',
-                            label: 'DeepSeek Harness',
-                            description: 'ACP · 独立配置',
-                          },
-                          {
-                            value: 'opencode-acp',
-                            label: 'OpenCode ACP',
-                            description: '可附加指定源码',
-                          },
-                          { value: 'opencode', label: 'OpenCode · 兼容模式' },
-                        ].sort(
-                          (a, b) =>
-                            (preferred.includes(a.value) ? preferred.indexOf(a.value) : 99) -
-                            (preferred.includes(b.value) ? preferred.indexOf(b.value) : 99),
-                        )}
+                      <AgentChoice
                         value={agentId}
+                        items={['codex', 'zcode', 'agy', 'dsh', 'opencode-acp', 'opencode']
+                          .sort(
+                            (a, b) =>
+                              (preferred.includes(a) ? preferred.indexOf(a) : 99) -
+                              (preferred.includes(b) ? preferred.indexOf(b) : 99),
+                          )
+                          .map((id) => ({ id, value: id }))}
                         select={(v) => {
                           setAgent(v)
                           chooseModel('')
@@ -1073,7 +1106,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         {probe.loading ? '检测中…' : '接入 Agent'}
                       </button>
                     ) : (
-                      <span className="fixed-agent" title={session?.Model || fixed}>
+                      <span
+                        className="fixed-agent"
+                        title={unavailableModel || session?.Model || fixed}
+                      >
                         {id && (
                           <>
                             <AgentIcon id={agentId} />
@@ -1081,37 +1117,63 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                             <i />
                           </>
                         )}
-                        {session?.Model ||
-                          (state === 'waiting_model' ? '等待空闲模型' : '') ||
-                          (id || choicesForProduct.length < 2 ? (
-                            <span className="model-name">{fixed || '本机默认模型'}</span>
-                          ) : (
-                            <Dropdown
-                              placement="floating"
-                              label="分配模型"
-                              heading="按会话负载选择"
-                              options={[
-                                ...(route.models.length
-                                  ? [
-                                      {
-                                        label: '自动轮询',
-                                        value: 'auto',
-                                        description: '预计使用 ' + (route.next || '本机默认'),
-                                      },
-                                    ]
-                                  : []),
-                                ...choicesForProduct.map((value) => ({
-                                  value,
-                                  label: value,
-                                  description: '占用 ' + (route.loads[value] || 0),
-                                })),
-                              ]}
-                              value={model}
-                              select={chooseModel}
-                              busy={busy}
-                            />
-                          ))}
+                        {(session && !!unavailableModel) ||
+                        (!id && choicesForProduct.length < 2) ? (
+                          <span
+                            className="model-name"
+                            title={unavailableModel || fixed}
+                            tabIndex={unavailableModel ? 0 : undefined}
+                          >
+                            {state === 'waiting_model'
+                              ? '等待空闲模型'
+                              : sessionSelection === 'auto'
+                                ? '自动轮询'
+                                : sessionSelection || fixed || '本机默认模型'}
+                          </span>
+                        ) : (
+                          <Dropdown
+                            placement="floating"
+                            label="分配模型"
+                            heading="按会话负载选择"
+                            options={[
+                              ...(route.models.length
+                                ? [
+                                    {
+                                      label: '自动轮询',
+                                      value: 'auto',
+                                      description: '预计使用 ' + (route.next || '本机默认'),
+                                    },
+                                  ]
+                                : []),
+                              ...choicesForProduct.map((value) => ({
+                                value,
+                                label: value,
+                                description: '占用 ' + (route.loads[value] || 0),
+                              })),
+                            ]}
+                            value={id ? sessionSelection || model : model}
+                            triggerLabel={
+                              id && sessionSelection === 'auto' ? '自动轮询' : undefined
+                            }
+                            select={switchModel}
+                            busy={busy}
+                          />
+                        )}
                       </span>
+                    )}
+                    {canIsolate && (
+                      <IsolationChoice checked={isolated} disabled={busy} change={isolate} />
+                    )}
+                    {canEdit && (
+                      <button
+                        className="propose-file"
+                        title="提出修改方案"
+                        aria-label="提出修改方案"
+                        disabled={!canSend}
+                        onClick={() => open('edit')}
+                      >
+                        <FilePenLine size={16} />
+                      </button>
                     )}
                     {queueing ? (
                       <>
@@ -1176,53 +1238,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         : '预计使用 ' + predicted}
                     </small>
                   )}
-                  <span>
-                    <ShieldCheck size={14} />
-                    {canEdit ? (
-                      <Dropdown
-                        label="本轮权限"
-                        heading="本轮权限"
-                        value={path ? 'edit' : 'read'}
-                        options={[
-                          { value: 'read', label: '只读' },
-                          { value: 'edit', label: '提出修改方案' },
-                        ]}
-                        triggerLabel={path ? '确认后写入 · ' + path : '只读'}
-                        busy={busy}
-                        select={(v) => {
-                          if (v === 'edit') open('edit')
-                          else {
-                            memory.paths = { ...paths, [key]: '' }
-                            modify(memory.paths)
-                          }
-                        }}
-                      />
-                    ) : state === 'testing' ? (
-                      '验证中'
-                    ) : pending?.Kind === 'plan' ? (
-                      '等待写入许可'
-                    ) : (
-                      '只读'
-                    )}
-                  </span>
+                  {state === 'testing' ? (
+                    <span>验证中</span>
+                  ) : pending?.Kind === 'plan' ? (
+                    <span>等待写入许可</span>
+                  ) : null}
                 </footer>
-                {!id && connected && !probe.loading && choicesForProduct.length === 1 && (
-                  <div className="single-model">
-                    当前仅启用一个模型
-                    <button
-                      className="link"
-                      onClick={() => {
-                        showModels(product)
-                        settings()
-                      }}
-                    >
-                      前往模型目录
-                    </button>
-                  </div>
-                )}
-                {canIsolate && (
-                  <IsolationChoice checked={isolated} disabled={busy} change={isolate} />
-                )}
               </div>
               {change?.Exit != null && !reviewing && !code && (
                 <button className="result-entry" onClick={() => inspect(change.CommandID)}>
@@ -1311,13 +1332,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       )}
       {dialog === 'edit' && (
         <EditFile
-          path={path}
+          path=""
           close={() => open('')}
           save={(value) => {
-            memory.paths = { ...paths, [key]: value }
-            modify(memory.paths)
             open('')
-            requestAnimationFrame(() => input.current?.focus())
+            if (value) void submit(id ? 'send' : 'new', '', value)
           }}
         />
       )}
@@ -1327,24 +1346,18 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           preferences={preferences}
           save={(p) => {
             setPreferences(p)
-            if (!catalogTarget || p.Products?.[catalogTarget]?.Disconnected) {
-              setAgent(p.DefaultAgent || preferred[0] || 'codex')
-              chooseModel('')
-            }
+            setAgent(p.DefaultAgent || preferred[0] || 'codex')
+            chooseModel('')
           }}
           theme={theme}
           apply={setTheme}
           timing={timing}
           reminder={setTiming}
-          close={() => {
-            showModels('')
-            open('')
-          }}
+          close={() => open('')}
         >
           {(draft, edit) => (
             <>
               <AgentHistory
-                catalogTarget={catalogTarget}
                 codex={codex}
                 open={openCode}
                 project={projectID}

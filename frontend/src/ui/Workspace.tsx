@@ -12,7 +12,6 @@ import { inspectPool, modelUsage, waitingFor } from '../client/pool.js'
 import { enterToSend } from './enterToSend.js'
 import {
   ArrowUp,
-  Bot,
   Check,
   Layers2,
   Component,
@@ -306,12 +305,6 @@ export function DraftHeader({ branch, children }: { branch?: string; children: R
             {branch}
           </>
         )}
-      </div>
-      <div className="mode" role="group" aria-label="工作模式">
-        <span aria-current="true">
-          <Bot size={17} />
-          单个 Agent
-        </span>
       </div>
     </>
   )

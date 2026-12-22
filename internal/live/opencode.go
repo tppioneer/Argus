@@ -232,6 +232,21 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			a.Changes = append(a.Changes, x)
 			text = x.request(text)
 		}
+		if c.Action == "send" {
+			if err := s.routeContinuation(a); err != nil {
+				if c.EditPath != "" {
+					a.Changes = a.Changes[:len(a.Changes)-1]
+				}
+				if s.commit(a, nil) != nil {
+					return "", unavailable
+				}
+				return "", err
+			}
+			if a.State == "waiting_model" {
+				a.attachment = attachment
+				return s.waitForModel(a, c, Item{ID: c.ID, ExecutionID: execution, Role: "user", Text: c.Text, Files: c.Files}, text)
+			}
+		}
 		a.ExecutionID = execution
 		if batch != nil {
 			batch.Tasks[batch.launch-1].ExecutionID = a.ExecutionID

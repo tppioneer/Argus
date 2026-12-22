@@ -17,3 +17,11 @@ Windows 0.6.0.109 · [OpenSpec](../openspec/changes/refine-workbench/design.md) 
 ## 宿主契约
 
 EditProject(id, token, name, icon) 返回项目 ID。空令牌只更新显示，目录令牌仅来自 PickProjectDirectory。SetSessionModel(id, choice) 只更新该会话的下一轮偏好。例：选择 auto 后可改成目录内具体 ID。Session.ModelChoice 和 Item.Model 为可选 JSON 字段，原数据不需迁移。实际分配继续使用同一产品的候选集合、游标、负载和等待队列。无法确认原线程支持切换时禁止代开新线程。发送、引导和恢复不重放。
+
+## 交付与验收
+
+- 更换目录时，默认项目或已关联会话、Bot 的项目保留原目录，并为新目录建立项目。未被引用的普通项目可就地更换。目录、图标及名称通过 SQLite 重开验证。
+- Chromium 使用受控宿主数据，在 1240 × 800 和 860 × 690 核对工作台，检查短消息、长消息宽度、提问跳转、回到底部、未发送草稿、选择执行者、修改目录与取消。项目图标 16 px，单行 33 px，输入区三个标签 34 px。Windows 宿主走查由对应提交的 Actions 单独记录。
+- Linux 运行官方 Codex CLI 0.172.0、0.179.0，连接本地回环服务。核对原线程恢复后切换到指定模型、回复逐轮归属、自动轮询、模型忙时等待、释放后沿用原执行 ID。等待中的会话不计入自身负载。
+- OpenCode CLI 1.19.6 的 run 和 ACP 接入均通过本地回环模型复验。Antigravity 使用受控 ACP 会话验证原线程选模，沿用 AG-24 的自动准备流程。DSH 与 ZCode 暂保留原模型并提示原因。未使用用户账号验证云端推理或授权。
+- 版本记录见 [Windows 0.6.0.109 体验版](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.109)。仅发布体验版，安装包不进入 main。

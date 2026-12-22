@@ -309,10 +309,10 @@ func (a *session) notify(method string, e event) (action, bool, string) {
 				}
 			}
 		}
-		a.transition(a.ExecutionID, e.Turn.Status)
 		for _, it := range e.Turn.Items {
 			a.merge(e.Turn.ID, it, true)
 		}
+		a.transition(a.ExecutionID, e.Turn.Status)
 		if x := a.change(); x != nil && x.State == "planning" {
 			if e.Turn.Status == "completed" && !stopping {
 				a.proposal(x)

@@ -127,6 +127,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment) {
 		}
 		if x := a.change(); x != nil && x.State == "planning" {
 			if state == "completed" {
+				a.finishSelection(state)
 				a.proposal(x)
 				s.commit(a, nil)
 				return

@@ -1,5 +1,5 @@
 import { Mascot, BotGreeting, BotExamples } from './BotHome.js'
-import { programNames } from './AgentHistory.js'
+import { AgentChoice } from './AgentChoice.js'
 import { BotPlan } from './BotPlan.js'
 import { enterToSend } from './enterToSend.js'
 import type { Batch } from '../client/projectBots.js'
@@ -387,19 +387,12 @@ export function ProjectBots(props: Props) {
             <div className="review-row">
               <button onClick={() => show(true)}>{project?.Name}</button>
               <span>子 Agent</span>
-              <Dropdown
-                label="子 Agent"
-                heading="执行者"
+              <AgentChoice
+                worker
                 value={batch?.Worker || (batch?.Program ?? workers[key] ?? bot.Program)}
-                options={[
-                  ...options,
-                  ...[...new Set([...candidate, ...(batch?.Worker ? [batch.Worker] : [])])].map(
-                    (value) => ({
-                      value,
-                      label: programNames[value] || value,
-                      description: ['opencode-acp', 'dsh'].includes(value) ? '受控修改' : '仅分析',
-                    }),
-                  ),
+                items={[
+                  ...options.map(({ label, value }) => ({ id: 'codex', value, label })),
+                  ...candidate.map((value) => ({ id: value, value })),
                 ]}
                 busy={!!batch}
                 select={(v) => worker({ ...workers, [key]: v })}

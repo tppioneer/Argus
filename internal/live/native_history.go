@@ -54,7 +54,13 @@ func (s *Service) nativeRows(agentID, path, project, thread string) ([]nativeRow
 		return nil, e
 	}
 	for j := range rows {
+		binding := rows[j].info
 		rows[j].info = info
+		if agentID == "agy" && len(binding.Models) > 0 {
+			rows[j].info.DefaultModel = binding.DefaultModel
+			rows[j].info.ModelSource = binding.ModelSource
+			rows[j].info.Models = binding.Models
+		}
 	}
 	return rows, nil
 }

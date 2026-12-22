@@ -63,6 +63,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	a := s.sessions[c.Session]
 	if c.Action == "resume" && a != nil && a.Namespace != "" && a.Installation.Agent == info.Agent {
 		info = historyInstallation(info)
+		if info.Agent == "agy" {
+			info.DefaultModel, info.Models, info.ModelSource = a.Installation.DefaultModel, a.Installation.Models, a.Installation.ModelSource
+		}
 	}
 	if a != nil && a.archiving {
 		return "", errors.New("正在同步归档状态")
@@ -71,7 +74,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		if c.Action != "stop" || c.Target != a.ExecutionID {
 			return "", stale
 		}
-		a.disconnect("已取消排队，首条消息未发送")
+		a.disconnect("已取消排队，消息未发送")
 		return a.ID, s.commit(a, &c)
 	}
 	if a != nil && a.shipping() && c.Action != "stop" {
@@ -255,6 +258,18 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			}
 			a.Changes = append(a.Changes, change)
 		}
+		if err = s.routeContinuation(a); err != nil {
+			if change.Path != "" {
+				a.Changes = a.Changes[:len(a.Changes)-1]
+			}
+			if s.commit(a, nil) != nil {
+				return "", unavailable
+			}
+			return "", err
+		}
+		if a.State == "waiting_model" {
+			return s.waitForModel(a, c, it, "")
+		}
 		call = a.start(it)
 	case "enqueue":
 		if text == "" || !(a.State == "running" || a.State == "starting" || len(a.Queue) > 0) {
@@ -356,6 +371,9 @@ func (a *session) start(it Item) action {
 	it.Files = fileLabels(it.Files)
 	a.put(it)
 	params["environments"] = []string{}
+	if a.PreviousModel != nil && a.Model != "" {
+		params["model"] = a.Model
+	}
 	if a.Installation.Features.Questions {
 		params["collaborationMode"] = object{"mode": "plan", "settings": object{"model": a.Model, "reasoning_effort": nil, "developer_instructions": clarifyInstructions}}
 	}

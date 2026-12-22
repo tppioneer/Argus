@@ -6,6 +6,9 @@ func (a *session) transition(id, state string) {
 	if id == "" {
 		return
 	}
+	if id == a.ExecutionID {
+		a.finishSelection(state)
+	}
 	if a.states == nil {
 		a.states = map[string]string{}
 	}

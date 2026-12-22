@@ -29,7 +29,7 @@ func TestOpenCodeSession(t *testing.T) {
 		fmt.Fprint(w, "\ndata: [DONE]\n\n")
 	}))
 	defer srv.Close()
-	cfg := fmt.Sprintf(`{"enabled_providers":["local"],"provider":{"local":{"npm":"@ai-sdk/openai-compatible","name":"local","options":{"baseURL":"%s/v1","apiKey":"demo"},"models":{"tiny":{"name":"tiny"}}}}}`, srv.URL)
+	cfg := fmt.Sprintf(`{"enabled_providers":["local"],"provider":{"local":{"npm":"@ai-sdk/openai-compatible","name":"local","options":{"baseURL":"%s/v1","apiKey":"demo"},"models":{"tiny":{"name":"tiny"},"small":{"name":"small"}}}}}`, srv.URL)
 	dir := filepath.Join(root, "opencode", "opencode")
 	if e := os.MkdirAll(dir, 0700); e != nil {
 		t.Fatal(e)
@@ -42,7 +42,7 @@ func TestOpenCodeSession(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer Close(s)
-	if e = s.SavePreferences(AgentPreferences{OpenModel: "local/tiny"}); e != nil {
+	if e = s.SavePreferences(AgentPreferences{ModelMode: "fixed", OpenModel: "local/tiny", Products: map[string]ProductModels{"opencode": {Default: "local/tiny", Pool: []string{"local/tiny", "local/small"}, Extra: map[string]string{"local/small": "local"}}}}); e != nil {
 		t.Fatal(e)
 	}
 	c := Command{ID: uid(), Action: "new", Agent: "opencode", Program: exe, Text: "hello", Directory: s.directory, ProjectID: s.projects[0].ID}
@@ -59,6 +59,11 @@ func TestOpenCodeSession(t *testing.T) {
 	c.Text = preview.Prompt + "next step"
 	var thread string
 	for _, action := range []string{"new", "close", "resume", "send"} {
+		if action == "send" {
+			if e = s.SetSessionModel(c.Session, "local/small"); e != nil {
+				t.Fatal(e)
+			}
+		}
 		c.Action = action
 		c.ID = uid()
 		id, e := s.Dispatch(c)
@@ -85,6 +90,9 @@ func TestOpenCodeSession(t *testing.T) {
 				}
 				if v.Origin != origin.ID || len(v.Snapshots) != 1 {
 					t.Fatal("handoff origin")
+				}
+				if action == "send" && v.Messages[len(v.Messages)-1].Model != "local/small" {
+					t.Fatal("OpenCode model selection")
 				}
 				thread = v.Thread
 				break
@@ -184,7 +192,7 @@ func TestOpenCodeACP(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer Close(s)
-	if e = s.SavePreferences(AgentPreferences{OpenModel: "local/tiny"}); e != nil {
+	if e = s.SavePreferences(AgentPreferences{ModelMode: "fixed", OpenModel: "local/tiny", Products: map[string]ProductModels{"opencode": {Default: "local/tiny", Pool: []string{"local/tiny", "local/small"}, Extra: map[string]string{"local/small": "local"}}}}); e != nil {
 		t.Fatal(e)
 	}
 	if e = os.WriteFile(filepath.Join(s.directory, "sum.js"), []byte("// source-witness"), 0600); e != nil {
@@ -194,7 +202,7 @@ func TestOpenCodeACP(t *testing.T) {
 	s.prepareProvider = func(root string) {
 		dir := filepath.Join(root, "config", "opencode")
 		os.MkdirAll(dir, 0700)
-		cfg := fmt.Sprintf(`{"enabled_providers":["local"],"provider":{"local":{"npm":"@ai-sdk/openai-compatible","name":"local","options":{"baseURL":"%s/v1","apiKey":"demo"},"models":{"tiny":{"name":"tiny"}}}}}`, srv.URL)
+		cfg := fmt.Sprintf(`{"enabled_providers":["local"],"provider":{"local":{"npm":"@ai-sdk/openai-compatible","name":"local","options":{"baseURL":"%s/v1","apiKey":"demo"},"models":{"tiny":{"name":"tiny"},"small":{"name":"small"}}}}}`, srv.URL)
 		os.WriteFile(filepath.Join(dir, "opencode.json"), []byte(cfg), 0600)
 	}
 	c := Command{Agent: "opencode-acp", Program: exe, Directory: s.directory, ProjectID: s.projects[0].ID}
@@ -240,6 +248,15 @@ func TestOpenCodeACP(t *testing.T) {
 	<-seen
 	act("close", "")
 	act("resume", "")
+	if e = s.SetSessionModel(c.Session, "local/small"); e != nil {
+		t.Fatal(e)
+	}
+	act("send", "switch model")
+	switched := wait(6)
+	if switched.Thread != first.Thread || switched.Messages[5].Model != "local/small" || switched.Messages[1].Model != "local/tiny" {
+		t.Fatal("ACP reply models")
+	}
+	<-seen
 	act("send", "cancel-now")
 	select {
 	case <-seen:
@@ -249,7 +266,7 @@ func TestOpenCodeACP(t *testing.T) {
 	snap, _ := s.Snapshot()
 	c.Turn = snap.Sessions[0].Turn
 	act("stop", "")
-	last := wait(5)
+	last := wait(7)
 	if first.Thread != last.Thread || last.Notice != "已确认停止" {
 		t.Fatal(last.Notice)
 	}

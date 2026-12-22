@@ -209,6 +209,10 @@ func (s *Service) allocate(a *session, request string, info agent.Installation, 
 		a.State = "waiting_model"
 		return nil
 	}
+	// Keep this session out of its own load count until a slot is reserved.
+	if a.State == "waiting_model" {
+		a.State = "starting"
+	}
 	a.Model = rotation[best]
 	a.assignment = "低负载轮询"
 	a.nextCursor = best + 1

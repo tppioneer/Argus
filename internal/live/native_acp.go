@@ -175,21 +175,15 @@ func (c *acpClient) replay(r *nativeRow) error {
 		r.items[len(r.items)-1].Text += v.Content.Text
 		return nil
 	}
-	var response struct {
-		SessionID     string
-		ConfigOptions []struct{ ID, CurrentValue string }
-	}
+	var response acpSession
 	if e := c.call("session/load", object{"sessionId": r.thread, "cwd": r.project.Directory, "mcpServers": []object{}}, &response); e != nil {
 		return e
 	}
 	if response.SessionID != "" && response.SessionID != r.thread {
 		return stale
 	}
-	for _, o := range response.ConfigOptions {
-		if o.ID == "model" {
-			r.model = o.CurrentValue
-		}
-	}
+	response.collectModels(&r.info)
+	r.model = r.info.DefaultModel
 	if len(r.items) == 0 {
 		r.coverage = "partial"
 	}

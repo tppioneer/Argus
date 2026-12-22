@@ -170,16 +170,25 @@ function ProjectSymbols({ icon, choose }: { icon?: string; choose: (id: string) 
   )
 }
 
-export function NewProject({
+export function NewProject(props: {
+  close: () => void
+  created: (id: string, snapshot: Snapshot) => void
+}) {
+  return <ProjectForm {...props} />
+}
+
+function ProjectForm({
+  project,
   close,
   created,
 }: {
   close: () => void
+  project?: LiveProject
   created: (id: string, snapshot: Snapshot) => void
 }) {
-  const [name, rename] = useState('')
-  const [icon, choose] = useState('orbit')
-  const [path, setPath] = useState({ Directory: '', Token: '' })
+  const [name, rename] = useState(project?.Name ?? '')
+  const [icon, choose] = useState(project?.Icon || 'orbit')
+  const [path, setPath] = useState({ Directory: project?.Directory || '', Token: '' })
   const [busy, lock] = useState(false)
   const [error, report] = useState('')
   async function select() {
@@ -195,11 +204,13 @@ export function NewProject({
     }
   }
   async function create() {
-    if (busy || !name.trim() || !path.Token) return
+    if (busy || !name.trim() || !path.Directory) return
     lock(true)
     report('')
     try {
-      const id = await livePort.createProject(path.Token, name.trim(), icon)
+      const id = project
+        ? await host<string>('EditProject', project.ID, path.Token, name.trim(), icon)
+        : await livePort.createProject(path.Token, name.trim(), icon)
       created(id, await livePort.snapshot())
     } catch (e) {
       report(String(e))
@@ -208,7 +219,7 @@ export function NewProject({
     }
   }
   return (
-    <Dialog title="新建项目" close={close} busy={busy}>
+    <Dialog title={project ? '重新编辑工作区域' : '新建项目'} close={close} busy={busy}>
       <form
         className="catalog-form project-form"
         onSubmit={(e) => {
@@ -218,7 +229,7 @@ export function NewProject({
       >
         <ProjectSymbols icon={icon} choose={choose} />
         <label>
-          名称
+          项目名称
           <input
             autoFocus
             required
@@ -228,31 +239,26 @@ export function NewProject({
             onChange={(e) => rename(e.target.value)}
           />
         </label>
-        <label htmlFor="project-dir">项目路径（必填）</label>
+        <label>本地目录</label>
         <div className="project-directory">
-          <input
-            id="project-dir"
-            readOnly
-            aria-required="true"
-            title={path.Directory}
-            placeholder="请选择本地目录"
-            value={path.Directory}
-          />
+          <FolderOpen size={16} />
+          <span title={path.Directory}>
+            {path.Directory.split(/[\\/]/).filter(Boolean).pop() || '未选择文件夹'}
+          </span>
           <button type="button" disabled={busy} onClick={select}>
-            <FolderOpen size={15} />
-            选择目录
+            {path.Directory ? '更换文件夹' : '选择文件夹'}
           </button>
         </div>
-        <small>
-          {path.Token ? '创建后将关联此本地目录。' : '请选择有效的本地项目目录后再创建。'}
-        </small>
+        {project && path.Directory !== project.Directory && (
+          <small>新会话使用所选文件夹。已有会话、独立工作树和 Bot 仍保留在原项目中。</small>
+        )}
         {error && <p role="alert">{error}</p>}
         <footer>
           <button type="button" disabled={busy} onClick={close}>
             取消
           </button>
-          <button className="primary" disabled={busy || !name.trim() || !path.Token}>
-            创建
+          <button className="primary" disabled={busy || !name.trim() || !path.Directory}>
+            {project ? '确定' : '创建'}
           </button>
         </footer>
       </form>
@@ -287,37 +293,17 @@ export function ManageProjects({
   }
   if (editing)
     return (
-      <Dialog title={initial ? '重新编辑工作区域' : '编辑项目'} close={finish} busy={writing}>
-        <form
-          className="catalog-form project-form"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void write(editing)
-          }}
-        >
-          <ProjectSymbols icon={editing.Icon} choose={(Icon) => edit({ ...editing, Icon })} />
-          <label>
-            项目名称
-            <input
-              autoFocus
-              value={editing.Name}
-              maxLength={100}
-              onChange={(e) => edit({ ...editing, Name: e.target.value })}
-            />
-          </label>
-          <label>
-            原始目录
-            <input readOnly value={editing.Directory} />
-          </label>
-          {error && <p role="alert">{error}</p>}
-          <button type="button" disabled={writing} onClick={finish}>
-            取消
-          </button>
-          <button className="primary" disabled={writing || !editing.Name.trim()}>
-            保存项目
-          </button>
-        </form>
-      </Dialog>
+      <ProjectForm
+        project={editing}
+        close={finish}
+        created={(id) => {
+          finish()
+          if (id !== editing.ID) {
+            close()
+            pick(id)
+          }
+        }}
+      />
     )
   return (
     <Dialog title="项目管理" close={close} busy={busy || writing}>

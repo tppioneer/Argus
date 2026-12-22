@@ -9,8 +9,8 @@ import (
 // firstTurns is ordered by arrival, guarded by Service.mu. The prepared message
 // is durable, but only this process owns permission to start it automatically.
 type initialTurn struct {
-	session *session
-	text    string
+	session      *session
+	text, itemID string
 }
 
 func (s *Service) waitForModel(a *session, c Command, it Item, text string) (string, error) {
@@ -18,12 +18,14 @@ func (s *Service) waitForModel(a *session, c Command, it Item, text string) (str
 	it.State = "prepared"
 	a.put(it)
 	a.Notice = "正在排队，等待空闲模型"
-	s.sessions[a.ID] = a
-	s.order = append([]string{a.ID}, s.order...)
+	if _, exists := s.sessions[a.ID]; !exists {
+		s.sessions[a.ID] = a
+		s.order = append([]string{a.ID}, s.order...)
+	}
 	if err := s.commit(a, &c); err != nil {
 		return "", err
 	}
-	s.firstTurns = append(s.firstTurns, initialTurn{a, text})
+	s.firstTurns = append(s.firstTurns, initialTurn{a, text, it.ID})
 	return a.ID, nil
 }
 
@@ -46,18 +48,34 @@ func (s *Service) releaseFirstTurns() {
 			err = s.allocate(a, "auto", a.Installation, false)
 		}
 		if err != nil {
-			a.disconnect(err.Error() + "，首条消息未发送")
+			a.disconnect(err.Error() + "，消息未发送")
 			if s.commit(a, nil) != nil {
 				return
 			}
 			continue
 		}
-		if a.Model == "" {
+		if a.State == "waiting_model" {
 			retained = append(retained, entry)
 			continue
 		}
 		a.Notice = ""
+		it := a.Items[a.index[entry.itemID]]
 		if !external(a.Installation.Agent) {
+			if a.PreviousModel != nil {
+				if a.link == nil {
+					a.disconnect("原连接已关闭，未重发消息")
+					if s.commit(a, nil) != nil {
+						return
+					}
+					continue
+				}
+				call := a.start(it)
+				if s.commit(a, nil) != nil {
+					return
+				}
+				a.post(call)
+				continue
+			}
 			a.State = "connecting"
 			a.transition(a.ExecutionID, "connecting")
 			if s.commit(a, nil) != nil {
@@ -66,12 +84,12 @@ func (s *Service) releaseFirstTurns() {
 			s.connectFirst(a)
 			continue
 		}
-		if a.Installation.Agent == "opencode" || a.Installation.Agent == "opencode-acp" {
+		if a.PreviousModel == nil && (a.Installation.Agent == "opencode" || a.Installation.Agent == "opencode-acp") {
 			a.Provider = strings.Split(a.Model, "/")[0]
 		}
 		a.Turn = uid()
 		a.State = "running"
-		it := a.Items[0]
+
 		files := it.Files
 		it.State, it.Turn, it.Files = "complete", a.Turn, fileLabels(files)
 		a.put(it)

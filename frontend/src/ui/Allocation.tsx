@@ -18,7 +18,10 @@ export function IsolationChoice({
   simulation?: boolean
 }) {
   return (
-    <label className="allocation-isolate">
+    <label
+      className="allocation-isolate"
+      title={simulation ? '发送时创建模拟分支和目录。' : '批准首次修改后创建独立分支和工作树。'}
+    >
       <input
         type="checkbox"
         aria-label="使用独立工作区"

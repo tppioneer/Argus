@@ -272,29 +272,32 @@ export function ArchiveSpace({
                   </SpaceEntry>
                   <details open={archived || undefined}>
                     <summary>{r.Directory || r.Project}</summary>
-                    {r.Block || r.Protect || '可安全归档'}
-                    {session && (
-                      <button
-                        className="guide"
-                        onClick={() => pickSession(session.ProjectID, r.ID)}
-                      >
-                        查看会话
-                      </button>
-                    )}
-                    {r.Archived && session && !session.Cleaned && (
-                      <small>
-                        {' '}
-                        ·{' '}
-                        {r.LocalReason
-                          ? r.LocalReason + '，仅恢复 Argus 副本'
-                          : '同时恢复 Argus 和 Codex'}
-                      </small>
-                    )}
-                    {r.Archived && session && !session.Cleaned && (
-                      <button disabled={busy} className="guide" onClick={() => restore(r.ID)}>
-                        恢复此会话
-                      </button>
-                    )}
+                    <div className="archive-detail">
+                      {r.Archived && session && !session.Cleaned ? (
+                        <small>
+                          {r.LocalReason
+                            ? r.LocalReason + '，仅恢复 Argus 副本'
+                            : '同时恢复 Argus 和 Codex'}
+                        </small>
+                      ) : (
+                        !r.Archived && <small>{r.Block || r.Protect || '可安全归档'}</small>
+                      )}
+                      <div className="archive-actions">
+                        {session && (
+                          <button
+                            className="guide"
+                            onClick={() => pickSession(session.ProjectID, r.ID)}
+                          >
+                            查看会话
+                          </button>
+                        )}
+                        {r.Archived && session && !session.Cleaned && (
+                          <button disabled={busy} className="guide" onClick={() => restore(r.ID)}>
+                            恢复此会话
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </details>
                 </section>
               )

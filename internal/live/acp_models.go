@@ -59,7 +59,7 @@ func (s acpSession) selectModel(c *acpClient, thread, want string) error {
 	return nil
 }
 
-func (s acpSession) detectModels(ctx context.Context, dir string, i *agent.Installation) {
+func (s acpSession) collectModels(i *agent.Installation) {
 	_, current, options := s.model()
 	add := func(m string) {
 		if modelID.MatchString(m) && !slices.Contains(i.Models, m) {
@@ -90,6 +90,9 @@ func (s acpSession) detectModels(ctx context.Context, dir string, i *agent.Insta
 	if len(i.Models) > 0 {
 		i.ModelSource = "ACP 模型选项"
 	}
+}
+func (s acpSession) detectModels(ctx context.Context, dir string, i *agent.Installation) {
+	s.collectModels(i)
 	if len(i.Models) >= 2 {
 		return
 	}
@@ -109,7 +112,9 @@ func (s acpSession) detectModels(ctx context.Context, dir string, i *agent.Insta
 	for _, line := range strings.Split(string(data), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) > 0 && strings.ContainsAny(fields[0], "-/") {
-			add(fields[0])
+			if modelID.MatchString(fields[0]) && !slices.Contains(i.Models, fields[0]) {
+				i.Models = append(i.Models, fields[0])
+			}
 		}
 	}
 	if len(i.Models) > n {

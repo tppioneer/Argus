@@ -32,7 +32,7 @@ func TestCodexConversation(t *testing.T) {
 	gate := make(chan struct{})
 	var interrupt, ask, answerSeen, plan, updatingTask atomic.Bool
 	var calls atomic.Int32
-	var guideSeen, filesSeen atomic.Bool
+	var guideSeen, filesSeen, changedModel atomic.Bool
 	var holdTasks, stopFirstTask atomic.Bool
 	release := make(chan struct{})
 	awaitRelease := func(r *http.Request) {
@@ -56,6 +56,9 @@ func TestCodexConversation(t *testing.T) {
 		b, _ := io.ReadAll(r.Body)
 		if strings.Contains(string(b), "argus-file-ok") && strings.Contains(string(b), "input_image") && strings.Contains(string(b), "data:image/png;base64,") {
 			filesSeen.Store(true)
+		}
+		if strings.Contains(string(b), "CONTINUE") && strings.Contains(string(b), "gpt-5.3-codex") {
+			changedModel.Store(true)
 		}
 		if strings.Contains(string(b), "USE_GREEN") {
 			guideSeen.Store(true)
@@ -310,12 +313,30 @@ func TestCodexConversation(t *testing.T) {
 	if recovered.Thread != done.Thread || calls.Load() != before || len(done.Messages) != len(recovered.Messages) {
 		t.Fatal("history mismatch", len(done.Messages), len(recovered.Messages))
 	}
+	if e = s.SetPool([]string{"gpt-5.4", "gpt-5.3-codex"}); e != nil {
+		t.Fatal(e)
+	}
+	if e = s.SetSessionModel(a, "gpt-5.3-codex"); e != nil {
+		t.Fatal(e)
+	}
 	send(a, "send", "CONTINUE", "")
 	last := wait(a, ready)
 	if last.Thread != done.Thread || len(last.Messages) != len(done.Messages)+2 {
 		t.Fatal("continuation")
 	}
-	t.Log("SQLite reopen, thread/read, resume, turns/list and follow-up without replay")
+	if !changedModel.Load() || last.Messages[len(last.Messages)-1].Model != "gpt-5.3-codex" || last.Messages[len(done.Messages)-1].Model != "gpt-5.4" {
+		t.Fatal("turn model attribution", last.Model, changedModel.Load())
+	}
+	if e = s.SetSessionModel(a, "gpt-5.4"); e != nil {
+		t.Fatal(e)
+	}
+	if e = s.SetSessionModel(a, "auto"); e != nil {
+		t.Fatal(e)
+	}
+	if e = s.SetPool([]string{"gpt-5.4"}); e != nil {
+		t.Fatal(e)
+	}
+	t.Log("SQLite reopen, thread/read, resume, turns/list and follow-up with fixed and automatic selection")
 	interrupt.Store(true)
 	send(a, "send", "STOP_HERE", "")
 	active := wait(a, func(v View) bool { return v.State == "running" && v.Messages[len(v.Messages)-1].State == "streaming" })
@@ -324,13 +345,28 @@ func TestCodexConversation(t *testing.T) {
 	wait(a, func(v View) bool { return v.Paused && v.State == "ready" && len(v.Queue) == 1 })
 	send(a, "continue", "", "")
 	continued := wait(a, ready)
+	if !continued.Automatic || continued.ModelChoice != "auto" || continued.Model != "gpt-5.4" || continued.Thread != done.Thread {
+		t.Fatal("resume rotation")
+	}
 	if continued.Messages[len(continued.Messages)-2].Text != "AFTER_STOP" {
 		t.Fatal("queue continuation")
 	}
 	t.Log("turn/interrupt, paused queue and explicit continuation")
+	// Reuse the current model and native thread after a busy slot is released.
+	s.mu.Lock()
+	s.sessions[occupied.ID] = occupied
+	s.mu.Unlock()
 	ask.Store(true)
 	send(a, "send", "ASK_LOGIN", "")
+	waiting := wait(a, func(v View) bool { return v.State == "waiting_model" })
+	s.mu.Lock()
+	delete(s.sessions, occupied.ID)
+	s.releaseFirstTurns()
+	s.mu.Unlock()
 	question := wait(a, func(v View) bool { return len(v.Decisions) > 0 })
+	if question.Thread != continued.Thread || question.ExecutionID != waiting.ExecutionID {
+		t.Fatal("waiting continuation identity")
+	}
 	d := question.Decisions[0]
 	if !d.Blocking || d.State != "pending" || d.ExecutionID != question.ExecutionID {
 		t.Fatal("question identity or blocking mode")

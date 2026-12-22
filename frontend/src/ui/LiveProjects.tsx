@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { WorkbenchRail, ProjectRow, ThreadRow } from './WorkbenchRail.js'
-import { Pin } from 'lucide-react'
 import type { LiveProject, LiveSession } from '../client/live.js'
 
 import { AgentIcon } from './Agent.js'
@@ -85,15 +84,12 @@ export function LiveProjects({
             <AgentIcon id={s.Installation?.Agent || 'codex'} size={16} />
           </span>
           <span>{s.Title}</span>
-          {status && status !== '已连接' && (
+          {status && !['已连接', '本地历史', '可续聊'].includes(status) && (
             <small className="source-tag" title={status}>
               {status}
             </small>
           )}
-          {s.Pinned && <Pin size={12} aria-label="已置顶" />}
-          {(original || agent !== 'Codex') && (
-            <small className="source-tag">{original || agent}</small>
-          )}
+          {original && <small className="source-tag">{original}</small>}
           {waiting.some((d) => d.SessionID === s.ID) ? (
             <i aria-label="待处理" />
           ) : s.Queue?.length ? (

@@ -186,7 +186,7 @@ export function ThreadTools({
 }) {
   const pin = pinned ? '取消置顶' : '置顶'
   return (
-    <div className="thread-tools">
+    <div className="thread-tools" data-pinned={pinned || undefined}>
       <button
         type="button"
         title={pin}

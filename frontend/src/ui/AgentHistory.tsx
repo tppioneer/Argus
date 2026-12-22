@@ -312,6 +312,9 @@ function Program({
       <button className="guide" onClick={choose}>
         指定 CLI 路径
       </button>
+      {id === 'agy' && !probe.loading && !!probe.info?.Models?.length && (
+        <p className="agy-models">可用模型 · {probe.info.Models.join('、')}</p>
+      )}
       {id === 'zcode' && (
         <p>指定独立包的 bin/zcode.mjs。请在当前 PowerShell 窗口配置独立数据目录后设置模型。</p>
       )}

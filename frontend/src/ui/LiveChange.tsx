@@ -199,10 +199,10 @@ export function EditFile({
         <p>先看方案和差异。写入与测试分别确认。</p>
         <div className="decision-buttons">
           <button className="secondary" onClick={() => save('')}>
-            仅分析
+            取消
           </button>
           <button className="primary" disabled={!value.trim()} onClick={() => save(value.trim())}>
-            选择文件
+            发送并提出方案
           </button>
         </div>
       </div>
