@@ -1,11 +1,11 @@
 [CmdletBinding()]
-param([switch]$UseExistingFrontend)
+param([switch]$UseExistingFrontend, [switch]$BuildCaptureHost)
 $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '../..')
 try {
-    & ./scripts/windows/build.ps1 -UseExistingFrontend:$UseExistingFrontend
-    $zip = 'releases/Argus-Windows-x64.zip'
-    New-Item -ItemType Directory -Force releases | Out-Null
+    & ./scripts/windows/build.ps1 -UseExistingFrontend:$UseExistingFrontend -BuildCaptureHost:$BuildCaptureHost
+    $zip = 'build/packages/Argus-Windows-x64.zip'
+    New-Item -ItemType Directory -Force build/packages | Out-Null
     $files = @('build/windows/Argus.exe', 'build/windows/GO-NOTICES.txt', 'build/windows/THIRD-PARTY-NOTICES.txt')
     Compress-Archive -LiteralPath $files -DestinationPath $zip -Force
     $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()

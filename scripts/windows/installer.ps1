@@ -128,7 +128,7 @@ $evidence = New-Item -ItemType Directory -Path (Join-Path $root 'build/native-di
 Write-Host 'M01 installation, upgrade, snapshot recovery, three launches and profile retention verified.'
 
 # GA-02. Use the published .74 binary to create the old schema, and the
-# committed portable ZIP for its own upgrades. Never upload profile files.
+# newly built portable ZIP for its own upgrades. Never upload profile files.
 function Expand-VerifiedClient([string]$source, [string]$expectedHash, [string]$to) {
     if ((Get-FileHash -LiteralPath $source).Hash -ne $expectedHash) { throw 'Unexpected client archive' }
     Expand-Archive -LiteralPath $source -DestinationPath $to
@@ -155,11 +155,14 @@ $portableProfile = Join-Path $stage.FullName 'Portable'
 $recoveredProfile = Join-Path $stage.FullName 'Recovered'
 $oldZip = Join-Path $root 'releases/0.6.0.74/Argus-Setup-Windows-x64.zip'
 Expand-VerifiedClient $oldZip '57ee90e2e3ec14a3c02e0b5c62feae7299b92aa5273c81b87a16699c1762b868' $legacyDir
-$portableZip = Join-Path $root 'releases/Argus-Windows-x64.zip'
+$portableZip = Join-Path $root 'build/packages/Argus-Windows-x64.zip'
 Expand-VerifiedClient $portableZip ((Get-Content -Raw "$portableZip.sha256") -split '\s+')[0] $portable
 $version = (Get-Item (Join-Path $current 'Argus.exe')).VersionInfo.ProductVersion
 if ((Get-Item (Join-Path $portable 'Argus.exe')).VersionInfo.ProductVersion -ne $version) {
     throw 'Expected portable and installer builds of the same version'
+}
+if ((Get-FileHash "$portable/Argus.exe").Hash -ne (Get-FileHash "$current/Argus.exe").Hash) {
+    throw 'Portable application differs from the installer input'
 }
 Invoke-ArgusInstaller (Join-Path $legacyDir $name) "/NOICONS /DIR=`"$target`""
 Open-ArgusProfile $liveProfile

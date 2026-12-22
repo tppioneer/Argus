@@ -189,3 +189,7 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 ### GA-02 · 本地升级可靠性
 
 沿用本机用户目录。覆盖安装和更换便携版程序采用相同的备份、事务迁移与快照恢复流程。验证正常迁移、同版本复开、从快照还原、卸载保留。暂缓设置中心手动备份恢复、定时任务、跨设备同步及云端备份。详见 [验收设计](103-profile-upgrade.md)。
+
+### REL-01 · 工单交付
+
+[GitHub Releases 发布规则](104-github-releases.md) 自 GA-02 的 .76 启用，沿用既有工单版本。后续工单在 Windows 验收通过后自动发布体验版。GA-03 的实机复验和正式版确认仍分别进行。

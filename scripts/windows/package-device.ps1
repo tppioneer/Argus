@@ -5,8 +5,8 @@ $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '../..')
 $stage = Join-Path ([IO.Path]::GetTempPath()) ("ArgusKit-" + [guid]::NewGuid())
 try {
-    $portable = 'releases/Argus-Windows-x64.zip'
-    $kit = 'releases/Argus-Device-Check.zip'
+    $portable = 'build/packages/Argus-Windows-x64.zip'
+    $kit = 'build/packages/Argus-Device-Check.zip'
     $digest = (Get-FileHash -LiteralPath $portable).Hash.ToLowerInvariant()
     if ($digest -ne (Get-Content -LiteralPath "$portable.sha256").Split(' ')[0]) {
         throw 'Portable ZIP checksum mismatch'

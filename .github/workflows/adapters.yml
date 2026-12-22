@@ -1,8 +1,6 @@
 name: Windows agent adapters
 on:
-  push:
-    branches: [main]
-    paths: ['internal/live/**', 'scripts/windows/dsh/**', 'scripts/windows/verify-opencode.ps1', '.github/workflows/adapters.yml']
+  workflow_call:
 permissions:
   contents: read
 jobs:

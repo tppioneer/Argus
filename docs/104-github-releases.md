@@ -1,0 +1,23 @@
+# REL-01 · Windows 体验版发布
+
+[下载中心](https://github.com/tppioneer/Argus/releases) · [首个体验版](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.76) · [OpenSpec](../openspec/changes/github-releases/design.md)
+
+## 工单怎样触发发布
+
+1. 每张工单递增 Windows 四段版本，同步资源文件、前端及锁文件、设计与验收说明。沿用提交标题格式 `GA-02 · 安装版与便携版的本地数据升级和恢复 · Windows 0.6.0.76`。工单号由大写字母或数字组成的前缀、短横线、数字序号组成，可带小版本，如 AG-10.1。标题使用空格和中点分隔。
+2. 一张工单一次 push 到 main。使用 squash 合并时保留这个标题。CI 读取推送末条提交，核对 Windows 主程序和前端版本。普通文档提交和 PR 不发布。后续工单不要重复使用 .76。
+3. 在 [Windows CI](https://github.com/tppioneer/Argus/actions/workflows/contracts.yml) 检查安装升级、便携启动、WebView2、两版 Codex 和适配器联验。主流程从本次构建打包，校验安装版与免安装版主程序一致。适配器沿用原有本地模型夹具，实机及外部服务验证单独记录。
+4. 发布作业在全部检查通过后取得写权限，从本次运行的 Argus-Preview 读取验证过的文件。用四段版本建立 v 标签，指向交付提交。先上传到草稿，核对 GitHub 返回的四份文件摘要后才公开。交付记录链接到源码和该次 Actions 运行。
+
+## 下载与维护
+
+- 安装程序 Argus-Setup-Windows-x64.exe，免安装 Argus-Windows-x64.zip，现场工具 Argus-Device-Check.zip。SHA256SUMS.txt 收录前三项。GitHub 另附的 Source code 只含源码。截图、日志和验收记录保留在 Actions 或文档。
+- 自动流程仅允许 Pre-release，关闭 Latest。正式版需要产品负责人明确确认后另行发布。下载中心指向 Releases 列表，避免 latest 跳过体验版。
+- 上传中断时重跑同一次发布作业，复用同一提交、同名体验版草稿，仅补传缺少的附件。若校验不一致，检查原产物并保留草稿。已公开的版本不覆盖，修正要用新版本。
+- 本地打包写入已忽略的 build 目录。CI 核对原有 Argus ZIP 和 Windows 可执行安装文件清单。保留旧归档和固定的 M01、.74 升级样本，不清理历史。将来迁移历史样本时同步更新校验规则。
+
+## 首次发布
+
+[GA-02 验收](103-profile-upgrade.md) 的源码为 [31ef477](https://github.com/tppioneer/Argus/commit/31ef477f8d08eade2344b95fbde779a4bc3e31e8)，安装 ZIP 在后续提交 bb3ab8e 归档。v0.6.0.76 指向原始构建提交。仅此一次提取原始 EXE，并按[三份原始 SHA-256](21-windows-release.md#ga-02--06076-历史归档)核验两份 ZIP 与 EXE。REL-01 不改变客户端版本。
+
+本地检查覆盖前端 32 项主流程、Go 主流程和 vet、39 份设计参考、Windows 交叉打包及两个 ZIP 的校验。Windows 实际安装和公开附件以对应的 CI 和 Release 为准。

@@ -20,3 +20,8 @@ Thumbs.db
 *.db-journal
 
 /frontend/web/
+
+# REL-01: publish Windows packages to GitHub Releases
+/releases/**/*.zip
+/releases/**/*.zip.sha256
+*.msi
