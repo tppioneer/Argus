@@ -155,7 +155,14 @@ export async function liveJourney(run) {
       if (arrange) {
         sample='分工已拟好，勾选要先看的问题。'
       } else if (!toolResponse('dispatch_tasks')) {
-        const plan = single ? JSON.parse(toolResponse('create_tasks').output.at(-1).text) : view.plan
+        // Codex serializes structured MCP results as a single timing-prefixed
+        // string and plain content as input_text blocks. Read the actual reply.
+        let plan = view.plan
+        if (single) {
+          const { output } = toolResponse('create_tasks')
+          const text = typeof output === 'string' ? output : output.map(x => x.text).join('\n')
+          plan = JSON.parse(text.slice(text.indexOf('{')))
+        }
         if (single) assert.ok(plan.directReadEligible)
         assert.equal(plan.selectedTaskIds.length, single ? 1 : 3)
         return callMCP('dispatch_tasks',{instruction,intentRef:view.intentRef,selectedTaskIds:plan.selectedTaskIds,
