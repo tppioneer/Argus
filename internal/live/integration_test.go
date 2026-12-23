@@ -72,6 +72,12 @@ func TestFiveTaskIntegration(t *testing.T) {
 	for i, task := range b.Tasks {
 		a := newSession()
 		a.Session = Session{ID: task.SessionID, TaskID: task.ID, ExecutionID: task.ExecutionID, TaskBranch: task.Branch, BatchID: b.ID, ProjectID: b.ProjectID, Directory: dir, State: "testing"}
+		current, err := batchFrom(s.db, b.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a.Installation.Agent = "codex"
+		a.initialBatch = &current
 		s.sessions[a.ID] = a
 		x, err := loadChange(dir, files[i]+".js", a.ExecutionID, uid())
 		if err != nil {

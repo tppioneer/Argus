@@ -893,6 +893,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('.bot-task summary').first().click()
       const detail = page.locator('.bot-task').first()
       assert.equal(await detail.locator('.source-checks dd').count(), 2)
+      await detail.locator('.delegate-binding').scrollIntoViewIfNeeded()
+      await capture('codex-bot-receipt')
       const answer = detail.locator('.live-rich')
       await answer.locator('pre code').filter({ hasText: 'restore(filter)' }).waitFor()
       await answer.locator('.inline-figure img').waitFor({ state: 'attached' })

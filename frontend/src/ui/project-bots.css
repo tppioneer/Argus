@@ -717,3 +717,33 @@ dialog[open]:has(> .bot-roles) {
   padding: 0;
   margin-left: auto;
 }
+.delegate-overview {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  border-radius: 9px;
+  padding: 10px;
+  background: var(--argus-chat-hover);
+  color: var(--muted);
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.delegate-binding {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  align-items: center;
+  gap: 9px;
+  border-radius: 12px;
+  background: var(--argus-chat-hover);
+  padding: 14px;
+}
+.delegate-binding dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.delegate-binding dd {
+  margin: 0;
+  user-select: text;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}

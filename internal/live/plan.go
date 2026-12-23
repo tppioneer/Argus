@@ -17,6 +17,8 @@ CREATE TABLE bot_revisions(batch TEXT NOT NULL REFERENCES bot_batches(id),revisi
 `
 
 type Task struct {
+	Attempt                                               string
+	QueuePosition                                         int  `json:",omitempty"`
 	Integrated                                            bool `json:",omitempty"`
 	Agent, Program                                        string
 	ScopeRevision, ScopeCount, ReviewedUntil              int
@@ -32,6 +34,7 @@ type Task struct {
 	Checks                                                []string
 }
 type Batch struct {
+	Active                                                                                     int `json:",omitempty"`
 	discussion                                                                                 bool
 	material                                                                                   string
 	ConversationID                                                                             string
@@ -153,6 +156,7 @@ func (s *Service) BotBatches(bot string) ([]Batch, error) {
 	for i := range out {
 		out[i].restoreScope(s.db)
 	}
+	s.taskProjection(out)
 	return out, nil
 }
 func (s *Service) preparePlan(c PlanIntent) (Batch, Command, error) {
@@ -295,7 +299,7 @@ func (a *session) persistBatch(tx *sql.Tx) error {
 	}
 	if a.initialBatch != nil {
 		if a.TaskID != "" {
-			if _, e := tx.Exec("UPDATE executions SET task_id=? WHERE execution_id=?", a.TaskID, a.ExecutionID); e != nil {
+			if e := a.bindWorker(tx, a.initialBatch); e != nil {
 				return e
 			}
 		}

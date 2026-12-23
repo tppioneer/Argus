@@ -218,6 +218,10 @@ func (a *session) persistDiscussion(tx *sql.Tx) error {
 func (s *Service) delegateRead(c PlanIntent) (string, error) {
 	c.BatchID = ""
 	c.Revision = 0
+	requested := c.Program
+	if external(requested) {
+		c.Program = ""
+	}
 	b, _, e := s.preparePlan(c)
 	if e != nil {
 		return "", e
@@ -228,6 +232,17 @@ func (s *Service) delegateRead(c PlanIntent) (string, error) {
 	id := uid()
 	worker, path := b.executor(Task{})
 	t := Task{ID: id, Title: c.Text, Agent: worker, Program: path, State: "ready", Mode: "read", Checks: []string{"给出分析依据与验证建议"}, Reason: "用户明确委派的单项只读排查", Sources: []int{1}, Branch: "fix/argus-" + strings.ToLower(id[:12])}
+	if external(requested) {
+		t.Agent, t.Program, t.State = requested, "", "unavailable"
+		workers, _ := s.WorkerPrograms()
+		for _, i := range workers {
+			if i.Agent == requested && i.Usable() {
+				t.Program, t.State = i.Path, "ready"
+				break
+			}
+		}
+		b.Worker, b.Program = t.Agent, t.Program
+	}
 	b.Tasks = []Task{t}
 	b.State = "running"
 	b.Authorization = digest(encode([]any{b.BotID, b.ProjectID, b.ID, t, b.Version, "read"}))
@@ -238,6 +253,9 @@ func (s *Service) delegateRead(c PlanIntent) (string, error) {
 	}
 	if e = s.saveBatch(&b); e != nil {
 		return "", e
+	}
+	if t.State == "unavailable" {
+		s.watchWorker(b.ID, t.ID, t.Agent)
 	}
 	s.wake()
 	return b.ID, nil

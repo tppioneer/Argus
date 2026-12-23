@@ -59,6 +59,9 @@ func (s *Service) ownSources(p Project, lines []string) error {
 	return nil
 }
 func (s *Service) ControlBatch(c BatchAction) (Batch, error) {
+	if c.Action == "cancel" || c.Action == "replace" || c.Action == "recheck" {
+		return s.taskChoice(c)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || s.broken {
@@ -85,6 +88,11 @@ func (s *Service) ControlBatch(c BatchAction) (Batch, error) {
 			return Batch{}, stale
 		}
 		b.State = "running"
+		for _, t := range b.Tasks {
+			if t.State == "unavailable" {
+				s.watchWorker(b.ID, t.ID, t.Agent)
+			}
+		}
 	case "pause":
 		if b.State != "running" {
 			return Batch{}, stale
@@ -261,7 +269,13 @@ func (s *Service) dispatchReady() {
 			if !s.broken && !s.closed {
 				current, err := batchFrom(s.db, b.ID)
 				if err == nil && current.Revision == b.Revision {
-					current.State = "paused"
+					t := &current.Tasks[b.launch-1]
+					if t.Mode == "read" && t.SessionID == "" {
+						t.State = "unavailable"
+						s.watchWorker(current.ID, t.ID, t.Agent)
+					} else {
+						current.State = "paused"
+					}
 					current.Notice = e.Error()
 					if s.saveBatch(&current) != nil {
 						s.broken = true
@@ -296,13 +310,23 @@ func (a *session) finishTask(tx *sql.Tx) error {
 				return e
 			}
 		}
-		var result string
-		err := tx.QueryRow("SELECT result_id FROM execution_results WHERE execution_id=?", t.ExecutionID).Scan(&result)
-		if err == sql.ErrNoRows {
-			return nil
-		}
+		result, matched, err := a.verifiedResult(tx, b, *t, outcome)
 		if err != nil {
 			return err
+		}
+		if !matched {
+			var recorded int
+			if err := tx.QueryRow("SELECT count(*) FROM execution_results WHERE execution_id=?", t.ExecutionID).Scan(&recorded); err != nil {
+				return err
+			}
+			if recorded == 0 {
+				return nil
+			}
+		}
+		if !matched {
+			t.State = "checking"
+			b.Notice = "已收到回报，执行与证据待核实，未重新派发"
+			return b.save(tx)
 		}
 		if t.ResultID == result {
 			return nil

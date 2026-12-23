@@ -1,3 +1,4 @@
+import { programNames } from './AgentHistory.js'
 import { encodeFiles, useAttachments } from './LiveAttachments.js'
 import { Mascot, BotExamples } from './BotHome.js'
 import { AgentChoice } from './AgentChoice.js'
@@ -361,6 +362,7 @@ export function ProjectBots(props: Props) {
                     {bot.Name}
                   </strong>
                   <BotPlan
+                    limit={bot.Limit || 3}
                     sessions={props.sessions}
                     control={control}
                     visit={(sid) => props.pick(batch.ProjectID, sid)}
@@ -432,6 +434,13 @@ export function ProjectBots(props: Props) {
                   { id: 'codex', value: '', label: '子 Agent · 自动' },
                   ...options.map(({ label, value }) => ({ id: 'codex', value, label })),
                   ...candidate.map((value) => ({ id: value, value })),
+                  ...['dsh', 'opencode-acp', 'zcode', 'agy']
+                    .filter((v) => !candidate.includes(v))
+                    .map((value) => ({
+                      id: value,
+                      value,
+                      label: programNames[value] + ' · 等待可用',
+                    })),
                 ]}
                 busy={busy}
                 select={(v) => worker({ ...workers, [key]: v })}

@@ -35,6 +35,8 @@ export const newBot = (project: string, program: string): ProjectBot => ({
   ],
 })
 export type BotTask = {
+  Attempt?: string
+  QueuePosition?: number
   Integrated?: boolean
   Agent: string
   Program: string
@@ -62,6 +64,7 @@ export type BotTask = {
   Checks: string[]
 }
 export type Batch = {
+  Active?: number
   Integrations?: {
     Note: string
     Revision: number

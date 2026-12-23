@@ -8,6 +8,7 @@ import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
 export function BotPlan({
   batch: b,
+  limit: capacity,
   candidates,
   sessions,
   control,
@@ -19,6 +20,7 @@ export function BotPlan({
   control: (action: string, text?: string, task?: string) => Promise<boolean>
   visit: (id: string) => void
   sessions: import('../client/live.js').LiveSession[]
+  limit: number
   batch: Batch
   candidates: string[]
   root: string
@@ -169,6 +171,18 @@ export function BotPlan({
         方案 v{b.Version}　
         {b.State === 'review' ? '尚未派发' : b.State === 'approved' ? '本版已确认' : b.RevisionNote}
       </p>
+      {b.Authorization && (
+        <div className="delegate-overview">
+          <span>
+            {programNames[primary]} · {b.Mode === 'read' ? '仅分析' : '按任务授权'}
+          </span>
+          <span>
+            执行 {b.Active || 0}/{capacity} · 已分析{' '}
+            {items.filter((t) => t.State === 'analyzed').length} · 暂缓{' '}
+            {items.filter((t) => t.State === 'deferred').length}
+          </span>
+        </div>
+      )}
       <IntegrationPanel
         key={b.ID + ':' + b.Revision}
         b={b}
@@ -189,7 +203,9 @@ export function BotPlan({
             )}
           <button onClick={() => toggle(!fold)}>{fold ? '展开任务' : '折叠任务'}</button>
           <button onClick={() => show(true)}>查看全部结果</button>
-          {b.State === 'done' ? (
+          {b.State === 'cancelled' ? (
+            <b>已取消委派</b>
+          ) : b.State === 'done' ? (
             <b>{items.some((t) => t.State === 'scoped') ? '等待集成验证' : '已完成分析'}</b>
           ) : (
             <button
@@ -252,7 +268,11 @@ export function BotPlan({
       {!fold &&
         b.State !== 'planning' &&
         items.map((task, i) => (
-          <details className="bot-task" key={task.ID}>
+          <details
+            className="bot-task"
+            key={task.ID}
+            open={task.State === 'unavailable' || !!task.QueuePosition || undefined}
+          >
             <summary>
               {adjusting && b.State === 'review' && (
                 <input
@@ -287,6 +307,46 @@ export function BotPlan({
                 </small>
               )}
             </summary>
+            {task.QueuePosition && <p>等待空闲名额 · 排队第 {task.QueuePosition} 位</p>}
+            {task.State === 'unavailable' && (
+              <p>指定的 {programNames[task.Agent]} 暂不可用，恢复后自动委派。主控不会接管。</p>
+            )}
+            {(task.State === 'unavailable' || !!task.QueuePosition) && (
+              <div className="review-actions">
+                {task.State === 'unavailable' && (
+                  <Dropdown
+                    label="改选执行者"
+                    heading="仅分析 · 改选执行者"
+                    value={task.Agent}
+                    options={choices}
+                    busy={busy}
+                    select={(v) => void control('replace', v, task.ID)}
+                  />
+                )}
+                <button disabled={busy} onClick={() => control('cancel', '', task.ID)}>
+                  取消委派
+                </button>
+              </div>
+            )}
+            {task.SessionID && (
+              <dl className="delegate-binding">
+                <dt>执行者</dt>
+                <dd>{programNames[task.Agent]} · 独立子会话</dd>
+                <dt>任务</dt>
+                <dd>{task.ID}</dd>
+                <dt>执行</dt>
+                <dd>{task.ExecutionID}</dd>
+                <dt>子会话</dt>
+                <dd>{task.SessionID}</dd>
+                <dt>回执</dt>
+                <dd>{task.ResultID || '待核实'}</dd>
+                <dt>授权</dt>
+                <dd>
+                  {task.Mode === 'read' ? '仅分析' : task.Mode} ·{' '}
+                  {task.Attempt?.slice(0, 12) || '历史记录'}
+                </dd>
+              </dl>
+            )}
             <p>
               {programNames[selected(task)]} {byId.get(task.SessionID)?.Model} · {task.Reason}
             </p>
