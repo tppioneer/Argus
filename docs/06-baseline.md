@@ -31,6 +31,11 @@ git worktree add --detach ../Argus-reference $expected
 3. 产品增量以 `main` 为基础，依次记录工单、源码、回归结果和待完成事项。一次只维护一个当前开发项。只引用必要设计数据，迁移图标、字体或第三方源码时同步许可。
 4. 当前开发仅用标准环境。从首次启动起保持默认关闭设置，S01–S05、P08 仅作静态索引，不进行护栏运行或边界测试。
 
+<a id="bot-v5-baseline"></a>
+## 我的 Bot V5 专项优先级
+
+「我的 Bot」的新开发以 [V5 01–25](117-bot-v5-review.md) 为准。业务和权限语义以[六条需求](01-requirements.md#bot-v5-requirements)及[OpenSpec](../openspec/changes/refactor-bot-conversations/proposal.md)为准。历史阶段条、批次代替对话、默认写入和主控直接执行均不沿用。未覆盖的共用交互仍按下方 viewshot-v2 和冻结的 design-v0.0.1。V5 仅是 Bot 设计增量，未修改任何分支基准或冻结标签。
+
 <a id="interaction-v2"></a>
 ## 新版交互适用顺序
 

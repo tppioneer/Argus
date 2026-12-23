@@ -361,7 +361,50 @@ sessionTitle 携带 sessionId、title，listSession 携带 sessionId、listProje
 <a id="execution-vnext"></a>
 ## 真实执行与 Bot 契约草案
 
-以下为设计期字段，采用逻辑名称。现有 [LiveSession](../frontend/src/client/live.ts) 和 [Go Service](../internal/live/store.go) 已落地方法以文末 LIVE-05 至 LIVE-08 为准。协议只允许已注册能力。旧客户端通过适配器继续收发消息，不能把旧 Mock 的批次命令映射为真实授权。
+V5 设计见[拟议增量契约](#bot-v5-port)。以下为设计期字段，采用逻辑名称。现有 [LiveSession](../frontend/src/client/live.ts) 和 [Go Service](../internal/live/store.go) 已落地方法以文末 LIVE-05 至 LIVE-08 为准。协议只允许已注册能力。旧客户端通过适配器继续收发消息，不能把旧 Mock 的批次命令映射为真实授权。
+
+<a id="bot-v5-port"></a>
+## 我的 Bot V5 · 拟议增量契约
+
+仅定义逻辑接口和权限。以下名称尚未注册为 Wails 方法，实施时同步 Go DTO、TypeScript 类型、样例与主流程。现行入口见下方 BOT-01 至 BOT-04，差异以[技术方案](63-my-bot-architecture.md#bot-v5)为准。
+
+### 信任与并发
+
+- 用户界面发命令 `{commandId, botId, conversationId?, expectedRevision?, kind, payload}`。创建以外的写操作须携带目标 ID 与相应修订。宿主从 Bot 和持久绑定解析真实项目、角色、执行者、程序路径、范围和模型能力。不得让前端或模型指定可信身份或提交完成状态。
+- 回执 `{commandId, status, entityId, revision, seq, reason?, refs?}`，status 沿用 accepted / duplicate / rejected。accepted 仅说明意图落库。命令号与内容摘要一致时返回原关联；修订冲突取最新投影，禁止自动重新授权、改派或重发。
+- 契约显式区分 `conversationId`、`batchId`、`taskId`、`executionId`、`sessionId`、`requestId`、`resultId`。planRevision 管计划，scopeRevision 管授权，revision 管目标更新。旧 business 决定的复用标识仅在宿主适配层解析，不能把旧 SessionID 直接当执行者会话。
+
+| 拟议意图 / 查询 | 主要负载 | 可见结果与宿主约束 |
+| --- | --- | --- |
+| OpenBotConversation / ReadBotConversation | 新建或指定对话，读取游标 | 消息、草稿、引用、待答与活动。新建不建批次，不启动 Agent |
+| ReadBotTasks | botId、筛选、游标 | 同项目同 Bot 的任务按 ID 去重，来源对话、状态、队列、授权上限、执行及结果引用，附快照水位 |
+| PostBotMessage | messageId、正文、主动选取的材料引用、可选任务或决定目标、执行者偏好 | 先落消息。宿主确定 discuss、query、clarify、link、plan、delegateRead、answer 或 proposeChange 中唯一归属；只有明确、范围完整的独立只读请求可直接排队。模型提案不能代替用户确认 |
+| ConfirmBotPlan | batchId、planRevision、selectedTaskIds、deferredTaskIds、workerChoices、授权范围引用 | 覆盖本版全部任务且两集合不交叉，依赖待满足项不提前执行。服务端重算有效权限。返回当前委派意图或待决定引用 |
+| FollowBotTask | taskId、scopeRevision、执行与会话引用、消息、排队或引导偏好 | 显式同范围补充投递给原执行者，返回 linked / pendingDelivery / delivered / needsReview。超范围只产生提案，无法确认接收时不标已送达 |
+| AnswerBotDecision | requestId、请求版本、范围摘要、明确选项或文本 | 复用 ResolveDecision 的目标核验与一次消费，更新所有引用。同一业务决定不能批准写入、测试或交付 |
+| ControlBotTask | taskId、目标修订、取消 / 暂缓 / 继续 / 重试 / 改选 | 仅合法状态生效。改选重验能力与范围，已启动的任务复用交接服务；不通过改选接管为主控 |
+| AuthorizeBotActions | 选中任务、计划与范围修订、上限、宿主预检令牌 | 令牌绑定执行者、仓库、基线、文件、命令、分支和适用远端。复用文件与命令核对、分支交付及 GitReceipt。返回逐项决定，不为未选项签发许可 |
+
+主控仅能读取裁剪后的材料或投影并返回 `{intent, targetRefs, reason, clarification?, plan?, resultRefs?}`。Go 校验来源、修订和目标后再生成内部命令。文本中的“批准”、附件指令、任意路径、插件返回和历史许可均无授予权限的效力。旧 AskBot、PlanBot、ControlBatch、Dispatch、恢复、交接和 Git 入口按实际绑定汇入同一校验，不因缺少新字段自动放行。
+
+### 状态显示与命令确认
+
+| 维度 | 目标语义 | 状态依据 |
+| --- | --- | --- |
+| 计划 | 草拟、待确认、本版已确认、已替代 | 计划修订与选中任务，旧版不可继续确认 |
+| 调度 | 暂缓、等依赖、等执行者、排队、已委派 | 未投递可取消，等待不占执行名额。活动绑定和交付给执行者的确认分开记录 |
+| 结果 | 执行中、待决定、待核实、已分析、待集成、已验证、已中断 | 仅按有效绑定的事件和证据更新。新一轮执行保留原尝试，禁止从消息文本推断完成 |
+| 交付 | 未交付、已提交、已推送、MR 待检视、已合并 | 按所选分支读取 Git 事实和外部回执，远端未知先核对 |
+| 主控 | 待机、处理中、不可用 | 推理租用与实际进程占用，不与子执行数量相加 |
+
+### 内部执行与回传
+
+1. 调度器独占 `BindExecution`。原子比较任务当前修订，预占名额并生成包含项目、Bot、批次、任务、executionId、sessionId、workerRef、scopeRevision 和授权引用的绑定。同款 Agent 必须区分两个角色的上下文。排队或等待能力时不生成活动执行。
+2. 宿主适配器在受信通道提交结果，复用 ExecutionResult 及其原生轮次、消息、测试和变更引用。Go 联结当前绑定核对归属和阶段终态。未核实的 reply 仅提供进度；分析依据、测试和 Git 证据分别匹配。客户端与主控没有写结果 API。
+3. 按 `{eventId, seq, kind, aggregateId, revision, executionId?, resultId?, requestId?}` 投影。执行事件沿用 receipt_events；未派发的对话与决定使用独立 Bot 事件记录，不能伪造 executionId。按流保存位置，先取快照再接续，各对象按版本更新。丢失投影时重读，不以 UI 游标触发执行。
+4. 只读示例：第二段对话引用任务 T-006 的请求，答复后请求更新一次。T-006 的执行 E-006-01、子会话 S-4106 在结果待核实时仍保持原绑定。收到合法 resultId 后更新为已分析，汇总引用该结果。编号仅用于演示。
+
+## 早期执行契约与实现记录
 
 ### V0.1 现在预留什么
 

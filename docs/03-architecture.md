@@ -137,7 +137,15 @@ sequenceDiagram
 <a id="bot-services"></a>
 ## 真实执行层与我的 Bot
 
-[独立架构设计](63-my-bot-architecture.md)定义任务和授权的生命周期。[协议](05-contract.md#execution-vnext)与[数据归属](07-storage.md#execution-storage)均为增量设计。当前 Go 宿主仍以单会话独立 Codex 进程提供只读能力。
+### V5 责任边界（待实施）
+
+按[六条约束与现有实现盘点](63-my-bot-architecture.md#bot-v5)增量改造。React 展示对话、任务、决定和证据投影。Go 宿主解析目标和可信角色，掌管计划、任务、权限、委派、结算和通知。主控接收最小材料与已有结果，只能提议；独立子会话按任务执行，受控写入和 Git 复用已有宿主服务。两类角色不能互换或自行确认完成。
+
+新入口复用项目绑定、执行服务、调度、决定、工作树、测试和 Git 回执。拆开对话与批次，收窄通用问答入口，补充投递确认、跨批就绪顺序与事件消费。[接口](05-contract.md#bot-v5-port)和[数据](07-storage.md#bot-v5-storage)为目标契约，不改变普通会话和 Mock 隔离。
+
+### 既有分期设计与实施记录
+
+[独立架构设计](63-my-bot-architecture.md)定义任务和授权的生命周期。[协议](05-contract.md#execution-vnext)与[数据归属](07-storage.md#execution-storage)均为增量设计。早期 Go 宿主以单会话独立 Codex 进程提供只读能力。
 
 | 归属 | 建立时间 | 责任与复用点 |
 | --- | --- | --- |

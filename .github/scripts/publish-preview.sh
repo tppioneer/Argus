@@ -37,7 +37,7 @@ if [[ "$release" == null ]]; then
                 echo "[十个场景的本机、Mock 与原型对照包]($link/Argus-UI-Review.zip)"
                 echo
             fi
-            echo "[Windows 运行截图]($link/Windows.png) · [原型 $ref]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$baseline/design/screenshots/$ref.png)"
+            echo "[Windows 运行截图]($link/Windows.png) · [原型 $ref]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$baseline/$reference)"
             echo
             echo "左为原型，右为 Windows WebView2。使用独立测试目录和回环模型，数据和窗口尺寸有差异。"
             if [[ -n "${CAPTURE_RUN:-}" ]]; then

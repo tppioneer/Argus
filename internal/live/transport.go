@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"os"
 	"os/exec"
 
 	"sync/atomic"
@@ -16,6 +17,7 @@ type frame struct {
 	Params, Result, Error json.RawMessage
 }
 type link struct {
+	private string
 	stopped chan struct{}
 	pid     atomic.Int64
 	cancel  context.CancelFunc
@@ -39,7 +41,24 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 	}()
 	defer close(l.stopped)
+	// A coordinator has no project cwd. Its private directory is destroyed
+	// after process shutdown, including when the handshake fails.
+	if a.Planner {
+		private, err := os.MkdirTemp("", "argus-coordinator-*")
+		if err != nil {
+			reason = "无法建立隔离的主控环境"
+			return
+		}
+		defer os.RemoveAll(private)
+		dir = private
+		s.mu.Lock()
+		l.private = dir
+		s.mu.Unlock()
+	}
 	cmd := codexServer(ctx, program, dir)
+	if a.Planner {
+		cmd.Args = append(cmd.Args, "-c", "project_doc_max_bytes=0", "-c", "features.memories=false", "-c", "features.js_repl=false")
+	}
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return
@@ -98,7 +117,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 		return json.NewEncoder(in).Encode(msg) == nil
 	}
-	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.112"}, "capabilities": object{"experimentalApi": true}}}) {
+	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.113"}, "capabilities": object{"experimentalApi": true}}}) {
 		return
 	}
 	for {

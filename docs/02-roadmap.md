@@ -26,9 +26,29 @@ T01–T22 已提供模拟主流程和 [31 条逐项验收记录](15-acceptance.m
 
 **已推进到 V1.0 的 GA-02。** V0.1 的 LIVE-05 至 LIVE-08 已交付，用户已确认 [MOCK-UI](69-mock-ui.md)。[V0.2–V0.5 的 12 个工单和联验记录](82-task-integration.md)覆盖独立工作区内的本机 Agent、任务编排和 Git 交付。模型使用本机响应服务验证，企业 MR 与业务 MCP 仍需现场环境。V0.6 至 V0.9 已实现多执行者接入与混合派发，详见 [OpenSpec 提案](../openspec/changes/expand-agent-adapters/proposal.md)和[分期任务](../openspec/changes/expand-agent-adapters/tasks.md)。[AG-04](91-agent-programs.md) 至 [AG-10 实现与联验](97-mixed-execution.md)已交付。[Windows 工作树和 ZCode 进程复核](98-native-checkout.md)记录后续修订。Antigravity 登录后联验、ZCode 独立发行包及真实模型仍未验收。V0.9.1 的三项修复已交付，V1.0 的 [GA-01 本机目录与搜索](102-live-catalog.md)已实现。[GA-02 安装版与便携版数据升级](103-profile-upgrade.md)已实现。GA-03 及用户实机联验待完成。
 
-[Bot 架构](63-my-bot-architecture.md)和 [viewshot-v2 交互裁定](06-baseline.md#interaction-v2)适用于当前实现。Windows 文件版本与产品里程碑分别计数。旧版本的 Mock 记录保留，测试结果按来源区分。
+已有实现按 [viewshot-v2](06-baseline.md#interaction-v2) 回溯。Bot 新增开发以 [V5](06-baseline.md#bot-v5-baseline) 为准。Windows 文件版本与产品里程碑分别计数。旧版本的 Mock 记录保留，测试结果按来源区分。
 
-### V0.1 和早期模拟验收记录
+<a id="bot-v5-plan"></a>
+## 我的 Bot V5 · 计划增量
+
+已确认交互，设计完成，产品实现与验收均未开始。V5 是原型编号，不改变 V0.2–V0.9、GA-01、GA-02 的已交付记录。建议在 GA-03 最终复验前按下表单线实施，现场验证仍可并行收集。正式立项时从 BV5-01 开始。本轮不发版。
+
+[六条需求](01-requirements.md#bot-v5-requirements) · [复用与重构](63-my-bot-architecture.md#bot-v5) · [OpenSpec 清单](../openspec/changes/refactor-bot-conversations/tasks.md) · [逐图验收](117-bot-v5-review.md)
+
+| 顺序 | 前置 | 工作范围 | 出口证据 |
+| --- | --- | --- | --- |
+| BV5-01 角色隔离 | V5 基准 | Go 固定角色、主控能力白名单、隔离启动、限制旧入口；创建页和权限说明 | A11 角色部分，启动策略与能力证明。不能证明隔离的产品不作主控 |
+| BV5-02 对话账本 | 01 | 兼容迁移、持久对话与引用、首页、单输入框、历史与项目任务只读投影 | A01、A02 的数据与恢复部分，旧 ID 与快照可追 |
+| BV5-03 意图与计划 | 02 | 结构化分流、澄清、按来源拆合与按集合确认，生成受限意图 | A03、A04 的规划部分。讨论零执行，三项仅分析，两项暂缓 |
+| BV5-04 委派与核实 | 03 | 独立身份、名额预占、跨批就绪次序、指定执行者等待、角色与回执校验、状态卡 | A11–A14，单项与并发均有独立绑定。能力与分配凭据齐全才开放只读执行 |
+| BV5-05 补充与决定 | 04 | 同范围上下文投递、子会话回交、业务答复、跨对话同步 | A01、A04–A06，接收有据，一次消费，权限不变 |
+| BV5-06 唤醒与汇总 | 05 | 事务通知、合并唤醒、待机释放、活动与汇总、恢复核对 | A07、A08。完整只读轨迹与重开记录，主控不长期占用模型 |
+| BV5-07 修改与交付 | 06 | 逐项许可、工作树与差异、分项和集成证据、分支交付、追加隔离 | A09、A10，改两项只交付一项，新增任务仍只读。外部 MR 单列 |
+| BV5-08 整体复验 | 07 | Windows 与 Mock 同一组件逐图核对，备份升级、角色、证据、恢复及普通会话复验 | A01–A14、V5 图 01–25 全量记录；实机和服务缺口转 GA-03 明列，不能记作通过 |
+
+每项同步设计、接口类型与正常主流程证据。前置能力未就绪时只读展示，不回退到通用主控执行。沿用 REL-01/02，正式开发的 Windows 工单逐项发布体验版，不向 main 提交安装包。GA-03 最终复验继续覆盖原有发布范围及 V5，新设计不能抵扣现场结论。
+
+## V0.1 和早期模拟验收记录
 
 [LIVE-05 项目工作台](65-live-workbench.md)及 [LIVE-06 真实提问](66-live-decisions.md)已交付。[LIVE-07 受控修改](67-controlled-edits.md)已交付。[LIVE-08 结果与恢复](68-execution-receipts.md)已交付。
 
@@ -130,7 +150,7 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 
 ### 原型复核与验收归属
 
-开工前按[交互差异与分期验收](64-viewshot-v2-review.md)核对最新 viewshot-v2。每次只推进当前工单。下列 UI 编号用于定位验收要求，版本顺序保持不变。
+Bot 增量优先查 [V5 对照表](117-bot-v5-review.md)。其他范围开工前按[交互差异与分期验收](64-viewshot-v2-review.md)核对最新 viewshot-v2。每次只推进当前工单。下列 UI 编号用于定位验收要求，版本顺序保持不变。
 
 | 工单 | 随工单核对 |
 | --- | --- |
@@ -177,7 +197,7 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 | V0.7 | ACP 会话与回执可复用 | AG-06 DeepSeek Harness。AG-07 Google Antigravity CLI | 逐项验证官方入口、身份、工具许可、普通会话与只读 Bot 子任务 |
 | V0.8 | 各执行者的授权边界可核对 | AG-08 ZCode 独立协议。AG-09 受控修改与测试 | 逐项验证交互、变更和命令证据，按实际能力开放执行 |
 | V0.9 | 已开放的执行能力有单独验收记录 | AG-10 同项目多执行者联验 | 六单到八单、工作树隔离、单项重试、交接、重开与逐分支交付 |
-| V1.0 | 以上真实路径有分期证据 | GA-01 项目整理、搜索与会话管理。GA-02 本地迁移、备份恢复、Windows 安装升级。GA-03 端到端复验 | 升级后由单号找回原会话、决定、测试和交付记录，完整复查六单链路，分列 Mock、Windows 实机与真实服务结论 |
+| V1.0 | 以上真实路径有分期证据，Bot 增量按 [BV5-08](#bot-v5-plan) 核对 | GA-01 项目整理、搜索与会话管理。GA-02 本地迁移、备份恢复、Windows 安装升级。GA-03 端到端复验 | 升级后由单号找回原会话、决定、测试和交付记录，完整复查六单链路，分列 Mock、Windows 实机与真实服务结论 |
 
 可选外部业务 MCP 的配置模型归 V0.2，实际只读来源接入在 V0.4 具备相应适配器、来源和授权后单独核对。未就绪时仍可手动输入。每个阶段复估下一项，不以原型截图抵扣真实工作。
 
@@ -198,7 +218,7 @@ T22 在 [Windows WebView2](https://github.com/tppioneer/Argus/actions/runs/50656
 
 ### V0.9.1 质量收口与 GA-01 顺序
 
-已完成 [#9 预览与导出](99-live-report.md)、[#10 任务阅读体验](100-task-markdown.md)、[#11 分项和集成验证](101-scoped-verification.md)，并按 UI-25 实现 [GA-01](102-live-catalog.md)。用户可同步进行实机验证。下一项为 GA-03 端到端复验。
+已完成 [#9 预览与导出](99-live-report.md)、[#10 任务阅读体验](100-task-markdown.md)、[#11 分项和集成验证](101-scoped-verification.md)，并按 UI-25 实现 [GA-01](102-live-catalog.md)。用户可同步进行实机验证。GA-03 端到端复验仍开放，Bot 增量顺序见 [V5 计划](#bot-v5-plan)。
 
 ### GA-02 · 本地升级可靠性
 

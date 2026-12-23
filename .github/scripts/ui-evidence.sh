@@ -12,6 +12,7 @@ case "$(cut -d' ' -f1 ticket.txt)" in
     FIX-17) ref=02A-import-history; scene=imported ;;
     FIX-18) ref=64-space-list; scene=sync-archive ;;
     FIX-19) ref=10-sessions; scene=pinned ;;
+    BV5-01) ref=01; scene=bot-create ;;
     UI-RE-01) ref=09-session; scene=start ;;
     UI-RE-02) ref=02-connect; scene=onboarding ;;
     UI-RE-03) ref=07A-project; scene=project-page ;;
@@ -27,7 +28,14 @@ esac
 baseline=abe1d6dc958806c1889facd8651ba93fe02df9d7
 gh run download "${CAPTURE_RUN:-$GITHUB_RUN_ID}" -R "$GITHUB_REPOSITORY" -n Argus-Codex-conversation-0.179.0 -D capture
 cp "capture/codex-$scene.png" Windows.png
-curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$baseline/design/screenshots/$ref.png" -o prototype.png
+if [[ $(cut -d' ' -f1 ticket.txt) == BV5-* ]]; then
+    baseline=$GITHUB_SHA
+    reference="docs/evidence/bot-v5/$ref.png"
+    cp "../$reference" prototype.png
+else
+    reference="design/screenshots/$ref.png"
+    curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$baseline/$reference" -o prototype.png
+fi
 GO111MODULE=off GOTOOLCHAIN=local go run ../.github/scripts/compare.go prototype.png Windows.png Comparison.png
 files+=(Windows.png Comparison.png)
 if [[ "$(cut -d' ' -f1 ticket.txt)" == UI-RE-10 ]]; then

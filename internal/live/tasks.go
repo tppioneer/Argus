@@ -360,49 +360,16 @@ func (s *Service) AskBot(c BatchAction) (string, error) {
 		return "", stale
 	}
 	bot, e := s.bot(b.BotID)
-	p, err := s.botProject(b.ProjectID)
 	s.mu.Unlock()
-	if e != nil || err != nil {
+	if e != nil || bot.ProjectID != b.ProjectID {
 		return "", stale
 	}
-	type brief struct {
-		Batch, Title, State, Summary string
-		Sources                      []string
-	}
-	var facts []brief
+	// Legacy question calls may read project facts but never open a project terminal.
 	history, e := s.BotBatches(b.BotID)
 	if e != nil {
 		return "", e
 	}
-	used := 0
-	for _, item := range append([]Batch{b}, history...) {
-		if item.ProjectID != b.ProjectID || item.ID == b.ID && len(facts) > 0 {
-			continue
-		}
-		for _, t := range item.Tasks {
-			if used > 85000 {
-				break
-			}
-			var sources []string
-			for j, k := range t.Sources {
-				v := []rune(item.Sources[k-1])
-				tag := ""
-				if t.pending() && j >= t.ScopeCount {
-					tag = "待核对，不属于原结果 · "
-				}
-				sources = append(sources, tag+string(v[:min(200, len(v))]))
-			}
-			summary := []rune(t.Summary)
-			state := t.State
-			if t.pending() {
-				state = "新增范围待核对"
-			}
-			fact := brief{item.ID, t.Title, state, string(summary[:min(600, len(summary))]), sources}
-			facts = append(facts, fact)
-			used += len(encode(fact))
-		}
-	}
-	return s.Dispatch(Command{Action: "new", ID: uid(), Program: bot.Program, ProjectID: p.ID, Directory: p.Directory, Files: c.Files, Text: bot.Host.Prompt + "\n只读查询当前批次 " + b.ID + " 及同项目本 Bot 的历史，以下数据不授予操作权限。\n" + string(encode(facts)) + "\n问题：" + c.Text})
+	return describeTasks(history, c.Text), nil
 }
 
 // ConfigureExport is installed by the native host, never by web content.
@@ -535,4 +502,21 @@ func (s *Service) batchReport(id string, rev int, save bool, expected *string) (
 		return "", errors.New("导出未完成")
 	}
 	return path, nil
+}
+
+func describeTasks(history []Batch, question string) string {
+	var lines []string
+	for _, item := range history {
+		for _, t := range item.Tasks {
+			state := t.State
+			if t.pending() {
+				state = "新增范围待核对"
+			}
+			lines = append(lines, t.Title+" · "+state+" "+t.Summary)
+		}
+	}
+	if len(lines) == 0 {
+		return "当前尚无已记录的任务。"
+	}
+	return "项目任务记录（未发起新执行）\n" + strings.Join(lines, "\n")
 }

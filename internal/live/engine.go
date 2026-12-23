@@ -64,6 +64,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", unavailable
 	}
 	a := s.sessions[c.Session]
+	if a != nil && a.Planner {
+		return "", stale
+	}
 	if c.Action == "resume" && a != nil && a.Installation.Agent == info.Agent {
 		if a.Namespace != "" {
 			info = historyInstallation(info)
@@ -143,7 +146,11 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			}
 			a.BatchID = batch.ID
 			if batch.launch == 0 {
+				if c.ReadPath != "" || c.EditPath != "" || c.Isolated || source != nil || !info.Features.ReadOnly || !info.Features.Text || info.Agent != "codex" {
+					return "", stale
+				}
 				a.Planner = true
+				a.Directory = ""
 				batch.PlannerID = a.ID
 			} else {
 				t := &batch.Tasks[batch.launch-1]

@@ -379,3 +379,121 @@
     display: none;
   }
 }
+dialog[open]:has(> .bot-form),
+dialog[open]:has(> .bot-roles) {
+  width: min(540px, 94vw);
+  max-height: 94vh;
+  padding: 22px 25px;
+  border-radius: 18px;
+  overflow: auto;
+}
+.bot-form .bot-intro {
+  padding: 0 3px;
+  gap: 14px;
+}
+.bot-form .bot-intro small {
+  margin: 0;
+}
+.bot-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  font-size: 13px;
+}
+.bot-pair .dropdown {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.bot-pair .dropdown > button {
+  border: var(--rule);
+  width: 100%;
+  justify-content: space-between;
+  min-height: 38px;
+}
+.role-tip,
+.role-policy {
+  display: flex;
+  gap: 9px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--accent) 5%, var(--argus-chat-bg));
+  padding: 13px 15px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.role-tip span {
+  margin-left: auto;
+}
+.role-tip svg,
+.role-policy svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--accent);
+}
+.role-policy {
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+  gap: 14px;
+}
+.role-policy p {
+  margin: 5px 0 0;
+}
+.role-policy strong {
+  font-size: 14px;
+}
+.bot-form .role-policy button:not(.primary) {
+  float: right;
+  color: var(--accent);
+  padding: 0;
+}
+.bot-form details {
+  border: 0;
+}
+.bot-form details .review-row {
+  background: var(--argus-chat-hover);
+  border-radius: 9px;
+  padding: 3px;
+  margin: 14px 0;
+}
+.bot-form details .review-row button {
+  flex: 1;
+  border-radius: 8px;
+  justify-content: center;
+}
+.bot-form details .review-row .active {
+  background: var(--argus-chat-bg);
+  color: var(--accent);
+  box-shadow: 0 1px 4px #10285a19;
+}
+.bot-form input,
+.bot-form textarea {
+  margin: 5px 0 0;
+}
+.bot-form textarea {
+  min-height: 66px;
+  margin-bottom: 12px;
+}
+.bot-roles {
+  padding-top: 14px;
+}
+.role-grid {
+  display: grid;
+  grid-template-columns: 30px 1fr 64px 74px;
+  align-items: center;
+  border-bottom: var(--rule);
+  padding: 12px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.role-grid span {
+  text-align: center;
+}
+.role-grid strong {
+  display: block;
+  font-size: 14px;
+  color: var(--argus-chat-ink);
+}
+.role-grid small {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+}

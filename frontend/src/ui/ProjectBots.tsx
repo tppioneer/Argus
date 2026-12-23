@@ -5,7 +5,8 @@ import { BotPlan } from './BotPlan.js'
 import { enterToSend } from './enterToSend.js'
 import type { Batch } from '../client/projectBots.js'
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { Plus, ArrowUp, ArrowDown, FileText, ListChecks, Search } from 'lucide-react'
+import { BotRoles } from './BotRoles.js'
+import { ShieldCheck, Plus, ArrowUp, ArrowDown, FileText, ListChecks, Search } from 'lucide-react'
 import type { LiveProject, LiveSession } from '../client/live.js'
 import { host, newBot, emptyExample, type ProjectBot } from '../client/projectBots.js'
 import { Dialog } from './Controls.js'
@@ -42,6 +43,8 @@ export function ProjectBots(props: Props) {
   const [all, list] = useState<ProjectBot[]>([])
   const [id, choose] = useState('')
   const [form, edit] = useState<ProjectBot>()
+  const [permissions, explain] = useState(false)
+  const [answer, respond] = useState('')
   const [role, tab] = useState<'Host' | 'Worker'>('Host')
   const [drafts, write] = useState<Record<string, string>>({})
   const [workers, worker] = useState<Record<string, string>>({})
@@ -186,7 +189,7 @@ export function ProjectBots(props: Props) {
       })
       attachments.clear()
       put('')
-      props.pick(batch.ProjectID, sid)
+      respond(sid)
     } catch (e) {
       report(String(e))
     } finally {
@@ -319,7 +322,7 @@ export function ProjectBots(props: Props) {
             <BotPlan
               sessions={props.sessions}
               control={control}
-              visit={(sid) => props.pick(batch.ProjectID, sid)}
+              visit={(sid) => respond(sid)}
               key={batch.ID + batch.Version}
               batch={batch}
               root={project?.Directory ?? ''}
@@ -343,6 +346,14 @@ export function ProjectBots(props: Props) {
                 查看项目范围 ›
               </button>
             </BotGreeting>
+          )}
+          {answer && live && (
+            <div
+              className="bot-question"
+              style={{ whiteSpace: 'pre-wrap', maxHeight: 180, overflow: 'auto' }}
+            >
+              {answer}
+            </div>
           )}
           {request && (
             <div className="bot-question">
@@ -458,7 +469,11 @@ export function ProjectBots(props: Props) {
               <div className="bot-intro">
                 <Mascot />
                 <span>
-                  项目助手<small>主控拆分任务、汇总结果，子 Agent 在独立会话中执行。</small>
+                  <b>项目助手</b>
+                  <small>
+                    负责 {projects.find((p) => p.ID === form.ProjectID)?.Name}{' '}
+                    的任务协调与结果汇总。
+                  </small>
                 </span>
               </div>
             )}
@@ -522,36 +537,48 @@ export function ProjectBots(props: Props) {
             ) : (
               <>
                 <label>
-                  名称
+                  Bot 名称
                   <input
                     aria-label="Bot 名称"
                     value={form.Name}
                     onChange={(e) => edit({ ...form, Name: e.target.value })}
                   />
                 </label>
-                <div className="review-row">
-                  绑定项目
-                  <Dropdown
-                    label="绑定项目"
-                    heading="已打开项目"
-                    value={form.ProjectID}
-                    options={projects
-                      .filter((p) => p.Available)
-                      .map((p) => ({ value: p.ID, label: p.Name, description: p.Directory }))}
-                    busy={busy}
-                    select={(ProjectID) => edit({ ...form, ProjectID })}
-                  />
+                <div className="bot-pair">
+                  <div>
+                    绑定项目
+                    <Dropdown
+                      label="绑定项目"
+                      heading="已打开项目"
+                      value={form.ProjectID}
+                      options={projects
+                        .filter((p) => p.Available)
+                        .map((p) => ({ value: p.ID, label: p.Name, description: p.Directory }))}
+                      busy={busy}
+                      select={(ProjectID) => edit({ ...form, ProjectID })}
+                    />
+                  </div>
+                  <div>
+                    主控 Agent
+                    <Dropdown
+                      label="主控 Agent"
+                      heading="本机 Agent"
+                      value={form.Program}
+                      options={options}
+                      busy={busy}
+                      select={(Program) => edit({ ...form, Program })}
+                    />
+                  </div>
                 </div>
-                <div className="review-row">
-                  宿主 Agent
-                  <Dropdown
-                    label="宿主 Agent"
-                    heading="本机 Agent"
-                    value={form.Program}
-                    options={options}
-                    busy={busy}
-                    select={(Program) => edit({ ...form, Program })}
-                  />
+                <div className="role-policy">
+                  <ShieldCheck size={18} />
+                  <div>
+                    <button onClick={() => explain(true)}>固定规则 ›</button>
+                    <strong>工程任务始终委派给子 Agent</strong>
+                    <p>
+                      主控只负责讨论、规划、派发和汇总。即使只有一项只读分析，也由独立子会话执行。
+                    </p>
+                  </div>
                 </div>
                 <details>
                   <summary>高级选项</summary>
@@ -567,7 +594,7 @@ export function ProjectBots(props: Props) {
                     </button>
                   </div>
                   <label>
-                    角色提示词
+                    补充提示词
                     <textarea
                       value={form[role].Prompt}
                       onChange={(e) =>
@@ -579,13 +606,13 @@ export function ProjectBots(props: Props) {
                     外部 MCP 引用
                     <input
                       value={form[role].MCP}
-                      placeholder="默认关闭 · 仅填服务名，不填密钥"
+                      placeholder="可选，填写服务名称"
                       onChange={(e) =>
                         edit({ ...form, [role]: { ...form[role], MCP: e.target.value } })
                       }
                     />
                   </label>
-                  <small>仅记录配置。当前连接不启用外部工具。</small>
+                  <small>仅保存引用，当前连接不启用外部工具。</small>
                 </details>
               </>
             )}
@@ -599,12 +626,13 @@ export function ProjectBots(props: Props) {
                 disabled={busy || !form.Name.trim() || !form.Program}
                 onClick={save}
               >
-                保存
+                {form.ID ? '保存' : '创建'}
               </button>
             </div>
           </div>
         </Dialog>
       )}
+      {form && permissions && <BotRoles close={() => explain(false)} />}
     </main>
   )
 }

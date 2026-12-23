@@ -134,6 +134,28 @@ LocalData 新增 SaveSettings(Preferences, string)。含业务配置的保存操
 
 [真实库 v5](../internal/live/receipts.go) 在备份和事务迁移后启用。execution_results 按执行唯一，结果 ID 另有唯一约束。receipt_events 以递增 seq 排序，event_id 唯一，按种类、主体和版本去重。consumer_offsets 按消费者保存连续确认位置。三者不随 live_events 窗口裁剪。旧执行保留原状态，不补作决定或推测历史结果。正式清理需另行考虑证据引用和未消费记录。
 
+<a id="bot-v5-storage"></a>
+## 我的 Bot V5 · 增量数据设计
+
+**拟议，未迁移。** 核对 [migrateLive](../internal/live/projects.go) 与 [原生绑定](../internal/live/native_history.go)，本机真实库当前为 v11，含 native_bindings。实施时再按最新库版本分配下一迁移号。本轮不执行 DDL，不改数据库、目录、快照或版本。
+
+继续使用用户目录 `.argus/db` 下的真实 SQLite 库。project_bots 管配置，bot_batches.data 及不可变 bot_revisions 管计划、任务和修订。保持任务 ID 稳定，旧来源下标仅在对应版本内解析。仅增加下列逻辑记录，能投影的字段不另建事实源。
+
+| 记录（候选名称） | 键、引用与用途 |
+| --- | --- |
+| bot_conversations、bot_messages | 对话主键绑定 bot、project、标题与修订。消息关联对话、作者、来源、内容和材料引用，conversation + seq 唯一。草稿和滚动按对话独立，原生线程不作对话键 |
+| bot_conversation_refs | 记录消息到批次、任务、请求或结果的有类型引用。每批唯一来源对话，跟进引用多对多。按 Bot、项目及稳定 ID 验证目标，不复制任务对象 |
+| bot_intents | commandId 唯一，保存内容摘要、消息、归属、目标修订、就绪序号、投递状态及原回执。明确区分未投递、已投递、送达与待核实。按 Bot 和就绪序号建立等待索引 |
+| bot_assignments | executionId 对应 executions，绑定角色、批次、任务、会话、执行者安装、授权版本与活动状态。任务仅允许一条活动绑定，结束不覆盖旧尝试。主控推理不得占用工程执行绑定 |
+| bot_grants | 不可变范围修订和各任务有效引用，保存主体、执行者、动作上限、仓库与基线、路径、命令、远端、分支、使用与失效依据。已有决定和 Git 回执只引用，不复制旧许可 |
+| bot_events、bot_offsets | Bot 专属消息、澄清、投递、待机、唤醒及汇总通知，事件号与业务去重键唯一。按流和消费者提交位置。只引用原执行结果，避免双重结算 |
+
+**事务边界。** 首次输入与意图、计划确认与选中集合、名额与绑定、结果与事件各自原子写入。复用 executions、native_turns、allocations、execution_results、receipt_events、consumer_offsets。finishTask 收敛为唯一宿主结算路径，消费端在同一事务更新可见投影、去重与位置，不再第二次推进完成。无执行号的业务事件单独登记。事务外才调用 CLI、Git 或模型。不得落库密钥、原生凭据或完整无关上下文。
+
+**升级与恢复。** 复用 GA-02 的快照与完整性检查。历史每批按 botId + batchId 幂等映射到一个历史对话，保留原项目、任务、来源、请求、修订、会话、结果与工作树。旧查询无明确归属时保留原记录，不按标题合并，不补造消息、授权或成功回执。升级后核对批次和任务数、历史结果引用、原生绑定、待答项和分支事实；无可信执行绑定时仅可查阅或待核对。恢复不得重发外部操作。回退保留新库并按[快照恢复步骤](21-windows-release.md#从升级前快照恢复)处理，不能用旧客户端直接写新库。
+
+## 历史存储变更
+
 ### 项目 Bot 与计划
 
 codex.db v6 增加 project_bots，v7 增加 bot_batches 及 bot_revisions。配置和批次有独立版本。保存时按前一版比较，批次指向项目 Bot。每次提交同时留存不可变修订。只读规划使用独立原生连接，规划会话不作为子执行显示，结束后释放进程。
