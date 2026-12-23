@@ -19,7 +19,8 @@ func (zFixture) Discover() []agent.Installation {
 func (zFixture) Inspect(_ context.Context, i agent.Installation) agent.Installation {
 	i.Version = "fixture"
 	i.DefaultModel = "local/tiny"
-	i.Features = agent.Features{Text: true, ReadOnly: true, Resume: true, Interrupt: true, Questions: true}
+	i.Models = []string{"local/tiny", "local/small"}
+	i.Features = agent.Features{ModelSwitch: true, Text: true, ReadOnly: true, Resume: true, Interrupt: true, Questions: true}
 	return i
 }
 func TestZCodeSession(t *testing.T) {
@@ -39,7 +40,7 @@ func TestZCodeSession(t *testing.T) {
 		cmd.Dir = n.root
 		return cmd
 	}
-	c := Command{Program: os.Args[0], Agent: "zcode", Text: "review", Directory: s.directory, ProjectID: s.projects[0].ID}
+	c := Command{Model: "local/tiny", Program: os.Args[0], Agent: "zcode", Text: "review", Directory: s.directory, ProjectID: s.projects[0].ID}
 	act := func(action string) {
 		c.ID = uid()
 		c.Action = action
@@ -71,17 +72,22 @@ func TestZCodeSession(t *testing.T) {
 	}
 	v = wait(func(v View) bool { return v.State == "ready" })
 	if v.NativeCursor != 3 || v.Messages[len(v.Messages)-1].Text != "已分析" || v.Decisions[0].State != "delivered" {
-		t.Fatal(v.Notice)
+		t.Fatal(v.Notice, v.NativeCursor, v.Model)
 	}
+	replyIndex := len(v.Messages) - 1
 	act("close")
+	if e = s.SetSessionModel(v.ID, "local/small"); e != nil {
+		t.Fatal(e)
+	}
+	c.Model = ""
 	act("resume")
 	act("send")
 	v = wait(func(v View) bool { return v.NativeCursor == 4 })
 	c.Turn = v.Turn
 	act("stop")
 	v = wait(func(v View) bool { return v.State == "ready" })
-	if v.Notice != "已确认停止" || v.NativeCursor != 5 {
-		t.Fatal(v.Notice)
+	if v.Model != "local/small" || v.Messages[replyIndex].Model != "local/tiny" || v.Notice != "已确认停止" || v.NativeCursor != 5 {
+		t.Fatal(v.Notice, v.NativeCursor, v.Model)
 	}
 }
 func zcodePeer() {
@@ -107,9 +113,26 @@ func zcodePeer() {
 	if resume {
 		cursor = 3
 	}
-	snap := object{"protocol": object{"name": "ZCode Protocol", "version": 1}, "session": object{"workspace": start.Workspace, "sessionId": "z", "mode": "build", "status": "idle"}, "settings": object{"permission": object{"mode": "guarded"}, "model": object{"current": object{"providerId": "local", "modelId": "tiny"}}}, "runtime": object{"eventSeq": cursor}}
+	tiny := object{"providerId": "local", "modelId": "tiny"}
+	small := object{"providerId": "local", "modelId": "small"}
+	models := object{"current": tiny, "available": []object{{"ref": tiny}, {"ref": small, "reasoning": object{"levels": []object{{"value": "enabled"}}, "defaultLevel": "enabled"}}}}
+	snap := object{"protocol": object{"name": "ZCode Protocol", "version": 1}, "session": object{"workspace": start.Workspace, "sessionId": "z", "mode": "build", "status": "idle"}, "settings": object{"permission": object{"mode": "guarded"}, "model": models}, "runtime": object{"eventSeq": cursor}}
 	reply(snap)
 	read()
+	if resume {
+		var choice struct {
+			SessionID                  string
+			Model                      zModel
+			PersistAsWorkspaceLastUsed *bool
+		}
+		if f.Method != "session/setModel" || json.Unmarshal(f.Params, &choice) != nil || choice.SessionID != "z" || choice.Model.id() != "local/small" || choice.Model.Options.ReasoningLevel != "enabled" || choice.PersistAsWorkspaceLastUsed == nil || *choice.PersistAsWorkspaceLastUsed {
+			os.Exit(9)
+		}
+		models["current"] = small
+		models["available"] = []object{{"ref": small}}
+		reply(snap)
+		read()
+	}
 	if f.Method != "session/subscribe" {
 		os.Exit(3)
 	}

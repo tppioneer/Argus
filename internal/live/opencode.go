@@ -112,9 +112,6 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		if c.Agent == "agy" {
 			a.Provider = "Google"
 		}
-		if c.Agent == "dsh" {
-			a.Provider = "deepseek-official"
-		}
 		if a.State == "waiting_model" {
 			a.attachment = attachment
 			return s.waitForModel(a, c, Item{ID: c.ID, ExecutionID: uid(), Role: "user", Text: c.Text, Files: c.Files}, text)

@@ -16,3 +16,15 @@ Installation.Models 是可选 ID 列表，DefaultModel 表示探测时默认值�
 ## 协议依据
 - [DeepSeek Harness ACP](https://github.com/deepseek-ai/deepseek-harness/blob/9e7a0955611d0ce6ad198b8b750cbb90ee1d120b/packages/acp/acp/README.md#L66-L72) 使用真实选项值。不同 Flash ID 不推断等价。
 - [ZCode 选模契约](https://github.com/zai-org/ZCode/blob/82a618d43999f50b22115cfba5d602ec2c6b9e8b/packages/shared/src/zcode-protocol/index.ts#L2467-L2475) 与 [执行端](https://github.com/zai-org/ZCode/blob/82a618d43999f50b22115cfba5d602ec2c6b9e8b/apps/zcode-cli/packages/bootstrap/src/zcode-protocol/server-operations.ts#L3142-L3151)。仅按会话修改，显式关闭工作区最近使用写入。
+
+## 实现与验证记录
+
+安装适配器声明 ModelSwitch，通用选模和分配逻辑不再按产品名称放行。Installation.SessionModels 为可选布尔字段，表示当前目录来自已绑定的会话。原安装重新探测后保留该会话的目录。更新目录时保持仍有效的模型顺序，避免当前模型置前造成轮询游标偏移。旧版本未写入能力字段的本地会话在重开时按绑定安装探测。
+
+- AG-25　Codex 0.172.0 与 0.179.0 的 turn/start 切换、重开和忙时排队均通过。OpenCode 1.19.6 的 run 与 ACP 均在原线程切换。Antigravity 通过受控 ACP 历史会话验证。Chromium 使用模拟宿主逐一检查五款 Agent（含 OpenCode 两种传输）在工作台从固定切至轮询、再指定模型，保留草稿。
+- AG-26　Linux 官方 DSH 0.3.0-rc.4 通过 ACP 读取分组和原始元组。实际回环请求依次为 deepseek-v4-flash、deepseek-v4-pro、deepseek-flash、deepseek-v4-pro，后两次由自动轮询选取。逐轮校验历史问答和回复模型。结束时等待 session/close 完成持久化，再退出进程。外部 CLI 创建的 Flash 会话关联后在原 ID 改用 Pro，下一次请求带有前文。历史回放范围仍受 ACP 限制。
+- AG-27　Linux 上游源码构建 ZCode 4.2.0 独立 CLI，按 create 或 resume 快照获取完整目录。订阅快照可能只返回当前模型，保留原目录并复核实际选中值。使用目标声明的默认推理档位，未提供默认时采用首个声明档位。tiny → small → tiny → small 四轮回环请求、停止和任务回执通过。外部 tiny 会话在原 ID 改为 small，已核对前文和重新读取的四条消息。
+- 新增可选验收变量 ARGUS_FIXTURE_MODEL，配合 TestNativeHandoff 既有临时会话环境，在首次接续前指定目标 ID。TestDshAnalysis 与 TestZCodeCLI 使用各自本机 CLI 和回环服务。TestZCodeSession 使用受控协议响应核对推理档位、原会话、权限与停止。
+- 本地 npm ci、npm run verify（32 项、13 个契约事件）、Go 主流程、go vet、DSH 与 OpenCode 并行提案和独立工作区均通过。Windows 安装、升级与 WebView2 走查以 [Actions](https://github.com/tppioneer/Argus/actions) 对应提交为准。未使用真实用户凭据或计费服务，ZCode 桌面专属会话不在独立 CLI 验收范围。
+
+[体验版及校验值](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.110)

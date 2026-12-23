@@ -17,10 +17,12 @@
               "baseUrl": "http://127.0.0.1:19765/v1"
             },
             "personalModelIds": [
-              "tiny"
+              "tiny",
+              "small"
             ],
             "modelOrder": [
-              "tiny"
+              "tiny",
+              "small"
             ]
           }
         }
@@ -30,6 +32,15 @@
       "providerModelRules": [
         {
           "modelId": "tiny",
+          "config": {
+            "properties": {
+              "contextWindow": 64000
+            }
+          },
+          "providerId": "local"
+        },
+        {
+          "modelId": "small",
           "config": {
             "properties": {
               "contextWindow": 64000

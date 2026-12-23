@@ -34,12 +34,13 @@ type zSnapshot struct {
 	Settings struct {
 		Permission struct{ Mode string }
 		Model      struct {
-			Current struct{ ProviderID, ModelID string }
+			Current   zModel
+			Available []zOption
 		}
 	}
 	Runtime struct {
-		EventSeq     int64
-		ActiveTurnID string
+		EventSeq, StateRevision int64
+		ActiveTurnID            string
 	}
 }
 type zEvent struct {
@@ -132,7 +133,7 @@ func (p *zPeer) call(method string, params object, r any) error {
 	}
 	return p.read(id, r)
 }
-func (p *zPeer) connect(dir, thread string) (zSnapshot, error) {
+func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 	var snap zSnapshot
 	method := "session/create"
 	args := object{"workspace": object{"workspacePath": dir, "workspaceKey": digest([]byte(dir))}, "mcpServers": []string{}, "toolAllowlist": []string{"ArgusNoTools"}, "dynamicWorkflowEnabled": false, "offPeakToolEnabled": false}
@@ -155,6 +156,23 @@ func (p *zPeer) connect(dir, thread string) (zSnapshot, error) {
 	if !valid() {
 		return snap, stale
 	}
+	// Only create/resume includes the full registry. Mutation and subscribe
+	// snapshots can deliberately contain just the current model.
+	catalog := snap.Settings.Model.Available
+	current := snap.Settings.Model.Current.id()
+	if expected != "" && current != expected {
+		return snap, errors.New("ZCode 原端模型已变化，请核对后再发送")
+	}
+	if want != "" && want != current {
+		var err error
+		snap, err = p.switchModel(snap, want)
+		if err != nil {
+			return snap, err
+		}
+		if !valid() {
+			return snap, stale
+		}
+	}
 	// Event numbers are local to the freshly materialized runtime.
 	after := snap.Runtime.EventSeq
 	var sub struct {
@@ -174,8 +192,14 @@ func (p *zPeer) connect(dir, thread string) (zSnapshot, error) {
 	if !valid() {
 		return snap, stale
 	}
+	if want != "" && snap.Settings.Model.Current.id() != want {
+		return snap, errors.New("ZCode 订阅未确认目标模型，消息未发送")
+	}
 	// A completed local transcript is authoritative. Ignore replay before
 	// the subscription watermark, never attribute it to the new turn.
+	if len(catalog) > 0 {
+		snap.Settings.Model.Available = catalog
+	}
 	snap.Runtime.EventSeq = sub.EventSeq
 	return snap, nil
 }
@@ -201,23 +225,23 @@ func inspectZ(ctx context.Context, i agent.Installation) agent.Installation {
 	}
 	defer c.close()
 	z := zPeer{pipe: c}
-	snap, e := z.connect(dir, "")
+	snap, e := z.connect(dir, "", "", "")
 	if e != nil {
 		return i
 	}
 	i.Protocol = "ZCode Protocol 1 · NDJSON"
 	i.Tools = "独立配置 · 禁用工具和 MCP · 仅分析"
-	model := snap.Settings.Model.Current
-	if model.ModelID == "" || model.ProviderID == "" {
+	catalog := snap.catalog()
+	if catalog.DefaultModel == "" {
 		return i
 	}
-	i.DefaultModel = model.ProviderID + "/" + model.ModelID
+	i.DefaultModel, i.ModelSource, i.Models = catalog.DefaultModel, catalog.ModelSource, catalog.Models
 	i.Account = "当前模型 · " + i.DefaultModel
 	i.Reason = "此独立包的工具清单待核验，仅提供诊断"
 	if i.Version != "4.2.0" {
 		return i
 	}
-	i.Features = agent.Features{Text: true, Stream: true, ReadOnly: true, Resume: true, Interrupt: true, Questions: true, Queue: true}
+	i.Features = agent.Features{ModelSwitch: catalog.Features.ModelSwitch, Text: true, Stream: true, ReadOnly: true, Resume: true, Interrupt: true, Questions: true, Queue: true}
 	i.Reason = ""
 	return i
 }
@@ -246,16 +270,19 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	}
 	defer c.close()
 	z := zPeer{pipe: c}
-	snap, e := z.connect(workspace, n.thread)
+	snap, e := z.connect(workspace, n.thread, n.expected, n.model)
 	if e != nil {
 		return "", e
 	}
-	model := snap.Settings.Model.Current
-	if model.ProviderID+"/"+model.ModelID != n.model {
-		return "", errors.New("ZCode 模型已变化，请核对原模型")
-	}
 	n.thread = snap.Session.SessionID
 	s.mu.Lock()
+	if s.closed || s.broken || a.ExecutionID != n.identity {
+		s.mu.Unlock()
+		return "", stale
+	}
+	a.Provider = snap.Settings.Model.Current.ProviderID
+	applySessionModels(&a.Installation, snap.catalog())
+	a.PreviousModel = nil // The native session has persisted this choice even if generation later fails.
 	if a.State == "stopping" {
 		s.mu.Unlock()
 		return "stopped", nil

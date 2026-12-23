@@ -66,7 +66,7 @@ func inspectOpenACP(ctx context.Context, i agent.Installation) agent.Installatio
 }
 
 type nativeTurn struct {
-	cwd, namespace                                      string
+	cwd, namespace, expected                            string
 	files                                               []Attachment
 	identity, thread, model, root, program, agent, text string
 	attachment                                          *Change
@@ -83,6 +83,12 @@ func (s *Service) startNative(a *session, text string, files []Attachment) {
 		thread: a.Thread, model: a.Model, program: a.Program, agent: a.Installation.Agent,
 		root: filepath.Join(filepath.Dir(s.directory), "sessions", a.ID),
 		text: text, attachment: a.attachment, guide: make(chan Item, 1), stop: make(chan struct{}),
+	}
+	if a.Thread != "" {
+		n.expected = a.Model
+		if a.PreviousModel != nil {
+			n.expected = a.PreviousModel.Model
+		}
 	}
 	a.attachment = nil
 	a.stopNative = n.stop
@@ -284,6 +290,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	if binding.SessionModels {
 		a.Provider = provider
 		applySessionModels(&a.Installation, binding)
+		a.PreviousModel = nil
 	}
 	if a.State == "stopping" {
 		s.mu.Unlock()

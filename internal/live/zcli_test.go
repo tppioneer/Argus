@@ -1,12 +1,14 @@
 package live
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -25,16 +27,22 @@ func TestZCodeCLI(t *testing.T) {
 	t.Setenv("HTTP_PROXY", "http://127.0.0.1:1")
 	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:1")
 	t.Setenv("NO_PROXY", "127.0.0.1,localhost")
+	received := make(chan string, 12)
 	var stopping atomic.Bool
 	arrived := make(chan struct{})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var q struct {
-			Tools []any
-			Model string
+			Tools    []any
+			Model    string
+			Messages json.RawMessage
 		}
-		if json.NewDecoder(r.Body).Decode(&q) != nil || q.Model != "tiny" {
+		if json.NewDecoder(r.Body).Decode(&q) != nil || q.Model != "tiny" && q.Model != "small" {
 			t.Error("expected the local model")
 		}
+		if bytes.Contains(q.Messages, []byte("follow-up")) && !bytes.Contains(q.Messages, []byte("local reply")) {
+			t.Error("expected earlier ZCode context")
+		}
+		received <- "local/" + q.Model
 		t.Log(r.URL.Path, q.Model, len(q.Tools))
 		if len(q.Tools) != 0 {
 			t.Error("unexpected tools")
@@ -48,7 +56,7 @@ func TestZCodeCLI(t *testing.T) {
 			}
 			return
 		}
-		fmt.Fprintln(w, `data: {"id":"mock","object":"chat.completion.chunk","model":"tiny","created":12345,"choices":[{"index":0,"delta":{"role":"assistant","content":"local reply"},"finish_reason":"stop"}],"usage":{"prompt_tokens":4,"completion_tokens":2,"total_tokens":6}}`)
+		fmt.Fprintf(w, `data: {"id":"mock","object":"chat.completion.chunk","model":"%s","created":12345,"choices":[{"index":0,"delta":{"role":"assistant","content":"local reply"},"finish_reason":"stop"}],"usage":{"prompt_tokens":4,"completion_tokens":2,"total_tokens":6}}`+"\n", q.Model)
 		fmt.Fprint(w, "\n"+"data: [DONE]\n\n")
 	}))
 	defer server.Close()
@@ -74,8 +82,26 @@ func TestZCodeCLI(t *testing.T) {
 	}
 	t.Log(info.Version, info.Protocol, info.DefaultModel)
 	c := Command{Agent: "zcode", Program: exe, Directory: s.directory, ProjectID: s.projects[0].ID, Text: "hello"}
+	if !info.Features.ModelSwitch || !slices.Contains(info.Models, "local/small") {
+		t.Fatal("ZCode catalog", info.Models)
+	}
+	if e = s.SavePreferences(AgentPreferences{Products: map[string]ProductModels{"zcode": {Pool: []string{"local/tiny", "local/small"}}}}); e != nil {
+		t.Fatal(e)
+	}
+	c.Model = "local/tiny"
 	var thread string
-	for _, act := range []string{"new", "close", "resume", "send"} {
+	for _, step := range []struct{ act, choice, want string }{
+		{"new", "", "local/tiny"}, {"close", "", ""}, {"resume", "", ""},
+		{"send", "local/small", "local/small"}, {"send", "auto", "local/tiny"}, {"send", "", "local/small"},
+	} {
+		act := step.act
+		if step.choice != "" {
+			if e = s.SetSessionModel(c.Session, step.choice); e != nil {
+				t.Fatal(e)
+			}
+			c.Text = "follow-up"
+			c.Model = ""
+		}
 		c.ID = uid()
 		c.Action = act
 		id, e := s.Dispatch(c)
@@ -92,6 +118,9 @@ func TestZCodeCLI(t *testing.T) {
 			if a.State == "ready" && len(a.Messages) > 1 && a.Messages[len(a.Messages)-1].Text == "local reply" {
 				if a.Thread == "" || thread != "" && a.Thread != thread {
 					t.Fatal("session")
+				}
+				if actual := <-received; actual != step.want || a.Model != actual || a.Messages[len(a.Messages)-1].Model != actual || a.Messages[1].Model != "local/tiny" {
+					t.Fatal("ZCode model", step.want, actual, a.Model)
 				}
 				thread = a.Thread
 				t.Log("session", act, a.NativeCursor)

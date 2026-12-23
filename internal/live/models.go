@@ -45,8 +45,6 @@ func discoverModels(parent context.Context, i agent.Installation) agent.Installa
 				i.ModelSource = "OpenCode models"
 			}
 		}
-	case "zcode":
-		i.ModelSource = "ZCode 当前配置"
 	}
 	if i.DefaultModel != "" && !slices.Contains(i.Models, i.DefaultModel) {
 		i.Models = append([]string{i.DefaultModel}, i.Models...)

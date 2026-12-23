@@ -81,7 +81,7 @@ func zHistory(ctx context.Context, i agent.Installation, scope []Project, target
 			}
 			r := nativeRow{project: p, thread: v.SessionID, namespace: space, profile: space, title: v.Title, updated: time.UnixMilli(v.UpdatedAt).Local().Format("2006-01-02 15:04"), coverage: "full"}
 			if target != "" {
-				snap, e := z.connect(p.Directory, target)
+				snap, e := z.connect(p.Directory, target, "", "")
 				if e != nil {
 					return nil, e
 				}
@@ -89,7 +89,11 @@ func zHistory(ctx context.Context, i agent.Installation, scope []Project, target
 				if model.ProviderID == "" || model.ModelID == "" {
 					return nil, stale
 				}
-				r.model = model.ProviderID + "/" + model.ModelID
+				r.info = snap.catalog()
+				r.model = r.info.DefaultModel
+				if r.model == "" {
+					return nil, stale
+				}
 				r.provider = model.ProviderID
 				for _, msg := range snap.Messages {
 					meta := msg.Info

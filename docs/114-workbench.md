@@ -1,5 +1,7 @@
 # FIX-20 · 工作台集中修订
 
+后续变更见 [AG-25 至 AG-27](115-session-models.md)。0.6.0.110 起，DSH 和 ZCode 也可按原线程能力切换模型。
+
 Windows 0.6.0.109 · [OpenSpec](../openspec/changes/refine-workbench/design.md) · [GitHub 工单](https://github.com/tppioneer/Argus/issues?q=is%3Aissue+number%3A20..30)
 
 | 工单 | 交互与验收 |
