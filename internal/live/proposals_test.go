@@ -31,7 +31,7 @@ func TestParallelProposals(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		data, _ := io.ReadAll(r.Body)
 		dsh := strings.Contains(r.URL.Path, "messages")
-		reply := "review"
+		reply := "证据：两个用例均使用旧值\n可能原因：返回了固定常量\n验证办法：分别运行对应求和测试\n分析状态：已分析"
 		if strings.Contains(string(data), "exactly one JSON object") {
 			number := "2"
 			if dsh {
@@ -118,6 +118,11 @@ func TestParallelProposals(t *testing.T) {
 		}
 		pair := rows[0]
 		if pair.State == "done" {
+			for _, task := range pair.Tasks {
+				if task.State != "analyzed" || !task.hasReceipt() {
+					t.Fatal("analysis before modification", task.Agent, task.State, task.Summary)
+				}
+			}
 			ids = []string{pair.Tasks[0].SessionID, pair.Tasks[1].SessionID}
 			break
 		}

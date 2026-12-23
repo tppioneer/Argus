@@ -25,3 +25,7 @@ Windows 流程采用实际 Wails、WebView2 和两版 Codex CLI，模型输出�
 [正常汇总](https://github.com/tppioneer/Argus/releases/download/v0.6.0.132/Windows.png) · [待核对汇总](https://github.com/tppioneer/Argus/releases/download/v0.6.0.132/bot-selected-review.png) · [结果预览](https://github.com/tppioneer/Argus/releases/download/v0.6.0.132/analysis-preview.png)
 
 现场验证请用新话题，保留并发 2 和仅分析。检查首项原始回执是否给出材料内证据和可行的验证步骤。在线模型自由表述及复现频率仍需独立观察。
+
+### 联验复核
+
+首轮联验发现两处模拟返回值不符合新契约。并行 Git 流程最初只返回 review，被正确挡在修改之前。改用完整分析后，已用本地 OpenCode 和 DSH 复核两份独立分析、两条分支验证及选中分支的交付。单项汇总的回环服务曾把提示中的状态说明误当成任务状态，返回不存在的第二、第三项引用。现按本次回执列表生成引用，保留主程序的引用校验和修改前置条件。首次运行未发布附件。

@@ -200,8 +200,14 @@ export async function liveJourney(run) {
         sample='已收到派发回执。'
       }
     } else if (report) {
+      // Reference only indices in this wake. The instructions describe all possible states.
+      const reportPrompt = JSON.parse(payload).input.flatMap(it => it.content || [])
+        .find(part => part.text?.includes('ARGUS_EVIDENCE_V1')).text
+      const sources = JSON.parse(reportPrompt.split('\n').find(line => line.startsWith('[{')))
+      const refs = sources.filter(item => item.state !== 'needs_review').map(item => item.index)
+      assert.ok(refs.length)
       sample = JSON.stringify({ findings: [
-        { kind: 'inference', text: '现有线索可作为排查起点，尚不足以确认根因。', refs: payload.includes('needs_review') ? [2,3] : payload.includes('登录回跳') ? [1,2,3] : [1] },
+        { kind: 'inference', text: '现有线索可作为排查起点，尚不足以确认根因。', refs },
         { kind: 'gap', text: '尚无修复后的回归结果。', refs: [1] },
         { kind: 'next', text: '先核对复现步骤，再确定修改范围。', refs: [1] },
       ] })
