@@ -1,5 +1,7 @@
 # Argus 首版迭代与版本规划
 
+[AG-25 至 AG-27](115-session-models.md)　依次完成 AG-25 能力契约、AG-26 DSH、AG-27 ZCode，合并为 Windows 0.6.0.110 体验版。
+
 [FIX-20 工作台修订](114-workbench.md)　#20–#30 共用一个体验版，涵盖目录更换、原线程选模及阅读交互。
 
 [AG-24 自动接入](113-agent-setup.md)　AG-23 后单独发布，验证配置复用、账号状态、模型与重试。

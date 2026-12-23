@@ -1,5 +1,7 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+[AG-25 至 AG-27](115-session-models.md)　输入框按 Features.ModelSwitch 及会话状态展示切换入口，复用设置中的模型目录。
+
 [FIX-20 工作台修订](114-workbench.md)　#20–#30 共用一个体验版，涵盖目录更换、原线程选模及阅读交互。
 
 [AG-24 自动接入](113-agent-setup.md)　取消手动准备，仅在明确需要授权时提供复制命令。
