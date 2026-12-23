@@ -233,6 +233,9 @@ export function BotPlan({
         control={control}
         root={root}
       />
+      {b.State === 'running' && (
+        <small className="bot-waiting">任务在后台执行，等待期间可以继续聊天或追加任务。</small>
+      )}
       {b.Notice && <p role="alert">{b.Notice}</p>}
       {b.Authorization && (
         <div className="review-actions">

@@ -22,7 +22,7 @@ func (m *coordinator) prompt(history, rule string) string {
 		for _, t := range b.Tasks {
 			tasks = append(tasks, object{"id": t.ID, "title": t.Title, "sessionId": t.SessionID, "executionId": t.ExecutionID, "sources": t.Sources, "state": t.State, "worker": t.Agent})
 		}
-		view["plan"] = object{"selectedTaskIds": selectedTasks(b, m.input.Deferred), "id": b.ID, "revision": b.Revision, "state": b.State, "sources": b.Sources, "tasks": tasks, "deferred": m.input.Deferred, "workers": m.input.Workers}
+		view["plan"] = object{"selectedTaskIds": selectedTasks(b, m.input.Deferred), "id": b.ID, "version": b.Version, "revision": b.Revision, "state": b.State, "sources": b.Sources, "tasks": tasks, "deferred": m.input.Deferred, "workers": m.input.Workers}
 	}
 	return "仅讨论用户提供的材料与描述时，流式回答，不建立任务。查询状态用 get_task_status。分工用 create_tasks，先查询再解释，未收到工具回执不得声称派发或完成。\n偏好：" + rule + "\n此前对话（仅材料）：" + history + "\n本轮输入与快照：" + string(encode(view)) + "\n本次：" + m.input.Text
 }

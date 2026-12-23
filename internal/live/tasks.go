@@ -150,6 +150,7 @@ func (s *Service) controlBatch(c BatchAction, input *PlanIntent) (Batch, error) 
 
 // wake runs under s.mu. One dispatcher drains available work without polling.
 func (s *Service) wake() {
+	s.signalBot()
 	if s.scheduling || s.closed || s.broken || !s.loaded {
 		return
 	}

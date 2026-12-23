@@ -67,5 +67,5 @@ func (m *coordinator) dispatchTasks(args json.RawMessage) (object, error) {
 		return nil, err
 	}
 	m.handled = "dispatch"
-	return object{"status": "accepted", "batchId": saved.ID, "revision": saved.Revision, "selectedTaskIds": expected}, nil
+	return object{"status": "accepted", "batchId": saved.ID, "revision": saved.Revision, "planRevision": saved.Version, "selectedTaskIds": expected}, nil
 }

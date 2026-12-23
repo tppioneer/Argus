@@ -20,6 +20,7 @@ import (
 
 // Each coordinator owns a fresh endpoint. No MCP identity is deserialized from the UI.
 type coordinator struct {
+	done           chan struct{}
 	newPlan        Batch
 	direct         bool
 	handled        string
@@ -54,6 +55,7 @@ func (m *coordinator) defineTools() {
 		"get_task_result": tool("get_task_result", "Read a verified worker result by exact binding", object{"taskId": str, "executionId": str, "resultId": str}, "taskId", "executionId", "resultId"),
 	}
 	m.interactionTools()
+	m.tools["wait_for_tasks"] = waitTool()
 }
 func (m *coordinator) listen(ctx context.Context, cmd *exec.Cmd) (func(), error) {
 	ln, e := net.Listen("tcp4", "127.0.0.1:0")
@@ -198,6 +200,8 @@ func (m *coordinator) call(name string, args json.RawMessage) (object, error) {
 func (m *coordinator) execute(name string, args json.RawMessage) (object, error) {
 	s := m.host
 	switch name {
+	case "wait_for_tasks":
+		return m.subscribe(args)
 	case "request_approval", "continue_task":
 		return m.interact(name, args)
 	case "dispatch_tasks":

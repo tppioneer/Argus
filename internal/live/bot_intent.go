@@ -42,6 +42,22 @@ func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
 		s.mu.Unlock()
 		return "", unavailable
 	}
+	prev, done := s.reserveTurn(c.ConversationID)
+	s.mu.Unlock()
+	if prev != nil {
+		<-prev
+	}
+	handedOff := false
+	defer func() {
+		if !handedOff {
+			s.releaseTurn(c.ConversationID, done)
+		}
+	}()
+	s.mu.Lock()
+	if s.closed || s.broken {
+		s.mu.Unlock()
+		return "", unavailable
+	}
 	var owner, prior string
 	if s.db.QueryRow("SELECT bot FROM bot_conversations WHERE id=?", c.ConversationID).Scan(&owner) != nil || owner != c.BotID {
 		s.mu.Unlock()
@@ -101,7 +117,7 @@ func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
 		history = string(r[max(0, len(r)-12000):])
 	}
 	cmd.ID, cmd.ProjectID, cmd.Program, cmd.Directory = c.ID, p.ID, bot.Program, p.Directory
-	m := &coordinator{host: s, bot: owner, project: p.ID, conversation: c.ConversationID, input: c}
+	m := &coordinator{done: done, host: s, bot: owner, project: p.ID, conversation: c.ConversationID, input: c}
 	m.sources = sourceLines(c.Text)
 	if len(sources) > 0 {
 		m.prior = sources
@@ -121,6 +137,7 @@ func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
 	if e != nil {
 		return "", e
 	}
+	handedOff = true
 	return c.BatchID, nil
 }
 

@@ -55,8 +55,11 @@ func migrateLive(tx *sql.Tx, version int) error {
 	if version < 11 {
 		migrations += bindingSchema
 	}
-	migrations += conversationSchema
-	_, err := tx.Exec(migrations + "PRAGMA user_version=12;")
+	if version < 12 {
+		migrations += conversationSchema
+	}
+	migrations += botWakeSchema
+	_, err := tx.Exec(migrations + "PRAGMA user_version=13;")
 	return err
 }
 

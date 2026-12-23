@@ -147,6 +147,12 @@ export async function liveJourney(run) {
         const {intentRef,plan}=JSON.parse(text.split('本轮输入与快照：').at(-1).split('\n本次：')[0])
         return callMCP('dispatch_tasks',{intentRef,selectedTaskIds:plan.selectedTaskIds,batchId:plan.id,planRevision:plan.revision,instruction:'照刚刚那份安排去查吧'})
       }
+      if (!payload.includes('call_wait_for_tasks')) {
+        const text=JSON.parse(payload).input.flatMap(it=>it.content||[]).find(x=>x.text?.includes('本轮输入与快照：')).text
+        const {plan}=JSON.parse(text.split('本轮输入与快照：').at(-1).split('\n本次：')[0])
+        return callMCP('wait_for_tasks',{batchId:plan.id,planRevision:plan.version,condition:'results',taskIds:plan.selectedTaskIds})
+      }
+      assert.ok(payload.includes('subscriptionId'))
       sample='已提交给独立执行队列。'
     } else if (inquiry) {
       if (!payload.includes('call_get_task_status')) return callMCP('get_task_status', {})
@@ -920,6 +926,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         .first()
         .waitFor({ state: 'attached' })
       await click('开始分析')
+      await page.locator('.bot-waiting').waitFor()
+      await capture('codex-bot-waiting')
       await click('查看全部结果')
       const waitReports = async (count) =>
         page.waitForFunction(

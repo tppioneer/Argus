@@ -67,6 +67,7 @@ func (m *coordinator) interact(name string, raw json.RawMessage) (object, error)
 				return nil, e
 			}
 		}
+		s.signalBot()
 		if t.Rule == nil || t.Rule.State != "pending" {
 			return nil, stale
 		}

@@ -27,3 +27,9 @@
 continue_task 只接收当前消息引用和已有批次、修订、任务、执行、子会话绑定。复用 FollowBotTask 的同范围关联与原线程接收校验，不复写用户消息。request_approval 允许引用原业务决定，或为尚未启动的已批准任务登记待答，其他权限只引导用户到原生确认卡。Windows 演练在首轮回执后补充第二页复现条件，核对真实工具回执和原任务关联。
 
 [0.6.0.127](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.127) · [运行图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.127/Windows.png)
+
+## BV5-14 · A22、A23 事件部分
+
+实际库从 v12 增量到 v13，沿用 GA-02 快照。bot_watches 按批次修订保存每个条件的处理水位，bot_wakes 在同一结算事务登记结果集或决定。wait_for_tasks 当场回查并立即返回订阅号，主控回合结束释放进程。同一对话按到达顺序处理用户输入，工程调度器独立补位。事件由提交后的宿主消费，切页不停止。启动时在途项只核对。此步先交付事实投影，智能解释在 BV5-15 开启。
+
+[0.6.0.128](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.128) · [运行图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.128/Windows.png)

@@ -135,6 +135,9 @@ func (b *Batch) save(tx *sql.Tx) error {
 		}
 		b.messageID = ""
 	}
+	if err = b.advanceWatches(tx); err != nil {
+		return err
+	}
 	if err = b.journal(tx); err != nil {
 		return err
 	}
@@ -582,6 +585,9 @@ func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 		b.messageID, b.message = input.ID, input.Text
 	}
 	e = s.saveBatch(&b)
+	if e == nil {
+		s.signalBot()
+	}
 	if e == nil && b.State == "running" {
 		s.wake()
 	}

@@ -30,6 +30,9 @@ type waiting struct {
 
 func (s *Service) run(ctx context.Context, a *session, l *link, program, dir string) {
 	defer s.wg.Done()
+	if m := a.coordinator; m != nil {
+		defer s.releaseTurn(m.conversation, m.done)
+	}
 	defer l.cancel()
 	reason := "Codex 连接已断开，请核对本机安装和登录状态"
 	defer func() {
@@ -128,7 +131,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 		return json.NewEncoder(in).Encode(msg) == nil
 	}
-	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.127"}, "capabilities": object{"experimentalApi": true}}}) {
+	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.128"}, "capabilities": object{"experimentalApi": true}}}) {
 		return
 	}
 	for {
