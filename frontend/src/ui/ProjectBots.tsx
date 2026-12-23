@@ -151,6 +151,23 @@ export function ProjectBots(props: Props) {
     )
   const request = rule ?? pendingAction
 
+  const thread = conversation?.ID ?? ''
+  const messageCount = conversation?.Messages?.length
+  function rememberPosition(el: HTMLDivElement) {
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 36) offsets.current.delete(thread)
+    else offsets.current.set(thread, el.scrollTop)
+  }
+  useLayoutEffect(() => {
+    const el = reader.current
+    if (!visible || !el || !thread) return
+    if (jump?.thread === thread && jump.batch === batch?.ID) {
+      el.querySelector('.bot-plan')?.scrollIntoView({ block: 'nearest' })
+      rememberPosition(el)
+      seek(undefined)
+    } else {
+      el.scrollTop = offsets.current.get(thread) ?? el.scrollHeight
+    }
+  }, [visible, thread, messageCount, batch?.ID, batch?.Version, batch?.State, jump])
   if (!visible) return null
   const options = programs.map((value, i) => ({
     value,
@@ -250,23 +267,6 @@ export function ProjectBots(props: Props) {
   )
 
   const chatting = !!batch || !!conversation?.Messages?.length
-  const thread = conversation?.ID ?? ''
-  const messageCount = conversation?.Messages?.length
-  function rememberPosition(el: HTMLDivElement) {
-    if (el.scrollHeight - el.scrollTop - el.clientHeight < 36) offsets.current.delete(thread)
-    else offsets.current.set(thread, el.scrollTop)
-  }
-  useLayoutEffect(() => {
-    const el = reader.current
-    if (!el || !thread) return
-    if (jump?.thread === thread && jump.batch === batch?.ID) {
-      el.querySelector('.bot-plan')?.scrollIntoView({ block: 'nearest' })
-      rememberPosition(el)
-      seek(undefined)
-    } else {
-      el.scrollTop = offsets.current.get(thread) ?? el.scrollHeight
-    }
-  }, [thread, messageCount, batch?.ID, batch?.Version, batch?.State, jump])
   const send = () => {
     if (!conversation || !bot || !message || busy) return
     if (draft.trim() && !local.join('').trim()) {
