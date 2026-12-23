@@ -199,7 +199,7 @@ export function BotTranscript({
                   </small>
                 </strong>
                 {m.Kind === 'summary' || progress ? (
-                  <div className={progress ? 'bot-progress bot-summary' : 'bot-summary'}>
+                  <div className={progress ? 'bot-query-results bot-summary' : 'bot-summary'}>
                     <header>
                       {progress ? (
                         <>
