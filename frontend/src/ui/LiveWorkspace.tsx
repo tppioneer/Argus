@@ -219,8 +219,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const installation =
     session &&
     (!offline ||
-      (session.Namespace &&
-        session.Installation.SessionModels &&
+      (session.Installation.SessionModels &&
         probe.info?.Protocol === session.Installation.Protocol &&
         probe.info?.Path === session.Program))
       ? session.Installation

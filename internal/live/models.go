@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-// Model discovery is optional. It never creates a thread, authenticates,
-// sends a prompt or upgrades the capability verdict.
+// Complete the catalog after adapter inspection. ACP and ZCode also
+// return model options in their isolated, prompt-free readiness snapshots.
 func discoverModels(parent context.Context, i agent.Installation) agent.Installation {
 	if !i.Usable() {
 		return i
@@ -45,9 +45,6 @@ func discoverModels(parent context.Context, i agent.Installation) agent.Installa
 				i.ModelSource = "OpenCode models"
 			}
 		}
-	case "dsh":
-		i.DefaultModel = "deepseek-v4-flash"
-		i.ModelSource = "当前隔离配置固定模型"
 	case "zcode":
 		i.ModelSource = "ZCode 当前配置"
 	}

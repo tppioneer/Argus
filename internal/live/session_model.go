@@ -56,7 +56,22 @@ func applySessionModels(i *agent.Installation, binding agent.Installation) {
 		return
 	}
 	i.SessionModels = true
-	i.Models, i.DefaultModel, i.ModelSource = binding.Models, binding.DefaultModel, binding.ModelSource
+	// Several CLIs put the current model first. Retain the order of
+	// surviving options so changing the model cannot move the pool cursor.
+	available := make(map[string]bool, len(binding.Models))
+	for _, m := range binding.Models {
+		available[m] = true
+	}
+	models := make([]string, 0, len(available))
+	for _, list := range [][]string{i.Models, binding.Models} {
+		for _, m := range list {
+			if available[m] {
+				models = append(models, m)
+				delete(available, m)
+			}
+		}
+	}
+	i.Models, i.DefaultModel, i.ModelSource = models, binding.DefaultModel, binding.ModelSource
 	i.Features.ModelSwitch = i.Features.Resume && binding.Features.ModelSwitch
 }
 

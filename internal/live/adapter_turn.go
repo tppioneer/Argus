@@ -72,14 +72,17 @@ type nativeTurn struct {
 	attachment                                          *Change
 	guide                                               chan Item
 	stop                                                chan struct{}
+	promptSent                                          bool
 }
 
 func (s *Service) startNative(a *session, text string, files []Attachment) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	a.checkCancel = cancel
-	n := nativeTurn{a.Directory, a.Namespace, files, a.ExecutionID, a.Thread, a.Model, filepath.Join(filepath.Dir(s.directory), "sessions", a.ID), a.Program, a.Installation.Agent, text, a.attachment, make(chan Item, 1), make(chan struct{})}
-	if n.agent == "dsh" {
-		n.model = dshModel
+	n := nativeTurn{
+		cwd: a.Directory, namespace: a.Namespace, files: files, identity: a.ExecutionID,
+		thread: a.Thread, model: a.Model, program: a.Program, agent: a.Installation.Agent,
+		root: filepath.Join(filepath.Dir(s.directory), "sessions", a.ID),
+		text: text, attachment: a.attachment, guide: make(chan Item, 1), stop: make(chan struct{}),
 	}
 	a.attachment = nil
 	a.stopNative = n.stop
@@ -139,7 +142,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment) {
 		a.ExecutionID = ""
 		a.Turn = ""
 		a.State = "ready"
-		if n.agent == "dsh" && state == "failed" {
+		if n.agent == "dsh" && n.promptSent && state == "failed" {
 			a.PendingNative = true
 			a.State = "offline"
 			a.Notice = "DSH 原生队列待核实。保留历史，未重新派发。"
@@ -260,7 +263,14 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	if n.thread == "" || data.SessionID != "" && data.SessionID != n.thread {
 		return "", stale
 	}
-	if n.model != "" {
+	var binding agent.Installation
+	var provider string
+	if n.agent == "dsh" {
+		binding, provider, e = c.chooseDSH(data, n.thread, n.model)
+		if e != nil {
+			return "", e
+		}
+	} else if n.model != "" {
 		if e = data.selectModel(c, n.thread, n.model); e != nil {
 			return "", e
 		}
@@ -271,6 +281,10 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		return "", stale
 	}
 	a.Thread = n.thread
+	if binding.SessionModels {
+		a.Provider = provider
+		applySessionModels(&a.Installation, binding)
+	}
 	if a.State == "stopping" {
 		s.mu.Unlock()
 		return "stopped", nil
@@ -282,6 +296,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	}
 	var b strings.Builder
 	item := uid()
+	c.promptSent = func() { n.promptSent = true }
 	c.written = func(key string) { s.nativeWritten(a, key) }
 	c.event = func(method string, id, p json.RawMessage) any {
 		if len(id) > 0 && n.agent == "agy" && (n.namespace == "" || method == "elicitation/create") {
@@ -359,6 +374,13 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	e = c.call("session/prompt", object{"sessionId": n.thread, "prompt": promptParts(n.text, n.files, false)}, &result)
 	if e != nil {
 		return "", e
+	}
+	// This process is per turn. Flush DSH's durable log before c.close
+	// terminates the child or a queued turn resumes the same session.
+	if n.agent == "dsh" && declares(h.AgentCapabilities.SessionCapabilities.Close) {
+		if e = c.call("session/close", object{"sessionId": n.thread}, nil); e != nil {
+			return "", e
+		}
 	}
 	if result.StopReason == "cancelled" {
 		return "stopped", nil

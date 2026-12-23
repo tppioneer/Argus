@@ -60,6 +60,12 @@ func TestNativeHandoff(t *testing.T) {
 	if a.Thread != thread || len(s.sessions) != 1 || a.Coverage == "full" && len(dialogue(a.Items)) != 2 {
 		t.Fatal("initial history", a.Thread, len(a.Items))
 	}
+	want := os.Getenv("ARGUS_FIXTURE_MODEL")
+	if want != "" {
+		if err = s.SetSessionModel(id, want); err != nil {
+			t.Fatal("select native model", err)
+		}
+	}
 	_, err = s.Dispatch(Command{ID: uid(), Action: "send", Session: id, ProjectID: p.ID, Directory: p.Directory, Agent: agentID, Program: path, Text: "followUP8812"})
 	if err != nil {
 		t.Fatal("send", err)
@@ -72,7 +78,10 @@ func TestNativeHandoff(t *testing.T) {
 		}
 		v := snap.Sessions[0]
 		if v.State == "ready" && v.ExecutionID == "" {
-			t.Log("receipt", v.Notice, len(v.Messages))
+			t.Log("receipt", v.Notice, len(v.Messages), v.Model)
+			if want != "" && (v.Model != want || v.Messages[len(v.Messages)-1].Model != want) {
+				t.Fatal("expected native model", want)
+			}
 			if v.Thread != thread || len(dialogue(v.Messages)) < 2 || v.Messages[len(v.Messages)-1].Role != "assistant" {
 				t.Fatal("receipt incomplete")
 			}
@@ -88,7 +97,7 @@ func TestNativeHandoff(t *testing.T) {
 	}
 	time.Sleep(time.Second)
 	n := len(a.Items)
-	if err = s.RefreshNative(id); err != nil || len(a.Items) != n {
+	if err = s.RefreshNative(id); err != nil || len(a.Items) != n || want != "" && a.Model != want {
 		t.Fatal("refresh", err, n, len(a.Items))
 	}
 }

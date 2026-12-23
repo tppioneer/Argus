@@ -61,8 +61,10 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", unavailable
 	}
 	a := s.sessions[c.Session]
-	if c.Action == "resume" && a != nil && a.Namespace != "" && a.Installation.Agent == info.Agent {
-		info = historyInstallation(info)
+	if c.Action == "resume" && a != nil && a.Installation.Agent == info.Agent {
+		if a.Namespace != "" {
+			info = historyInstallation(info)
+		}
 		applySessionModels(&info, a.Installation)
 	}
 	if a != nil && a.archiving {

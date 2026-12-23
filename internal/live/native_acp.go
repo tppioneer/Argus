@@ -104,14 +104,32 @@ func acpHistory(ctx context.Context, i agent.Installation, scope []Project, targ
 					r.coverage = "full"
 				}
 				if target != "" {
-					if caps.LoadSession {
+					if i.Agent == "dsh" {
+						// Resume only the selected session. DSH does not replay old messages.
+						var data acpSession
+						if e = c.call("session/resume", object{"cwd": p.Directory, "sessionId": r.thread, "mcpServers": []object{}}, &data); e != nil {
+							return nil, e
+						}
+						if data.SessionID != "" && data.SessionID != r.thread {
+							return nil, stale
+						}
+						if declares(caps.SessionCapabilities.Close) {
+							if e = c.call("session/close", object{"sessionId": r.thread}, nil); e != nil {
+								return nil, e
+							}
+						}
+						catalog, options, err := dshOptions(data)
+						if err != nil {
+							return nil, err
+						}
+						r.info = catalog
+						r.model = catalog.DefaultModel
+						r.provider = options[r.model].provider
+						r.coverage = "partial"
+					} else if caps.LoadSession {
 						if e = c.replay(&r); e != nil {
 							return nil, e
 						}
-					}
-					if i.Agent == "dsh" {
-						r.model = "deepseek-v4-flash"
-						r.provider = "deepseek-official"
 					}
 					if i.Agent == "opencode-acp" {
 						if e = openStoredModel(ctx, i.Path, dir, &r); e != nil {

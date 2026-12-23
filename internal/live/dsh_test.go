@@ -1,10 +1,12 @@
 package live
 
 import (
+	"bytes"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"testing"
 	"time"
 )
@@ -20,16 +22,22 @@ func TestDshAnalysis(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	received := make(chan string, 12)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
-			Tools []any
-			Model string
+			Tools    []any
+			Model    string
+			Messages json.RawMessage
 		}
-		if json.NewDecoder(r.Body).Decode(&req) != nil || len(req.Tools) != 0 || req.Model != "deepseek-v4-flash" {
+		if json.NewDecoder(r.Body).Decode(&req) != nil || len(req.Tools) != 0 || !slices.Contains([]string{"deepseek-v4-flash", "deepseek-flash", "deepseek-v4-pro"}, req.Model) {
 			t.Error("expected tool-free local analysis")
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
-		w.Write(append(frame, 10))
+		if bytes.Contains(req.Messages, []byte("follow-up")) && !bytes.Contains(req.Messages, []byte("hello dsh")) {
+			t.Error("expected earlier assistant context")
+		}
+		received <- req.Model
+		w.Write(append(bytes.ReplaceAll(frame, []byte("deepseek-v4-flash"), []byte(req.Model)), 10))
 	}))
 	defer server.Close()
 	t.Setenv("DEEPSEEK_API_KEY", "local-only")
@@ -44,8 +52,27 @@ func TestDshAnalysis(t *testing.T) {
 		t.Fatal("DSH discovery", e)
 	}
 	c := Command{Agent: "dsh", Program: programs[0].Path, Directory: s.directory, ProjectID: s.projects[0].ID, Text: "test"}
+	if !programs[0].Features.ModelSwitch || !slices.Contains(programs[0].Models, "deepseek-v4-pro") {
+		t.Fatal("DSH ACP catalog", programs[0].Models)
+	}
+	pool := []string{"deepseek-flash", "deepseek-v4-pro"}
+	if e = s.SavePreferences(AgentPreferences{Products: map[string]ProductModels{"dsh": {Pool: pool}}}); e != nil {
+		t.Fatal(e)
+	}
 	var thread string
-	for _, act := range []string{"new", "close", "resume", "send"} {
+	c.Model = "deepseek-v4-flash"
+	for _, step := range []struct{ act, choice, want string }{
+		{"new", "", "deepseek-v4-flash"}, {"close", "", ""}, {"resume", "", ""},
+		{"send", "deepseek-v4-pro", "deepseek-v4-pro"}, {"send", "auto", "deepseek-flash"}, {"send", "", "deepseek-v4-pro"},
+	} {
+		act := step.act
+		if step.choice != "" {
+			if e = s.SetSessionModel(c.Session, step.choice); e != nil {
+				t.Fatal(e)
+			}
+			c.Text = "follow-up"
+			c.Model = ""
+		}
 		c.Action = act
 		c.ID = uid()
 		id, e := s.Dispatch(c)
@@ -63,6 +90,10 @@ func TestDshAnalysis(t *testing.T) {
 				if thread != "" && thread != a.Thread {
 					t.Fatal("resumed another thread")
 				}
+				if actual := <-received; actual != step.want || a.Model != actual || a.Messages[len(a.Messages)-1].Model != actual || a.Messages[1].Model != "deepseek-v4-flash" {
+					t.Fatal("DSH model", step.want, actual, a.Model)
+				}
+				t.Log("DSH request and reply", a.Model, a.Automatic)
 				thread = a.Thread
 				break
 			}

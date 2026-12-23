@@ -43,7 +43,7 @@ func (s acpSession) canSwitchModel() bool {
 	return current != "" && (id != "" || s.Models.CurrentModelID != "")
 }
 
-func (s acpSession) selectModel(c *acpClient, thread, want string) error {
+func (s *acpSession) selectModel(c *acpClient, thread, want string) error {
 	id, current, _ := s.model()
 	if current == want {
 		return nil
@@ -61,7 +61,28 @@ func (s acpSession) selectModel(c *acpClient, thread, want string) error {
 	if _, selected, _ := answer.model(); selected != want {
 		return errors.New("请核对 ACP 中可用的模型名称")
 	}
+	*s = answer
 	return nil
+}
+
+func acpOptionValues(raw json.RawMessage) []string {
+	var choices []struct {
+		Value   string
+		Options []struct{ Value string }
+	}
+	if json.Unmarshal(raw, &choices) != nil {
+		return nil
+	}
+	var values []string
+	for _, opt := range choices {
+		if opt.Value != "" {
+			values = append(values, opt.Value)
+		}
+		for _, m := range opt.Options {
+			values = append(values, m.Value)
+		}
+	}
+	return values
 }
 
 func (s acpSession) collectModels(i *agent.Installation) {
@@ -75,17 +96,8 @@ func (s acpSession) collectModels(i *agent.Installation) {
 		i.DefaultModel = current
 		add(current)
 	}
-	var choices []struct {
-		Value   string
-		Options []struct{ Value string }
-	}
-	if json.Unmarshal(options, &choices) == nil {
-		for _, opt := range choices {
-			add(opt.Value)
-			for _, m := range opt.Options {
-				add(m.Value)
-			}
-		}
+	for _, v := range acpOptionValues(options) {
+		add(v)
 	}
 	if len(i.Models) < 2 {
 		for _, m := range s.Models.AvailableModels {

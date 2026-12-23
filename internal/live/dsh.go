@@ -24,8 +24,6 @@ func dshLayout(p string) bool {
 	return e == nil && json.Unmarshal(b, &pkg) == nil && pkg.Name == "@deepseek-ai/dsh" && pkg.Bin.Dsh == "lib/bin.js"
 }
 
-const dshModel = `["deepseek-official","deepseek-v4-flash"]`
-
 func dshCommand(ctx context.Context, path, root string) (*exec.Cmd, error) {
 	patch := filepath.Join(root, "argus.yml")
 	var rows []object
@@ -52,7 +50,12 @@ func inspectDSH(ctx context.Context, i agent.Installation) agent.Installation {
 	if e != nil || i.Version == "" {
 		return i
 	}
-	h, e := probeACP(ctx, cmd)
+	c, e := startACP(cmd)
+	if e != nil {
+		return i
+	}
+	defer c.close()
+	h, e := c.initialize()
 	if e != nil || h.AgentInfo.Name != "deepseek-harness-acp" || !h.resume() {
 		return i
 	}
@@ -68,8 +71,23 @@ func inspectDSH(ctx context.Context, i agent.Installation) agent.Installation {
 		i.Reason = "尚未核验此 DSH 工具清单，仅提供诊断和回看"
 		return i
 	}
+	i.Reason = "未获取 DSH 会话模型，请检查本机配置后重新检测"
+	var data acpSession
+	if c.call("session/new", object{"cwd": dir, "mcpServers": []object{}}, &data) != nil || data.SessionID == "" {
+		return i
+	}
+	catalog, _, err := dshOptions(data)
+	if declares(h.AgentCapabilities.SessionCapabilities.Close) {
+		if c.call("session/close", object{"sessionId": data.SessionID}, nil) != nil {
+			return i
+		}
+	}
+	if err != nil {
+		return i
+	}
+	i.DefaultModel, i.Models, i.ModelSource = catalog.DefaultModel, catalog.Models, catalog.ModelSource
 	i.Reason = ""
-	i.Features = agent.Features{Image: h.AgentCapabilities.PromptCapabilities.Image, Text: true, ReadOnly: true, ProjectRead: true, Propose: true, Apply: true, Verify: true, Resume: true, Queue: true, Stream: true, Interrupt: true}
+	i.Features = agent.Features{ModelSwitch: true, Image: h.AgentCapabilities.PromptCapabilities.Image, Text: true, ReadOnly: true, ProjectRead: true, Propose: true, Apply: true, Verify: true, Resume: true, Queue: true, Stream: true, Interrupt: true}
 	return i
 }
 
