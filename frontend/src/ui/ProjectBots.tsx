@@ -1,3 +1,4 @@
+import { encodeFiles, useAttachments } from './LiveAttachments.js'
 import { Mascot, BotGreeting, BotExamples } from './BotHome.js'
 import { AgentChoice } from './AgentChoice.js'
 import { BotPlan } from './BotPlan.js'
@@ -83,7 +84,10 @@ export function ProjectBots(props: Props) {
       clearTimeout(timer)
     }
   }, [visible, botID, current])
-  const [attachment, attach] = useState<{ name: string; text: string }>()
+  const key = [bot?.ProjectID, botID, current].join('/')
+  const [fileDrafts] = useState(() => new Map<string, File[]>())
+  const attachments = useAttachments(fileDrafts, key, busy, report)
+  const hasFiles = attachments.files.length > 0
   const [deferred, defer] = useState('')
   const rule = props.rules.find((r) => r.SessionID === current)
   const pendingAction = props.sessions
@@ -126,22 +130,27 @@ export function ProjectBots(props: Props) {
     if (item && delta) rows.splice(i + delta, 0, item)
     edit({ ...form, Examples: rows })
   }
-  const key = (bot?.ID ?? '') + '/' + current
   const draft = drafts[key] ?? ''
-  const put = (value: string) => write({ ...drafts, [key]: value })
-  async function action(method: string, value: unknown) {
+  const message = draft.trim() ? draft : hasFiles ? '请查看所附文件。' : ''
+  const put = (value: string) => write((prev) => ({ ...prev, [key]: value }))
+  async function action(method: string, value: Record<string, unknown>) {
     if (busy || !bot) return false
     report('')
     lock(true)
     try {
-      const result = await host<string | Batch>(method, value)
-      const items = await host<Batch[]>('BotBatches', bot.ID)
-      receive(items)
-      selectBatch(typeof result === 'string' ? result : result.ID)
-      if (method === 'PlanBot' || (value as { Action?: string }).Action === 'append') {
+      const payload =
+        method === 'PlanBot' && hasFiles
+          ? { ...value, Files: await encodeFiles(attachments.files) }
+          : value
+      const result = await host<string | Batch>(method, payload)
+      if (method === 'PlanBot') attachments.clear()
+      if (method === 'PlanBot' || value.Action === 'append') {
         put(foreign.join('\n'))
         if (foreign.length) report('其他项目的原文已留在草稿中，请切换 Bot。')
       }
+      const items = await host<Batch[]>('BotBatches', bot.ID)
+      receive(items)
+      selectBatch(typeof result === 'string' ? result : result.ID)
       return true
     } catch (e) {
       report(String(e))
@@ -167,10 +176,15 @@ export function ProjectBots(props: Props) {
   )
   const live = !!batch?.Authorization
   async function ask() {
-    if (!batch || busy || !draft.trim()) return
+    if (!batch || busy || !message) return
     lock(true)
     try {
-      const sid = await host<string>('AskBot', { BatchID: batch.ID, Text: draft })
+      const sid = await host<string>('AskBot', {
+        BatchID: batch.ID,
+        Text: message,
+        Files: await encodeFiles(attachments.files),
+      })
+      attachments.clear()
       put('')
       props.pick(batch.ProjectID, sid)
     } catch (e) {
@@ -181,14 +195,14 @@ export function ProjectBots(props: Props) {
   }
   const planning = batch?.State === 'planning'
   const canPlan =
-    !!draft.trim() &&
+    !!message &&
     !busy &&
     !planning &&
     (!batch || batch.State === 'review' || batch.State === 'incomplete')
   const send = () => {
     if (live) {
       const retry = draft.trim().match(/^(?:帮我|请)?重试(?:一下)?\s*(#[0-9]+)$/)
-      if (retry) {
+      if (retry && !hasFiles) {
         const matches = batch?.Tasks?.filter(
           (t) =>
             t.State === 'interrupted' &&
@@ -204,7 +218,7 @@ export function ProjectBots(props: Props) {
       void ask()
       return
     }
-    if (!batch && !local.join('').trim()) {
+    if (!batch && draft.trim() && !local.join('').trim()) {
       report('请切换到标题所属项目。')
       return
     }
@@ -215,7 +229,7 @@ export function ProjectBots(props: Props) {
         BatchID: current,
         Revision: batch?.Revision ?? 0,
         Program: workers[key] ?? bot.Program,
-        Text: batch ? draft : local.join('\n'),
+        Text: batch || !draft.trim() ? message : local.join('\n'),
       })
   }
   return (
@@ -330,29 +344,6 @@ export function ProjectBots(props: Props) {
               </button>
             </BotGreeting>
           )}
-          {attachment && (
-            <Dialog title="核对附件项目" close={() => attach(undefined)}>
-              <p>
-                {attachment.name} · 属于 {project?.Name} 吗？只作为新任务材料，发送后会提供给主控。
-              </p>
-              <pre className="bot-export">{attachment.text}</pre>
-              <button
-                className="primary"
-                onClick={() => {
-                  put(
-                    draft +
-                      (draft ? '\n' : '') +
-                      attachment.name +
-                      ' ' +
-                      attachment.text.replace(/\s+/g, ' '),
-                  )
-                  attach(undefined)
-                }}
-              >
-                确认填入
-              </button>
-            </Dialog>
-          )}
           {request && (
             <div className="bot-question">
               {deferred !== request.ID ? (
@@ -369,8 +360,10 @@ export function ProjectBots(props: Props) {
               )}
             </div>
           )}
-          <div className="review-input bot-input relay-box">
+          <div className="review-input bot-input relay-box" {...attachments.events}>
+            {attachments.tray}
             <textarea
+              disabled={busy}
               aria-label="任务目标"
               placeholder={
                 live
@@ -385,6 +378,7 @@ export function ProjectBots(props: Props) {
               onChange={(e) => put(e.target.value)}
             />
             <div className="review-row">
+              {attachments.add}
               <button onClick={() => show(true)}>{project?.Name}</button>
               <span>子 Agent</span>
               <AgentChoice
@@ -397,23 +391,6 @@ export function ProjectBots(props: Props) {
                 busy={!!batch}
                 select={(v) => worker({ ...workers, [key]: v })}
               />
-              {!batch && (
-                <label className="bot-attach">
-                  附加 MD
-                  <input
-                    type="file"
-                    accept=".md"
-                    hidden
-                    onChange={async (e) => {
-                      const f = e.currentTarget.files?.[0]
-                      e.currentTarget.value = ''
-                      if (f && f.size <= 48000 && /\.md$/i.test(f.name))
-                        attach({ name: f.name, text: await f.text() })
-                      else report('请选择不超过 48 KB 的 Markdown 文档')
-                    }}
-                  />
-                </label>
-              )}
               {live && (
                 <>
                   <Dropdown
@@ -432,7 +409,8 @@ export function ProjectBots(props: Props) {
                     select={linkTo}
                   />
                   <button
-                    disabled={busy || !local.join('').trim()}
+                    title={hasFiles ? '附件仅随消息发送给主控' : undefined}
+                    disabled={busy || hasFiles || !local.join('').trim()}
                     onClick={async () => {
                       if (await control(link ? 'link' : 'append', local.join('\n'), link)) {
                         linkTo('')
@@ -448,7 +426,7 @@ export function ProjectBots(props: Props) {
                 className="primary"
                 aria-label={live ? '询问主控' : batch ? '调整方案' : '只读规划'}
                 title={live ? '询问主控' : batch ? '调整方案' : '只读规划'}
-                disabled={live ? busy || !draft.trim() : !canPlan}
+                disabled={live ? busy || !message : !canPlan}
                 onClick={send}
               >
                 {live ? '询问主控' : batch ? '调整方案' : <ArrowUp size={18} />}

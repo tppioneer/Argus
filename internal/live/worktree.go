@@ -1,6 +1,7 @@
 package live
 
 import (
+	"argus.local/desktop/internal/agent"
 	"context"
 	"errors"
 	"os"
@@ -33,6 +34,31 @@ func gitOutput(dir string, args ...string) (string, error) {
 	}
 	return string(out), nil
 }
+
+// Record intent only. The approved change creates the checkout in createTree.
+func (a *session) requestTree(info agent.Installation, batch *Batch, source *session) error {
+	if batch != nil || source != nil || !info.Features.Worktree {
+		return errors.New("当前会话不支持独立工作区，请重新选择 Agent 或关闭 worktree")
+	}
+	if branch(a.Directory) == "" {
+		return errors.New("请为独立会话选择已检出分支的 Git 项目")
+	}
+	if _, err := gitAt(a.Directory, "rev-parse", "--verify", "HEAD"); err != nil {
+		return errors.New("无法确认工作树基线，请检查 Git 安装和项目的首次提交")
+	}
+	a.Isolated = true
+	a.TaskBranch = "argus/" + a.ID
+	return nil
+}
+
+func (a *session) proposedChange(path, execution, command string) (Change, error) {
+	x, err := loadChange(a.writeDir(), path, execution, command)
+	if err == nil && a.Isolated && a.Workspace == "" {
+		x.Commit, err = gitAt(a.Directory, "rev-parse", "HEAD")
+	}
+	return x, err
+}
+
 func (a *session) writeDir() string {
 	if a.Workspace != "" {
 		return a.Workspace

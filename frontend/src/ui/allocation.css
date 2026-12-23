@@ -64,25 +64,69 @@ dialog[open]:has(.allocation) {
 .allocation p {
   margin: 0 0 6px;
 }
-.allocation-isolate {
+.composer .allocation-isolate:has(:disabled),
+.composer .allocation-isolate input:disabled {
+  cursor: not-allowed;
+}
+.composer .allocation-isolate:has(:disabled) {
+  opacity: 0.78;
+  border-style: dashed;
+}
+.composer .allocation-isolate {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  font-size: 13px;
+  cursor: pointer;
+  height: 34px;
+  margin: 0;
+  gap: 6px;
+  width: auto;
+  white-space: nowrap;
+  flex: none;
+  border: var(--rule);
+  border-radius: 9px;
+  color: var(--muted);
+  padding: 0 10px;
+  justify-content: center;
+}
+.composer .allocation-isolate input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
   cursor: pointer;
   width: 100%;
-  margin: 9px 0 0;
-  font-size: 13px;
+  height: 100%;
 }
-.allocation-isolate input {
-  width: 16px;
-  height: 16px;
-  margin: 0 0 0 3px;
-  accent-color: var(--accent);
+.composer .allocation-isolate:has(:checked) {
+  background: var(--argus-chrome-active);
+  color: var(--accent);
+  border-color: var(--accent);
 }
-.allocation-isolate small {
-  display: block;
+.composer .allocation-isolate:focus-within {
+  outline: 2px solid var(--accent);
+}
+.composer .allocation-isolate small {
+  display: none;
   color: var(--muted);
-  font-size: 13px;
+}
+.composer .allocation-isolate:focus-within small,
+.composer .allocation-isolate:hover small {
+  width: max-content;
+  max-width: min(255px, 55vw);
+  white-space: normal;
+  line-height: 1.5;
+  display: block;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  padding: 8px 12px;
+  background: var(--argus-chat-bg);
+  border: var(--rule);
+  border-radius: 8px;
+  pointer-events: none;
+  z-index: 2;
 }
 .allocation-path {
   font-size: 13px;

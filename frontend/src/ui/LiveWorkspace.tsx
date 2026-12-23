@@ -15,7 +15,7 @@ import { routing, type Pool } from './LiveModels.js'
 import { ProjectBots } from './ProjectBots.js'
 import { ExecutionHistory } from './ExecutionHistory.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowUp, ListPlus, Monitor, Plug, FilePenLine, Square, X, Zap } from 'lucide-react'
+import { ArrowUp, ListPlus, Monitor, Plug, Square, X, Zap } from 'lucide-react'
 import { livePort, type LiveSession, type Intent } from '../client/live.js'
 import { DesktopFrame, type Controls } from './Controls.js'
 import { AgentIcon } from './Agent.js'
@@ -34,7 +34,7 @@ import type { Preferences } from '../contracts/local.js'
 import { resolveDecision, type LiveDecision } from '../client/live.js'
 import { AnswerReceipt, LiveDecisionCard, DecisionInbox, type Choices } from './LiveDecision.js'
 
-import { ChangeApproval, ChangeReview, EditFile } from './LiveChange.js'
+import { ChangeApproval, ChangeReview } from './LiveChange.js'
 import './live.css'
 import './scrollbars.css'
 import './workbench-update.css'
@@ -128,14 +128,15 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     | 'settings'
     | 'projects'
     | 'inbox'
-    | 'edit'
     | 'missing'
     | 'occupancy'
     | 'records'
     | ''
   >('')
   const [pool, updatePool] = useState<Pool>({ Models: [], Loads: {}, Recent: [] })
-  const [isolated, isolate] = useState(false)
+  const [isolatedDrafts, setIsolatedDrafts] = useState<Record<string, boolean>>({})
+  const isolated = !!isolatedDrafts[projectID]
+  const isolate = (on: boolean) => setIsolatedDrafts((old) => ({ ...old, [projectID]: on }))
   const [requested, chooseModel] = useState('')
   useEffect(() => {
     let active = true
@@ -308,15 +309,21 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const reviewing = session?.Changes?.find((x) => x.CommandID === side)
   const attachments = useAttachments(memory.files, key, busy, report)
   const message = text.trim() ? text : attachments.files.length ? '请查看所附文件。' : ''
-  const canEdit =
-    (features?.StructuredEdit && !id) ||
-    (id &&
-      !session?.Imported &&
-      ready &&
-      !queueing &&
-      (features?.StructuredEdit || features?.Propose))
+  const isolationReason = !project?.Available
+    ? '请选择可用的本地项目。'
+    : !project.Branch
+      ? '需要已检出分支的 Git 项目。'
+      : probe.loading
+        ? '正在检测工作区能力…'
+        : profile.Disconnected || !program
+          ? '请先连接本机 Agent。'
+          : !features?.Worktree
+            ? agentLabel + ' 当前连接不支持受控修改与验证。'
+            : ''
+  const isolationBlocked = !id && isolated && !!isolationReason
   const planning = change?.State === 'planning' && change.ExecutionID === session?.ExecutionID
   const canSend =
+    !isolationBlocked &&
     !busy &&
     !!project?.Available &&
     !failure &&
@@ -499,7 +506,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     showCatalog(false)
     if (sending.current) return
     save()
-    isolate(false)
     open('')
     inspect('')
     enlarge(false)
@@ -515,7 +521,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   }
   const manage = () => open('projects')
   const settings = () => open('settings')
-  async function submit(action: Intent, target = '', editPath = '') {
+  async function submit(action: Intent, target = '') {
     if (sending.current || failure) return
     const include = ['new', 'send', 'enqueue', 'steer'].includes(action)
     if (include && (!message || (action !== 'steer' && !canSend))) return
@@ -526,13 +532,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       const next = await livePort.dispatch({
         ID: crypto.randomUUID(),
         ProjectID: projectID,
-        Isolated: action === 'new' && canIsolate && isolated,
+        Isolated: action === 'new' && isolated,
         Agent: agentId,
         Model: action === 'new' ? model : '',
         Action: action,
         Files:
           include && attachments.files.length ? await encodeFiles(attachments.files) : undefined,
-        EditPath: canEdit && (action === 'new' || action === 'send') ? editPath : '',
         Session: id,
         Text: include ? message : '',
         Target: target,
@@ -540,7 +545,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         Program: program,
         Directory: directory,
       })
-      isolate(false)
+      if (action === 'new') isolate(false)
       if (include) {
         drafts.delete(key)
         attachments.clear()
@@ -601,7 +606,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     }
   }
   const automatic = !id && model === 'auto' && route.models.length > 0
-  const canIsolate = !id && !isOpen && !!project?.Branch && !!features?.StructuredEdit
   const predicted = (automatic ? route.next : model === 'default' ? fixed : model) || '本机默认模型'
   const send = () => void submit(!id ? 'new' : queueing ? 'enqueue' : 'send')
   const folder = () => open('create')
@@ -1160,19 +1164,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         )}
                       </span>
                     )}
-                    {canIsolate && (
-                      <IsolationChoice checked={isolated} disabled={busy} change={isolate} />
-                    )}
-                    {canEdit && (
-                      <button
-                        className="propose-file"
-                        title="提出修改方案"
-                        aria-label="提出修改方案"
-                        disabled={!canSend}
-                        onClick={() => open('edit')}
-                      >
-                        <FilePenLine size={16} />
-                      </button>
+                    {!id && (
+                      <IsolationChoice
+                        checked={isolated}
+                        disabled={busy}
+                        change={isolate}
+                        reason={isolationReason}
+                      />
                     )}
                     {queueing ? (
                       <>
@@ -1192,16 +1190,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         )}
                       </>
                     ) : (
-                      <>
-                        <button
-                          aria-label="发送"
-                          className="send"
-                          disabled={!canSend}
-                          onClick={send}
-                        >
-                          <ArrowUp size={18} />
-                        </button>
-                      </>
+                      <button aria-label="发送" className="send" disabled={!canSend} onClick={send}>
+                        <ArrowUp size={18} />
+                      </button>
                     )}
                     {state === 'testing' && (
                       <button
@@ -1225,6 +1216,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     )}
                   </div>
                 </section>
+                {isolationBlocked && (
+                  <p role="status" className="isolation-warning">
+                    {isolationReason}请更换 Agent、项目或取消 worktree 后发送。
+                  </p>
+                )}
                 <footer>
                   <Monitor size={14} />
                   <button className="live-path" title={directory} onClick={manage}>
@@ -1328,16 +1324,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       )}
       {dialog === 'records' && session && (
         <ExecutionHistory session={session} close={() => open('')} />
-      )}
-      {dialog === 'edit' && (
-        <EditFile
-          path=""
-          close={() => open('')}
-          save={(value) => {
-            open('')
-            if (value) void submit(id ? 'send' : 'new', '', value)
-          }}
-        />
       )}
       {(dialog === 'settings' || dialog === 'profile') && (
         <LiveSettings

@@ -267,66 +267,13 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.live .composer .send,
-.live .composer .propose-file {
+.live .composer .send {
   flex: none;
 }
-.live .composer .propose-file {
-  width: 28px;
-  height: 30px;
+.isolation-warning {
+  margin: 6px 0;
   color: var(--muted);
-  margin-left: auto;
-}
-.live .composer .propose-file:hover {
-  color: var(--accent);
-  background: var(--hover);
-}
-.live .composer .propose-file + .send {
-  margin-left: 0;
-}
-.live .composer .allocation-isolate {
-  position: relative;
-  width: auto;
-  white-space: nowrap;
-  flex: none;
-  border: var(--rule);
-  border-radius: 9px;
-  color: var(--muted);
-  padding: 0 10px;
-  justify-content: center;
-}
-.live .composer .allocation-isolate input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-  width: 100%;
-  height: 100%;
-}
-.live .composer .allocation-isolate:has(:checked) {
-  background: var(--argus-chrome-active);
-  color: var(--accent);
-  border-color: var(--accent);
-}
-.live .composer .allocation-isolate:focus-within {
-  outline: 2px solid var(--accent);
-}
-.live .composer .allocation-isolate small {
-  display: none;
-}
-.live .composer .allocation-isolate:focus-within small,
-.live .composer .allocation-isolate:hover small {
-  display: block;
-  position: absolute;
-  bottom: calc(100% + 6px);
-  right: 0;
-  padding: 8px 12px;
-  background: var(--argus-chat-bg);
-  border: var(--rule);
-  border-radius: 8px;
-  pointer-events: none;
-  z-index: 2;
+  font-size: 13px;
 }
 .live .write-space .fixed-agent:has(.dropdown) {
   overflow: visible;

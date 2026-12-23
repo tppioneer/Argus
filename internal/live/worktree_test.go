@@ -1,6 +1,7 @@
 package live
 
 import (
+	"argus.local/desktop/internal/agent"
 	"os"
 	"path/filepath"
 	"testing"
@@ -166,13 +167,14 @@ func TestStandaloneWorkspace(t *testing.T) {
 	a.Directory = repo
 	a.ProjectID = project.ID
 	a.ID = uid()
-	a.Isolated = true
-	a.TaskBranch = "argus/" + a.ID
-	x, e := loadChange(repo, "sum.js", uid(), uid())
-	if e != nil {
+	info := agent.Installation{Features: agent.Features{Worktree: true}}
+	if e := a.requestTree(info, nil, nil); e != nil {
 		t.Fatal(e)
 	}
-	x.Commit = git("rev-parse", "HEAD")
+	x, e := a.proposedChange("sum.js", uid(), uid())
+	if e != nil || x.Commit != git("rev-parse", "HEAD") || a.Workspace != "" || git("branch", "--list", a.TaskBranch) != "" {
+		t.Fatal("expected a pinned proposal before creating a worktree", e)
+	}
 	x.After = "module.exports = 2\n"
 	if e = s.apply(a, &x); e != nil {
 		t.Fatal(e)
@@ -181,6 +183,10 @@ func TestStandaloneWorkspace(t *testing.T) {
 	actual, gotErr := os.Stat(a.writeDir())
 	if wantErr != nil || gotErr != nil || !os.SameFile(expected, actual) || !a.validTree() {
 		t.Fatal("dedicated checkout expected")
+	}
+	written, err := os.ReadFile(filepath.Join(a.writeDir(), x.Path))
+	if err != nil || string(written) != x.After {
+		t.Fatal("apply to dedicated checkout", err)
 	}
 	original, err := os.ReadFile(path)
 	if err != nil || string(original) != x.Before {

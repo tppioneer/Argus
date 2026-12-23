@@ -170,46 +170,6 @@ export function ChangeApproval({
   )
 }
 
-export function EditFile({
-  path,
-  close,
-  save,
-}: {
-  path: string
-  close: () => void
-  save: (value: string) => void
-}) {
-  const [value, set] = useState(path)
-  return (
-    <Dialog title="提出修改方案" close={close}>
-      <div className="live-edit">
-        <label>
-          项目相对路径
-          <input
-            value={value}
-            onChange={(e) => set(e.target.value)}
-            placeholder="例如 src/sum.js"
-            aria-label="项目相对路径"
-          />
-        </label>
-        <p>
-          发送时会将指定文件全文和你的要求交给当前模型。支持 64 KiB 以内的
-          Go、JavaScript、TypeScript 和 Python 源码。请勿发送凭据。
-        </p>
-        <p>先看方案和差异。写入与测试分别确认。</p>
-        <div className="decision-buttons">
-          <button className="secondary" onClick={() => save('')}>
-            取消
-          </button>
-          <button className="primary" disabled={!value.trim()} onClick={() => save(value.trim())}>
-            发送并提出方案
-          </button>
-        </div>
-      </div>
-    </Dialog>
-  )
-}
-
 export function ChangeReview({
   changes,
   select,

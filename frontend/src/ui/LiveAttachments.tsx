@@ -130,7 +130,7 @@ export function useAttachments(
         <button
           type="button"
           className="attach"
-          title="添加附件 · 可拖入文件或粘贴截图"
+          title="添加附件"
           aria-label="添加附件"
           disabled={busy}
           onClick={() => picker.current?.click()}

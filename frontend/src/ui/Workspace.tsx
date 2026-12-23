@@ -256,6 +256,14 @@ export function Draft({
               }
             />
           )}
+          {!session && connected && (
+            <IsolationChoice
+              simulation
+              checked={nav.isolated}
+              disabled={busy}
+              change={nav.setIsolated}
+            />
+          )}
           <button className="send" aria-label="发送" disabled={!canSend} onClick={submit}>
             <ArrowUp size={19} />
           </button>
@@ -280,14 +288,6 @@ export function Draft({
           </span>
         )}
       </footer>
-      {!session && connected && isAutomatic(model) && (
-        <IsolationChoice
-          simulation
-          checked={nav.isolated}
-          disabled={busy}
-          change={nav.setIsolated}
-        />
-      )}
     </div>
   )
 }

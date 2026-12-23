@@ -32,8 +32,7 @@
   padding: 7px;
   border-radius: 8px;
 }
-.live-approval input,
-.live-edit input {
+.live-approval input {
   border: var(--rule);
   border-radius: 9px;
   padding: 8px 10px;
@@ -51,12 +50,6 @@
 }
 .live .live-approval .primary {
   margin-left: 0;
-}
-.live-edit p {
-  font-size: 13px;
-  line-height: 1.7;
-  margin: 13px 0;
-  color: var(--muted);
 }
 .live-inbox .live-approval {
   margin-top: 18px;

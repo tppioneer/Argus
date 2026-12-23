@@ -917,12 +917,13 @@ export function createMock(options: MockOptions = {}) {
       return ok({ projectId: entry.id })
     }
     if (c.type === 'createSession') {
-      if (!state.projects.some((p) => p.id === c.projectId))
-        return fail('PROJECT_UNAVAILABLE', '请选择已打开的项目。')
+      const project = state.projects.find((p) => p.id === c.projectId)
+      if (!project) return fail('PROJECT_UNAVAILABLE', '请选择已打开的项目。')
       if (state.codex.status !== 'connected') return fail('NOT_CONNECTED', '请先连接 Codex。')
       if (!allModels(state).includes(c.modelId))
         return fail('MODEL_UNAVAILABLE', '请选择已启用的模型。')
       const s = makeSession(c.projectId, c.modelId)
+      if (c.isolated) s.workspace = isolatedWorkspace(project, s.id)
       changed(s)
       return ok({ projectId: s.projectId, sessionId: s.id })
     }

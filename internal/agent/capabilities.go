@@ -10,6 +10,7 @@ import (
 )
 
 type Features struct {
+	Worktree                                                                                       bool `json:",omitempty"`
 	ModelSwitch                                                                                    bool `json:",omitempty"`
 	Image                                                                                          bool `json:",omitempty"`
 	ProjectRead, Propose, Apply, Verify, Permission                                                bool
@@ -155,6 +156,9 @@ func (c *Catalog) inspect(a Adapter, item Installation, force bool) Installation
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	result := a.Inspect(ctx, item)
+	// Worktree isolation is supplied by the host for the full controlled edit flow.
+	f := &result.Features
+	f.Worktree = result.Usable() && f.Propose && f.Apply && f.Verify
 	after, _ := os.Stat(path)
 	if !sameFile(before, after) {
 		return changed(id, path)

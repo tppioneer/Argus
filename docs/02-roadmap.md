@@ -1,6 +1,6 @@
 # Argus 首版迭代与版本规划
 
-[FIX-31](116-workbench-controls.md)　合并 #31–#33，计划发布 Windows 0.6.0.111 体验版。
+[FIX-31](116-workbench-controls.md)　合并 #31–#33，完成交互与主机修订，合并交付 Windows 0.6.0.111 体验版。
 
 [AG-25 至 AG-27](115-session-models.md)　依次完成 AG-25 能力契约、AG-26 DSH、AG-27 ZCode，合并为 Windows 0.6.0.110 体验版。
 

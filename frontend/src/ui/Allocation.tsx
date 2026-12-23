@@ -1,3 +1,5 @@
+import { useId } from 'react'
+import { GitBranch } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { agentName } from '../client/agents.js'
 import type { Project, Session } from '../contracts/argus.js'
@@ -11,27 +13,37 @@ export function IsolationChoice({
   disabled,
   change,
   simulation = false,
+  reason,
 }: {
   checked: boolean
   disabled: boolean
   change: (on: boolean) => void
   simulation?: boolean
+  reason?: string
 }) {
+  const hintId = useId()
+  const hint =
+    reason || (simulation ? '发送时创建模拟分支和目录。' : '批准首次修改后创建独立分支和工作树。')
+  const locked = disabled || (!!reason && !checked)
   return (
     <label
       className="allocation-isolate"
-      title={simulation ? '发送时创建模拟分支和目录。' : '批准首次修改后创建独立分支和工作树。'}
+      title={hint}
+      tabIndex={locked ? 0 : undefined}
+      aria-describedby={hintId}
     >
       <input
         type="checkbox"
         aria-label="使用独立工作区"
+        aria-describedby={hintId}
         checked={checked}
-        disabled={disabled}
+        disabled={locked}
         onChange={(e) => change(e.target.checked)}
       />
-      使用独立工作区
-      <small>
-        {simulation ? '发送时创建模拟分支和目录。' : '批准首次修改后创建独立分支和工作树。'}
+      <GitBranch size={15} aria-hidden="true" />
+      worktree
+      <small id={hintId} role="tooltip">
+        {hint}
       </small>
     </label>
   )

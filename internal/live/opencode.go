@@ -82,6 +82,11 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		a = newSession()
 		a.Session = Session{ID: uid(), Profile: info.Agent, Program: info.Path, ProjectID: c.ProjectID, Directory: c.Directory, Installation: info, Version: info.Version, Title: string([]rune(c.Text)[:min(32, len([]rune(c.Text)))]), State: "ready"}
 		a.inherit(source)
+		if c.Isolated {
+			if err := a.requestTree(info, batch, source); err != nil {
+				return "", err
+			}
+		}
 		if err := s.allocate(a, c.Model, info, batch != nil); err != nil {
 			return "", err
 		}
@@ -216,7 +221,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		}
 		execution := uid()
 		if c.EditPath != "" {
-			x, e := loadChange(a.writeDir(), c.EditPath, execution, c.ID)
+			x, e := a.proposedChange(c.EditPath, execution, c.ID)
 			if e != nil {
 				return "", e
 			}

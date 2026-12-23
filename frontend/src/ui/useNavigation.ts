@@ -345,6 +345,7 @@ export function useNavigation(
       if (!id) {
         const created = await dispatch({
           type: 'createSession',
+          ...(isolated ? { isolated: true } : {}),
           commandId: crypto.randomUUID(),
           projectId: project.id,
           modelId: model,

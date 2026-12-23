@@ -282,7 +282,7 @@ export type Command = { commandId: string } & (
   | { type: 'relayResume' }
   | { type: 'connect' }
   | { type: 'openProject'; path: string }
-  | { type: 'createSession'; projectId: string; modelId: string }
+  | { type: 'createSession'; projectId: string; modelId: string; isolated?: boolean }
   | {
       type: 'send'
       sessionId: string

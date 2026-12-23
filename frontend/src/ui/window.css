@@ -202,7 +202,7 @@ nav {
 }
 nav button,
 .tree > button,
-.tree > div:not(.label) button {
+.tree > div:not(.label) button:where(:not(dialog *)) {
   width: 100%;
   justify-content: flex-start;
   gap: 13px;
@@ -237,7 +237,7 @@ button.active {
   line-height: 1;
 }
 .tree > button,
-.tree > div:not(.label) button {
+.tree > div:not(.label) button:where(:not(dialog *)) {
   gap: 10px;
   height: 38px;
   font-weight: 455;
@@ -425,6 +425,8 @@ dialog::backdrop {
   backdrop-filter: blur(4px);
 }
 dialog header {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   margin-bottom: 18px;
 }
@@ -437,6 +439,10 @@ dialog h3 {
   font-weight: 530;
 }
 dialog header button {
+  flex: 0 0 28px;
+  padding: 0;
+  justify-content: center;
+  align-items: center;
   border-radius: 50%;
   background: var(--argus-chat-surface);
   width: 28px;

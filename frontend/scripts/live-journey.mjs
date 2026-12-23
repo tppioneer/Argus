@@ -19,7 +19,8 @@ export async function liveJourney(run) {
   delete process.env.OPENAI_API_KEY
   delete process.env.CODEX_API_KEY
   let mcpCalls = 0,
-    attachmentDelivery = false
+    attachmentDelivery = false,
+    botMaterials = false
   let calls = 0,
     release
   const gate = new Promise((done) => {
@@ -41,7 +42,14 @@ export async function liveJourney(run) {
       return
     }
     const chunks = []
-    for await (const chunk of req) if (!calls) chunks.push(chunk)
+    for await (const chunk of req) if (!calls || calls === 8) chunks.push(chunk)
+    if (calls === 8) {
+      const body = Buffer.concat(chunks).toString()
+      botMaterials =
+        body.includes('controller-markdown') &&
+        body.includes('controller-text') &&
+        !body.includes('removed-material')
+    }
     if (!calls) {
       const body = Buffer.concat(chunks).toString()
       attachmentDelivery =
@@ -634,10 +642,25 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         'baseline',
       )
       const input = page.getByRole('textbox', { name: 'Codex 消息' })
-      await input.fill('修正求和方法。')
-      await click('提出修改方案')
-      await page.getByRole('textbox', { name: '项目相对路径' }).fill('sum.js')
-      await click('发送并提出方案')
+      // Seed an existing proposal through the host to exercise review and approval.
+      assert.equal(await page.getByRole('button', { name: '提出修改方案' }).count(), 0)
+      await page.evaluate(async () => {
+        const service = 'argus.local/desktop/internal/live.Service.'
+        const snap = await window.wails.Call.ByName(service + 'Snapshot')
+        const id = document.querySelector('aside .thread.active[data-record]').dataset.record
+        const a = snap.Sessions.find((s) => s.ID === id)
+        await window.wails.Call.ByName(service + 'Dispatch', {
+          ID: crypto.randomUUID(),
+          Action: 'send',
+          Agent: 'codex',
+          Text: '修正求和方法。',
+          EditPath: 'sum.js',
+          Program: a.Program,
+          Session: id,
+          ProjectID: a.ProjectID,
+          Directory: a.Directory,
+        })
+      })
       await page.getByText('确认修改方案 v1').waitFor()
       await page.getByRole('textbox', { name: '调整方案' }).fill('保持原函数的两个入参。')
       await capture('codex-revision')
@@ -771,8 +794,31 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         .click()
       await page.getByRole('dialog').waitFor({ state: 'detached' })
       await draft.fill('#1050 搜索\n#1051 上传\n#1052 分页\n#1053 订单\n#1054 提交\n#1055 返回搜索')
+      const beforeFiles = await draft.inputValue()
+      const picker = page.waitForEvent('filechooser')
+      await page.locator('.bot-input .attach').click()
+      await (
+        await picker
+      ).setFiles([
+        {
+          name: 'notes.md',
+          mimeType: 'text/markdown',
+          buffer: Buffer.from('# controller-markdown'),
+        },
+        { name: 'details.txt', mimeType: 'text/plain', buffer: Buffer.from('controller-text') },
+        { name: 'skip.txt', mimeType: 'text/plain', buffer: Buffer.from('removed-material') },
+      ])
+      await click('预览 notes.md')
+      const preview = page.getByRole('dialog', { name: '附件预览' })
+      await preview.getByText('# controller-markdown').waitFor()
+      await preview.getByRole('button', { name: '关闭' }).click()
+      await click('移除 skip.txt')
+      assert.equal(await draft.inputValue(), beforeFiles)
+      assert.equal(calls, 8)
       await click('只读规划')
       await page.getByText('6 条来源 · 4 项任务').waitFor()
+      assert.ok(botMaterials)
+      assert.equal(await page.locator('.bot-input .attachment-tray').count(), 0)
       await draft.fill('拆分订单和提交')
       await draft.press('Enter')
       await page.getByText('6 条来源 · 5 项任务').waitFor()
@@ -922,6 +968,12 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await row.locator('..').locator('button[title="归档"]').click()
       const confirmation = page.getByRole('dialog', { name: '归档会话', exact: true })
       await confirmation.getByText(/将在 Argus 和 Codex 中同时归档/).waitFor()
+      const bounds = await confirmation.locator('header').evaluate((header) => {
+        const close = header.querySelector('button').getBoundingClientRect()
+        const title = header.querySelector('h2').getBoundingClientRect()
+        return [close.width, close.height, title.height < 32, title.right < close.left]
+      })
+      assert.deepEqual(bounds, [28, 28, true, true])
       await capture('codex-sync-archive')
       await confirmation.getByRole('button', { name: '取消', exact: true }).click()
       await confirmation.waitFor({ state: 'hidden' })

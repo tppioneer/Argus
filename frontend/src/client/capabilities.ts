@@ -2,7 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type Features = Partial<
   Record<
-    'ModelSwitch' | 'Image' | 'ProjectRead' | 'Propose' | 'Apply' | 'Verify' | 'Permission',
+    | 'Worktree'
+    | 'ModelSwitch'
+    | 'Image'
+    | 'ProjectRead'
+    | 'Propose'
+    | 'Apply'
+    | 'Verify'
+    | 'Permission',
     boolean
   >
 > &

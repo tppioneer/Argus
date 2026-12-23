@@ -25,6 +25,9 @@ func (s *Service) Dispatch(c Command) (string, error) {
 	return s.dispatch(c, nil)
 }
 func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
+	if c.Isolated && c.Action != "new" {
+		return "", stale
+	}
 	if err := c.validateFiles(); err != nil {
 		return "", err
 	}
@@ -121,11 +124,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 
 		a.inherit(source)
 		if c.Isolated {
-			if batch != nil || source != nil || !info.Features.StructuredEdit || branch(a.Directory) == "" {
-				return "", errors.New("请为独立会话选择已检出分支的 Git 项目")
+			if err := a.requestTree(info, batch, source); err != nil {
+				return "", err
 			}
-			a.Isolated = true
-			a.TaskBranch = "argus/" + a.ID
 		}
 		if err = s.allocate(a, c.Model, info, batch != nil); err != nil {
 			return "", err
@@ -197,13 +198,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		if !features.StructuredEdit || !(c.Action == "new" || c.Action == "send") {
 			return "", errors.New("当前连接仅支持只读对话")
 		}
-		change, err = loadChange(a.writeDir(), c.EditPath, it.ExecutionID, c.ID)
-		if err != nil {
-			return "", err
-		}
-	}
-	if change.Path != "" && a.Isolated && a.Workspace == "" {
-		change.Commit, err = gitAt(a.Directory, "rev-parse", "HEAD")
+		change, err = a.proposedChange(c.EditPath, it.ExecutionID, c.ID)
 		if err != nil {
 			return "", err
 		}

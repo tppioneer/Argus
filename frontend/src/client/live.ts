@@ -100,7 +100,6 @@ type Command = {
   Agent?: string
   Model?: string
   Files?: { Name: string; Data: string }[]
-  EditPath?: string
   ID: string
   ProjectID: string
   Action: Intent

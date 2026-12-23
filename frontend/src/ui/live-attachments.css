@@ -1,3 +1,4 @@
+.project-bots .bot-input .review-row > .attach,
 .live .composer .attach {
   flex: none;
   width: 29px;
@@ -5,6 +6,7 @@
   border-radius: 8px;
   color: var(--muted);
 }
+.project-bots .bot-input .review-row > .attach:hover,
 .live .composer .attach:hover {
   color: var(--accent);
   background: var(--argus-chat-tint);

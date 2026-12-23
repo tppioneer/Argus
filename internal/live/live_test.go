@@ -2,6 +2,7 @@ package live
 
 import (
 	"database/sql"
+	"encoding/base64"
 	"fmt"
 	"io"
 	"net/http"
@@ -32,7 +33,7 @@ func TestCodexConversation(t *testing.T) {
 	gate := make(chan struct{})
 	var interrupt, ask, answerSeen, plan, updatingTask atomic.Bool
 	var calls atomic.Int32
-	var guideSeen, filesSeen, changedModel atomic.Bool
+	var guideSeen, filesSeen, changedModel, materialsSeen atomic.Bool
 	var holdTasks, stopFirstTask atomic.Bool
 	release := make(chan struct{})
 	awaitRelease := func(r *http.Request) {
@@ -76,6 +77,9 @@ func TestCodexConversation(t *testing.T) {
 			text = string(encode(object{"summary": "明确求和返回值", "verification": "运行求和测试", "content": "module.exports = (a,b) => { return a+b; };\n"}))
 		}
 		if strings.Contains(string(b), "Sources") && strings.Contains(string(b), "Checks") {
+			if strings.Contains(string(b), "controller-markdown") && strings.Contains(string(b), "controller-text") {
+				materialsSeen.Store(true)
+			}
 			groups := [][]int{{1, 6}, {2}, {3}, {4, 5}}
 			if strings.Contains(string(b), "split-order") {
 				groups = [][]int{{1, 6}, {2}, {3}, {4}, {5}}
@@ -503,7 +507,14 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("plan pending")
 		return Batch{}
 	}
-	batch := preview(PlanIntent{ID: uid(), BotID: bot.ID, Text: "#1052 search\n#1051 upload\npage\norder\nsubmit\nfilter"}, 4)
+	materials := []Attachment{
+		{Name: "notes.md", Data: base64.StdEncoding.EncodeToString([]byte("# controller-markdown"))},
+		{Name: "sample.txt", Data: base64.StdEncoding.EncodeToString([]byte("controller-text"))},
+	}
+	batch := preview(PlanIntent{ID: uid(), BotID: bot.ID, Files: materials, Text: "#1052 search\n#1051 upload\npage\norder\nsubmit\nfilter"}, 4)
+	if !materialsSeen.Load() {
+		t.Fatal("planner did not receive both attachments")
+	}
 	batch = preview(PlanIntent{ID: uid(), BotID: bot.ID, BatchID: batch.ID, Revision: batch.Revision, Text: "split-order"}, 5)
 	deliveryScope, e := s.PlanDelivery(batch.ID, batch.Revision)
 	if e != nil || deliveryScope.Head != git("rev-parse", "HEAD") || filepath.Clean(deliveryScope.Remote) != filepath.Clean(remote) {
