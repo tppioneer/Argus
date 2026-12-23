@@ -73,6 +73,33 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		}
 		applySessionModels(&info, a.Installation)
 	}
+	if c.expectedTask != "" {
+		if a == nil || a.TaskID != c.expectedTask {
+			return "", stale
+		}
+		b, e := batchFrom(s.db, a.BatchID)
+		if e != nil || b.Revision != c.expectedRevision {
+			return "", stale
+		}
+	}
+	if a != nil && a.TaskID != "" && (c.Action == "send" || c.Action == "steer" || c.Action == "enqueue") {
+		if c.EditPath == "" {
+			if err := s.reviewWorker(a, c); err != nil {
+				return "", err
+			}
+			if c.Action == "send" {
+				b, e := batchFrom(s.db, a.BatchID)
+				if e != nil {
+					return "", e
+				}
+				for _, t := range b.Tasks {
+					if t.ID == a.TaskID && t.State != "analyzed" {
+						return "", errors.New("请在 Bot 核对任务结果和范围后再继续")
+					}
+				}
+			}
+		}
+	}
 	if a != nil && a.archiving {
 		return "", errors.New("正在同步归档状态")
 	}
@@ -271,6 +298,13 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 				return "", unavailable
 			}
 			return "", err
+		}
+		if a.TaskID != "" && change.Path == "" {
+			b, e := s.linkAfterReply(a, it.ExecutionID)
+			if e != nil {
+				return "", e
+			}
+			a.initialBatch = b
 		}
 		if a.State == "waiting_model" {
 			return s.waitForModel(a, c, it, "")

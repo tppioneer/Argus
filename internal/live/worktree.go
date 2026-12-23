@@ -158,7 +158,7 @@ func (s *Service) editTask(a *session, x *Change) (*Batch, error) {
 	return nil, stale
 }
 
-var issueNumber = regexp.MustCompile(`#[0-9]+`)
+var issueNumber = regexp.MustCompile(`[0-9]{4,}|#[0-9]{1,3}\b`)
 
 func (b *Batch) references(t Task, text string) bool {
 	for _, n := range t.Sources {

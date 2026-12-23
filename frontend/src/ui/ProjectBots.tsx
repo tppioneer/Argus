@@ -127,11 +127,22 @@ export function ProjectBots(props: Props) {
   const [fileDrafts] = useState(() => new Map<string, File[]>())
   const attachments = useAttachments(fileDrafts, key, busy, report)
   const hasFiles = attachments.files.length > 0
-  const [deferred, defer] = useState('')
-  const rule = props.rules.find((r) => r.SessionID === batch?.ID)
+  const [postponed, later] = useState<string[]>([])
+  const defer = (id: string) =>
+    later((prev) => (id ? [...prev, id] : prev.filter((x) => x !== request?.ID)))
+  const query = conversation?.Messages?.some((m) => m.Kind === 'query')
+  const rule =
+    props.rules.find((r) => r.SessionID === batch?.ID) ??
+    (query ? props.rules.find((r) => active.some((b) => b.ID === r.SessionID)) : undefined)
   const pendingAction = props.sessions
     .flatMap((s) => s.Decisions ?? [])
-    .find((d) => d.State === 'pending' && batch?.Tasks?.some((t) => t.SessionID === d.SessionID))
+    .find(
+      (d) =>
+        d.State === 'pending' &&
+        (query ? active : batch ? [batch] : []).some((b) =>
+          b.Tasks?.some((t) => t.SessionID === d.SessionID),
+        ),
+    )
   const request = rule ?? pendingAction
 
   if (!visible) return null
@@ -353,7 +364,28 @@ export function ProjectBots(props: Props) {
                 name={bot.Name}
                 messages={conversation?.Messages}
                 batches={active}
-                open={selectBatch}
+                open={(id) => {
+                  const origin = scoped.find((x) => x.Batches?.includes(id))
+                  if (origin) openThread(origin, id)
+                }}
+                propose={(value) => put(draft ? draft + '\n' + value : value)}
+                follow={(b, t, text) => {
+                  if (!conversation || busy) return
+                  lock(true)
+                  host<string>('FollowBotTask', {
+                    ID: crypto.randomUUID(),
+                    BatchID: b.ID,
+                    Revision: b.Revision,
+                    TaskID: t.ID,
+                    ConversationID: conversation.ID,
+                    ExecutionID: t.ExecutionID,
+                    SessionID: t.SessionID,
+                    Text: text,
+                  })
+                    .then(() => panel('项目任务'))
+                    .catch((e) => report(String(e)))
+                    .finally(() => lock(false))
+                }}
               />
               {batch && (
                 <div className="bot-bubble">
@@ -396,11 +428,23 @@ export function ProjectBots(props: Props) {
           )}
           {request && (
             <div className="bot-question">
-              {deferred !== request.ID ? (
+              <strong>需要你决定</strong>
+              {rule && rule.SessionID !== batch?.ID && (
+                <button
+                  className="guide"
+                  onClick={() => {
+                    const c = scoped.find((x) => x.Batches?.includes(rule.SessionID))
+                    if (c) openThread(c, rule.SessionID)
+                  }}
+                >
+                  回到原对话
+                </button>
+              )}
+              {!postponed.includes(request.ID) ? (
                 <>
                   {props.renderDecision(request, () => defer(request.ID))}
                   {pendingAction === request && (
-                    <button onClick={() => props.pick(batch!.ProjectID, request.SessionID)}>
+                    <button onClick={() => props.pick(bot.ProjectID, request.SessionID)}>
                       回到来源会话
                     </button>
                   )}

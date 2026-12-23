@@ -35,6 +35,7 @@ export const newBot = (project: string, program: string): ProjectBot => ({
   ],
 })
 export type BotTask = {
+  Follows?: { ID: string; Source: string; SessionID: string; ExecutionID: string; State: string }[]
   Attempt?: string
   QueuePosition?: number
   Integrated?: boolean

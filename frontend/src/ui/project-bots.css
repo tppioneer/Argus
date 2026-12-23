@@ -747,3 +747,30 @@ dialog[open]:has(> .bot-roles) {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+.bot-candidates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 0;
+}
+.bot-candidates button {
+  display: grid;
+  text-align: left;
+  gap: 6px;
+  border: var(--rule);
+  padding: 12px;
+  border-radius: 12px;
+}
+.project-bots .bot-question {
+  width: var(--lane);
+  margin: 6px auto;
+  border: var(--rule);
+  border-radius: 16px;
+  padding: 14px;
+  background: var(--argus-chat-surface);
+}
+.bot-question > strong {
+  display: inline-block;
+  margin: 0 12px 10px 0;
+  color: var(--muted);
+}

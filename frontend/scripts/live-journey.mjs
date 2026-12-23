@@ -843,6 +843,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('确认本版')
       await page.getByText(/本版已确认/).waitFor()
       await capture('codex-bot-plan')
+      await page.locator('.bot-question').getByText('人工审核').waitFor()
+      await capture('codex-bot-question')
       await page.locator('.bot-question').getByText('人工审核').click()
       await click('待处理')
       await page

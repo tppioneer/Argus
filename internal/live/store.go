@@ -79,6 +79,8 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	expectedTask                                                string
+	expectedRevision                                            int
 	Files                                                       []Attachment `json:",omitempty"`
 	TargetRevision                                              int64        `json:",omitempty"`
 	Isolated                                                    bool         `json:",omitempty"`

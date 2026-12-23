@@ -159,6 +159,20 @@ func (s *Service) taskProjection(rows []Batch) {
 		b := &rows[i]
 		for k := range b.Tasks {
 			t := &b.Tasks[k]
+			for j := range t.Follows {
+				note := &t.Follows[j]
+				if a := s.sessions[note.SessionID]; a != nil && a.TaskID == t.ID && a.BatchID == b.ID {
+					if n, ok := a.index[note.ID]; ok {
+						item := a.Items[n]
+						if item.ID == note.ID && item.ExecutionID != "" {
+							note.State = "pendingDelivery"
+							if item.State == "accepted" || item.State == "recorded" || item.State == "complete" && item.Native != "" {
+								note.State = "delivered"
+							}
+						}
+					}
+				}
+			}
 			if t.State == "running" {
 				active++
 				if a := s.sessions[t.SessionID]; a != nil && a.ExecutionID == t.ExecutionID {

@@ -328,6 +328,17 @@ export function BotPlan({
                 </button>
               </div>
             )}
+            {task.Follows?.map((m) => (
+              <p key={m.ID}>
+                同范围补充 ·{' '}
+                {m.State === 'delivered'
+                  ? '已送达原会话'
+                  : m.State === 'pendingDelivery'
+                    ? '待确认送达'
+                    : '已关联 · 待送达'}{' '}
+                · {m.SessionID.slice(0, 10)}
+              </p>
+            ))}
             {task.SessionID && (
               <dl className="delegate-binding">
                 <dt>执行者</dt>

@@ -682,3 +682,7 @@ OrganizeSession 的 pin 与 unpin 只改变置顶标志，保留列表归属及�
 | SaveBotDraft | botId、conversationId、text、revision → 新修订。界面串行提交 |
 | PostBotMessage | PlanIntent 增加 ConversationID。ID 为唯一输入号，正文与主动附件分开校验。返回当前批次 ID，纯对话可为空。进度以重新读取的投影为准 |
 | ApprovePlan | Approval 增加 Deferred 和 Start。Deferred 是当前计划中未授权的 ID 集合，其他任务是选中集合。Start 只与仅分析一起生效。调整后必须重新核对修订和依赖 |
+
+### BV5-04、05 的实际绑定
+
+ControlBatch 增加 cancel、replace 和 recheck，仅在持有当前修订且尚无执行时改选。FollowBotTask 接收 ID、ConversationID、BatchID、TaskID、ExecutionID、SessionID、Revision、Text。先记录原任务和补充，再按原线程能力发起引导或续问。linked、pendingDelivery、delivered 由任务 Follows 返回。业务决定和原生提问继续走 ResolveDecision，使用原请求、范围摘要、修订和执行号。

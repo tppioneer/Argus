@@ -1,0 +1,161 @@
+package live
+
+import (
+	"errors"
+	"strings"
+)
+
+type FollowRequest struct {
+	ID, ConversationID, BatchID, TaskID, ExecutionID, SessionID, Text string
+	Revision                                                          int
+}
+type FollowNote struct{ ID, Source, ExecutionID, SessionID, State string }
+
+func proposesWork(text string) bool {
+	return includes(strings.ToLower(text), "重构", "重写", "改写", "修改代码", "写入", "提交", "推送", "执行命令", "创建分支", "部署", "另开", "新任务", "git ", "commit", "push", "rewrite", "refactor", "deploy")
+}
+
+// User text in a worker cannot elevate that assignment. Redirect proposals
+// to its owning conversation without starting another turn or allocating tools.
+func (s *Service) reviewWorker(a *session, c Command) error {
+	b, e := batchFrom(s.db, a.BatchID)
+	if e != nil || b.ProjectID != a.ProjectID {
+		return stale
+	}
+	for _, t := range b.Tasks {
+		if t.ID != a.TaskID || a.ID != t.SessionID {
+			continue
+		}
+		if t.Attempt == "" || a.Program != t.Program || a.Installation.Agent != t.Agent {
+			return stale
+		}
+		outside := proposesWork(c.Text)
+		for _, id := range issueNumber.FindAllString(c.Text, -1) {
+			if !b.references(t, id) {
+				outside = true
+			}
+		}
+		if !outside {
+			return nil
+		}
+		var topic string
+		if s.db.QueryRow("SELECT conversation FROM bot_links WHERE batch=?", b.ID).Scan(&topic) != nil {
+			return stale
+		}
+		if len(c.Text) > 64000 {
+			return stale
+		}
+		_, e = s.db.Exec(`INSERT OR IGNORE INTO bot_messages(id,conversation,kind,body,ref) VALUES(?,?,'proposal',?,?)`, c.ID, topic, "来自「"+t.Title+"」的请求超出本次任务范围，未交给执行者。\n"+c.Text, b.ID)
+		if e != nil {
+			return e
+		}
+		return errors.New("超出当前任务范围，已转交我的 Bot，未执行。可回到主对话另拟方案")
+	}
+	return stale
+}
+
+func (s *Service) FollowBotTask(c FollowRequest) (string, error) {
+	s.mu.Lock()
+	if s.closed || s.broken {
+		s.mu.Unlock()
+		return "", unavailable
+	}
+	b, e := batchFrom(s.db, c.BatchID)
+	var topic string
+	if e != nil || b.Revision != c.Revision || b.Authorization == "" || len(c.ID) < 8 || len(c.ID) > 100 || s.db.QueryRow("SELECT id FROM bot_conversations WHERE id=? AND bot=?", c.ConversationID, b.BotID).Scan(&topic) != nil {
+		s.mu.Unlock()
+		return "", stale
+	}
+	p, e := s.botProject(b.ProjectID)
+	if e != nil || s.ownSources(p, []string{c.Text}) != nil || proposesWork(c.Text) || strings.TrimSpace(c.Text) == "" || len(c.Text) > 32000 {
+		s.mu.Unlock()
+		return "", stale
+	}
+	var cmd Command
+	for i := range b.Tasks {
+		t := &b.Tasks[i]
+		if t.ID != c.TaskID || t.SessionID != c.SessionID || t.ExecutionID != c.ExecutionID {
+			continue
+		}
+		a := s.sessions[t.SessionID]
+		if a == nil || a.TaskID != t.ID || a.BatchID != b.ID || a.Program != t.Program || t.Attempt == "" {
+			continue
+		}
+		for _, num := range issueNumber.FindAllString(c.Text, -1) {
+			if !b.references(*t, num) {
+				s.mu.Unlock()
+				return "", errors.New("请核对原单号，尚未投递")
+			}
+		}
+		if len(b.Sources) >= 100 {
+			s.mu.Unlock()
+			return "", stale
+		}
+		b.Sources = append(b.Sources, c.Text)
+		t.Sources = append(t.Sources, len(b.Sources))
+		t.Checks = append(t.Checks, "同范围补充 · "+c.Text)
+		t.Follows = append(t.Follows, FollowNote{c.ID, topic, t.ExecutionID, t.SessionID, "linked"})
+		cmd = Command{ID: c.ID, Text: c.Text, Session: a.ID, Directory: a.Directory, ProjectID: a.ProjectID, Agent: t.Agent, Program: a.Program, Turn: a.Turn}
+		if t.State == "running" && a.State == "running" && a.ExecutionID == t.ExecutionID && a.Installation.Features.Steer {
+			cmd.Action = "steer"
+		}
+		if t.State == "analyzed" && a.State == "ready" && a.ExecutionID == "" {
+			cmd.Action = "send"
+		}
+		break
+	}
+	if cmd.ID == "" {
+		s.mu.Unlock()
+		return "", stale
+	}
+	tx, e := s.db.Begin()
+	if e == nil {
+		defer tx.Rollback()
+		if e = b.save(tx); e == nil {
+			e = addMessage(tx, c.ID, topic, "user", c.Text, b.ID)
+		}
+		if e == nil {
+			e = addMessage(tx, uid(), topic, "follow", "已关联原任务 · 未扩大授权", b.ID)
+		}
+		if e == nil {
+			e = tx.Commit()
+		}
+	}
+	s.mu.Unlock()
+	if e != nil {
+		return "", e
+	}
+	if cmd.Action != "" {
+		cmd.expectedTask = c.TaskID
+		cmd.expectedRevision = b.Revision
+		if _, e = s.Dispatch(cmd); e == nil {
+			return "pendingDelivery", nil
+		}
+	}
+	return "linked", nil
+}
+
+func (s *Service) linkAfterReply(a *session, id string) (*Batch, error) {
+	b, e := batchFrom(s.db, a.BatchID)
+	if e != nil {
+		return nil, e
+	}
+	for i := range b.Tasks {
+		t := &b.Tasks[i]
+		if t.ID != a.TaskID || a.ID != t.SessionID {
+			continue
+		}
+		if t.State != "analyzed" || b.State == "paused" {
+			return nil, stale
+		}
+		if t.ResultID != "" {
+			t.Results = append(t.Results, t.ResultID)
+		}
+		t.ExecutionID = id
+		t.State = "running"
+		t.ResultID = ""
+		b.State = "running"
+		return &b, nil
+	}
+	return nil, stale
+}

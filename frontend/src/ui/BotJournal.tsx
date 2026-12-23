@@ -3,6 +3,10 @@ import type { Batch, Conversation, BotTask } from '../client/projectBots.js'
 import { programNames } from './AgentHistory.js'
 export const taskState = (t: BotTask) =>
   ({
+    decision: '需要你决定',
+    candidate: '待确认',
+    cancelled: '已取消',
+    scope: '待确认范围',
     ready: '待派发',
     queued: '排队中',
     running: '分析中',
@@ -86,18 +90,23 @@ export function BotDrawer({
 }
 import type { BotMessage } from '../client/projectBots.js'
 import { Mascot } from './BotHome.js'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 export function BotTranscript({
   name,
   messages,
   batches,
   open,
+  follow,
+  propose,
 }: {
   name: string
   messages?: BotMessage[] | null
   batches: Batch[]
   open: (id: string) => void
+  follow: (b: Batch, t: BotTask, text: string) => void
+  propose: (text: string) => void
 }) {
+  const [dismissed, dismiss] = useState<string[]>([])
   const end = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const node = end.current?.parentElement
@@ -108,6 +117,10 @@ export function BotTranscript({
       {messages
         ?.filter((m) => m.Kind !== 'material')
         .map((m) => {
+          const before = messages[messages.indexOf(m) - 1]
+          const candidates = batches.flatMap((b) =>
+            (b.Tasks || []).filter((t) => !!t.SessionID).map((t) => ({ b, t })),
+          )
           const action = batches.find((b) => b.ID === m.Ref)
           return m.Kind === 'user' ? (
             <div className="bot-user" key={m.ID}>
@@ -126,6 +139,32 @@ export function BotTranscript({
                 </small>
               </strong>
               <div className="bot-text">{m.Body}</div>
+              {m.Kind === 'clarify' && before && m === messages.at(-1) && (
+                <div className="bot-candidates">
+                  {candidates.map(({ b, t }) => (
+                    <button key={t.ID} onClick={() => follow(b, t, before.Body)}>
+                      {t.Title}
+                      <small>
+                        {t.Sources.map((n) => b.Sources[n - 1]?.match(/\d{4,}/)?.[0])
+                          .filter(Boolean)
+                          .join('、')}
+                      </small>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {m.Kind === 'proposal' && !dismissed.includes(m.ID) && (
+                <div className="review-actions">
+                  <button onClick={() => dismiss([...dismissed, m.ID])}>暂不处理</button>
+                  <button
+                    onClick={() =>
+                      propose('请另拟分工方案：' + m.Body.split('\n').slice(1).join('\n'))
+                    }
+                  >
+                    另拟方案
+                  </button>
+                </div>
+              )}
               {action && (
                 <button className="guide" onClick={() => open(action.ID)}>
                   查看相关任务

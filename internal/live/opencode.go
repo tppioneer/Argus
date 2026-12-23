@@ -236,6 +236,13 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			text = x.request(text)
 		}
 		if c.Action == "send" {
+			if a.TaskID != "" && c.EditPath == "" {
+				b, e := s.linkAfterReply(a, execution)
+				if e != nil {
+					return "", e
+				}
+				a.initialBatch = b
+			}
 			if err := s.routeContinuation(a); err != nil {
 				if c.EditPath != "" {
 					a.Changes = a.Changes[:len(a.Changes)-1]

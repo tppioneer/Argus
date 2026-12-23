@@ -17,6 +17,7 @@ CREATE TABLE bot_revisions(batch TEXT NOT NULL REFERENCES bot_batches(id),revisi
 `
 
 type Task struct {
+	Follows                                               []FollowNote `json:",omitempty"`
 	Attempt                                               string
 	QueuePosition                                         int  `json:",omitempty"`
 	Integrated                                            bool `json:",omitempty"`

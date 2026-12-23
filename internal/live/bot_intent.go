@@ -135,6 +135,18 @@ func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
 		answer := describeTasks(list, c.Text)
 		if kind == "clarify" {
 			answer = "要补到哪一项？请指定原任务，尚未投递。"
+			var candidates []FollowRequest
+			for _, row := range list {
+				for _, t := range row.Tasks {
+					if t.SessionID != "" && row.references(t, c.Text) {
+						candidates = append(candidates, FollowRequest{c.ID, c.ConversationID, row.ID, t.ID, t.ExecutionID, t.SessionID, c.Text, row.Revision})
+					}
+				}
+			}
+			if len(candidates) == 1 {
+				_, err := s.FollowBotTask(candidates[0])
+				return c.BatchID, err
+			}
 		}
 		if kind == "propose" {
 			answer = "已记录修改意向。请先核对要修改的任务和范围，尚未授权执行。"
