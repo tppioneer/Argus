@@ -408,7 +408,11 @@ func (a *session) start(it Item) action {
 	a.Notice = ""
 	a.Turn = ""
 	it.State = "sending"
-	params := a.input(it)
+	request := it
+	if a.TaskID != "" && it.Assignment == nil && a.change() == nil && (a.Ship == nil || a.Ship.Execution != it.ExecutionID) {
+		request.Text = analysisFollow(it.Text)
+	}
+	params := a.input(request)
 	it.Files = fileLabels(it.Files)
 	a.put(it)
 	params["environments"] = []string{}

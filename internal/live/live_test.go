@@ -123,7 +123,7 @@ func TestCodexConversation(t *testing.T) {
 				lastUser = string(item.Content)
 			}
 		}
-		if strings.Contains(lastUser, "已确认单项分析") && !plan.Load() && !updatingTask.Load() {
+		if includes(lastUser, "已确认单项分析", "同项补充分析") && !plan.Load() && !updatingTask.Load() {
 			text += "\n证据：来源包含复现描述\n可能原因：状态丢失\n验证办法：核对返回时的参数\n分析状态：已分析"
 		}
 		id := fmt.Sprintf("msg_%d", n)

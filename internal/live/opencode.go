@@ -237,6 +237,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		}
 		if c.Action == "send" {
 			if a.TaskID != "" && c.EditPath == "" {
+				text = analysisFollow(text)
 				b, e := s.linkAfterReply(a, execution)
 				if e != nil {
 					return "", e

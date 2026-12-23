@@ -205,9 +205,12 @@ export async function liveJourney(run) {
         .find(part => part.text?.includes('ARGUS_EVIDENCE_V1')).text
       const sources = JSON.parse(reportPrompt.split('\n').find(line => line.startsWith('[{')))
       const refs = sources.filter(item => item.state !== 'needs_review').map(item => item.index)
-      assert.ok(refs.length)
+      assert.ok(sources.length)
+      const findings = refs.length
+        ? [{ kind: 'inference', text: '现有线索可作为排查起点，尚不足以确认根因。', refs }]
+        : []
       sample = JSON.stringify({ findings: [
-        { kind: 'inference', text: '现有线索可作为排查起点，尚不足以确认根因。', refs },
+        ...findings,
         { kind: 'gap', text: '尚无修复后的回归结果。', refs: [1] },
         { kind: 'next', text: '先核对复现步骤，再确定修改范围。', refs: [1] },
       ] })
@@ -278,7 +281,7 @@ export async function liveJourney(run) {
       return
     }
     const latestInput = JSON.parse(payload).input?.findLast?.((item) => item.role === 'user')
-    if (JSON.stringify(latestInput || {}).includes('已确认单项分析') && !inquiry) {
+    if (/已确认单项分析|同项补充分析/.test(JSON.stringify(latestInput || {})) && !inquiry) {
       const ids = [...new Set(payload.match(/2576101[1-5]/g) || [])]
       if (ids.length) {
         assert.equal(ids.length, 1)
