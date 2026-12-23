@@ -392,7 +392,7 @@ export function ProjectBots(props: Props) {
             <BotPlan
               sessions={props.sessions}
               control={control}
-              visit={(sid) => respond(sid)}
+              visit={(sid) => props.pick(batch.ProjectID, sid)}
               key={batch.ID + batch.Version}
               batch={batch}
               root={project?.Directory ?? ''}
