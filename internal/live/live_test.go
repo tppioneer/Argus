@@ -486,8 +486,13 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("git delivery", delivery.Ship)
 	}
 	t.Log("native current agent prompt, local bare origin, fetch, rebase, commit, push and exact remote ref verified")
+	conversation, err := s.OpenBotConversation(bot.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
 	preview := func(c PlanIntent, count int) Batch {
-		id, e := s.PlanBot(c)
+		c.ConversationID = conversation.ID
+		id, e := s.PostBotMessage(c)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -515,7 +520,7 @@ func TestCodexConversation(t *testing.T) {
 	if !materialsSeen.Load() {
 		t.Fatal("planner did not receive both attachments")
 	}
-	batch = preview(PlanIntent{ID: uid(), BotID: bot.ID, BatchID: batch.ID, Revision: batch.Revision, Text: "split-order"}, 5)
+	batch = preview(PlanIntent{ID: uid(), BotID: bot.ID, BatchID: batch.ID, Revision: batch.Revision, Text: "拆分订单 split-order"}, 5)
 	deliveryScope, e := s.PlanDelivery(batch.ID, batch.Revision)
 	if e != nil || deliveryScope.Head != git("rev-parse", "HEAD") || filepath.Clean(deliveryScope.Remote) != filepath.Clean(remote) {
 		t.Fatal("delivery scope", e, deliveryScope)

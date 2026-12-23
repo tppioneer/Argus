@@ -1,4 +1,3 @@
-import { BatchStages } from './BatchStages.js'
 import { IntegrationPanel, TestResults } from './Verification.js'
 import { Branches } from './GitDelivery.js'
 import { useState, useEffect } from 'react'
@@ -28,6 +27,8 @@ export function BotPlan({
     target: string,
     scope: string,
     workers: Record<string, string>,
+    deferred: string[],
+    start: boolean,
   ) => Promise<boolean>
   busy: boolean
 }) {
@@ -43,7 +44,10 @@ export function BotPlan({
   const readOnly = (task: (typeof items)[number]) =>
     !['codex', 'opencode-acp', 'dsh'].includes(selected(task))
   const onlyRead = items.every(readOnly)
-  const defaultMode = onlyRead ? 'read' : 'verify'
+  const defaultMode = 'read'
+  const [postponed, postpone] = useState<string[]>([])
+  const [adjusting, adjust] = useState(false)
+  const count = items.length - postponed.length
   const blocked = items.some(
     (t) =>
       !readOnly(t) &&
@@ -132,6 +136,10 @@ export function BotPlan({
     }
   }
   const labels: Record<string, string> = {
+    deferred: '暂缓',
+    cancelled: '已取消',
+    checking: '待核实',
+    unavailable: '等待执行者',
     scope: '待确认范围',
     ready: '已授权 · 待派发',
     analyzed: '已分析',
@@ -146,28 +154,17 @@ export function BotPlan({
 
   return (
     <section className="bot-plan">
-      <BatchStages
-        phases={['核对目标', '确认方案', '派发执行', '收集结果']}
-        stage={
-          ['planning', 'incomplete'].includes(b.State)
-            ? 0
-            : b.State === 'review'
-              ? 1
-              : b.State === 'done'
-                ? 3
-                : 2
-        }
-        total={b.Authorization ? items.length : 0}
-        completed={items.filter((t) => ['analyzed', 'verified', 'scoped'].includes(t.State)).length}
-      />{' '}
-      <h2>
-        {b.Sources.length} 条来源 ·{' '}
-        {b.State === 'planning'
-          ? '正在核对上下文'
-          : b.State === 'incomplete'
-            ? '未取得完整计划，请补充要求'
-            : items.length + ' 项任务'}
-      </h2>
+      <header>
+        <b>{b.Authorization ? '委派记录' : '建议分工'}</b>
+        <h2>
+          {b.Sources.length} 条来源 ·{' '}
+          {b.State === 'planning'
+            ? '正在核对上下文'
+            : b.State === 'incomplete'
+              ? '未取得完整计划，请补充要求'
+              : items.length + ' 项任务'}
+        </h2>
+      </header>
       <p>
         方案 v{b.Version}　
         {b.State === 'review' ? '尚未派发' : b.State === 'approved' ? '本版已确认' : b.RevisionNote}
@@ -257,16 +254,38 @@ export function BotPlan({
         items.map((task, i) => (
           <details className="bot-task" key={task.ID}>
             <summary>
+              {adjusting && b.State === 'review' && (
+                <input
+                  type="checkbox"
+                  aria-label={'选择' + task.Title}
+                  checked={!postponed.includes(task.ID)}
+                  onChange={(e) =>
+                    postpone(
+                      e.target.checked
+                        ? postponed.filter((id) => id !== task.ID)
+                        : [...postponed, task.ID],
+                    )
+                  }
+                />
+              )}
               {i + 1}　{task.Title}　
               <small>
-                {task.Depends?.length ? '依赖 ' + task.Depends.join('、') : '独立'} ·{' '}
-                {task.State === 'verified' && task.ScopeCount < task.Sources.length
-                  ? task.ScopeCount +
-                    ' 条已验证 · ' +
-                    (task.Sources.length - task.ScopeCount) +
-                    ' 条待核对'
-                  : task.Sources.length + ' 条 · ' + (labels[task.State] ?? task.State)}
+                {task.Sources.map((n) => b.Sources[n - 1]?.match(/#?\d{4,}/)?.[0])
+                  .filter(Boolean)
+                  .join('、')}
               </small>
+              <span className="bot-worker">{programNames[selected(task)]} </span>
+              {b.Authorization && (
+                <small>
+                  {task.Depends?.length ? '依赖 ' + task.Depends.join('、') : '独立'} ·{' '}
+                  {task.State === 'verified' && task.ScopeCount < task.Sources.length
+                    ? task.ScopeCount +
+                      ' 条已验证 · ' +
+                      (task.Sources.length - task.ScopeCount) +
+                      ' 条待核对'
+                    : task.Sources.length + ' 条 · ' + (labels[task.State] ?? task.State)}
+                </small>
+              )}
             </summary>
             <p>
               {programNames[selected(task)]} {byId.get(task.SessionID)?.Model} · {task.Reason}
@@ -357,8 +376,19 @@ export function BotPlan({
         ))}
       {b.State === 'review' && (
         <div className="review-actions">
-          <button className="primary" onClick={reviewScope}>
+          <small>
+            仅分析 · {postponed.length ? '暂缓 ' + postponed.length + ' 项' : '逐项保留验收点'}
+          </small>
+          <button onClick={() => adjust(!adjusting)}>{adjusting ? '完成调整' : '调整分工'}</button>
+          <button disabled={!!postponed.length} onClick={reviewScope}>
             核对授权
+          </button>
+          <button
+            className="primary"
+            disabled={busy || !count}
+            onClick={() => approve('read', '', '', workers, postponed, true)}
+          >
+            开始 {count} 项分析
           </button>
         </div>
       )}
@@ -473,7 +503,8 @@ export function BotPlan({
                   (mode === 'mr' && !target)
                 }
                 onClick={async () => {
-                  if (await approve(mode, target, scope?.Token ?? '', workers)) open(false)
+                  if (await approve(mode, target, scope?.Token ?? '', workers, [], false))
+                    open(false)
                   else setScopeError('未确认，请关闭后重新核对当前版本和交付目标。')
                 }}
               >

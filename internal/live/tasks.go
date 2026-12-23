@@ -337,7 +337,7 @@ func (a *session) finishTask(tx *sql.Tx) error {
 		}
 		done := true
 		for _, task := range b.Tasks {
-			if task.State != "analyzed" && task.State != "verified" && task.State != "scoped" {
+			if task.State != "deferred" && task.State != "cancelled" && task.State != "analyzed" && task.State != "verified" && task.State != "scoped" {
 				done = false
 			}
 		}

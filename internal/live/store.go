@@ -31,6 +31,7 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	Discussion                                                                                    string      `json:",omitempty"`
 	ModelChoice                                                                                   string      `json:",omitempty"`
 	PreviousModel                                                                                 *priorModel `json:",omitempty"`
 	Namespace, Coverage                                                                           string      `json:",omitempty"`

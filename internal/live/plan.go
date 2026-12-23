@@ -32,6 +32,8 @@ type Task struct {
 	Checks                                                []string
 }
 type Batch struct {
+	discussion                                                                                 bool
+	material                                                                                   string
 	ConversationID                                                                             string
 	messageID, message                                                                         string
 	Integrations                                                                               []Integration `json:",omitempty"`
@@ -47,12 +49,15 @@ type Batch struct {
 	Tasks                                                                                      []Task
 }
 type PlanIntent struct {
+	instruction                       string
 	ConversationID                    string
 	Files                             []Attachment `json:",omitempty"`
 	ID, BotID, BatchID, Text, Program string
 	Revision                          int
 }
 type Approval struct {
+	Deferred              []string
+	Start                 bool
 	Workers               map[string]string
 	Scope                 string
 	BatchID, Mode, Target string
@@ -218,6 +223,10 @@ func (s *Service) preparePlan(c PlanIntent) (Batch, Command, error) {
 		b.ConversationID = found
 		b.messageID, b.message = c.ID, c.Text
 	}
+	if c.instruction != "" {
+		b.message = c.instruction
+		b.RevisionNote = c.instruction
+	}
 	b.Version++
 	b.State = "planning"
 	if e = s.ownSources(p, b.Sources); e != nil {
@@ -281,6 +290,9 @@ func (b *Batch) acceptPlan(text string) bool {
 	return true
 }
 func (a *session) persistBatch(tx *sql.Tx) error {
+	if a.Discussion != "" {
+		return a.persistDiscussion(tx)
+	}
 	if a.initialBatch != nil {
 		if a.TaskID != "" {
 			if _, e := tx.Exec("UPDATE executions SET task_id=? WHERE execution_id=?", a.TaskID, a.ExecutionID); e != nil {
@@ -434,7 +446,32 @@ func (s *Service) ApprovePlan(r Approval) (Batch, error) {
 	default:
 		return Batch{}, stale
 	}
+	deferred := map[string]bool{}
+	for _, id := range r.Deferred {
+		deferred[id] = true
+	}
+	if len(deferred) >= len(b.Tasks) || len(deferred) != len(r.Deferred) {
+		return Batch{}, stale
+	}
+	found := 0
+	for _, t := range b.Tasks {
+		if deferred[t.ID] {
+			found++
+			continue
+		}
+		for _, n := range t.Depends {
+			if deferred[b.Tasks[n-1].ID] {
+				return Batch{}, errors.New("请同时选中依赖任务，或将依赖它的任务暂缓")
+			}
+		}
+	}
+	if found != len(deferred) {
+		return Batch{}, stale
+	}
 	b.State = "approved"
+	if r.Start && r.Mode == "read" {
+		b.State = "running"
+	}
 	b.Mode = r.Mode
 	b.Target = r.Target
 	if automatic(r.Mode) {
@@ -446,6 +483,11 @@ func (s *Service) ApprovePlan(r Approval) (Batch, error) {
 		b.Baseline = scope.Head
 	}
 	for i := range b.Tasks {
+		if deferred[b.Tasks[i].ID] {
+			b.Tasks[i].State = "deferred"
+			b.Tasks[i].Mode = ""
+			continue
+		}
 		if b.Tasks[i].Branch == b.Target {
 			return Batch{}, stale
 		}
@@ -465,5 +507,8 @@ func (s *Service) ApprovePlan(r Approval) (Batch, error) {
 	}
 	b.Authorization = digest(encode([]any{b.ID, b.Version, b.ProjectID, b.Program, b.Tasks, b.Baseline, "origin", b.Origin, b.Target, b.Mode}))
 	e = s.saveBatch(&b)
+	if e == nil && b.State == "running" {
+		s.wake()
+	}
 	return b, e
 }

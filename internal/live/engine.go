@@ -150,6 +150,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 					return "", stale
 				}
 				a.Planner = true
+				if batch.discussion {
+					a.Discussion = batch.ConversationID
+				}
 				a.Directory = ""
 				batch.PlannerID = a.ID
 			} else {
@@ -384,6 +387,9 @@ func (a *session) start(it Item) action {
 	}
 	if a.Planner {
 		params["outputSchema"] = planSchema()
+		if a.Discussion != "" {
+			params["outputSchema"] = object{"type": "object", "properties": object{"Answer": object{"type": "string"}}, "required": []string{"Answer"}, "additionalProperties": false}
+		}
 		delete(params, "collaborationMode")
 	}
 	return action{"turn/start", it.ID, params}

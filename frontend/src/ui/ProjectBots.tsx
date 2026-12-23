@@ -4,7 +4,7 @@ import { AgentChoice } from './AgentChoice.js'
 import { BotPlan } from './BotPlan.js'
 import { enterToSend } from './enterToSend.js'
 import type { Batch } from '../client/projectBots.js'
-import { BotDrawer } from './BotJournal.js'
+import { BotDrawer, BotTranscript } from './BotJournal.js'
 import { Clock3, Layers, SquarePen, Ellipsis, Monitor } from 'lucide-react'
 import type { Conversation } from '../client/projectBots.js'
 import { useRef, useEffect, useLayoutEffect, useState } from 'react'
@@ -47,7 +47,7 @@ export function ProjectBots(props: Props) {
   const [id, choose] = useState('')
   const [form, edit] = useState<ProjectBot>()
   const [permissions, explain] = useState(false)
-  const [answer, respond] = useState('')
+
   const [role, tab] = useState<'Host' | 'Worker'>('Host')
   const [drafts, write] = useState<Record<string, string>>({})
   const [workers, worker] = useState<Record<string, string>>({})
@@ -78,7 +78,7 @@ export function ProjectBots(props: Props) {
     switchTo(c.ID)
     selectBatch(b ?? c.Batches?.at(-1) ?? '')
     panel('')
-    respond('')
+
     report('')
   }
   async function startThread() {
@@ -132,8 +132,7 @@ export function ProjectBots(props: Props) {
     .flatMap((s) => s.Decisions ?? [])
     .find((d) => d.State === 'pending' && batch?.Tasks?.some((t) => t.SessionID === d.SessionID))
   const request = rule ?? pendingAction
-  const [link, linkTo] = useState('')
-  useEffect(() => linkTo(''), [current, botID])
+
   if (!visible) return null
   const options = programs.map((value, i) => ({
     value,
@@ -195,13 +194,13 @@ export function ProjectBots(props: Props) {
     try {
       await serial.current
       const payload =
-        method === 'PlanBot' && hasFiles
+        method === 'PostBotMessage' && hasFiles
           ? { ...value, Files: await encodeFiles(attachments.files) }
           : value
       const result = await host<string | Batch>(method, payload)
-      if (method === 'PlanBot') attachments.clear()
-      if (method === 'PlanBot' || value.Action === 'append') {
-        put(foreign.join('\n'), method !== 'PlanBot' || !!foreign.length)
+      if (method === 'PostBotMessage') attachments.clear()
+      if (method === 'PostBotMessage' || value.Action === 'append') {
+        put(foreign.join('\n'), method !== 'PostBotMessage' || !!foreign.length)
         if (foreign.length) report('其他项目的原文已留在草稿中，请切换 Bot。')
       }
       const items = await host<Batch[]>('BotBatches', bot.ID)
@@ -231,67 +230,26 @@ export function ProjectBots(props: Props) {
     },
     [[], []],
   )
-  const live = !!batch?.Authorization
-  async function ask() {
-    if (!batch || busy || !message) return
-    lock(true)
-    try {
-      const sid = await host<string>('AskBot', {
-        BatchID: batch.ID,
-        Text: message,
-        Files: await encodeFiles(attachments.files),
-      })
-      attachments.clear()
-      put('')
-      respond(sid)
-    } catch (e) {
-      report(String(e))
-    } finally {
-      lock(false)
-    }
-  }
-  const planning = batch?.State === 'planning'
-  const canPlan =
-    !!message &&
-    !busy &&
-    !planning &&
-    (!batch || batch.State === 'review' || batch.State === 'incomplete')
+
+  const chatting = !!batch || !!conversation?.Messages?.length
   const send = () => {
-    if (live) {
-      const retry = draft.trim().match(/^(?:帮我|请)?重试(?:一下)?\s*(#[0-9]+)$/)
-      if (retry && !hasFiles) {
-        const matches = batch?.Tasks?.filter(
-          (t) =>
-            t.State === 'interrupted' &&
-            t.Sources.some((n) => batch.Sources[n - 1]?.match(/#[0-9]+/g)?.includes(retry[1]!)),
-        )
-        if (matches?.length === 1)
-          void control('retry', '', matches[0]!.ID).then((ok) => {
-            if (ok) put('')
-          })
-        else report('请在中断任务中选择要重试的单号')
-        return
-      }
-      void ask()
-      return
-    }
-    if (!batch && draft.trim() && !local.join('').trim()) {
+    if (!conversation || !bot || !message || busy) return
+    if (draft.trim() && !local.join('').trim()) {
       report('请切换到标题所属项目。')
       return
     }
-    if (bot && canPlan)
-      void action('PlanBot', {
-        ID: crypto.randomUUID(),
-        BotID: bot.ID,
-        ConversationID: conversation?.ID,
-        BatchID: batch?.ID ?? '',
-        Revision: batch?.Revision ?? 0,
-        Program: workers[key] ?? bot.Program,
-        Text: batch || !draft.trim() ? message : local.join('\n'),
-      })
+    void action('PostBotMessage', {
+      ID: crypto.randomUUID(),
+      BotID: bot.ID,
+      ConversationID: conversation?.ID,
+      BatchID: batch?.ID ?? '',
+      Revision: batch?.Revision ?? 0,
+      Program: workers[key] ?? bot.Program,
+      Text: !draft.trim() ? message : local.join('\n'),
+    })
   }
   return (
-    <main data-panel={!!drawer} className={'project-bots ' + (bot && !batch ? 'bot-home' : '')}>
+    <main data-panel={!!drawer} className={'project-bots ' + (bot && !chatting ? 'bot-home' : '')}>
       <div className="review-bar">
         <Mascot />
         {bot ? (
@@ -388,40 +346,50 @@ export function ProjectBots(props: Props) {
         </div>
       ) : (
         <>
-          {batch ? (
-            <BotPlan
-              sessions={props.sessions}
-              control={control}
-              visit={(sid) => props.pick(batch.ProjectID, sid)}
-              key={batch.ID + batch.Version}
-              batch={batch}
-              root={project?.Directory ?? ''}
-              busy={busy}
-              candidates={candidate}
-              approve={(Mode, Target, Scope, Workers) =>
-                action('ApprovePlan', {
-                  BatchID: batch.ID,
-                  Revision: batch.Revision,
-                  Mode,
-                  Target,
-                  Scope,
-                  Workers,
-                })
-              }
-            />
+          {chatting ? (
+            <div className="bot-scroll" key={conversation?.ID}>
+              <BotTranscript
+                name={bot.Name}
+                messages={conversation?.Messages}
+                batches={active}
+                open={selectBatch}
+              />
+              {batch && (
+                <div className="bot-bubble">
+                  <strong>
+                    <Mascot />
+                    {bot.Name}
+                  </strong>
+                  <BotPlan
+                    sessions={props.sessions}
+                    control={control}
+                    visit={(sid) => props.pick(batch.ProjectID, sid)}
+                    key={batch.ID + batch.Version}
+                    batch={batch}
+                    root={project?.Directory ?? ''}
+                    busy={busy}
+                    candidates={candidate}
+                    approve={(Mode, Target, Scope, Workers, Deferred, Start) =>
+                      action('ApprovePlan', {
+                        BatchID: batch.ID,
+                        Revision: batch.Revision,
+                        Mode,
+                        Target,
+                        Scope,
+                        Workers,
+                        Deferred,
+                        Start,
+                      })
+                    }
+                  />
+                </div>
+              )}
+            </div>
           ) : (
             <div className="relay-welcome">
               <Mascot />
               <h1>今天想一起处理什么？</h1>
               <p>先聊思路，或把工程任务交给我安排。</p>
-            </div>
-          )}
-          {answer && live && (
-            <div
-              className="bot-question"
-              style={{ whiteSpace: 'pre-wrap', maxHeight: 180, overflow: 'auto' }}
-            >
-              {answer}
             </div>
           )}
           {request && (
@@ -446,14 +414,10 @@ export function ProjectBots(props: Props) {
               disabled={busy || !conversation}
               aria-label="任务目标"
               placeholder={
-                live
-                  ? '询问进度或追加独立分析…'
-                  : batch
-                    ? '输入拆分调整要求…'
-                    : '发消息，或添加问题单、分析报告…'
+                chatting ? '给' + bot.Name + '发消息…' : '发消息，或添加问题单、分析报告…'
               }
               onKeyDown={(e) => enterToSend(e, send)}
-              rows={3}
+              rows={chatting ? 2 : 3}
               value={draft}
               onChange={(e) => put(e.target.value)}
             />
@@ -463,54 +427,23 @@ export function ProjectBots(props: Props) {
 
               <AgentChoice
                 worker
-                value={batch?.Worker || (batch?.Program ?? workers[key] ?? '')}
+                value={workers[key] ?? ''}
                 items={[
                   { id: 'codex', value: '', label: '子 Agent · 自动' },
                   ...options.map(({ label, value }) => ({ id: 'codex', value, label })),
                   ...candidate.map((value) => ({ id: value, value })),
                 ]}
-                busy={!!batch}
+                busy={busy}
                 select={(v) => worker({ ...workers, [key]: v })}
               />
-              {live && (
-                <>
-                  <Dropdown
-                    label="追加方式"
-                    heading="按原单号关联"
-                    busy={busy}
-                    value={link}
-                    options={[
-                      { value: '', label: '新任务' },
-                      ...(batch?.Tasks ?? []).map((t) => ({
-                        value: t.ID,
-                        label: t.Title,
-                        description: t.Sources.map((n) => batch!.Sources[n - 1]).join('、'),
-                      })),
-                    ]}
-                    select={linkTo}
-                  />
-                  <button
-                    title={hasFiles ? '附件仅随消息发送给主控' : undefined}
-                    disabled={busy || hasFiles || !local.join('').trim()}
-                    onClick={async () => {
-                      if (await control(link ? 'link' : 'append', local.join('\n'), link)) {
-                        linkTo('')
-                        if (link) put(foreign.join('\n'))
-                      }
-                    }}
-                  >
-                    {link ? '确认同范围补充' : '追加只读分析'}
-                  </button>
-                </>
-              )}
               <button
                 className="primary"
-                aria-label={live ? '询问主控' : batch ? '调整方案' : '只读规划'}
-                title={live ? '询问主控' : batch ? '调整方案' : '只读规划'}
-                disabled={live ? busy || !message : !canPlan}
+                aria-label="发送消息"
+                title="发送消息"
+                disabled={busy || !message || !conversation}
                 onClick={send}
               >
-                {live ? '询问主控' : batch ? '调整方案' : <ArrowUp size={18} />}
+                <ArrowUp size={18} />
               </button>
             </div>
           </div>
@@ -518,7 +451,7 @@ export function ProjectBots(props: Props) {
             <Monitor size={14} />
             本地环境　｜　主控 Codex <span>Enter 发送　 Shift + Enter 换行</span>
           </div>
-          {!batch && (
+          {!chatting && (
             <BotExamples
               edit={() => edit(bot)}
               examples={bot.Examples.filter((x) => !x.Hidden).map((x) => ({

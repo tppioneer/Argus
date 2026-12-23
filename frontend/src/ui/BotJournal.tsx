@@ -84,3 +84,57 @@ export function BotDrawer({
     </section>
   )
 }
+import type { BotMessage } from '../client/projectBots.js'
+import { Mascot } from './BotHome.js'
+import { useLayoutEffect, useRef } from 'react'
+export function BotTranscript({
+  name,
+  messages,
+  batches,
+  open,
+}: {
+  name: string
+  messages?: BotMessage[] | null
+  batches: Batch[]
+  open: (id: string) => void
+}) {
+  const end = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const node = end.current?.parentElement
+    if (node) node.scrollTop = node.scrollHeight
+  }, [messages?.length])
+  return (
+    <>
+      {messages
+        ?.filter((m) => m.Kind !== 'material')
+        .map((m) => {
+          const action = batches.find((b) => b.ID === m.Ref)
+          return m.Kind === 'user' ? (
+            <div className="bot-user" key={m.ID}>
+              {m.Body}
+            </div>
+          ) : (
+            <div className="bot-bubble" key={m.ID}>
+              <strong>
+                <Mascot />
+                {name}
+                <small>
+                  {new Date(m.Stamp * 1000).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </small>
+              </strong>
+              <div className="bot-text">{m.Body}</div>
+              {action && (
+                <button className="guide" onClick={() => open(action.ID)}>
+                  查看相关任务
+                </button>
+              )}
+            </div>
+          )
+        })}
+      <div ref={end} />
+    </>
+  )
+}

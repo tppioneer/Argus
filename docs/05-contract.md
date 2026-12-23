@@ -673,3 +673,12 @@ OrganizeSession 的 pin 与 unpin 只改变置顶标志，保留列表归属及�
 ### AG-18–23 最终契约
 
 原生关联重用 Dispatch(send)，在来源、安装、工作区、权限和新增内容核对后才投递。会话 Imported 标明外部来源，Namespace 非空表示已关联的来源摘要，Detached 为解除关联，Coverage 为 full 或 partial。候选以 Token 选择，关联和刷新都重新查原端。详见[交接规则与逐款限制](112-native-history.md#原端交接说明)。
+
+### BV5-01 至 03 的实际绑定
+
+| Wails 方法 | 主要字段与返回 |
+| --- | --- |
+| OpenBotConversation / BotConversations | botId → Conversation / Conversation[]。Batches 为有序归属，Messages 为时间线，均允许为空 |
+| SaveBotDraft | botId、conversationId、text、revision → 新修订。界面串行提交 |
+| PostBotMessage | PlanIntent 增加 ConversationID。ID 为唯一输入号，正文与主动附件分开校验。返回当前批次 ID，纯对话可为空。进度以重新读取的投影为准 |
+| ApprovePlan | Approval 增加 Deferred 和 Start。Deferred 是当前计划中未授权的 ID 集合，其他任务是选中集合。Start 只与仅分析一起生效。调整后必须重新核对修订和依赖 |

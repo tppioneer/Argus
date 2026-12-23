@@ -624,3 +624,96 @@ dialog[open]:has(> .bot-roles) {
 .project-bots .relay-welcome h1 {
   font-size: 29px;
 }
+.bot-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  flex: 1;
+  padding: 12px max(20px, calc((100% - 774px) / 2)) 20px;
+  scrollbar-gutter: stable;
+}
+.bot-user,
+.bot-text {
+  white-space: pre-wrap;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.bot-user {
+  background: color-mix(in srgb, var(--accent) 9%, var(--argus-chat-bg));
+  margin: 12px 0 22px auto;
+  width: fit-content;
+  max-width: 85%;
+  padding: 12px 18px;
+  border-radius: 18px 18px 4px 18px;
+}
+.bot-bubble {
+  padding-left: 40px;
+  margin: 14px 0 22px;
+  min-width: 0;
+}
+.bot-bubble > strong {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0 0 10px -36px;
+}
+.bot-bubble > strong small {
+  font-weight: 400;
+  font-size: 12px;
+}
+.bot-scroll .bot-plan {
+  width: 100%;
+  padding: 0 17px;
+  border: var(--rule);
+  border-radius: 16px;
+  overflow: visible;
+}
+.bot-plan > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 0 6px;
+}
+.bot-plan > header h2 {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+  margin: 0;
+}
+.bot-scroll .bot-plan > .bot-task {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  border-top: var(--rule);
+  margin: 0;
+  padding: 12px 4px;
+}
+.bot-scroll .bot-task summary {
+  font-weight: 400;
+  cursor: pointer;
+}
+.bot-worker {
+  float: right;
+  font-size: 13px;
+}
+.bot-plan > .review-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.bot-plan > .review-actions small {
+  margin-right: auto;
+}
+.bot-scroll .bot-plan > p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 6px 0;
+}
+.project-bots .bot-input.relay-box .review-row > button.primary {
+  min-width: 33px;
+  height: 33px;
+  width: 33px;
+  border-radius: 50%;
+  padding: 0;
+  margin-left: auto;
+}

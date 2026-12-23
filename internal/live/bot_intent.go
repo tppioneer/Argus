@@ -1,0 +1,244 @@
+package live
+
+import (
+	"database/sql"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"regexp"
+	"strings"
+)
+
+var ticketLine = regexp.MustCompile(`(?:^|[^0-9])#?[0-9]{4,}(?:[^0-9]|$)`)
+var explicitRead = regexp.MustCompile(`^(请|帮我|麻烦)?(安排|委派|派|请|追加|另外|再)?\s*(子\s*Agent|子代理|独立)?\s*(只读)?(排查|分析|查一下|调查|检查|查找)`)
+
+func includes(text string, parts ...string) bool {
+	for _, p := range parts {
+		if strings.Contains(text, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// Only the user's current instruction can authorize a single read. Text quoted
+// from files, history or generated plans is never fed to this predicate.
+func classifyBotInput(text string, reviewing bool) string {
+	if includes(text, "不要", "别派", "先不", "暂不", "只聊", "仅讨论", "先看看", "是否重复", "有没有重复", "相似") {
+		return "discuss"
+	}
+	if len(numberedLines(text)) > 1 {
+		return "plan"
+	}
+	if includes(text, "进度", "结论", "待答", "完成了", "等我", "需要我", "还有哪些", "依据", "状态", "结果如何") {
+		return "query"
+	}
+	if includes(text, "也看一下", "补充", "补到", "加到", "顺便") {
+		return "clarify"
+	}
+	if includes(text, "分工", "拆分", "分组", "拟个计划", "安排一下", "调整方案") || reviewing && includes(text, "合并", "暂缓", "先做", "改成") {
+		return "plan"
+	}
+	if includes(text, "修改", "重构", "修复", "重写", "提交", "推送", "执行命令", "测试一下") {
+		return "propose"
+	}
+	if !includes(text, "?", "？", "\n", "不", "别", "如果", "能否", "是否", "假设", "示例", "可能", "取消", "；", ";") && explicitRead.MatchString(text) && len(ticketLine.FindAllStringIndex(text, -1)) == 1 {
+		return "read"
+	}
+	return "discuss"
+}
+func numberedLines(text string) []string {
+	var lines []string
+	for _, line := range strings.Split(text, "\n") {
+		if ticketLine.MatchString(line) {
+			lines = append(lines, strings.TrimSpace(line))
+		}
+	}
+	return lines
+}
+func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
+	c.Text = strings.TrimSpace(c.Text)
+	if len(c.ID) < 8 || len(c.ID) > 100 || len(c.Text) == 0 || len(c.Text) > 64000 {
+		return "", stale
+	}
+	cmd := Command{Action: "new", Text: c.Text, Files: c.Files}
+	if e := cmd.validateFiles(); e != nil {
+		return "", e
+	}
+	s.mu.Lock()
+	if s.closed || s.broken {
+		s.mu.Unlock()
+		return "", unavailable
+	}
+	var owner, prior string
+	if s.db.QueryRow("SELECT bot FROM bot_conversations WHERE id=?", c.ConversationID).Scan(&owner) != nil || owner != c.BotID {
+		s.mu.Unlock()
+		return "", stale
+	}
+	if s.db.QueryRow("SELECT ref FROM bot_messages WHERE id=? AND conversation=? AND body=?", c.ID, c.ConversationID, c.Text).Scan(&prior) == nil {
+		s.mu.Unlock()
+		return prior, nil
+	}
+	var b Batch
+	if c.BatchID != "" {
+		var e error
+		b, e = batchFrom(s.db, c.BatchID)
+		if e != nil || b.BotID != owner || s.db.QueryRow("SELECT conversation FROM bot_links WHERE batch=? AND conversation=?", b.ID, c.ConversationID).Scan(&prior) != nil {
+			s.mu.Unlock()
+			return "", stale
+		}
+	}
+	s.mu.Unlock()
+	kind := classifyBotInput(c.Text, b.State == "review")
+	threads, e := s.BotConversations(owner)
+	if e != nil {
+		return "", e
+	}
+	var context []string
+	var sources []string
+	for _, thread := range threads {
+		if thread.ID != c.ConversationID {
+			continue
+		}
+		for _, m := range thread.Messages {
+			switch m.Kind {
+			case "material":
+				sources = numberedLines(m.Body)
+			case "user", "discussion":
+				if m.Kind == "user" && len(numberedLines(m.Body)) > 1 {
+					sources = numberedLines(m.Body)
+				}
+				context = append(context, m.Kind+" "+m.Body)
+			}
+		}
+	}
+	switch kind {
+	case "plan":
+		if b.Authorization != "" {
+			c.BatchID = ""
+			c.Revision = 0
+		}
+		if c.BatchID == "" && len(numberedLines(c.Text)) < 2 && len(sources) > 0 {
+			c.instruction = c.Text
+			c.Text = strings.Join(sources, "\n")
+		}
+		return s.PlanBot(c)
+	case "read":
+		if len(c.Files) == 0 {
+			return s.delegateRead(c)
+		}
+	case "query", "clarify", "propose":
+		list, e := s.BotBatches(owner)
+		if e != nil {
+			return "", e
+		}
+		answer := describeTasks(list, c.Text)
+		if kind == "clarify" {
+			answer = "要补到哪一项？请指定原任务，尚未投递。"
+		}
+		if kind == "propose" {
+			answer = "已记录修改意向。请先核对要修改的任务和范围，尚未授权执行。"
+		}
+		return s.recordReply(c, kind, answer)
+	}
+	// The isolated text role may discuss supplied material, never call dispatch tools.
+	s.mu.Lock()
+	bot, e := s.bot(owner)
+	p, pe := s.botProject(bot.ProjectID)
+	s.mu.Unlock()
+	if e != nil || pe != nil {
+		return "", stale
+	}
+	history := strings.Join(context, "\n")
+	if len(history) > 48000 {
+		r := []rune(history)
+		history = string(r[max(0, len(r)-12000):])
+	}
+	cmd.ID, cmd.ProjectID, cmd.Program, cmd.Directory = c.ID, p.ID, bot.Program, p.Directory
+	cmd.Text = "仅讨论用户提供的材料与描述，区分相似线索和工程事实，禁止执行任务或声称已查证。" + bot.Host.Prompt + "\n此前对话：" + history + "\n本次：" + c.Text
+	temp := Batch{BotID: owner, ProjectID: p.ID, ConversationID: c.ConversationID, messageID: c.ID, message: c.Text, discussion: true}
+	for _, file := range cmd.Files {
+		if file.MIME == "text/plain" {
+			v, _ := base64.StdEncoding.DecodeString(file.Data)
+			temp.material += strings.Join(numberedLines(string(v)), "\n") + "\n"
+		}
+	}
+	_, e = s.dispatch(cmd, &temp)
+	if e != nil {
+		return "", e
+	}
+	return c.BatchID, nil
+}
+
+func (s *Service) recordReply(c PlanIntent, kind, body string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return "", unavailable
+	}
+	tx, e := s.db.Begin()
+	if e != nil {
+		return "", e
+	}
+	defer tx.Rollback()
+	if e = addMessage(tx, c.ID, c.ConversationID, "user", c.Text, c.BatchID); e != nil {
+		return "", e
+	}
+	if e = addMessage(tx, uid(), c.ConversationID, kind, body, c.BatchID); e != nil {
+		return "", e
+	}
+	return c.BatchID, tx.Commit()
+}
+func (a *session) persistDiscussion(tx *sql.Tx) error {
+	if b := a.initialBatch; b != nil {
+		if e := addMessage(tx, b.messageID, b.ConversationID, "user", b.message, ""); e != nil {
+			return e
+		}
+		if strings.TrimSpace(b.material) != "" {
+			return addMessage(tx, uid(), b.ConversationID, "material", b.material, "")
+		}
+		return nil
+	}
+	if a.ExecutionID != "" || len(a.states) == 0 {
+		return nil
+	}
+	msg := "未取得讨论回复，材料已保留。"
+	for _, m := range a.Items {
+		if m.Role == "assistant" && m.State == "complete" {
+			var answer struct{ Answer string }
+			if json.Unmarshal([]byte(m.Text), &answer) == nil && answer.Answer != "" {
+				msg = answer.Answer
+			}
+		}
+	}
+	_, e := tx.Exec("INSERT OR IGNORE INTO bot_messages(id,conversation,kind,body) VALUES(?,?,'discussion',?)", a.ID, a.Discussion, msg)
+	return e
+}
+
+func (s *Service) delegateRead(c PlanIntent) (string, error) {
+	c.BatchID = ""
+	c.Revision = 0
+	b, _, e := s.preparePlan(c)
+	if e != nil {
+		return "", e
+	}
+	if len(b.Sources) != 1 {
+		return "", errors.New("请明确一项只读排查")
+	}
+	id := uid()
+	worker, path := b.executor(Task{})
+	t := Task{ID: id, Title: c.Text, Agent: worker, Program: path, State: "ready", Mode: "read", Checks: []string{"给出分析依据与验证建议"}, Reason: "用户明确委派的单项只读排查", Sources: []int{1}, Branch: "fix/argus-" + strings.ToLower(id[:12])}
+	b.Tasks = []Task{t}
+	b.State = "running"
+	b.Authorization = digest(encode([]any{b.BotID, b.ProjectID, b.ID, t, b.Version, "read"}))
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return "", unavailable
+	}
+	if e = s.saveBatch(&b); e != nil {
+		return "", e
+	}
+	s.wake()
+	return b.ID, nil
+}
