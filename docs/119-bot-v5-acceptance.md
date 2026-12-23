@@ -16,6 +16,7 @@
 | BV5-06 | 16 结果汇总 | [0.6.0.118](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.118) | [运行图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.118/Windows.png) · [对比图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.118/Comparison.png) |
 | BV5-07 | 17 修改确认 | [0.6.0.119](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.119) | [运行图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.119/Windows.png) · [对比图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.119/Comparison.png) |
 | BV5-08 | 24 重开后查询与历史 | [0.6.0.120](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.120) | [运行图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.120/Windows.png) · [对比图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.120/Comparison.png) |
+| BV5-08 | 24 重开后进度摘要与来源 | [0.6.0.121](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.121) | [运行图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.121/Windows.png) · [对比图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.121/Comparison.png) |
 
 ## 共用界面逐图记录
 

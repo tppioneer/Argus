@@ -77,7 +77,11 @@ export function ProjectBots(props: Props) {
   const revisions = useRef(new Map<string, number>())
   const scoped = threads.filter((c) => c.BotID === bot?.ID)
   const conversation = scoped.find((c) => c.ID === topic) ?? scoped[0]
+  const reader = useRef<HTMLDivElement>(null)
+  const offsets = useRef(new Map<string, number>())
+  const [jump, seek] = useState<{ thread: string; batch: string }>()
   const openThread = (c: Conversation, b?: string) => {
+    seek(b ? { thread: c.ID, batch: b } : undefined)
     switchTo(c.ID)
     selectBatch(b ?? c.Batches?.at(-1) ?? '')
     panel('')
@@ -246,12 +250,30 @@ export function ProjectBots(props: Props) {
   )
 
   const chatting = !!batch || !!conversation?.Messages?.length
+  const thread = conversation?.ID ?? ''
+  const messageCount = conversation?.Messages?.length
+  function rememberPosition(el: HTMLDivElement) {
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 36) offsets.current.delete(thread)
+    else offsets.current.set(thread, el.scrollTop)
+  }
+  useLayoutEffect(() => {
+    const el = reader.current
+    if (!el || !thread) return
+    if (jump?.thread === thread && jump.batch === batch?.ID) {
+      el.querySelector('.bot-plan')?.scrollIntoView({ block: 'nearest' })
+      rememberPosition(el)
+      seek(undefined)
+    } else {
+      el.scrollTop = offsets.current.get(thread) ?? el.scrollHeight
+    }
+  }, [thread, messageCount, batch?.ID, batch?.Version, batch?.State, jump])
   const send = () => {
     if (!conversation || !bot || !message || busy) return
     if (draft.trim() && !local.join('').trim()) {
       report('请切换到标题所属项目。')
       return
     }
+    offsets.current.delete(thread)
     void action('PostBotMessage', {
       ID: crypto.randomUUID(),
       BotID: bot.ID,
@@ -369,7 +391,12 @@ export function ProjectBots(props: Props) {
       ) : (
         <>
           {chatting ? (
-            <div className="bot-scroll" key={conversation?.ID}>
+            <div
+              className="bot-scroll"
+              ref={reader}
+              key={thread}
+              onScroll={(e) => rememberPosition(e.currentTarget)}
+            >
               <BotTranscript
                 name={bot.Name}
                 messages={conversation?.Messages}

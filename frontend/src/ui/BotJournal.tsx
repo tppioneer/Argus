@@ -133,7 +133,7 @@ export function BotDrawer({
 }
 import type { BotMessage } from '../client/projectBots.js'
 import { Mascot } from './BotHome.js'
-import { Fragment, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, type ReactNode, useState } from 'react'
 export function BotTranscript({
   name,
   messages,
@@ -153,18 +153,18 @@ export function BotTranscript({
   follow: (b: Batch, t: BotTask, text: string) => void
   propose: (text: string) => void
 }) {
+  const [expanded, expand] = useState<string[]>([])
   const [dismissed, dismiss] = useState<string[]>([])
   const visible = messages?.filter((m) => !['material', 'activity'].includes(m.Kind))
   const anchor = batchID && visible?.find((m) => m.Kind === 'user' && m.Ref === batchID)
-  const end = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const node = end.current?.parentElement
-    if (node) node.scrollTop = node.scrollHeight
-  }, [visible?.length])
+
   return (
     <>
       {visible?.map((m, index) => {
         const before = visible[index - 1]
+        const progress = m.Kind === 'query' && m.Body.startsWith('项目任务记录 · ')
+        const rows = progress || m.Kind === 'summary' ? m.Body.split('\n• ').slice(1) : []
+        const limited = progress && !expanded.includes(m.ID)
         const targets = batches.flatMap((b) =>
           (b.Tasks || []).filter((t) => !!t.SessionID).map((t) => ({ b, t })),
         )
@@ -198,20 +198,32 @@ export function BotTranscript({
                     })}
                   </small>
                 </strong>
-                {m.Kind === 'summary' ? (
-                  <div className="bot-summary">
+                {m.Kind === 'summary' || progress ? (
+                  <div className={progress ? 'bot-progress bot-summary' : 'bot-summary'}>
                     <header>
-                      <b>子 Agent 分析汇总</b>
-                      <small>{m.Body.split('\n')[0]}</small>
+                      {progress ? (
+                        <>
+                          <b className="bot-text">{m.Body.split('\n')[0]}</b>
+                          <small>来自项目记录 · 未发起新执行</small>
+                        </>
+                      ) : (
+                        <>
+                          <b>子 Agent 分析汇总</b>
+                          <small>{m.Body.split('\n')[0]}</small>
+                        </>
+                      )}
                     </header>
-                    {m.Body.split('\n• ')
-                      .slice(1)
-                      .map((row, i) => (
-                        <div key={i}>
-                          <span>{row.split('\n')[0]}</span>
-                          <small>{row.split('\n').slice(1).join(' ')}</small>
-                        </div>
-                      ))}
+                    {rows.slice(0, limited ? 6 : undefined).map((row, i) => (
+                      <div key={i}>
+                        <span>{row.split('\n')[0]}</span>
+                        <small>{row.split('\n').slice(1).join(' ')}</small>
+                      </div>
+                    ))}
+                    {limited && rows.length > 6 && (
+                      <button className="guide" onClick={() => expand([...expanded, m.ID])}>
+                        再看 {rows.length - 6} 项
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <div className="bot-text">{m.Body}</div>
@@ -249,17 +261,7 @@ export function BotTranscript({
                     <BotChanges key={'edit:' + action.ID + ':' + action.Revision} batch={action} />
                   )}
                 {action && (
-                  <button
-                    className="guide"
-                    onClick={() => {
-                      open(action.ID)
-                      requestAnimationFrame(() =>
-                        end.current?.parentElement
-                          ?.querySelector('.bot-plan')
-                          ?.scrollIntoView({ block: 'nearest' }),
-                      )
-                    }}
-                  >
+                  <button className="guide" onClick={() => open(action.ID)}>
                     查看相关任务
                   </button>
                 )}
@@ -270,7 +272,6 @@ export function BotTranscript({
         )
       })}
       {!anchor && children}
-      <div ref={end} />
     </>
   )
 }

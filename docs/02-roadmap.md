@@ -31,7 +31,7 @@ T01–T22 已提供模拟主流程和 [31 条逐项验收记录](15-acceptance.m
 <a id="bot-v5-plan"></a>
 ## 我的 Bot V5 · 计划增量
 
-BV5-01 至 BV5-08 已进入 Windows 0.6.0.113–120 体验版序列，按[实施记录](118-bot-v5-delivery.md)和[逐图结果及 GA-03 现场项](119-bot-v5-acceptance.md)验收。V5 是原型编号，不改变 V0.2–V0.9、GA-01、GA-02 的交付记录。正式版仍需用户确认。
+BV5-01 至 BV5-08 已进入 Windows 0.6.0.113–121 体验版序列，按[实施记录](118-bot-v5-delivery.md)和[逐图结果及 GA-03 现场项](119-bot-v5-acceptance.md)验收。V5 是原型编号，不改变 V0.2–V0.9、GA-01、GA-02 的交付记录。正式版仍需用户确认。
 
 [六条需求](01-requirements.md#bot-v5-requirements) · [复用与重构](63-my-bot-architecture.md#bot-v5) · [OpenSpec 清单](../openspec/changes/refactor-bot-conversations/tasks.md) · [逐图验收](117-bot-v5-review.md)
 

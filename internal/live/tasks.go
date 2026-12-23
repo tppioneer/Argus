@@ -529,6 +529,38 @@ func (s *Service) batchReport(id string, rev int, save bool, expected *string) (
 	return path, nil
 }
 
+// The journal is a reading aid. Keep the complete Markdown report on the worker.
+func taskBrief(text string) string {
+	fence := ""
+	for _, raw := range strings.Split(text, "\n") {
+		line := strings.TrimSpace(raw)
+		if fence != "" {
+			if strings.HasPrefix(line, fence) {
+				fence = ""
+			}
+			continue
+		}
+		if strings.HasPrefix(line, "```") || strings.HasPrefix(line, "~~~") {
+			fence = line[:3]
+			continue
+		}
+		if line == "" || strings.HasPrefix(line, "# ") || strings.HasPrefix(line, "##") || strings.Contains(line, "|") || strings.HasPrefix(line, "![") {
+			continue
+		}
+		line = strings.TrimSpace(strings.TrimLeft(line, "-*•> "))
+		line = strings.NewReplacer("**", "", "`", "", "__", "").Replace(line)
+		if line == "" {
+			continue
+		}
+		runes := []rune(line)
+		if len(runes) > 100 {
+			return string(runes[:100]) + "…"
+		}
+		return line
+	}
+	return ""
+}
+
 func describeTasks(history []Batch, question string) (string, string) {
 	var first, decision string
 	var multiple bool
@@ -559,7 +591,11 @@ func describeTasks(history []Batch, question string) (string, string) {
 			if t.pending() {
 				state = "新增范围待核对"
 			}
-			lines = append(lines, t.Title+" · "+state+" "+t.Summary)
+			entry := strings.Join(strings.Fields(t.Title), " ") + " · " + state
+			if summary := taskBrief(t.Summary); summary != "" {
+				entry += "\n" + summary
+			}
+			lines = append(lines, entry)
 		}
 	}
 	if len(lines) == 0 {
@@ -577,5 +613,5 @@ func describeTasks(history []Batch, question string) (string, string) {
 	if wantPending && decision != "" {
 		first = decision
 	}
-	return "项目任务记录（未发起新执行）\n" + strings.Join(lines, "\n"), first
+	return fmt.Sprintf("项目任务记录 · %d 项\n• %s", len(lines), strings.Join(lines, "\n• ")), first
 }

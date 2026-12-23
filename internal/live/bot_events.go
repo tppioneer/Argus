@@ -59,13 +59,13 @@ func (b Batch) journal(tx *sql.Tx) error {
 		for _, n := range t.Sources {
 			numbers = append(numbers, issueNumber.FindAllString(b.Sources[n-1], -1)...)
 		}
-		summary := []rune(strings.Split(t.Summary, "\n")[0])
+		summary := taskBrief(t.Summary)
 		state := map[string]string{"verified": "测试通过", "analyzed": "已分析", "scoped": "相关测试通过，待集成"}[t.State]
 		if state == "" {
 			continue
 		}
 		results = append(results, t.ResultID)
-		lines = append(lines, fmt.Sprintf("• %s %s · %s · %s\n%s", t.Title, strings.Join(numbers, "、"), t.Agent, state, string(summary[:min(220, len(summary))])))
+		lines = append(lines, fmt.Sprintf("• %s %s · %s · %s\n%s", t.Title, strings.Join(numbers, "、"), t.Agent, state, summary))
 	}
 	if len(lines) > 0 && len(lines)+held == len(b.Tasks) {
 		title := fmt.Sprintf("已核对 %d 项执行回执", len(lines))
