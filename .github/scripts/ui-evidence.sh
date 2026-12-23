@@ -13,6 +13,7 @@ case "$(cut -d' ' -f1 ticket.txt)" in
     FIX-18) ref=64-space-list; scene=sync-archive ;;
     FIX-19) ref=10-sessions; scene=pinned ;;
     BV5-01) ref=01; scene=bot-create ;;
+    BV5-02) ref=02; scene=bot-home ;;
     UI-RE-01) ref=09-session; scene=start ;;
     UI-RE-02) ref=02-connect; scene=onboarding ;;
     UI-RE-03) ref=07A-project; scene=project-page ;;

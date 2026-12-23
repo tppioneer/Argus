@@ -29,9 +29,9 @@ export const newBot = (project: string, program: string): ProjectBot => ({
   Host: { MCP: '', Prompt: '只负责核对目标、拆分任务并收集结果。保留每个来源和验收要求。' },
   Worker: { MCP: '', Prompt: '先分析原因与验证路径，等待确认后再做修改。' },
   Examples: [
-    emptyExample('按标题分析', '请逐项分析下面的问题，给出原因和验收点：'),
-    { ...emptyExample('拆分问题单', '请按共同根因分组，说明依赖与拆分依据：'), Icon: '分析' },
-    { ...emptyExample('核对报告', '请根据附加的分析报告列出待确认的修改方案：'), Icon: '资料' },
+    emptyExample('拆分问题单', '先看看这 6 张 DTS 有没有重复，暂时别派任务。'),
+    { ...emptyExample('单项排查', '请安排子 Agent 排查 25761008 的导出超时。'), Icon: '分析' },
+    { ...emptyExample('回顾进度', '上次提到的上传问题，还需要我决定什么？'), Icon: '资料' },
   ],
 })
 export type BotTask = {
@@ -84,4 +84,14 @@ export type Batch = {
   Version: number
   Revision: number
   RevisionNote: string
+}
+export type BotMessage = { ID: string; Kind: string; Body: string; Ref: string; Stamp: number }
+export type Conversation = {
+  ID: string
+  BotID: string
+  Title: string
+  Draft: string
+  Revision: number
+  Batches: string[] | null
+  Messages: BotMessage[] | null
 }

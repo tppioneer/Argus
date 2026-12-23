@@ -32,6 +32,8 @@ type Task struct {
 	Checks                                                []string
 }
 type Batch struct {
+	ConversationID                                                                             string
+	messageID, message                                                                         string
 	Integrations                                                                               []Integration `json:",omitempty"`
 	Baseline                                                                                   string
 	Worker                                                                                     string
@@ -45,6 +47,7 @@ type Batch struct {
 	Tasks                                                                                      []Task
 }
 type PlanIntent struct {
+	ConversationID                    string
 	Files                             []Attachment `json:",omitempty"`
 	ID, BotID, BatchID, Text, Program string
 	Revision                          int
@@ -95,6 +98,15 @@ func (b *Batch) save(tx *sql.Tx) error {
 	}
 	if n, _ := r.RowsAffected(); n != 1 {
 		return stale
+	}
+	if err = b.linkConversation(tx); err != nil {
+		return err
+	}
+	if b.messageID != "" && b.ConversationID != "" {
+		if err = addMessage(tx, b.messageID, b.ConversationID, "user", b.message, b.ID); err != nil {
+			return err
+		}
+		b.messageID = ""
 	}
 	_, err = tx.Exec("INSERT INTO bot_revisions VALUES(?,?,?)", b.ID, b.Revision, raw)
 	return err
@@ -162,7 +174,7 @@ func (s *Service) preparePlan(c PlanIntent) (Batch, Command, error) {
 		return b, cmd, stale
 	}
 	if c.BatchID == "" {
-		b = Batch{ID: uid(), BotID: bot.ID, ProjectID: p.ID, Program: c.Program, Mode: "read"}
+		b = Batch{ID: uid(), ConversationID: c.ConversationID, BotID: bot.ID, ProjectID: p.ID, Program: c.Program, Mode: "read"}
 		if external(b.Program) {
 			var agents []agent.Installation
 			for _, candidate := range workers {
@@ -194,6 +206,17 @@ func (s *Service) preparePlan(c PlanIntent) (Batch, Command, error) {
 			return b, cmd, stale
 		}
 		b.RevisionNote = c.Text
+	}
+	if c.ConversationID != "" {
+		var found string
+		if s.db.QueryRow("SELECT id FROM bot_conversations WHERE bot=? AND id=?", bot.ID, c.ConversationID).Scan(&found) != nil {
+			return b, cmd, stale
+		}
+		if c.BatchID != "" && s.db.QueryRow("SELECT conversation FROM bot_links WHERE batch=? AND conversation=?", b.ID, found).Scan(&found) != nil {
+			return b, cmd, stale
+		}
+		b.ConversationID = found
+		b.messageID, b.message = c.ID, c.Text
 	}
 	b.Version++
 	b.State = "planning"

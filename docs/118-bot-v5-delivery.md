@@ -10,3 +10,8 @@
 
 - Go 的私有规划入口绑定 Planner，限制到支持结构化只读的 Codex。独立临时空目录、短期线程，禁用命令、搜索、扩展和多代理，沿用线程回读、只读沙箱与 MCP 清单核对。普通调度拒绝操作规划会话。旧 AskBot 仅返回当前 Bot 的项目记录文本，不再启动工程会话。
 - Linux 主流程用官方 Codex 0.179.0 与本地 Responses 服务完成两次规划、独立派发、核对和重开。隔离依赖可信 CLI 的协议实现，不等于隔离恶意的本机可执行文件。
+
+## BV5-02 · [0.6.0.114](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.114) · 02、13、24
+
+- codex.db v12 通过迁移快照保留原库。bot_conversations、bot_links、bot_messages 分别存放对话、批次归属、消息。历史批次按原 ID 建立唯一归属，不补写虚构消息。新计划随首版事务写入来源消息。SaveBotDraft 按版本保存文本，附件保留在当前窗口。
+- OpenBotConversation 新建空对话。BotConversations 按 Bot 查询历史和来源引用，配合 BotBatches 在抽屉定位项目任务。点示例只追加草稿。并发设置和空间回收移至更多操作。主流程核对草稿落库、重开和旧库快照恢复。跨对话答复在 BV5-05 接入。

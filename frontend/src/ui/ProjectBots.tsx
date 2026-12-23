@@ -1,10 +1,13 @@
 import { encodeFiles, useAttachments } from './LiveAttachments.js'
-import { Mascot, BotGreeting, BotExamples } from './BotHome.js'
+import { Mascot, BotExamples } from './BotHome.js'
 import { AgentChoice } from './AgentChoice.js'
 import { BotPlan } from './BotPlan.js'
 import { enterToSend } from './enterToSend.js'
 import type { Batch } from '../client/projectBots.js'
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { BotDrawer } from './BotJournal.js'
+import { Clock3, Layers, SquarePen, Ellipsis, Monitor } from 'lucide-react'
+import type { Conversation } from '../client/projectBots.js'
+import { useRef, useEffect, useLayoutEffect, useState } from 'react'
 import { BotRoles } from './BotRoles.js'
 import { ShieldCheck, Plus, ArrowUp, ArrowDown, FileText, ListChecks, Search } from 'lucide-react'
 import type { LiveProject, LiveSession } from '../client/live.js'
@@ -63,10 +66,38 @@ export function ProjectBots(props: Props) {
         .then(list)
         .catch((e) => report(String(e)))
   }, [visible])
+  const [threads, read] = useState<Conversation[]>([])
+  const [topic, switchTo] = useState('')
+  const [drawer, panel] = useState('')
+  const [more, expand] = useState(false)
+  const [serial] = useState(() => ({ current: Promise.resolve() }))
+  const revisions = useRef(new Map<string, number>())
+  const scoped = threads.filter((c) => c.BotID === bot?.ID)
+  const conversation = scoped.find((c) => c.ID === topic) ?? scoped[0]
+  const openThread = (c: Conversation, b?: string) => {
+    switchTo(c.ID)
+    selectBatch(b ?? c.Batches?.at(-1) ?? '')
+    panel('')
+    respond('')
+    report('')
+  }
+  async function startThread() {
+    if (!bot || busy) return
+    lock(true)
+    try {
+      const c = await host<Conversation>('OpenBotConversation', bot.ID)
+      read((rows) => [c, ...rows.filter((x) => x.ID !== c.ID)])
+      openThread(c)
+    } catch (e) {
+      report(String(e))
+    } finally {
+      lock(false)
+    }
+  }
   const [history, receive] = useState<Batch[]>([])
   const [current, selectBatch] = useState('')
   const active = history.filter((x) => x.BotID === bot?.ID)
-  const batch = active.find((x) => x.ID === current)
+  const batch = active.find((x) => x.ID === (current || conversation?.Batches?.at(-1)))
   const botID = bot?.ID
   useEffect(() => {
     if (!visible || !botID) return
@@ -75,6 +106,10 @@ export function ProjectBots(props: Props) {
     const load = async () => {
       try {
         const items = await host<Batch[]>('BotBatches', botID)
+        let conversations = await host<Conversation[]>('BotConversations', botID)
+        if (!closed && !conversations.length)
+          conversations = [await host<Conversation>('OpenBotConversation', botID)]
+        if (!closed) read(conversations)
         if (!closed) receive(items)
       } catch (e) {
         if (!closed) report(String(e))
@@ -87,12 +122,12 @@ export function ProjectBots(props: Props) {
       clearTimeout(timer)
     }
   }, [visible, botID, current])
-  const key = [bot?.ProjectID, botID, current].join('/')
+  const key = [bot?.ProjectID, botID, conversation?.ID].join('/')
   const [fileDrafts] = useState(() => new Map<string, File[]>())
   const attachments = useAttachments(fileDrafts, key, busy, report)
   const hasFiles = attachments.files.length > 0
   const [deferred, defer] = useState('')
-  const rule = props.rules.find((r) => r.SessionID === current)
+  const rule = props.rules.find((r) => r.SessionID === batch?.ID)
   const pendingAction = props.sessions
     .flatMap((s) => s.Decisions ?? [])
     .find((d) => d.State === 'pending' && batch?.Tasks?.some((t) => t.SessionID === d.SessionID))
@@ -133,14 +168,32 @@ export function ProjectBots(props: Props) {
     if (item && delta) rows.splice(i + delta, 0, item)
     edit({ ...form, Examples: rows })
   }
-  const draft = drafts[key] ?? ''
+  const draft = drafts[key] ?? conversation?.Draft ?? ''
   const message = draft.trim() ? draft : hasFiles ? '请查看所附文件。' : ''
-  const put = (value: string) => write((prev) => ({ ...prev, [key]: value }))
+  const put = (value: string, persist = true) => {
+    write((prev) => ({ ...prev, [key]: value }))
+    if (conversation && persist) {
+      const { ID, BotID, Revision } = conversation
+      serial.current = serial.current
+        .then(async () => {
+          const rev = await host<number>(
+            'SaveBotDraft',
+            BotID,
+            ID,
+            value,
+            Math.max(revisions.current.get(ID) ?? 0, Revision),
+          )
+          revisions.current.set(ID, rev)
+        })
+        .catch((e) => report(String(e)))
+    }
+  }
   async function action(method: string, value: Record<string, unknown>) {
     if (busy || !bot) return false
     report('')
     lock(true)
     try {
+      await serial.current
       const payload =
         method === 'PlanBot' && hasFiles
           ? { ...value, Files: await encodeFiles(attachments.files) }
@@ -148,11 +201,12 @@ export function ProjectBots(props: Props) {
       const result = await host<string | Batch>(method, payload)
       if (method === 'PlanBot') attachments.clear()
       if (method === 'PlanBot' || value.Action === 'append') {
-        put(foreign.join('\n'))
+        put(foreign.join('\n'), method !== 'PlanBot' || !!foreign.length)
         if (foreign.length) report('其他项目的原文已留在草稿中，请切换 Bot。')
       }
       const items = await host<Batch[]>('BotBatches', bot.ID)
       receive(items)
+      read(await host<Conversation[]>('BotConversations', bot.ID))
       selectBatch(typeof result === 'string' ? result : result.ID)
       return true
     } catch (e) {
@@ -229,14 +283,15 @@ export function ProjectBots(props: Props) {
       void action('PlanBot', {
         ID: crypto.randomUUID(),
         BotID: bot.ID,
-        BatchID: current,
+        ConversationID: conversation?.ID,
+        BatchID: batch?.ID ?? '',
         Revision: batch?.Revision ?? 0,
         Program: workers[key] ?? bot.Program,
         Text: batch || !draft.trim() ? message : local.join('\n'),
       })
   }
   return (
-    <main className={'project-bots ' + (bot && !batch ? 'bot-home' : '')}>
+    <main data-panel={!!drawer} className={'project-bots ' + (bot && !batch ? 'bot-home' : '')}>
       <div className="review-bar">
         <Mascot />
         {bot ? (
@@ -259,52 +314,67 @@ export function ProjectBots(props: Props) {
           <b>我的 Bot</b>
         )}
         {bot && (
-          <small className="bot-host" title={bot.Program}>
-            宿主　Codex
-          </small>
+          <>
+            <span className="bot-topic">{conversation?.Title || '新对话'}</span>
+            <button
+              className="bot-project"
+              onClick={() => panel(drawer === '项目任务' ? '' : '项目任务')}
+            >
+              <Layers size={15} />
+              项目任务
+            </button>
+            <button onClick={() => panel(drawer === '历史对话' ? '' : '历史对话')}>
+              <Clock3 size={15} />
+              历史对话
+            </button>
+            <button disabled={busy} onClick={startThread}>
+              <SquarePen size={15} />
+              新对话
+            </button>
+            <button aria-label="更多操作" onClick={() => expand(!more)}>
+              <Ellipsis size={17} />
+            </button>
+          </>
         )}
-        {bot && (
-          <Dropdown
-            label="任务并发"
-            heading="此 Bot 共用名额"
-            value={String(bot.Limit ?? 3)}
-            options={Array.from({ length: 8 }, (_, i) => ({
-              label: '并发 ' + (i + 1),
-              value: String(i + 1),
-            }))}
-            busy={busy || active.some((b) => ['running', 'paused'].includes(b.State))}
-            select={(v) => {
-              host<ProjectBot>('BotLimit', bot.ID, Number(v))
-                .then((saved) =>
-                  list((rows) => rows.map((row) => (row.ID === saved.ID ? saved : row))),
-                )
-                .catch((e) => report(String(e)))
-            }}
-          />
+        {(!bot || more) && (
+          <div className={bot ? 'bot-options' : 'review-row'}>
+            {bot && (
+              <Dropdown
+                label="任务并发"
+                heading="此 Bot 共用名额"
+                value={String(bot.Limit ?? 3)}
+                options={Array.from({ length: 8 }, (_, i) => ({
+                  label: '并发 ' + (i + 1),
+                  value: String(i + 1),
+                }))}
+                busy={busy || active.some((b) => ['running', 'paused'].includes(b.State))}
+                select={(v) => {
+                  host<ProjectBot>('BotLimit', bot.ID, Number(v))
+                    .then((saved) =>
+                      list((rows) => rows.map((row) => (row.ID === saved.ID ? saved : row))),
+                    )
+                    .catch((e) => report(String(e)))
+                }}
+              />
+            )}
+            {active.length > 0 && <button onClick={props.space}>回收空间</button>}
+            <button onClick={create}>
+              <Plus size={15} />
+              创建 Bot
+            </button>
+          </div>
         )}
-        {active.length > 0 && <button onClick={props.space}>回收空间</button>}
-        {active.length > 0 && (
-          <Dropdown
-            label="历史对话"
-            heading="本项目的批次"
-            busy={busy}
-            value={current}
-            options={[
-              { value: '', label: '新对话' },
-              ...active.map((x) => ({
-                value: x.ID,
-                label: x.Sources[0]?.slice(0, 20) ?? x.ID,
-                description: x.Sources.length + ' 条来源 · v' + x.Version,
-              })),
-            ]}
-            select={selectBatch}
-          />
-        )}
-        <button onClick={create}>
-          <Plus size={15} />
-          创建 Bot
-        </button>
       </div>
+      {bot && drawer && (
+        <BotDrawer
+          mode={drawer}
+          close={() => panel('')}
+          threads={scoped}
+          rows={active}
+          name={project?.Name + ' · ' + bot.Name}
+          select={openThread}
+        />
+      )}
       {!form && error && <p role="alert">{error}</p>}
       {!bot ? (
         <div className="bot-welcome">
@@ -340,12 +410,11 @@ export function ProjectBots(props: Props) {
               }
             />
           ) : (
-            <BotGreeting name={props.displayName}>
-              {project?.Name} ·{' '}
-              <button className="guide" onClick={() => show(true)}>
-                查看项目范围 ›
-              </button>
-            </BotGreeting>
+            <div className="relay-welcome">
+              <Mascot />
+              <h1>今天想一起处理什么？</h1>
+              <p>先聊思路，或把工程任务交给我安排。</p>
+            </div>
           )}
           {answer && live && (
             <div
@@ -374,14 +443,14 @@ export function ProjectBots(props: Props) {
           <div className="review-input bot-input relay-box" {...attachments.events}>
             {attachments.tray}
             <textarea
-              disabled={busy}
+              disabled={busy || !conversation}
               aria-label="任务目标"
               placeholder={
                 live
                   ? '询问进度或追加独立分析…'
                   : batch
                     ? '输入拆分调整要求…'
-                    : '每行一条问题或标题，Enter 发送，Shift + Enter 换行…'
+                    : '发消息，或添加问题单、分析报告…'
               }
               onKeyDown={(e) => enterToSend(e, send)}
               rows={3}
@@ -391,11 +460,12 @@ export function ProjectBots(props: Props) {
             <div className="review-row">
               {attachments.add}
               <button onClick={() => show(true)}>{project?.Name}</button>
-              <span>子 Agent</span>
+
               <AgentChoice
                 worker
-                value={batch?.Worker || (batch?.Program ?? workers[key] ?? bot.Program)}
+                value={batch?.Worker || (batch?.Program ?? workers[key] ?? '')}
                 items={[
+                  { id: 'codex', value: '', label: '子 Agent · 自动' },
                   ...options.map(({ label, value }) => ({ id: 'codex', value, label })),
                   ...candidate.map((value) => ({ id: value, value })),
                 ]}
@@ -443,6 +513,10 @@ export function ProjectBots(props: Props) {
                 {live ? '询问主控' : batch ? '调整方案' : <ArrowUp size={18} />}
               </button>
             </div>
+          </div>
+          <div className="bot-meta">
+            <Monitor size={14} />
+            本地环境　｜　主控 Codex <span>Enter 发送　 Shift + Enter 换行</span>
           </div>
           {!batch && (
             <BotExamples

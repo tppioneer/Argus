@@ -1,0 +1,86 @@
+import { Clock3, Layers, X } from 'lucide-react'
+import type { Batch, Conversation, BotTask } from '../client/projectBots.js'
+import { programNames } from './AgentHistory.js'
+export const taskState = (t: BotTask) =>
+  ({
+    ready: '待派发',
+    queued: '排队中',
+    running: '分析中',
+    analyzed: '已分析',
+    verified: '已验证',
+    deferred: '暂缓',
+    interrupted: '中断',
+    waiting: '待确认',
+    scoped: '已核对',
+    blocked: '等待依赖',
+    pending: '待派发',
+    unavailable: '等待执行者',
+    checking: '待核实',
+  })[t.State] ||
+  t.State ||
+  '待确认'
+export function BotDrawer({
+  mode,
+  close,
+  threads,
+  rows,
+  select,
+  name,
+}: {
+  mode: string
+  close: () => void
+  threads: Conversation[]
+  rows: Batch[]
+  select: (c: Conversation, b?: string) => void
+  name: string
+}) {
+  const history = mode === '历史对话'
+  const tasks = rows.flatMap((b) => (b.Tasks ?? []).map((t) => ({ b, t })))
+  return (
+    <section className="bot-drawer" aria-label={mode}>
+      <header>
+        {history ? <Clock3 size={18} /> : <Layers size={18} />}
+        <b>{mode}</b>
+        <button onClick={close} aria-label="关闭面板">
+          <X size={16} />
+        </button>
+      </header>
+      <small>
+        {name} · {history ? threads.length + ' 段对话' : '全部对话 · ' + tasks.length + ' 项'}
+      </small>
+      {history ? (
+        threads.map((c) => (
+          <button key={c.ID} onClick={() => select(c)}>
+            <strong>{c.Title}</strong>
+            <small>
+              {c.Batches?.length || 0} 批 · {c.Draft ? '草稿 · ' : ''}
+              {c.Draft || c.Messages?.at(-1)?.Body || '查看对话'}
+            </small>
+          </button>
+        ))
+      ) : tasks.length === 0 ? (
+        <p>暂无项目任务</p>
+      ) : (
+        Array.from(new Set(tasks.map((x) => taskState(x.t)))).map((state) => (
+          <div key={state}>
+            <h4>{state}</h4>
+            {tasks
+              .filter((x) => taskState(x.t) === state)
+              .map(({ b, t }) => {
+                const c = threads.find((x) => x.Batches?.includes(b.ID))
+                return (
+                  <button key={t.ID} disabled={!c} onClick={() => c && select(c, b.ID)}>
+                    <strong>{t.Title}</strong>
+                    <small>
+                      {programNames[t.Agent || b.Worker || 'codex']} ·{' '}
+                      {t.Sources.map((n) => b.Sources[n - 1]).join('、')}
+                    </small>
+                  </button>
+                )
+              })}
+          </div>
+        ))
+      )}
+    </section>
+  )
+}
