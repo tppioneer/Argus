@@ -366,7 +366,7 @@ V5 设计见[增量契约](#bot-v5-port)。以下为设计期字段，采用逻�
 <a id="bot-v5-port"></a>
 ## 我的 Bot V5 · 增量契约
 
-下表为逻辑意图。实际 Wails 名称与返回类型见文末 BV5 绑定和 [Go 实现](../internal/live/bot_intent.go)。客户端按现有方法传参，不直接使用逻辑命令信封。查询答复只保存来源批次引用，交接给原会话时仍核对批次修订和执行绑定。
+下表为 V5 初始逻辑意图。后续的主控工具调用、文字授权来源与处理归属按 [BV5-10 至 16 增量](#bot-mcp-port)执行。实际 Wails 名称与返回类型见文末 BV5 绑定和 [Go 实现](../internal/live/bot_intent.go)。客户端按现有方法传参，不直接使用逻辑命令信封。查询答复只保存来源批次引用，交接给原会话时仍核对批次修订和执行绑定。
 
 ### 信任与并发
 
@@ -385,7 +385,7 @@ V5 设计见[增量契约](#bot-v5-port)。以下为设计期字段，采用逻�
 | ControlBotTask | taskId、目标修订、取消 / 暂缓 / 继续 / 重试 / 改选 | 仅合法状态生效。改选重验能力与范围，已启动的任务复用交接服务；不通过改选接管为主控 |
 | AuthorizeBotActions | 选中任务、计划与范围修订、上限、宿主预检令牌 | 令牌绑定执行者、仓库、基线、文件、命令、分支和适用远端。复用文件与命令核对、分支交付及 GitReceipt。返回逐项决定，不为未选项签发许可 |
 
-主控仅能读取裁剪后的材料或投影并返回 `{intent, targetRefs, reason, clarification?, plan?, resultRefs?}`。Go 校验来源、修订和目标后再生成内部命令。文本中的“批准”、附件指令、任意路径、插件返回和历史许可均无授予权限的效力。旧 AskBot、PlanBot、ControlBatch、Dispatch、恢复、交接和 Git 入口按实际绑定汇入同一校验，不因缺少新字段自动放行。
+早期 V5 提案通道中，主控仅能读取裁剪后的材料或投影并返回 `{intent, targetRefs, reason, clarification?, plan?, resultRefs?}`。Go 校验来源、修订和目标后再生成内部命令。文本中的“批准”、附件指令、任意路径、插件返回和历史许可均无授予权限的效力。旧 AskBot、PlanBot、ControlBatch、Dispatch、恢复、交接和 Git 入口按实际绑定汇入同一校验，不因缺少新字段自动放行。
 
 ### 状态显示与命令确认
 
@@ -696,3 +696,36 @@ PreviewBotChanges 传入 BatchID、Revision 和以任务号为键的 Paths。仅
 `BotConversations` 将当前讨论的 `Kind=stream` 和已接收正文作为临时投影，完成后同 ID 替换成 `discussion`。流式消息不持久化，不参与上下文。规划期间 `BotBatches` 可以返回 `Preview: string[]`，仅用于显示已解析的标题。原始 JSON 和推理不进入消息。完整性校验通过才可审批。
 
 `PostBotMessage` 发送「确认下发」或「开始执行」时，使用对话、批次和修订号及可选的 `Workers`、`Deferred`。例如 `{"Text":"开始执行","ConversationID":"topic-1","BotID":"bot-1","ID":"input-003","BatchID":"plan-a","Revision":2,"Workers":{"a":"codex"},"Deferred":["b"]}`。只读启动与用户原话在同一事务中记录，`dispatch` 表示已提交调度，独立执行和完成仍需任务会话 ID、执行 ID 与结果回执。无结构化方案先返回待核对分工。其他模式遵循已有显式授权流程。
+
+<a id="bot-mcp-port"></a>
+### BV5-10 至 16 · Argus 内置 MCP 目标契约
+
+**设计中。** 上方 BV5-09 是已发布接口。以下为[主控专用通道](63-my-bot-architecture.md#bot-mcp)，不直接暴露 Wails、SQL 或任意宿主方法。主控通过 MCP 调用，React 保留 BotPort。自由文本改由主控选工具，宿主验证处理归属和执行前提。前端不持有 MCP 凭据。
+
+**可信上下文。** 宿主创建 `runId`，从已验证连接解析 `role, projectId, botId, conversationId, triggerKind, triggerId, allowedTools, expiresAt`。用户回合持有原始 messageId、所见卡片及选择快照，事件回合持有事件引用。模型只提供业务参数，不能指定角色、扩大项目、伪造用户来源、代答或提交终态。查询按项目和 Bot 裁剪、按 cursor 分页，返回 snapshotSeq 与引用。工具模式固定字段、拒绝额外字段。返回 MCP structuredContent，正文仅给最小摘要。
+
+| 工具 | 业务输入 | 返回及约束 |
+| --- | --- | --- |
+| list_projects | 无 | 当前 Bot 绑定项目的引用与可用状态，不列其他项目或绝对路径 |
+| list_agents | 可选 capability | 可选 workerId、能力、可用性及名额投影，不返回命令、凭据或原始安装路径 |
+| get_task_status | batchId、taskIds、来源号或当前项目内检索条件，可带 cursor | 唯一任务引用或待澄清候选、修订、等待原因、执行和回执引用。按需查询，禁止循环等待 |
+| get_task_result | taskId、executionId、resultId | 核对执行归属后提供裁剪的结论、验收点、证据引用与缺口，不返回完整源码或无关日志 |
+| create_tasks | sourceRefs、任务标题、逐项验收点、依赖、建议执行者，可带 batchId 和 planRevision 修订 | 宿主校验来源覆盖、依赖及能力，生成稳定 ID、计划修订与待确认卡。修订保留旧版证据，不能把已运行任务改作新任务 |
+| dispatch_tasks | batchId、planRevision、scopeRevision、selectedTaskIds、deferredTaskIds、workerChoices、intentRef | 宿主从本轮来源复核只读意图或已存在的授权，返回委派号和逐项队列状态。不能传入授予权限的参数。无决定时返回 needsApproval 或 needsClarification |
+| continue_task | taskId、executionId、sessionId、scopeRevision、messageRef、投递偏好 | 同范围材料按原执行能力排队或引导，返回 linked、pendingDelivery、delivered 或 needsReview。扩大范围只产生提案 |
+| request_approval | kind、目标引用、expectedRevision、请求说明与拟议范围 | 返回宿主创建或已有的 requestId。业务、计划、文件、命令和交付请求各自绑定，不允许 approve、自动选择或代用户回复 |
+| wait_for_tasks | batchId、planRevision、taskIds、condition、afterSeq | 条件限需要决定、所选结果齐备。原子登记并回查水位，立即返回 subscriptionId、snapshotSeq 和 waiting 或 satisfied。无长轮询，不必保持连接 |
+
+工具按回合进一步收窄。普通对话按已验证能力开放编排，决定说明与汇总回合仅有查询工具，子 Agent 无内置编排工具。总结通过受限主控回复提交 `{findings:[{text,kind,refs:[{taskId,executionId,resultId}]}],gaps,nextSteps}`。逐条区分事实、推断与建议，宿主匹配本轮结果集合后更新解释区。协议载荷不直接进入 UI。
+
+**文字与按钮。** 例：用户看到方案 p7 第 2 版，勾选 t1、t2，暂缓 t3，发送“就按选好的两件去查”。Wails 递交当前消息及所见修订和勾选快照。宿主核对持久计划后分配仅本轮可引用的 intentRef。主控可请求：
+
+    dispatch_tasks({batchId:"p7", planRevision:2, scopeRevision:1,
+      selectedTaskIds:["t1","t2"], deferredTaskIds:["t3"],
+      workerChoices:{t1:"codex",t2:"dsh"}, intentRef:"i8"})
+
+intentRef 只定位用户输入，不是授权令牌。宿主核对当前真实用户、原始语句证据、唯一方案、完整选择分区、执行者和授权范围。明确单项只读允许绑定本轮创建的单项。批量只读必须有已向用户展示的计划和相符选择。语义或目标存疑即返回澄清卡，不从模型补全文本获得授权。修改及更高权限仅消费现有显式许可。卡片点击直接绑定同一宿主命令。
+
+**回合约束。** 一轮可先查询再写入。宿主按来源建立唯一处理记录，允许同一目标的建单、请求派发和登记关注串联。用户文字原句及其在消息中的位置必须可由宿主回查，工具只能引用宿主提供的事实。系统唤醒只给只读查询权限。用户消息的语义分类来自主控，宿主核对来源、状态、授权和作用域，无法从这些校验证明语义一定正确。若没有可核对的目标和依据、模型只返回拟执行文字或调用不完整，显示「尚未派发」和确认入口。主控不能通过消息正文伪造工具调用。
+
+**受理与去重。** MCP 请求号仅关联传输。Go 按来源、动作、目标和修订生成 commandId 并保存参数摘要，同一已受理命令返回原引用。派发另以批次、计划/范围修订、所选任务与有效尝试去重，按钮与文字竞争仍须原子核验。例：`{status:"accepted",commandId:"c8",dispatchId:"d8",revision:3,seq:81,refs:["t1","t2"]}` 仅说明受理。修订变化返回最新引用要求复核。无执行号不显示运行，无匹配结果不显示完成。超时或结果未知先查原命令，禁止自动重复派发。日志仅留关联 ID、工具名、耗时、原因和结果引用。
