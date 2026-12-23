@@ -173,3 +173,7 @@ v10 由 GA-01 引入 project_display 表。GA-02 保持 v10，跨版本时先用
 ## AG-17 分产品调度
 
 沿用 model_pool 的 Codex 游标，其他产品的游标保存在 agent_preferences.data 的 Cursors 字段。OpenCode 两个通道共用 opencode 键。派发事务同时写入执行记录、allocations 和游标，保存偏好先保留库中的最新游标。旧数据无需改表或重新导入。
+
+### BV5-06 活动与通知的物理实现
+
+沿用 v12。bot_messages 用 kind 区分可见消息、材料、activity 和 summary，消息 ID 同时是业务去重键。审批、执行绑定和收齐汇总与批次修订同事务写入。消费端用既有 consumer_offsets 的 bot-v5-activity 游标，按页核对 ResultRecorded 的执行、任务、会话与结果号后追加活动，并在同一事务推进游标。再次进入仅补投影，不重启规划、执行、写文件或 Git。没有单独常驻主控进程。

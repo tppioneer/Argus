@@ -66,6 +66,13 @@ func (s *Service) BotConversations(bot string) ([]Conversation, error) {
 	if s.closed || s.broken {
 		return nil, unavailable
 	}
+	if s.projectedSeq != s.seq || !s.projected {
+		if err := s.projectReceipts(); err != nil {
+			return nil, err
+		}
+		s.projectedSeq = s.seq
+		s.projected = true
+	}
 	rows, e := s.db.Query("SELECT id,bot,title,draft,revision FROM bot_conversations WHERE bot=? ORDER BY rowid DESC", bot)
 	if e != nil {
 		return nil, e

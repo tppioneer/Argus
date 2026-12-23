@@ -117,6 +117,9 @@ func (b *Batch) save(tx *sql.Tx) error {
 		}
 		b.messageID = ""
 	}
+	if err = b.journal(tx); err != nil {
+		return err
+	}
 	_, err = tx.Exec("INSERT INTO bot_revisions VALUES(?,?,?)", b.ID, b.Revision, raw)
 	return err
 }

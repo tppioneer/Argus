@@ -774,3 +774,28 @@ dialog[open]:has(> .bot-roles) {
   margin: 0 12px 10px 0;
   color: var(--muted);
 }
+.bot-summary {
+  border: var(--rule);
+  border-radius: 16px;
+  padding: 6px 18px;
+}
+.bot-summary header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  gap: 8px;
+}
+.bot-summary > div,
+.bot-events article {
+  border-top: var(--rule);
+  padding: 12px 0;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.bot-summary small {
+  display: block;
+}
+.bot-events article p {
+  margin: 2px 0;
+}

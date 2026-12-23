@@ -93,6 +93,8 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	projected        bool
+	projectedSeq     int64
 	nativeCandidates map[string]nativeRow
 	firstTurns       []initialTurn
 

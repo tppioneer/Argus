@@ -658,6 +658,29 @@ func TestCodexConversation(t *testing.T) {
 		}
 	}
 	t.Log("one explicit retry, five original receipts")
+	for range 2 {
+		history, err := s.BotConversations(bot.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		summaries, events := 0, 0
+		for _, thread := range history {
+			if thread.ID == conversation.ID {
+				for _, m := range thread.Messages {
+					if m.Kind == "summary" && m.Ref == final.ID {
+						summaries++
+					}
+					if m.Kind == "activity" && strings.HasPrefix(m.Body, "执行回执") {
+						events++
+					}
+				}
+			}
+		}
+		if summaries != 1 || events < 5 {
+			t.Fatal("conversation receipts", summaries, events)
+		}
+	}
+	t.Log("one durable summary and receipt cursor verified")
 	ids := map[string]bool{}
 	for _, task := range final.Tasks {
 		if task.ResultID == "" || task.State != "analyzed" || ids[task.SessionID] {
