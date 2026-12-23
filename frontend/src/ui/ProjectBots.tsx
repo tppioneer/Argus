@@ -255,7 +255,13 @@ export function ProjectBots(props: Props) {
       const items = await host<Batch[]>('BotBatches', bot.ID)
       receive(items)
       read(await host<Conversation[]>('BotConversations', bot.ID))
-      selectBatch(typeof result === 'string' ? result : result.ID)
+      selectBatch(
+        typeof result === 'string'
+          ? result === conversation?.Batches?.at(-1)
+            ? ''
+            : result
+          : result.ID,
+      )
       return true
     } catch (e) {
       report(String(e))
@@ -520,6 +526,11 @@ export function ProjectBots(props: Props) {
           )}
           <div className="review-input bot-input relay-box" {...attachments.events}>
             {attachments.tray}
+            {batch?.State === 'review' && (
+              <button className="guide" onClick={() => seek({ thread, batch: batch.ID })}>
+                查看当前分工
+              </button>
+            )}
             <textarea
               disabled={busy || !conversation}
               aria-label="任务目标"

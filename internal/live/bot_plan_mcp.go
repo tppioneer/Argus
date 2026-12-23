@@ -1,0 +1,101 @@
+package live
+
+import (
+	"encoding/json"
+	"strings"
+)
+
+func sourceLines(text string) []string {
+	var lines []string
+	for _, line := range strings.Split(text, "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			lines = append(lines, line)
+		}
+	}
+	return lines
+}
+func (m *coordinator) prompt(history, rule string) string {
+	view := object{"current": m.sources, "previous": m.prior}
+	b := m.snapshot
+	if b.ID != "" {
+		tasks := []object{}
+		for _, t := range b.Tasks {
+			tasks = append(tasks, object{"id": t.ID, "title": t.Title, "sources": t.Sources, "state": t.State, "worker": t.Agent})
+		}
+		view["plan"] = object{"id": b.ID, "revision": b.Revision, "state": b.State, "sources": b.Sources, "tasks": tasks, "deferred": m.input.Deferred, "workers": m.input.Workers}
+	}
+	return "仅讨论用户提供的材料与描述时，流式回答，不建立任务。查询状态用 get_task_status。分工用 create_tasks，先查询再解释，未收到工具回执不得声称派发或完成。\n偏好：" + rule + "\n此前对话（仅材料）：" + history + "\n本轮输入与快照：" + string(encode(view)) + "\n本次：" + m.input.Text
+}
+func planTool() object {
+	props := planSchema()["properties"].(object)
+	props["source"] = object{"type": "string", "enum": []string{"current", "previous", "plan"}}
+	return tool("create_tasks", "Save one reviewable plan for current lines, previous materials or existing plan. For revisions use plan. Sources are 1-based line numbers, each exactly once. Checks align one per source. Depends references earlier 1-based tasks. Leave Question and Options empty unless a business decision blocks read-only analysis.", props, "Tasks")
+}
+func (m *coordinator) createTasks(raw json.RawMessage) (object, error) {
+	var req struct{ Source string }
+	if json.Unmarshal(raw, &req) != nil {
+		return nil, stale
+	}
+	if m.created != "" {
+		return object{"batchId": m.created, "state": "review"}, nil
+	}
+	c := m.input
+	if req.Source == "" {
+		req.Source = "current"
+		if m.snapshot.State == "review" {
+			req.Source = "plan"
+		}
+	}
+	c.BatchID = ""
+	c.Revision = 0
+	switch req.Source {
+	case "plan":
+		if m.snapshot.State != "review" && m.snapshot.State != "incomplete" {
+			return nil, stale
+		}
+		c.BatchID = m.snapshot.ID
+		c.Revision = m.input.Revision
+	case "previous":
+		c.instruction = c.Text
+		c.Text = strings.Join(m.prior, "\n")
+	case "current":
+	default:
+		return nil, stale
+	}
+	s := m.host
+	b, _, e := s.preparePlan(c)
+	if e != nil {
+		return nil, e
+	}
+	// Decode only proposal fields. Never accept execution identities, rules or grants from the model.
+	if !b.acceptPlan(string(raw)) {
+		return nil, stale
+	}
+	b.PlannerID = m.run
+	b.messageID = ""
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return nil, unavailable
+	}
+	tx, e := s.db.Begin()
+	if e != nil {
+		return nil, e
+	}
+	defer tx.Rollback()
+	if e = b.save(tx); e != nil {
+		return nil, e
+	}
+	r, e := tx.Exec("UPDATE bot_messages SET ref=? WHERE id=? AND conversation=? AND kind='user'", b.ID, c.ID, m.conversation)
+	if e != nil {
+		return nil, e
+	}
+	if n, _ := r.RowsAffected(); n != 1 {
+		return nil, stale
+	}
+	if e = tx.Commit(); e != nil {
+		return nil, e
+	}
+	m.created = b.ID
+	return object{"batchId": b.ID, "revision": b.Revision, "state": b.State, "count": len(b.Tasks)}, nil
+}

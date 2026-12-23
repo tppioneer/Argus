@@ -118,7 +118,7 @@ func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
 			case "material":
 				sources = numberedLines(m.Body)
 			case "user", "discussion":
-				if m.Kind == "user" && !startInstruction.MatchString(m.Body) && m.Ref == "" {
+				if m.Kind == "user" && m.Ref == "" {
 					previous = m.Body
 				}
 				if m.Kind == "user" && len(numberedLines(m.Body)) > 1 {
@@ -128,80 +128,32 @@ func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
 			}
 		}
 	}
-	switch kind {
-	case "start":
-		if len(c.Files) != 0 {
-			return "", errors.New("请先核对附件与分工，再单独发送确认指令")
-		}
-		switch b.State {
-		case "review":
-			_, err := s.approvePlan(Approval{BatchID: b.ID, Revision: c.Revision, Mode: "read", Start: true, Deferred: c.Deferred, Workers: c.Workers}, &c)
-			return b.ID, err
-		case "approved", "paused":
-			if b.Mode != "read" {
-				return s.recordReply(c, "query", "本版包含额外授权，请在分工卡上核对后启动。", b.ID)
+	if b.ID != "" {
+		switch kind {
+		case "start":
+			if len(c.Files) != 0 {
+				return "", errors.New("请先核对附件与分工，再单独发送确认指令")
 			}
-			_, err := s.controlBatch(BatchAction{BatchID: b.ID, Revision: c.Revision, Action: "start"}, &c)
-			return b.ID, err
-		case "planning":
-			return s.recordReply(c, "query", "正在拟定分工，待方案生成后请确认所选任务。", b.ID)
-		case "incomplete":
-			return s.PlanBot(c)
-		case "":
-			if len(sources) > 0 {
-				previous = strings.Join(sources, "\n")
-			}
-			if previous == "" {
-				return s.recordReply(c, "query", "请先发来任务目标或问题单，我会拟定分工供确认。", "")
-			}
-			c.instruction, c.Text = c.Text, previous
-			return s.PlanBot(c)
-		default:
-			answer, _ := describeTasks([]Batch{b}, c.Text)
-			return s.recordReply(c, "query", answer, b.ID)
-		}
-	case "plan":
-		if b.Authorization != "" {
-			c.BatchID = ""
-			c.Revision = 0
-		}
-		if c.BatchID == "" && len(numberedLines(c.Text)) < 2 && len(sources) > 0 {
-			c.instruction = c.Text
-			c.Text = strings.Join(sources, "\n")
-		}
-		return s.PlanBot(c)
-	case "read":
-		if len(c.Files) == 0 {
-			return s.delegateRead(c)
-		}
-	case "query", "clarify", "propose":
-		list, e := s.BotBatches(owner)
-		if e != nil {
-			return "", e
-		}
-		answer, ref := describeTasks(list, c.Text)
-		if kind == "clarify" {
-			answer = "要补到哪一项？请指定原任务，尚未投递。"
-			var candidates []FollowRequest
-			for _, row := range list {
-				for _, t := range row.Tasks {
-					if t.SessionID != "" && row.references(t, c.Text) {
-						candidates = append(candidates, FollowRequest{c.ID, c.ConversationID, row.ID, t.ID, t.ExecutionID, t.SessionID, c.Text, row.Revision})
-					}
+			switch b.State {
+			case "review":
+				_, err := s.approvePlan(Approval{BatchID: b.ID, Revision: c.Revision, Mode: "read", Start: true, Deferred: c.Deferred, Workers: c.Workers}, &c)
+				return b.ID, err
+			case "approved", "paused":
+				if b.Mode != "read" {
+					return s.recordReply(c, "query", "本版包含额外授权，请在分工卡上核对后启动。", b.ID)
 				}
+				_, err := s.controlBatch(BatchAction{BatchID: b.ID, Revision: c.Revision, Action: "start"}, &c)
+				return b.ID, err
+			case "planning":
+				return s.recordReply(c, "query", "正在拟定分工，待方案生成后请确认所选任务。", b.ID)
+			case "incomplete":
+				return s.PlanBot(c)
+			default:
+				answer, _ := describeTasks([]Batch{b}, c.Text)
+				return s.recordReply(c, "query", answer, b.ID)
 			}
-			if len(candidates) == 1 {
-				_, err := s.FollowBotTask(candidates[0])
-				return c.BatchID, err
-			}
+
 		}
-		if kind == "propose" {
-			answer = "已记录修改意向。请先核对要修改的任务和范围，尚未授权执行。"
-		}
-		if kind != "query" {
-			ref = c.BatchID
-		}
-		return s.recordReply(c, kind, answer, ref)
 	}
 	// The isolated text role may discuss supplied material, never call dispatch tools.
 	s.mu.Lock()
@@ -217,8 +169,16 @@ func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
 		history = string(r[max(0, len(r)-12000):])
 	}
 	cmd.ID, cmd.ProjectID, cmd.Program, cmd.Directory = c.ID, p.ID, bot.Program, p.Directory
-	cmd.Text = "仅讨论用户提供的材料与描述，区分相似线索和工程事实，直接输出回复正文。禁止执行任务、声称已查证或已派发。实际分工与派发由宿主处理。" + bot.Host.Prompt + "\n此前对话：" + history + "\n本次：" + c.Text
-	temp := Batch{BotID: owner, ProjectID: p.ID, ConversationID: c.ConversationID, messageID: c.ID, message: c.Text, discussion: true}
+	m := &coordinator{host: s, bot: owner, project: p.ID, conversation: c.ConversationID, input: c}
+	m.sources = sourceLines(c.Text)
+	if len(sources) > 0 {
+		m.prior = sources
+	} else if previous != "" {
+		m.prior = sourceLines(previous)
+	}
+	m.snapshot = b
+	cmd.Text = m.prompt(history, bot.Host.Prompt)
+	temp := Batch{controller: m, BotID: owner, ProjectID: p.ID, ConversationID: c.ConversationID, messageID: c.ID, message: c.Text, discussion: true}
 	for _, file := range cmd.Files {
 		if file.MIME == "text/plain" {
 			v, _ := base64.StdEncoding.DecodeString(file.Data)

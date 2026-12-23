@@ -20,6 +20,10 @@ import (
 
 // Each coordinator owns a fresh endpoint. No MCP identity is deserialized from the UI.
 type coordinator struct {
+	sources, prior []string
+	snapshot       Batch
+	created        string
+
 	host                            *Service
 	run, project, conversation, bot string
 	input                           PlanIntent
@@ -39,6 +43,7 @@ func tool(name, description string, props object, required ...string) object {
 func (m *coordinator) defineTools() {
 	str := object{"type": "string"}
 	m.tools = map[string]object{
+		"create_tasks":    planTool(),
 		"list_projects":   tool("list_projects", "Current bound project", object{}),
 		"list_agents":     tool("list_agents", "Available project worker IDs", object{}),
 		"get_task_status": tool("get_task_status", "Find project tasks and source identifiers, optionally by ID or literal search", object{"batchId": str, "taskId": str, "search": str, "cursor": object{"type": "integer"}}),
@@ -188,6 +193,8 @@ func (m *coordinator) call(name string, args json.RawMessage) (object, error) {
 func (m *coordinator) execute(name string, args json.RawMessage) (object, error) {
 	s := m.host
 	switch name {
+	case "create_tasks":
+		return m.createTasks(args)
 	case "list_projects":
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -251,6 +258,14 @@ func (m *coordinator) execute(name string, args json.RawMessage) (object, error)
 	}
 	if name != "get_task_status" {
 		return nil, stale
+	}
+	if m.created == "" {
+		body, ref := describeTasks(rows, m.input.Text)
+		s.mu.Lock()
+		if !s.closed {
+			_, _ = s.db.Exec("INSERT OR IGNORE INTO bot_messages(id,conversation,kind,body,ref) VALUES(?,?,'query',?,?)", m.run+"-status", m.conversation, body, ref)
+		}
+		s.mu.Unlock()
 	}
 	return object{"items": items}, nil
 }

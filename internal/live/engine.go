@@ -179,7 +179,8 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 				a.Planner = true
 				if batch.discussion {
 					a.Discussion = batch.ConversationID
-					a.coordinator = &coordinator{host: s, run: a.ID, bot: batch.BotID, conversation: a.Discussion, project: a.ProjectID}
+					a.coordinator = batch.controller
+					a.coordinator.run = a.ID
 				}
 				a.Directory = ""
 				batch.PlannerID = a.ID

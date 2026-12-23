@@ -156,7 +156,7 @@ export function BotTranscript({
   const [expanded, expand] = useState<string[]>([])
   const [dismissed, dismiss] = useState<string[]>([])
   const visible = messages?.filter((m) => !['material', 'activity'].includes(m.Kind))
-  const anchor = batchID && visible?.find((m) => m.Kind === 'user' && m.Ref === batchID)
+  const anchor = batchID && visible?.filter((m) => m.Kind === 'user' && m.Ref === batchID).at(-1)
 
   return (
     <>

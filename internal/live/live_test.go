@@ -80,7 +80,7 @@ func TestCodexConversation(t *testing.T) {
 		if updatingTask.Load() {
 			text = string(encode(object{"summary": "明确求和返回值", "verification": "运行求和测试", "content": "module.exports = (a,b) => { return a+b; };\n"}))
 		}
-		if strings.Contains(string(b), "Sources") && strings.Contains(string(b), "Checks") {
+		if strings.Contains(string(b), "create_tasks") && !strings.Contains(string(b), "本次：先看看") && !strings.Contains(string(b), "本次：还有什么") || !strings.Contains(string(b), "create_tasks") && strings.Contains(string(b), "Sources") && strings.Contains(string(b), "Checks") {
 			if strings.Contains(string(b), "controller-markdown") && strings.Contains(string(b), "controller-text") {
 				materialsSeen.Store(true)
 			}
@@ -112,7 +112,24 @@ func TestCodexConversation(t *testing.T) {
 		resp := object{"id": fmt.Sprintf("resp_%d", n), "status": "in_progress", "output": []object{}}
 		item := object{"id": id, "type": "message", "role": "assistant", "content": []object{}}
 		emit("response.created", object{"response": resp})
-		if text == "OK-material" && !strings.Contains(string(b), "workerIds") {
+		if strings.Contains(string(b), "create_tasks") && !strings.Contains(string(b), "本次：先看看") {
+			name := "create_tasks"
+			if strings.Contains(string(b), "本次：还有什么") {
+				name = "get_task_status"
+				text = "{}"
+			} else if strings.Contains(string(b), "本次：确认下发") {
+				text = strings.Replace(text, `{"Tasks":`, `{"source":"previous","Tasks":`, 1)
+			}
+			if !strings.Contains(string(b), "call_plan") {
+				tool := object{"type": "function_call", "namespace": "mcp__argus", "name": name, "call_id": "call_plan", "arguments": text}
+				emit("response.output_item.done", object{"output_index": 0, "item": tool})
+				resp["output"] = []object{tool}
+				resp["status"] = "completed"
+				emit("response.completed", object{"response": resp})
+				return
+			}
+			text = "OK-plan"
+		} else if text == "OK-material" && !strings.Contains(string(b), "workerIds") {
 			if strings.Contains(string(b), "call_workers") {
 				t.Error("MCP did not return workers")
 				return
@@ -517,7 +534,7 @@ func TestCodexConversation(t *testing.T) {
 	}
 	preview := func(c PlanIntent, count int) Batch {
 		c.ConversationID = conversation.ID
-		id, e := s.PostBotMessage(c)
+		_, e := s.PostBotMessage(c)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -526,7 +543,7 @@ func TestCodexConversation(t *testing.T) {
 			if e != nil {
 				t.Fatal(e)
 			}
-			if len(rows) > 0 && rows[0].ID == id && rows[0].State != "planning" {
+			if len(rows) > 0 && rows[0].ConversationID == conversation.ID && rows[0].Revision > c.Revision && rows[0].State != "planning" {
 				if rows[0].State != "review" || len(rows[0].Tasks) != count {
 					t.Fatal("plan", rows[0].State, len(rows[0].Tasks))
 				}
@@ -583,13 +600,25 @@ func TestCodexConversation(t *testing.T) {
 	if _, err = s.PostBotMessage(PlanIntent{ID: uid(), BotID: bot.ID, ConversationID: followup.ID, Text: "还有什么在等我决定？"}); err != nil {
 		t.Fatal(err)
 	}
+	for deadline := time.Now().Add(15 * time.Second); ; time.Sleep(25 * time.Millisecond) {
+		rows, e := s.BotConversations(bot.ID)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if len(rows[0].Messages) >= 3 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("waiting for status")
+		}
+	}
 	threads, err := s.BotConversations(bot.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	hasReference := false
 	for _, c := range threads {
-		if c.ID == followup.ID && len(c.Batches) == 0 && len(c.Messages) == 2 && c.Messages[1].Ref == batch.ID && strings.Contains(c.Messages[1].Body, "需要你决定") {
+		if c.ID == followup.ID && len(c.Batches) == 0 && len(c.Messages) >= 2 && c.Messages[1].Ref == batch.ID && strings.Contains(c.Messages[1].Body, "需要你决定") {
 			hasReference = true
 		}
 	}

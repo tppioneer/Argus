@@ -9,3 +9,9 @@
 原生验证使用 Codex 0.172.0 和 0.179.0。关闭主控图片工具、目标工具、插件、终端与多代理，两者支持 MCP 命名空间。主控只连接 Argus，资源枚举没有外部来源。受控服务先发 list_agents，看到 workerIds 后再继续流式正文。Windows 用同一请求检查已返回标识与首段。版本号不作安装限制。
 
 [0.6.0.124](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.124) · [运行图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.124/Windows.png)
+
+## BV5-11 · A17、A18
+
+主控根据上下文选择 create_tasks 或 get_task_status。前者按当前输入、上一批材料或已有计划核对来源，只有审批服务保存的事实才能显示待派发卡，后者从同项目与 Bot 取任务及回执，跨对话只记引用。计划卡跟随当前输入，用户可以定位当前分工。现有文字启动路径留到 BV5-12 统一切换。主流程覆盖六单拆合、方案修订、进度引用和待答查询。
+
+[0.6.0.125](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.125) · [运行图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.125/Windows.png)

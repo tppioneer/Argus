@@ -64,9 +64,11 @@ export async function liveJourney(run) {
         body.includes('input_image') &&
         !body.includes('attachment-removed')
     }
-    const n = ++calls
+    const payload = Buffer.concat(chunks).toString()
+    const inquiry = payload.includes('本次：前一批的分析进度')
+    const n = inquiry ? 0 : ++calls
     const groups = n === 17 ? [[1, 2]] : n === 9 ? [[1, 6], [2], [3], [4, 5]] : [[1, 6], [2], [3], [4], [5]]
-    const sample =
+    let sample =
       n === 9 || n === 10 || n === 17
         ? JSON.stringify({
             Tasks: groups.map((Sources, i) => ({
@@ -122,8 +124,22 @@ export async function liveJourney(run) {
     const emit = (type, fields) =>
       res.write('event: ' + type + '\ndata: ' + JSON.stringify({ type, ...fields }) + '\n\n')
     emit('response.created', { response })
+    const callMCP=(name,args)=>{
+      const tool = {type:'function_call',namespace:'mcp__argus',name,call_id:'call_'+name,arguments:JSON.stringify(args)}
+      emit('response.output_item.done',{output_index:0,item:tool})
+      emit('response.completed',{response:{...response,status:'completed',output:[tool]}})
+      if (!inquiry) calls--
+      res.end()
+    }
+    if (inquiry) {
+      if (!payload.includes('call_get_task_status')) return callMCP('get_task_status', {})
+      sample='已核对任务记录。'
+    }
+    if ([9,10,17].includes(n)) {
+      if (!payload.includes('call_create_tasks')) return callMCP('create_tasks',{source:n===17?'previous':n===10?'plan':'current',...JSON.parse(sample)})
+      sample='建议分工已生成，请核对所选任务。'
+    }
     if (n===16) {
-      const payload = Buffer.concat(chunks).toString()
       if (!payload.includes('call_workers')) {
         assert.ok(payload.includes('mcp__argus'))
         const tool = {type:'function_call',namespace:'mcp__argus',name:'list_agents',call_id:'call_workers',arguments:'{}'}
@@ -852,6 +868,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await draft.fill('拆分订单和提交')
       await draft.press('Enter')
       await page.getByText('6 条来源 · 5 项任务').waitFor()
+      await page.getByRole('button',{name:'派发 5 项分析'}).waitFor()
       await capture('codex-bot-proposal')
       await click('核对授权')
       const ceiling = page.getByRole('combobox', { name: '操作上限' })

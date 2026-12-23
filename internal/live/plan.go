@@ -36,6 +36,7 @@ type Task struct {
 	Checks                                                []string
 }
 type Batch struct {
+	controller                                                                                 *coordinator
 	Preview                                                                                    []string `json:",omitempty"`
 	Active                                                                                     int      `json:",omitempty"`
 	discussion                                                                                 bool

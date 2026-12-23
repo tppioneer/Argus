@@ -495,7 +495,7 @@ export function BotPlan({
             disabled={busy || !count}
             onClick={() => approve('read', '', '', workers, postponed, true)}
           >
-            开始 {count} 项分析
+            派发 {count} 项分析
           </button>
         </div>
       )}
