@@ -32,15 +32,10 @@ func TestProjectConversationJournal(t *testing.T) {
 	}
 }
 
-func TestConversationRouting(t *testing.T) {
-	for _, step := range []struct{ query, action string }{
-		{"先看看六张单有没有重复，暂时别派任务", "discuss"},
-		{"#1050 搜索\n#1051 上传\n#1052 分页\n#1053 订单\n#1054 提交\n#1055 返回搜索", "plan"},
-		{"确认下发", "start"}, {"开始执行", "start"}, {"确认下发、开始执行", "start"}, {"安排子 Agent 检查上传流程", "plan"},
-		{"帮我安排一下分工", "plan"}, {"翻页也看一下", "clarify"}, {"请安排子 Agent 排查 25761008 的导出超时。", "read"}, {"还有什么在等我", "query"},
-	} {
-		if got := classifyBotInput(step.query, false); got != step.action {
-			t.Fatal(step, got)
-		}
+func TestCurrentBotSelection(t *testing.T) {
+	b := Batch{Tasks: []Task{{ID: "search"}, {ID: "upload"}, {ID: "billing"}}}
+	ids := selectedTasks(b, []string{"billing"})
+	if len(ids) != 2 || ids[0] != "search" || ids[1] != "upload" {
+		t.Fatal(ids)
 	}
 }

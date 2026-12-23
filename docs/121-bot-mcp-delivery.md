@@ -15,3 +15,9 @@
 主控根据上下文选择 create_tasks 或 get_task_status。前者按当前输入、上一批材料或已有计划核对来源，只有审批服务保存的事实才能显示待派发卡，后者从同项目与 Bot 取任务及回执，跨对话只记引用。计划卡跟随当前输入，用户可以定位当前分工。现有文字启动路径留到 BV5-12 统一切换。主流程覆盖六单拆合、方案修订、进度引用和待答查询。
 
 [0.6.0.125](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.125) · [运行图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.125/Windows.png)
+
+## BV5-12 · A19、A20
+
+撤下自由文本意图正则。dispatch_tasks 只接受本轮输入引用、原话、批次修订和当前勾选集合，执行者与暂缓项取自发送时的选择。文字和按钮均调用已有审批、调度和执行回执路径。新建多项方案等待确认，明确单项只读可在当前回合请求独立执行。实测主流程由受控模型对「就照选好的去查」返回工具调用，三项得到独立回执，一项保持暂缓。Windows 演练使用「照刚刚那份安排去查吧」。同义表达的在线泛化待 GA-03。
+
+[0.6.0.126](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.126) · [运行图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.126/Windows.png)

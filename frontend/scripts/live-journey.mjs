@@ -65,7 +65,8 @@ export async function liveJourney(run) {
         !body.includes('attachment-removed')
     }
     const payload = Buffer.concat(chunks).toString()
-    const inquiry = payload.includes('本次：前一批的分析进度')
+    const dispatch = payload.includes('本次：照刚刚那份安排去查吧')
+    const inquiry = dispatch || payload.includes('本次：前一批的分析进度')
     const n = inquiry ? 0 : ++calls
     const groups = n === 17 ? [[1, 2]] : n === 9 ? [[1, 6], [2], [3], [4, 5]] : [[1, 6], [2], [3], [4], [5]]
     let sample =
@@ -131,7 +132,14 @@ export async function liveJourney(run) {
       if (!inquiry) calls--
       res.end()
     }
-    if (inquiry) {
+    if (dispatch) {
+      if (!payload.includes('call_dispatch_tasks')) {
+        const text=JSON.parse(payload).input.flatMap(it=>it.content||[]).find(x=>x.text?.includes('本轮输入与快照：')).text
+        const {intentRef,plan}=JSON.parse(text.split('本轮输入与快照：').at(-1).split('\n本次：')[0])
+        return callMCP('dispatch_tasks',{intentRef,selectedTaskIds:plan.selectedTaskIds,batchId:plan.id,planRevision:plan.revision,instruction:'照刚刚那份安排去查吧'})
+      }
+      sample='已提交给独立执行队列。'
+    } else if (inquiry) {
       if (!payload.includes('call_get_task_status')) return callMCP('get_task_status', {})
       sample='已核对任务记录。'
     }
@@ -1110,10 +1118,11 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.equal(await page.locator('.bot-text').filter({ hasText: opening }).count(), 1)
       await botSend('确认下发')
       await page.locator('.bot-plan').getByText('2 条来源 · 1 项任务').waitFor()
-      await botSend('开始执行')
+      await botSend('照刚刚那份安排去查吧')
       await page.locator('.bot-plan').getByText('已完成分析', { exact:true }).first().waitFor()
       await page.locator('.bot-summary').last().waitFor()
       assert.equal(calls, 18)
+      await page.locator('.bot-tool-trace').filter({hasText:'dispatch_tasks'}).last().waitFor()
       await capture('codex-bot-text-dispatch')
       await page.locator('.project-bots > .review-bar').getByRole('button',{name:'历史对话',exact:true}).click()
       await page.locator('.bot-drawer button').filter({hasText:'#1050'}).last().waitFor()

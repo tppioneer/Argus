@@ -117,7 +117,15 @@ func (b *Batch) save(tx *sql.Tx) error {
 		return err
 	}
 	if b.messageID != "" && b.ConversationID != "" {
-		if err = addMessage(tx, b.messageID, b.ConversationID, "user", b.message, b.ID); err != nil {
+		if b.State == "running" && b.Revision > 1 {
+			r, e := tx.Exec("UPDATE bot_messages SET ref=? WHERE id=? AND conversation=? AND kind='user' AND body=? AND (ref='' OR ref=?)", b.ID, b.messageID, b.ConversationID, b.message, b.ID)
+			if e != nil {
+				return e
+			}
+			if n, _ := r.RowsAffected(); n != 1 {
+				return stale
+			}
+		} else if err = addMessage(tx, b.messageID, b.ConversationID, "user", b.message, b.ID); err != nil {
 			return err
 		}
 		if b.State == "running" && b.Revision > 1 {

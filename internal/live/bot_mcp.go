@@ -20,6 +20,9 @@ import (
 
 // Each coordinator owns a fresh endpoint. No MCP identity is deserialized from the UI.
 type coordinator struct {
+	newPlan        Batch
+	direct         bool
+	handled        string
 	sources, prior []string
 	snapshot       Batch
 	created        string
@@ -43,6 +46,7 @@ func tool(name, description string, props object, required ...string) object {
 func (m *coordinator) defineTools() {
 	str := object{"type": "string"}
 	m.tools = map[string]object{
+		"dispatch_tasks":  dispatchTool(),
 		"create_tasks":    planTool(),
 		"list_projects":   tool("list_projects", "Current bound project", object{}),
 		"list_agents":     tool("list_agents", "Available project worker IDs", object{}),
@@ -193,6 +197,8 @@ func (m *coordinator) call(name string, args json.RawMessage) (object, error) {
 func (m *coordinator) execute(name string, args json.RawMessage) (object, error) {
 	s := m.host
 	switch name {
+	case "dispatch_tasks":
+		return m.dispatchTasks(args)
 	case "create_tasks":
 		return m.createTasks(args)
 	case "list_projects":

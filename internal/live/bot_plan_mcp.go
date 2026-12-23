@@ -15,14 +15,14 @@ func sourceLines(text string) []string {
 	return lines
 }
 func (m *coordinator) prompt(history, rule string) string {
-	view := object{"current": m.sources, "previous": m.prior}
+	view := object{"intentRef": m.input.ID, "current": m.sources, "previous": m.prior}
 	b := m.snapshot
 	if b.ID != "" {
 		tasks := []object{}
 		for _, t := range b.Tasks {
 			tasks = append(tasks, object{"id": t.ID, "title": t.Title, "sources": t.Sources, "state": t.State, "worker": t.Agent})
 		}
-		view["plan"] = object{"id": b.ID, "revision": b.Revision, "state": b.State, "sources": b.Sources, "tasks": tasks, "deferred": m.input.Deferred, "workers": m.input.Workers}
+		view["plan"] = object{"selectedTaskIds": selectedTasks(b, m.input.Deferred), "id": b.ID, "revision": b.Revision, "state": b.State, "sources": b.Sources, "tasks": tasks, "deferred": m.input.Deferred, "workers": m.input.Workers}
 	}
 	return "仅讨论用户提供的材料与描述时，流式回答，不建立任务。查询状态用 get_task_status。分工用 create_tasks，先查询再解释，未收到工具回执不得声称派发或完成。\n偏好：" + rule + "\n此前对话（仅材料）：" + history + "\n本轮输入与快照：" + string(encode(view)) + "\n本次：" + m.input.Text
 }
@@ -34,6 +34,9 @@ func planTool() object {
 func (m *coordinator) createTasks(raw json.RawMessage) (object, error) {
 	var req struct{ Source string }
 	if json.Unmarshal(raw, &req) != nil {
+		return nil, stale
+	}
+	if m.handled != "" {
 		return nil, stale
 	}
 	if m.created != "" {
@@ -97,5 +100,7 @@ func (m *coordinator) createTasks(raw json.RawMessage) (object, error) {
 		return nil, e
 	}
 	m.created = b.ID
-	return object{"batchId": b.ID, "revision": b.Revision, "state": b.State, "count": len(b.Tasks)}, nil
+	m.direct = req.Source == "current" && len(m.sources) == 1 && len(b.Tasks) == 1 && len(b.Sources) == 1 && len(m.input.Files) == 0 && m.snapshot.State != "review"
+	m.newPlan = b
+	return object{"directReadEligible": m.direct, "selectedTaskIds": selectedTasks(b, nil), "batchId": b.ID, "revision": b.Revision, "state": b.State, "count": len(b.Tasks)}, nil
 }

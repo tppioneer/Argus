@@ -3,6 +3,7 @@ package live
 import (
 	"database/sql"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -112,7 +113,46 @@ func TestCodexConversation(t *testing.T) {
 		resp := object{"id": fmt.Sprintf("resp_%d", n), "status": "in_progress", "output": []object{}}
 		item := object{"id": id, "type": "message", "role": "assistant", "content": []object{}}
 		emit("response.created", object{"response": resp})
-		if strings.Contains(string(b), "create_tasks") && !strings.Contains(string(b), "本次：先看看") {
+		if strings.Contains(string(b), "本次：就照选好的去查") {
+			if !strings.Contains(string(b), "call_direct") {
+				var request struct {
+					Input []struct{ Content []struct{ Text string } }
+				}
+				// The Responses wire may also contain non-message input records.
+				if json.Unmarshal(b, &request) != nil {
+					t.Error("input")
+					return
+				}
+				var view struct {
+					IntentRef string
+					Plan      struct {
+						ID              string
+						Revision        int
+						SelectedTaskIDs []string
+					}
+				}
+				for _, it := range request.Input {
+					for _, part := range it.Content {
+						_, tail, found := strings.Cut(part.Text, "本轮输入与快照：")
+						if found {
+							raw, _, _ := strings.Cut(tail, "\n本次：")
+							if json.Unmarshal([]byte(raw), &view) != nil {
+								t.Error("plan input")
+								return
+							}
+						}
+					}
+				}
+				args := object{"intentRef": view.IntentRef, "instruction": "就照选好的去查", "selectedTaskIds": view.Plan.SelectedTaskIDs, "batchId": view.Plan.ID, "planRevision": view.Plan.Revision}
+				tool := object{"type": "function_call", "namespace": "mcp__argus", "name": "dispatch_tasks", "call_id": "call_direct", "arguments": string(encode(args))}
+				emit("response.output_item.done", object{"output_index": 0, "item": tool})
+				resp["output"] = []object{tool}
+				resp["status"] = "completed"
+				emit("response.completed", object{"response": resp})
+				return
+			}
+			text = "OK-dispatch"
+		} else if strings.Contains(string(b), "create_tasks") && !strings.Contains(string(b), "本次：先看看") {
 			name := "create_tasks"
 			if strings.Contains(string(b), "本次：还有什么") {
 				name = "get_task_status"
@@ -928,7 +968,7 @@ func TestCodexConversation(t *testing.T) {
 	if len(split.Sources) != 6 {
 		t.Fatal("missing materials")
 	}
-	if _, err = s.PostBotMessage(PlanIntent{ID: uid(), BotID: bot.ID, ConversationID: conversation.ID, BatchID: split.ID, Revision: split.Revision, Text: "开始执行", Deferred: []string{split.Tasks[3].ID}}); err != nil {
+	if _, err = s.PostBotMessage(PlanIntent{ID: uid(), BotID: bot.ID, ConversationID: conversation.ID, BatchID: split.ID, Revision: split.Revision, Text: "就照选好的去查", Deferred: []string{split.Tasks[3].ID}}); err != nil {
 		t.Fatal(err)
 	}
 	for deadline := time.Now().Add(40 * time.Second); ; time.Sleep(50 * time.Millisecond) {

@@ -206,7 +206,7 @@ export function BotPlan({
           {b.Preview?.length ? '正在拟定分工 · ' + b.Preview.join('、') : '正在整理任务'}
         </div>
       )}
-      {b.State === 'review' && <p>发送「确认下发」即可按当前选择开始只读分析。</p>}
+      {b.State === 'review' && <p>可以直接告诉我按当前选择开始只读分析。</p>}
       {b.Authorization && (
         <div className="delegate-overview">
           <div className="bot-load" aria-label="执行名额">
