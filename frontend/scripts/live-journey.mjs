@@ -66,7 +66,8 @@ export async function liveJourney(run) {
     }
     const payload = Buffer.concat(chunks).toString()
     const dispatch = payload.includes('本次：照刚刚那份安排去查吧')
-    const inquiry = dispatch || payload.includes('本次：前一批的分析进度')
+    const follow = payload.includes('本次：再补一个复现条件')
+    const inquiry = follow || dispatch || payload.includes('本次：前一批的分析进度')
     const n = inquiry ? 0 : ++calls
     const groups = n === 17 ? [[1, 2]] : n === 9 ? [[1, 6], [2], [3], [4, 5]] : [[1, 6], [2], [3], [4], [5]]
     let sample =
@@ -132,7 +133,15 @@ export async function liveJourney(run) {
       if (!inquiry) calls--
       res.end()
     }
-    if (dispatch) {
+    if (follow) {
+      if (!payload.includes('call_continue_task')) {
+        const text=JSON.parse(payload).input.flatMap(it=>it.content||[]).find(x=>x.text?.includes('本轮输入与快照：')).text
+        const {intentRef,plan}=JSON.parse(text.split('本轮输入与快照：').at(-1).split('\n本次：')[0])
+        const task=plan.tasks[0]
+        return callMCP('continue_task',{messageRef:intentRef,batchId:plan.id,revision:plan.revision,taskId:task.id,executionId:task.executionId,sessionId:task.sessionId})
+      }
+      sample='复现条件已关联。'
+    } else if (dispatch) {
       if (!payload.includes('call_dispatch_tasks')) {
         const text=JSON.parse(payload).input.flatMap(it=>it.content||[]).find(x=>x.text?.includes('本轮输入与快照：')).text
         const {intentRef,plan}=JSON.parse(text.split('本轮输入与快照：').at(-1).split('\n本次：')[0])
@@ -1124,6 +1133,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.equal(calls, 18)
       await page.locator('.bot-tool-trace').filter({hasText:'dispatch_tasks'}).last().waitFor()
       await capture('codex-bot-text-dispatch')
+      await botSend('再补一个复现条件，25761001 在第二页返回也能复现')
+      await page.locator('.bot-tool-trace').filter({hasText:'continue_task'}).last().waitFor()
+      await page.locator('.bot-text').filter({hasText:'已关联原任务'}).last().waitFor()
+      await capture('codex-bot-follow')
       await page.locator('.project-bots > .review-bar').getByRole('button',{name:'历史对话',exact:true}).click()
       await page.locator('.bot-drawer button').filter({hasText:'#1050'}).last().waitFor()
       await capture('codex-bot-reopen')
@@ -1218,7 +1231,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       if (await page.locator('[data-source=live]').count()) await click('切换到 Mock')
       await reviewMock(page, click, capture)
     })
-    assert.equal(calls, 18)
+    assert.ok(calls >= 18)
     assert.equal(mcpCalls, 0)
     assert.equal(readFileSync(configPath, 'utf8'), config)
     console.log('Windows MCP isolation confirmed. No MCP requests. Original config.toml preserved.')

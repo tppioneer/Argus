@@ -53,6 +53,7 @@ func (m *coordinator) defineTools() {
 		"get_task_status": tool("get_task_status", "Find project tasks and source identifiers, optionally by ID or literal search", object{"batchId": str, "taskId": str, "search": str, "cursor": object{"type": "integer"}}),
 		"get_task_result": tool("get_task_result", "Read a verified worker result by exact binding", object{"taskId": str, "executionId": str, "resultId": str}, "taskId", "executionId", "resultId"),
 	}
+	m.interactionTools()
 }
 func (m *coordinator) listen(ctx context.Context, cmd *exec.Cmd) (func(), error) {
 	ln, e := net.Listen("tcp4", "127.0.0.1:0")
@@ -197,6 +198,8 @@ func (m *coordinator) call(name string, args json.RawMessage) (object, error) {
 func (m *coordinator) execute(name string, args json.RawMessage) (object, error) {
 	s := m.host
 	switch name {
+	case "request_approval", "continue_task":
+		return m.interact(name, args)
 	case "dispatch_tasks":
 		return m.dispatchTasks(args)
 	case "create_tasks":
@@ -259,7 +262,7 @@ func (m *coordinator) execute(name string, args json.RawMessage) (object, error)
 			if len(items) == 20 {
 				return object{"items": items, "cursor": pos - 1}, nil
 			}
-			items = append(items, object{"batchId": b.ID, "revision": b.Revision, "taskId": t.ID, "title": t.Title, "state": t.State, "executionId": t.ExecutionID, "resultId": t.ResultID, "worker": t.Agent})
+			items = append(items, object{"batchId": b.ID, "revision": b.Revision, "taskId": t.ID, "title": t.Title, "state": t.State, "executionId": t.ExecutionID, "sessionId": t.SessionID, "resultId": t.ResultID, "worker": t.Agent})
 		}
 	}
 	if name != "get_task_status" {

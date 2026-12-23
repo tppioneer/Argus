@@ -20,7 +20,7 @@ func (m *coordinator) prompt(history, rule string) string {
 	if b.ID != "" {
 		tasks := []object{}
 		for _, t := range b.Tasks {
-			tasks = append(tasks, object{"id": t.ID, "title": t.Title, "sources": t.Sources, "state": t.State, "worker": t.Agent})
+			tasks = append(tasks, object{"id": t.ID, "title": t.Title, "sessionId": t.SessionID, "executionId": t.ExecutionID, "sources": t.Sources, "state": t.State, "worker": t.Agent})
 		}
 		view["plan"] = object{"selectedTaskIds": selectedTasks(b, m.input.Deferred), "id": b.ID, "revision": b.Revision, "state": b.State, "sources": b.Sources, "tasks": tasks, "deferred": m.input.Deferred, "workers": m.input.Workers}
 	}

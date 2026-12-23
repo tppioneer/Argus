@@ -21,3 +21,9 @@
 撤下自由文本意图正则。dispatch_tasks 只接受本轮输入引用、原话、批次修订和当前勾选集合，执行者与暂缓项取自发送时的选择。文字和按钮均调用已有审批、调度和执行回执路径。新建多项方案等待确认，明确单项只读可在当前回合请求独立执行。实测主流程由受控模型对「就照选好的去查」返回工具调用，三项得到独立回执，一项保持暂缓。Windows 演练使用「照刚刚那份安排去查吧」。同义表达的在线泛化待 GA-03。
 
 [0.6.0.126](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.126) · [运行图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.126/Windows.png)
+
+## BV5-13 · A21
+
+continue_task 只接收当前消息引用和已有批次、修订、任务、执行、子会话绑定。复用 FollowBotTask 的同范围关联与原线程接收校验，不复写用户消息。request_approval 允许引用原业务决定，或为尚未启动的已批准任务登记待答，其他权限只引导用户到原生确认卡。Windows 演练在首轮回执后补充第二页复现条件，核对真实工具回执和原任务关联。
+
+[0.6.0.127](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.127) · [运行图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.127/Windows.png)

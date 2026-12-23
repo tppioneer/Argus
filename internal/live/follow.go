@@ -55,6 +55,9 @@ func (s *Service) reviewWorker(a *session, c Command) error {
 }
 
 func (s *Service) FollowBotTask(c FollowRequest) (string, error) {
+	return s.followBotTask(c, "")
+}
+func (s *Service) followBotTask(c FollowRequest, source string) (string, error) {
 	s.mu.Lock()
 	if s.closed || s.broken {
 		s.mu.Unlock()
@@ -112,7 +115,16 @@ func (s *Service) FollowBotTask(c FollowRequest) (string, error) {
 	if e == nil {
 		defer tx.Rollback()
 		if e = b.save(tx); e == nil {
-			e = addMessage(tx, c.ID, topic, "user", c.Text, b.ID)
+			if source == "" {
+				e = addMessage(tx, c.ID, topic, "user", c.Text, b.ID)
+			} else {
+				res, err := tx.Exec("UPDATE bot_messages SET ref=? WHERE id=? AND conversation=? AND kind='user' AND body=? AND ref=''", b.ID, source, topic, c.Text)
+				if err != nil {
+					e = err
+				} else if n, _ := res.RowsAffected(); n != 1 {
+					e = stale
+				}
+			}
 		}
 		if e == nil {
 			e = addMessage(tx, uid(), topic, "follow", "已关联原任务 · 未扩大授权", b.ID)
