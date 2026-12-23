@@ -34,7 +34,7 @@ func TestCodexConversation(t *testing.T) {
 	gate := make(chan struct{})
 	botGate := make(chan struct{})
 	var interrupt, ask, answerSeen, plan, updatingTask atomic.Bool
-	var calls atomic.Int32
+	var calls, reports atomic.Int32
 	var guideSeen, filesSeen, changedModel, materialsSeen atomic.Bool
 	var holdTasks, stopFirstTask atomic.Bool
 	release := make(chan struct{})
@@ -70,7 +70,13 @@ func TestCodexConversation(t *testing.T) {
 			answerSeen.Store(true)
 		}
 		awaitRelease(r)
-		n := calls.Add(1)
+		var n int32
+		report := strings.Contains(string(b), "ARGUS_EVIDENCE_V1")
+		if report {
+			n = 900 + reports.Add(1)
+		} else {
+			n = calls.Add(1)
+		}
 		text := fmt.Sprintf("OK-%d", n)
 		if strings.Contains(string(b), "仅讨论用户提供的材料") {
 			text = "OK-material"
@@ -113,7 +119,9 @@ func TestCodexConversation(t *testing.T) {
 		resp := object{"id": fmt.Sprintf("resp_%d", n), "status": "in_progress", "output": []object{}}
 		item := object{"id": id, "type": "message", "role": "assistant", "content": []object{}}
 		emit("response.created", object{"response": resp})
-		if strings.Contains(string(b), "本次：就照选好的去查") {
+		if report {
+			text = `{"findings":[{"kind":"inference","text":"需要交叉核对。","refs":[1,2]}]}`
+		} else if strings.Contains(string(b), "本次：就照选好的去查") {
 			if !strings.Contains(string(b), "call_direct") {
 				var request struct {
 					Input []struct{ Content []struct{ Text string } }
@@ -994,6 +1002,38 @@ func TestCodexConversation(t *testing.T) {
 		}
 	}
 	t.Log("Bot conversation confirmed three independent worker results with one deferred group")
+	deadline := time.Now().Add(22 * time.Second)
+	for {
+		history, e := s.BotConversations(bot.ID)
+		if e != nil {
+			t.Fatal(e)
+		}
+		complete := false
+		for _, thread := range history {
+			if thread.ID != conversation.ID {
+				continue
+			}
+			for _, m := range thread.Messages {
+				if m.Kind != "summary" || m.Ref != split.ID {
+					continue
+				}
+				if m.ReportState == "review" {
+					t.Fatal("report not accepted")
+				}
+				if len(m.Findings) == 1 && len(m.Findings[0].Refs) == 2 && m.Findings[0].Refs[0].TaskID == split.Tasks[0].ID && m.Findings[0].Refs[1].SessionID != "" {
+					complete = true
+				}
+			}
+		}
+		if complete {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("no referenced report", reports.Load())
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Log("Bot report linked two independent receipts")
 
 	Close(s)
 	s = nil

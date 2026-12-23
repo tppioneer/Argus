@@ -67,7 +67,8 @@ export async function liveJourney(run) {
     const payload = Buffer.concat(chunks).toString()
     const dispatch = payload.includes('本次：照刚刚那份安排去查吧')
     const follow = payload.includes('本次：再补一个复现条件')
-    const inquiry = follow || dispatch || payload.includes('本次：前一批的分析进度')
+    const report = payload.includes('ARGUS_EVIDENCE_V1')
+    const inquiry = report || follow || dispatch || payload.includes('本次：前一批的分析进度')
     const n = inquiry ? 0 : ++calls
     const groups = n === 17 ? [[1, 2]] : n === 9 ? [[1, 6], [2], [3], [4, 5]] : [[1, 6], [2], [3], [4], [5]]
     let sample =
@@ -133,7 +134,13 @@ export async function liveJourney(run) {
       if (!inquiry) calls--
       res.end()
     }
-    if (follow) {
+    if (report) {
+      sample = JSON.stringify({ findings: [
+        { kind: 'inference', text: '现有线索可作为排查起点，尚不足以确认根因。', refs: [1] },
+        { kind: 'gap', text: '尚无修复后的回归结果。', refs: [1] },
+        { kind: 'next', text: '先核对复现步骤，再确定修改范围。', refs: [1] },
+      ] })
+    } else if (follow) {
       if (!payload.includes('call_continue_task')) {
         const text=JSON.parse(payload).input.flatMap(it=>it.content||[]).find(x=>x.text?.includes('本轮输入与快照：')).text
         const {intentRef,plan}=JSON.parse(text.split('本轮输入与快照：').at(-1).split('\n本次：')[0])
@@ -955,7 +962,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await capture('codex-bot-results')
       await page.keyboard.press('Escape')
       await page.getByRole('dialog').waitFor({ state: 'detached' })
-      await page.locator('.bot-summary').last().scrollIntoViewIfNeeded()
+      await page.locator('.bot-insight').last().waitFor()
+      await page.locator('.bot-insight').last().scrollIntoViewIfNeeded()
       await capture('codex-bot-summary')
       await click('核对修改范围')
       const editTasks = page.getByRole('dialog', { name:'确认修改范围' })

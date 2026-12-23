@@ -157,6 +157,12 @@ func (a *session) plannerText() string {
 	return ""
 }
 func (a *session) persistDiscussion(tx *sql.Tx) error {
+	if m := a.coordinator; m != nil && m.report != nil {
+		if a.initialBatch != nil || a.ExecutionID != "" || len(a.states) == 0 {
+			return nil
+		}
+		return m.report.finish(tx, a.plannerText())
+	}
 	if b := a.initialBatch; b != nil {
 		if e := addMessage(tx, b.messageID, b.ConversationID, "user", b.message, ""); e != nil {
 			return e

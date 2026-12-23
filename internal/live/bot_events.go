@@ -35,7 +35,7 @@ func (b Batch) journal(tx *sql.Tx) error {
 			}
 		}
 	}
-	var results, lines []string
+	var results, lines, facts []string
 	held := 0
 	for _, t := range b.Tasks {
 		if t.Rule != nil && t.Rule.State == "delivered" {
@@ -65,6 +65,7 @@ func (b Batch) journal(tx *sql.Tx) error {
 			continue
 		}
 		results = append(results, t.ResultID)
+		facts = append(facts, t.ID, t.ExecutionID, t.ResultID)
 		lines = append(lines, fmt.Sprintf("• %s %s · %s · %s\n%s", t.Title, strings.Join(numbers, "、"), t.Agent, state, summary))
 	}
 	if len(lines) > 0 && len(lines)+held == len(b.Tasks) {
@@ -72,7 +73,9 @@ func (b Batch) journal(tx *sql.Tx) error {
 		if held > 0 {
 			title += fmt.Sprintf("，另有 %d 项未执行", held)
 		}
-		return event("summary", digest(encode(results)), title+"。\n"+strings.Join(lines, "\n"))
+		key := b.conditionKey(selectedTasks(b, nil), "results", facts)
+		_, e := tx.Exec("INSERT OR IGNORE INTO bot_messages(id,conversation,kind,body,ref) VALUES(?,?,'summary',?,?)", key, b.ConversationID, title+"。\n"+strings.Join(lines, "\n"), b.ID)
+		return e
 	}
 	return nil
 }

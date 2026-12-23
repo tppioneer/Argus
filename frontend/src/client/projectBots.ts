@@ -90,7 +90,25 @@ export type Batch = {
   Revision: number
   RevisionNote: string
 }
-export type BotMessage = { ID: string; Kind: string; Body: string; Ref: string; Stamp: number }
+export type BotMessage = {
+  ID: string
+  Kind: string
+  Body: string
+  Ref: string
+  Stamp: number
+  ReportState?: string
+  Findings?: {
+    Kind: string
+    Text: string
+    Refs: {
+      SessionID: string
+      Title: string
+      TaskID: string
+      ResultID: string
+      ExecutionID: string
+    }[]
+  }[]
+}
 export type Conversation = {
   ID: string
   BotID: string

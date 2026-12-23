@@ -2,7 +2,7 @@
 
 **[Windows 客户端下载 · GitHub Releases](https://github.com/tppioneer/Argus/releases)**　选择标有 **Pre-release** 的体验版，展开 Assets。正式版须经产品负责人确认。
 
-[BV5-14 体验版 0.6.0.128](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.128) · [安装程序 EXE](https://github.com/tppioneer/Argus/releases/download/v0.6.0.128/Argus-Setup-Windows-x64.exe) · [免安装 ZIP](https://github.com/tppioneer/Argus/releases/download/v0.6.0.128/Argus-Windows-x64.zip) · [现场验收包](https://github.com/tppioneer/Argus/releases/download/v0.6.0.128/Argus-Device-Check.zip) · [SHA-256](https://github.com/tppioneer/Argus/releases/download/v0.6.0.128/SHA256SUMS.txt)
+[BV5-15 体验版 0.6.0.129](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.129) · [安装程序 EXE](https://github.com/tppioneer/Argus/releases/download/v0.6.0.129/Argus-Setup-Windows-x64.exe) · [免安装 ZIP](https://github.com/tppioneer/Argus/releases/download/v0.6.0.129/Argus-Windows-x64.zip) · [现场验收包](https://github.com/tppioneer/Argus/releases/download/v0.6.0.129/Argus-Device-Check.zip) · [SHA-256](https://github.com/tppioneer/Argus/releases/download/v0.6.0.129/SHA256SUMS.txt)
 
 [我的 Bot V5 · 8 项 Windows 对照与 25 张模拟界面](docs/119-bot-v5-acceptance.md) · [架构](docs/63-my-bot-architecture.md) · [验证记录](docs/118-bot-v5-delivery.md)
 
@@ -52,7 +52,7 @@ Windows 10/11 x64 需要 WebView2 Runtime。安装版和免安装版均未签名
 
 **Q35 · 启动和恢复**　0.6.0.33 安装版和便携版。Windows 在打开 SQLite 前后分别提供恢复提示，工作台恢复失败可重新加载或退出。[设计和验证](docs/58-startup-recovery.md)
 
-**Q34 · 实机复验**　[Windows 现场验收包](https://github.com/tppioneer/Argus/releases/download/v0.6.0.128/Argus-Device-Check.zip)与便携版使用同一份主程序。用于独立测试账户下的输入法及显示缩放检查。[说明和校验值](docs/57-device-release.md)
+**Q34 · 实机复验**　[Windows 现场验收包](https://github.com/tppioneer/Argus/releases/download/v0.6.0.129/Argus-Device-Check.zip)与便携版使用同一份主程序。用于独立测试账户下的输入法及显示缩放检查。[说明和校验值](docs/57-device-release.md)
 
 **Q33 · Windows 升级和恢复**　0.6.0.32 安装版和便携版。使用含偏好与完整会话的旧版样例核对迁移和从快照重开。[设计与验收](docs/56-upgrade-profile.md)
 

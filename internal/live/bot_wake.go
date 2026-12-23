@@ -64,6 +64,11 @@ func (m *coordinator) subscribe(raw json.RawMessage) (object, error) {
 	s.signalBot()
 	return out, nil
 }
+func (b Batch) conditionKey(ids []string, condition string, facts []string) string {
+	ids = slices.Clone(ids)
+	slices.Sort(ids)
+	return digest(encode([]any{b.ID, b.Version, b.Authorization, ids, condition, facts}))
+}
 func (b Batch) track(tx *sql.Tx, ids []string, condition string) (object, error) {
 	ids = slices.Clone(ids)
 	slices.Sort(ids)
@@ -92,7 +97,7 @@ func (b Batch) track(tx *sql.Tx, ids []string, condition string) (object, error)
 	state := "waiting"
 	if condition == "decision" && len(facts) > 0 || condition == "results" && len(facts) == 3*len(ids) {
 		state = "satisfied"
-		key := digest(encode([]any{id, facts}))
+		key := b.conditionKey(ids, condition, facts)
 		if _, e := tx.Exec("INSERT OR IGNORE INTO bot_wakes(id,batch,conversation,condition,selection,state) VALUES(?,?,?,?,?,'pending')", key, b.ID, b.ConversationID, condition, string(encode(ids))); e != nil {
 			return nil, e
 		}
@@ -178,6 +183,7 @@ func (s *Service) signalBot() {
 		if e = tx.Commit(); e != nil {
 			return
 		}
+		s.scheduleReports()
 	}()
 }
 

@@ -33,3 +33,9 @@ continue_task 只接收当前消息引用和已有批次、修订、任务、执
 实际库从 v12 增量到 v13，沿用 GA-02 快照。bot_watches 按批次修订保存每个条件的处理水位，bot_wakes 在同一结算事务登记结果集或决定。wait_for_tasks 当场回查并立即返回订阅号，主控回合结束释放进程。同一对话按到达顺序处理用户输入，工程调度器独立补位。事件由提交后的宿主消费，切页不停止。启动时在途项只核对。此步先交付事实投影，智能解释在 BV5-15 开启。
 
 [0.6.0.128](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.128) · [运行图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.128/Windows.png)
+
+## BV5-15 · A23、A24
+
+结果集合满足后，宿主先落事实卡，再按来源对话串行领取一个只读主控回合。只开放本次任务、执行和结果绑定的 get_task_result，抽取限长文本并过滤代码块、常见凭据行和本机路径。结构化意见区分事实、推断、验证缺口和建议，宿主重新匹配结果后将引用回填原卡，可打开来源会话。未定稿时保留回执，重启不重发。真实 CLI 连接本机受控响应，核对三项子执行、延后一组、两处来源与单卡总结，未使用在线模型。
+
+[0.6.0.129](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.129) · [运行图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.129/Windows.png)

@@ -20,6 +20,7 @@ import (
 
 // Each coordinator owns a fresh endpoint. No MCP identity is deserialized from the UI.
 type coordinator struct {
+	report         *synthesis
 	done           chan struct{}
 	newPlan        Batch
 	direct         bool
@@ -53,6 +54,10 @@ func (m *coordinator) defineTools() {
 		"list_agents":     tool("list_agents", "Available project worker IDs", object{}),
 		"get_task_status": tool("get_task_status", "Find project tasks and source identifiers, optionally by ID or literal search", object{"batchId": str, "taskId": str, "search": str, "cursor": object{"type": "integer"}}),
 		"get_task_result": tool("get_task_result", "Read a verified worker result by exact binding", object{"taskId": str, "executionId": str, "resultId": str}, "taskId", "executionId", "resultId"),
+	}
+	if m.report != nil {
+		m.tools = map[string]object{"get_task_result": m.tools["get_task_result"]}
+		return
 	}
 	m.interactionTools()
 	m.tools["wait_for_tasks"] = waitTool()
@@ -236,6 +241,9 @@ func (m *coordinator) execute(name string, args json.RawMessage) (object, error)
 	if json.Unmarshal(args, &q) != nil || q.Cursor < 0 {
 		return nil, stale
 	}
+	if m.report != nil && !slices.Contains(m.report.ids, q.TaskID) {
+		return nil, stale
+	}
 	rows, e := s.BotBatches(m.bot)
 	if e != nil {
 		return nil, e
@@ -252,6 +260,14 @@ func (m *coordinator) execute(name string, args json.RawMessage) (object, error)
 			}
 			if name == "get_task_result" {
 				if t.ID == q.TaskID && q.ExecutionID == t.ExecutionID && q.ResultID != "" && t.ResultID == q.ResultID && t.Attempt != "" && (t.State == "analyzed" || t.State == "verified" || t.State == "scoped") {
+					if m.report != nil {
+						for _, ref := range m.report.evidence {
+							if ref.TaskID == t.ID && ref.ExecutionID == t.ExecutionID && ref.ResultID == t.ResultID && ref.SessionID == t.SessionID {
+								return object{"taskId": t.ID, "executionId": t.ExecutionID, "resultId": t.ResultID, "summary": reportExcerpt(t.Summary)}, nil
+							}
+						}
+						return nil, stale
+					}
 					return object{"taskId": t.ID, "executionId": t.ExecutionID, "resultId": t.ResultID, "summary": taskBrief(t.Summary), "checks": t.Checks}, nil
 				}
 				continue

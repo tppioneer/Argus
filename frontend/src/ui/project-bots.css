@@ -984,3 +984,25 @@ dialog[open]:has(.bot-deliver) {
   color: white;
   padding: 8px 12px;
 }
+.bot-insight {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  overflow-wrap: anywhere;
+}
+.bot-insight p {
+  margin: 6px 0 0;
+  line-height: 1.6;
+}
+.bot-insight strong {
+  color: var(--accent);
+  margin-right: 9px;
+  font-size: 12px;
+}
+.bot-insight .guide {
+  margin-left: 6px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}

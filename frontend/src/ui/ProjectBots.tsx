@@ -176,6 +176,7 @@ export function ProjectBots(props: Props) {
     thread,
     messageCount,
     latest?.Body,
+    latest?.ReportState,
     batch?.Preview?.length,
     batch?.ID,
     batch?.Version,
@@ -423,6 +424,7 @@ export function ProjectBots(props: Props) {
               onScroll={(e) => rememberPosition(e.currentTarget)}
             >
               <BotTranscript
+                visit={(sid) => props.pick(bot.ProjectID, sid)}
                 name={bot.Name}
                 messages={conversation?.Messages}
                 batches={active}

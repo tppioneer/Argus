@@ -135,6 +135,7 @@ import type { BotMessage } from '../client/projectBots.js'
 import { Mascot } from './BotHome.js'
 import { Fragment, type ReactNode, useState } from 'react'
 export function BotTranscript({
+  visit,
   name,
   messages,
   batches,
@@ -147,6 +148,7 @@ export function BotTranscript({
   batchID?: string
   children: ReactNode
   name: string
+  visit: (session: string) => void
   messages?: BotMessage[] | null
   batches: Batch[]
   open: (id: string) => void
@@ -237,6 +239,42 @@ export function BotTranscript({
                         <small>{row.split('\n').slice(1).join(' ')}</small>
                       </div>
                     ))}
+                    {m.Findings?.length ? (
+                      <section className="bot-insight">
+                        <b>主控总结</b>
+                        {m.Findings.map((f, i) => (
+                          <p key={i}>
+                            <strong>
+                              {
+                                (
+                                  {
+                                    fact: '事实',
+                                    inference: '推断',
+                                    gap: '验证缺口',
+                                    next: '建议',
+                                  } as Record<string, string>
+                                )[f.Kind]
+                              }
+                            </strong>
+                            {f.Text}
+                            {f.Refs.map((r, j) => (
+                              <button
+                                className="guide"
+                                key={j}
+                                onClick={() => visit(r.SessionID)}
+                                title={`${r.Title} · 执行 ${r.ExecutionID} · 结果 ${r.ResultID}`}
+                              >
+                                ↗ {r.Title}
+                              </button>
+                            ))}
+                          </p>
+                        ))}
+                      </section>
+                    ) : m.ReportState === 'review' ? (
+                      <small>主控总结暂不可用，执行回执已保留</small>
+                    ) : ['pending', 'ready', 'started'].includes(m.ReportState || '') ? (
+                      <small>主控正在核对回执…</small>
+                    ) : null}
                     {limited && rows.length > 6 && (
                       <button className="guide" onClick={() => expand([...expanded, m.ID])}>
                         再看 {rows.length - 6} 项

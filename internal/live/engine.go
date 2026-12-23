@@ -424,6 +424,8 @@ func (a *session) start(it Item) action {
 	if a.Planner {
 		if a.Discussion == "" {
 			params["outputSchema"] = planSchema()
+		} else if a.coordinator != nil && a.coordinator.report != nil {
+			params["outputSchema"] = summarySchema()
 		}
 		delete(params, "collaborationMode")
 	}

@@ -2,6 +2,7 @@ package live
 
 import (
 	"database/sql"
+	"encoding/json"
 	"strings"
 )
 
@@ -17,6 +18,8 @@ INSERT INTO bot_links SELECT id,'legacy-'||id FROM bot_batches;
 `
 
 type BotMessage struct {
+	Findings            []Finding `json:",omitempty"`
+	ReportState         string    `json:",omitempty"`
 	ID, Kind, Body, Ref string
 	Stamp               int64
 }
@@ -107,7 +110,7 @@ func (s *Service) BotConversations(bot string) ([]Conversation, error) {
 	if e = links.Err(); e != nil {
 		return nil, e
 	}
-	messages, e := s.db.Query("SELECT conversation,m.id,kind,body,ref,stamp FROM bot_messages m JOIN bot_conversations c ON m.conversation=c.id WHERE c.bot=? ORDER BY seq", bot)
+	messages, e := s.db.Query("SELECT m.conversation,m.id,kind,body,ref,stamp,COALESCE(w.summary,''),COALESCE(w.state,'') FROM bot_messages m JOIN bot_conversations c ON m.conversation=c.id LEFT JOIN bot_wakes w ON w.id=m.id WHERE c.bot=? ORDER BY m.seq", bot)
 	if e != nil {
 		return nil, e
 	}
@@ -115,17 +118,21 @@ func (s *Service) BotConversations(bot string) ([]Conversation, error) {
 	for messages.Next() {
 		var id string
 		var m BotMessage
-		if e = messages.Scan(&id, &m.ID, &m.Kind, &m.Body, &m.Ref, &m.Stamp); e != nil {
+		var findings string
+		if e = messages.Scan(&id, &m.ID, &m.Kind, &m.Body, &m.Ref, &m.Stamp, &findings, &m.ReportState); e != nil {
 			return nil, e
 		}
 		c := &out[index[id]]
+		if findings != "" {
+			_ = json.Unmarshal([]byte(findings), &m.Findings)
+		}
 		c.Messages = append(c.Messages, m)
 	}
 	// Planner sessions are private. Expose only the current visible answer,
 	// with the same key as the single committed journal entry.
 	for j := len(s.order) - 1; j >= 0; j-- {
 		a := s.sessions[s.order[j]]
-		if a == nil || !a.Planner || a.Discussion == "" || a.ExecutionID == "" {
+		if a == nil || a.coordinator != nil && a.coordinator.report != nil || !a.Planner || a.Discussion == "" || a.ExecutionID == "" {
 			continue
 		}
 		if i, ok := index[a.Discussion]; ok {
