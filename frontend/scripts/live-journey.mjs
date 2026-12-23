@@ -26,6 +26,12 @@ export async function liveJourney(run) {
   const gate = new Promise((done) => {
     release = done
   })
+  let finishDiscussion
+  const botGate = new Promise((done) => {
+    finishDiscussion = done
+  })
+  const opening = '两张问题单都提到了从详情返回列表后筛选条件丢失。'
+  const reply = opening + '可以先放在一起核对，是否同一根因还需要子 Agent 分析。'
   let finishBatch
   const lastTwo = new Promise((done) => {
     finishBatch = done
@@ -59,9 +65,9 @@ export async function liveJourney(run) {
         !body.includes('attachment-removed')
     }
     const n = ++calls
-    const groups = n === 9 ? [[1, 6], [2], [3], [4, 5]] : [[1, 6], [2], [3], [4], [5]]
+    const groups = n === 17 ? [[1, 2]] : n === 9 ? [[1, 6], [2], [3], [4, 5]] : [[1, 6], [2], [3], [4], [5]]
     const sample =
-      n === 9 || n === 10
+      n === 9 || n === 10 || n === 17
         ? JSON.stringify({
             Tasks: groups.map((Sources, i) => ({
               Title: ['保留搜索', '兼容上传', '修正分页', '订单规则', '重复提交'][i],
@@ -73,7 +79,7 @@ export async function liveJourney(run) {
               Reason: '按复现路径分组',
             })),
           })
-        : n >= 11
+        : n === 16 ? reply : n >= 11
           ? [
               '已核对来源并完成只读分析。',
               '',
@@ -149,11 +155,13 @@ export async function liveJourney(run) {
         content_index: 0,
         item_id: message.id,
       })
-    delta(sample.slice(0, 8))
+    const cut = n === 16 ? opening.length : 8
+    delta(sample.slice(0, cut))
+    if (n === 16) await botGate
     if (n === 1) await gate
     if (n === 14 || n === 15) await lastTwo
     if (res.destroyed) return
-    delta(sample.slice(8))
+    delta(sample.slice(cut))
     message.content = [{ type: 'output_text', text: sample }]
     emit('response.output_item.done', { item: message, output_index: 0 })
     response.status = 'completed'
@@ -1054,6 +1062,28 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       )
       assert.ok(positions.every((y, i) => i === 0 || y > positions[i - 1]))
       await capture('codex-bot-progress')
+      await page.locator('.project-bots > .review-bar').getByRole('button',{name:'新对话',exact:true}).click()
+      await page.locator('.project-bots .relay-welcome').waitFor()
+      const botSend = async (text) => {
+        const prompt = page.getByLabel('任务目标', {exact:true})
+        await prompt.fill(text)
+        await prompt.press('Enter')
+      }
+      await botSend('先看看这两张单有没有重复，暂时别派任务。\n25761001 从详情返回列表丢失筛选条件\n25761006 返回列表后搜索条件清空')
+      const fragment = page.locator('.bot-text.bot-stream').filter({ hasText: opening })
+      await fragment.waitFor()
+      assert.equal(await fragment.innerText(), opening)
+      await capture('codex-bot-stream')
+      finishDiscussion()
+      await page.locator('.bot-text:not(.bot-stream)').filter({ hasText: reply }).waitFor()
+      assert.equal(await page.locator('.bot-text').filter({ hasText: opening }).count(), 1)
+      await botSend('确认下发')
+      await page.locator('.bot-plan').getByText('2 条来源 · 1 项任务').waitFor()
+      await botSend('开始执行')
+      await page.locator('.bot-plan').getByText('已完成分析', { exact:true }).first().waitFor()
+      await page.locator('.bot-summary').last().waitFor()
+      assert.equal(calls, 18)
+      await capture('codex-bot-text-dispatch')
       await page.locator('.project-bots > .review-bar').getByRole('button',{name:'历史对话',exact:true}).click()
       await page.locator('.bot-drawer button').filter({hasText:'#1050'}).last().waitFor()
       await capture('codex-bot-reopen')
@@ -1148,12 +1178,13 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       if (await page.locator('[data-source=live]').count()) await click('切换到 Mock')
       await reviewMock(page, click, capture)
     })
-    assert.equal(calls, 15)
+    assert.equal(calls, 18)
     assert.equal(mcpCalls, 0)
     assert.equal(readFileSync(configPath, 'utf8'), config)
     console.log('Windows MCP isolation confirmed. No MCP requests. Original config.toml preserved.')
   } finally {
     release()
+    finishDiscussion()
     server.close()
     server.closeAllConnections()
   }

@@ -31,6 +31,7 @@ func TestCodexConversation(t *testing.T) {
 	t.Setenv("OPENAI_API_KEY", "")
 	t.Setenv("CODEX_API_KEY", "")
 	gate := make(chan struct{})
+	botGate := make(chan struct{})
 	var interrupt, ask, answerSeen, plan, updatingTask atomic.Bool
 	var calls atomic.Int32
 	var guideSeen, filesSeen, changedModel, materialsSeen atomic.Bool
@@ -70,6 +71,9 @@ func TestCodexConversation(t *testing.T) {
 		awaitRelease(r)
 		n := calls.Add(1)
 		text := fmt.Sprintf("OK-%d", n)
+		if strings.Contains(string(b), "仅讨论用户提供的材料") {
+			text = "OK-material"
+		}
 		if plan.Load() {
 			text = string(encode(object{"summary": "修复求和", "verification": "运行求和测试", "content": "module.exports = (a,b) => a+b;\n"}))
 		}
@@ -122,6 +126,15 @@ func TestCodexConversation(t *testing.T) {
 			emit("response.output_text.delta", object{"item_id": id, "output_index": 0, "content_index": 0, "delta": t})
 		}
 		delta(text[:2])
+		if text == "OK-material" {
+			select {
+			case <-botGate:
+			case <-r.Context().Done():
+				return
+			case <-time.After(25 * time.Second):
+				return
+			}
+		}
 		if interrupt.Swap(false) || strings.Contains(string(b), "#1052 search") && stopFirstTask.Swap(false) {
 			select {
 			case <-r.Context().Done():
@@ -841,6 +854,66 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("archive identity or message continuity")
 	}
 	t.Log("archived and restored original Codex thread without a new model request")
+	conversation, err = s.OpenBotConversation(bot.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const material = "先看看有没有重复，暂时别派任务。\n25761001 搜索\n25761002 上传\n25761003 分页\n25761004 退款\n25761005 订单\n25761006 搜索条件丢失"
+	if _, err = s.PostBotMessage(PlanIntent{ID: uid(), BotID: bot.ID, ConversationID: conversation.ID, Text: material}); err != nil {
+		t.Fatal(err)
+	}
+	waitDiscussion := func(kind, body string) string {
+		for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+			rows, e := s.BotConversations(bot.ID)
+			if e != nil {
+				t.Fatal(e)
+			}
+			for _, c := range rows {
+				if c.ID == conversation.ID && len(c.Messages) == 2 && c.Messages[1].Kind == kind && c.Messages[1].Body == body {
+					return c.Messages[1].ID
+				}
+			}
+		}
+		t.Fatal("waiting for bot", kind)
+		return ""
+	}
+	stream := waitDiscussion("stream", "OK")
+	close(botGate)
+	if stream != waitDiscussion("discussion", "OK-material") {
+		t.Fatal("discussion identity")
+	}
+	t.Log("Bot first delta visible while response held, completed message retained once")
+	split := preview(PlanIntent{ID: uid(), BotID: bot.ID, Text: "确认下发"}, 4)
+	if len(split.Sources) != 6 {
+		t.Fatal("missing materials")
+	}
+	if _, err = s.PostBotMessage(PlanIntent{ID: uid(), BotID: bot.ID, ConversationID: conversation.ID, BatchID: split.ID, Revision: split.Revision, Text: "开始执行", Deferred: []string{split.Tasks[3].ID}}); err != nil {
+		t.Fatal(err)
+	}
+	for deadline := time.Now().Add(40 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+		rows, e := s.BotBatches(bot.ID)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if len(rows) > 0 && rows[0].ID == split.ID && rows[0].State == "done" {
+			bound := map[string]bool{}
+			for _, task := range rows[0].Tasks[:3] {
+				if task.State != "analyzed" || task.ResultID == "" || task.ExecutionID == "" || task.SessionID == "" || bound[task.SessionID] {
+					t.Fatal("worker binding", task.State)
+				}
+				bound[task.SessionID] = true
+			}
+			if last := rows[0].Tasks[3]; last.State != "deferred" || last.SessionID != "" {
+				t.Fatal("deferred", last.State)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("text dispatch", rows[0].State, rows[0].Notice)
+		}
+	}
+	t.Log("Bot conversation confirmed three independent worker results with one deferred group")
+
 	Close(s)
 	s = nil
 	onDisk, err := os.ReadFile(filepath.Join(home, "config.toml"))

@@ -631,6 +631,26 @@ dialog[open]:has(> .bot-roles) {
   padding: 12px max(20px, calc((100% - 774px) / 2)) 20px;
   scrollbar-gutter: stable;
 }
+.bot-stream::after {
+  content: '';
+  display: inline-block;
+  width: 0.52em;
+  height: 0.52em;
+  border-radius: 50%;
+  margin-inline-start: 0.4em;
+  background: var(--accent);
+  vertical-align: middle;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bot-stream::after {
+    animation: bot-stream-pulse 0.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes bot-stream-pulse {
+  to {
+    opacity: 0.32;
+  }
+}
 .bot-user,
 .bot-text {
   white-space: pre-wrap;

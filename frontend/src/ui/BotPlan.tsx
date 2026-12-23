@@ -2,13 +2,20 @@ import { useBotPort } from './BotPort.js'
 import { BotChanges } from './BotChanges.js'
 import { IntegrationPanel, TestResults } from './Verification.js'
 import { Branches } from './GitDelivery.js'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useLayoutEffect } from 'react'
 import { programNames } from './AgentHistory.js'
 import { LiveReply } from './LiveReply.js'
 import { type Batch } from '../client/projectBots.js'
 import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
+export type PlanSelection = {
+  batch: string
+  version: number
+  workers: Record<string, string>
+  deferred: string[]
+}
 export function BotPlan({
+  selection,
   batch: b,
   hasSummary,
   limit: capacity,
@@ -20,6 +27,7 @@ export function BotPlan({
   approve,
   busy,
 }: {
+  selection: { current: PlanSelection | null }
   control: (action: string, text?: string, task?: string) => Promise<boolean>
   visit: (id: string) => void
   sessions: import('../client/live.js').LiveSession[]
@@ -53,6 +61,15 @@ export function BotPlan({
   const onlyRead = items.every(readOnly)
   const defaultMode = 'read'
   const [postponed, postpone] = useState<string[]>([])
+  useLayoutEffect(() => {
+    selection.current =
+      b.State === 'review'
+        ? { batch: b.ID, version: b.Version, workers, deferred: postponed }
+        : null
+    return () => {
+      selection.current = null
+    }
+  }, [selection, b.State, b.ID, b.Version, workers, postponed])
   const [adjusting, adjust] = useState(false)
   const count = items.length - postponed.length
   const blocked = items.some(
@@ -184,6 +201,12 @@ export function BotPlan({
         方案 v{b.Version}　
         {b.State === 'review' ? '尚未派发' : b.State === 'approved' ? '本版已确认' : b.RevisionNote}
       </p>
+      {b.State === 'planning' && (
+        <div role="status" className="bot-stream">
+          {b.Preview?.length ? '正在拟定分工 · ' + b.Preview.join('、') : '正在整理任务'}
+        </div>
+      )}
+      {b.State === 'review' && <p>发送「确认下发」即可按当前选择开始只读分析。</p>}
       {b.Authorization && (
         <div className="delegate-overview">
           <div className="bot-load" aria-label="执行名额">

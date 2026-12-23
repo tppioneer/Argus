@@ -192,10 +192,12 @@ export function BotTranscript({
                   <Mascot />
                   {name}
                   <small>
-                    {new Date(m.Stamp * 1000).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
+                    {m.Kind === 'stream'
+                      ? '正在回复'
+                      : new Date(m.Stamp * 1000).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
                   </small>
                 </strong>
                 {m.Kind === 'summary' || progress ? (
@@ -226,7 +228,9 @@ export function BotTranscript({
                     )}
                   </div>
                 ) : (
-                  <div className="bot-text">{m.Body}</div>
+                  <div className={m.Kind === 'stream' ? 'bot-text bot-stream' : 'bot-text'}>
+                    {m.Body}
+                  </div>
                 )}
                 {m.Kind === 'clarify' && before && m === visible.at(-1) && (
                   <div className="bot-candidates">

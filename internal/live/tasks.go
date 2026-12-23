@@ -59,6 +59,9 @@ func (s *Service) ownSources(p Project, lines []string) error {
 	return nil
 }
 func (s *Service) ControlBatch(c BatchAction) (Batch, error) {
+	return s.controlBatch(c, nil)
+}
+func (s *Service) controlBatch(c BatchAction, input *PlanIntent) (Batch, error) {
 	if c.Action == "cancel" || c.Action == "replace" || c.Action == "recheck" {
 		return s.taskChoice(c)
 	}
@@ -134,6 +137,9 @@ func (s *Service) ControlBatch(c BatchAction) (Batch, error) {
 		}
 	default:
 		return Batch{}, stale
+	}
+	if input != nil {
+		b.messageID, b.message = input.ID, input.Text
 	}
 	if e = s.saveBatch(&b); e != nil {
 		return Batch{}, e

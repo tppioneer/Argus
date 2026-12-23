@@ -121,6 +121,18 @@ func (s *Service) BotConversations(bot string) ([]Conversation, error) {
 		c := &out[index[id]]
 		c.Messages = append(c.Messages, m)
 	}
+	// Planner sessions are private. Expose only the current visible answer,
+	// with the same key as the single committed journal entry.
+	for j := len(s.order) - 1; j >= 0; j-- {
+		a := s.sessions[s.order[j]]
+		if a == nil || !a.Planner || a.Discussion == "" || a.ExecutionID == "" {
+			continue
+		}
+		if i, ok := index[a.Discussion]; ok {
+			c := &out[i]
+			c.Messages = append(c.Messages, BotMessage{ID: a.ID, Kind: "stream", Body: a.plannerText()})
+		}
+	}
 	return out, messages.Err()
 }
 

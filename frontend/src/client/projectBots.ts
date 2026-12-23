@@ -65,6 +65,7 @@ export type BotTask = {
   Checks: string[]
 }
 export type Batch = {
+  Preview?: string[]
   Active?: number
   Integrations?: {
     Note: string

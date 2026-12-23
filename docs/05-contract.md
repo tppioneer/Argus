@@ -690,3 +690,9 @@ ControlBatch 增加 cancel、replace 和 recheck，仅在持有当前修订且�
 ### BV5-07 修改授权
 
 PreviewBotChanges 传入 BatchID、Revision 和以任务号为键的 Paths。仅选定任务能进入预检。返回 Repository、Items 和 Token，单项含 TaskID、SessionID、ExecutionID、ResultID、Agent、Branch、File、Base、Head 和 Test。AuthorizeBotChanges 用相同负载加 Token 再校验，返回未能启动的明细。每项每轮限制一个受控文件，多个任务可选择不同文件。仅生成提案，差异写入和命令许可分开确认。GitPreview 与 SubmitGit 继续按已验证工作树独立核算交付，不能以主控回复替代审批。
+
+### BV5-09 主控消息与确认
+
+`BotConversations` 将当前讨论的 `Kind=stream` 和已接收正文作为临时投影，完成后同 ID 替换成 `discussion`。流式消息不持久化，不参与上下文。规划期间 `BotBatches` 可以返回 `Preview: string[]`，仅用于显示已解析的标题。原始 JSON 和推理不进入消息。完整性校验通过才可审批。
+
+`PostBotMessage` 发送「确认下发」或「开始执行」时，使用对话、批次和修订号及可选的 `Workers`、`Deferred`。例如 `{"Text":"开始执行","ConversationID":"topic-1","BotID":"bot-1","ID":"input-003","BatchID":"plan-a","Revision":2,"Workers":{"a":"codex"},"Deferred":["b"]}`。只读启动与用户原话在同一事务中记录，`dispatch` 表示已提交调度，独立执行和完成仍需任务会话 ID、执行 ID 与结果回执。无结构化方案先返回待核对分工。其他模式遵循已有显式授权流程。

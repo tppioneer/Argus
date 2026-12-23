@@ -3,7 +3,7 @@ import { programNames } from './AgentHistory.js'
 import { encodeFiles, useAttachments } from './LiveAttachments.js'
 import { Mascot, BotExamples } from './BotHome.js'
 import { AgentChoice } from './AgentChoice.js'
-import { BotPlan } from './BotPlan.js'
+import { BotPlan, type PlanSelection } from './BotPlan.js'
 import { enterToSend } from './enterToSend.js'
 import type { Batch } from '../client/projectBots.js'
 import { BotDrawer, BotTranscript } from './BotJournal.js'
@@ -106,8 +106,12 @@ export function ProjectBots(props: Props) {
   const active = history.filter((x) => x.BotID === bot?.ID)
   const batch = active.find((x) => x.ID === (current || conversation?.Batches?.at(-1)))
   const botID = bot?.ID
+  const selection = useRef<PlanSelection | null>(null)
+  const streaming = !!conversation?.Messages?.some((m) => m.Kind === 'stream')
+  const fast = streaming || batch?.State === 'planning'
+  const latest = conversation?.Messages?.at(-1)
   useEffect(() => {
-    if (!visible || !botID) return
+    if (!visible || !botID || busy) return
     let closed = false,
       timer = 0
     const load = async () => {
@@ -121,14 +125,14 @@ export function ProjectBots(props: Props) {
       } catch (e) {
         if (!closed) report(String(e))
       }
-      if (!closed) timer = window.setTimeout(load, 750)
+      if (!closed) timer = window.setTimeout(load, fast ? 100 : 750)
     }
     void load()
     return () => {
       closed = true
       clearTimeout(timer)
     }
-  }, [visible, botID, current])
+  }, [visible, botID, current, busy, fast])
   const key = [bot?.ProjectID, botID, conversation?.ID].join('/')
   const [fileDrafts] = useState(() => new Map<string, File[]>())
   const attachments = useAttachments(fileDrafts, key, busy, report)
@@ -167,7 +171,17 @@ export function ProjectBots(props: Props) {
     } else {
       el.scrollTop = offsets.current.get(thread) ?? el.scrollHeight
     }
-  }, [visible, thread, messageCount, batch?.ID, batch?.Version, batch?.State, jump])
+  }, [
+    visible,
+    thread,
+    messageCount,
+    latest?.Body,
+    batch?.Preview?.length,
+    batch?.ID,
+    batch?.Version,
+    batch?.State,
+    jump,
+  ])
   if (!visible) return null
   const options = programs.map((value, i) => ({
     value,
@@ -280,6 +294,11 @@ export function ProjectBots(props: Props) {
       ConversationID: conversation?.ID,
       BatchID: batch?.ID ?? '',
       Revision: batch?.Revision ?? 0,
+      ...(batch &&
+      selection.current?.batch === batch.ID &&
+      selection.current.version === batch.Version
+        ? { Workers: selection.current.workers, Deferred: selection.current.deferred }
+        : {}),
       Program: workers[key] ?? bot.Program,
       Text: !draft.trim() ? message : local.join('\n'),
     })
@@ -432,6 +451,7 @@ export function ProjectBots(props: Props) {
                       {bot.Name}
                     </strong>
                     <BotPlan
+                      selection={selection}
                       hasSummary={
                         !!conversation?.Messages?.some(
                           (m) => m.Kind === 'summary' && m.Ref === batch.ID,

@@ -162,7 +162,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			return "", err
 		}
 		if batch != nil {
-			if batch.launch == 0 && !info.Features.StructuredEdit {
+			if batch.launch == 0 && !batch.discussion && !info.Features.StructuredEdit {
 				return "", errors.New("当前 Codex 不支持结构化规划")
 			}
 			if batch.Revision > 0 {
@@ -420,9 +420,8 @@ func (a *session) start(it Item) action {
 		x.plan(params)
 	}
 	if a.Planner {
-		params["outputSchema"] = planSchema()
-		if a.Discussion != "" {
-			params["outputSchema"] = object{"type": "object", "properties": object{"Answer": object{"type": "string"}}, "required": []string{"Answer"}, "additionalProperties": false}
+		if a.Discussion == "" {
+			params["outputSchema"] = planSchema()
 		}
 		delete(params, "collaborationMode")
 	}
