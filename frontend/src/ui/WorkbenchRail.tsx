@@ -153,7 +153,7 @@ export function ProjectRow({
             busy={disabled}
             placement="floating"
             triggerLabel={<Ellipsis size={16} />}
-            options={[{ value: 'edit', label: '重新编辑工作区域' }]}
+            options={[{ value: 'edit', label: '编辑' }]}
             select={edit}
           />
         </div>

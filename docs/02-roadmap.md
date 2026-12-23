@@ -1,5 +1,7 @@
 # Argus 首版迭代与版本规划
 
+[FIX-34](https://github.com/tppioneer/Argus/issues/34)　Windows 0.6.0.112 将项目菜单项简化为「编辑」，保留「重新编辑工作区域」弹窗标题和编辑流程。
+
 [FIX-31](116-workbench-controls.md)　合并 #31–#33，完成交互与主机修订，合并交付 Windows 0.6.0.111 体验版。
 
 [AG-25 至 AG-27](115-session-models.md)　依次完成 AG-25 能力契约、AG-26 DSH、AG-27 ZCode，合并为 Windows 0.6.0.110 体验版。
