@@ -59,6 +59,7 @@ func inspectOpenACP(ctx context.Context, i agent.Installation) agent.Installatio
 	}
 	i.Protocol = "ACP v1"
 	i.Features = agent.Features{Image: h.AgentCapabilities.PromptCapabilities.Image, Text: true, ReadOnly: true, Queue: true, Interrupt: true, Resume: h.resume() || h.AgentCapabilities.LoadSession, Stream: true, ProjectRead: true, Propose: true, Apply: true, Verify: true}
+	i.Features.ModelSwitch = i.Features.Resume
 	i.Tools = "工具关闭 · 仅附加用户指定的源码"
 	i.Reason = ""
 	return i

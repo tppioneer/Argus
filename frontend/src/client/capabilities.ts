@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type Features = Partial<
-  Record<'Image' | 'ProjectRead' | 'Propose' | 'Apply' | 'Verify' | 'Permission', boolean>
+  Record<
+    'ModelSwitch' | 'Image' | 'ProjectRead' | 'Propose' | 'Apply' | 'Verify' | 'Permission',
+    boolean
+  >
 > &
   Record<
     | 'Text'
@@ -17,6 +20,7 @@ export type Features = Partial<
     boolean
   >
 export type Installation = {
+  SessionModels?: boolean
   SetupStage?: 'cli' | 'profile' | 'protocol' | 'session' | 'models' | 'ready'
   LoginAction?: 'unified' | 'profile'
   Protocol?: string

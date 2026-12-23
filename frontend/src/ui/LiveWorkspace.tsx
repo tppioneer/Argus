@@ -220,9 +220,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     session &&
     (!offline ||
       (session.Namespace &&
-        agentId === 'agy' &&
-        probe.info?.Protocol === 'ACP v1' &&
-        probe.info.Path === session.Program))
+        session.Installation.SessionModels &&
+        probe.info?.Protocol === session.Installation.Protocol &&
+        probe.info?.Path === session.Program))
       ? session.Installation
       : probe.info
   const product = agentId.replace('-acp', '')
@@ -571,7 +571,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         deleted ||
         session.NativeState === 'archived'
       ? '此会话无法续聊'
-      : session.TaskID || !['codex', 'opencode', 'opencode-acp', 'agy'].includes(agentId)
+      : session.TaskID || !features?.ModelSwitch
         ? '当前执行者不支持在原线程切换模型'
         : (!ready && !offline) ||
             queue.length ||

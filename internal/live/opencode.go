@@ -35,6 +35,7 @@ func inspectOpen(ctx context.Context, i agent.Installation) agent.Installation {
 		return i
 	}
 	i.Features = agent.Features{Text: true, ReadOnly: true, Interrupt: true, Resume: strings.Contains(help, "--session")}
+	i.Features.ModelSwitch = i.Features.Resume
 	return i
 }
 func (s *Service) openCommand(c Command, a *session, info agent.Installation, source *session, batch *Batch) (string, error) {

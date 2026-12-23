@@ -38,6 +38,11 @@ func (s acpSession) model() (id, current string, options json.RawMessage) {
 	return "", s.Models.CurrentModelID, nil
 }
 
+func (s acpSession) canSwitchModel() bool {
+	id, current, _ := s.model()
+	return current != "" && (id != "" || s.Models.CurrentModelID != "")
+}
+
 func (s acpSession) selectModel(c *acpClient, thread, want string) error {
 	id, current, _ := s.model()
 	if current == want {

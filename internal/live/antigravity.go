@@ -137,6 +137,7 @@ func inspectAgy(ctx context.Context, i agent.Installation) agent.Installation {
 		return agyProblem(ctx, i, nil, "ACP 未返回默认模型，请检查账号模型权限和 agy models 后重新检测。")
 	}
 	i.Features = agent.Features{Image: h.AgentCapabilities.PromptCapabilities.Image, ReadOnly: true, Text: true, Resume: h.resume() || h.AgentCapabilities.LoadSession, Questions: true, Permission: true, Queue: true, Interrupt: true, Steer: true, Stream: true, ProjectRead: true}
+	i.Features.ModelSwitch = i.Features.Resume && data.canSwitchModel()
 	i.SetupStage = "ready"
 	i.Reason = ""
 	return i

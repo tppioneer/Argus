@@ -10,11 +10,14 @@ import (
 )
 
 type Features struct {
+	ModelSwitch                                                                                    bool `json:",omitempty"`
 	Image                                                                                          bool `json:",omitempty"`
 	ProjectRead, Propose, Apply, Verify, Permission                                                bool
 	Text, Stream, Queue, Steer, Interrupt, Resume, Pagination, Questions, ReadOnly, StructuredEdit bool
 }
 type Installation struct {
+	// A native session can have a different catalog than a newly opened one.
+	SessionModels bool `json:",omitempty"`
 	// Optional diagnostics for adapters that manage an isolated profile.
 	// LoginAction is a hint for a copy button, never an executable command.
 	SetupStage                              string `json:",omitempty"`

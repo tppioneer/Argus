@@ -183,6 +183,10 @@ func (c *acpClient) replay(r *nativeRow) error {
 		return stale
 	}
 	response.collectModels(&r.info)
+	if len(r.info.Models) > 0 {
+		r.info.SessionModels = true
+		r.info.Features.ModelSwitch = response.canSwitchModel()
+	}
 	r.model = r.info.DefaultModel
 	if len(r.items) == 0 {
 		r.coverage = "partial"

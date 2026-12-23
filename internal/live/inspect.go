@@ -128,6 +128,7 @@ func (c codexAdapter) Inspect(ctx context.Context, info agent.Installation) agen
 	f.Interrupt = req.method("turn/interrupt", "threadId", "turnId")
 	f.Resume = req.method("thread/resume", "config", "threadId", "model", "cwd", "sandbox", "approvalPolicy", "developerInstructions") &&
 		req.method("thread/read", "includeTurns", "threadId") && response("ThreadResume")
+	f.ModelSwitch = f.Resume && req.method("turn/start", "model")
 	f.StructuredEdit = f.Resume && req.method("turn/start", "outputSchema")
 	f.ProjectRead = f.ReadOnly
 	f.Propose = f.StructuredEdit
