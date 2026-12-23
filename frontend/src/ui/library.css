@@ -81,10 +81,6 @@
   padding: 0;
   box-shadow: none;
 }
-.filters > .dropdown.inline .dropdown-menu {
-  left: auto;
-  right: 0;
-}
 .session-line > .session-row {
   flex: 1;
   min-width: 0;

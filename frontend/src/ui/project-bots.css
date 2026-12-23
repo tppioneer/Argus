@@ -51,12 +51,6 @@
   margin: 10px auto 22px;
   padding: 10px 16px;
 }
-.bot-input .dropdown.inline .dropdown-menu {
-  top: auto;
-  bottom: calc(100% + 5px);
-  left: auto;
-  right: 0;
-}
 .bot-form {
   padding-top: 12px;
   min-height: 325px;
@@ -84,14 +78,6 @@
 .bot-form button:not(.primary) {
   padding: 6px;
   flex: none;
-}
-.bot-form .dropdown-menu {
-  right: 0;
-  left: auto;
-}
-.bot-form section .dropdown-menu {
-  left: 0;
-  right: auto;
 }
 .bot-form details {
   border-top: var(--rule);
@@ -137,10 +123,6 @@
 }
 .bot-input .review-row > .primary {
   margin-left: auto;
-}
-.bot-input .dropdown.inline .dropdown-menu {
-  left: 0;
-  right: auto;
 }
 .bot-form code {
   display: block;
@@ -257,10 +239,6 @@
 }
 .task-executor + .task-executor {
   border-top: var(--rule);
-}
-.task-executor .dropdown-menu {
-  max-height: 16vh;
-  overflow-y: auto;
 }
 
 .project-bots.bot-home {
@@ -534,9 +512,14 @@ dialog[open]:has(> .bot-roles) {
   border-radius: 9px;
 }
 .bot-options {
-  position: absolute;
-  right: 18px;
-  top: 50px;
+  position: fixed;
+  inset: auto;
+  z-index: 90;
+  margin: 0;
+  width: 190px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--argus-chrome-text);
   display: grid;
   background: var(--argus-chat-surface);
   border: var(--rule);
@@ -1005,4 +988,39 @@ dialog[open]:has(.bot-deliver) {
   max-width: 100%;
   white-space: normal;
   text-align: left;
+}
+
+.project-bots > .review-bar .bot-options button {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 16px;
+  width: 100%;
+  height: 36px;
+  align-items: center;
+  text-align: left;
+  padding: 0 10px;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 480;
+  line-height: 20px;
+  border-radius: 8px;
+  color: var(--argus-chrome-text);
+  background: transparent;
+}
+.project-bots
+  > .review-bar
+  .bot-options
+  button:is(:hover, :focus-visible, [aria-expanded='true']):not([aria-disabled='true']) {
+  color: var(--accent);
+  background: var(--argus-chat-tint);
+}
+.bot-options .divider {
+  display: none;
+}
+.bot-options .dropdown {
+  min-width: 0;
+  width: 100%;
+}
+.bot-options button[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
 }

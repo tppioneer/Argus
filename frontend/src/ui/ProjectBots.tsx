@@ -7,7 +7,7 @@ import { BotPlan, type PlanSelection } from './BotPlan.js'
 import { enterToSend } from './enterToSend.js'
 import type { Batch } from '../client/projectBots.js'
 import { BotDrawer, BotTranscript } from './BotJournal.js'
-import { Clock3, Layers, SquarePen, Ellipsis, Monitor } from 'lucide-react'
+import { Clock3, Layers, SquarePen, Ellipsis, Monitor, Gauge, ArchiveRestore } from 'lucide-react'
 import type { Conversation } from '../client/projectBots.js'
 import { useRef, useEffect, useLayoutEffect, useState } from 'react'
 import { BotRoles } from './BotRoles.js'
@@ -15,6 +15,7 @@ import { ShieldCheck, Plus, ArrowUp, ArrowDown, FileText, ListChecks, Search } f
 import type { LiveProject, LiveSession } from '../client/live.js'
 import { newBot, emptyExample, type ProjectBot } from '../client/projectBots.js'
 import { Dialog } from './Controls.js'
+import { useMenuPosition } from './useMenuPosition.js'
 import { Dropdown } from './Dropdown.js'
 import './project-bots.css'
 
@@ -73,6 +74,39 @@ export function ProjectBots(props: Props) {
   const [topic, switchTo] = useState('')
   const [drawer, panel] = useState('')
   const [more, expand] = useState(false)
+  const moreButton = useRef<HTMLButtonElement>(null)
+  const actions = useRef<HTMLDivElement>(null)
+  const showActions = more && !!bot && visible
+  useMenuPosition(showActions, moreButton, actions)
+  useEffect(() => {
+    if (!showActions) {
+      expand(false)
+      return
+    }
+    function outside(e: Event) {
+      if (
+        e.target instanceof Node &&
+        !actions.current?.contains(e.target) &&
+        !moreButton.current?.contains(e.target)
+      )
+        expand(false)
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault()
+        expand(false)
+        moreButton.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', outside, true)
+    document.addEventListener('focusin', outside, true)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside, true)
+      document.removeEventListener('focusin', outside, true)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [showActions])
   const [serial] = useState(() => ({ current: Promise.resolve() }))
   const revisions = useRef(new Map<string, number>())
   const scoped = threads.filter((c) => c.BotID === bot?.ID)
@@ -359,15 +393,25 @@ export function ProjectBots(props: Props) {
               <SquarePen size={15} />
               新对话
             </button>
-            <button aria-label="更多操作" onClick={() => expand(!more)}>
+            <button
+              ref={moreButton}
+              aria-expanded={showActions}
+              aria-label="更多操作"
+              onClick={() => expand(!more)}
+            >
               <Ellipsis size={17} />
             </button>
           </>
         )}
-        {(!bot || more) && (
-          <div className={bot ? 'bot-options' : 'review-row'}>
+        {(!bot || showActions) && (
+          <div
+            ref={actions}
+            popover={bot ? 'manual' : undefined}
+            className={bot ? 'bot-options' : 'review-row'}
+          >
             {bot && (
               <Dropdown
+                prefix={<Gauge size={16} />}
                 label="任务并发"
                 heading="此 Bot 共用名额"
                 value={String(bot.Limit ?? 3)}
@@ -385,10 +429,25 @@ export function ProjectBots(props: Props) {
                 }}
               />
             )}
-            {active.length > 0 && <button onClick={props.space}>回收空间</button>}
-            <button onClick={create}>
-              <Plus size={15} />
-              创建 Bot
+            {active.length > 0 && (
+              <button
+                onClick={() => {
+                  expand(false)
+                  props.space()
+                }}
+              >
+                <ArchiveRestore size={16} />
+                <span>回收空间</span>
+              </button>
+            )}
+            <button
+              onClick={() => {
+                expand(false)
+                create()
+              }}
+            >
+              <Plus size={16} />
+              <span>创建 Bot</span>
             </button>
           </div>
         )}

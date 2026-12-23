@@ -61,6 +61,7 @@ export function ChangeApproval({
           <>
             {owner.TaskID && owner.Workspace && review.Args?.[0] === '--test' && (
               <Dropdown
+                embedded
                 label="验证范围"
                 heading="验证范围"
                 busy={busy}

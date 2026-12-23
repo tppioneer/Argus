@@ -29,13 +29,6 @@
   margin-left: 0;
   flex: 1;
 }
-.live-session-menu .dropdown.inline .dropdown-menu {
-  left: 0;
-  right: auto;
-  min-width: 208px;
-  max-height: 48vh;
-  overflow: auto;
-}
 .live .live-session-menu .dropdown-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -74,12 +67,7 @@
   }
 }
 .live .dropdown.floating .dropdown-menu {
-  position: fixed;
-  z-index: 80;
-  width: 198px;
-  max-width: calc(100vw - 16px);
-  border: var(--rule);
-  text-align: left;
+  --menu-width: 208px;
 }
 .live .dropdown.floating [role='listbox'] {
   max-height: min(245px, 65vh);

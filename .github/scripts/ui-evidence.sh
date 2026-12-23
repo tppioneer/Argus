@@ -4,6 +4,7 @@ case "$(cut -d' ' -f1 ticket.txt)" in
     AG-15) ref=P02-codex; scene=agent-detail ;;
     AG-16) ref=04-center; scene=agent-access ;;
     AG-17) ref=18-pool; scene=agent-pool ;;
+    FIX-35) scene=concurrency ;;
     FIX-13) ref=08-new-project; scene=new-project ;;
     FIX-12) ref=09-session; scene=attachments ;;
     FIX-14) ref=09-session; scene=direct ;;
@@ -43,6 +44,14 @@ esac
 baseline=abe1d6dc958806c1889facd8651ba93fe02df9d7
 gh run download "${CAPTURE_RUN:-$GITHUB_RUN_ID}" -R "$GITHUB_REPOSITORY" -n Argus-Codex-conversation-0.179.0 -D capture
 cp "capture/codex-$scene.png" Windows.png
+if [[ "$scene" == concurrency ]]; then
+    files+=(Windows.png)
+    for menu in bot-actions bot-actions-empty general model-menu scope-menu side-menu; do
+        cp "capture/codex-$menu.png" "$menu.png"
+        files+=("$menu.png")
+    done
+    return 0
+fi
 if [[ $(cut -d' ' -f1 ticket.txt) == BV5-* ]]; then
     baseline=$GITHUB_SHA
     reference="docs/evidence/bot-v5/$ref.png"

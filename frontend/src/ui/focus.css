@@ -18,11 +18,7 @@
   gap: 6px;
 }
 .focus-policy .dropdown-menu {
-  left: auto;
-  right: 0;
-  width: 259px;
-  z-index: 200;
-  text-align: left;
+  --menu-width: 340px;
 }
 .focus-policy .dropdown-menu [role='option'] {
   height: 59px;

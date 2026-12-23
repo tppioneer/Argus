@@ -337,21 +337,8 @@
   font-size: 13px;
   height: 34px;
 }
-.review-actions .dropdown.inline .dropdown-menu {
-  top: auto;
-  bottom: calc(100% + 6px);
-  left: auto;
-  right: 0;
-  width: 195px;
-  z-index: 4;
-}
 .review-settings {
   min-height: 265px;
-}
-.review-settings .dropdown.inline .dropdown-menu {
-  left: auto;
-  right: 0;
-  width: 190px;
 }
 .rehearsal dialog:has(.sample-scope) {
   width: min(90vw, 680px);

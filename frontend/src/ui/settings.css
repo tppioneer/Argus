@@ -347,14 +347,7 @@ dialog[open]:has(> .settings-center) {
   justify-content: space-between;
 }
 .pref-row .dropdown.inline .dropdown-menu {
-  left: auto;
-  right: 0;
-  width: 240px;
-  z-index: 5;
-}
-.pref-start .dropdown.inline .dropdown-menu {
-  top: auto;
-  bottom: calc(100% + 6px);
+  --menu-width: 240px;
 }
 .pref-note {
   margin: 13px 0;
@@ -552,14 +545,6 @@ dialog[open]:has(> .settings-center) {
   .pref-scroll {
     padding-bottom: 8px;
   }
-  .pref-row .dropdown.inline .dropdown-menu {
-    top: auto;
-    bottom: calc(100% + 6px);
-  }
-  .pref-scroll .pref-group:first-of-type .pref-row:first-child .dropdown.inline .dropdown-menu {
-    top: calc(100% + 6px);
-    bottom: auto;
-  }
 }
 
 .pref-main,
@@ -574,12 +559,6 @@ dialog[open]:has(> .settings-center) {
 }
 .pref-main > footer small {
   overflow-wrap: anywhere;
-}
-.pref-scroll .opener-rows .dropdown.inline .dropdown-menu {
-  top: auto;
-  bottom: calc(100% + 6px);
-  right: 0;
-  left: auto;
 }
 .live-agents {
   font-size: 13px;

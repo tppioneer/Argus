@@ -9,6 +9,21 @@ import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 
+async function verifyBotMenu(page, capture, withHistory) {
+  const parent = page.locator('.project-bots .bot-options')
+  const buttons = parent.locator('button')
+  await buttons.last().waitFor()
+  const rows = await buttons.evaluateAll((items) => items.map((item) => {
+    const { width, height } = item.getBoundingClientRect()
+    const { left } = item.querySelector('.dropdown-name, span:not(.divider)').getBoundingClientRect()
+    return [width, height, left]
+  }))
+  assert.equal(rows.length, withHistory ? 3 : 2)
+  for (const row of rows) assert.deepEqual(row, rows[0])
+  await capture(withHistory ? 'codex-bot-actions' : 'codex-bot-actions-empty')
+}
+
+// Normal Windows flow checks actual layout in the Wails host.
 export async function liveJourney(run) {
   const home = mkdtempSync(join(process.env.RUNNER_TEMP, 'ArgusCodex-'))
   const exe = process.env.ARGUS_TEST_CODEX
@@ -883,8 +898,27 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await capture('codex-bot-history')
       await click('关闭面板')
       await click('更多操作')
-      await page.getByRole('combobox', { name: '任务并发' }).click()
+      await verifyBotMenu(page, capture, false)
+      const concurrency = page.getByRole('combobox', { name: '任务并发' })
+      await concurrency.click()
+      const concurrencyMenu = page.locator('.bot-options .dropdown-menu')
+      await concurrencyMenu.waitFor()
+      assert.equal(await concurrencyMenu.getByRole('option').count(), 8)
+      assert(await concurrencyMenu.evaluate((el) => {
+        const panel = el.getBoundingClientRect()
+        const trigger = el.parentElement.querySelector('.dropdown-trigger').getBoundingClientRect()
+        return Math.abs(panel.right - trigger.right) < 1 &&
+          Math.abs(panel.top - trigger.bottom - 6) < 1 &&
+          panel.left >= 7.5 && panel.right <= innerWidth - 7.5 && panel.bottom <= innerHeight - 7.5
+      }))
+      await capture('codex-concurrency')
+      await concurrency.press('End')
+      await concurrencyMenu.locator('[role=option].highlighted').filter({ hasText: '并发 8' }).waitFor()
+      await concurrency.press('Escape')
+      await concurrencyMenu.waitFor({ state: 'detached' })
+      await concurrency.click()
       await page.getByRole('option', { name: '并发 3', exact: true }).click()
+      await concurrency.filter({ hasText: '并发 3' }).waitFor()
       await click('更多操作')
       await click('设置')
       await click('轮询池')
@@ -940,6 +974,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       const ceiling = page.getByRole('combobox', { name: '操作上限' })
       assert.match(await ceiling.innerText(), /仅分析/)
       await ceiling.click()
+      await capture('codex-scope-menu')
       await page.getByRole('option', { name: '自动交付至 MR' }).click()
       await page.getByLabel('目标分支').fill('release/next')
       await page.locator('.delivery-origin').filter({ hasText: 'origin.git' }).waitFor()
@@ -1152,6 +1187,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('.crumbs').filter({ hasText: '我的 Bot › 巡检助手' }).waitFor()
       await click('更多操作')
       await page.locator('.project-bots .bot-options').getByText('回收空间').waitFor()
+      await verifyBotMenu(page, capture, true)
       await click('更多操作')
       await page.locator('.project-bots > .review-bar').getByRole('button',{name:'新对话',exact:true}).click()
       await page.locator('.project-bots .relay-welcome').waitFor()

@@ -1,5 +1,7 @@
 # Argus 首版迭代与版本规划
 
+[FIX-35](122-global-menus.md)　Windows 0.6.0.131 统一全局下拉定位、同组按钮布局和嵌套菜单键盘交互。
+
 **当前增量**　[我的 Bot 内置 MCP 与自主编排 · BV5-10 至 BV5-16](#bot-mcp-plan) · [Windows .124–.130 证据与 GA-03 现场项](121-bot-mcp-delivery.md)。
 
 [FIX-34](https://github.com/tppioneer/Argus/issues/34)　Windows 0.6.0.112 将项目菜单项简化为「编辑」，保留「重新编辑工作区域」弹窗标题和编辑流程。

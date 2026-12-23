@@ -177,12 +177,6 @@
   border-radius: 8px;
   background: var(--argus-history-surface);
 }
-.product-default .dropdown.inline .dropdown-menu {
-  top: calc(100% + 4px);
-  bottom: auto;
-  left: auto;
-  right: 0;
-}
 .product-item {
   padding: 0 15px;
   min-height: 57px;

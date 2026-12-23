@@ -1,0 +1,68 @@
+import { useLayoutEffect, type RefObject } from 'react'
+
+const edge = 8
+const gap = 6
+
+// Keep DOM ancestry (theme, dialog focus, nested menus) while escaping overflow clips.
+export function useMenuPosition(
+  open: boolean,
+  trigger: RefObject<HTMLElement | null>,
+  panel: RefObject<HTMLElement | null>,
+) {
+  useLayoutEffect(() => {
+    const anchor = trigger.current
+    const menu = panel.current
+    if (!open || !anchor || !menu) return
+    const viewport = window.visualViewport
+    menu.showPopover?.()
+
+    function reposition() {
+      if (!anchor || !menu) return
+      const box = anchor.getBoundingClientRect()
+      const left = (viewport?.offsetLeft ?? 0) + edge
+      const top = (viewport?.offsetTop ?? 0) + edge
+      const right = left + (viewport?.width ?? document.documentElement.clientWidth) - 2 * edge
+      const bottom = top + (viewport?.height ?? document.documentElement.clientHeight) - 2 * edge
+      const style = menu.style
+      style.setProperty('--trigger-width', box.width + 'px')
+      style.maxWidth = Math.max(0, right - left) + 'px'
+      // Measure the unconstrained panel again when a window grows or the anchor moves.
+      style.maxHeight = 'none'
+      const size = menu.getBoundingClientRect()
+      const below = bottom - box.bottom - gap
+      const above = box.top - gap - top
+      const up = size.height > below && above > below
+      const alignEnd = box.left + box.width / 2 > (left + right) / 2
+      const x = alignEnd ? box.right - size.width : box.left
+      const limit = Math.max(0, Math.min(up ? above : below, bottom - top))
+      const height = Math.min(size.height, limit)
+      const y = up ? box.top - gap - height : box.bottom + gap
+      style.left = Math.max(left, Math.min(x, right - size.width)) + 'px'
+      style.top = Math.max(top, Math.min(y, bottom - height)) + 'px'
+      style.maxHeight = limit + 'px'
+    }
+
+    reposition()
+    const observer = new ResizeObserver(reposition)
+    observer.observe(anchor)
+    observer.observe(menu)
+    // Scroll within the panel should move the list, not remeasure it. A nested
+    // panel still listens for scroll on its own parent.
+    function scroll(e: Event) {
+      if (e.target instanceof Node && menu?.contains(e.target)) return
+      reposition()
+    }
+    window.addEventListener('resize', reposition)
+    window.addEventListener('scroll', scroll, true)
+    viewport?.addEventListener('resize', reposition)
+    viewport?.addEventListener('scroll', reposition)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', reposition)
+      window.removeEventListener('scroll', scroll, true)
+      viewport?.removeEventListener('resize', reposition)
+      viewport?.removeEventListener('scroll', reposition)
+      if (menu.isConnected) menu.hidePopover?.()
+    }
+  }, [open, trigger, panel])
+}

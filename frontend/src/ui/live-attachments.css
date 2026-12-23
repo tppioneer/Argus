@@ -61,11 +61,6 @@ dialog:has(.attachment-preview) {
   display: block;
   margin: 12px auto 0;
 }
-.live .write-space footer .dropdown.inline .dropdown-menu,
-.live .draft footer .dropdown.inline .dropdown-menu {
-  inset: auto 0 calc(100% + 5px) auto;
-  width: 188px;
-}
 .live .user-message .attachment-label {
   display: block;
   color: inherit;

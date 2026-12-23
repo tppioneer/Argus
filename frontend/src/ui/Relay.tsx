@@ -303,6 +303,7 @@ export function Relay({ nav }: { nav: Navigation }) {
                   <small>仅用于勾选的 {titles.length} 个问题标题，报告需单独确认。</small>
                 </div>
                 <Dropdown
+                  embedded
                   label="批量选择项目"
                   heading="为勾选的问题标题指定项目"
                   busy={disabled || !titles.length}
@@ -361,6 +362,7 @@ export function Relay({ nav }: { nav: Navigation }) {
                       <small>独立会话 · 先分析后确认</small>
                     )}
                     <Dropdown
+                      embedded
                       label={'第 ' + (i + 1) + ' 项所属项目'}
                       heading="选择已打开的项目"
                       busy={disabled}

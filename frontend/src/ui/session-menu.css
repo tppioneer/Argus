@@ -26,9 +26,7 @@
   flex: none;
 }
 .session-menu .dropdown.inline .dropdown-menu {
-  width: 205px;
-  left: 0;
-  z-index: 6;
+  --menu-width: 208px;
 }
 .session-menu [role='listbox'] {
   max-height: 212px;
@@ -56,8 +54,7 @@ dialog:has(.session-edit) {
   margin-left: auto;
 }
 .session-edit .dropdown.inline .dropdown-menu {
-  width: 100%;
-  left: 0;
+  --menu-width: var(--trigger-width);
 }
 .session-edit .dropdown-menu [role='option'] > span:not(.project-icon) {
   max-width: none;
@@ -70,10 +67,4 @@ dialog:has(.session-edit) {
   background: var(--argus-chat-surface);
   border-radius: 9px;
   padding: 10px 12px;
-}
-@media (max-height: 760px) {
-  .session-edit .dropdown.inline .dropdown-menu {
-    top: auto;
-    bottom: calc(100% + 5px);
-  }
 }

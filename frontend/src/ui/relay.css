@@ -165,11 +165,6 @@
 .relay-box .dropdown-trigger {
   padding: 4px 6px;
 }
-.relay-box .dropdown.inline .dropdown-menu {
-  bottom: calc(100% + 6px);
-  top: auto;
-  z-index: 4;
-}
 .relay-send.primary {
   height: 36px;
   width: 36px;

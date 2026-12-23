@@ -504,11 +504,6 @@
 .live .fixed-agent .dropdown-trigger svg {
   flex: none;
 }
-.live .fixed-agent .dropdown.floating .dropdown-menu {
-  width: min(342px, calc(100vw - 24px));
-  text-align: left;
-  white-space: normal;
-}
 .live .fixed-agent .dropdown.floating [role='listbox'] {
   max-height: min(245px, 34vh);
   overscroll-behavior: contain;

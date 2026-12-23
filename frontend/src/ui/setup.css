@@ -128,12 +128,6 @@
 .agent-card .dropdown-trigger {
   background: none;
 }
-.agent-card .dropdown.inline .dropdown-menu {
-  top: auto;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(-50%);
-}
 .setup .setup-note {
   margin: 20px 0 30px;
 }

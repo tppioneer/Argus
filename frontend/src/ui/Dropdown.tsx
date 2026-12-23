@@ -1,3 +1,4 @@
+import { useMenuPosition } from './useMenuPosition.js'
 import { useLayoutEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 
@@ -7,8 +8,10 @@ export type Option = {
   description?: string
   hint?: string
   icon?: ReactNode
+  disabled?: boolean
 }
 type Props = {
+  embedded?: boolean
   editable?: boolean
   triggerLabel?: ReactNode
   label: string
@@ -22,6 +25,7 @@ type Props = {
 }
 
 export function Dropdown({
+  embedded = false,
   editable,
   triggerLabel,
   label,
@@ -33,7 +37,8 @@ export function Dropdown({
   select,
   placement = 'inline',
 }: Props) {
-  const values = options.map((o) => o.value)
+  const enabled = options.filter((o) => !o.disabled)
+  const values = enabled.map((o) => o.value)
   const current = options.find((o) => o.value === value)
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
@@ -45,37 +50,28 @@ export function Dropdown({
   const indexOfCursor = cursor === null ? -1 : values.indexOf(cursor)
   const active = indexOfCursor < 0 ? selected : indexOfCursor
 
+  const rowIndex = options.findIndex((o) => o === enabled[active])
   const anchor = useRef<HTMLButtonElement>(null)
+  const editor = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  useMenuPosition(open && !embedded, editable ? editor : anchor, panel)
   useLayoutEffect(() => {
-    if (!open || placement !== 'floating') return
-    const el = anchor.current,
-      menu = list.current?.parentElement
-    if (!el || !menu) return
-    const place = () => {
-      const rect = el.getBoundingClientRect()
-      menu.style.left =
-        Math.max(8, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 8)) + 'px'
-      menu.style.top =
-        Math.max(
-          8,
-          rect.bottom + menu.offsetHeight + 12 > window.innerHeight
-            ? rect.top - menu.offsetHeight - 4
-            : rect.bottom + 4,
-        ) + 'px'
-    }
-    place()
-    window.addEventListener('resize', place)
-    window.addEventListener('scroll', place, true)
-    return () => {
-      window.removeEventListener('resize', place)
-      window.removeEventListener('scroll', place, true)
-    }
-  }, [open, placement])
+    if (busy || !values.length) setCursor(null)
+  }, [busy, values.length])
 
   function move(index: number) {
     setPointerAway(false)
     setCursor(values[index] ?? null)
-    requestAnimationFrame(() => list.current?.children[index]?.scrollIntoView({ block: 'nearest' }))
+    const position = options.findIndex((o) => o === enabled[index])
+    requestAnimationFrame(() => {
+      const container = list.current
+      const row = container?.children[position]
+      if (!container || !row) return
+      const item = row.getBoundingClientRect()
+      const bounds = container.getBoundingClientRect()
+      if (item.top < bounds.top) container.scrollTop += item.top - bounds.top
+      else if (item.bottom > bounds.bottom) container.scrollTop += item.bottom - bounds.bottom
+    })
   }
   function toggle() {
     if (busy) return
@@ -113,13 +109,14 @@ export function Dropdown({
       case ' ':
         if (!event.repeat) {
           const target = values[active]
-          if (open && target) confirm(target)
+          if (open && target !== undefined) confirm(target)
           else move(selected)
         }
         break
       default:
         return
     }
+    event.stopPropagation()
     event.preventDefault()
   }
 
@@ -128,7 +125,7 @@ export function Dropdown({
       className={'dropdown ' + placement + (options.some((o) => o.hint) ? ' agent-choices' : '')}
     >
       {editable ? (
-        <div className="dropdown-editor">
+        <div ref={editor} className="dropdown-editor">
           {prefix}
           <input
             ref={input}
@@ -141,7 +138,7 @@ export function Dropdown({
             aria-label={label}
             aria-expanded={open}
             aria-controls={open ? id : undefined}
-            aria-activedescendant={open ? id + '-' + active : undefined}
+            aria-activedescendant={open ? id + '-' + rowIndex : undefined}
             disabled={busy}
             value={value}
             onChange={(e) => {
@@ -178,7 +175,7 @@ export function Dropdown({
           aria-label={label}
           aria-expanded={open}
           aria-controls={open ? id : undefined}
-          aria-activedescendant={open ? id + '-' + active : undefined}
+          aria-activedescendant={open ? id + '-' + rowIndex : undefined}
           aria-disabled={busy || !values.length}
           disabled={!values.length}
           onKeyDown={navigate}
@@ -199,46 +196,56 @@ export function Dropdown({
         </button>
       )}
       {open && (
-        <div className="dropdown-menu" onMouseDown={(event) => event.preventDefault()}>
-          <div className="dropdown-heading">{heading}</div>
+        <div
+          ref={panel}
+          popover={embedded ? undefined : 'manual'}
+          className="dropdown-menu"
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          <div className="dropdown-heading" title={heading}>
+            {heading}
+          </div>
           <div
             role="listbox"
             aria-label={label}
             id={id}
             ref={list}
+            data-icons={options.some((o) => !!o.icon) || undefined}
             onMouseLeave={() => setPointerAway(true)}
           >
-            {options.map(({ value: name, label, description, icon, hint }, index) => (
+            {options.map(({ value: name, label, description, icon, hint, disabled }, index) => (
               <div
-                title={hint ? undefined : label}
+                title={hint ? undefined : description ? label + ' · ' + description : label}
                 aria-description={hint}
                 key={name}
                 id={id + '-' + index}
                 role="option"
                 aria-selected={value === name}
-                className={active === index ? 'highlighted' : undefined}
+                aria-disabled={disabled || undefined}
+                className={rowIndex === index ? 'highlighted' : undefined}
                 onMouseEnter={() => {
+                  if (disabled) return
                   setPointerAway(false)
                   setCursor(name)
                 }}
-                onClick={() => confirm(name)}
+                onClick={() => !disabled && confirm(name)}
               >
                 {icon}
-                <span>
+                <span className="option-label">
                   {label}
                   {description && <small>{description}</small>}
                 </span>
-                {value === name && <Check size={16} aria-hidden="true" />}
+                {value === name && <Check className="option-check" size={16} aria-hidden="true" />}
               </div>
             ))}
           </div>
-          {options[active]?.hint && (
+          {enabled[active]?.hint && (
             <div
               role="tooltip"
               className="choice-hint"
               style={{ visibility: pointerAway ? 'hidden' : 'visible' }}
             >
-              {options[active]?.hint}
+              {enabled[active]?.hint}
             </div>
           )}
         </div>
