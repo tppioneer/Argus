@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+[FIX-31](116-workbench-controls.md)　新会话隔离、会话弹窗与 Bot 附件取代旧交互。
+
 [AG-25 至 AG-27](115-session-models.md)　在五款 Agent 的可续聊原线程选择固定模型或自动轮询，保留上下文及逐轮模型。
 
 [FIX-20 工作台修订](114-workbench.md)　#20–#30 共用一个体验版，涵盖目录更换、原线程选模及阅读交互。

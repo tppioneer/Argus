@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+[FIX-31](116-workbench-controls.md)　新增 Features.Worktree 和主控 PlanIntent、BatchAction 的可选 Files。
+
 [AG-25 至 AG-27](115-session-models.md)　Installation.Features.ModelSwitch 声明切换能力，复用 SetSessionModel 及会话 JSON。
 
 [FIX-20 工作台修订](114-workbench.md)　#20–#30 共用一个体验版，涵盖目录更换、原线程选模及阅读交互。

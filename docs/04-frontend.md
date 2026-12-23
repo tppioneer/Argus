@@ -1,5 +1,7 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+[FIX-31](116-workbench-controls.md)　统一 worktree、侧栏弹窗及附件控件，取消手动单文件提案。
+
 [AG-25 至 AG-27](115-session-models.md)　输入框按 Features.ModelSwitch 及会话状态展示切换入口，复用设置中的模型目录。
 
 [FIX-20 工作台修订](114-workbench.md)　#20–#30 共用一个体验版，涵盖目录更换、原线程选模及阅读交互。
