@@ -28,8 +28,10 @@ func (m *coordinator) prompt(history, rule string) string {
 }
 func planTool() object {
 	props := planSchema()["properties"].(object)
+	fields := props["Tasks"].(object)["items"].(object)["properties"].(object)
+	fields["Facts"] = object{"type": "array", "items": object{"type": "string"}}
 	props["source"] = object{"type": "string", "enum": []string{"current", "previous", "plan"}}
-	return tool("create_tasks", "Save one reviewable plan for current lines, previous materials or existing plan. For revisions use plan. Sources are 1-based line numbers, each exactly once. Checks align one per source. Depends references earlier 1-based tasks. Leave Question and Options empty unless a business decision blocks read-only analysis.", props, "Tasks")
+	return tool("create_tasks", "Save one reviewable plan for current lines, previous materials or existing plan. For revisions use plan. Sources are 1-based line numbers, each exactly once. Supply Facts aligned one per source as verbatim single-issue excerpts including the issue number, excluding batch instructions, planning, selection and timing. Checks align one per source and concern analysis only. Depends references earlier 1-based tasks. Leave Question and Options empty unless a business decision blocks read-only analysis.", props, "Tasks")
 }
 func (m *coordinator) createTasks(raw json.RawMessage) (object, error) {
 	var req struct{ Source string }

@@ -52,6 +52,20 @@ export async function liveJourney(run) {
     finishBatch = done
   })
   const guide = '请按优先级排序。'
+  const fiveIssues = `25761011 登录回跳。登录成功后刷新页面又回登录页，浏览器提示 Cookie 因 SameSite 被拒。请把这五单各列为一项独立的只读分析，保留单号，只给我分工方案，先别执行。
+25761012 列表分页。第二页进入详情再返回，列表回到第一页，返回后的请求参数里没有 page，筛选条件仍在。
+25761013 附件预览。文件下载正常，内嵌预览空白，浏览器提示 X-Frame-Options 为 DENY。
+25761014 消息通知。同一条业务消息出现两次，两个通知的事件编号相同。
+25761015 报表排序。金额 100 排在 20 前面，接口返回的金额字段是字符串。`
+  const selectedRequest = '我勾着的三件现在就分头查吧，剩下两件留到下次。每件只根据现有描述给出证据、可能原因和一个验证办法，不改文件。'
+  const analyses = [
+    ['SameSite 被拒', '浏览器未保存会话 Cookie', '对照登录响应和刷新请求的 Cookie'],
+    ['请求缺少 page', '返回时未恢复页码', '对比返回前后请求参数'],
+    ['X-Frame-Options 为 DENY', '浏览器禁止内嵌', '核对预览响应头和控制台'],
+  ]
+  const assigned = []
+  let reviewReceipt = false
+  let expectRequest = false
   const queued = '再给出一个简短的测试标题。'
   const more = '继续上次会话，补充检查项。'
   const title = '帮我整理登录超时的排查思路。'
@@ -84,8 +98,8 @@ export async function liveJourney(run) {
     const follow = payload.includes('本次：再补一个复现条件')
     const report = payload.includes('ARGUS_EVIDENCE_V1')
     const single = payload.includes('本次：请独立排查 25761008 导出超时')
-    const arrange = payload.includes('本次：先安排 25761009')
-    const chosen = payload.includes('本次：只查我勾的三条')
+    const arrange = payload.includes('本次：25761011 登录回跳')
+    const chosen = payload.includes('本次：' + selectedRequest)
     const checking = payload.includes('本次：现在还有哪些任务在执行')
     const inquiry = checking || single || arrange || chosen || report || follow || dispatch || payload.includes('本次：前一批的分析进度')
     const n = inquiry ? 0 : ++calls
@@ -163,8 +177,8 @@ export async function liveJourney(run) {
       const instruction = prompt.split('\n本次：').at(-1)
       const toolResponse = name => input.find(x=>x.type==='function_call_output' && x.call_id==='call_'+name)
       if (!chosen && !toolResponse('create_tasks')) {
-        const names = single ? ['导出超时'] : ['登录回跳','列表分页','附件预览','历史查询','重复提交']
-        const Tasks = names.map((Title,i)=>({Title,Reason:'独立问题',Sources:[i+1],Checks:['核对'+Title],Depends:[],Options:[],Question:''}))
+        const names = single ? ['导出超时'] : ['登录回跳','列表分页','附件预览','消息通知','报表排序']
+        const Tasks = names.map((Title,i)=>({Title,Reason:'独立问题',Sources:[i+1],Facts:single ? [] : [fiveIssues.split('\n')[i].split('请把这五单')[0]],Checks:['核对'+Title],Depends:[],Options:[],Question:''}))
         return callMCP('create_tasks',{source:'current',Tasks})
       }
       if (arrange) {
@@ -180,14 +194,14 @@ export async function liveJourney(run) {
         }
         if (single) assert.ok(plan.directReadEligible)
         assert.equal(plan.selectedTaskIds.length, single ? 1 : 3)
-        return callMCP('dispatch_tasks',{instruction,intentRef:view.intentRef,selectedTaskIds:plan.selectedTaskIds,
+        return callMCP('dispatch_tasks',{instruction,analysisRequest:chosen ? selectedRequest.split('。')[1] : '',intentRef:view.intentRef,selectedTaskIds:plan.selectedTaskIds,
           batchId:single ? plan.batchId : plan.id,planRevision:plan.revision})
       } else {
         sample='已收到派发回执。'
       }
     } else if (report) {
       sample = JSON.stringify({ findings: [
-        { kind: 'inference', text: '现有线索可作为排查起点，尚不足以确认根因。', refs: payload.includes('登录回跳') ? [1,2,3] : [1] },
+        { kind: 'inference', text: '现有线索可作为排查起点，尚不足以确认根因。', refs: payload.includes('needs_review') ? [2,3] : payload.includes('登录回跳') ? [1,2,3] : [1] },
         { kind: 'gap', text: '尚无修复后的回归结果。', refs: [1] },
         { kind: 'next', text: '先核对复现步骤，再确定修改范围。', refs: [1] },
       ] })
@@ -256,6 +270,26 @@ export async function liveJourney(run) {
       emit('response.completed', { response: { ...response, status: 'completed', output: [tool] } })
       res.end()
       return
+    }
+    const latestInput = JSON.parse(payload).input?.findLast?.((item) => item.role === 'user')
+    if (JSON.stringify(latestInput || {}).includes('已确认单项分析') && !inquiry) {
+      const ids = [...new Set(payload.match(/2576101[1-5]/g) || [])]
+      if (ids.length) {
+        assert.equal(ids.length, 1)
+        const index = Number(ids[0]) - 25761011
+        assert.ok(index >= 0 && index < 3)
+        assert.ok(payload.includes(fiveIssues.split('\n')[index].split('请把这五单')[0]))
+        assert.doesNotMatch(payload, /先别执行|只给我分工方案/)
+        if (expectRequest) assert.ok(payload.includes('每件只根据现有描述'))
+        assigned.push(ids[0])
+        const [fact, cause, check] = analyses[index]
+        sample = '证据：' + fact + '\n可能原因：' + cause + '\n验证办法：' + check +
+          (reviewReceipt && index === 0
+            ? '\n只完成了分工规划，等待确认后再推进。\n分析状态：待核对'
+            : '\n分析状态：已分析')
+      } else {
+        sample += '\n\n证据：返回后筛选丢失\n可能原因：状态未恢复\n验证办法：对照返回参数\n分析状态：已分析'
+      }
     }
     emit('response.output_item.added', { item: message, output_index: 0 })
     const delta = (value) =>
@@ -1239,21 +1273,37 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('.bot-insight').last().waitFor()
       await page.locator('.bot-insight button').first().scrollIntoViewIfNeeded()
       await capture('codex-bot-independent')
-      for (const method of ['button','text']) {
+      for (const method of ['button','text','review']) {
         await freshTopic()
-        await botSend('先安排 25761009 登录回跳\n25761010 列表分页\n25761011 附件预览\n25761012 历史查询\n25761013 重复提交')
+        assigned.length = 0
+        reviewReceipt = method === 'review'
+        expectRequest = method !== 'button'
+        await botSend(fiveIssues)
         const card = page.locator('.bot-plan').last()
         await card.getByRole('button',{name:'调整分工',exact:true}).click()
-        await card.getByLabel('选择历史查询').uncheck()
-        await card.getByLabel('选择重复提交').uncheck()
+        assert.equal(assigned.length, 0)
+        await card.getByLabel('选择消息通知').uncheck()
+        await card.getByLabel('选择报表排序').uncheck()
         const send = card.getByRole('button',{name:'派发 3 项分析',exact:true})
         await send.waitFor()
         if (method === 'button') await send.click()
-        else await botSend('只查我勾的三条，剩下的先放一边')
+        else await botSend(selectedRequest)
         const receipts = page.locator('.bot-summary').last()
         await receipts.locator('.bot-insight').waitFor()
         assert.match(await receipts.innerText(), /已核对 3 项执行回执，另有 2 项未执行/)
         assert.equal(await receipts.getByRole('button',{name:/查看子会话/}).count(),3)
+        assert.deepEqual(assigned.slice().sort(), ['25761011','25761012','25761013'])
+        if (reviewReceipt) {
+          assert.match(await card.locator('.delegate-overview').textContent(), /已分析 2 · 暂缓 2 · 分析待核对 1/)
+          assert.match(await receipts.locator('.bot-insight').innerText(), /分析待核对/)
+          await card.getByRole('button', { name: '查看全部结果' }).click()
+          await page.locator('.bot-export').filter({hasText:'分析待核对'}).waitFor()
+          await capture('codex-analysis-preview')
+          await page.keyboard.press('Escape')
+          await page.getByRole('dialog').waitFor({ state: 'detached' })
+        } else {
+          assert.match(await card.locator('.delegate-overview').textContent(), /已分析 3 · 暂缓 2/)
+        }
         await receipts.locator('.bot-insight').scrollIntoViewIfNeeded()
         await capture('codex-bot-selected-'+method)
       }

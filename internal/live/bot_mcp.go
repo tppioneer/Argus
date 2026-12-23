@@ -259,16 +259,16 @@ func (m *coordinator) execute(name string, args json.RawMessage) (object, error)
 				continue
 			}
 			if name == "get_task_result" {
-				if t.ID == q.TaskID && q.ExecutionID == t.ExecutionID && q.ResultID != "" && t.ResultID == q.ResultID && t.Attempt != "" && (t.State == "analyzed" || t.State == "verified" || t.State == "scoped") {
+				if t.ID == q.TaskID && q.ExecutionID == t.ExecutionID && q.ResultID != "" && t.ResultID == q.ResultID && t.hasReceipt() {
 					if m.report != nil {
 						for _, ref := range m.report.evidence {
 							if ref.TaskID == t.ID && ref.ExecutionID == t.ExecutionID && ref.ResultID == t.ResultID && ref.SessionID == t.SessionID {
-								return object{"taskId": t.ID, "executionId": t.ExecutionID, "resultId": t.ResultID, "summary": reportExcerpt(t.Summary)}, nil
+								return object{"taskId": t.ID, "executionId": t.ExecutionID, "resultId": t.ResultID, "state": t.State, "summary": reportExcerpt(t.Summary)}, nil
 							}
 						}
 						return nil, stale
 					}
-					return object{"taskId": t.ID, "executionId": t.ExecutionID, "resultId": t.ResultID, "summary": taskBrief(t.Summary), "checks": t.Checks}, nil
+					return object{"taskId": t.ID, "executionId": t.ExecutionID, "resultId": t.ResultID, "state": t.State, "summary": taskBrief(t.Summary), "checks": t.Checks}, nil
 				}
 				continue
 			}

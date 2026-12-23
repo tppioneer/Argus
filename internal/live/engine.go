@@ -93,7 +93,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 					return "", e
 				}
 				for _, t := range b.Tasks {
-					if t.ID == a.TaskID && t.State != "analyzed" {
+					if t.ID == a.TaskID && t.State != "analyzed" && t.State != reviewState {
 						return "", errors.New("请在 Bot 核对任务结果和范围后再继续")
 					}
 				}

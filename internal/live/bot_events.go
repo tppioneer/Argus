@@ -36,7 +36,7 @@ func (b Batch) journal(tx *sql.Tx) error {
 		}
 	}
 	var lines, facts []string
-	held := 0
+	held, pending := 0, 0
 	for _, t := range b.Tasks {
 		if t.Rule != nil && t.Rule.State == "delivered" {
 			if e := event("activity", "rule-"+t.Rule.ID, "已答复「"+t.Title+"」，唤醒调度后待机"); e != nil {
@@ -60,9 +60,12 @@ func (b Batch) journal(tx *sql.Tx) error {
 			numbers = append(numbers, issueNumber.FindAllString(b.Sources[n-1], -1)...)
 		}
 		summary := taskBrief(t.Summary)
-		state := map[string]string{"verified": "测试通过", "analyzed": "已分析", "scoped": "相关测试通过，待集成"}[t.State]
+		state := map[string]string{reviewState: "分析待核对", "verified": "测试通过", "analyzed": "已分析", "scoped": "相关测试通过，待集成"}[t.State]
 		if state == "" {
 			continue
+		}
+		if t.State == reviewState {
+			pending++
 		}
 		facts = append(facts, t.ID, t.ExecutionID, t.ResultID)
 		lines = append(lines, fmt.Sprintf("• %s %s · %s · %s\n%s", t.Title, strings.Join(numbers, "、"), t.Agent, state, summary))
@@ -71,6 +74,9 @@ func (b Batch) journal(tx *sql.Tx) error {
 		title := fmt.Sprintf("已核对 %d 项执行回执", len(lines))
 		if held > 0 {
 			title += fmt.Sprintf("，另有 %d 项未执行", held)
+		}
+		if pending > 0 {
+			title += fmt.Sprintf("，其中 %d 项分析待核对", pending)
 		}
 		key := b.conditionKey(selectedTasks(b, nil), "results", facts)
 		_, e := tx.Exec("INSERT OR IGNORE INTO bot_messages(id,conversation,kind,body,ref) VALUES(?,?,'summary',?,?)", key, b.ConversationID, title+"。\n"+strings.Join(lines, "\n"), b.ID)

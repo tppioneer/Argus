@@ -139,6 +139,7 @@ func (s *Service) controlBatch(c BatchAction, input *PlanIntent) (Batch, error) 
 		return Batch{}, stale
 	}
 	if input != nil {
+		b.confirmRead(input)
 		b.messageID, b.message = input.ID, input.Text
 	}
 	if e = s.saveBatch(&b); e != nil {
@@ -163,9 +164,19 @@ func (b *Batch) dispatchCard() *DispatchCard {
 		return nil
 	}
 	t := b.Tasks[b.launch-1]
-	card := &DispatchCard{Checks: append([]string(nil), t.Checks...)}
-	for _, n := range t.Sources {
-		card.Sources = append(card.Sources, b.Sources[n-1])
+	card := &DispatchCard{Requirement: readGoal}
+	if t.Requirement != "" {
+		card.Requirement += " 本轮补充：" + t.Requirement
+	}
+	for j, n := range t.Sources {
+		var q string
+		if j < len(t.Facts) {
+			q = t.Facts[j]
+		}
+		line := b.Sources[n-1]
+		card.Originals = append(card.Originals, line)
+		card.Sources = append(card.Sources, singleMaterial(line, q))
+		card.Checks = append(card.Checks, singleMaterial(t.Checks[j], ""))
 	}
 	for _, n := range t.Depends {
 		if summary := b.Tasks[n-1].Summary; summary != "" {
@@ -239,21 +250,14 @@ func (s *Service) nextLocked() (Batch, Command, bool) {
 			if !b.eligible(t) {
 				continue
 			}
-			var lines, context []string
-			for _, n := range t.Sources {
-				lines = append(lines, b.Sources[n-1])
-			}
-			for _, n := range t.Depends {
-				context = append(context, b.Tasks[n-1].Summary)
-			}
-			prompt := fmt.Sprintf("%s\n只分析以下任务，不调用工具，不修改文件。项目 %s\n原文 %s\n验收点 %s\n依赖结论 %s", bot.Worker.Prompt, p.Name, encode(lines), encode(t.Checks), encode(context))
+			b.launch = i + 1
+			prompt := b.dispatchCard().prompt(p.Name, bot.Worker.Prompt)
 			if t.Requeued > 0 {
 				prompt += "\n上次执行记录：" + t.Summary + "。保留已有修改。"
 			}
 			if t.Rule != nil {
 				prompt += "\n已确认业务选择：" + t.Rule.Answers["rule"]
 			}
-			b.launch = i + 1
 			worker, path := b.executor(t)
 			return b, Command{ID: uid(), Action: "new", ProjectID: p.ID, Directory: p.Directory, Agent: worker, Program: path, Text: prompt}, true
 		}
@@ -360,15 +364,14 @@ func (a *session) finishTask(tx *sql.Tx) error {
 			for j := len(a.Items) - 1; j >= 0; j-- {
 				m := a.Items[j]
 				if m.ExecutionID == t.ExecutionID && m.Role == "assistant" && m.State == "complete" {
-					t.State = "analyzed"
-					t.Summary = string([]rune(m.Text)[:min(len([]rune(m.Text)), 4000)])
+					t.State, t.Summary = assessAnalysis(m.Text)
 					break
 				}
 			}
 		}
 		done := true
 		for _, task := range b.Tasks {
-			if task.State != "deferred" && task.State != "cancelled" && task.State != "analyzed" && task.State != "verified" && task.State != "scoped" {
+			if task.State != "deferred" && task.State != "cancelled" && !task.hasReceipt() {
 				done = false
 			}
 		}
@@ -433,7 +436,7 @@ func (s *Service) batchReport(id string, rev int, save bool, expected *string) (
 	}
 	fmt.Fprintf(&text, "# 项目结果 · %s\n\n%d 条来源 · %d 项任务 · v%d · 批次修订 %d\n", project, len(b.Sources), len(b.Tasks), b.Version, b.Revision)
 	for _, t := range b.Tasks {
-		status := map[string]string{"scoped": "相关通过 · 待集成", "verified": "已验证", "analyzed": "已分析", "ready": "待派发", "decision": "等待决定", "scope": "核对范围", "running": "执行中", "interrupted": "中断", "unconfirmed": "待核实"}[t.State]
+		status := map[string]string{"deferred": "暂缓", "scoped": "相关通过 · 待集成", "verified": "已验证", "analyzed": "已分析", reviewState: "分析待核对", "ready": "待派发", "decision": "等待决定", "scope": "核对范围", "running": "执行中", "interrupted": "中断", "unconfirmed": "待核实"}[t.State]
 		if t.State == "verified" {
 			status = fmt.Sprintf("修订 %d 已验证 %d 条，待核对 %d 条", t.ScopeRevision, t.ScopeCount, len(t.Sources)-t.ScopeCount)
 		}
@@ -574,7 +577,7 @@ func describeTasks(history []Batch, question string) (string, string) {
 	var lines []string
 	byNumber := issueNumber.MatchString(question)
 	wantPending := includes(question, "待答", "等我", "需要我")
-	labels := map[string]string{"candidate": "待确认", "running": "分析中", "analyzed": "已分析", "checking": "待核实", "ready": "待派发", "decision": "需要你决定", "deferred": "暂缓", "unavailable": "等待执行者", "verified": "已验证", "scoped": "相关通过，待集成", "interrupted": "已中断", "cancelled": "已取消", "blocked": "等待依赖", "queued": "排队中", "waiting": "待确认"}
+	labels := map[string]string{"candidate": "待确认", "running": "分析中", "analyzed": "已分析", reviewState: "分析待核对", "checking": "待核实", "ready": "待派发", "decision": "需要你决定", "deferred": "暂缓", "unavailable": "等待执行者", "verified": "已验证", "scoped": "相关通过，待集成", "interrupted": "已中断", "cancelled": "已取消", "blocked": "等待依赖", "queued": "排队中", "waiting": "待确认"}
 	for _, item := range history {
 		for _, t := range item.Tasks {
 			if byNumber && !item.references(t, question) {

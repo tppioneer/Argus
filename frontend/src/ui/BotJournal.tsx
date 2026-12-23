@@ -14,6 +14,7 @@ export const taskState = (t: BotTask) =>
         queued: '排队中',
         running: '分析中',
         analyzed: '已分析',
+        needs_review: '分析待核对',
         verified: '已验证',
         deferred: '暂缓',
         interrupted: '中断',

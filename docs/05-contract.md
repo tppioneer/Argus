@@ -717,3 +717,9 @@ PreviewBotChanges 传入 BatchID、Revision 和以任务号为键的 Paths。仅
 例如用户在修订 7 勾选两项，主控可以请求 `dispatch_tasks({batchId:"p7",planRevision:7,selectedTaskIds:["t1","t2"],intentRef:"i8",instruction:"就按选好的两件去查"})`。intentRef 仅定位用户消息。宿主验证来源、选择、依赖和版本，按钮与文字共用同一授权事务。新建单项只读允许同轮委派，批量需已展示的计划。查询、模型回复、汇总和受理均无法代替子执行凭证。修改及交付仍走原显式许可。
 
 **结果回传**　系统汇总回合仅开放 get_task_result。模型按 `{findings:[{kind,text,refs:[1]}]}` 返回，kind 限 fact、inference、gap、next。Go 重查结果集，把索引转为任务、执行、结果、会话与标题。BotMessage 的 ReportState、Sources 与 Findings 附在同一条 summary。旧版仅有正文或 Findings 的记录继续可读。启动时未定稿项转 review，不自动重发。
+
+### FIX-36 · 单项分析
+
+- MCP 的 `create_tasks.Tasks[].Facts?` 与 Sources 同序，内容须为对应原文的连续摘录并保留单号。`dispatch_tasks.analysisRequest?` 为当前 instruction 中逐字摘取的分析要求。授权依据仍是原确认消息、选中集合及当前计划修订。旧调用可省略两项。
+- Task 修订可保存 Facts、IntentRef 和 Requirement。DispatchCard.Sources 为单项材料，Originals 为追溯原文，Requirement 为实际要求。历史记录不依赖新字段。
+- `needs_review` 表示回执身份可信但分析待核对。与身份尚未核实的 checking 分开。get_task_result 返回 state。批次 done 表示选中回执已收齐，已分析只计 analyzed。主控引用、子会话及报告共用执行和结果身份。详见 [FIX-36](123-bot-analysis.md)。

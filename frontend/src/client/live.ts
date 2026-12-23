@@ -9,6 +9,8 @@ export type LiveProject = {
   Available: boolean
 }
 export type DispatchCard = {
+  Requirement?: string
+  Originals?: string[]
   Sources: string[]
   Checks: string[]
   Dependencies: string[] | null

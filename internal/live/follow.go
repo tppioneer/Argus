@@ -102,7 +102,7 @@ func (s *Service) followBotTask(c FollowRequest, source string) (string, error) 
 		if t.State == "running" && a.State == "running" && a.ExecutionID == t.ExecutionID && a.Installation.Features.Steer {
 			cmd.Action = "steer"
 		}
-		if t.State == "analyzed" && a.State == "ready" && a.ExecutionID == "" {
+		if (t.State == "analyzed" || t.State == reviewState) && a.State == "ready" && a.ExecutionID == "" {
 			cmd.Action = "send"
 		}
 		break
@@ -157,7 +157,7 @@ func (s *Service) linkAfterReply(a *session, id string) (*Batch, error) {
 		if t.ID != a.TaskID || a.ID != t.SessionID {
 			continue
 		}
-		if t.State != "analyzed" || b.State == "paused" {
+		if (t.State != "analyzed" && t.State != reviewState) || b.State == "paused" {
 			return nil, stale
 		}
 		if t.ResultID != "" {

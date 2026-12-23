@@ -17,6 +17,9 @@ CREATE TABLE bot_revisions(batch TEXT NOT NULL REFERENCES bot_batches(id),revisi
 `
 
 type Task struct {
+	Facts                                                 []string     `json:",omitempty"`
+	Requirement                                           string       `json:",omitempty"`
+	IntentRef                                             string       `json:",omitempty"`
 	Grant                                                 *BotEdit     `json:",omitempty"`
 	Follows                                               []FollowNote `json:",omitempty"`
 	Attempt                                               string
@@ -56,6 +59,7 @@ type Batch struct {
 	Tasks                                                                                      []Task
 }
 type PlanIntent struct {
+	requirement                       string
 	Deferred                          []string
 	Workers                           map[string]string
 	instruction                       string
@@ -351,8 +355,16 @@ func (b *Batch) acceptPlan(text string) bool {
 				return false
 			}
 		}
+		var facts []string
+		for j, n := range t.Sources {
+			var q string
+			if len(t.Facts) == len(t.Sources) {
+				q = t.Facts[j]
+			}
+			facts = append(facts, singleMaterial(b.Sources[n-1], q))
+		}
 		id := uid()
-		tasks = append(tasks, Task{ID: id, Title: t.Title, Reason: t.Reason, Question: t.Question, Options: t.Options, Checks: t.Checks, Depends: t.Depends, Sources: t.Sources, State: "candidate", Branch: "fix/argus-" + strings.ToLower(id[:12])})
+		tasks = append(tasks, Task{ID: id, Facts: facts, Title: t.Title, Reason: t.Reason, Question: t.Question, Options: t.Options, Checks: t.Checks, Depends: t.Depends, Sources: t.Sources, State: "candidate", Branch: "fix/argus-" + strings.ToLower(id[:12])})
 	}
 	if len(seen) != len(b.Sources) {
 		return false
@@ -582,6 +594,7 @@ func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 	}
 	b.Authorization = digest(encode([]any{b.ID, b.Version, b.ProjectID, b.Program, b.Tasks, b.Baseline, "origin", b.Origin, b.Target, b.Mode}))
 	if input != nil {
+		b.confirmRead(input)
 		b.messageID, b.message = input.ID, input.Text
 	}
 	e = s.saveBatch(&b)

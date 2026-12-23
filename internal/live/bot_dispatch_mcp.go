@@ -8,8 +8,8 @@ import (
 
 func dispatchTool() object {
 	str := object{"type": "string"}
-	return tool("dispatch_tasks", "Request read-only dispatch when the latest user expressly asks to proceed. Quote the entire current instruction verbatim. Use the exact intentRef and unchanged selected IDs from the snapshot or a single new read task just created. If changes are requested revise the plan first. No second dispatch.", object{
-		"intentRef": str, "instruction": str, "selectedTaskIds": object{"type": "array", "items": str}, "batchId": str, "planRevision": object{"type": "integer"},
+	return tool("dispatch_tasks", "Request read-only dispatch when the latest user expressly asks to proceed. Quote the entire current instruction verbatim. Also quote only the common read-only analysis requirements in analysisRequest, excluding selection and timing, or leave it empty. Use the exact intentRef and unchanged selected IDs from the snapshot or a single new read task just created. If changes are requested revise the plan first. No second dispatch.", object{
+		"intentRef": str, "instruction": str, "analysisRequest": str, "selectedTaskIds": object{"type": "array", "items": str}, "batchId": str, "planRevision": object{"type": "integer"},
 	}, "intentRef", "instruction", "batchId", "planRevision", "selectedTaskIds")
 }
 func selectedTasks(b Batch, deferred []string) []string {
@@ -23,14 +23,15 @@ func selectedTasks(b Batch, deferred []string) []string {
 }
 func (m *coordinator) dispatchTasks(args json.RawMessage) (object, error) {
 	var r struct {
-		IntentRef, Instruction, BatchID string
-		PlanRevision                    int
-		SelectedTaskIDs                 []string
+		IntentRef, Instruction, AnalysisRequest, BatchID string
+		PlanRevision                                     int
+		SelectedTaskIDs                                  []string
 	}
 	c := m.input
 	if json.Unmarshal(args, &r) != nil || r.IntentRef != c.ID || strings.TrimSpace(r.Instruction) != c.Text || len(c.Files) != 0 || m.handled != "" {
 		return nil, stale
 	}
+	c.requirement = r.AnalysisRequest
 	b := m.snapshot
 	if m.created != "" {
 		// New multi-item plans require a subsequent user decision on the saved card.

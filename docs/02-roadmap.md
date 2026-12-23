@@ -1,5 +1,7 @@
 # Argus 首版迭代与版本规划
 
+[FIX-36](123-bot-analysis.md)　Windows 0.6.0.132 分离批次规划和当前单项分析，回执待核对时保留来源并唤醒汇总。
+
 [FIX-35](122-global-menus.md)　Windows 0.6.0.131 统一全局下拉定位、同组按钮布局和嵌套菜单键盘交互。
 
 **当前增量**　[我的 Bot 内置 MCP 与自主编排 · BV5-10 至 BV5-16](#bot-mcp-plan) · [Windows .124–.130 证据与 GA-03 现场项](121-bot-mcp-delivery.md)。

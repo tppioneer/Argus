@@ -52,9 +52,11 @@ func (a *session) verifiedResult(tx *sql.Tx, b Batch, t Task, outcome string) (s
 	}
 	switch outcome {
 	case "completed":
-		for _, m := range a.Items {
-			if m.ExecutionID == t.ExecutionID && m.Role == "assistant" && m.State == "complete" && m.Text != "" && slices.Contains(r.Messages, m.ID) {
-				return id, true, nil
+		// Check the exact final reply that finishTask will assess.
+		for j := len(a.Items) - 1; j >= 0; j-- {
+			m := a.Items[j]
+			if m.ExecutionID == t.ExecutionID && m.Role == "assistant" && m.State == "complete" {
+				return id, m.Text != "" && slices.Contains(r.Messages, m.ID), nil
 			}
 		}
 		return "", false, nil

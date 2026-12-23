@@ -21,6 +21,8 @@ import (
 )
 
 type DispatchCard struct {
+	Requirement                   string   `json:",omitempty"`
+	Originals                     []string `json:",omitempty"`
 	Sources, Checks, Dependencies []string
 	Decision                      string
 }

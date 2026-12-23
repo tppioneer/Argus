@@ -19,7 +19,8 @@ export function legacyCard(text: string): DispatchCard | undefined {
 }
 export function DispatchSummary({ card, text }: { card: DispatchCard; text: string }) {
   const groups: [string, string[] | null][] = [
-    ['原始问题单', card.Sources],
+    ['本次要求', card.Requirement ? [card.Requirement] : null],
+    [card.Requirement ? '单项事实' : '原始问题单', card.Sources],
     ['验收点', card.Checks],
     ['依赖结论', card.Dependencies],
     ['业务选择', card.Decision ? [card.Decision] : null],
@@ -36,6 +37,12 @@ export function DispatchSummary({ card, text }: { card: DispatchCard; text: stri
             ))}
           </article>
         ) : null,
+      )}
+      {card.Originals?.some((s, i) => s !== card.Sources[i]) && (
+        <details>
+          <summary>查看原始问题单（含规划说明，仅供追溯）</summary>
+          <pre>{card.Originals.join('\n')}</pre>
+        </details>
       )}
       <details>
         <summary>查看完整派发指令</summary>

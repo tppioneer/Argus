@@ -109,6 +109,23 @@ func TestCodexConversation(t *testing.T) {
 			}
 			text = string(encode(object{"Tasks": tasks}))
 		}
+		// Match only the current user turn. Later Git turns include the original assignment in history.
+		var request struct {
+			Input []struct {
+				Role    string
+				Content json.RawMessage
+			}
+		}
+		_ = json.Unmarshal(b, &request)
+		var lastUser string
+		for _, item := range request.Input {
+			if item.Role == "user" {
+				lastUser = string(item.Content)
+			}
+		}
+		if strings.Contains(lastUser, "已确认单项分析") && !plan.Load() && !updatingTask.Load() {
+			text += "\n证据：来源包含复现描述\n可能原因：状态丢失\n验证办法：核对返回时的参数\n分析状态：已分析"
+		}
 		id := fmt.Sprintf("msg_%d", n)
 		w.Header().Set("Content-Type", "text/event-stream")
 		emit := func(name string, data object) {
@@ -625,7 +642,7 @@ func TestCodexConversation(t *testing.T) {
 		local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			awaitRelease(r)
 			w.Header().Set("Content-Type", "text/event-stream")
-			w.Write(frame)
+			fmt.Fprintln(w, strings.Replace(string(frame), `"hello dsh"`, string(encode("hello dsh\n证据：页面未保留状态\n可能原因：参数丢失\n验证办法：对照刷新请求\n分析状态：已分析")), 1))
 			w.Write([]byte{10})
 		}))
 		defer local.Close()

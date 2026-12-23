@@ -159,6 +159,7 @@ export function BotPlan({
       save(false)
     }
   }
+  const pendingAnalysis = items.filter((t) => t.State === 'needs_review').length
   const labels: Record<string, string> = {
     deferred: '暂缓',
     cancelled: '已取消',
@@ -167,6 +168,7 @@ export function BotPlan({
     scope: '待确认范围',
     ready: '已授权 · 待派发',
     analyzed: '已分析',
+    needs_review: '分析待核对',
     running: '执行中',
     interrupted: '已中断',
     unconfirmed: '原生队列待核实',
@@ -222,6 +224,7 @@ export function BotPlan({
             执行 {b.Active || 0}/{capacity} · 已分析{' '}
             {items.filter((t) => t.State === 'analyzed').length} · 暂缓{' '}
             {items.filter((t) => t.State === 'deferred').length}
+            {pendingAnalysis > 0 && ' · 分析待核对 ' + pendingAnalysis}
           </span>
         </div>
       )}
@@ -251,7 +254,13 @@ export function BotPlan({
           {b.State === 'cancelled' ? (
             <b>已取消委派</b>
           ) : b.State === 'done' ? (
-            <b>{items.some((t) => t.State === 'scoped') ? '等待集成验证' : '已完成分析'}</b>
+            <b>
+              {pendingAnalysis
+                ? '回执已收齐，分析待核对'
+                : items.some((t) => t.State === 'scoped')
+                  ? '等待集成验证'
+                  : '已完成分析'}
+            </b>
           ) : (
             <button
               className="primary"

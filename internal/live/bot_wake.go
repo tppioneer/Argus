@@ -86,7 +86,7 @@ func (b Batch) track(tx *sql.Tx, ids []string, condition string) (object, error)
 			if t.Rule != nil && t.Rule.State == "pending" {
 				facts = append(facts, t.Rule.ID)
 			}
-		} else if (t.State == "analyzed" || t.State == "verified" || t.State == "scoped") && t.Attempt != "" && t.ExecutionID != "" && t.ResultID != "" {
+		} else if t.hasReceipt() {
 			facts = append(facts, t.ID, t.ExecutionID, t.ResultID)
 		}
 	}

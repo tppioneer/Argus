@@ -5,6 +5,7 @@ case "$(cut -d' ' -f1 ticket.txt)" in
     AG-16) ref=04-center; scene=agent-access ;;
     AG-17) ref=18-pool; scene=agent-pool ;;
     FIX-35) scene=concurrency ;;
+    FIX-36) scene=bot-selected-text ;;
     FIX-13) ref=08-new-project; scene=new-project ;;
     FIX-12) ref=09-session; scene=attachments ;;
     FIX-14) ref=09-session; scene=direct ;;
@@ -44,6 +45,14 @@ esac
 baseline=abe1d6dc958806c1889facd8651ba93fe02df9d7
 gh run download "${CAPTURE_RUN:-$GITHUB_RUN_ID}" -R "$GITHUB_REPOSITORY" -n Argus-Codex-conversation-0.179.0 -D capture
 cp "capture/codex-$scene.png" Windows.png
+if [[ "$scene" == bot-selected-text ]]; then
+    files+=(Windows.png)
+    for capture_name in bot-selected-review analysis-preview; do
+        cp "capture/codex-$capture_name.png" "$capture_name.png"
+        files+=("$capture_name.png")
+    done
+    return 0
+fi
 if [[ "$scene" == concurrency ]]; then
     files+=(Windows.png)
     for menu in bot-actions bot-actions-empty general model-menu scope-menu side-menu; do
