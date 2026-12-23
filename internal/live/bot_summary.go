@@ -13,6 +13,11 @@ type Finding struct {
 	Kind, Text string
 	Refs       []Evidence
 }
+type citedReport struct {
+	Findings []Finding
+	Sources  []Evidence
+}
+
 type synthesis struct {
 	key, conversation, batch string
 	ids                      []string
@@ -107,7 +112,7 @@ func (w *synthesis) validate(body string) string {
 		}
 		out = append(out, row)
 	}
-	return string(encode(out))
+	return string(encode(citedReport{Findings: out, Sources: w.evidence}))
 }
 
 // Claim each result set exactly once. The owning conversation may already

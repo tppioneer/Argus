@@ -1,6 +1,6 @@
 # Argus 首版迭代与版本规划
 
-**下一阶段设计**　[我的 Bot 内置 MCP 与自主编排 · BV5-10 至 BV5-16](#bot-mcp-plan)。当前 Windows 体验版保持 0.6.0.123。
+**当前增量**　[我的 Bot 内置 MCP 与自主编排 · BV5-10 至 BV5-16](#bot-mcp-plan) · [Windows .124–.130 证据与 GA-03 现场项](121-bot-mcp-delivery.md)。
 
 [FIX-34](https://github.com/tppioneer/Argus/issues/34)　Windows 0.6.0.112 将项目菜单项简化为「编辑」，保留「重新编辑工作区域」弹窗标题和编辑流程。
 
@@ -54,7 +54,7 @@ BV5-01 至 BV5-08 已进入 Windows 0.6.0.113–122 体验版序列，按[实施
 <a id="bot-mcp-plan"></a>
 ## 我的 Bot · 内置 MCP 与自主编排
 
-**下一阶段，仅设计，尚未开工。** BV5-09 已交付 [0.6.0.123](120-bot-conversation-dispatch.md)。目前文本依赖规则匹配，Go 生成事实汇总。下列工单在其基础上连续推进，沿用 V5 视觉基准与 R1–R6，补足主控自主判断、真实工具调用和智能汇总。原阶段与交付记录不变，未完成的 GA-03 现场项继续保留。
+**已进入 Windows 体验版联验。** [0.6.0.123](120-bot-conversation-dispatch.md) 的口令分流由主控工具选择接替，保留 Go 事实回执。下列工单在其基础上连续推进，沿用 V5 视觉基准与 R1–R6，补足主控自主判断、真实工具调用和智能汇总。原阶段与交付记录不变，未完成的 GA-03 现场项继续保留。
 
 [架构](63-my-bot-architecture.md#bot-mcp) · [工具契约](05-contract.md#bot-mcp-port) · [OpenSpec 任务](../openspec/changes/add-bot-mcp-orchestration/tasks.md) · [验收 A16–A24](../openspec/changes/add-bot-mcp-orchestration/specs/bot-mcp-orchestration/spec.md)
 

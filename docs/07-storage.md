@@ -181,7 +181,7 @@ v10 由 GA-01 引入 project_display 表。GA-02 保持 v10，跨版本时先用
 <a id="bot-mcp-storage"></a>
 ### BV5-10 至 16 · 主控事件与持久化意图
 
-以下是[目标逻辑设计](63-my-bot-architecture.md#bot-mcp)。不修改实际 v12 数据库。开发时先核对现有字段与索引，复用能表达同一事实的表。沿用用户目录下 .argus/db 和 GA-02 快照迁移。
+以下是[目标逻辑设计](63-my-bot-architecture.md#bot-mcp)。实际 v13 表和水位定义见本节末尾。复用能表达同一事实的表。沿用用户目录下 .argus/db 和 GA-02 快照迁移。
 
 | 逻辑记录 | 唯一性及恢复依据 |
 | --- | --- |

@@ -31,7 +31,24 @@ type waiting struct {
 func (s *Service) run(ctx context.Context, a *session, l *link, program, dir string) {
 	defer s.wg.Done()
 	if m := a.coordinator; m != nil {
+		started := time.Now()
 		defer s.releaseTurn(m.conversation, m.done)
+		// The process and endpoint have stopped before this deferred cleanup.
+		// Keep persisted history, not live credentials, attachments or snapshots.
+		defer func() {
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			if a.coordinator == m {
+				a.coordinator = nil
+				if !s.closed && !s.broken {
+					label := "主控对话"
+					if m.report != nil {
+						label = "只读汇总"
+					}
+					_, _ = s.db.Exec("INSERT OR IGNORE INTO bot_messages(id,conversation,kind,body,ref) VALUES(?,?,'activity',?,?)", "release-"+a.ID, m.conversation, label+" · 已释放 · "+time.Since(started).Round(time.Millisecond).String(), a.ID)
+				}
+			}
+		}()
 	}
 	defer l.cancel()
 	reason := "Codex 连接已断开，请核对本机安装和登录状态"
@@ -131,7 +148,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 		return json.NewEncoder(in).Encode(msg) == nil
 	}
-	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.129"}, "capabilities": object{"experimentalApi": true}}}) {
+	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.130"}, "capabilities": object{"experimentalApi": true}}}) {
 		return
 	}
 	for {

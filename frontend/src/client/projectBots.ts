@@ -90,6 +90,13 @@ export type Batch = {
   Revision: number
   RevisionNote: string
 }
+type ReceiptSource = {
+  SessionID: string
+  Title: string
+  TaskID: string
+  ResultID: string
+  ExecutionID: string
+}
 export type BotMessage = {
   ID: string
   Kind: string
@@ -97,16 +104,11 @@ export type BotMessage = {
   Ref: string
   Stamp: number
   ReportState?: string
+  Sources?: ReceiptSource[]
   Findings?: {
     Kind: string
     Text: string
-    Refs: {
-      SessionID: string
-      Title: string
-      TaskID: string
-      ResultID: string
-      ExecutionID: string
-    }[]
+    Refs: ReceiptSource[]
   }[]
 }
 export type Conversation = {

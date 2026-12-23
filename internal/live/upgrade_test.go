@@ -62,3 +62,49 @@ func TestLiveProfileUpgradeAndRestore(t *testing.T) {
 	check(os.WriteFile(filepath.Join(restored, "db", "codex.db"), data, 0600))
 	verify(restored)
 }
+
+func TestBotV12Upgrade(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "db")
+	if e := os.Mkdir(dir, 0700); e != nil {
+		t.Fatal(e)
+	}
+	db, e := sql.Open("sqlite", filepath.Join(dir, "codex.db"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	_, e = db.Exec(schema + workbenchSchema + decisionSchema + turnsSchema + receiptSchema + botSchema + batchSchema + allocationSchema + agentPrefsSchema + catalogSchema + bindingSchema + conversationSchema + `
+ PRAGMA user_version=12;
+ INSERT INTO live_projects VALUES('p','repo','identity');
+ INSERT INTO project_bots VALUES('bot','p',1,'{"ID":"bot","ProjectID":"p"}');
+ INSERT INTO bot_conversations(id,bot,title,draft) VALUES('topic','bot','导出','复现步骤');
+ INSERT INTO bot_messages(id,conversation,kind,body) VALUES('previous','topic','discussion','先排查导出');`)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = db.Close(); e != nil {
+		t.Fatal(e)
+	}
+	for range 2 {
+		s, e := open(root, nil)
+		if e != nil {
+			t.Fatal(e)
+		}
+		topics, e := s.BotConversations("bot")
+		var v, wakes int
+		if e == nil {
+			e = s.db.QueryRow("PRAGMA user_version").Scan(&v)
+		}
+		if e == nil {
+			e = s.db.QueryRow("SELECT count(*) FROM bot_wakes").Scan(&wakes)
+		}
+		Close(s)
+		if e != nil || v != 13 || wakes != 0 || len(topics) != 1 || topics[0].Draft != "复现步骤" || len(topics[0].Messages) != 1 || topics[0].Messages[0].Body != "先排查导出" {
+			t.Fatal("Bot upgrade", v, wakes, e)
+		}
+	}
+	copies, e := filepath.Glob(filepath.Join(dir, "codex-v12-*.db"))
+	if e != nil || len(copies) != 1 {
+		t.Fatal("Bot upgrade snapshot", e)
+	}
+}

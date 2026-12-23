@@ -18,8 +18,9 @@ INSERT INTO bot_links SELECT id,'legacy-'||id FROM bot_batches;
 `
 
 type BotMessage struct {
-	Findings            []Finding `json:",omitempty"`
-	ReportState         string    `json:",omitempty"`
+	Sources             []Evidence `json:",omitempty"`
+	Findings            []Finding  `json:",omitempty"`
+	ReportState         string     `json:",omitempty"`
 	ID, Kind, Body, Ref string
 	Stamp               int64
 }
@@ -124,7 +125,12 @@ func (s *Service) BotConversations(bot string) ([]Conversation, error) {
 		}
 		c := &out[index[id]]
 		if findings != "" {
-			_ = json.Unmarshal([]byte(findings), &m.Findings)
+			var report citedReport
+			if strings.HasPrefix(findings, "[") { // BV5-15 retained cited findings only.
+				_ = json.Unmarshal([]byte(findings), &m.Findings)
+			} else if json.Unmarshal([]byte(findings), &report) == nil {
+				m.Sources, m.Findings = report.Sources, report.Findings
+			}
 		}
 		c.Messages = append(c.Messages, m)
 	}

@@ -1034,6 +1034,28 @@ func TestCodexConversation(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	t.Log("Bot report linked two independent receipts")
+	Close(s)
+	s = nil
+	reportCount := reports.Load()
+	s = start()
+	threads, err = s.BotConversations(bot.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for _, topic := range threads {
+		if topic.ID == conversation.ID {
+			for _, m := range topic.Messages {
+				if m.Kind == "summary" && m.Ref == split.ID && m.ReportState == "complete" && len(m.Findings) == 1 && len(m.Sources) == 3 && m.Sources[0].SessionID == m.Findings[0].Refs[0].SessionID {
+					count++
+				}
+			}
+		}
+	}
+	if count != 1 || reports.Load() != reportCount {
+		t.Fatal("restored report", count)
+	}
+	t.Log("SQLite reopen retained one cited summary without re-running the coordinator")
 
 	Close(s)
 	s = nil

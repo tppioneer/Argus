@@ -282,7 +282,7 @@ func (m *coordinator) execute(name string, args json.RawMessage) (object, error)
 			if len(items) == 20 {
 				return object{"items": items, "cursor": pos - 1}, nil
 			}
-			items = append(items, object{"batchId": b.ID, "revision": b.Revision, "taskId": t.ID, "title": t.Title, "state": t.State, "executionId": t.ExecutionID, "sessionId": t.SessionID, "resultId": t.ResultID, "worker": t.Agent})
+			items = append(items, object{"batchId": b.ID, "version": b.Version, "revision": b.Revision, "taskId": t.ID, "title": t.Title, "state": t.State, "executionId": t.ExecutionID, "sessionId": t.SessionID, "resultId": t.ResultID, "worker": t.Agent})
 		}
 	}
 	if name != "get_task_status" {

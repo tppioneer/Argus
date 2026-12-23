@@ -5,7 +5,7 @@
 <a id="bot-mcp"></a>
 ## V5 增量设计 · 内置 MCP 与自主编排
 
-**本节规划中，尚未实现。** [BV5-09](120-bot-conversation-dispatch.md) 的 Windows 0.6.0.123 是现状基线。下述方案适用于 [BV5-10 至 BV5-16](02-roadmap.md#bot-mcp-plan)。它更新主控如何选择操作、调用宿主、等待和汇总，保留下面六条约束、已有授权和执行事实。普通只读会话保留原有 MCP 禁用策略。主控只允许本节规定的内置编排工具，仍禁止所有工程工具和外部 MCP。
+**[Windows .124–.130 实施与验收](121-bot-mcp-delivery.md)。** [BV5-09](120-bot-conversation-dispatch.md) 的 Windows 0.6.0.123 是增量前的基线。下述方案适用于 [BV5-10 至 BV5-16](02-roadmap.md#bot-mcp-plan)。它更新主控如何选择操作、调用宿主、等待和汇总，保留下面六条约束、已有授权和执行事实。普通只读会话保留原有 MCP 禁用策略。主控只允许本节规定的内置编排工具，仍禁止所有工程工具和外部 MCP。
 
 [OpenSpec](../openspec/changes/add-bot-mcp-orchestration/proposal.md) · [A16–A24](../openspec/changes/add-bot-mcp-orchestration/specs/bot-mcp-orchestration/spec.md) · [工具契约](05-contract.md#bot-mcp-port) · [恢复与去重](07-storage.md#bot-mcp-storage)
 
@@ -263,7 +263,7 @@ flowchart LR
 - **身份**　Bot 绑定 projectId、宿主安装引用和默认策略，保存配置修订。botConversationId 隔离输入和草稿。batchId 标识一次目标，planRevision 保存当时的拆解与确认。任务有稳定 taskId，来源单号只作检索键。问题单与任务通过包含验收点的关联表多对多连接。
 - **执行**　一次执行有 executionId，对应某个任务的一次尝试或普通会话的一次工作。一个任务允许多次顺序执行，同一时刻最多一个有效执行者。sessionId 保存可继续的对话，原生 threadId、turnId 和 PID 只用来定位适配器。一项任务可以在交接后换会话。一个进程退出不能判定任务成功。
 - **上下文**　仅允许在绑定项目和 Bot 范围内用来源系统、项目、对象 ID 及修订精确匹配。引用、路径相似或标题相近至多提出关联建议。宿主保存引用、来源修订、摘要和必要验收点，按权限提供给当前任务。限制传入片段，排除凭据、其他对话草稿、历史许可和无关原文。
-- **通道**　React 经 Wails 提交意图，Go 中的编排器调用同一执行服务。宿主 Agent 只能请求受限的项目查询、计划建议与结果读取。BV5-10 起拟由内置 MCP 映射到同一组命令。子 Agent 不直连主控、不改任务表。外部业务 MCP 按角色授权，默认关闭，当前 Codex 只读连接继续隔离 MCP。
+- **通道**　React 经 Wails 提交意图，Go 中的编排器调用同一执行服务。宿主 Agent 只能请求受限的项目查询、计划建议与结果读取。BV5-10 起由内置 MCP 映射到同一组命令。子 Agent 不直连主控、不改任务表。外部业务 MCP 按角色授权，默认关闭，当前 Codex 只读连接继续隔离 MCP。
 
 ## 4. 从输入到结果
 

@@ -233,12 +233,24 @@ export function BotTranscript({
                         </>
                       )}
                     </header>
-                    {rows.slice(0, limited ? 6 : undefined).map((row, i) => (
-                      <div key={i}>
-                        <span>{row.split('\n')[0]}</span>
-                        <small>{row.split('\n').slice(1).join(' ')}</small>
-                      </div>
-                    ))}
+                    {rows.slice(0, limited ? 6 : undefined).map((row, i) => {
+                      const source = m.Sources?.[i]
+                      return (
+                        <div key={i}>
+                          <span>{row.split('\n')[0]}</span>
+                          {source && (
+                            <button
+                              className="guide"
+                              title={'执行 ' + source.ExecutionID + ' · 结果 ' + source.ResultID}
+                              onClick={() => visit(source.SessionID)}
+                            >
+                              查看子会话 ↗
+                            </button>
+                          )}
+                          <small>{row.split('\n').slice(1).join(' ')}</small>
+                        </div>
+                      )
+                    })}
                     {m.Findings?.length ? (
                       <section className="bot-insight">
                         <b>主控总结</b>

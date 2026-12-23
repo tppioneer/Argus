@@ -35,7 +35,7 @@ func (b Batch) journal(tx *sql.Tx) error {
 			}
 		}
 	}
-	var results, lines, facts []string
+	var lines, facts []string
 	held := 0
 	for _, t := range b.Tasks {
 		if t.Rule != nil && t.Rule.State == "delivered" {
@@ -64,7 +64,6 @@ func (b Batch) journal(tx *sql.Tx) error {
 		if state == "" {
 			continue
 		}
-		results = append(results, t.ResultID)
 		facts = append(facts, t.ID, t.ExecutionID, t.ResultID)
 		lines = append(lines, fmt.Sprintf("• %s %s · %s · %s\n%s", t.Title, strings.Join(numbers, "、"), t.Agent, state, summary))
 	}

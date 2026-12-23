@@ -145,7 +145,7 @@ sequenceDiagram
 
 新入口复用项目绑定、执行服务、调度、决定、工作树、测试和 Git 回执。拆开对话与批次，收窄通用问答入口，补充投递确认、跨批就绪顺序与事件消费。[接口](05-contract.md#bot-v5-port)和[数据](07-storage.md#bot-v5-storage)为目标契约，不改变普通会话和 Mock 隔离。
 
-### 内置 MCP 编排增量（规划）
+### 内置 MCP 编排增量（BV5-10 至 16）
 
 [主控通道与时序](63-my-bot-architecture.md#bot-mcp)定义 Go 进程内的 MCP Server。Argus 通过 stdio 管理隔离 Codex 回合，主控通过专属回环端点选择工具，Wails 与 MCP 共享同一宿主命令与授权。原生回执驱动调度器，另设持久事件消费者唤醒主控。工具连接、模型进程和页面都可以先于任务结束。普通只读连接保持全部 MCP 禁用，Mock 只复用视图。
 

@@ -68,7 +68,11 @@ export async function liveJourney(run) {
     const dispatch = payload.includes('本次：照刚刚那份安排去查吧')
     const follow = payload.includes('本次：再补一个复现条件')
     const report = payload.includes('ARGUS_EVIDENCE_V1')
-    const inquiry = report || follow || dispatch || payload.includes('本次：前一批的分析进度')
+    const single = payload.includes('本次：请独立排查 25761008 导出超时')
+    const arrange = payload.includes('本次：先安排 25761009')
+    const chosen = payload.includes('本次：只查我勾的三条')
+    const checking = payload.includes('本次：现在还有哪些任务在执行')
+    const inquiry = checking || single || arrange || chosen || report || follow || dispatch || payload.includes('本次：前一批的分析进度')
     const n = inquiry ? 0 : ++calls
     const groups = n === 17 ? [[1, 2]] : n === 9 ? [[1, 6], [2], [3], [4, 5]] : [[1, 6], [2], [3], [4], [5]]
     let sample =
@@ -134,9 +138,34 @@ export async function liveJourney(run) {
       if (!inquiry) calls--
       res.end()
     }
-    if (report) {
+    if(checking) {
+      if (!payload.includes('call_get_task_status')) return callMCP('get_task_status',{})
+      sample='已按当前快照核对进度。'
+    } else if (single || arrange || chosen) {
+      const input = JSON.parse(payload).input
+      const prompt = input.flatMap(it=>it.content||[]).find(x=>x.text?.includes('本轮输入与快照：')).text
+      const view = JSON.parse(prompt.split('本轮输入与快照：').at(-1).split('\n本次：')[0])
+      const instruction = prompt.split('\n本次：').at(-1)
+      const toolResponse = name => input.find(x=>x.type==='function_call_output' && x.call_id==='call_'+name)
+      if (!chosen && !toolResponse('create_tasks')) {
+        const names = single ? ['导出超时'] : ['登录回跳','列表分页','附件预览','历史查询','重复提交']
+        const Tasks = names.map((Title,i)=>({Title,Reason:'独立问题',Sources:[i+1],Checks:['核对'+Title],Depends:[],Options:[],Question:''}))
+        return callMCP('create_tasks',{source:'current',Tasks})
+      }
+      if (arrange) {
+        sample='分工已拟好，勾选要先看的问题。'
+      } else if (!toolResponse('dispatch_tasks')) {
+        const plan = single ? JSON.parse(toolResponse('create_tasks').output.at(-1).text) : view.plan
+        if (single) assert.ok(plan.directReadEligible)
+        assert.equal(plan.selectedTaskIds.length, single ? 1 : 3)
+        return callMCP('dispatch_tasks',{instruction,intentRef:view.intentRef,selectedTaskIds:plan.selectedTaskIds,
+          batchId:single ? plan.batchId : plan.id,planRevision:plan.revision})
+      } else {
+        sample='已收到派发回执。'
+      }
+    } else if (report) {
       sample = JSON.stringify({ findings: [
-        { kind: 'inference', text: '现有线索可作为排查起点，尚不足以确认根因。', refs: [1] },
+        { kind: 'inference', text: '现有线索可作为排查起点，尚不足以确认根因。', refs: payload.includes('登录回跳') ? [1,2,3] : [1] },
         { kind: 'gap', text: '尚无修复后的回归结果。', refs: [1] },
         { kind: 'next', text: '先核对复现步骤，再确定修改范围。', refs: [1] },
       ] })
@@ -935,6 +964,11 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('开始分析')
       await page.locator('.bot-waiting').waitFor()
       await capture('codex-bot-waiting')
+      const followProgress=page.getByLabel('任务目标',{exact:true})
+      await followProgress.fill('现在还有哪些任务在执行？')
+      await followProgress.press('Enter')
+      await page.locator('.bot-text').filter({hasText:'已按当前快照核对进度'}).last().waitFor()
+      await capture('codex-bot-live-progress')
       await click('查看全部结果')
       const waitReports = async (count) =>
         page.waitForFunction(
@@ -1153,6 +1187,33 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('.bot-tool-trace').filter({hasText:'continue_task'}).last().waitFor()
       await page.locator('.bot-text').filter({hasText:'已关联原任务'}).last().waitFor()
       await capture('codex-bot-follow')
+      const freshTopic = async () => {
+        await page.locator('.project-bots > .review-bar').getByRole('button',{name:'新对话',exact:true}).click()
+        await page.locator('.project-bots .relay-welcome').waitFor()
+      }
+      await freshTopic()
+      await botSend('请独立排查 25761008 导出超时')
+      await page.locator('.bot-insight').last().waitFor()
+      await page.locator('.bot-insight button').first().scrollIntoViewIfNeeded()
+      await capture('codex-bot-independent')
+      for (const method of ['button','text']) {
+        await freshTopic()
+        await botSend('先安排 25761009 登录回跳\n25761010 列表分页\n25761011 附件预览\n25761012 历史查询\n25761013 重复提交')
+        const card = page.locator('.bot-plan').last()
+        await card.getByRole('button',{name:'调整分工',exact:true}).click()
+        await card.getByLabel('选择历史查询').uncheck()
+        await card.getByLabel('选择重复提交').uncheck()
+        const send = card.getByRole('button',{name:'派发 3 项分析',exact:true})
+        await send.waitFor()
+        if (method === 'button') await send.click()
+        else await botSend('只查我勾的三条，剩下的先放一边')
+        const receipts = page.locator('.bot-summary').last()
+        await receipts.locator('.bot-insight').waitFor()
+        assert.match(await receipts.innerText(), /已核对 3 项执行回执，另有 2 项未执行/)
+        assert.equal(await receipts.getByRole('button',{name:/查看子会话/}).count(),3)
+        await receipts.locator('.bot-insight').scrollIntoViewIfNeeded()
+        await capture('codex-bot-selected-'+method)
+      }
       await page.locator('.project-bots > .review-bar').getByRole('button',{name:'历史对话',exact:true}).click()
       await page.locator('.bot-drawer button').filter({hasText:'#1050'}).last().waitFor()
       await capture('codex-bot-reopen')
