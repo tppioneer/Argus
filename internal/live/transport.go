@@ -59,6 +59,17 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 	if a.Planner {
 		cmd.Args = append(cmd.Args, "-c", "project_doc_max_bytes=0", "-c", "features.memories=false", "-c", "features.js_repl=false")
 	}
+	if m := a.coordinator; m != nil {
+		for _, key := range []string{"goals", "view_image", "default_mode_request_user_input", "tool_search"} {
+			cmd.Args = append(cmd.Args, "-c", "features."+key+"=false")
+		}
+		stop, e := m.listen(ctx, cmd)
+		if e != nil {
+			reason = "无法建立内置编排服务"
+			return
+		}
+		defer stop()
+	}
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return
@@ -117,7 +128,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 		return json.NewEncoder(in).Encode(msg) == nil
 	}
-	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.123"}, "capabilities": object{"experimentalApi": true}}}) {
+	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.124"}, "capabilities": object{"experimentalApi": true}}}) {
 		return
 	}
 	for {

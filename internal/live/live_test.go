@@ -112,6 +112,18 @@ func TestCodexConversation(t *testing.T) {
 		resp := object{"id": fmt.Sprintf("resp_%d", n), "status": "in_progress", "output": []object{}}
 		item := object{"id": id, "type": "message", "role": "assistant", "content": []object{}}
 		emit("response.created", object{"response": resp})
+		if text == "OK-material" && !strings.Contains(string(b), "workerIds") {
+			if strings.Contains(string(b), "call_workers") {
+				t.Error("MCP did not return workers")
+				return
+			}
+			tool := object{"type": "function_call", "namespace": "mcp__argus", "name": "list_agents", "call_id": "call_workers", "arguments": "{}"}
+			emit("response.output_item.done", object{"output_index": 0, "item": tool})
+			resp["output"] = []object{tool}
+			resp["status"] = "completed"
+			emit("response.completed", object{"response": resp})
+			return
+		}
 		if ask.Swap(false) {
 			question := object{"id": "login", "header": "登录", "question": "如何确认身份？", "options": []object{{"label": "邮件", "description": "发邮件"}, {"label": "验证码", "description": "发短信"}}}
 			tool := object{"type": "function_call", "name": "request_user_input", "call_id": "ask_login", "id": "fc_login", "arguments": string(encode(object{"questions": []object{question}}))}
@@ -869,8 +881,8 @@ func TestCodexConversation(t *testing.T) {
 				t.Fatal(e)
 			}
 			for _, c := range rows {
-				if c.ID == conversation.ID && len(c.Messages) == 2 && c.Messages[1].Kind == kind && c.Messages[1].Body == body {
-					return c.Messages[1].ID
+				if c.ID == conversation.ID && len(c.Messages) == 3 && strings.Contains(c.Messages[1].Body, "list_agents · 已返回") && c.Messages[2].Kind == kind && c.Messages[2].Body == body {
+					return c.Messages[2].ID
 				}
 			}
 		}

@@ -1,0 +1,11 @@
+# 我的 Bot · 内置 MCP 工程记录
+
+沿用 [R1–R6](63-my-bot-architecture.md#bot-mcp) 和 [A16–A24](../openspec/changes/add-bot-mcp-orchestration/specs/bot-mcp-orchestration/spec.md)。以下版本的截图由该次提交的 Windows WebView2 验收生成，发布成功后链接生效。响应服务在本机返回固定的模型事件，CLI、MCP HTTP、Wails、SQLite 和任务调度运行真实实现。自然语言泛化、线上模型及企业环境仍需 GA-03 实测。没有使用用户账号或外部业务 MCP。
+
+## BV5-10 · A16
+
+主控讨论回合启动专属回环端点。按回合验证 Host、短期凭据、连接状态、来源端口及完整工具名和输入模式。用户注册项在启动线程前逐个禁用，同名服务直接停止。仅对本轮内置服务允许工具请求，账号、用户文件与普通线程策略不变。工具运行必须命中活跃会话及项目绑定。查询只交付项目、执行者、任务与回执投影。活动记录保留工具和耗时，不携带参数和凭据。
+
+原生验证使用 Codex 0.172.0 和 0.179.0。关闭主控图片工具、目标工具、插件、终端与多代理，两者支持 MCP 命名空间。主控只连接 Argus，资源枚举没有外部来源。受控服务先发 list_agents，看到 workerIds 后再继续流式正文。Windows 用同一请求检查已返回标识与首段。版本号不作安装限制。
+
+[0.6.0.124](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.124) · [运行图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.124/Windows.png)

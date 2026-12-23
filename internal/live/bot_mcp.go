@@ -1,0 +1,256 @@
+package live
+
+import (
+	"context"
+	"crypto/subtle"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os/exec"
+	"reflect"
+	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+// Each coordinator owns a fresh endpoint. No MCP identity is deserialized from the UI.
+type coordinator struct {
+	host                            *Service
+	run, project, conversation, bot string
+	input                           PlanIntent
+	url, token                      string
+	tools                           map[string]object
+	ready                           atomic.Bool
+	calls                           sync.Mutex
+}
+
+func tool(name, description string, props object, required ...string) object {
+	schema := object{"type": "object", "properties": props, "additionalProperties": false}
+	if len(required) > 0 {
+		schema["required"] = required
+	}
+	return object{"name": name, "description": description, "inputSchema": schema}
+}
+func (m *coordinator) defineTools() {
+	str := object{"type": "string"}
+	m.tools = map[string]object{
+		"list_projects":   tool("list_projects", "Current bound project", object{}),
+		"list_agents":     tool("list_agents", "Available project worker IDs", object{}),
+		"get_task_status": tool("get_task_status", "Find project tasks and source identifiers, optionally by ID or literal search", object{"batchId": str, "taskId": str, "search": str, "cursor": object{"type": "integer"}}),
+		"get_task_result": tool("get_task_result", "Read a verified worker result by exact binding", object{"taskId": str, "executionId": str, "resultId": str}, "taskId", "executionId", "resultId"),
+	}
+}
+func (m *coordinator) listen(ctx context.Context, cmd *exec.Cmd) (func(), error) {
+	ln, e := net.Listen("tcp4", "127.0.0.1:0")
+	if e != nil {
+		return nil, e
+	}
+	m.defineTools()
+	m.url = "http://" + ln.Addr().String() + "/mcp"
+	m.token = uid() + uid()
+	cmd.Env = append(isolatedEnv("ARGUS_MCP_TOKEN=", "NODE_OPTIONS=", "NODE_PATH="), "ARGUS_MCP_TOKEN="+m.token)
+	srv := &http.Server{ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 10 * time.Second, IdleTimeout: 15 * time.Second, Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if ctx.Err() != nil || r.Host != ln.Addr().String() || r.URL.RequestURI() != "/mcp" || r.Header.Get("Origin") != "" || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+m.token)) != 1 {
+			http.NotFound(w, r)
+			return
+		}
+		if r.Method != "POST" {
+			w.Header().Set("Allow", "POST")
+			w.WriteHeader(405)
+			return
+		}
+		m.rpc(w, r)
+	})}
+	go srv.Serve(ln)
+	return func() { m.ready.Store(false); srv.Close(); m.calls.Lock(); m.calls.Unlock() }, nil
+}
+func (m *coordinator) config() object {
+	return object{"url": m.url, "enabled": true, "required": true, "bearer_token_env_var": "ARGUS_MCP_TOKEN", "default_tools_approval_mode": "approve"}
+}
+func (m *coordinator) rpc(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		JSONRPC, Method string
+		ID              json.RawMessage
+		Params          struct {
+			ProtocolVersion, Name string
+			Arguments             json.RawMessage
+		}
+	}
+	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10))
+	if d.Decode(&in) != nil || d.Decode(new(any)) != io.EOF || in.JSONRPC != "2.0" {
+		w.WriteHeader(400)
+		return
+	}
+	if len(in.ID) == 0 {
+		w.WriteHeader(202)
+		return
+	}
+	out := object{"jsonrpc": "2.0", "id": in.ID}
+	switch in.Method {
+	case "initialize":
+		version := in.Params.ProtocolVersion
+		switch version {
+		case "2025-03-26", "2025-06-18", "2025-11-25":
+		default:
+			version = "2025-11-25"
+		}
+		out["result"] = object{"protocolVersion": version, "capabilities": object{"tools": object{}}, "serverInfo": object{"name": "argus", "version": "1"}}
+	case "notifications/initialized", "ping":
+		out["result"] = object{}
+	case "tools/list":
+		var names []string
+		for k := range m.tools {
+			names = append(names, k)
+		}
+		slices.Sort(names)
+		var tools []object
+		for _, name := range names {
+			tools = append(tools, m.tools[name])
+		}
+		out["result"] = object{"tools": tools}
+	case "tools/call":
+		m.calls.Lock()
+		defer m.calls.Unlock()
+		data, err := m.call(in.Params.Name, in.Params.Arguments)
+		if err != nil {
+			data = object{"error": "请求未受理，请核对当前任务、选择及权限，不得重复提交"}
+		}
+		out["result"] = object{"isError": err != nil, "structuredContent": data, "content": []object{{"type": "text", "text": string(encode(data))}}}
+	default:
+		out["error"] = object{"code": -32601, "message": "unsupported method"}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(out)
+}
+func (m *coordinator) verify(origin, url string, tools map[string]json.RawMessage) bool {
+	if origin != strings.TrimSuffix(m.url, "/mcp") || url != "" && url != m.url || len(tools) != len(m.tools) {
+		return false
+	}
+	for k, t := range m.tools {
+		var got struct {
+			Name        string
+			InputSchema object
+		}
+		if json.Unmarshal(tools[k], &got) != nil || got.Name != k {
+			return false
+		}
+		var expected object
+		if json.Unmarshal(encode(t["inputSchema"]), &expected) != nil || !reflect.DeepEqual(got.InputSchema, expected) {
+			return false
+		}
+	}
+	return true
+}
+func (m *coordinator) call(name string, args json.RawMessage) (object, error) {
+	if !m.ready.Load() || m.tools[name] == nil {
+		return nil, stale
+	}
+	if len(args) == 0 {
+		args = json.RawMessage("{}")
+	}
+	var values map[string]json.RawMessage
+	if json.Unmarshal(args, &values) != nil || values == nil {
+		return nil, stale
+	}
+	props := m.tools[name]["inputSchema"].(object)["properties"].(object)
+	for key := range values {
+		if props[key] == nil {
+			return nil, stale
+		}
+	}
+	s := m.host
+	s.mu.Lock()
+	a := s.sessions[m.run]
+	live := !s.closed && !s.broken && a != nil && a.coordinator == m && a.ExecutionID != "" && a.Discussion == m.conversation && a.ProjectID == m.project
+	s.mu.Unlock()
+	if !live {
+		return nil, unavailable
+	}
+	start := time.Now()
+	data, e := m.execute(name, args)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return nil, unavailable
+	}
+	status := "已返回"
+	if e != nil {
+		status = "未受理"
+	}
+	_, err := s.db.Exec("INSERT INTO bot_messages(id,conversation,kind,body,ref) VALUES(?,?,'activity',?,?)", uid(), m.conversation, fmt.Sprintf("Argus MCP · %s · %s · %dms", name, status, time.Since(start).Milliseconds()), m.run)
+	return data, errors.Join(e, err)
+}
+func (m *coordinator) execute(name string, args json.RawMessage) (object, error) {
+	s := m.host
+	switch name {
+	case "list_projects":
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		p, e := s.botProject(m.project)
+		if e != nil {
+			return nil, e
+		}
+		return object{"projectId": p.ID, "name": p.Name}, nil
+	case "list_agents":
+		workers, e := s.WorkerPrograms()
+		if e != nil {
+			return nil, e
+		}
+		ids := []string{"codex"}
+		for _, w := range workers {
+			if w.Usable() && !slices.Contains(ids, w.Agent) {
+				ids = append(ids, w.Agent)
+			}
+		}
+		return object{"workerIds": ids}, nil
+	}
+	var q struct {
+		BatchID, TaskID, ExecutionID, ResultID, Search string
+		Cursor                                         int
+	}
+	if json.Unmarshal(args, &q) != nil || q.Cursor < 0 {
+		return nil, stale
+	}
+	rows, e := s.BotBatches(m.bot)
+	if e != nil {
+		return nil, e
+	}
+	items := []object{}
+	pos := 0
+	for _, b := range rows {
+		if b.ProjectID != m.project || q.BatchID != "" && q.BatchID != b.ID {
+			continue
+		}
+		for _, t := range b.Tasks {
+			if q.TaskID != "" && q.TaskID != t.ID {
+				continue
+			}
+			if name == "get_task_result" {
+				if t.ID == q.TaskID && q.ExecutionID == t.ExecutionID && q.ResultID != "" && t.ResultID == q.ResultID && t.Attempt != "" && (t.State == "analyzed" || t.State == "verified" || t.State == "scoped") {
+					return object{"taskId": t.ID, "executionId": t.ExecutionID, "resultId": t.ResultID, "summary": taskBrief(t.Summary), "checks": t.Checks}, nil
+				}
+				continue
+			}
+			if q.Search != "" && !strings.Contains(t.Title, q.Search) && !b.references(t, q.Search) {
+				continue
+			}
+			pos++
+			if pos <= q.Cursor {
+				continue
+			}
+			if len(items) == 20 {
+				return object{"items": items, "cursor": pos - 1}, nil
+			}
+			items = append(items, object{"batchId": b.ID, "revision": b.Revision, "taskId": t.ID, "title": t.Title, "state": t.State, "executionId": t.ExecutionID, "resultId": t.ResultID, "worker": t.Agent})
+		}
+	}
+	if name != "get_task_status" {
+		return nil, stale
+	}
+	return object{"items": items}, nil
+}

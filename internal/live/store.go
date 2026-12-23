@@ -119,6 +119,8 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	coordinator                    *coordinator
+	inventoryOK                    bool
 	checking                       bool
 	archiving                      bool
 	pendingAnswer                  *nativeAnswer

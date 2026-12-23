@@ -281,7 +281,7 @@ func (a *session) persistDiscussion(tx *sql.Tx) error {
 	}
 	msg := a.plannerText()
 	if msg == "" {
-		msg = "未取得讨论回复，材料已保留。"
+		msg = "未取得讨论回复，材料已保留。" + a.Notice
 	}
 	_, e := tx.Exec("INSERT OR IGNORE INTO bot_messages(id,conversation,kind,body) VALUES(?,?,'discussion',?)", a.ID, a.Discussion, msg)
 	return e

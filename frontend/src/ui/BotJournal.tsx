@@ -200,6 +200,22 @@ export function BotTranscript({
                         })}
                   </small>
                 </strong>
+                {messages?.some(
+                  (x) => x.Ref === m.ID && x.Kind === 'activity' && x.Body.includes(' · 已返回 · '),
+                ) && (
+                  <small className="bot-tool-trace">
+                    Argus MCP ·{' '}
+                    {messages
+                      .filter(
+                        (x) =>
+                          x.Ref === m.ID &&
+                          x.Kind === 'activity' &&
+                          x.Body.includes(' · 已返回 · '),
+                      )
+                      .map((x) => x.Body.split(' · ')[1])
+                      .join(' · ')}
+                  </small>
+                )}
                 {m.Kind === 'summary' || progress ? (
                   <div className={progress ? 'bot-query-results bot-summary' : 'bot-summary'}>
                     <header>

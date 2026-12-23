@@ -48,7 +48,7 @@ export async function liveJourney(run) {
       return
     }
     const chunks = []
-    for await (const chunk of req) if (!calls || calls === 8) chunks.push(chunk)
+    for await (const chunk of req) chunks.push(chunk)
     if (calls === 8) {
       const body = Buffer.concat(chunks).toString()
       botMaterials =
@@ -122,6 +122,19 @@ export async function liveJourney(run) {
     const emit = (type, fields) =>
       res.write('event: ' + type + '\ndata: ' + JSON.stringify({ type, ...fields }) + '\n\n')
     emit('response.created', { response })
+    if (n===16) {
+      const payload = Buffer.concat(chunks).toString()
+      if (!payload.includes('call_workers')) {
+        assert.ok(payload.includes('mcp__argus'))
+        const tool = {type:'function_call',namespace:'mcp__argus',name:'list_agents',call_id:'call_workers',arguments:'{}'}
+        emit('response.output_item.done',{output_index:0,item:tool})
+        emit('response.completed',{response:{...response,status:'completed',output:[tool]}})
+        calls--
+        res.end()
+        return
+      }
+      assert.ok(payload.includes('workerIds'))
+    }
     if (n === 5) {
       const question = {
         id: 'login',
@@ -1069,10 +1082,11 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         await prompt.fill(text)
         await prompt.press('Enter')
       }
-      await botSend('先看看这两张单有没有重复，暂时别派任务。\n25761001 从详情返回列表丢失筛选条件\n25761006 返回列表后搜索条件清空')
+      await botSend('先看看这两张单有没有重复，告诉我有哪些可用执行者，暂时别派任务。\n25761001 从详情返回列表丢失筛选条件\n25761006 返回列表后搜索条件清空')
       const fragment = page.locator('.bot-text.bot-stream').filter({ hasText: opening })
       await fragment.waitFor()
       assert.equal(await fragment.innerText(), opening)
+      await page.locator('.bot-tool-trace').filter({hasText:'list_agents'}).first().waitFor()
       await capture('codex-bot-stream')
       finishDiscussion()
       await page.locator('.bot-text:not(.bot-stream)').filter({ hasText: reply }).waitFor()
