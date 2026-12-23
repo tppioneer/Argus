@@ -67,6 +67,10 @@ func TestBranchDelivery(t *testing.T) {
 	a.BatchID = uid()
 	a.TaskBranch = r.Branch
 	b := Batch{ID: a.BatchID, BotID: uid(), ProjectID: project.ID, State: "done", Tasks: []Task{{ID: a.TaskID, SessionID: a.ID, State: "verified", Mode: "verify", Branch: r.Branch}}}
+	b.Authorization = uid()
+	b.Tasks[0].ResultID = uid()
+	b.Tasks[0].ExecutionID = uid()
+	b.Tasks[0].Attempt = b.attempt(b.Tasks[0])
 	if _, e = s.db.Exec("INSERT INTO project_bots VALUES(?,?,1,'{}')", b.BotID, project.ID); e != nil {
 		t.Fatal(e)
 	}

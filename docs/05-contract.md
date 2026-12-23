@@ -686,3 +686,7 @@ OrganizeSession 的 pin 与 unpin 只改变置顶标志，保留列表归属及�
 ### BV5-04、05 的实际绑定
 
 ControlBatch 增加 cancel、replace 和 recheck，仅在持有当前修订且尚无执行时改选。FollowBotTask 接收 ID、ConversationID、BatchID、TaskID、ExecutionID、SessionID、Revision、Text。先记录原任务和补充，再按原线程能力发起引导或续问。linked、pendingDelivery、delivered 由任务 Follows 返回。业务决定和原生提问继续走 ResolveDecision，使用原请求、范围摘要、修订和执行号。
+
+### BV5-07 修改授权
+
+PreviewBotChanges 传入 BatchID、Revision 和以任务号为键的 Paths。仅选定任务能进入预检。返回 Repository、Items 和 Token，单项含 TaskID、SessionID、ExecutionID、ResultID、Agent、Branch、File、Base、Head 和 Test。AuthorizeBotChanges 用相同负载加 Token 再校验，返回未能启动的明细。每项每轮限制一个受控文件，多个任务可选择不同文件。仅生成提案，差异写入和命令许可分开确认。GitPreview 与 SubmitGit 继续按已验证工作树独立核算交付，不能以主控回复替代审批。

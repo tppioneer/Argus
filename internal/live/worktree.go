@@ -138,6 +138,11 @@ func (s *Service) editTask(a *session, x *Change) (*Batch, error) {
 		if err != nil {
 			return nil, err
 		}
+		if grant := t.Grant; grant != nil {
+			if grant.TaskID != t.ID || grant.SessionID != a.ID || grant.ExecutionID != t.ExecutionID || grant.ResultID != t.ResultID || grant.Agent != a.Installation.Agent || grant.Branch != a.TaskBranch || grant.File != x.Path || grant.Base != x.Base || grant.Head != head {
+				return nil, baselineChanged
+			}
+		}
 		if t.pending() {
 			return nil, errors.New("新增要求待核对，请从任务详情发起补充分析")
 		}

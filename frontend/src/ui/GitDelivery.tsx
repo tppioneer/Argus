@@ -295,7 +295,7 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
       })}
       {visible && (
         <Dialog
-          title={review ? '确认所选分支' : '选择待交付的分支'}
+          title={review ? '确认交付范围' : '选择待交付的分支'}
           close={() => {
             notify([])
             load([])
@@ -306,7 +306,33 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
           }}
           busy={busy}
         >
-          <div className="transfer-review git-form">
+          <div className="transfer-review git-form bot-deliver">
+            <p>只交付所选分支，合并由人工完成。</p>
+            {review && (
+              <div className="role-tip">
+                目标仓库　
+                {[
+                  ...new Set(
+                    list.map((r) => (p.Method === 'commit' ? r.Directory : 'origin · ' + r.Remote)),
+                  ),
+                ].join('、')}
+              </div>
+            )}
+            <div className="bot-levels">
+              {['仅分析', '修改与测试', 'Commit', 'Push', '创建 MR'].map((label, i) => (
+                <span
+                  className={
+                    i === (p.Method === 'mr' ? 4 : p.Method === 'push' ? 3 : 2) ? 'selected' : ''
+                  }
+                  key={label}
+                >
+                  {label}
+                </span>
+              ))}
+            </div>
+            <b>
+              选择分支 · {list.length} / {rows.length}
+            </b>
             {!review ? (
               <Settings
                 branches={[...new Set(rows.flatMap((row) => row.Branches ?? []))]}
@@ -387,6 +413,7 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
               )
             })}
             {error && <p>{error}</p>}
+            {review && <div className="role-tip">未选分支保留在本地，后续任务不继承本次授权。</div>}
             {status.map((v, i) => (
               <p key={i}>{v}</p>
             ))}

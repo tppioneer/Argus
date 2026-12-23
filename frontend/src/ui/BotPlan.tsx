@@ -1,3 +1,4 @@
+import { BotChanges } from './BotChanges.js'
 import { IntegrationPanel, TestResults } from './Verification.js'
 import { Branches } from './GitDelivery.js'
 import { useState, useEffect } from 'react'
@@ -218,6 +219,7 @@ export function BotPlan({
           )}
         </div>
       )}
+      <BotChanges key={b.ID + ':' + b.Revision} batch={b} />
       <Branches batch={b} sessions={sessions} />
       {showResults && (
         <Dialog
@@ -380,15 +382,6 @@ export function BotPlan({
                 onClick={() => control('retry', '', task.ID)}
               >
                 重试 · 回到队尾
-              </button>
-            )}
-            {!readOnly(task) && task.State === 'analyzed' && task.Mode === 'read' && (
-              <button
-                className="guide"
-                disabled={busy}
-                onClick={() => control('verify', '', task.ID)}
-              >
-                允许本项修改与测试
               </button>
             )}
             {task.State === 'verified' && (

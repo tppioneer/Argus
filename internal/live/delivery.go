@@ -208,7 +208,7 @@ func (s *Service) beginGit(a *session, req GitRequest) error {
 			return e
 		}
 		i := slices.IndexFunc(b.Tasks, func(t Task) bool {
-			return t.SessionID == a.ID && t.State == "verified" && (t.Mode == "verify" || automatic(t.Mode))
+			return t.SessionID == a.ID && t.ID == a.TaskID && t.Branch == row.Branch && !t.pending() && t.ResultID != "" && t.Attempt != "" && t.State == "verified" && (t.Mode == "verify" || automatic(t.Mode))
 		})
 		if i < 0 || req.SaveOnly {
 			return stale

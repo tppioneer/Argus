@@ -719,15 +719,18 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("eight sources")
 	}
 	t.Log("eight sources and six independent receipts; linked task retained its session")
-	separate, e := s.ControlBatch(BatchAction{BatchID: expanded.ID, Revision: expanded.Revision, Action: "verify", TaskID: expanded.Tasks[5].ID})
-	if e != nil || separate.Tasks[5].Mode != "verify" {
-		t.Fatal("independent authorization", e)
-	}
+	separate := expanded
 	a = separate.Tasks[5].SessionID
 	updatingTask.Store(true)
-	_, err = s.Dispatch(Command{ID: uid(), Session: a, Action: "send", Text: "确认返回结果", EditPath: "sum.js", Directory: s.directory})
-	if err != nil {
-		t.Fatal(err)
+	selection := BotEditRequest{BatchID: separate.ID, Revision: separate.Revision, Paths: map[string]string{separate.Tasks[5].ID: "sum.js"}}
+	approvedEdit, err := s.PreviewBotChanges(selection)
+	if err != nil || len(approvedEdit.Items) != 1 || approvedEdit.Items[0].Test != "node --test" {
+		t.Fatal(approvedEdit, err)
+	}
+	selection.Token = approvedEdit.Token
+	editNotes, err := s.AuthorizeBotChanges(selection)
+	if err != nil || len(editNotes) > 0 {
+		t.Fatal(editNotes, err)
 	}
 	decision("plan", "approve", "")
 	updatingTask.Store(false)

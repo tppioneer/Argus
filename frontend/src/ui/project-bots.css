@@ -799,3 +799,62 @@ dialog[open]:has(> .bot-roles) {
 .bot-events article p {
   margin: 2px 0;
 }
+dialog[open]:has(> .bot-modify),
+dialog[open]:has(.bot-deliver) {
+  width: min(566px, 95vw);
+  max-height: 92vh;
+  overflow: auto;
+  border-radius: 18px;
+}
+.bot-modify {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.bot-modify section {
+  border-bottom: var(--rule);
+  padding: 10px 4px;
+}
+.bot-modify label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.bot-modify label span {
+  margin-left: auto;
+  color: var(--muted);
+}
+.bot-modify section > input {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--argus-chat-bg);
+  color: inherit;
+  border: var(--rule);
+}
+.bot-modify input[type='checkbox'] {
+  accent-color: var(--accent);
+}
+.bot-modify small {
+  display: block;
+  margin: 7px 0;
+}
+.bot-levels {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 3px;
+  background: var(--argus-chat-hover);
+  border-radius: 10px;
+  font-size: 13px;
+  text-align: center;
+}
+.bot-levels span {
+  padding: 7px 0;
+  color: var(--muted);
+}
+.bot-levels span.selected {
+  color: var(--accent);
+  background: var(--argus-chat-bg);
+  box-shadow: 0 2px 4px #0f255512;
+  border-radius: 8px;
+}
