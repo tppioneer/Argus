@@ -215,7 +215,7 @@ export function Dropdown({
           >
             {options.map(({ value: name, label, description, icon, hint, disabled }, index) => (
               <div
-                title={hint ? undefined : description ? label + ' · ' + description : label}
+                title={hint ? undefined : label}
                 aria-description={hint}
                 key={name}
                 id={id + '-' + index}
@@ -233,7 +233,7 @@ export function Dropdown({
                 {icon}
                 <span className="option-label">
                   {label}
-                  {description && <small>{description}</small>}
+                  {description && <small title={hint ? undefined : description}>{description}</small>}
                 </span>
                 {value === name && <Check className="option-check" size={16} aria-hidden="true" />}
               </div>
