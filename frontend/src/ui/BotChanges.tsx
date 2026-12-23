@@ -1,6 +1,7 @@
+import { useBotPort } from './BotPort.js'
 import { useState } from 'react'
 import { FileCode2, ShieldCheck } from 'lucide-react'
-import { host, type Batch } from '../client/projectBots.js'
+import { type Batch } from '../client/projectBots.js'
 import { Dialog } from './Controls.js'
 import { programNames } from './AgentHistory.js'
 
@@ -17,6 +18,7 @@ type Preview = {
   }[]
 }
 export function BotChanges({ batch }: { batch: Batch }) {
+  const host = useBotPort()
   const [visible, open] = useState(false),
     [busy, lock] = useState(false)
   const [preview, load] = useState<Preview>()

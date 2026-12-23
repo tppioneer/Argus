@@ -230,7 +230,7 @@
 <a id="bot-v5-requirements"></a>
 ### V5 当前增量需求
 
-本节为「我的 Bot」最新设计，未实施。冲突优先级见[基准](06-baseline.md#bot-v5-baseline)。[技术方案](63-my-bot-architecture.md#bot-v5) · [逐图用例](117-bot-v5-review.md) · [开发工单](02-roadmap.md#bot-v5-plan)
+本节为「我的 Bot」V5 需求。[实施记录](118-bot-v5-delivery.md)及[分项复验](119-bot-v5-acceptance.md)区分已验证的操作与 GA-03 现场项。冲突优先级见[基准](06-baseline.md#bot-v5-baseline)。[技术方案](63-my-bot-architecture.md#bot-v5) · [逐图用例](117-bot-v5-review.md) · [开发工单](02-roadmap.md#bot-v5-plan)
 
 | 需求 | 用户能观察到的行为 | OpenSpec 验收 |
 | --- | --- | --- |

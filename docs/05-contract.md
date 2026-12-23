@@ -361,12 +361,12 @@ sessionTitle 携带 sessionId、title，listSession 携带 sessionId、listProje
 <a id="execution-vnext"></a>
 ## 真实执行与 Bot 契约草案
 
-V5 设计见[拟议增量契约](#bot-v5-port)。以下为设计期字段，采用逻辑名称。现有 [LiveSession](../frontend/src/client/live.ts) 和 [Go Service](../internal/live/store.go) 已落地方法以文末 LIVE-05 至 LIVE-08 为准。协议只允许已注册能力。旧客户端通过适配器继续收发消息，不能把旧 Mock 的批次命令映射为真实授权。
+V5 设计见[增量契约](#bot-v5-port)。以下为设计期字段，采用逻辑名称。现有 [LiveSession](../frontend/src/client/live.ts) 和 [Go Service](../internal/live/store.go) 已落地方法以文末 LIVE-05 至 LIVE-08 为准。协议只允许已注册能力。旧客户端通过适配器继续收发消息，不能把旧 Mock 的批次命令映射为真实授权。
 
 <a id="bot-v5-port"></a>
-## 我的 Bot V5 · 拟议增量契约
+## 我的 Bot V5 · 增量契约
 
-仅定义逻辑接口和权限。以下名称尚未注册为 Wails 方法，实施时同步 Go DTO、TypeScript 类型、样例与主流程。现行入口见下方 BOT-01 至 BOT-04，差异以[技术方案](63-my-bot-architecture.md#bot-v5)为准。
+下表为逻辑意图。实际 Wails 名称与返回类型见文末 BV5 绑定和 [Go 实现](../internal/live/bot_intent.go)。客户端按现有方法传参，不直接使用逻辑命令信封。查询答复只保存来源批次引用，交接给原会话时仍核对批次修订和执行绑定。
 
 ### 信任与并发
 

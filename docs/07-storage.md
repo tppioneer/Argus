@@ -137,7 +137,7 @@ LocalData 新增 SaveSettings(Preferences, string)。含业务配置的保存操
 <a id="bot-v5-storage"></a>
 ## 我的 Bot V5 · 增量数据设计
 
-**拟议，未迁移。** 核对 [migrateLive](../internal/live/projects.go) 与 [原生绑定](../internal/live/native_history.go)，本机真实库当前为 v11，含 native_bindings。实施时再按最新库版本分配下一迁移号。本轮不执行 DDL，不改数据库、目录、快照或版本。
+**实际库 v12。** [迁移入口](../internal/live/projects.go)保留 v11 的 native_bindings。[对话迁移](../internal/live/conversations.go)新增 bot_conversations、bot_links、bot_messages 三张表。旧批次按 ID 建立唯一对话与链接，草稿落库，滚动位置不写库。下表记录逻辑设计。引用使用 bot_links 和消息 ref，委派意图、执行绑定和权限沿用批次修订、现有执行及回执记录，不逐一新增同名表。
 
 继续使用用户目录 `.argus/db` 下的真实 SQLite 库。project_bots 管配置，bot_batches.data 及不可变 bot_revisions 管计划、任务和修订。保持任务 ID 稳定，旧来源下标仅在对应版本内解析。仅增加下列逻辑记录，能投影的字段不另建事实源。
 

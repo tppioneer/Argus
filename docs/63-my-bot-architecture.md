@@ -1,6 +1,6 @@
 # 我的 Bot · 项目级任务编排架构
 
-**状态**　V5 设计基准已确定，尚未开发。实现核对点为 main `0f2f44a`（Windows 0.6.0.112）。[变更提案](../openspec/changes/refactor-bot-conversations/proposal.md) · [规格与技术决策](../openspec/changes/refactor-bot-conversations/design.md) · [开发顺序](02-roadmap.md#bot-v5-plan) · [25 图验收](117-bot-v5-review.md)
+**状态**　V5 体验版见[实施记录](118-bot-v5-delivery.md)与[分项复验](119-bot-v5-acceptance.md)。下文复用盘点的起点为 main `0f2f44a`（Windows 0.6.0.112）。[变更提案](../openspec/changes/refactor-bot-conversations/proposal.md) · [规格与技术决策](../openspec/changes/refactor-bot-conversations/design.md) · [开发顺序](02-roadmap.md#bot-v5-plan) · [25 图验收](117-bot-v5-review.md)
 
 <a id="bot-v5"></a>
 ## V5 技术方案

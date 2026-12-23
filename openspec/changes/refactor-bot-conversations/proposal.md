@@ -11,4 +11,4 @@
 
 ## Impact
 
-本次只交付设计。后续 [BV5-01 至 BV5-08](../../../docs/02-roadmap.md#bot-v5-plan) 涉及 React、Wails、Go、SQLite 增量迁移和各适配器的角色能力核验。沿用 Windows 和现有工具链。普通会话、临时团队、并行对比与设计分支不变。无新运行时、真实服务操作、数据升级或版本发布。
+初版先交付设计。随后 [BV5-01 至 BV5-08](../../../docs/02-roadmap.md#bot-v5-plan) 涉及 React、Wails、Go、SQLite 增量迁移和各适配器的角色能力核验。沿用 Windows 和现有工具链。普通会话、临时团队、并行对比与设计分支不变。实现采用 v12 增量迁移，体验版范围和外部服务待验项见[验收记录](../../../docs/119-bot-v5-acceptance.md)。

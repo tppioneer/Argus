@@ -1,0 +1,517 @@
+import {
+  newBot,
+  type Conversation,
+  type Batch,
+  type BotMessage,
+  type BotTask,
+  type ProjectBot,
+} from '../client/projectBots.js'
+import type { LiveDecision, LiveSession } from '../client/live.js'
+
+// Design fixtures only. This module has no transport, filesystem or process access.
+export const scenes = [
+  '创建助手',
+  '对话首页',
+  '讨论材料',
+  '分工建议',
+  '暂缓两项',
+  '三项并行',
+  '澄清归属',
+  '原会话补充',
+  '满额排队',
+  '释放补位',
+  '转交主控',
+  '等待决定',
+  '跨对话待答',
+  '活动记录',
+  '待核实',
+  '汇总结果',
+  '修改确认',
+  '测试结果',
+  '交付确认',
+  '部分交付',
+  '等待 DSH',
+  '恢复委派',
+  '分析依据',
+  '历史对话',
+  '角色权限',
+]
+const titles = [
+  '返回列表后搜索条件丢失',
+  '大文件上传超时',
+  '翻页后数据重复',
+  '退款审批规则',
+  '订单重复提交',
+  '登录超时后无法重试',
+  '导出超时',
+]
+const summaries = [
+  '返回列表时路由恢复筛选条件和页码。',
+  '按答复建议自动重试一次，尚未改动。',
+  '同一时间的记录按唯一 ID 二次排序。',
+  '',
+  '',
+  '缺少超时日志，建议先补充信息。',
+  '导出接口的请求超时早于服务端返回，建议核对超时配置。',
+]
+const codes = [
+  '25761001',
+  '25761002',
+  '25761003',
+  '25761004',
+  '25761005',
+  '25761006',
+  '25761007',
+  '25761008',
+]
+export const sampleProject = {
+  ID: 'orbit',
+  Name: 'orbit-web',
+  Directory: 'D:\\Projects\\orbit-web',
+  Branch: 'main',
+  Available: true,
+}
+export function botFixture(scene: number) {
+  const bot = { ...newBot('orbit', 'sample-codex'), ID: 'demo', Name: '巡检助手', Limit: 3 }
+  const bots: ProjectBot[] = scene === 1 || scene === 25 ? [] : [bot]
+  const messages: BotMessage[] = []
+  const batches: Batch[] = []
+  const threads: Conversation[] = [
+    {
+      ID: 'main',
+      BotID: bot.ID,
+      Title: scene <= 2 ? '新对话' : 'DTS 排查与修复',
+      Revision: 1,
+      Draft: '',
+      Messages: messages,
+      Batches: [],
+    },
+  ]
+  let seq = 0
+  function post(Kind: string, Body: string, Ref = '', items = messages) {
+    items.push({ ID: 'm' + ++seq, Stamp: Math.floor(Date.now() / 1000) + seq, Kind, Body, Ref })
+  }
+  function task(i: number, State: string): BotTask {
+    const Sources = i === 0 ? [1, 6] : [i >= 5 ? i + 2 : i + 1]
+    const issued = ['running', 'analyzed', 'checking', 'verified', 'decision'].includes(State)
+    const received = ['verified', 'analyzed'].includes(State)
+    return {
+      ID: 'T-' + (i + 1),
+      Title: titles[i]!,
+      State,
+      Sources,
+      Mode: State === 'verified' ? 'verify' : 'read',
+      Agent: ['codex', 'dsh', 'opencode-acp', 'codex', 'dsh', 'codex', 'dsh'][i]!,
+      Program: 'mock',
+      Branch:
+        'fix/' + ['search-state', 'upload', 'page-order', 'policy', 'order', 'login', 'export'][i],
+      Summary: received ? summaries[i]! : '',
+      Checks: Sources.map((n) => '核对 ' + codes[n - 1] + ' 的复现与验收条件'),
+      Reason: '按问题描述与复现路径分组',
+      Depends: i === 4 ? [4] : [],
+      SessionID: issued ? '会话-' + (i + 1) : '',
+      ExecutionID: issued ? '运行-' + (i + 1) : '',
+      ResultID: received ? '回执-' + (i + 1) : '',
+      Attempt: issued ? '模拟绑定-' + (i + 1) : '',
+      Workspace: State === 'verified' ? 'orbit-web-worktrees/' + i : '',
+      Previous: null,
+      Results: null,
+      Rule: null,
+      ScopeCount: Sources.length,
+      ScopeRevision: 1,
+      ReviewedUntil: 0,
+      RelatedTask: '',
+      Question: '',
+    }
+  }
+  const tasks = titles
+    .slice(0, scene >= 9 ? 6 : 5)
+    .map((_, i) =>
+      task(
+        i,
+        scene < 6
+          ? 'candidate'
+          : i === 3 || i === 4
+            ? 'deferred'
+            : scene >= 18 && [0, 2].includes(i)
+              ? 'verified'
+              : scene >= 16 ||
+                  (i === 2 && scene >= 10) ||
+                  (i === 0 && scene >= 13) ||
+                  (scene === 15 && i === 1)
+                ? 'analyzed'
+                : i === 5 && scene === 9
+                  ? 'ready'
+                  : i === 1 && scene >= 12 && scene <= 13
+                    ? 'decision'
+                    : scene === 15
+                      ? 'checking'
+                      : 'running',
+      ),
+    )
+  if (scene === 7) tasks[0]!.Checks.push('翻页后返回列表的筛选条件')
+  if (scene === 9) tasks[5]!.QueuePosition = 1
+  if (scene >= 8)
+    tasks[0]!.Follows = [
+      {
+        ID: 'note',
+        Source: 'main',
+        SessionID: '会话-1',
+        ExecutionID: '运行-1',
+        State: 'delivered',
+      },
+    ]
+  const sources = codes.map(
+    (v, i) => v + ' ' + (i === 5 ? '从详情返回筛选条件丢失' : titles[i > 5 ? i - 1 : i]),
+  )
+  const batch: Batch = {
+    ID: 'DTS',
+    BotID: 'demo',
+    ProjectID: 'orbit',
+    Revision: 1,
+    Version: scene < 5 ? 1 : 2,
+    RevisionNote: '',
+    Program: bot.Program,
+    Worker: 'codex',
+    Authorization: scene >= 6 ? '模拟只读' : '',
+    Notice: '',
+    Sources: sources.slice(0, scene >= 9 ? 7 : 6),
+    Tasks: tasks,
+    State: scene >= 16 ? 'done' : scene >= 6 ? 'running' : 'review',
+    Mode: 'read',
+    Target: '',
+    Active: tasks.filter((t) => t.State === 'running').length,
+  }
+  const question: LiveDecision = {
+    ID: 'ask',
+    State: 'pending',
+    SessionID: batch.ID,
+    ExecutionID: 'T-2',
+    Revision: 1,
+    Turn: '',
+    Kind: 'business',
+    Scope: 'mock',
+    Blocking: true,
+    Answers: null,
+    Questions: [
+      {
+        ID: 'rule',
+        Header: '大文件上传超时',
+        Question: '上传超时后怎么处理？',
+        IsOther: true,
+        Options: [
+          { Label: '自动重试一次（推荐）', Description: '仅重试当前文件' },
+          { Label: '提示手动重试', Description: '保留已上传内容' },
+        ],
+      },
+    ],
+  }
+  if (scene >= 3 && scene !== 25) {
+    post('user', '先看看这 6 张 DTS 有没有重复，暂时别派任务。')
+    post(
+      'discussion',
+      '25761001 和 25761006 都提到从详情返回后筛选条件丢失，描述相似。还没有启动子 Agent。',
+    )
+    if (scene >= 4) {
+      threads[0]!.Batches = [batch.ID]
+      batches.push(batch)
+      post('user', '那就合并这两张，帮我安排一下分工。')
+      post(
+        'discussion',
+        '建议合并排查两张搜索问题单，各自保留验收点。订单重复提交等退款规则明确后再看。',
+      )
+    }
+    if (scene >= 5) post('user', '退款与订单先放一放，先分析前三项。', batch.ID)
+    if (scene === 6) {
+      post('user', '上次上传的结论是什么？')
+      post('query', '上次记录了请求超时，尚未确认根因。当前三个子会话仍在独立分析。')
+    }
+    if (scene === 7) {
+      post('user', '翻页也看一下')
+      post('clarify', '补充到哪项任务？尚未投递。')
+    }
+    if (scene === 8) post('follow', '已关联 25761001，复现步骤已送达原会话。')
+    if (scene === 9) post('discussion', '三个执行名额都在使用。登录排查排在下一位。')
+    if (scene === 10) post('discussion', '分页分析已返回。登录排查已在新的子会话开始。')
+    if (scene === 11)
+      post('proposal', '来自搜索子会话的请求超出任务授权，未执行。\n重构整个筛选组件。', batch.ID)
+    if (scene >= 13) {
+      const follow: Conversation = {
+        ...threads[0]!,
+        ID: 'follow',
+        Title: '上传策略跟进',
+        Messages: [],
+        Batches: [],
+      }
+      post('user', '刚才那批 DTS 还有什么在等我？', '', follow.Messages!)
+      post('query', '只有大文件上传超时的处理策略需要你决定。', batch.ID, follow.Messages!)
+      if (scene === 13) threads.unshift(follow)
+      else threads.push(follow)
+    }
+    if (scene >= 14) {
+      post('activity', '上传策略已答复 · 唤醒调度')
+      post('activity', '决定已消费 · 主控待机')
+    }
+    if (scene === 15) post('discussion', '已收到四份回复，其中三份已核实。登录任务仍在核对回执。')
+    if (scene >= 16)
+      post(
+        'summary',
+        '已核对 4 项执行回执，另有 2 项未执行。' +
+          tasks
+            .filter((t) => t.ResultID)
+            .map((t) => '\n• ' + t.Title + ' · ' + t.Agent + '\n' + t.Summary)
+            .join(''),
+        batch.ID,
+      )
+    if (scene >= 18) post('discussion', '搜索和分页已分别通过相关测试。两项尚未合并验证。')
+    if (scene >= 20) post('discussion', '搜索分支已创建模拟 MR，等待人工检视。分页分支仍在本地。')
+    if (scene >= 21) {
+      const single = task(6, scene === 21 ? 'unavailable' : scene === 22 ? 'running' : 'analyzed')
+      single.Sources = [1]
+      batches.unshift({
+        ...batch,
+        ID: 'export',
+        Worker: 'dsh',
+        Tasks: [single],
+        Sources: [sources[7]!],
+        State: scene < 23 ? 'running' : 'done',
+        Active: scene === 22 ? 1 : 0,
+      })
+      threads[0]!.Batches!.push('export')
+      post('user', '请安排子 Agent 排查 25761008 的导出超时。', 'export')
+      if (scene >= 23) post('query', single.Summary, 'export')
+    }
+    if (scene === 24)
+      threads.push({ ...threads[0]!, ID: 'chat', Title: '讨论筛选策略', Batches: [], Messages: [] })
+  }
+  const sessions = tasks
+    .filter((t) => t.State === 'verified')
+    .map((t) => {
+      const first = t.ID === 'T-1'
+      const run = {
+        Command: 'node --test',
+        Output: '样例输出',
+        Exit: 0,
+        Passed: first ? 12 : 8,
+        Failed: [],
+        Complete: true,
+      }
+      const change = {
+        State: 'verified',
+        CommandID: t.ID,
+        Turn: 'sample',
+        Base: 'main',
+        Before: '',
+        After: '',
+        Summary: '模拟修改',
+        Check: 'node --test',
+        Version: 1,
+        Program: 'node',
+        Output: '模拟通过',
+        ExecutionID: t.ExecutionID,
+        Path: first ? 'src/Search.ts' : 'src/Page.ts',
+        Branch: t.Branch,
+        Commit: 'c3ade703',
+        Exit: 0,
+        Args: ['--test'],
+        Tests: {
+          Name: 'node --test',
+          Existing: [],
+          Added: [],
+          Note: '独立分支通过 ' + run.Passed + ' 项',
+          Baseline: run,
+          Related: run,
+          Full: run,
+        },
+      }
+      return {
+        ID: t.SessionID,
+        TaskBranch: t.Branch,
+        ProjectID: sampleProject.ID,
+        ExecutionID: t.ExecutionID,
+        TaskID: t.ID,
+        Workspace: t.Workspace,
+        Title: t.Title,
+        Directory: sampleProject.Directory,
+        Installation: {
+          Agent: t.Agent,
+          Source: 'sample',
+          Path: '',
+          Version: '',
+          Transport: 'mock',
+          Features: {
+            Text: true,
+            Stream: false,
+            Queue: false,
+            Steer: false,
+            Interrupt: false,
+            Resume: false,
+            Pagination: false,
+            Questions: false,
+            StructuredEdit: false,
+            ReadOnly: true,
+          },
+          DeclaresQuestions: false,
+          Reason: '',
+        },
+        SubmitPlan: null,
+        Archived: false,
+        Cleaned: false,
+        Origin: 'bot',
+        LimitReason: '',
+        Snapshots: null,
+        Imported: false,
+        Promoted: false,
+        Decisions: null,
+        Program: t.Program,
+        Model: 'Mock',
+        Provider: 'sample',
+        Version: '',
+        Thread: 'sample',
+        Turn: 'sample',
+        State: 'ready',
+        Notice: '',
+        Paused: false,
+        Messages: null,
+        Queue: null,
+        Seq: 1,
+        Changes: [change],
+        Ship:
+          scene >= 20 && first
+            ? {
+                Note: '模拟提交',
+                Commit: 'ce48ac39',
+                Push: t.Branch,
+                MR: 'MR !128',
+                Stage: 'done',
+                Plan: { Method: 'mr', Target: 'main', Sync: false },
+              }
+            : null,
+      } satisfies LiveSession
+    })
+  return {
+    bots,
+    batches,
+    threads,
+    question,
+    sessions,
+    async call<T>(method: string, ...args: unknown[]): Promise<T> {
+      const input = args[0] as Record<string, string>
+      const b = batches.find((x) => x.ID === input?.BatchID) ?? batch
+      let result: unknown
+      switch (method) {
+        case 'WorkerPrograms':
+          result = ['dsh', 'opencode-acp'].map((Agent) => ({ Agent }))
+          break
+        case 'ProjectBots':
+          result = bots
+          break
+        case 'BotBatches':
+          result = batches
+          break
+        case 'BotConversations':
+          result = threads
+          break
+        case 'SaveBot': {
+          const saved = { ...(args[0] as ProjectBot), ID: input.ID || 'demo' }
+          bots.splice(0, 1, saved)
+          result = saved
+          break
+        }
+        case 'BotLimit':
+          bot.Limit = Number(args[1])
+          result = bot
+          break
+        case 'SaveBotDraft': {
+          const c = threads.find((x) => x.ID === args[1])!
+          c.Draft = String(args[2])
+          result = ++c.Revision
+          break
+        }
+        case 'OpenBotConversation': {
+          const c: Conversation = {
+            ID: crypto.randomUUID(),
+            BotID: 'demo',
+            Revision: 1,
+            Title: '新对话',
+            Batches: [],
+            Messages: [],
+            Draft: '',
+          }
+          threads.unshift(c)
+          result = c
+          break
+        }
+        case 'PostBotMessage': {
+          const c = threads.find((x) => x.ID === input.ConversationID)!
+          post('user', input.Text!, '', c.Messages!)
+          c.Draft = ''
+          if (c.Title === '新对话') c.Title = input.Text!.slice(0, 16)
+          if (input.Text!.includes('分工') && !batches.length) {
+            batches.push(batch)
+            c.Batches = [batch.ID]
+          }
+          post(
+            'discussion',
+            '模拟演练 · 可从场景菜单选择下一项，不会启动本机 Agent。',
+            '',
+            c.Messages!,
+          )
+          result = c.Batches?.at(-1) || ''
+          break
+        }
+        case 'PlanDelivery':
+          result = {
+            Root: sampleProject.Directory,
+            Remote: 'team/orbit-web',
+            Head: 'c3ade703',
+            Token: 'sample',
+          }
+          break
+        case 'ApprovePlan':
+          b.Authorization = '模拟'
+          b.State = input.Start ? 'running' : 'approved'
+          b.Tasks?.forEach((t) => {
+            t.State = (input.Deferred as unknown as string[])?.includes(t.ID)
+              ? 'deferred'
+              : 'running'
+          })
+          result = b
+          break
+        case 'BatchReport':
+          result = tasks.map((t) => t.Title + ' · ' + t.Summary).join('\n')
+          break
+        case 'ControlBatch':
+          b.State = input.Action === 'pause' ? 'paused' : 'running'
+          result = b
+          break
+        case 'PreviewBotChanges':
+          result = {
+            Repository: sampleProject.Directory,
+            Token: 'mock',
+            Items: Object.entries(input.Paths!).map(([id, File]) => ({
+              TaskID: id,
+              File,
+              Head: 'c3ade703',
+              Test: 'node --test',
+            })),
+          }
+          break
+        case 'GitPreview':
+          result = {
+            Branch: tasks.find((t) => t.SessionID === args[0])?.Branch,
+            Session: args[0],
+            Directory: sampleProject.Directory,
+            Owned: 1,
+            Remote: 'team/orbit-web',
+            Branches: ['main'],
+            Token: 'sample',
+          }
+          break
+        default:
+          throw new Error('模拟体验只显示样例，不执行外部操作。')
+      }
+      return structuredClone(result) as T
+    },
+  }
+}

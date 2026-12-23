@@ -132,7 +132,7 @@ func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
 		if e != nil {
 			return "", e
 		}
-		answer := describeTasks(list, c.Text)
+		answer, ref := describeTasks(list, c.Text)
 		if kind == "clarify" {
 			answer = "要补到哪一项？请指定原任务，尚未投递。"
 			var candidates []FollowRequest
@@ -151,7 +151,10 @@ func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
 		if kind == "propose" {
 			answer = "已记录修改意向。请先核对要修改的任务和范围，尚未授权执行。"
 		}
-		return s.recordReply(c, kind, answer)
+		if kind != "query" {
+			ref = c.BatchID
+		}
+		return s.recordReply(c, kind, answer, ref)
 	}
 	// The isolated text role may discuss supplied material, never call dispatch tools.
 	s.mu.Lock()
@@ -182,7 +185,7 @@ func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
 	return c.BatchID, nil
 }
 
-func (s *Service) recordReply(c PlanIntent, kind, body string) (string, error) {
+func (s *Service) recordReply(c PlanIntent, kind, body, ref string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || s.broken {
@@ -196,7 +199,7 @@ func (s *Service) recordReply(c PlanIntent, kind, body string) (string, error) {
 	if e = addMessage(tx, c.ID, c.ConversationID, "user", c.Text, c.BatchID); e != nil {
 		return "", e
 	}
-	if e = addMessage(tx, uid(), c.ConversationID, kind, body, c.BatchID); e != nil {
+	if e = addMessage(tx, uid(), c.ConversationID, kind, body, ref); e != nil {
 		return "", e
 	}
 	return c.BatchID, tx.Commit()

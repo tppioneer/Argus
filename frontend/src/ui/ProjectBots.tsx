@@ -1,3 +1,4 @@
+import { useBotPort } from './BotPort.js'
 import { programNames } from './AgentHistory.js'
 import { encodeFiles, useAttachments } from './LiveAttachments.js'
 import { Mascot, BotExamples } from './BotHome.js'
@@ -12,7 +13,7 @@ import { useRef, useEffect, useLayoutEffect, useState } from 'react'
 import { BotRoles } from './BotRoles.js'
 import { ShieldCheck, Plus, ArrowUp, ArrowDown, FileText, ListChecks, Search } from 'lucide-react'
 import type { LiveProject, LiveSession } from '../client/live.js'
-import { host, newBot, emptyExample, type ProjectBot } from '../client/projectBots.js'
+import { newBot, emptyExample, type ProjectBot } from '../client/projectBots.js'
 import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
 import './project-bots.css'
@@ -36,6 +37,7 @@ type Props = {
 }
 const icons = { 任务: ListChecks, 分析: Search, 资料: FileText }
 export function ProjectBots(props: Props) {
+  const host = useBotPort()
   const { visible, projects, initial, programs, folder } = props
   const [candidate, second] = useState<string[]>([])
   useEffect(() => {
@@ -261,7 +263,10 @@ export function ProjectBots(props: Props) {
     })
   }
   return (
-    <main data-panel={!!drawer} className={'project-bots ' + (bot && !chatting ? 'bot-home' : '')}>
+    <main
+      data-panel={drawer === '项目任务'}
+      className={'project-bots ' + (bot && !chatting ? 'bot-home' : '')}
+    >
       <div className="review-bar">
         <Mascot />
         {bot ? (
@@ -291,6 +296,11 @@ export function ProjectBots(props: Props) {
               onClick={() => panel(drawer === '项目任务' ? '' : '项目任务')}
             >
               <Layers size={15} />
+              {active.some((x) => x.Active) ? (
+                <span className="bot-count">
+                  {active.reduce((n, x) => n + (x.Active || 0), 0)} 项执行中
+                </span>
+              ) : null}
               项目任务
             </button>
             <button onClick={() => panel(drawer === '历史对话' ? '' : '历史对话')}>
@@ -386,38 +396,45 @@ export function ProjectBots(props: Props) {
                     .catch((e) => report(String(e)))
                     .finally(() => lock(false))
                 }}
-              />
-              {batch && (
-                <div className="bot-bubble">
-                  <strong>
-                    <Mascot />
-                    {bot.Name}
-                  </strong>
-                  <BotPlan
-                    limit={bot.Limit || 3}
-                    sessions={props.sessions}
-                    control={control}
-                    visit={(sid) => props.pick(batch.ProjectID, sid)}
-                    key={batch.ID + batch.Version}
-                    batch={batch}
-                    root={project?.Directory ?? ''}
-                    busy={busy}
-                    candidates={candidate}
-                    approve={(Mode, Target, Scope, Workers, Deferred, Start) =>
-                      action('ApprovePlan', {
-                        BatchID: batch.ID,
-                        Revision: batch.Revision,
-                        Mode,
-                        Target,
-                        Scope,
-                        Workers,
-                        Deferred,
-                        Start,
-                      })
-                    }
-                  />
-                </div>
-              )}
+                batchID={batch?.ID}
+              >
+                {batch && (
+                  <div className="bot-bubble">
+                    <strong>
+                      <Mascot />
+                      {bot.Name}
+                    </strong>
+                    <BotPlan
+                      hasSummary={
+                        !!conversation?.Messages?.some(
+                          (m) => m.Kind === 'summary' && m.Ref === batch.ID,
+                        )
+                      }
+                      limit={bot.Limit || 3}
+                      sessions={props.sessions}
+                      control={control}
+                      visit={(sid) => props.pick(batch.ProjectID, sid)}
+                      key={batch.ID + batch.Version}
+                      batch={batch}
+                      root={project?.Directory ?? ''}
+                      busy={busy}
+                      candidates={candidate}
+                      approve={(Mode, Target, Scope, Workers, Deferred, Start) =>
+                        action('ApprovePlan', {
+                          BatchID: batch.ID,
+                          Revision: batch.Revision,
+                          Mode,
+                          Target,
+                          Scope,
+                          Workers,
+                          Deferred,
+                          Start,
+                        })
+                      }
+                    />
+                  </div>
+                )}
+              </BotTranscript>
             </div>
           ) : (
             <div className="relay-welcome">

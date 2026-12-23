@@ -393,7 +393,8 @@ func (s *Service) AskBot(c BatchAction) (string, error) {
 	if e != nil {
 		return "", e
 	}
-	return describeTasks(history, c.Text), nil
+	text, _ := describeTasks(history, c.Text)
+	return text, nil
 }
 
 // ConfigureExport is installed by the native host, never by web content.
@@ -528,11 +529,33 @@ func (s *Service) batchReport(id string, rev int, save bool, expected *string) (
 	return path, nil
 }
 
-func describeTasks(history []Batch, question string) string {
+func describeTasks(history []Batch, question string) (string, string) {
+	var first, decision string
+	var multiple bool
 	var lines []string
+	byNumber := issueNumber.MatchString(question)
+	wantPending := includes(question, "待答", "等我", "需要我")
+	labels := map[string]string{"candidate": "待确认", "running": "分析中", "analyzed": "已分析", "checking": "待核实", "ready": "待派发", "decision": "需要你决定", "deferred": "暂缓", "unavailable": "等待执行者", "verified": "已验证", "scoped": "相关通过，待集成", "interrupted": "已中断", "cancelled": "已取消", "blocked": "等待依赖", "queued": "排队中", "waiting": "待确认"}
 	for _, item := range history {
 		for _, t := range item.Tasks {
-			state := t.State
+			if byNumber && !item.references(t, question) {
+				continue
+			}
+			if wantPending && t.State != "decision" && t.State != "waiting" && t.State != "candidate" && t.State != "scope" {
+				continue
+			}
+			if first == "" {
+				first = item.ID
+			} else if first != item.ID {
+				multiple = true
+			}
+			if decision == "" && t.State == "decision" {
+				decision = item.ID
+			}
+			state := labels[t.State]
+			if state == "" {
+				state = t.State
+			}
 			if t.pending() {
 				state = "新增范围待核对"
 			}
@@ -540,7 +563,19 @@ func describeTasks(history []Batch, question string) string {
 		}
 	}
 	if len(lines) == 0 {
-		return "当前尚无已记录的任务。"
+		if wantPending {
+			return "项目任务记录中没有匹配的待答项。若有待确认操作，请查看决定卡片。", ""
+		}
+		if byNumber {
+			return "项目任务记录中未找到该单号。", ""
+		}
+		return "当前尚无已记录的任务。", ""
 	}
-	return "项目任务记录（未发起新执行）\n" + strings.Join(lines, "\n")
+	if multiple {
+		first = ""
+	}
+	if wantPending && decision != "" {
+		first = decision
+	}
+	return "项目任务记录（未发起新执行）\n" + strings.Join(lines, "\n"), first
 }

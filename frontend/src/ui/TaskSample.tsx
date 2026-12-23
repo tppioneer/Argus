@@ -1,4 +1,3 @@
-import { BatchStages } from './BatchStages.js'
 import { Mascot } from './BotHome.js'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, Bot, RotateCcw } from 'lucide-react'
@@ -36,7 +35,7 @@ export function TaskSample(props: Props) {
     </>
   )
 }
-const phases = ['提出目标', '核对上下文', '确认拆分', '并行执行', 'Git 交付']
+
 function Sample({ notify, inboxVisit }: Props) {
   const [step, move] = useState(0)
   const [goal, write] = useState('帮我处理这 6 张问题单。上传功能要兼容新旧版本。')
@@ -119,7 +118,7 @@ function Sample({ notify, inboxVisit }: Props) {
         <div className="sample-steps">
           <ProjectIcon id="orbit" />
           Orbit Web
-          <BatchStages stage={step - 1} phases={phases} />
+          <b>六张问题单</b>
           <small>模拟演练</small>
         </div>
       )}

@@ -1,3 +1,4 @@
+import { useBotPort } from './BotPort.js'
 import { DeliveryFields, DeliveryMethods } from './DeliveryMethods.js'
 import { useState, useEffect, useRef } from 'react'
 import { host, type Batch } from '../client/projectBots.js'
@@ -210,6 +211,7 @@ function TaskSources({ batch, id }: { batch: Batch; id: string }) {
 // Only remember IDs in this window. Delivery mode always starts at commit.
 const submittedByBatch = new Map<string, string[]>()
 export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSession[] }) {
+  const host = useBotPort()
   const [rows, load] = useState<Scope[]>([]),
     [selected, pick] = useState<string[]>([]),
     [error, tell] = useState(''),
@@ -266,7 +268,7 @@ export function Branches({ batch, sessions }: { batch: Batch; sessions: LiveSess
     lastSubmission.current = []
     for (const r of list) {
       try {
-        await submit(r, p)
+        await host('SubmitGit', { Session: r.Session, Token: r.Token, Plan: p, SaveOnly: false })
         lastSubmission.current.push(r.Session)
       } catch (e) {
         notes.push(r.Branch + ' · ' + String(e))

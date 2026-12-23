@@ -1,14 +1,16 @@
+import { useBotPort } from './BotPort.js'
 import { BotChanges } from './BotChanges.js'
 import { IntegrationPanel, TestResults } from './Verification.js'
 import { Branches } from './GitDelivery.js'
 import { useState, useEffect } from 'react'
 import { programNames } from './AgentHistory.js'
 import { LiveReply } from './LiveReply.js'
-import { host, type Batch } from '../client/projectBots.js'
+import { type Batch } from '../client/projectBots.js'
 import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
 export function BotPlan({
   batch: b,
+  hasSummary,
   limit: capacity,
   candidates,
   sessions,
@@ -22,6 +24,7 @@ export function BotPlan({
   visit: (id: string) => void
   sessions: import('../client/live.js').LiveSession[]
   limit: number
+  hasSummary: boolean
   batch: Batch
   candidates: string[]
   root: string
@@ -35,6 +38,7 @@ export function BotPlan({
   ) => Promise<boolean>
   busy: boolean
 }) {
+  const host = useBotPort()
   const [review, open] = useState(false)
   const items = b.Tasks ?? []
   const [workers, choose] = useState<Record<string, string>>({})
@@ -158,7 +162,15 @@ export function BotPlan({
   return (
     <section className="bot-plan">
       <header>
-        <b>{b.Authorization ? '委派记录' : '建议分工'}</b>
+        <b>
+          {b.Authorization
+            ? items.length === 1 && items[0]?.State === 'unavailable'
+              ? '等待指定执行者'
+              : b.State === 'running'
+                ? '已委派 ' + items.filter((t) => !!t.SessionID).length + ' 项分析'
+                : '委派记录'
+            : '建议分工'}
+        </b>
         <h2>
           {b.Sources.length} 条来源 ·{' '}
           {b.State === 'planning'
@@ -174,8 +186,14 @@ export function BotPlan({
       </p>
       {b.Authorization && (
         <div className="delegate-overview">
+          <div className="bot-load" aria-label="执行名额">
+            {Array.from({ length: capacity }, (_, i) => (
+              <i key={i} className={i < (b.Active || 0) ? 'used' : ''} />
+            ))}
+          </div>
           <span>
-            {programNames[primary]} · {b.Mode === 'read' ? '仅分析' : '按任务授权'}
+            {new Set(items.map(selected)).size > 1 ? '多 Agent' : programNames[primary]} ·{' '}
+            {b.Mode === 'read' ? '仅分析' : '按任务授权'}
           </span>
           <span>
             执行 {b.Active || 0}/{capacity} · 已分析{' '}
@@ -219,7 +237,7 @@ export function BotPlan({
           )}
         </div>
       )}
-      <BotChanges key={b.ID + ':' + b.Revision} batch={b} />
+      {!hasSummary && <BotChanges key={'modify:' + b.ID + ':' + b.Revision} batch={b} />}
       <Branches batch={b} sessions={sessions} />
       {showResults && (
         <Dialog
@@ -269,9 +287,10 @@ export function BotPlan({
       </details>
       {!fold &&
         b.State !== 'planning' &&
-        items.map((task, i) => (
+        items.map((task) => (
           <details
             className="bot-task"
+            data-state={postponed.includes(task.ID) ? 'deferred' : task.State}
             key={task.ID}
             open={task.State === 'unavailable' || !!task.QueuePosition || undefined}
           >
@@ -290,7 +309,8 @@ export function BotPlan({
                   }
                 />
               )}
-              {i + 1}　{task.Title}　
+              {postponed.includes(task.ID) ? '暂缓 · ' : ''}
+              {task.Title}　
               <small>
                 {task.Sources.map((n) => b.Sources[n - 1]?.match(/#?\d{4,}/)?.[0])
                   .filter(Boolean)

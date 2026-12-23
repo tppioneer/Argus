@@ -1,28 +1,31 @@
+import { BotChanges } from './BotChanges.js'
 import { Clock3, Layers, X } from 'lucide-react'
 import type { Batch, Conversation, BotTask } from '../client/projectBots.js'
 import { programNames } from './AgentHistory.js'
 export const taskState = (t: BotTask) =>
-  ({
-    decision: '需要你决定',
-    candidate: '待确认',
-    cancelled: '已取消',
-    scope: '待确认范围',
-    ready: '待派发',
-    queued: '排队中',
-    running: '分析中',
-    analyzed: '已分析',
-    verified: '已验证',
-    deferred: '暂缓',
-    interrupted: '中断',
-    waiting: '待确认',
-    scoped: '已核对',
-    blocked: '等待依赖',
-    pending: '待派发',
-    unavailable: '等待执行者',
-    checking: '待核实',
-  })[t.State] ||
-  t.State ||
-  '待确认'
+  t.QueuePosition
+    ? '排队中'
+    : {
+        decision: '需要你决定',
+        candidate: '待确认',
+        cancelled: '已取消',
+        scope: '待确认范围',
+        ready: '待派发',
+        queued: '排队中',
+        running: '分析中',
+        analyzed: '已分析',
+        verified: '已验证',
+        deferred: '暂缓',
+        interrupted: '中断',
+        waiting: '待确认',
+        scoped: '已核对',
+        blocked: '等待依赖',
+        pending: '待派发',
+        unavailable: '等待执行者',
+        checking: '待核实',
+      }[t.State] ||
+      t.State ||
+      '待确认'
 export function BotDrawer({
   mode,
   close,
@@ -38,6 +41,8 @@ export function BotDrawer({
   select: (c: Conversation, b?: string) => void
   name: string
 }) {
+  const priority = (state: string) =>
+    ({ 需要你决定: 1, 待核实: 2, 等待执行者: 3, 排队中: 4, 分析中: 5, 暂缓: 9 })[state] ?? 7
   const history = mode === '历史对话'
   const [activity, show] = useState(false)
   const events = threads
@@ -93,32 +98,42 @@ export function BotDrawer({
       ) : tasks.length === 0 ? (
         <p>暂无项目任务</p>
       ) : (
-        Array.from(new Set(tasks.map((x) => taskState(x.t)))).map((state) => (
-          <div key={state}>
-            <h4>{state}</h4>
-            {tasks
-              .filter((x) => taskState(x.t) === state)
-              .map(({ b, t }) => {
-                const c = threads.find((x) => x.Batches?.includes(b.ID))
-                return (
-                  <button key={t.ID} disabled={!c} onClick={() => c && select(c, b.ID)}>
-                    <strong>{t.Title}</strong>
-                    <small>
-                      {programNames[t.Agent || b.Worker || 'codex']} ·{' '}
-                      {t.Sources.map((n) => b.Sources[n - 1]).join('、')}
-                    </small>
-                  </button>
-                )
-              })}
-          </div>
-        ))
+        Array.from(new Set(tasks.map((x) => taskState(x.t))))
+          .sort((a, b) => priority(a) - priority(b))
+          .map((state) => (
+            <div key={state}>
+              <h4>{state}</h4>
+              {tasks
+                .filter((x) => taskState(x.t) === state)
+                .map(({ b, t }) => {
+                  const c = threads.find((x) => x.Batches?.includes(b.ID))
+                  return (
+                    <button
+                      key={b.ID + t.ID}
+                      data-attention={priority(state) < 4}
+                      disabled={!c}
+                      onClick={() => c && select(c, b.ID)}
+                    >
+                      <strong>{t.Title}</strong>
+                      <small>
+                        {t.QueuePosition ? '第 ' + t.QueuePosition + ' 位 · ' : ''}
+                        {programNames[t.Agent || b.Worker || 'codex']} ·{' '}
+                        {t.Sources.map(
+                          (n) => b.Sources[n - 1]?.match(/#?\d{4,}/)?.[0] || b.Sources[n - 1],
+                        ).join('、')}
+                      </small>
+                    </button>
+                  )
+                })}
+            </div>
+          ))
       )}
     </section>
   )
 }
 import type { BotMessage } from '../client/projectBots.js'
 import { Mascot } from './BotHome.js'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 export function BotTranscript({
   name,
   messages,
@@ -126,7 +141,11 @@ export function BotTranscript({
   open,
   follow,
   propose,
+  batchID,
+  children,
 }: {
+  batchID?: string
+  children: ReactNode
   name: string
   messages?: BotMessage[] | null
   batches: Batch[]
@@ -136,6 +155,7 @@ export function BotTranscript({
 }) {
   const [dismissed, dismiss] = useState<string[]>([])
   const visible = messages?.filter((m) => !['material', 'activity'].includes(m.Kind))
+  const anchor = batchID && visible?.find((m) => m.Kind === 'user' && m.Ref === batchID)
   const end = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const node = end.current?.parentElement
@@ -145,78 +165,111 @@ export function BotTranscript({
     <>
       {visible?.map((m, index) => {
         const before = visible[index - 1]
-        const candidates = batches.flatMap((b) =>
+        const targets = batches.flatMap((b) =>
           (b.Tasks || []).filter((t) => !!t.SessionID).map((t) => ({ b, t })),
         )
+        // Match the quoted issue or leading phrase against both title and acceptance checks.
+        // A suggestion never dispatches a message until the user picks a recipient.
+        const topic = before?.Body.trim().match(/\d{4,}/)?.[0] ?? before?.Body.trim().slice(0, 2)
+        const matches = topic
+          ? targets.filter(({ b, t }) =>
+              [t.Title, ...(t.Checks ?? []), ...t.Sources.map((n) => b.Sources[n - 1])].some(
+                (text) => text?.includes(topic),
+              ),
+            )
+          : []
+        const candidates = matches.length ? matches : targets
         const action = batches.find((b) => b.ID === m.Ref)
-        return m.Kind === 'user' ? (
-          <div className="bot-user" key={m.ID}>
-            {m.Body}
-          </div>
-        ) : (
-          <div className="bot-bubble" key={m.ID}>
-            <strong>
-              <Mascot />
-              {name}
-              <small>
-                {new Date(m.Stamp * 1000).toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </small>
-            </strong>
-            {m.Kind === 'summary' ? (
-              <div className="bot-summary">
-                <header>
-                  <b>子 Agent 分析汇总</b>
-                  <small>{m.Body.split('\n')[0]}</small>
-                </header>
-                {m.Body.split('\n• ')
-                  .slice(1)
-                  .map((row, i) => (
-                    <div key={i}>
-                      <span>{row.split('\n')[0]}</span>
-                      <small>{row.split('\n').slice(1).join(' ')}</small>
-                    </div>
-                  ))}
+        return (
+          <Fragment key={m.ID}>
+            {m.Kind === 'user' ? (
+              <div className="bot-user" key={m.ID}>
+                {m.Body}
               </div>
             ) : (
-              <div className="bot-text">{m.Body}</div>
-            )}
-            {m.Kind === 'clarify' && before && m === visible.at(-1) && (
-              <div className="bot-candidates">
-                {candidates.map(({ b, t }) => (
-                  <button key={t.ID} onClick={() => follow(b, t, before.Body)}>
-                    {t.Title}
-                    <small>
-                      {t.Sources.map((n) => b.Sources[n - 1]?.match(/\d{4,}/)?.[0])
-                        .filter(Boolean)
-                        .join('、')}
-                    </small>
+              <div className="bot-bubble" key={m.ID}>
+                <strong>
+                  <Mascot />
+                  {name}
+                  <small>
+                    {new Date(m.Stamp * 1000).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </small>
+                </strong>
+                {m.Kind === 'summary' ? (
+                  <div className="bot-summary">
+                    <header>
+                      <b>子 Agent 分析汇总</b>
+                      <small>{m.Body.split('\n')[0]}</small>
+                    </header>
+                    {m.Body.split('\n• ')
+                      .slice(1)
+                      .map((row, i) => (
+                        <div key={i}>
+                          <span>{row.split('\n')[0]}</span>
+                          <small>{row.split('\n').slice(1).join(' ')}</small>
+                        </div>
+                      ))}
+                  </div>
+                ) : (
+                  <div className="bot-text">{m.Body}</div>
+                )}
+                {m.Kind === 'clarify' && before && m === visible.at(-1) && (
+                  <div className="bot-candidates">
+                    {candidates.map(({ b, t }) => (
+                      <button key={b.ID + t.ID} onClick={() => follow(b, t, before.Body)}>
+                        {t.Title}
+                        <small>
+                          {t.Sources.map((n) => b.Sources[n - 1]?.match(/\d{4,}/)?.[0])
+                            .filter(Boolean)
+                            .join('、')}
+                        </small>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {m.Kind === 'proposal' && !dismissed.includes(m.ID) && (
+                  <div className="review-actions">
+                    <button onClick={() => dismiss([...dismissed, m.ID])}>暂不处理</button>
+                    <button
+                      onClick={() =>
+                        propose('请另拟分工方案：' + m.Body.split('\n').slice(1).join('\n'))
+                      }
+                    >
+                      另拟方案
+                    </button>
+                  </div>
+                )}
+                {action &&
+                  m.Kind === 'summary' &&
+                  action.ID === batchID &&
+                  m === visible.filter((x) => x.Ref === batchID && x.Kind === 'summary').at(-1) && (
+                    <BotChanges key={'edit:' + action.ID + ':' + action.Revision} batch={action} />
+                  )}
+                {action && (
+                  <button
+                    className="guide"
+                    onClick={() => {
+                      open(action.ID)
+                      requestAnimationFrame(() =>
+                        end.current?.parentElement
+                          ?.querySelector('.bot-plan')
+                          ?.scrollIntoView({ block: 'nearest' }),
+                      )
+                    }}
+                  >
+                    查看相关任务
                   </button>
-                ))}
+                )}
               </div>
             )}
-            {m.Kind === 'proposal' && !dismissed.includes(m.ID) && (
-              <div className="review-actions">
-                <button onClick={() => dismiss([...dismissed, m.ID])}>暂不处理</button>
-                <button
-                  onClick={() =>
-                    propose('请另拟分工方案：' + m.Body.split('\n').slice(1).join('\n'))
-                  }
-                >
-                  另拟方案
-                </button>
-              </div>
-            )}
-            {action && (
-              <button className="guide" onClick={() => open(action.ID)}>
-                查看相关任务
-              </button>
-            )}
-          </div>
+            {m === anchor && children}
+          </Fragment>
         )
       })}
+      {!anchor && children}
       <div ref={end} />
     </>
   )

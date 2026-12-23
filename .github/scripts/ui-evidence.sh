@@ -19,6 +19,7 @@ case "$(cut -d' ' -f1 ticket.txt)" in
     BV5-05) ref=12; scene=bot-question ;;
     BV5-06) ref=16; scene=bot-summary ;;
     BV5-07) ref=17; scene=bot-modifications ;;
+    BV5-08) ref=24; scene=bot-reopen ;;
     UI-RE-01) ref=09-session; scene=start ;;
     UI-RE-02) ref=02-connect; scene=onboarding ;;
     UI-RE-03) ref=07A-project; scene=project-page ;;

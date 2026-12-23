@@ -1,6 +1,6 @@
 # 我的 Bot V5 · 交互基准与验收记录表
 
-**状态**　已核对 24 个场景及权限附页。以下均为待实现的验收条件。原型中的单号、时间、可用程序、测试数字和 MR 编号均为演示数据。V5 是交互版本，Windows 产品仍以实际工单记录为准。
+**状态**　已核对 24 个场景及权限附页。[逐项实得与证据](119-bot-v5-acceptance.md)按环境区分，以下为验收条件。原型中的单号、时间、可用程序、测试数字和 MR 编号均为演示数据。V5 是交互版本，Windows 产品仍以实际工单记录为准。
 
 [需求](01-requirements.md#bot-v5-requirements) · [架构与复用盘点](63-my-bot-architecture.md#bot-v5) · [开发顺序](02-roadmap.md#bot-v5-plan) · [对话规格 A01–A08](../openspec/changes/refactor-bot-conversations/specs/bot-conversations/spec.md) · [委派规格 A09–A14](../openspec/changes/refactor-bot-conversations/specs/bot-delegation/spec.md)
 
@@ -20,7 +20,7 @@
 
 ## 逐图主流程
 
-“工单”标出单张图的主要实施归属；跨步骤行为由 BV5-08 复验。A 编号对应 OpenSpec Scenario。所有行初始为待验收。
+“工单”标出单张图的主要实施归属；跨步骤行为由 BV5-08 复验。A 编号对应 OpenSpec Scenario。图号不等于外部服务验收结论。
 
 | 图 | 操作或状态 | 可判定的预期与留证点 | 工单 | 场景 |
 | --- | --- | --- | --- | --- |

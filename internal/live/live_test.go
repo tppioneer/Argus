@@ -551,6 +551,26 @@ func TestCodexConversation(t *testing.T) {
 	if e != nil || len(requests) != 1 {
 		t.Fatal("business", e)
 	}
+	followup, err := s.OpenBotConversation(bot.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.PostBotMessage(PlanIntent{ID: uid(), BotID: bot.ID, ConversationID: followup.ID, Text: "还有什么在等我决定？"}); err != nil {
+		t.Fatal(err)
+	}
+	threads, err := s.BotConversations(bot.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hasReference := false
+	for _, c := range threads {
+		if c.ID == followup.ID && len(c.Batches) == 0 && len(c.Messages) == 2 && c.Messages[1].Ref == batch.ID && strings.Contains(c.Messages[1].Body, "需要你决定") {
+			hasReference = true
+		}
+	}
+	if !hasReference {
+		t.Fatal("follow-up must reference original decision without creating a second batch")
+	}
 	rule := requests[0].Decisions[0]
 	_, e = s.ResolveDecision(Resolution{ID: uid(), Session: rule.SessionID, ExecutionID: rule.ExecutionID, RequestID: rule.ID, Scope: rule.Scope, Revision: rule.Revision, Answers: map[string]string{"rule": "原路退款"}})
 	if e != nil {

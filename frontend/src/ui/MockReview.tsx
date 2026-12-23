@@ -1,3 +1,4 @@
+import { MockBot } from './MockBot.js'
 import { useRef, useState, useLayoutEffect } from 'react'
 import { Archive, ArrowUp, Bot, Inbox, MessageSquare, Settings, RotateCcw } from 'lucide-react'
 import type { Preferences } from '../contracts/local.js'
@@ -51,7 +52,7 @@ type Props = {
   exit: () => void
 }
 export function MockReview({ controls, theme, setTheme, exit }: Props) {
-  const [page, go] = useState<'chat' | 'archive' | 'tasks'>('chat')
+  const [page, go] = useState<'chat' | 'archive' | 'tasks' | 'v5'>('chat')
   const [dialog, open] = useState<'settings' | 'inbox' | ''>('')
   const [collapsed, collapse] = useState(false)
   const [archived, archive] = useState(false)
@@ -121,7 +122,15 @@ export function MockReview({ controls, theme, setTheme, exit }: Props) {
   return (
     <DesktopFrame
       controls={controls}
-      page={page === 'tasks' ? '我的 Bot · 小汐' : page === 'archive' ? '已归档' : title}
+      page={
+        page === 'v5'
+          ? '我的 Bot'
+          : page === 'tasks'
+            ? '我的 Bot · 小汐'
+            : page === 'archive'
+              ? '已归档'
+              : title
+      }
       project="Orbit Web"
       pick={() => go(archived ? 'archive' : 'chat')}
       overview={() => go(archived ? 'archive' : 'chat')}
@@ -143,7 +152,7 @@ export function MockReview({ controls, theme, setTheme, exit }: Props) {
                 <Inbox size={17} />
                 待处理{(pending || taskPending > 0) && <b>{Number(pending) + taskPending}</b>}
               </button>
-              <button className={page === 'tasks' ? 'active' : ''} onClick={() => go('tasks')}>
+              <button className={page === 'v5' ? 'active' : ''} onClick={() => go('v5')}>
                 <Bot size={17} />
                 我的 Bot
               </button>
@@ -178,7 +187,7 @@ export function MockReview({ controls, theme, setTheme, exit }: Props) {
             </nav>
           </aside>
         )}
-        <main className="review-main live" hidden={page === 'tasks'}>
+        <main className="review-main live" hidden={page === 'tasks' || page === 'v5'}>
           <div className="review-bar">
             <AgentIcon id="codex" />
             <b>{page === 'archive' ? '已归档' : title}</b>
@@ -301,6 +310,7 @@ export function MockReview({ controls, theme, setTheme, exit }: Props) {
             </div>
           )}
         </main>
+        {page === 'v5' && <MockBot />}
         <main className="review-main" hidden={page !== 'tasks'}>
           <TaskSample inboxVisit={inboxVisit} notify={setTaskPending} />
         </main>
