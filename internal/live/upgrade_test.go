@@ -99,7 +99,7 @@ func TestBotV12Upgrade(t *testing.T) {
 			e = s.db.QueryRow("SELECT count(*) FROM bot_wakes").Scan(&wakes)
 		}
 		Close(s)
-		if e != nil || v != 14 || wakes != 0 || len(topics) != 1 || topics[0].Draft != "复现步骤" || len(topics[0].Messages) != 1 || topics[0].Messages[0].Body != "先排查导出" {
+		if e != nil || v != 15 || wakes != 0 || len(topics) != 1 || topics[0].Draft != "复现步骤" || len(topics[0].Messages) != 1 || topics[0].Messages[0].Body != "先排查导出" {
 			t.Fatal("Bot upgrade", v, wakes, e)
 		}
 	}

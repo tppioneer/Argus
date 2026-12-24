@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sync"
+	"time"
 
 	_ "modernc.org/sqlite"
 )
@@ -34,6 +35,7 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	Activity                                                                                      int64       `json:",omitempty"`
 	Discussion                                                                                    string      `json:",omitempty"`
 	ModelChoice                                                                                   string      `json:",omitempty"`
 	PreviousModel                                                                                 *priorModel `json:",omitempty"`
@@ -98,6 +100,8 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	scans            map[string]catalogBatch
+	scanning         context.CancelFunc
 	turnTail         map[string]chan struct{}
 	notifying        bool
 	projected        bool
@@ -218,7 +222,7 @@ func (s *Service) load() error {
 	if path, err := filepath.EvalSymlinks(s.directory); err == nil && samePath(path, s.directory) {
 		s.directory = path
 	}
-	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 14, migrateLive)
+	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 15, migrateLive)
 	if err != nil {
 		return err
 	}
@@ -370,6 +374,9 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 		return err
 	}
 	a.initialBatch = nil
+	if a.Activity == 0 || c != nil || len(a.dirty) > 0 {
+		a.Activity = time.Now().UnixMilli()
+	}
 	r, err := tx.Exec("INSERT INTO live_events(session) VALUES(?)", a.ID)
 	if err != nil {
 		return err
@@ -469,6 +476,9 @@ func (s *Service) ReadEvents(after int64) (Snapshot, error) {
 func Close(s *Service) {
 	s.mu.Lock()
 	s.closed = true
+	if s.scanning != nil {
+		s.scanning()
+	}
 	for _, cancel := range s.syncProjects {
 		cancel()
 	}

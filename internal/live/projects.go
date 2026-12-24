@@ -61,9 +61,11 @@ func migrateLive(tx *sql.Tx, version int) error {
 	if version < 13 {
 		migrations += botWakeSchema
 	}
-	migrations += `CREATE TABLE sent_images(session TEXT NOT NULL REFERENCES live_sessions(id) ON DELETE CASCADE,message TEXT NOT NULL,ordinal INTEGER NOT NULL,data BLOB NOT NULL,PRIMARY KEY(session,message,ordinal));`
-	migrations += "ALTER TABLE bot_conversations ADD COLUMN removed INTEGER NOT NULL DEFAULT 0;"
-	_, err := tx.Exec(migrations + "PRAGMA user_version=14;")
+	if version < 14 {
+		migrations += `CREATE TABLE sent_images(session TEXT NOT NULL REFERENCES live_sessions(id) ON DELETE CASCADE,message TEXT NOT NULL,ordinal INTEGER NOT NULL,data BLOB NOT NULL,PRIMARY KEY(session,message,ordinal));`
+		migrations += "ALTER TABLE bot_conversations ADD COLUMN removed INTEGER NOT NULL DEFAULT 0;"
+	}
+	_, err := tx.Exec(migrations + subscriptionSchema + "PRAGMA user_version=15;")
 	return err
 }
 
@@ -285,6 +287,11 @@ func (s *Service) EditProject(id, token, name, icon string) (string, error) {
 		return id, s.updateDisplay(index, title, icon, prev.Hidden)
 	}
 	keep := prev.Directory == s.directory
+	var tracked bool
+	if err = s.db.QueryRow("SELECT EXISTS(SELECT 1 FROM project_subscriptions WHERE project=?)", id).Scan(&tracked); err != nil {
+		return "", unavailable
+	}
+	keep = keep || tracked
 	for _, a := range s.sessions {
 		if a.ProjectID == id || a.ListProjectID == id {
 			keep = true
