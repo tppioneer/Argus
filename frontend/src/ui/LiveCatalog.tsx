@@ -5,8 +5,8 @@ import {
   Pin,
   PinOff,
   Archive,
-  History,
-  List,
+
+
   FolderInput,
   Search,
   ChevronRight,
@@ -74,7 +74,7 @@ export function SearchCatalog({ projects, sessions, pick, close }: Props) {
   const results = (hits ?? []).flatMap((hit) => {
     const s = byId.get(hit.ID)
     return s
-      ? [{ s, hit, group: s.Archived ? '已归档' : inHistory(s) ? '历史会话' : '项目会话' }]
+      ? [{ s, hit, group: s.Archived ? '已归档' : '项目会话' }]
       : []
   })
   return (
@@ -312,7 +312,7 @@ export function ManageProjects({
         <section className="managed-projects">
           {projects.map((p) => {
             const rows = sessions.filter((s) => listProject(s) === p.ID && !s.Archived)
-            const history = rows.filter(inHistory).length
+            
             const action = (p.Hidden ? '显示 ' : '隐藏 ') + p.Name
             return (
               <div key={p.ID}>
@@ -330,8 +330,8 @@ export function ManageProjects({
                     <small>{p.Directory}</small>
                   </span>
                   <span>
-                    {rows.length - history} 个会话
-                    <small>{p.Available ? '历史 ' + history : '仅历史'}</small>
+                    {rows.length} 个会话
+                    {!p.Available&&<small>仅可查阅</small>}
                   </span>
                 </button>
                 <button
@@ -393,11 +393,6 @@ export function SessionActions({
       label: s.Pinned ? '取消置顶' : '置顶会话',
     },
     { icon: <Pencil size={15} />, value: 'rename', label: '重命名' },
-    {
-      icon: inHistory(s) ? <List size={15} /> : <History size={15} />,
-      value: inHistory(s) ? 'list' : 'history',
-      label: inHistory(s) ? '移到项目列表' : '移回历史会话',
-    },
     { icon: <FolderInput size={15} />, value: 'move', label: '移至项目' },
     { icon: <Archive size={15} />, value: 'archive', label: '归档会话' },
   ]

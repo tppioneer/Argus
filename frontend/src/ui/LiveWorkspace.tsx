@@ -27,6 +27,8 @@ import { NewProject, SearchCatalog, ManageProjects, SessionActions } from './Liv
 import { enterToSend } from './enterToSend.js'
 import { Dropdown } from './Dropdown.js'
 import { ProjectIcon, Welcome } from './Workspace.js'
+import {useSubscriptions} from '../client/subscriptions.js'
+import {SyncPicker} from './SyncPicker.js'
 import { LiveProjectPage } from './LiveProjectPage.js'
 import { LiveProjects } from './LiveProjects.js'
 import { DraftHeader } from './Workspace.js'
@@ -78,7 +80,7 @@ type Position = {
 }
 export function liveMemory() {
   return {
-    project: '',
+    catalog:false,project: '',
     session: '',
     drafts: new Map<string, string>(),
     files: new Map<string, File[]>(),
@@ -153,7 +155,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     }
   }, [dialog, id, data?.Seq])
   const [botPage, navigateBot] = useState<{ project?: string; name?: string }>({})
-  const [catalog, showCatalog] = useState(false)
+  const [catalog, showCatalog] = useState(memory.catalog)
   const [listing] = useState(() => ({
     queries: new Map<string, string>(),
     positions: new Map<string, number>(),
@@ -178,7 +180,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const sessions = data?.Sessions ?? []
   const session = sessions.find((s) => s.ID === id)
   const projects = data?.Projects ?? []
-  const project = projects.find((p) => p.ID === projectID)
+  const sync=useSubscriptions(projectID,update,overview,pick)
+ const project = projects.find((p) => p.ID === projectID)
   const local = projects.find((p) => p.Directory === data?.Directory)
   const unread = useUnreadReplies(data?.Sessions, bots || catalog || dialog ? '' : id)
   const offline = session?.State === 'offline'
@@ -723,7 +726,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       <div className="body">
         <ArchiveFeedback sessions={sessions} />
         {!collapsed && (
-          <LiveProjects
+          <LiveProjects sync={sync}
             unread={unread}
             section={dialog === 'inbox' ? 'inbox' : dialog === 'space' ? 'archive' : undefined}
             overview={overview}
@@ -793,7 +796,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             <main>
               <div className="work-content">
                 <LiveProjectPage
-                  program={codex.info?.Path || ''}
+                  sync={sync}
                   key={project.ID}
                   {...listing}
                   busy={busy}
@@ -801,7 +804,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   sessions={sessions}
                   pick={pick}
                   rename={manage}
-                  index={preferences.Index}
+
                 />
               </div>
             </main>
@@ -818,7 +821,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     count={availableAgents.length}
                     connected={connected}
                     agent={settings}
-                    pick={folder}
+                    pick={()=>void sync.folder()}
                     local={() => local && pick(local.ID)}
                   />
                 )}
@@ -1457,6 +1460,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           )}
         </LiveSettings>
       )}
+      {sync.picker&&<SyncPicker request={sync.picker} done={sync.complete} close={()=>sync.edit(undefined)}/>}
+      {(sync.message||sync.opening)&&<div role="status" className="sc-feedback">{sync.opening?'正在读取原生会话…':sync.message}{sync.message&&<button onClick={()=>sync.warn('')}>关闭</button>}</div>}
       {dialog === 'search' && (
         <SearchCatalog projects={projects} sessions={sessions} pick={pick} close={() => open('')} />
       )}

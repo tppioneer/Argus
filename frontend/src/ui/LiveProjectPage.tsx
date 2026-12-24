@@ -1,160 +1,62 @@
-import { ProjectSync } from './ProjectSync.js'
 import { useState } from 'react'
-import { Pin, FolderInput } from 'lucide-react'
-import { ProjectTable, Status } from './Sessions.js'
-import { inHistory, listProject, source, threadStatus } from './LiveCatalog.js'
-import { AgentIcon } from './Agent.js'
-import { host } from '../client/projectBots.js'
-import { Dialog } from './Controls.js'
-import type { LiveProject, LiveSession } from '../client/live.js'
+import {ChevronRight,ChevronLeft,Clock3,Folder,Plus,Search,MessagesSquare,RefreshCw,Pause,Play,SlidersHorizontal,Ellipsis,FolderOpen,EyeOff,Pencil,Pin,CircleCheck} from 'lucide-react'
+import {ProjectIcon} from './Workspace.js'
+import {Dropdown} from './Dropdown.js'
+import {Dialog} from './Controls.js'
+import {threadStatus} from './LiveCatalog.js'
+import {AgentIcon} from './Agent.js'
+import {host} from '../client/projectBots.js'
+import {type LiveProject,type LiveSession} from '../client/live.js'
+import {type SyncActions,projectEntries,names,ids,relative} from '../client/subscriptions.js'
 
-export function LiveProjectPage({
-  project,
-  program,
-  sessions,
-  pick,
-  index,
-  busy,
-  rename,
-  positions,
-  queries,
-}: {
-  program: string
-  project: LiveProject
-  sessions: LiveSession[]
-  pick: (pid: string, id?: string) => void
-  index: boolean
-  busy: boolean
-  rename: () => void
-  positions: Map<string, number>
-  queries: Map<string, string>
-}) {
-  const [past, tab] = useState(false)
-  const [error, report] = useState('')
-  const [saving, lock] = useState(false)
-  const data = sessions
-    .filter((s) => listProject(s) === project.ID && !s.Archived)
-    .sort((a, b) => Number(b.Pinned) - Number(a.Pinned) || b.Seq - a.Seq)
-  const agents = new Map(data.map((s) => [s.Installation?.Agent || 'codex', source(s)]))
-  async function update(ids: string[], action: string, done?: () => void) {
-    lock(true)
-    report('')
-    try {
-      for (const id of ids) await host('OrganizeSession', id, action, '')
-      done?.()
-    } catch (e) {
-      report(String(e))
-    } finally {
-      lock(false)
-    }
-  }
-  return (
-    <>
-      {error && <p role="alert">{error}</p>}
-      <ProjectTable
-        sync={<ProjectSync project={project.ID} path={project.Directory} program={program} />}
-        project={{
-          id: project.ID,
-          name: project.Name,
-          path: project.Directory,
-          icon: project.Icon || 'orbit',
-          branch: project.Branch,
-        }}
-        disabled={busy || saving}
-        offline={!project.Available}
-        positions={positions}
-        queries={queries}
-        past={past}
-        showPast={tab}
-        index={index}
-        rename={rename}
-        newDraft={() => pick(project.ID)}
-        agents={Array.from(agents, ([value, label]) => ({ value, label }))}
-        move={(ids, done) => void update(ids, 'list', done)}
-        preview={(id, close) => {
-          const s = data.find((x) => x.ID === id)
-          if (!s) return null
-          return (
-            <Dialog drawer title="历史会话预览" close={close} busy={saving}>
-              <h3>{s.Title}</h3>
-              <div className="past-meta">
-                <AgentIcon id={s.Installation?.Agent || 'codex'} />
-                {source(s)} <small>{s.TaskBranch || project.Branch}</small>
-                <span>{s.Model}</span>
-              </div>
-              <div className="past-detail">
-                {s.Messages?.map((m) => (
-                  <div key={m.ID} className={'past-' + (m.Role === 'assistant' ? 'agent' : m.Role)}>
-                    <p>{m.Text}</p>
-                  </div>
-                ))}
-              </div>
-              <button
-                className="past-move"
-                disabled={saving}
-                onClick={() =>
-                  void update([s.ID], 'list', () => {
-                    close()
-                    tab(false)
-                  })
-                }
-              >
-                <FolderInput size={17} />
-                移入项目会话
-              </button>
-              <button className="primary" onClick={() => pick(s.ProjectID, s.ID)}>
-                打开完整会话
-              </button>
-              <small className="past-tip">{error || '预览不会启动 Agent 或修改原会话。'}</small>
-            </Dialog>
-          )
-        }}
-        sessions={data.map((s) => ({
-          id: s.ID,
-          title: s.Title,
-          history: inHistory(s),
-          agentId: s.Installation?.Agent || 'codex',
-          agent: source(s),
-          model: s.Model,
-          body: s.Messages?.map((m) => m.Text) ?? [],
-          open: () => pick(s.ProjectID, s.ID),
-          prefix: s.ListProjectID ? s.Directory + ' · ' : '',
-          status: s.Decisions?.some((d) => d.State === 'pending') ? (
-            <Status status="waiting" />
-          ) : s.State === 'waiting_model' || s.Queue?.length ? (
-            <span className="status waiting">排队中</span>
-          ) : s.ExecutionID ? (
-            <Status status="running" />
-          ) : s.State === 'failed' ? (
-            <Status status="failed" />
-          ) : (
-            <span className="status">{s.State === 'offline' ? threadStatus(s) : ''}</span>
-          ),
-          actions: (
-            <>
-              <button
-                className="pin-session"
-                title={s.Pinned ? '取消置顶' : '置顶会话'}
-                aria-pressed={!!s.Pinned}
-                aria-label={s.Pinned ? '取消置顶' : '置顶会话'}
-                disabled={saving || busy}
-                onClick={() => void update([s.ID], s.Pinned ? 'unpin' : 'pin')}
-              >
-                <Pin size={15} />
-              </button>
-              {s.Imported && (
-                <button
-                  className="move-history"
-                  disabled={saving || busy}
-                  onClick={() => void update([s.ID], 'history')}
-                >
-                  移回历史
-                </button>
-              )}
-            </>
-          ),
-        }))}
-      />
-    </>
-  )
+type Props={project:LiveProject; sync:SyncActions; sessions:LiveSession[];pick:(id:string,sid?:string)=>void;busy:boolean;rename:()=>void;queries:Map<string,string>;positions:Map<string,number>}
+export function LiveProjectPage({project:p,sync,sessions,pick,busy,rename,queries,positions}:Props){
+const [text,search]=useState(queries.get(p.ID)||''),[page,go]=useState(positions.get(p.ID)||0),[agent,filter]=useState('all'),[remove,confirm]=useState(false)
+const config=sync.configs.find(x=>x.ID===p.ID),sources=config?.Sources||[],agents=ids(sources)
+const rows=projectEntries(p.ID,sessions,sync.rows)
+const product=(s:string)=>s.replace('-acp','')
+const visible=rows.filter(x=>(agent==='all'||product(x.agent)===agent)&&[x.title,x.meta?.Label,...(x.local?.Messages||[]).map(m=>m.Text)].join(' ').toLowerCase().includes(text.trim().toLowerCase()))
+const last=Math.max(0,Math.ceil(visible.length/7)-1),n=Math.min(last,page)
+function turn(i:number){go(i);positions.set(p.ID,i)}
+const opts=[
+ {value:'now',label:'立即同步',icon:<RefreshCw/>,disabled:!agents.length||sync.syncing},
+ {value:'pause',label:config?.Auto?'暂停自动同步':'恢复自动同步',icon:config?.Auto?<Pause/>:<Play/>,disabled:!agents.length},
+ {value:'manage',label:'管理同步来源',icon:<SlidersHorizontal/>}
+]
+function action(option:string){
+ switch(option){
+ case 'now':void sync.refresh(p.ID,true);break
+ case 'pause':if(config)void sync.toggle(config);break
+ case 'manage':sync.edit({project:p.ID});break
+ case 'rename':rename();break
+ case 'folder':void host('RevealProject',p.ID).catch(e=>sync.warn(String(e)));break
+ case 'remove':confirm(true)
+ }
+}
+const stamp=config?.Issues?.length?'部分未更新':!agents.length?'设置同步':config?.Auto?'自动同步':'已暂停'
+return <section className="project-page sc-page">
+<header><ProjectIcon id={p.Icon||'orbit'}/><div className="sc-project-name"><h1><span>{p.Name}</span><Dropdown placement="floating" label="项目操作" heading={p.Name} triggerLabel={<Ellipsis/>} value="" busy={busy} select={action} options={[...opts,{value:'rename',label:'项目管理',icon:<Pencil/>},{value:'folder',label:'打开文件夹',icon:<FolderOpen/>},{value:'remove',label:'移除项目',icon:<EyeOff/>}]}/></h1><p title={p.Directory}><Folder size={15}/>{p.Directory}</p></div>
+<div className="sc-badge"><Dropdown label="同步状态" heading={config?'上次同步 · '+relative(config.Updated):'同步状态'} value="" busy={busy} triggerLabel={<span><i className={config?.Issues?.length?'warn':config?.Auto?'on':''}/>{sync.syncing?'同步中…':stamp}{agents.length?' · '+agents.length+' 个来源':''}</span>} options={[...agents.map(a=>({value:a,label:(names[a]||a)+'　'+sources.filter(s=>s.Agent===a).reduce((n,s)=>s.Count+n,0)+' 条',icon:<AgentIcon id={a}/>,disabled:true})),...opts]} select={action}/></div>
+<button className="primary" disabled={busy||!p.Available} onClick={()=>pick(p.ID)}><Plus size={17}/>新建会话</button></header>
+{config?.Issues?.length?<div className="sc-warn">{config.Issues.join('　')}</div>:null}
+<div className="sc-filters"><MessagesSquare/><b>会话</b><span className="sc-count">{rows.length}</span><label className="sc-right"><Search/><input placeholder="搜索会话" type="search" value={text} onChange={e=>{search(e.target.value);queries.set(p.ID,e.target.value);turn(0)}}/></label>
+<Dropdown label="筛选会话来源" heading="Agent" value={agent} options={['all',...new Set(rows.map(x=>product(x.agent)))].map(a=>({value:a,label:names[a]||'全部 Agent'}))} busy={busy} select={a=>{filter(a);turn(0)}}/>
+</div>
+<div className="sc-table">
+<div className="columns sc-columns"><span>会话</span><span>Agent</span><span>状态</span><span>最近活跃 ↓</span><span>操作</span></div>
+{visible.slice(n*7,n*7+7).map(x=>{
+const s=x.local,meta=x.meta
+const status=s?.Decisions?.some(d=>d.State==='pending')?'等待处理':s?.Queue?.length||s?.State==='waiting_model'?'排队中':s?.ExecutionID?'执行中':s?.State==='failed'?'执行失败':s&&threadStatus(s)|| (s?.State==='ready'?'已连接':x.date?'最近活跃':'—')
+return <div className={'sc-columns sc-entry '+(meta?.Fresh?'fresh':'')} key={x.id}>
+<button className="session-row" disabled={busy||!!sync.opening} onClick={()=>void sync.open(x)}>
+<span><strong>{x.title}</strong>{meta?.Fresh&&<em>新同步</em>}<small>{meta?(meta.Kind==='native'?meta.Label+' · 原生项目':meta.Kind==='directory'?p.Name+' · 按目录归组':meta.Label):s?.Model||s?.Directory}</small></span>
+<span><AgentIcon id={x.agent}/>{names[x.agent]}</span><span>{status==='最近活跃'?<Clock3/>:status==='已连接'?<CircleCheck/>:null}{status}</span><span>{relative(x.date)}</span>
+</button>
+{s?<button title={s.Pinned?'取消置顶':'置顶会话'} aria-pressed={!!s.Pinned} disabled={busy} onClick={()=>void host('OrganizeSession',s.ID,s.Pinned?'unpin':'pin','').catch(e=>sync.warn(String(e)))}><Pin/></button>:<button aria-label={'打开 '+x.title} disabled={!!sync.opening||busy} onClick={()=>void sync.open(x)}><ChevronRight/></button>}
+</div>})}
+{!visible.length&&<p className="sc-note">{rows.length?'没有匹配的会话':'此项目暂无会话'} <button className="sc-link" onClick={()=>action('manage')}>管理同步来源</button></p>}
+<div className="sc-pages"><small>共 {visible.length} 条</small><button className="sc-right" aria-label="上一页" disabled={!n} onClick={()=>turn(n-1)}><ChevronLeft/></button>{n+1} / {last+1}<button aria-label="下一页" disabled={n>=last} onClick={()=>turn(n+1)}><ChevronRight/></button></div>
+</div>
+{remove&&<Dialog title="移除项目" close={()=>confirm(false)}><p>停止同步并从侧栏隐藏「{p.Name}」。保留本地记录、原客户端会话和目录。</p><div className="sc-foot"><button className="sc-right" onClick={()=>confirm(false)}>取消</button><button className="primary" onClick={async()=>{try{if(config?.Auto)await sync.toggle(config);await host('SetProjectDisplay',p.ID,p.Name,p.Icon||'orbit',true);pick('')}catch(e){sync.warn(String(e))}finally{confirm(false)}}}>移除项目</button></div></Dialog>}
+</section>
 }

@@ -49,3 +49,18 @@ func (s *Service) RevealAgent(id, path string) error {
 	}
 	return errors.New("无法打开安装位置，请重新检测")
 }
+
+// RevealProject resolves only an existing, identity-checked project.
+func (s *Service) RevealProject(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, p := range s.projects {
+		if p.ID == id && p.key != "" && p.Available && identity(p.Directory) == p.key {
+			dir, e := windows.UTF16PtrFromString(p.Directory)
+			if e == nil {
+				return windows.ShellExecute(0, nil, dir, nil, nil, windows.SW_SHOWNORMAL)
+			}
+		}
+	}
+	return stale
+}

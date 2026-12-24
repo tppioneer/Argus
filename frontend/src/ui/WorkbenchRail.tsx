@@ -8,7 +8,7 @@ import {
   Bot,
   ChevronRight,
   Inbox,
-  ListFilter,
+  ListFilter, FolderOpen,RefreshCw,
   Plus,
   Search,
   Settings,
@@ -29,6 +29,8 @@ interface RailProps {
   inbox: Action
   bots: Action
   manage: Action
+  sync?: Action
+  syncFolder?: Action
   add: Action
   archive: Action
   profile: Action
@@ -72,9 +74,11 @@ export function WorkbenchRail(p: RailProps) {
           <button disabled={p.busy} title="项目管理" aria-label="项目管理" onClick={p.manage}>
             <ListFilter size={16} />
           </button>
-          <button disabled={p.busy} title="添加项目" aria-label="添加项目" onClick={p.add}>
+{p.sync?<div className="sc-add"><Dropdown label="添加项目" heading="添加项目" triggerLabel={<Plus size={16}/>} placement="floating" value="" busy={p.busy} select={v=>v==='sync'?p.sync?.():p.syncFolder?.()} options={[
+{value:'local',icon:<FolderOpen/>,label:'打开本地项目',description:'选择目录，匹配已有会话'},
+{value:'sync',icon:<RefreshCw/>,label:'从 Agent 同步项目',description:'查找项目并持续更新会话'}]}/></div>:          <button disabled={p.busy} title="添加项目" aria-label="添加项目" onClick={p.add}>
             <Plus size={16} />
-          </button>
+          </button>}
         </div>
         {p.children}
       </div>

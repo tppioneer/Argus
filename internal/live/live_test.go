@@ -437,6 +437,35 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer Close(peer)
+	// Discover before adding a project. Reading metadata must not open a thread.
+	indexer, e := open(t.TempDir(), []string{exe})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer Close(indexer)
+	candidates, e := indexer.DiscoverSync(DiscoverRequest{Agents: []string{"codex"}})
+	if e != nil || len(candidates.Projects) != 1 {
+		t.Fatal("project discovery", e, candidates)
+	}
+	request := ApplyRequest{Scan: candidates.Scan, Auto: true}
+	for _, src := range candidates.Projects[0].Sources {
+		request.Tokens = append(request.Tokens, src.Token)
+	}
+	subscribed, e := indexer.ApplySync(request)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = indexer.RefreshSubscriptions(subscribed, false); e != nil {
+		t.Fatal(e)
+	}
+	state, e := indexer.SubscriptionState()
+	if e != nil || len(state.Rows) != 2 || len(indexer.sessions) != 0 {
+		t.Fatal("metadata", e, state)
+	}
+	if _, e = indexer.OpenIndexed(state.Rows[0].ID); e != nil || len(indexer.sessions) != 1 || calls.Load() != before {
+		t.Fatal("lazy open", e)
+	}
+	t.Log("SYNC-03 discovered two external threads, refreshed and opened one without inference")
 	projectPeer, e := peer.register(s.directory)
 	if e != nil {
 		t.Fatal(e)
