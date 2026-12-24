@@ -210,7 +210,9 @@ export function botFixture(scene: number) {
     post('user', '先看看这 6 张 DTS 有没有重复，暂时别派任务。')
     post(
       'discussion',
-      '25761001 和 25761006 都提到从详情返回后筛选条件丢失，描述相似。还没有启动子 Agent。',
+      scene === 3
+        ? "## 两张单可以合并排查\n\n共同点是**从详情返回列表**后，原有的筛选条件丢失。\n\n| 问题单 | 复现路径 | 需要核对 |\n| --- | --- | --- |\n| 25761001 | 查看详情后返回 | 筛选条件是否恢复 |\n| 25761006 | 搜索后进入详情再返回 | 搜索词是否保留 |\n\n### 建议先看这两处\n\n1. 进入详情前，记录列表的 `filter` 和 `page`。\n2. 返回列表后，对比地址栏参数与首次请求的参数。\n\n> 两张单的现象相似，是否同一根因还需要验证。\n\n```ts\nconst query = new URLSearchParams(location.search)\nconst filter = query.get('filter')\n```"
+        : '25761001 和 25761006 都提到从详情返回后筛选条件丢失，描述相似。还没有启动子 Agent。',
     )
     if (scene >= 4) {
       threads[0]!.Batches = [batch.ID]

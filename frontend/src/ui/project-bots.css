@@ -614,7 +614,7 @@ dialog[open]:has(> .bot-roles) {
   padding: 12px max(20px, calc((100% - 774px) / 2)) 20px;
   scrollbar-gutter: stable;
 }
-.bot-stream::after {
+.bot-typing::after {
   content: '';
   display: inline-block;
   width: 0.52em;
@@ -625,7 +625,7 @@ dialog[open]:has(> .bot-roles) {
   vertical-align: middle;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .bot-stream::after {
+  .bot-typing::after {
     animation: bot-stream-pulse 0.8s ease-in-out infinite alternate;
   }
 }
@@ -967,29 +967,6 @@ dialog[open]:has(.bot-deliver) {
   color: white;
   padding: 8px 12px;
 }
-.bot-insight {
-  margin-top: 10px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
-  overflow-wrap: anywhere;
-}
-.bot-insight p {
-  margin: 6px 0 0;
-  line-height: 1.6;
-}
-.bot-insight strong {
-  color: var(--accent);
-  margin-right: 9px;
-  font-size: 12px;
-}
-.bot-insight .guide {
-  margin-left: 6px;
-  max-width: 100%;
-  white-space: normal;
-  text-align: left;
-}
-
 .project-bots > .review-bar .bot-options button {
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr) 16px;

@@ -30,6 +30,13 @@ if [[ "$release" == null ]]; then
         echo '- Argus-Device-Check.zip　可选的现场验收工具'
         echo
         echo "[安装和恢复]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/21-windows-release.md) · [Windows 验收]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+        if [[ "${scene:-}" == bot-markdown ]]; then
+            link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag"
+            echo "[Bot Markdown 设计与验收]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/124-bot-markdown.md)"
+            echo
+            echo "![Bot 对话]($link/Windows.png)"
+            echo "![主控总结]($link/bot-selected-text.png)"
+        fi
         if [[ "${scene:-}" == bot-selected-text ]]; then
             link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag"
             echo "[五选三派发与分析回执核对]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/123-bot-analysis.md)"

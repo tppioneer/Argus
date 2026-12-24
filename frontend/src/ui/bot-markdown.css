@@ -1,0 +1,262 @@
+/* The Bot keeps the same reading column for streamed and saved messages. */
+.bot-bubble .live-rich {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--argus-chat-ink);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.8;
+  white-space: normal;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.bot-bubble .live-rich :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 1em;
+  font-weight: 650;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+  margin: 1.15em 0 0.4em;
+  text-wrap: pretty;
+}
+.bot-bubble .live-rich h1 {
+  font-size: 1.38em;
+}
+.bot-bubble .live-rich h2 {
+  font-size: 1.22em;
+}
+.bot-bubble .live-rich h3 {
+  font-size: 1.09em;
+}
+.bot-bubble .live-rich :is(p, ul, ol, blockquote, .message-block, .reply-table) {
+  margin: 0.75em 0;
+}
+.bot-bubble .live-rich p {
+  white-space: pre-line;
+}
+.bot-bubble .live-rich :is(ul, ol) {
+  padding-left: 1.5em;
+}
+.bot-bubble .live-rich li {
+  padding-left: 0.15em;
+  margin: 0.24em 0;
+}
+.bot-bubble .live-rich li::marker {
+  color: var(--accent);
+  font-weight: 600;
+}
+.bot-bubble .live-rich li :is(ul, ol, p) {
+  margin: 0.2em 0;
+}
+.bot-bubble .live-rich .task-list-item {
+  list-style: none;
+}
+.bot-bubble .live-rich input[type='checkbox'] {
+  margin: 0 0.62em 0 -1.5em;
+  vertical-align: middle;
+}
+.bot-bubble .live-rich blockquote {
+  margin-inline: 0;
+  padding: 0.45em 1em;
+  color: var(--argus-chat-secondary);
+  border-inline-start: 3px solid color-mix(in srgb, var(--accent) 58%, transparent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  border-radius: 0 8px 8px 0;
+}
+.bot-bubble .live-rich hr {
+  border: 0;
+  border-top: var(--rule);
+  margin: 1.35em 0;
+}
+.bot-bubble .live-rich :not(pre) > code {
+  font-size: 0.91em;
+  background: var(--argus-chat-surface);
+  border: 1px solid var(--argus-chat-line);
+  border-radius: 5px;
+  padding: 0.08em 0.32em;
+  box-decoration-break: clone;
+}
+.bot-bubble .live-rich .message-block {
+  max-width: 100%;
+  border-radius: 10px;
+}
+.bot-bubble .message-block > div:first-child {
+  padding: 5px 12px;
+  min-height: 34px;
+}
+.bot-bubble .message-block > div:first-child b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 550;
+}
+.bot-bubble .live-rich pre {
+  border-radius: 0;
+  border: 0;
+  border-top: var(--rule);
+  background: var(--argus-chat-bg);
+  padding: 12px 15px;
+  white-space: pre;
+  line-height: 1.65;
+  margin: 0;
+  overflow: auto;
+}
+.bot-bubble .live-rich code {
+  font-family: Consolas, 'Cascadia Mono', monospace;
+}
+.bot-bubble .live-rich .reply-table {
+  max-width: 100%;
+  padding: 0;
+  font-size: 0.92em;
+  background: var(--argus-chat-bg);
+  line-height: 1.6;
+  overflow: auto;
+}
+.bot-bubble .reply-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.bot-bubble .live-rich .reply-table :is(th, td) {
+  border: 0;
+  padding: 9px 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 7.5em;
+  vertical-align: top;
+}
+.bot-bubble .reply-table th {
+  background: var(--argus-chat-surface);
+  font-weight: 600;
+}
+.bot-bubble .live-rich .reply-table td {
+  border-top: var(--rule);
+}
+.bot-bubble .reply-table tbody tr:hover {
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
+}
+.bot-bubble .live-rich > :first-child,
+.bot-bubble .live-rich blockquote > :first-child {
+  margin-top: 0;
+}
+.bot-bubble .live-rich > :last-child,
+.bot-bubble .live-rich blockquote > :last-child {
+  margin-bottom: 0;
+}
+.bot-bubble .copy-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 6px;
+  vertical-align: middle;
+}
+.bot-bubble > strong > .copy-text {
+  margin-left: auto;
+}
+.bot-bubble .copy-text:is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: var(--hover);
+}
+.bot-bubble .bot-link {
+  color: var(--accent);
+}
+.bot-bubble .bot-link .copy-text {
+  margin-left: 3px;
+  padding: 2px;
+  color: inherit;
+}
+.bot-bubble .bot-receipt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 10px;
+  align-items: baseline;
+}
+.bot-bubble .bot-receipt > .guide {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.bot-excerpt {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.bot-bubble .bot-excerpt .live-rich {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.bot-insight {
+  border-top: var(--rule);
+  padding: 16px 0 10px;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.bot-finding {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: start;
+  gap: 6px 12px;
+  margin: 14px 0 8px;
+}
+.finding-kind {
+  color: var(--accent);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 24px;
+  text-align: center;
+}
+.finding-kind[data-kind='fact'] {
+  color: var(--argus-chat-green);
+}
+.finding-kind[data-kind='gap'] {
+  color: light-dark(#975506, #edb670);
+}
+.finding-kind[data-kind='inference'] {
+  color: light-dark(#7352af, #c3affc);
+}
+.bot-bubble .finding-body .live-rich {
+  font-size: 14px;
+  line-height: 1.7;
+}
+.finding-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+}
+.bot-bubble .finding-sources .guide {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  max-width: 100%;
+  font-size: 12px;
+  color: var(--muted);
+  background: transparent;
+  padding: 1px 0;
+}
+.finding-sources svg {
+  flex: none;
+}
+.finding-sources span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bot-bubble .finding-sources .guide:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+@container (max-width: 380px) {
+  .bot-finding {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .finding-kind {
+    width: 64px;
+  }
+}
+.bot-bubble .bot-tool-trace {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 12px;
+}

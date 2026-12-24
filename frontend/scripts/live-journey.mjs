@@ -45,8 +45,8 @@ export async function liveJourney(run) {
   const botGate = new Promise((done) => {
     finishDiscussion = done
   })
-  const opening = '两张问题单都提到了从详情返回列表后筛选条件丢失。'
-  const reply = opening + '可以先放在一起核对，是否同一根因还需要子 Agent 分析。'
+  const opening = "## 两张单可以合并排查\n\n共同点是**从详情返回列表**后，原有的筛选条件丢失。"
+  const reply = opening + "\n\n| 问题单 | 复现路径 | 需要核对 |\n| --- | --- | --- |\n| 25761001 | 查看详情后返回 | 筛选条件是否恢复 |\n| 25761006 | 搜索后进入详情再返回 | 搜索词是否保留 |\n\n### 建议先看这两处\n\n1. 进入详情前，记录列表的 `filter` 和 `page`。\n2. 返回列表后，对比地址栏参数与首次请求的参数。\n\n> 两张单的现象相似，是否同一根因还需要验证。\n\n```ts\nconst query = new URLSearchParams(location.search)\nconst filter = query.get('filter')\n```"
   let finishBatch
   const lastTwo = new Promise((done) => {
     finishBatch = done
@@ -207,7 +207,7 @@ export async function liveJourney(run) {
       const refs = sources.filter(item => item.state !== 'needs_review').map(item => item.index)
       assert.ok(sources.length)
       const findings = refs.length
-        ? [{ kind: 'inference', text: '现有线索可作为排查起点，尚不足以确认根因。', refs }]
+        ? [{ kind: 'inference', text: '现有线索可作为**排查起点**，尚不足以确认根因。', refs }]
         : []
       sample = JSON.stringify({ findings: [
         ...findings,
@@ -1253,14 +1253,28 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         await prompt.press('Enter')
       }
       await botSend('先看看这两张单有没有重复，告诉我有哪些可用执行者，暂时别派任务。\n25761001 从详情返回列表丢失筛选条件\n25761006 返回列表后搜索条件清空')
-      const fragment = page.locator('.bot-text.bot-stream').filter({ hasText: opening })
-      await fragment.waitFor()
-      assert.equal(await fragment.innerText(), opening)
+      const fragment = page.locator('.bot-text.bot-stream')
+      await fragment.getByRole('heading', { name: '两张单可以合并排查' }).waitFor()
+      assert.equal(await fragment.locator('strong').innerText(), '从详情返回列表')
       await page.locator('.bot-tool-trace').filter({hasText:'list_agents'}).first().waitFor()
       await capture('codex-bot-stream')
       finishDiscussion()
-      await page.locator('.bot-text:not(.bot-stream)').filter({ hasText: reply }).waitFor()
-      assert.equal(await page.locator('.bot-text').filter({ hasText: opening }).count(), 1)
+      const answerMD = page.locator('.bot-text:not(.bot-stream)').filter({ hasText: '两张单可以合并排查' })
+      await answerMD.locator('.message-block').waitFor()
+      assert.equal(await answerMD.count(), 1)
+      assert.equal(await answerMD.locator('tbody tr').count(), 2)
+      assert.equal(await answerMD.locator('ol li').count(), 2)
+      assert.match(await answerMD.locator('blockquote').innerText(), /同一根因/)
+      assert.equal(await answerMD.getByRole('button', { name: '复制代码' }).count(), 1)
+      const bubble = page.locator('.bot-bubble').filter({ has: answerMD })
+      await bubble.getByRole('button', { name: '复制 Markdown' }).click()
+      await bubble.getByRole('button', { name: '已复制' }).waitFor()
+      assert.equal((await page.evaluate(() => window.wails.Clipboard.Text())).replaceAll('\r\n','\n'), reply)
+      await bubble.getByRole('button', { name: '复制 Markdown' }).waitFor()
+      await answerMD.locator('h2').evaluate(el => el.scrollIntoView({ block: 'start' }))
+      await capture('codex-bot-markdown')
+      await answerMD.locator('.message-block').evaluate(el => el.scrollIntoView({ block: 'end' }))
+      await capture('codex-bot-markdown-code')
       await botSend('确认下发')
       await page.locator('.bot-plan').getByText('2 条来源 · 1 项任务').waitFor()
       await botSend('照刚刚那份安排去查吧')
@@ -1298,7 +1312,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         if (method === 'button') await send.click()
         else await botSend(selectedRequest)
         const receipts = page.locator('.bot-summary').last()
-        await receipts.locator('.bot-insight').waitFor()
+        await receipts.locator('.bot-insight .live-rich strong').filter({ hasText: '排查起点' }).waitFor()
         assert.match(await receipts.innerText(), /已核对 3 项执行回执，另有 2 项未执行/)
         assert.equal(await receipts.getByRole('button',{name:/查看子会话/}).count(),3)
         assert.deepEqual(assigned.slice().sort(), ['25761011','25761012','25761013'])

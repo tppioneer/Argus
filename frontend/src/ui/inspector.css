@@ -16,12 +16,15 @@
   color: var(--argus-chat-ink);
   background: var(--argus-chat-bg);
   border-left: 1px solid var(--argus-chat-line);
+}
+.inspector,
+.bot-bubble .message-block {
   --keyword: #8231ab;
   --literal: #08765e;
   --name: #925208;
   --symbol: #bc3574;
 }
-[data-theme='dark'] .inspector {
+[data-theme='dark'] :is(.inspector, .bot-bubble .message-block) {
   --keyword: #da97ff;
   --literal: #85dbbd;
   --name: #ffbb75;

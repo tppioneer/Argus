@@ -7,25 +7,35 @@ import { X, Maximize2, Minimize2 } from 'lucide-react'
 import { sourceLanguage } from '../client/sources.js'
 import { SourceLines } from './Inspector.js'
 import { Dialog } from './Controls.js'
-import { useState } from 'react'
+import { memo, useState } from 'react'
 export type CodePage = { Path: string; Text: string; External?: boolean }
 const link =
   /((?:https?:\/\/|(?:localhost|(?:\d{1,3}\.){3}\d{1,3}):\d+)[^\s<>"，。！？）]*|(?:[A-Za-z]:)?[\w@./\\-]+\.(?:go|tsx?|jsx?|mjs|cjs|py|java|kt|rs|c|h|cpp|hpp|cs|ps1|json|sql|sh|css|html|ya?ml|md)\b)/gi
-export function LiveReply({ text, visit }: { text: string; visit: (path: string) => void }) {
+export const LiveReply = memo(function LiveReply({
+  text,
+  visit,
+  streaming,
+}: {
+  text: string
+  visit?: (path: string) => void
+  streaming?: boolean
+}) {
   const pieces = (v: React.ReactNode): React.ReactNode =>
-    typeof v === 'string'
-      ? v.split(link).map((t, i) =>
-          i % 2 ? (
-            <MessageLink key={i} value={t} visit={visit}>
-              {t}
-            </MessageLink>
-          ) : (
-            t
-          ),
-        )
-      : Array.isArray(v)
-        ? v.map((x, i) => <span key={i}>{typeof x === 'string' ? pieces(x) : x}</span>)
-        : v
+    !visit
+      ? v
+      : typeof v === 'string'
+        ? v.split(link).map((t, i) =>
+            i % 2 ? (
+              <MessageLink key={i} value={t} visit={visit}>
+                {t}
+              </MessageLink>
+            ) : (
+              t
+            ),
+          )
+        : Array.isArray(v)
+          ? v.map((x, i) => <span key={i}>{typeof x === 'string' ? pieces(x) : x}</span>)
+          : v
   return (
     <article className="live-rich">
       <Markdown
@@ -70,6 +80,7 @@ export function LiveReply({ text, visit }: { text: string; visit: (path: string)
               return <pre>{children}</pre>
             return (
               <MessageBlock
+                streaming={streaming}
                 lang={code.props.className?.replace(/^language-/, '') || ''}
                 text={String(code.props.children).replace(/\n$/, '')}
               />
@@ -81,7 +92,7 @@ export function LiveReply({ text, visit }: { text: string; visit: (path: string)
       </Markdown>
     </article>
   )
-}
+})
 export function CodePreview({
   page,
   close,

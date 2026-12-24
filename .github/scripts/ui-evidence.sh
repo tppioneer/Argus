@@ -30,6 +30,7 @@ case "$(cut -d' ' -f1 ticket.txt)" in
     BV5-14) ref=23; scene=bot-waiting ;;
     BV5-15) ref=16; scene=bot-summary ;;
     BV5-16) ref=16; scene=bot-selected-text ;;
+    BV5-17) scene=bot-markdown ;;
     UI-RE-01) ref=09-session; scene=start ;;
     UI-RE-02) ref=02-connect; scene=onboarding ;;
     UI-RE-03) ref=07A-project; scene=project-page ;;
@@ -45,6 +46,14 @@ esac
 baseline=abe1d6dc958806c1889facd8651ba93fe02df9d7
 gh run download "${CAPTURE_RUN:-$GITHUB_RUN_ID}" -R "$GITHUB_REPOSITORY" -n Argus-Codex-conversation-0.179.0 -D capture
 cp "capture/codex-$scene.png" Windows.png
+if [[ "$scene" == bot-markdown ]]; then
+    files+=(Windows.png)
+    for capture_name in bot-markdown-code bot-selected-text bot-stream; do
+        cp "capture/codex-$capture_name.png" "$capture_name.png"
+        files+=("$capture_name.png")
+    done
+    return 0
+fi
 if [[ "$scene" == bot-selected-text ]]; then
     files+=(Windows.png)
     for capture_name in bot-selected-review analysis-preview; do

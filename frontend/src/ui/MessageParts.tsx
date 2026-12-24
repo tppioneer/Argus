@@ -33,7 +33,7 @@ export function ToolTrace({
     </details>
   )
 }
-function CopyText({ value, label }: { value: string; label: string }) {
+export function CopyText({ value, label }: { value: string; label: string }) {
   const [state, set] = useState('')
   async function copy() {
     try {
@@ -59,8 +59,16 @@ export function MessageLink({
 }: {
   value: string
   children: ReactNode
-  visit: (path: string) => void
+  visit?: (path: string) => void
 }) {
+  if (!visit) {
+    return (
+      <span className="bot-link" title={value}>
+        {children}
+        <CopyText value={value} label="复制链接地址" />
+      </span>
+    )
+  }
   const web = /^(https?:|localhost:|\d+\.)/i.test(value)
   const hint = web ? '用浏览器打开' : /\.md$/i.test(value) ? '用默认应用打开' : '在右侧只读查看'
   return (
@@ -119,12 +127,20 @@ function chart(text: string) {
     return ''
   }
 }
-export function MessageBlock({ lang, text }: { lang: string; text: string }) {
+export function MessageBlock({
+  lang,
+  text,
+  streaming = false,
+}: {
+  lang: string
+  text: string
+  streaming?: boolean
+}) {
   const [source, show] = useState(false)
   const [image, set] = useState('')
   useEffect(() => {
     set('')
-    if (text.length > 16000) return
+    if (streaming || text.length > 16000) return
     if (lang === 'chart') {
       set(chart(text))
       return
@@ -143,7 +159,7 @@ export function MessageBlock({ lang, text }: { lang: string; text: string }) {
       clearTimeout(timer)
       stop()
     }
-  }, [text, lang])
+  }, [text, lang, streaming])
   if (lang === 'summary')
     return (
       <details className="tool">

@@ -1,5 +1,8 @@
+import { LiveReply } from './LiveReply.js'
+import { CopyText } from './MessageParts.js'
+import './bot-markdown.css'
 import { BotChanges } from './BotChanges.js'
-import { Clock3, Layers, X } from 'lucide-react'
+import { ArrowUpRight, Clock3, Layers, X } from 'lucide-react'
 import type { Batch, Conversation, BotTask } from '../client/projectBots.js'
 import { programNames } from './AgentHistory.js'
 export const taskState = (t: BotTask) =>
@@ -165,6 +168,8 @@ export function BotTranscript({
     <>
       {visible?.map((m, index) => {
         const before = visible[index - 1]
+        const streaming = m.Kind === 'stream'
+        const discussion = streaming || m.Kind === 'discussion'
         const progress = m.Kind === 'query' && m.Body.startsWith('项目任务记录 · ')
         const rows = progress || m.Kind === 'summary' ? m.Body.split('\n• ').slice(1) : []
         const limited = progress && !expanded.includes(m.ID)
@@ -194,14 +199,15 @@ export function BotTranscript({
                 <strong>
                   <Mascot />
                   {name}
-                  <small>
-                    {m.Kind === 'stream'
+                  <small className={streaming ? 'bot-typing' : undefined}>
+                    {streaming
                       ? '正在回复'
                       : new Date(m.Stamp * 1000).toLocaleTimeString([], {
                           hour: '2-digit',
                           minute: '2-digit',
                         })}
                   </small>
+                  {m.Kind === 'discussion' && <CopyText value={m.Body} label="复制 Markdown" />}
                 </strong>
                 {messages?.some(
                   (x) => x.Ref === m.ID && x.Kind === 'activity' && x.Body.includes(' · 已返回 · '),
@@ -237,7 +243,7 @@ export function BotTranscript({
                     {rows.slice(0, limited ? 6 : undefined).map((row, i) => {
                       const source = m.Sources?.[i]
                       return (
-                        <div key={i}>
+                        <div key={i} className="bot-receipt">
                           <span>{row.split('\n')[0]}</span>
                           {source && (
                             <button
@@ -248,7 +254,11 @@ export function BotTranscript({
                               查看子会话 ↗
                             </button>
                           )}
-                          <small>{row.split('\n').slice(1).join(' ')}</small>
+                          {row.includes('\n') && (
+                            <div className="bot-excerpt">
+                              <LiveReply text={row.split('\n').slice(1).join('\n')} />
+                            </div>
+                          )}
                         </div>
                       )
                     })}
@@ -256,8 +266,8 @@ export function BotTranscript({
                       <section className="bot-insight">
                         <b>主控总结</b>
                         {m.Findings.map((f, i) => (
-                          <p key={i}>
-                            <strong>
+                          <div className="bot-finding" key={i}>
+                            <strong className="finding-kind" data-kind={f.Kind}>
                               {
                                 (
                                   {
@@ -269,18 +279,23 @@ export function BotTranscript({
                                 )[f.Kind]
                               }
                             </strong>
-                            {f.Text}
-                            {f.Refs.map((r, j) => (
-                              <button
-                                className="guide"
-                                key={j}
-                                onClick={() => visit(r.SessionID)}
-                                title={`${r.Title} · 执行 ${r.ExecutionID} · 结果 ${r.ResultID}`}
-                              >
-                                ↗ {r.Title}
-                              </button>
-                            ))}
-                          </p>
+                            <div className="finding-body">
+                              <LiveReply text={f.Text} />
+                              <div className="finding-sources">
+                                {f.Refs.map((r, j) => (
+                                  <button
+                                    className="guide"
+                                    key={j}
+                                    onClick={() => visit(r.SessionID)}
+                                    title={`${r.Title} · 执行 ${r.ExecutionID} · 结果 ${r.ResultID}`}
+                                  >
+                                    <ArrowUpRight size={13} aria-hidden="true" />
+                                    <span>{r.Title}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
                         ))}
                       </section>
                     ) : m.ReportState === 'review' ? (
@@ -295,8 +310,8 @@ export function BotTranscript({
                     )}
                   </div>
                 ) : (
-                  <div className={m.Kind === 'stream' ? 'bot-text bot-stream' : 'bot-text'}>
-                    {m.Body}
+                  <div className={streaming ? 'bot-text bot-stream' : 'bot-text'}>
+                    {discussion ? <LiveReply text={m.Body} streaming={streaming} /> : m.Body}
                   </div>
                 )}
                 {m.Kind === 'clarify' && before && m === visible.at(-1) && (
