@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Copy, Check, FileSearch, ChevronRight, ExternalLink, FileCode2 } from 'lucide-react'
 import { AgentIcon } from './Agent.js'
 import { Dialog } from './Controls.js'
@@ -137,15 +137,15 @@ export function MessageBlock({
   streaming?: boolean
 }) {
   const [source, show] = useState(false)
-  const [image, set] = useState('')
+  const [diagram, set] = useState('')
+  const image = useMemo(() => {
+    if (streaming || text.length > 16000) return ''
+    if (lang === 'chart') return chart(text)
+    return lang === 'mermaid' ? diagram : ''
+  }, [text, lang, streaming, diagram])
   useEffect(() => {
     set('')
-    if (streaming || text.length > 16000) return
-    if (lang === 'chart') {
-      set(chart(text))
-      return
-    }
-    if (lang !== 'mermaid') return
+    if (streaming || text.length > 16000 || lang !== 'mermaid') return
     const worker = new Worker(new URL('./diagram.worker.ts', import.meta.url), { type: 'module' })
     const stop = () => worker.terminate()
     const timer = setTimeout(stop, 5000)
