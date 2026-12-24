@@ -28,6 +28,7 @@ export type LiveItem = {
   State: string
 }
 export type LiveSession = {
+  Activity?: number
   LatestReply?: string
   LocalArchiveReason?: string
   NativeState?: 'archived' | 'deleted' | 'missing' | 'unavailable' | 'available'

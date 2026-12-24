@@ -1,7 +1,6 @@
 package live
 
 import (
-	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
