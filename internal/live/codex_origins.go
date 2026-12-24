@@ -31,7 +31,7 @@ func listOrigins(call codexRPC, supported bool, scope []Project) codexCatalog {
 				continue
 			}
 			o := CodexOrigin{Key: "project:" + p.ID, Name: p.Name}
-			include := false
+			include := scope == nil
 			for _, root := range p.Roots {
 				o.Roots = append(o.Roots, root.Path)
 				if _, ok := projectFor(scope, root.Path); ok {

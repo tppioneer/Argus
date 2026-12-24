@@ -88,6 +88,9 @@ func walkCodex(call codexRPC, i agent.Installation, scope []Project, ns, profile
 				continue
 			}
 			p, ok := projectFor(scope, t.Cwd)
+			if scope == nil {
+				p, ok = Project{Directory: t.Cwd}, true
+			}
 			if !ok {
 				continue
 			}
@@ -95,7 +98,7 @@ func walkCodex(call codexRPC, i agent.Installation, scope []Project, ns, profile
 			if title == "" {
 				title = t.Preview
 			}
-			r := nativeRow{sourceID: t.ProjectID, origin: catalog.origin(t.ProjectID), thread: t.ID, project: p, title: title, updated: time.Unix(t.UpdatedAt, 0).Local().Format("2006-01-02 15:04"), info: i, namespace: ns, profile: profile, provider: t.ModelProvider, model: t.Model, coverage: "full"}
+			r := nativeRow{sourceID: t.ProjectID, origin: catalog.origin(t.ProjectID), thread: t.ID, project: p, title: title, updated: time.Unix(t.UpdatedAt, 0).Local().Format(time.RFC3339), info: i, namespace: ns, profile: profile, provider: t.ModelProvider, model: t.Model, coverage: "full"}
 			reason := ""
 			if t.Status.Type == "active" {
 				reason = "原线程正在使用"

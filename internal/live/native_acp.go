@@ -52,6 +52,10 @@ func acpHistory(ctx context.Context, i agent.Installation, scope []Project, targ
 		return nil, e
 	}
 	defer os.RemoveAll(dir)
+	global := scope == nil && target == ""
+	if global {
+		scope = []Project{{Directory: dir}}
+	}
 	cmd, namespace, e := spec.command(ctx, i.Path, dir, scope[0].Directory)
 	if e != nil {
 		return nil, e
@@ -73,6 +77,9 @@ func acpHistory(ctx context.Context, i agent.Installation, scope []Project, targ
 	rows := []nativeRow{}
 	for _, p := range scope {
 		params := object{"cwd": p.Directory}
+		if global {
+			delete(params, "cwd")
+		}
 		seen := map[string]bool{}
 		for {
 			var page struct {
@@ -86,13 +93,19 @@ func acpHistory(ctx context.Context, i agent.Installation, scope []Project, targ
 				return nil, e
 			}
 			for _, record := range page.Sessions {
+				if global {
+					p.Directory = record.Cwd
+				}
 				if record.SessionID == "" || !samePath(p.Directory, record.Cwd) || target != "" && record.SessionID != target {
 					continue
 				}
 				child := false
 				for _, raw := range record.Meta {
-					var sub struct{ ParentID string }
-					if json.Unmarshal(raw, &sub) == nil && sub.ParentID != "" {
+					var sub struct {
+						ParentID string
+						Child    bool
+					}
+					if json.Unmarshal(raw, &sub) == nil && (sub.ParentID != "" || sub.Child) {
 						child = true
 					}
 				}
