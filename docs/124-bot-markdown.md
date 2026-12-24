@@ -15,6 +15,6 @@
 
 Chromium 以真实组件和模拟数据检查明暗主题、流式到定稿、正文与代码分别复制、总结跳转和窄窗口。440 px 视口内的宽表与代码在各自区域滚动，外层对话没有横向滚动。
 
-Windows 流程在 Wails 与 WebView2 内使用真实 Codex CLI 和受控回环响应。核对流式标题与加粗、定稿只展示一次、两行表格和两条编号、引用和代码操作、Windows 剪贴板原文，以及五选三汇总的 Markdown 和三个来源。无需登录在线模型。
+Windows 流程在 Wails 与 WebView2 内使用真实 Codex CLI 和受控回环响应。核对流式标题与加粗、定稿只展示一次、两行表格和两条编号、引用和代码操作、Windows 剪贴板原文，以及五选三汇总的 Markdown 和三个来源。整窗加载普通会话样式后，检查首条判断的文字与类型标签对齐，来源紧跟正文。无需登录在线模型。
 
 [流式](https://github.com/tppioneer/Argus/releases/download/v0.6.0.133/bot-stream.png) · [对话](https://github.com/tppioneer/Argus/releases/download/v0.6.0.133/Windows.png) · [代码](https://github.com/tppioneer/Argus/releases/download/v0.6.0.133/bot-markdown-code.png) · [主控总结](https://github.com/tppioneer/Argus/releases/download/v0.6.0.133/bot-selected-text.png)

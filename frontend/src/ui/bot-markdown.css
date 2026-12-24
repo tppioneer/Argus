@@ -1,5 +1,8 @@
 /* The Bot keeps the same reading column for streamed and saved messages. */
 .bot-bubble .live-rich {
+  /* The surrounding bubble already supplies the article gutter. */
+  margin: 0;
+  padding: 0;
   min-width: 0;
   max-width: 100%;
   color: var(--argus-chat-ink);

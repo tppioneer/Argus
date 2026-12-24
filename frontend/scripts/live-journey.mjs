@@ -1313,6 +1313,15 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         else await botSend(selectedRequest)
         const receipts = page.locator('.bot-summary').last()
         await receipts.locator('.bot-insight .live-rich strong').filter({ hasText: '排查起点' }).waitFor()
+        const layout = await receipts.locator('.bot-finding').first().evaluate(row => {
+          const rect = selector => row.querySelector(selector).getBoundingClientRect()
+          const text = rect('.live-rich p')
+          return {
+            offset: Math.abs(text.top - rect('.finding-kind').top),
+            gap: rect('.finding-sources').top - text.bottom,
+          }
+        })
+        assert.ok(layout.offset < 2 && layout.gap >= 0 && layout.gap <= 8, JSON.stringify(layout))
         assert.match(await receipts.innerText(), /已核对 3 项执行回执，另有 2 项未执行/)
         assert.equal(await receipts.getByRole('button',{name:/查看子会话/}).count(),3)
         assert.deepEqual(assigned.slice().sort(), ['25761011','25761012','25761013'])
