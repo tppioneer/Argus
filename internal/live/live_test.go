@@ -357,6 +357,10 @@ func TestCodexConversation(t *testing.T) {
 	send(a, "enqueue", "AFTER", "")
 	b := send("", "new", "BETA", "")
 	other := wait(b, ready)
+	usage, usageErr := s.ModelUsage(a)
+	if usageErr != nil || len(usage) < 1 || usage[0].ID != a || !usage[0].Running {
+		t.Fatal("live model usage", usage, usageErr)
+	}
 	s.mu.Lock()
 	pidA, pidB := s.sessions[a].link.pid.Load(), s.sessions[b].link.pid.Load()
 	s.mu.Unlock()
@@ -371,6 +375,9 @@ func TestCodexConversation(t *testing.T) {
 	})
 	close(gate)
 	done := wait(a, ready)
+	if done.LatestReply == "" || other.LatestReply == "" || done.LatestReply == other.LatestReply {
+		t.Fatal("expected independent completed replies")
+	}
 	check := func(v View) {
 
 		if v.ProjectID == "" || v.ProjectID != live.ProjectID {
@@ -403,6 +410,16 @@ func TestCodexConversation(t *testing.T) {
 		}
 	}
 	check(done)
+	usage, usageErr = s.ModelUsage(a)
+	countA := 0
+	for _, row := range usage {
+		if row.ID == a && !row.Running {
+			countA++
+		}
+	}
+	if usageErr != nil || countA != 1 {
+		t.Fatal("released model usage", usage, usageErr)
+	}
 	if !guideSeen.Load() {
 		t.Fatal("missing steer in provider input")
 	}
@@ -414,6 +431,35 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("bot recovery", e)
 	}
 	before := calls.Load()
+	// A second, independent profile sees the first profile's CLI threads as external.
+	peer, e := open(t.TempDir(), []string{exe})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer Close(peer)
+	projectPeer, e := peer.register(s.directory)
+	if e != nil {
+		t.Fatal(e)
+	}
+	req := SyncRequest{Project: projectPeer.ID, Program: exe, Mode: "preview"}
+	syncPreview, e := peer.SyncCodex(req)
+	if e != nil || len(syncPreview.Rows) != 2 || len(peer.sessions) != 0 || syncPreview.Warning != "" {
+		t.Fatal("sync preview", e, syncPreview)
+	}
+	req.Scope, req.Mode = syncPreview.Scope, "apply"
+	for _, r := range syncPreview.Rows {
+		if r.State != "new" {
+			t.Fatal(r)
+		}
+		req.Tokens = append(req.Tokens, r.Token)
+	}
+	syncLinked, e := peer.SyncCodex(req)
+	if e != nil || len(peer.sessions) != 2 || len(syncLinked.Rows) != 2 || calls.Load() != before {
+		t.Fatal("sync link", e, syncLinked)
+	}
+	if e = peer.SetCodexSync(req.Project, syncPreview.Scope, ""); e != nil {
+		t.Fatal(e)
+	}
 	snap, e := s.Snapshot()
 	if e != nil || len(snap.Sessions) != 2 || snap.Sessions[0].State != "offline" {
 		t.Fatal("local restore", e)
@@ -421,6 +467,10 @@ func TestCodexConversation(t *testing.T) {
 	send(a, "resume", "", "")
 	recovered := wait(a, ready)
 	check(recovered)
+	image, imageErr := s.SentImage(a, recovered.Messages[0].ID, 1)
+	if imageErr != nil || image.Name != "screen.png" || image.Data == "" || recovered.Messages[0].Files[1].Data != "" {
+		t.Fatal("sent image preview after restart", imageErr)
+	}
 	if recovered.Thread != done.Thread || calls.Load() != before || len(done.Messages) != len(recovered.Messages) {
 		t.Fatal("history mismatch", len(done.Messages), len(recovered.Messages))
 	}
@@ -430,7 +480,11 @@ func TestCodexConversation(t *testing.T) {
 	if e = s.SetSessionModel(a, "gpt-5.3-codex"); e != nil {
 		t.Fatal(e)
 	}
-	send(a, "send", "CONTINUE", "")
+	send(a, "close", "", "")
+	receipt := s.ResumeAndSend(Command{ID: uid(), Session: a, Action: "send", Text: "CONTINUE", Agent: "codex", Program: exe, Directory: s.directory, ProjectID: recovered.ProjectID})
+	if receipt.ID != a {
+		t.Fatal("resume before send", receipt.Problem)
+	}
 	last := wait(a, ready)
 	if last.Thread != done.Thread || len(last.Messages) != len(done.Messages)+2 {
 		t.Fatal("continuation")
@@ -447,6 +501,20 @@ func TestCodexConversation(t *testing.T) {
 	if e = s.SetPool([]string{"gpt-5.4"}); e != nil {
 		t.Fatal(e)
 	}
+	req.Mode = "auto"
+	syncCount := calls.Load()
+	changed, e := peer.SyncCodex(req)
+	states := map[string]int{}
+	for _, row := range changed.Rows {
+		states[row.State]++
+	}
+	if e != nil || states["update"] != 1 || states["same"] != 1 || len(peer.sessions) != 2 || calls.Load() != syncCount {
+		t.Fatal("sync suffix", e, changed)
+	}
+	if e = peer.SetCodexSync(req.Project, "", ""); e != nil {
+		t.Fatal(e)
+	}
+	t.Log("Two external Codex threads linked, one verified suffix, one unchanged, no model calls")
 	t.Log("SQLite reopen, thread/read, resume, turns/list and follow-up with fixed and automatic selection")
 	interrupt.Store(true)
 	send(a, "send", "STOP_HERE", "")
@@ -928,6 +996,7 @@ func TestCodexConversation(t *testing.T) {
 	}
 	t.Log("restored original coverage and explicitly requested read-only supplement")
 	t.Log("native read-only planner preserved six sources through two revisions and scoped approval")
+	baseStart := time.Now()
 	rows, err := s.ArchivePreview()
 	if err != nil {
 		t.Fatal(err)
@@ -943,6 +1012,10 @@ func TestCodexConversation(t *testing.T) {
 	if err != nil || len(notes) != 1 || !strings.Contains(notes[0], "已同步归档") {
 		t.Fatal(notes, err)
 	}
+	if _, err = s.Snapshot(); err != nil {
+		t.Fatal(err)
+	}
+	t.Log("archive baseline with preview and snapshot", time.Since(baseStart))
 	if err = s.RestoreArchive(b); err != nil {
 		t.Fatal(err)
 	}
@@ -958,6 +1031,38 @@ func TestCodexConversation(t *testing.T) {
 	}
 	if !found || originalCalls != calls.Load() {
 		t.Fatal("archive identity or message continuity")
+	}
+	for _, already := range []bool{false, true} {
+		s.mu.Lock()
+		src := s.sessions[b]
+		seq := src.seq
+		external := &session{Session: src.Session}
+		s.mu.Unlock()
+		if already {
+			if err = s.codexArchive(external, true, nil); err != nil {
+				t.Fatal(err)
+			}
+			baseStart = time.Now()
+			if _, err = s.ArchivePreview(); err != nil {
+				t.Fatal(err)
+			}
+			if err = s.codexArchive(external, true, nil); err != nil {
+				t.Fatal(err)
+			}
+			if _, err = s.Snapshot(); err != nil {
+				t.Fatal(err)
+			}
+			t.Log("already archived baseline (excludes local commit)", time.Since(baseStart))
+		}
+		start := time.Now()
+		elapsed, e := s.ArchiveOne(b, seq, "")
+		if e != nil || elapsed["before"] == 0 || already != (elapsed["update"] == 0) || !already && elapsed["after"] == 0 {
+			t.Fatal(e, elapsed)
+		}
+		t.Log("single archive", already, time.Since(start), "microseconds", elapsed)
+		if err = s.RestoreArchive(b); err != nil {
+			t.Fatal(err)
+		}
 	}
 	t.Log("archived and restored original Codex thread without a new model request")
 	conversation, err = s.OpenBotConversation(bot.ID)
@@ -1073,6 +1178,32 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("restored report", count)
 	}
 	t.Log("SQLite reopen retained one cited summary without re-running the coordinator")
+	empty, e := s.OpenBotConversation(bot.ID)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = s.DeleteBotConversation(bot.ProjectID, bot.ID, empty.ID, empty.Revision, 0); e != nil {
+		t.Fatal(e)
+	}
+	for _, topic := range threads {
+		if topic.ID == conversation.ID {
+			if e = s.DeleteBotConversation(bot.ProjectID, bot.ID, topic.ID, topic.Revision, len(topic.Batches)); e != nil {
+				t.Fatal(e)
+			}
+		}
+	}
+	Close(s)
+	s = nil
+	s = start()
+	visible, e := s.BotConversations(bot.ID)
+	if e != nil || len(visible) != len(threads)-1 {
+		t.Fatal("visible topics", e)
+	}
+	savedBatch, e := batchFrom(s.db, split.ID)
+	if e != nil || !savedBatch.Tasks[0].hasReceipt() || s.sessions[savedBatch.Tasks[0].SessionID] == nil || reports.Load() != reportCount {
+		t.Fatal("retained task receipt", e)
+	}
+	t.Log("Removed empty and completed topics; original task, receipt and child still accessible after restart")
 
 	Close(s)
 	s = nil

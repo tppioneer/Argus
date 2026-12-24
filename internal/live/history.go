@@ -22,6 +22,7 @@ type ProductModels struct {
 	Pool         []string
 }
 type AgentPreferences struct {
+	CodexSync                  map[string]SyncPreference
 	Cursors                    map[string]int
 	DefaultAgent, ModelMode    string
 	Products                   map[string]ProductModels
@@ -59,6 +60,7 @@ func (s *Service) SavePreferences(p AgentPreferences) error {
 	}
 	// Never overwrite rotations made while the settings dialog was open.
 	p.Cursors = saved.Cursors
+	p.CodexSync = saved.CodexSync
 	for id, profile := range p.Products {
 		for m := range profile.Extra {
 			if !modelID.MatchString(m) || m == "auto" || id == "opencode" && !strings.Contains(m, "/") || id != "codex" && id != "opencode" {

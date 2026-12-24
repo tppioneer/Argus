@@ -100,3 +100,25 @@ func promptParts(text string, files []Attachment, codex bool) []object {
 	}
 	return parts
 }
+
+// Sent previews are separate from streaming session snapshots. Never resolve
+// an attachment name as a local path or send the preview to the model.
+func (s *Service) SentImage(sessionID, message string, ordinal int) (Attachment, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a := s.sessions[sessionID]
+	if s.broken || s.closed || a == nil || a.Detached || a.Planner {
+		return Attachment{}, unavailable
+	}
+	index, ok := a.index[message]
+	if !ok || ordinal < 0 || ordinal >= len(a.Items[index].Files) {
+		return Attachment{}, stale
+	}
+	file := a.Items[index].Files[ordinal]
+	var data []byte
+	if err := s.db.QueryRow("SELECT data FROM sent_images WHERE session=? AND message=? AND ordinal=?", sessionID, message, ordinal).Scan(&data); err != nil || !strings.HasPrefix(file.MIME, "image/") || http.DetectContentType(data) != file.MIME {
+		return Attachment{}, stale
+	}
+	file.Data = base64.StdEncoding.EncodeToString(data)
+	return file, nil
+}

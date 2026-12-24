@@ -130,6 +130,7 @@ export function ProjectPage({
 }
 
 export function ProjectTable({
+  sync,
   project,
   disabled,
   offline,
@@ -145,6 +146,7 @@ export function ProjectTable({
   preview: drawer,
   sessions,
 }: {
+  sync?: ReactNode
   project: { id: string; name: string; icon?: string; path: string; branch?: string }
   disabled: boolean
   offline: boolean
@@ -208,6 +210,7 @@ export function ProjectTable({
             {project.branch}
           </p>
         </div>
+        {sync}
         <button className="primary" disabled={disabled || offline} onClick={() => newDraft()}>
           <Plus size={17} />
           新建会话
@@ -278,16 +281,17 @@ export function ProjectTable({
           peek('')
           check([])
         })}
-      <div className="columns">
-        <span>会话</span>
-        <span>Agent</span>
-        <span>
-          最近对话 <ArrowDown size={14} />
-        </span>
-      </div>
       <Reader positions={positions} id={project.id + (past ? '-history' : '-active')}>
+        <div className="columns" data-past={past}>
+          <span>会话</span>
+          <span>Agent</span>
+          <span>
+            最近对话 <ArrowDown size={14} />
+          </span>
+          {!past && <span>操作</span>}
+        </div>
         {rows.map((s) => (
-          <div className="session-line" key={s.id}>
+          <div className="session-line" data-past={past} key={s.id}>
             {past && (
               <input
                 type="checkbox"
@@ -318,7 +322,7 @@ export function ProjectTable({
               </span>
               {s.status}
             </button>
-            {!past && s.actions}
+            {!past && <div className="session-controls">{s.actions}</div>}
           </div>
         ))}
         {!rows.length && !offline && (

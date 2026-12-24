@@ -2,7 +2,8 @@ import { LiveReply } from './LiveReply.js'
 import { CopyText } from './MessageParts.js'
 import './bot-markdown.css'
 import { BotChanges } from './BotChanges.js'
-import { ArrowUpRight, Clock3, Layers, X } from 'lucide-react'
+import { Dialog } from './Controls.js'
+import { Trash2, ArrowUpRight, Clock3, Layers, X } from 'lucide-react'
 import type { Batch, Conversation, BotTask } from '../client/projectBots.js'
 import { programNames } from './AgentHistory.js'
 export const taskState = (t: BotTask) =>
@@ -34,12 +35,16 @@ export function BotDrawer({
   mode,
   close,
   threads,
+  remove,
+  visit,
   rows,
   select,
   name,
 }: {
   mode: string
   close: () => void
+  remove: (c: Conversation) => void
+  visit: (id: string) => void
   threads: Conversation[]
   rows: Batch[]
   select: (c: Conversation, b?: string) => void
@@ -47,6 +52,7 @@ export function BotDrawer({
 }) {
   const priority = (state: string) =>
     ({ 需要你决定: 1, 待核实: 2, 等待执行者: 3, 排队中: 4, 分析中: 5, 暂缓: 9 })[state] ?? 7
+  const [detail, inspect] = useState<BotTask>()
   const history = mode === '历史对话'
   const [activity, show] = useState(false)
   const events = threads
@@ -69,6 +75,26 @@ export function BotDrawer({
       <small>
         {name} · {history ? threads.length + ' 段对话' : '全部对话 · ' + tasks.length + ' 项'}
       </small>
+      {detail && (
+        <Dialog title="项目任务回执" close={() => inspect(undefined)}>
+          <section className="topic-confirm">
+            <strong>
+              {detail.Title} · {taskState(detail)}
+            </strong>
+            <p>{detail.Summary || detail.Reason || detail.Requirement || '本轮未执行'}</p>
+            {detail.ExecutionID && (
+              <small>
+                执行 {detail.ExecutionID} · 结果 {detail.ResultID}
+              </small>
+            )}
+            {detail.SessionID && (
+              <button className="guide" onClick={() => visit(detail.SessionID)}>
+                打开子会话 ↗
+              </button>
+            )}
+          </section>
+        </Dialog>
+      )}
       {!history && (
         <button className="guide" onClick={() => show(!activity)}>
           {activity ? '返回项目任务' : '活动记录'}
@@ -87,18 +113,42 @@ export function BotDrawer({
           {!events.length && '暂无活动'}
         </div>
       ) : history ? (
-        threads.map((c) => (
-          <button key={c.ID} onClick={() => select(c)}>
-            <strong>{c.Title}</strong>
-            <small>
-              {c.Batches?.length || 0} 批 · {c.Draft ? '草稿 · ' : ''}
-              {c.Draft ||
-                c.Messages?.filter((m) => !['material', 'activity'].includes(m.Kind)).at(-1)
-                  ?.Body ||
-                '查看对话'}
-            </small>
-          </button>
-        ))
+        threads.map((c) => {
+          const pending =
+            c.Messages?.some(
+              (m) =>
+                m.Kind === 'stream' ||
+                ['pending', 'ready', 'started'].includes(m.ReportState || ''),
+            ) ||
+            c.Batches?.some(
+              (id) => !rows.some((b) => b.ID === id && ['done', 'cancelled'].includes(b.State)),
+            )
+          const reason = pending ? '请先处理任务、决定或等待汇总完成' : '删除对话'
+          return (
+            <div className="topic-row" key={c.ID}>
+              <button onClick={() => select(c)}>
+                <strong>{c.Title}</strong>
+                <small>
+                  {c.Batches?.length || 0} 批 · {c.Draft ? '草稿 · ' : ''}
+                  {c.Draft ||
+                    c.Messages?.filter((m) => !['material', 'activity'].includes(m.Kind)).at(-1)
+                      ?.Body ||
+                    '查看对话'}
+                </small>
+              </button>
+              <span title={reason}>
+                <button
+                  aria-label={'删除对话 · ' + c.Title}
+                  aria-description={reason}
+                  disabled={pending}
+                  onClick={() => remove(c)}
+                >
+                  <Trash2 size={15} />
+                </button>
+              </span>
+            </div>
+          )
+        })
       ) : tasks.length === 0 ? (
         <p>暂无项目任务</p>
       ) : (
@@ -115,8 +165,7 @@ export function BotDrawer({
                     <button
                       key={b.ID + t.ID}
                       data-attention={priority(state) < 4}
-                      disabled={!c}
-                      onClick={() => c && select(c, b.ID)}
+                      onClick={() => (c ? select(c, b.ID) : inspect(t))}
                     >
                       <strong>{t.Title}</strong>
                       <small>
@@ -138,6 +187,19 @@ export function BotDrawer({
 import type { BotMessage } from '../client/projectBots.js'
 import { Mascot } from './BotHome.js'
 import { Fragment, type ReactNode, useState } from 'react'
+type Source = NonNullable<BotMessage['Sources']>[number]
+const sourceKey = (r: Source) => JSON.stringify([r.TaskID, r.ExecutionID, r.ResultID, r.SessionID])
+function sourceIndex(message: BotMessage) {
+  const numbers = new Map<string, number>()
+  for (const r of [
+    ...(message.Sources || []),
+    ...(message.Findings || []).flatMap((f) => f.Refs),
+  ]) {
+    const key = sourceKey(r)
+    if (!numbers.has(key)) numbers.set(key, numbers.size + 1)
+  }
+  return (r: Source) => numbers.get(sourceKey(r))
+}
 export function BotTranscript({
   visit,
   name,
@@ -171,6 +233,7 @@ export function BotTranscript({
         const streaming = m.Kind === 'stream'
         const discussion = streaming || m.Kind === 'discussion'
         const progress = m.Kind === 'query' && m.Body.startsWith('项目任务记录 · ')
+        const number = sourceIndex(m)
         const rows = progress || m.Kind === 'summary' ? m.Body.split('\n• ').slice(1) : []
         const limited = progress && !expanded.includes(m.ID)
         const targets = batches.flatMap((b) =>
@@ -244,15 +307,31 @@ export function BotTranscript({
                       const source = m.Sources?.[i]
                       return (
                         <div key={i} className="bot-receipt">
-                          <span>{row.split('\n')[0]}</span>
-                          {source && (
-                            <button
-                              className="guide"
-                              title={'执行 ' + source.ExecutionID + ' · 结果 ' + source.ResultID}
-                              onClick={() => visit(source.SessionID)}
-                            >
-                              查看子会话 ↗
-                            </button>
+                          {source ? (
+                            <>
+                              <button
+                                className="receipt-title"
+                                title={
+                                  source.Title +
+                                  ' · 执行 ' +
+                                  source.ExecutionID +
+                                  ' · 结果 ' +
+                                  source.ResultID
+                                }
+                                onClick={() => visit(source.SessionID)}
+                              >
+                                [{number(source)}]{' '}
+                                {row.split('\n')[0]?.split(' · ').slice(0, -1).join(' · ') ||
+                                  source.Title ||
+                                  row.split('\n')[0]}{' '}
+                                <ArrowUpRight size={13} />
+                              </button>
+                              {row.split('\n')[0]?.includes(' · ') && (
+                                <small>{row.split('\n')[0]?.split(' · ').at(-1)}</small>
+                              )}
+                            </>
+                          ) : (
+                            <span>{row.split('\n')[0]}</span>
                           )}
                           {row.includes('\n') && (
                             <div className="bot-excerpt">
@@ -281,19 +360,26 @@ export function BotTranscript({
                             </strong>
                             <div className="finding-body">
                               <LiveReply text={f.Text} />
-                              <div className="finding-sources">
-                                {f.Refs.map((r, j) => (
-                                  <button
-                                    className="guide"
-                                    key={j}
-                                    onClick={() => visit(r.SessionID)}
-                                    title={`${r.Title} · 执行 ${r.ExecutionID} · 结果 ${r.ResultID}`}
-                                  >
-                                    <ArrowUpRight size={13} aria-hidden="true" />
-                                    <span>{r.Title}</span>
-                                  </button>
-                                ))}
-                              </div>
+                              <span className="finding-sources">
+                                {Array.from(new Map(f.Refs.map((r) => [sourceKey(r), r]))).map(
+                                  ([key, r]) => {
+                                    const hint =
+                                      r.Title + ' · 执行 ' + r.ExecutionID + ' · 结果 ' + r.ResultID
+                                    return (
+                                      <button
+                                        key={key}
+                                        aria-label={'来源 ' + number(r) + ' · ' + hint}
+                                        onClick={() => visit(r.SessionID)}
+                                      >
+                                        [{number(r)}]
+                                        <span className="source-hint" role="tooltip">
+                                          {hint}
+                                        </span>
+                                      </button>
+                                    )
+                                  },
+                                )}
+                              </span>
                             </div>
                           </div>
                         ))}

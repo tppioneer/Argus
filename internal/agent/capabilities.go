@@ -10,6 +10,7 @@ import (
 )
 
 type Features struct {
+	NativeProjects                                                                                 bool `json:",omitempty"`
 	Worktree                                                                                       bool `json:",omitempty"`
 	ModelSwitch                                                                                    bool `json:",omitempty"`
 	Image                                                                                          bool `json:",omitempty"`
@@ -23,6 +24,7 @@ type Installation struct {
 	// LoginAction is a hint for a copy button, never an executable command.
 	SetupStage                              string `json:",omitempty"`
 	LoginAction                             string `json:",omitempty"`
+	ModelIssue                              string `json:",omitempty"`
 	DefaultModel, ModelSource               string
 	Models                                  []string
 	Protocol, Account, Reply, Tools         string
@@ -146,14 +148,18 @@ func (c *Catalog) inspect(a Adapter, item Installation, force bool) Installation
 		return changed(id, path)
 	}
 	c.mu.Lock()
-	if old, ok := c.cache[key]; !force && ok && sameFile(old.identity, before) && (old.info.Reason == "" || time.Since(old.checked) < 10*time.Second) {
+	if old, ok := c.cache[key]; !force && ok && sameFile(old.identity, before) && (old.info.Reason == "" && old.info.ModelIssue == "" || time.Since(old.checked) < 10*time.Second) {
 		c.mu.Unlock()
 		old.info.Source = item.Source
 		return old.info
 	}
 	delete(c.cache, key)
 	c.mu.Unlock()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	budget := 15 * time.Second
+	if id == "opencode" || id == "opencode-acp" {
+		budget += 15 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), budget)
 	defer cancel()
 	result := a.Inspect(ctx, item)
 	// Worktree isolation is supplied by the host for the full controlled edit flow.

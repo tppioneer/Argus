@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 export type Features = Partial<
   Record<
     | 'Worktree'
+    | 'NativeProjects'
     | 'ModelSwitch'
     | 'Image'
     | 'ProjectRead'
@@ -33,6 +34,7 @@ export type Installation = {
   Protocol?: string
   Account?: string
   ModelSource?: string
+  ModelIssue?: string
   DefaultModel?: string
   Models?: string[] | null
   Reply?: string

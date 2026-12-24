@@ -202,9 +202,11 @@ export function Dropdown({
           className="dropdown-menu"
           onMouseDown={(event) => event.preventDefault()}
         >
-          <div className="dropdown-heading" title={heading}>
-            {heading}
-          </div>
+          {heading && (
+            <div className="dropdown-heading" title={heading}>
+              {heading}
+            </div>
+          )}
           <div
             role="listbox"
             aria-label={label}
@@ -233,7 +235,9 @@ export function Dropdown({
                 {icon}
                 <span className="option-label">
                   {label}
-                  {description && <small title={hint ? undefined : description}>{description}</small>}
+                  {description && (
+                    <small title={hint ? undefined : description}>{description}</small>
+                  )}
                 </span>
                 {value === name && <Check className="option-check" size={16} aria-hidden="true" />}
               </div>

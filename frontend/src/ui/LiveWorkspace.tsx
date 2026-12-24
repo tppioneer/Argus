@@ -1,9 +1,11 @@
+import { useUnreadReplies } from './useUnreadReplies.js'
+import { ArchiveFeedback } from './ArchiveFeedback.js'
 import { AgentChoice } from './AgentChoice.js'
 import { QuestionTimeline } from './QuestionTimeline.js'
 
-import { useAttachments, encodeFiles } from './LiveAttachments.js'
+import { useAttachments, encodeFiles, SentContent } from './LiveAttachments.js'
 import { Speaker, ToolTrace } from './MessageParts.js'
-import { History, Files } from 'lucide-react'
+import { History, Files, Gauge } from 'lucide-react'
 import { DispatchSummary, legacyCard } from './DispatchSummary.js'
 import { LiveSettings } from './LiveSettings.js'
 import { LiveReply, CodePreview, type CodePage } from './LiveReply.js'
@@ -28,7 +30,8 @@ import { ProjectIcon, Welcome } from './Workspace.js'
 import { LiveProjectPage } from './LiveProjectPage.js'
 import { LiveProjects } from './LiveProjects.js'
 import { DraftHeader } from './Workspace.js'
-import { IsolationChoice, AllocationSummary } from './Allocation.js'
+import { ModelUsage } from './ModelUsage.js'
+import { IsolationChoice } from './Allocation.js'
 import { Dialog } from './Controls.js'
 import type { Preferences } from '../contracts/local.js'
 import { resolveDecision, type LiveDecision } from '../client/live.js'
@@ -46,7 +49,7 @@ const label: Record<string, string> = {
   review: '等待确认',
   applying: '写入中',
   connecting: '正在连接',
-  offline: '本地历史',
+  offline: '',
   ready: '已连接',
   starting: '正在发送',
   running: '运行中',
@@ -170,12 +173,14 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const reader = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   const sending = useRef(false)
+  const [recovering, recover] = useState(false)
   useEffect(() => livePort.subscribe(update, () => fail(true)), [])
   const sessions = data?.Sessions ?? []
   const session = sessions.find((s) => s.ID === id)
   const projects = data?.Projects ?? []
   const project = projects.find((p) => p.ID === projectID)
   const local = projects.find((p) => p.Directory === data?.Directory)
+  const unread = useUnreadReplies(data?.Sessions, bots || catalog || dialog ? '' : id)
   const offline = session?.State === 'offline'
   const [preferred] = useState<string[]>(() =>
     JSON.parse(localStorage.getItem('argus-agents') || '[]'),
@@ -194,6 +199,23 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       })
       .catch(() => report('接入偏好读取失败'))
   }, [])
+  const [channels, setChannels] = useState<string[]>()
+  const scanWorkers = (!session || bots) && dialog !== 'settings' && dialog !== 'profile'
+  useEffect(() => {
+    let live = true
+    setChannels(undefined)
+    if (scanWorkers)
+      void host<{ Agent: string }[]>('WorkerPrograms')
+        .then((list) => {
+          if (live) setChannels(list.map((i) => i.Agent))
+        })
+        .catch(() => {
+          if (live) setChannels([])
+        })
+    return () => {
+      live = false
+    }
+  }, [scanWorkers, preferences])
   const agentId = session ? session.Installation?.Agent || 'codex' : selected
   const isOpen = agentId !== 'codex'
   const agentLabel = programNames[agentId] || agentId
@@ -202,8 +224,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const codex = useInstallation(
     'codex',
     '',
-    bots || (!session && !isOpen) || dialog === 'settings' || dialog === 'profile',
+    bots || catalog || !session || dialog === 'settings' || dialog === 'profile',
   )
+  const codexPrograms =
+    preferences.Products?.codex?.Disconnected || codex.loading
+      ? []
+      : codex.list.filter(usable).map((i) => i.Path)
   const openCode = useInstallation(
     'opencode',
     '',
@@ -239,6 +265,27 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           : []),
     ]),
   ].filter((m) => !profile.Disabled?.includes(m))
+  const currentAvailable =
+    !!installation &&
+    installation.Agent === agentId &&
+    !probe.loading &&
+    usable(installation) &&
+    !profile.Disconnected &&
+    (product !== 'opencode' || choicesForProduct.length > 0)
+  const availableAgents = ['codex', 'zcode', 'agy', 'dsh', 'opencode-acp', 'opencode'].filter(
+    (channel) =>
+      channel === agentId
+        ? currentAvailable
+        : channel === 'codex'
+          ? codexPrograms.length > 0
+          : channels?.includes(channel),
+  )
+  const agentHint =
+    probe.loading || (!channels && !availableAgents.length)
+      ? '检测中…'
+      : availableAgents.length
+        ? '请重新选择执行者'
+        : '请前往设置 → Agent 与模型接入'
   const route = routing(pool, product, choicesForProduct, profile, preferences.OpenModel)
   const fixed = [
     profile.Default,
@@ -257,12 +304,20 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const program = session?.Program || installation?.Path || ''
   const features = installation?.Features
   const deleted = session?.NativeState === 'deleted'
+  const sessionNotice = session?.Notice || ''
+  const routine =
+    offline &&
+    ['已加载本地历史，请恢复连接后继续', '连接已关闭，历史已保留', '连接已关闭'].includes(
+      sessionNotice,
+    )
   const nativeNotice =
     offline && !session?.Archived && session?.NativeState === 'archived'
       ? '已在 Codex 归档，请先在 Codex 取消归档'
       : offline && deleted
-        ? '原会话已删除，仅保留 Argus 本地历史'
-        : ''
+        ? '原会话已删除，仅可查看'
+        : session?.Imported && !session.Namespace
+          ? '只读副本'
+          : ''
   const canResume =
     !deleted &&
     (isOpen || !!session?.Thread) &&
@@ -281,6 +336,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     !canResume
       ? probe.error || installation?.Reason || '当前安装无法恢复原线程，本地历史仍可查看。'
       : ''
+  const alert = error || nativeNotice || (!routine && sessionNotice) || unavailable
   const directory = session?.Directory || project?.Directory || ''
   const state = session?.State ?? ''
   const queue = session?.Queue ?? []
@@ -308,6 +364,24 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   }
   const reviewing = session?.Changes?.find((x) => x.CommandID === side)
   const attachments = useAttachments(memory.files, key, busy, report)
+  const restoreOnSend =
+    offline &&
+    canResume &&
+    !!session?.Thread &&
+    !session.PendingNative &&
+    !session.Archived &&
+    !queue.length &&
+    !unconfirmed &&
+    !session.Decisions?.some((d) => d.State === 'pending' && d.Blocking) &&
+    (!session.NativeState || session.NativeState === 'available')
+  const restoreHint = recovering
+    ? '正在恢复连接…'
+    : alert ||
+      (restoreOnSend
+        ? '当前为本地历史，发送消息时将自动恢复连接。'
+        : offline && (unconfirmed || session?.PendingNative || queue.length)
+          ? '请先核对待处理消息和队列，未自动发送。'
+          : '')
   const message = text.trim() ? text : attachments.files.length ? '请查看所附文件。' : ''
   const isolationReason = !project?.Available
     ? '请选择可用的本地项目。'
@@ -329,10 +403,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     !failure &&
     !!message &&
     (id
-      ? !!session &&
-        ((!offline && (queueing || (ready && !unconfirmed))) ||
-          (!!session.Namespace && offline && canResume && !queue.length && !unconfirmed))
-      : !profile.Disconnected &&
+      ? !!session && ((!offline && (queueing || (ready && !unconfirmed))) || restoreOnSend)
+      : currentAvailable &&
         !!program &&
         !!directory &&
         !probe.loading &&
@@ -461,10 +533,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     !unconfirmed &&
     !failure
   const messages = session?.Messages ?? []
-  const connected =
-    !!features?.Text &&
-    !!features?.ReadOnly &&
-    (!!id || !preferences.Products?.[agentId.replace('-acp', '')]?.Disconnected)
+  const connected = !!features?.Text && !!features?.ReadOnly && (!!id || currentAvailable)
   const showing = !!data && !!(project || id)
   function save() {
     const el = input.current
@@ -525,26 +594,31 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     if (sending.current || failure) return
     const include = ['new', 'send', 'enqueue', 'steer'].includes(action)
     if (include && (!message || (action !== 'steer' && !canSend))) return
+    const restore = action === 'send' && !!restoreOnSend
+    recover(restore)
     sending.current = true
     lock(true)
     report('')
     try {
-      const next = await livePort.dispatch({
-        ID: crypto.randomUUID(),
-        ProjectID: projectID,
-        Isolated: action === 'new' && isolated,
-        Agent: agentId,
-        Model: action === 'new' ? model : '',
-        Action: action,
-        Files:
-          include && attachments.files.length ? await encodeFiles(attachments.files) : undefined,
-        Session: id,
-        Text: include ? message : '',
-        Target: target,
-        Turn: session?.Turn ?? '',
-        Program: program,
-        Directory: directory,
-      })
+      const next = await livePort.dispatch(
+        {
+          ID: crypto.randomUUID(),
+          ProjectID: projectID,
+          Isolated: action === 'new' && isolated,
+          Agent: agentId,
+          Model: action === 'new' ? model : '',
+          Action: action,
+          Files:
+            include && attachments.files.length ? await encodeFiles(attachments.files) : undefined,
+          Session: id,
+          Text: include ? message : '',
+          Target: target,
+          Turn: session?.Turn ?? '',
+          Program: program,
+          Directory: directory,
+        },
+        restore,
+      )
       if (action === 'new') isolate(false)
       if (include) {
         drafts.delete(key)
@@ -561,6 +635,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       report(e instanceof Error ? e.message : '操作未确认，请先核对会话状态')
     } finally {
       lock(false)
+      recover(false)
       sending.current = false
       requestAnimationFrame(() => input.current?.focus())
     }
@@ -646,8 +721,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       live
     >
       <div className="body">
+        <ArchiveFeedback sessions={sessions} />
         {!collapsed && (
           <LiveProjects
+            unread={unread}
             section={dialog === 'inbox' ? 'inbox' : dialog === 'space' ? 'archive' : undefined}
             overview={overview}
             catalog={catalog}
@@ -705,7 +782,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           visible={bots}
           projects={projects}
           initial={projectID}
-          programs={codex.list.filter(usable).map((i) => i.Path)}
+          programs={codexPrograms}
+          channels={channels || []}
           sessions={sessions}
           pick={pick}
           folder={folder}
@@ -715,6 +793,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             <main>
               <div className="work-content">
                 <LiveProjectPage
+                  program={codex.info?.Path || ''}
                   key={project.ID}
                   {...listing}
                   busy={busy}
@@ -736,7 +815,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   <Welcome
                     agentId={selected}
                     agentLabel={agentLabel}
-                    count={preferred.length}
+                    count={availableAgents.length}
                     connected={connected}
                     agent={settings}
                     pick={folder}
@@ -762,7 +841,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     <SessionActions key={session.ID} s={session} projects={projects} busy={busy} />
                   )}
                   <small title={session?.Workspace || directory}>
-                    {project?.Name ?? '本地历史'}
+                    {project?.Name ?? '未关联项目'}
                     {session?.TaskBranch &&
                       ' · ' +
                         session.TaskBranch +
@@ -790,8 +869,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     </button>
                   )}
                   {session?.Automatic && (
-                    <button className="guide" onClick={() => open('occupancy')}>
-                      模型占用
+                    <button
+                      className="guide icon-action occupancy-trigger"
+                      aria-label="模型占用"
+                      onClick={() => open('occupancy')}
+                    >
+                      <Gauge size={16} aria-hidden="true" />
+                      <span role="tooltip">模型占用</span>
                     </button>
                   )}
                   {state === 'waiting_model' && (
@@ -859,21 +943,14 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     </button>
                   )}
 
-                  {(ready || (offline && canResume)) && (
+                  {ready && (
                     <button
                       className="guide"
                       disabled={busy || failure}
-                      onClick={() => submit(offline ? 'resume' : 'close')}
+                      onClick={() => submit('close')}
                     >
                       <Plug size={14} />
-                      {offline
-                        ? session?.NativeState === 'archived'
-                          ? '重新核对'
-                          : session?.NativeState === 'missing' ||
-                              session?.NativeState === 'unavailable'
-                            ? '重试恢复'
-                            : '恢复连接'
-                        : '断开连接'}
+                      断开连接
                     </button>
                   )}
                 </div>
@@ -932,12 +1009,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                                     立即引导
                                   </small>
                                 )}
-                                {m.Text}
-                                {m.Files?.map((file, i) => (
-                                  <small key={i} className="attachment-label">
-                                    📎 {file.Name}
-                                  </small>
-                                ))}
+                                <SentContent session={id} item={m} visit={visit} />
                                 {m.State !== 'recorded' && label[m.State] && (
                                   <small>{label[m.State]}</small>
                                 )}
@@ -1001,11 +1073,22 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     </DraftHeader>{' '}
                   </>
                 )}
-                {(error || failure || nativeNotice || session?.Notice || unavailable) && (
+                {!id && installation?.ModelIssue && (
+                  <div className="live-alert" role="status">
+                    {installation.ModelIssue}{' '}
+                    <button
+                      type="button"
+                      className="guide"
+                      disabled={probe.loading}
+                      onClick={() => void probe.scan(true)}
+                    >
+                      {probe.loading ? '重新检测中…' : '重试模型检测'}
+                    </button>
+                  </div>
+                )}
+                {(restoreHint || failure) && (
                   <div role="status" className="live-alert">
-                    {failure
-                      ? '无法读取真实会话，请重启 Argus。'
-                      : error || nativeNotice || unavailable || session?.Notice}
+                    {failure ? '无法读取真实会话，请重启 Argus。' : restoreHint}
                   </div>
                 )}
                 {queue.length > 0 && (
@@ -1072,8 +1155,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     value={text}
                     placeholder={
                       deleted
-                        ? '仅保留本地历史'
-                        : offline && !session?.Namespace
+                        ? '仅可查看'
+                        : offline && !restoreOnSend
                           ? '可先写草稿，恢复连接后发送'
                           : active
                             ? '输入后续任务，或立即引导当前轮次…'
@@ -1090,7 +1173,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     {!id && (
                       <AgentChoice
                         value={agentId}
-                        items={['codex', 'zcode', 'agy', 'dsh', 'opencode-acp', 'opencode']
+                        items={availableAgents
                           .sort(
                             (a, b) =>
                               (preferred.includes(a) ? preferred.indexOf(a) : 99) -
@@ -1106,7 +1189,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     )}
                     {!id && !connected ? (
                       <button className="link" onClick={settings}>
-                        {probe.loading ? '检测中…' : '接入 Agent'}
+                        {agentHint}
                       </button>
                     ) : (
                       <span
@@ -1131,7 +1214,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                               ? '等待空闲模型'
                               : sessionSelection === 'auto'
                                 ? '自动轮询'
-                                : sessionSelection || fixed || '本机默认模型'}
+                                : sessionSelection ||
+                                  fixed ||
+                                  (!id &&
+                                  installation?.ModelSource === 'OpenCode models' &&
+                                  !choicesForProduct.length
+                                    ? '无可选模型 · 本机默认'
+                                    : '本机默认模型')}
                           </span>
                         ) : (
                           <Dropdown
@@ -1226,6 +1315,21 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   <button className="live-path" title={directory} onClick={manage}>
                     本地环境
                   </button>
+                  {offline && canResume && (
+                    <button
+                      className="guide resume-session"
+                      disabled={busy || failure}
+                      onClick={() => submit('resume')}
+                    >
+                      <Plug size={14} />
+                      {session?.NativeState === 'archived'
+                        ? '重新核对'
+                        : session?.NativeState === 'missing' ||
+                            session?.NativeState === 'unavailable'
+                          ? '重试恢复'
+                          : '恢复连接'}
+                    </button>
+                  )}
                   {automatic && (
                     <small className="model-estimate" title={predicted}>
                       {(route.loads[predicted] ?? 0) > 0
@@ -1300,27 +1404,16 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         </Dialog>
       )}
       {dialog === 'occupancy' && session && (
-        <Dialog title="模型占用" close={back}>
-          <section className="allocation">
-            <AllocationSummary
-              project={project?.Name || directory}
-              branch={session.TaskBranch || project?.Branch}
-              task={messages.find((m) => m.Role === 'user')?.Text || session.Title}
-              agent={agentId}
-              name={agentLabel}
-              model={session.Model || '等待空闲模型'}
-              mode={session.Automatic ? '自动轮询' : '固定模型'}
-              load={
-                session.Model ? '占用 ' + (route.loads[session.Model] ?? 0) + ' 个会话' : '排队中'
-              }
-            />
-            {session.Workspace && (
-              <div className="allocation-path">
-                独立工作区 <code>{session.Workspace}</code>
-              </div>
-            )}
-          </section>
-        </Dialog>
+        <ModelUsage
+          key={session.ID + session.Model}
+          session={session}
+          close={back}
+          project={project?.Name || directory}
+          branch={session.TaskBranch || project?.Branch}
+          task={messages.find((m) => m.Role === 'user')?.Text || session.Title}
+          agent={agentId}
+          name={agentLabel}
+        />
       )}
       {dialog === 'records' && session && (
         <ExecutionHistory session={session} close={() => open('')} />
@@ -1331,8 +1424,15 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           preferences={preferences}
           save={(p) => {
             setPreferences(p)
-            setAgent(p.DefaultAgent || preferred[0] || 'codex')
-            chooseModel('')
+            if (
+              p.DefaultAgent &&
+              p.DefaultAgent !== preferences.DefaultAgent &&
+              !drafts.get(key) &&
+              !attachments.files.length
+            ) {
+              setAgent(p.DefaultAgent)
+              chooseModel('')
+            }
           }}
           theme={theme}
           apply={setTheme}

@@ -28,6 +28,7 @@ export type LiveItem = {
   State: string
 }
 export type LiveSession = {
+  LatestReply?: string
   LocalArchiveReason?: string
   NativeState?: 'archived' | 'deleted' | 'missing' | 'unavailable' | 'available'
   ModelChoice?: string
@@ -120,7 +121,15 @@ export const livePort = {
   choose: () => call<{ Token: string; Directory: string }>('PickProjectDirectory'),
   createProject: (token: string, name: string, icon: string) =>
     call<string>('CreateProject', token, name, icon),
-  async dispatch(c: Command) {
+  async dispatch(c: Command, resume = false) {
+    if (resume) {
+      const result = await call<{ ID: string; Problem: string }>('ResumeAndSend', c).catch(() => {
+        throw new Error('提交结果待核对，请先查看原会话，勿重复发送。')
+      })
+      if (result.Problem || result.ID !== c.Session)
+        throw new Error(result.Problem || '请先核对原会话，勿重复发送。')
+      return result.ID
+    }
     try {
       return await call<string>('Dispatch', c)
     } catch (error) {

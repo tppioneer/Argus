@@ -411,6 +411,14 @@ export function botFixture(scene: number) {
         case 'BotBatches':
           result = batches
           break
+        case 'InitialBotConversation':
+          result = threads[0] || { ID: '' }
+          break
+        case 'DeleteBotConversation': {
+          const i = threads.findIndex((c) => c.BotID === args[1] && c.ID === args[2])
+          if (i >= 0) threads.splice(i, 1)
+          break
+        }
         case 'BotConversations':
           result = threads
           break

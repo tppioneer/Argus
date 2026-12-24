@@ -106,6 +106,7 @@ func (c codexAdapter) Inspect(ctx context.Context, info agent.Installation) agen
 		return loadSchema(root, "v2/"+name+"Response").Properties.has("sandbox", "model", "modelProvider", "cwd", "approvalPolicy", "thread")
 	}
 	f := &info.Features
+	f.NativeProjects = req.method("project/list", "limit", "cursor") && req.method("thread/list", "projectId")
 	f.ReadOnly = req.method("config/read", "cwd", "includeLayers") &&
 		req.method("thread/start", "config", "cwd", "sandbox", "approvalPolicy", "developerInstructions", "environments") &&
 		req.method("turn/start", "environments") && response("ThreadStart") &&

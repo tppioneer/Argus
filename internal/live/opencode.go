@@ -275,11 +275,14 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 	}
 	if c.Action == "new" || c.Action == "send" {
 		a.attachment = attachment
-		s.sendExternal(a, text, c.Files)
+		if c.attempt != nil {
+			c.attempt.receipt = make(chan string, 1)
+		}
+		s.sendExternal(a, text, c.Files, c.attempt)
 	}
 	return a.ID, nil
 }
-func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *session, text string) {
+func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *session, text string, attempt *resumeAttempt) {
 	defer s.wg.Done()
 	defer cancel()
 	args := []string{"run", "--pure", "--format", "json", "--model", a.Model}
@@ -300,6 +303,9 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 		e = err
 		if e == nil {
 			e = cmd.Start()
+			if e == nil {
+				attempt.resolve("")
+			}
 		}
 		if e == nil {
 			release, err := supervise(cmd)
@@ -354,6 +360,12 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if attempt != nil && cmd.Process == nil {
+		a.failRestore("无法启动原 OpenCode 安装")
+		s.commit(a, nil)
+		attempt.resolve(a.Notice)
+		return
+	}
 	a.checkCancel = nil
 	if s.closed || s.broken {
 		return
@@ -394,6 +406,6 @@ func (s *Service) continueProposal(a *session, c Command, id, execution, label, 
 	if e := s.commit(a, &c); e != nil {
 		return e
 	}
-	s.startNative(a, text, nil)
+	s.startNative(a, text, nil, nil)
 	return nil
 }

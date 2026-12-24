@@ -86,7 +86,19 @@ func TestAgyFlow(t *testing.T) {
 		snap, _ := s.Snapshot()
 		v := snap.Sessions[0]
 		if v.State == "ready" && v.Notice == "" {
-			return
+			if v.Messages[len(v.Messages)-1].Text == "resumed with attachment" && v.Thread == "thread" {
+				return
+			}
+			c.ID, c.Action, c.Text, c.Turn = uid(), "close", "", ""
+			if _, e = s.Dispatch(c); e != nil {
+				t.Fatal(e)
+			}
+			c.ID, c.Action, c.Text = uid(), "send", "follow up"
+			c.Files = []Attachment{{Name: "log.txt", Data: "cHJvb2Y="}}
+			if receipt := s.ResumeAndSend(c); receipt.ID != v.ID {
+				t.Fatal(receipt.Problem)
+			}
+			continue
 		}
 		if time.Now().After(end) {
 			t.Fatal(v.State, v.Notice)
@@ -104,7 +116,7 @@ func (agyFixture) Discover() []agent.Installation {
 func (agyFixture) Inspect(_ context.Context, i agent.Installation) agent.Installation {
 	i.Version = "fixture"
 	i.DefaultModel = "fixture"
-	i.Features = agent.Features{Text: true, ReadOnly: true, Steer: true, Interrupt: true, Questions: true, Permission: true, ProjectRead: true}
+	i.Features = agent.Features{Resume: true, Text: true, ReadOnly: true, Steer: true, Interrupt: true, Questions: true, Permission: true, ProjectRead: true}
 	return i
 }
 func agyPeer() {
@@ -113,6 +125,7 @@ func agyPeer() {
 	var v struct {
 		ID     int
 		Method string
+		Params json.RawMessage
 	}
 	read := func() {
 		if dec.Decode(&v) != nil {
@@ -121,8 +134,18 @@ func agyPeer() {
 	}
 	reply := func(r object) { enc.Encode(object{"jsonrpc": "2.0", "id": v.ID, "result": r}) }
 	read()
-	reply(object{"protocolVersion": 1})
+	reply(object{"protocolVersion": 1, "agentCapabilities": object{"sessionCapabilities": object{"resume": object{}}}})
 	read()
+	if v.Method == "session/resume" && strings.Contains(string(v.Params), "thread") {
+		reply(object{"sessionId": "thread", "configOptions": []object{{"id": "model", "currentValue": "fixture"}}})
+		read()
+		if v.Method != "session/prompt" || !strings.Contains(string(v.Params), "follow up") || !strings.Contains(string(v.Params), "proof") {
+			os.Exit(6)
+		}
+		enc.Encode(object{"jsonrpc": "2.0", "method": "session/update", "params": object{"sessionId": "thread", "update": object{"sessionUpdate": "agent_message_chunk", "content": object{"type": "text", "text": "resumed with attachment"}}}})
+		reply(object{"stopReason": "end_turn"})
+		return
+	}
 	reply(object{"sessionId": "thread", "configOptions": []object{{"id": "model", "currentValue": "fixture"}}})
 	read()
 	ask := func(method string, p object) string {

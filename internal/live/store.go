@@ -8,6 +8,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -68,6 +69,7 @@ type Session struct {
 	Items                                                                                         []Item `json:"-"`
 }
 type View struct {
+	LatestReply        string `json:",omitempty"`
 	LocalArchiveReason string
 	Seq                int64
 	Session
@@ -81,6 +83,7 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	attempt                                                     *resumeAttempt
 	expectedTask                                                string
 	expectedRevision                                            int
 	Files                                                       []Attachment `json:",omitempty"`
@@ -100,6 +103,8 @@ type Service struct {
 	projected        bool
 	projectedSeq     int64
 	nativeCandidates map[string]nativeRow
+	syncProjects     map[string]context.CancelFunc
+	syncScopes       map[string]string
 	firstTurns       []initialTurn
 
 	integrating        context.CancelFunc
@@ -123,6 +128,7 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	latestReply                    string
 	coordinator                    *coordinator
 	inventoryOK                    bool
 	checking                       bool
@@ -212,7 +218,7 @@ func (s *Service) load() error {
 	if path, err := filepath.EvalSymlinks(s.directory); err == nil && samePath(path, s.directory) {
 		s.directory = path
 	}
-	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 13, migrateLive)
+	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 14, migrateLive)
 	if err != nil {
 		return err
 	}
@@ -375,6 +381,20 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 	if _, err = tx.Exec("INSERT INTO live_sessions VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,seq=excluded.seq", a.ID, string(encode(a.Session)), n); err != nil {
 		return err
 	}
+	if c != nil {
+		for i, file := range c.Files {
+			switch file.MIME {
+			case "image/png", "image/jpeg", "image/webp", "image/gif":
+				data, e := base64.StdEncoding.DecodeString(file.Data)
+				if e != nil {
+					return e
+				}
+				if _, err = tx.Exec("INSERT INTO sent_images VALUES(?,?,?,?)", a.ID, c.ID, i, data); err != nil {
+					return err
+				}
+			}
+		}
+	}
 	if a.Namespace != "" {
 		if _, err = tx.Exec("INSERT INTO native_bindings VALUES(?,?,?,?,?) ON CONFLICT(session) DO NOTHING", a.ID, nativeProduct(a.Installation.Agent), a.Namespace, a.Thread, a.ProjectID); err != nil {
 			return err
@@ -430,7 +450,7 @@ func (s *Service) ReadEvents(after int64) (Snapshot, error) {
 		if a.seq <= after && after <= s.seq {
 			continue
 		}
-		v := View{localArchiveReason(a), a.seq, a.Session, slices.Clone(a.Items)}
+		v := View{LatestReply: a.latestReply, LocalArchiveReason: localArchiveReason(a), Seq: a.seq, Session: a.Session, Messages: slices.Clone(a.Items)}
 		v.Queue = slices.Clone(a.Queue)
 		for i := range v.Queue {
 			v.Queue[i].Files = fileLabels(v.Queue[i].Files)
@@ -449,6 +469,9 @@ func (s *Service) ReadEvents(after int64) (Snapshot, error) {
 func Close(s *Service) {
 	s.mu.Lock()
 	s.closed = true
+	for _, cancel := range s.syncProjects {
+		cancel()
+	}
 	if s.integrating != nil {
 		s.integrating()
 	}

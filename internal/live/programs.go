@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 )
 
 type programBook struct {
@@ -97,7 +98,13 @@ func (s *Service) DesktopPresent(id string) bool {
 }
 func (n nativeProgram) Inspect(ctx context.Context, i agent.Installation) agent.Installation {
 	if n.inspect != nil {
-		return discoverModels(ctx, n.inspect(ctx, i))
+		probe := ctx
+		if i.Agent == "opencode" || i.Agent == "opencode-acp" {
+			var cancel context.CancelFunc
+			probe, cancel = context.WithTimeout(ctx, 15*time.Second)
+			defer cancel()
+		}
+		return discoverModels(ctx, n.inspect(probe, i))
 	}
 	i.Reason = "已定位程序，暂未核验协议与工具权限"
 	return i
@@ -136,6 +143,6 @@ func (s *Service) WorkerPrograms() ([]agent.Installation, error) {
 func eligiblePrograms(pref AgentPreferences, list []agent.Installation) []agent.Installation {
 	return slices.DeleteFunc(list, func(i agent.Installation) bool {
 		product := productID(i.Agent)
-		return pref.Products[product].Disconnected || product == "opencode" && pref.OpenModel == "" && len(i.Models) == 0 && len(pref.Products[product].Extra) == 0
+		return !i.Usable() || pref.Products[product].Disconnected || product == "opencode" && pref.OpenModel == "" && len(i.Models) == 0 && len(pref.Products[product].Extra) == 0
 	})
 }

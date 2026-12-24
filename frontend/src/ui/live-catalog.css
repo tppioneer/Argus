@@ -83,3 +83,25 @@
   height: 34px;
   padding: 0 16px;
 }
+.archive-progress {
+  position: fixed;
+  z-index: 50;
+  top: 56px;
+  right: 18px;
+  max-width: min(440px, 70vw);
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: var(--rule);
+  background: var(--argus-chat-bg);
+  box-shadow: 0 5px 15px #0002;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.archive-progress b {
+  margin-right: 10px;
+}
+.archive-progress button {
+  color: var(--accent);
+  margin-left: 10px;
+}

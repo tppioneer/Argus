@@ -36,7 +36,7 @@ func (b Batch) journal(tx *sql.Tx) error {
 		}
 	}
 	var lines, facts []string
-	held, pending := 0, 0
+	held, pending, deferred := 0, 0, 0
 	for _, t := range b.Tasks {
 		if t.Rule != nil && t.Rule.State == "delivered" {
 			if e := event("activity", "rule-"+t.Rule.ID, "已答复「"+t.Title+"」，唤醒调度后待机"); e != nil {
@@ -50,6 +50,9 @@ func (b Batch) journal(tx *sql.Tx) error {
 		}
 		if t.State == "deferred" || t.State == "cancelled" {
 			held++
+			if t.State == "deferred" {
+				deferred++
+			}
 			continue
 		}
 		if b.State != "done" || t.ResultID == "" || t.Attempt == "" {
@@ -74,6 +77,9 @@ func (b Batch) journal(tx *sql.Tx) error {
 		title := fmt.Sprintf("已核对 %d 项执行回执", len(lines))
 		if held > 0 {
 			title += fmt.Sprintf("，另有 %d 项未执行", held)
+		}
+		if deferred > 0 {
+			title += fmt.Sprintf("（用户暂缓 %d 项，本轮未分析）", deferred)
 		}
 		if pending > 0 {
 			title += fmt.Sprintf("，其中 %d 项分析待核对", pending)

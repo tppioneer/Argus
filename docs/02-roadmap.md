@@ -1,5 +1,7 @@
 # Argus 首版迭代与版本规划
 
+[FIX-48](125-project-sync.md)　0.6.0.134 合并 #37–38、#40–57。#39 [签名申请准备](126-signing-preparation.md)单独跟踪。
+
 [BV5-17](124-bot-markdown.md)　Windows 0.6.0.133 统一 Bot 对话 Markdown、原文复制与带来源的主控总结。
 
 [FIX-36](123-bot-analysis.md)　Windows 0.6.0.132 分离批次规划和当前单项分析，回执待核对时保留来源并唤醒汇总。

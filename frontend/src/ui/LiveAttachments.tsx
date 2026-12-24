@@ -1,3 +1,6 @@
+import { createPortal } from 'react-dom'
+import { host } from '../client/projectBots.js'
+import type { LiveItem } from '../client/live.js'
 import { useState, useEffect, useRef, type ClipboardEvent, type DragEvent } from 'react'
 import { FileText, Plus, X } from 'lucide-react'
 import { Dialog } from './Controls.js'
@@ -140,4 +143,123 @@ export function useAttachments(
       </>
     ),
   }
+}
+
+function SentImage({
+  session,
+  message,
+  ordinal,
+  name,
+}: {
+  session: string
+  message: string
+  ordinal: number
+  name: string
+}) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [file, set] = useState<File>()
+  const [missing, fail] = useState(false)
+  const [expanded, show] = useState(false)
+  useEffect(() => {
+    let live = true
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return
+        watch.disconnect()
+        void host<{ MIME: string; Data: string }>('SentImage', session, message, ordinal)
+          .then((image) => {
+            if (live)
+              set(
+                new File([Uint8Array.from(atob(image.Data), (c) => c.charCodeAt(0))], name, {
+                  type: image.MIME,
+                }),
+              )
+          })
+          .catch(() => {
+            if (live) fail(true)
+          })
+      },
+      { rootMargin: '160px' },
+    )
+    watch.observe(ref.current!)
+    return () => {
+      live = false
+      watch.disconnect()
+    }
+  }, [session, message, ordinal, name])
+  return (
+    <span ref={ref} className="sent-image">
+      {file ? (
+        <button
+          type="button"
+          aria-label={'查看大图 ' + name + ' · ' + (ordinal + 1)}
+          onClick={() => show(true)}
+        >
+          <FileImage file={file} />
+          <span>{name}</span>
+        </button>
+      ) : (
+        <small>
+          {name} · {missing ? '预览不可用' : '加载预览…'}
+        </small>
+      )}
+      {file &&
+        expanded &&
+        createPortal(<Preview file={file} close={() => show(false)} />, document.body)}
+    </span>
+  )
+}
+
+export function SentContent({
+  session,
+  item,
+  visit,
+}: {
+  session: string
+  item: LiveItem
+  visit: (ref: string) => void
+}) {
+  const parts = item.Text.split(/(https?:\/\/[^\s<>"'，。！？、；：”“‘’（）【】《》]+)/gi)
+  return (
+    <>
+      {parts.map((text, i) => {
+        if (i % 2 === 0) return text
+        const url = text.replace(/[.,;:!?）\])}]+$/u, '')
+        return (
+          <span key={i}>
+            <a
+              href={url}
+              onClick={(e) => {
+                e.preventDefault()
+                visit(url)
+              }}
+              onAuxClick={(e) => e.preventDefault()}
+            >
+              {url}
+            </a>
+            {text.slice(url.length)}
+          </span>
+        )
+      })}
+      {!!item.Files?.length && (
+        <span className="sent-files">
+          {item.Files.map((f, i) =>
+            f.MIME?.startsWith('image/') ? (
+              <SentImage
+                key={session + '/' + item.ID + '/' + i}
+                name={f.Name}
+                session={session}
+                message={item.ID}
+                ordinal={i}
+              />
+            ) : (
+              <small key={i} className="attachment-label">
+                📎 {f.Name}
+              </small>
+            ),
+          )}
+        </span>
+      )}
+    </>
+  )
 }

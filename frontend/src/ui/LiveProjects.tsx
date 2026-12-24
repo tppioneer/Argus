@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { WorkbenchRail, ProjectRow, ThreadRow } from './WorkbenchRail.js'
 import type { LiveProject, LiveSession } from '../client/live.js'
@@ -25,6 +26,7 @@ type Props = {
   projects: LiveProject[]
   sessions: LiveSession[]
   project?: LiveProject
+  unread: ReadonlySet<string>
   active: string
   busy: boolean
   pick: (project: string, session?: string) => void
@@ -48,6 +50,7 @@ export function LiveProjects({
   projects,
   sessions,
   project,
+  unread,
   active,
   busy,
   pick,
@@ -63,7 +66,7 @@ export function LiveProjects({
   const all: LiveProject[] = sessions.some((s) => !s.Archived && !s.ProjectID)
     ? [
         ...projects,
-        { ID: '', Name: '本地历史', Directory: '原项目未确认', Available: false, Branch: '' },
+        { ID: '', Name: '未关联项目', Directory: '原项目未确认', Available: false, Branch: '' },
       ]
     : projects
   function thread(s: LiveSession) {
@@ -81,10 +84,11 @@ export function LiveProjects({
           data-record={s.ID}
         >
           <span className="thread-agent" title={agent}>
+            {unread.has(s.ID) && <span role="img" aria-label="有新回复" className="reply-dot" />}
             <AgentIcon id={s.Installation?.Agent || 'codex'} size={16} />
           </span>
           <span>{s.Title}</span>
-          {status && !['已连接', '本地历史', '可续聊'].includes(status) && (
+          {status && status !== '已连接' && (
             <small className="source-tag" title={status}>
               {status}
             </small>
@@ -161,7 +165,10 @@ export function LiveProjects({
                   {rows.filter((s) => !history.includes(s)).map(thread)}
                   {history.length > 0 && (
                     <details>
-                      <summary>历史会话 · {history.length}</summary>
+                      <summary>
+                        <ChevronRight size={14} />
+                        历史会话 · {history.length}
+                      </summary>
                       {history.map(thread)}
                     </details>
                   )}

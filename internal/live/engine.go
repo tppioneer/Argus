@@ -64,6 +64,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", unavailable
 	}
 	a := s.sessions[c.Session]
+	if c.attempt != nil && (a == nil || a.seq != c.attempt.revision || a.State != "ready" || a.PendingNative || a.waiting() || a.unconfirmed() || len(a.Queue) > 0) {
+		return "", stale
+	}
 	if a != nil && a.Planner {
 		return "", stale
 	}

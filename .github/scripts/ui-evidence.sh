@@ -5,7 +5,7 @@ case "$(cut -d' ' -f1 ticket.txt)" in
     AG-16) ref=04-center; scene=agent-access ;;
     AG-17) ref=18-pool; scene=agent-pool ;;
     FIX-35) scene=concurrency ;;
-    FIX-36) scene=bot-selected-text ;;
+    FIX-36|FIX-48) scene=bot-selected-text ;;
     FIX-13) ref=08-new-project; scene=new-project ;;
     FIX-12) ref=09-session; scene=attachments ;;
     FIX-14) ref=09-session; scene=direct ;;
@@ -56,6 +56,12 @@ if [[ "$scene" == bot-markdown ]]; then
 fi
 if [[ "$scene" == bot-selected-text ]]; then
     files+=(Windows.png)
+    if [[ $(cut -d' ' -f1 ticket.txt) == FIX-48 ]]; then
+        for capture_name in bot-delete project-page sync-archive concurrency before-resume; do
+            cp "capture/codex-$capture_name.png" "$capture_name.png"
+            files+=("$capture_name.png")
+        done
+    fi
     for capture_name in bot-selected-review analysis-preview; do
         cp "capture/codex-$capture_name.png" "$capture_name.png"
         files+=("$capture_name.png")

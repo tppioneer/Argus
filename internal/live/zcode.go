@@ -380,6 +380,7 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 		SessionID string
 		Accepted  bool
 	}
+	n.submitPrompt()
 	e = z.call("session/send", object{"sessionId": n.thread, "content": n.text, "inputId": n.identity}, &ack)
 	if e != nil || !ack.Accepted || ack.SessionID != n.thread {
 		return "", stale

@@ -10,10 +10,10 @@ import (
 func init() { nativeSources["codex"] = codexHistory }
 
 type codexRecord struct {
-	ID, Name, Preview, Cwd, Model, ModelProvider, ParentThreadID string
-	UpdatedAt                                                    int64
-	Status                                                       struct{ Type string }
-	Turns                                                        []turn
+	ID, Name, Preview, Cwd, Path, Model, ModelProvider, ParentThreadID, ProjectID string
+	UpdatedAt                                                                     int64
+	Status                                                                        struct{ Type string }
+	Turns                                                                         []turn
 }
 
 func projectFor(scope []Project, cwd string) (Project, bool) {
@@ -26,8 +26,31 @@ func projectFor(scope []Project, cwd string) (Project, bool) {
 }
 func codexHistory(ctx context.Context, i agent.Installation, scope []Project, target string) ([]nativeRow, error) {
 	var rows []nativeRow
+	err := withCodexHistory(ctx, i, scope[0], func(call codexRPC, ns, profile string) error {
+		var problem string
+		err := walkCodex(call, i, scope, ns, profile, listOrigins(call, i.Features.NativeProjects && target == "", scope), func(r nativeRow, reason string) bool {
+			if reason != "" || target != "" && target != r.thread {
+				return true
+			}
+			if target != "" {
+				if issue := readCodex(call, &r); issue != "" {
+					problem = issue
+					return false
+				}
+			}
+			rows = append(rows, r)
+			return target == ""
+		})
+		if problem != "" {
+			err = errors.New(problem)
+		}
+		return err
+	})
+	return rows, err
+}
+func withCodexHistory(ctx context.Context, i agent.Installation, p Project, use func(codexRPC, string, string) error) error {
 	err := errors.New("无法连接 Codex 原生历史，请检查登录与 CLI 能力")
-	withCodex(ctx, i.Path, scope[0].Directory, func(hello result, call codexRPC) {
+	withCodex(ctx, i.Path, p.Directory, func(hello result, call codexRPC) {
 		a := newSession()
 		a.Installation = i
 		account, _, why := a.receive(action{method: "initialize"}, frame{Result: encode(hello)})
@@ -42,78 +65,89 @@ func codexHistory(ctx context.Context, i agent.Installation, scope []Project, ta
 			err = errors.New(why)
 			return
 		}
-		params := object{"limit": 100, "modelProviders": []string{}, "sourceKinds": []string{"cli", "vscode", "appServer", "exec"}, "currentAccountOnly": true}
-		seen := map[string]bool{}
-		for {
-			var page struct {
-				Data       []codexRecord
-				NextCursor string
-			}
-			if !call("list", "thread/list", params, &page) {
-				return
-			}
-			for _, t := range page.Data {
-				if t.ID == "" || target != "" && target != t.ID || t.ParentThreadID != "" || t.Status.Type == "active" {
-					continue
-				}
-				p, ok := projectFor(scope, t.Cwd)
-				if !ok {
-					continue
-				}
-				title := t.Name
-				if title == "" {
-					title = t.Preview
-				}
-				r := nativeRow{thread: t.ID, project: p, title: title, updated: time.Unix(t.UpdatedAt, 0).Local().Format("2006-01-02 15:04"), namespace: account.id, profile: a.Profile, provider: t.ModelProvider, model: t.Model, coverage: "full"}
-				if target != "" {
-					var data struct{ Thread codexRecord }
-					if !call("read", "thread/read", object{"threadId": target, "includeTurns": !i.Features.Pagination}, &data) {
-						return
-					}
-					x := data.Thread
-					if x.ID != target || !samePath(x.Cwd, p.Directory) || x.ModelProvider != t.ModelProvider || x.Status.Type == "active" {
-						return
-					}
-					if i.Features.Pagination {
-						a.Thread = target
-						cursor := ""
-						visited := map[string]bool{}
-						for {
-							var chunk result
-							if visited[cursor] || !call("page", "thread/turns/list", a.page(cursor).params, &chunk) {
-								return
-							}
-							visited[cursor] = true
-							if _, _, why = a.history(chunk.Data, chunk.NextCursor); why != "" {
-								err = errors.New(why)
-								return
-							}
-							cursor = chunk.NextCursor
-							if cursor == "" {
-								break
-							}
-						}
-					} else if _, _, why = a.history(x.Turns, ""); why != "" {
-						err = errors.New(why)
-						return
-					}
-					r.items = a.Items
-					rows = append(rows, r)
-					err = nil
-					return
-				}
-				rows = append(rows, r)
-			}
-			if page.NextCursor == "" {
-				err = nil
-				return
-			}
-			if seen[page.NextCursor] {
-				return
-			}
-			seen[page.NextCursor] = true
-			params["cursor"] = page.NextCursor
-		}
+		err = use(call, account.id, a.Profile)
 	})
-	return rows, err
+	return err
+}
+
+// The list is scoped to the current account. Read selected threads on the same
+// server instead of launching a separate process and relisting for every row.
+func walkCodex(call codexRPC, i agent.Installation, scope []Project, ns, profile string, catalog codexCatalog, visit func(nativeRow, string) bool) error {
+	params := object{"limit": 100, "modelProviders": []string{}, "sourceKinds": []string{"cli", "vscode", "appServer", "exec"}, "currentAccountOnly": true}
+	seen := map[string]bool{}
+	for {
+		var page struct {
+			Data       []codexRecord
+			NextCursor string
+		}
+		if !call("list", "thread/list", params, &page) {
+			return errors.New("读取 Codex 会话列表失败")
+		}
+		for _, t := range page.Data {
+			if t.ID == "" || t.ParentThreadID != "" {
+				continue
+			}
+			p, ok := projectFor(scope, t.Cwd)
+			if !ok {
+				continue
+			}
+			title := t.Name
+			if title == "" {
+				title = t.Preview
+			}
+			r := nativeRow{sourceID: t.ProjectID, origin: catalog.origin(t.ProjectID), thread: t.ID, project: p, title: title, updated: time.Unix(t.UpdatedAt, 0).Local().Format("2006-01-02 15:04"), info: i, namespace: ns, profile: profile, provider: t.ModelProvider, model: t.Model, coverage: "full"}
+			reason := ""
+			if t.Status.Type == "active" {
+				reason = "原线程正在使用"
+			}
+			if !visit(r, reason) {
+				return nil
+			}
+		}
+		if page.NextCursor == "" {
+			return nil
+		}
+		if seen[page.NextCursor] {
+			return errors.New("Codex 分页未完成")
+		}
+		seen[page.NextCursor] = true
+		params["cursor"] = page.NextCursor
+	}
+}
+
+func readCodex(call codexRPC, r *nativeRow) string {
+	a := newSession()
+	i, p, target := r.info, r.project, r.thread
+	a.Installation = i
+	a.Thread = target
+	var data struct{ Thread codexRecord }
+	if !call("read", "thread/read", object{"threadId": target, "includeTurns": !i.Features.Pagination}, &data) {
+		return "无法核对线程、消息或占用状态"
+	}
+	x := data.Thread
+	if x.ID != target || x.ProjectID != r.sourceID || !samePath(x.Cwd, p.Directory) || x.ModelProvider != r.provider || x.ParentThreadID != "" || a.isArchivedRollout(x.Path) || x.Status.Type == "active" {
+		return "无法核对线程、消息或占用状态"
+	}
+	if i.Features.Pagination {
+		cursor := ""
+		visited := map[string]bool{}
+		for {
+			var chunk result
+			if visited[cursor] || !call("page", "thread/turns/list", a.page(cursor).params, &chunk) {
+				return "无法核对线程、消息或占用状态"
+			}
+			visited[cursor] = true
+			if _, _, why := a.history(chunk.Data, chunk.NextCursor); why != "" {
+				return "无法核对线程、消息或占用状态"
+			}
+			cursor = chunk.NextCursor
+			if cursor == "" {
+				break
+			}
+		}
+	} else if _, _, why := a.history(x.Turns, ""); why != "" {
+		return "无法核对线程、消息或占用状态"
+	}
+	r.items = a.Items
+	return ""
 }

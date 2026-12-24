@@ -1,0 +1,79 @@
+package live
+
+import (
+	"strings"
+	"time"
+)
+
+// A single window command holds the draft until the adapter has resumed.
+// The attempt and revision are host-only and never serialized to SQLite.
+type resumeAttempt struct {
+	revision int64
+	receipt  chan string
+}
+
+func (r *resumeAttempt) resolve(problem string) {
+	if r != nil && r.receipt != nil {
+		select {
+		case r.receipt <- problem:
+		default:
+		}
+	}
+}
+
+type SendReceipt struct{ ID, Problem string }
+
+func (s *Service) ResumeAndSend(c Command) SendReceipt {
+	unsent := func(reason string) SendReceipt {
+		return SendReceipt{Problem: reason + "。本次消息未发送，草稿和附件已保留。"}
+	}
+	if c.Action != "send" || c.Session == "" || c.Agent == "" || c.EditPath != "" || c.ReadPath != "" || strings.TrimSpace(c.Text) == "" {
+		return unsent("请重新打开原会话")
+	}
+	if err := c.validateFiles(); err != nil {
+		return unsent(err.Error())
+	}
+	c.attempt = &resumeAttempt{}
+	if err := s.prepareNativeSend(c); err != nil {
+		return unsent(err.Error())
+	}
+	id, err := s.dispatch(c, nil)
+	uncertain := SendReceipt{Problem: "消息提交状态待核对，请先查看原会话，勿重复发送。"}
+	if err != nil {
+		if existing, e := s.LookupOperation(c.ID); e != nil || existing != "" {
+			return uncertain
+		}
+		return unsent(err.Error())
+	}
+	if c.attempt.receipt != nil {
+		select {
+		case why := <-c.attempt.receipt:
+			if why != "" {
+				return unsent(why)
+			}
+		case <-time.After(60 * time.Second):
+			return uncertain
+		}
+	}
+	return SendReceipt{ID: id}
+}
+
+// After this point a transport failure can mean an unknown delivery. Do not
+// put such a message back in the composer as an unsent draft.
+func (n *nativeTurn) submitPrompt() {
+	n.attempt.resolve("")
+	n.attempt = nil
+}
+func (a *session) failRestore(why string) {
+	for j := range a.Items {
+		if a.Items[j].ExecutionID == a.ExecutionID && a.Items[j].Role == "user" {
+			a.Items[j].State = "unsent"
+		}
+	}
+	a.checkCancel = nil
+	a.transition(a.ExecutionID, "failed")
+	a.ExecutionID = ""
+	a.Turn = ""
+	a.State = "offline"
+	a.Notice = why + "，消息未发送"
+}

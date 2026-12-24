@@ -277,3 +277,85 @@ func (s *Service) BotLimit(id string, limit int) (ProjectBot, error) {
 	_, e = s.db.Exec("UPDATE project_bots SET revision=?,data=? WHERE id=?", b.Revision, string(encode(b)), id)
 	return b, e
 }
+
+// ModelUsage reads the full execution history for one product/model. It does
+// not consult the recent activity limit or advance any scheduling cursor.
+type ModelConversation struct {
+	ID, Title, Project string
+	Running            bool
+}
+
+func (s *Service) ModelUsage(sessionID string) ([]ModelConversation, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return nil, unavailable
+	}
+	target := s.sessions[sessionID]
+	if target == nil {
+		return nil, stale
+	}
+	out := []ModelConversation{}
+	if target.Model == "" || target.State == "waiting_model" {
+		return out, nil
+	}
+	product := productID(target.Installation.Agent)
+	rows, err := s.db.Query(`SELECT DISTINCT a.session FROM allocations a JOIN executions e ON e.execution_id=a.execution
+ WHERE a.model=? AND (e.state='completed' OR EXISTS (SELECT 1 FROM native_turns t WHERE t.execution_id=a.execution))`, target.Model)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	used := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err = rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		used[id] = true
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	names := map[string]string{}
+	for _, project := range s.projects {
+		names[project.ID] = project.Name
+	}
+	for _, a := range s.sessions {
+		if productID(a.Installation.Agent) != product {
+			continue
+		}
+		running := a.Model == target.Model && inUse(a)
+		if !running && !used[a.ID] {
+			continue
+		}
+		project := names[a.ProjectID]
+		if project == "" {
+			project = "未关联项目"
+		}
+		title := a.Title
+		if a.Planner {
+			title = "Bot 主控"
+		}
+		out = append(out, ModelConversation{a.ID, title, project, running})
+	}
+	slices.SortFunc(out, func(a, b ModelConversation) int {
+		if a.Running != b.Running {
+			if a.Running {
+				return -1
+			}
+			return 1
+		}
+		if a.ID == b.ID {
+			return 0
+		}
+		if a.ID == sessionID {
+			return -1
+		}
+		if b.ID == sessionID {
+			return 1
+		}
+		return strings.Compare(a.ID, b.ID)
+	})
+	return out, nil
+}

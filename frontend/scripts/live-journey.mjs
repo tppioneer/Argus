@@ -203,6 +203,7 @@ export async function liveJourney(run) {
       // Reference only indices in this wake. The instructions describe all possible states.
       const reportPrompt = JSON.parse(payload).input.flatMap(it => it.content || [])
         .find(part => part.text?.includes('ARGUS_EVIDENCE_V1')).text
+      if (reportPrompt.includes('消息通知') && reportPrompt.includes('报表排序')) assert.match(reportPrompt,/用户主动排除/)
       const sources = JSON.parse(reportPrompt.split('\n').find(line => line.startsWith('[{')))
       const refs = sources.filter(item => item.state !== 'needs_review').map(item => item.index)
       assert.ok(sources.length)
@@ -680,6 +681,9 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       )
       await page.locator('.project-row button:nth-child(2)').first().click()
       await page.locator('.project-page .session-row').first().waitFor()
+      const columns = page.locator('.project-page .columns > span')
+      assert.equal(await columns.count(),4)
+      assert.equal(await columns.last().innerText(),'操作')
       await capture('codex-project-page')
       await page.locator('.project-page .session-row').first().click()
       await click('项目管理')
@@ -712,15 +716,21 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       const input = await enter(page)
       await page.locator('.live-history button').first().click()
       await page.locator('[data-role=guide]').getByText(guide).waitFor()
-      await click('恢复连接')
+      const recover = page.locator('.write-space footer .live-path + .resume-session')
+      await recover.waitFor()
+      await page.getByText('当前为本地历史，发送消息时将自动恢复连接。',{exact:true}).waitFor()
+      await capture('codex-before-resume')
       if (checkArchive) {
+        await recover.click()
         await page.getByRole('button', { name: '重新核对', exact: true }).waitFor()
         await capture('codex-native-status')
         assert.equal(calls, 3)
         await fixtureArchive(false)
         await click('重新核对')
+        await page.getByRole('button', { name: '断开连接' }).waitFor()
+        await click('断开连接')
+        await recover.waitFor()
       }
-      await page.getByRole('button', { name: '断开连接' }).waitFor()
       assert.equal(calls, 3)
       await input.fill(more)
       await input.press('Enter')
@@ -946,21 +956,30 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await concurrency.click()
       const concurrencyMenu = page.locator('.bot-options .dropdown-menu')
       await concurrencyMenu.waitFor()
-      assert.equal(await concurrencyMenu.getByRole('option').count(), 8)
+      assert.deepEqual(await concurrencyMenu.getByRole('option').allTextContents(), ['1','2','3','4','5','6','7','8'])
+      assert.equal(await concurrencyMenu.locator('.dropdown-heading').count(),0)
       assert(await concurrencyMenu.evaluate((el) => {
         const panel = el.getBoundingClientRect()
         const trigger = el.parentElement.querySelector('.dropdown-trigger').getBoundingClientRect()
-        return Math.abs(panel.right - trigger.right) < 1 &&
+        return panel.width < trigger.width && Math.abs(panel.right - trigger.right) < 1 &&
           Math.abs(panel.top - trigger.bottom - 6) < 1 &&
           panel.left >= 7.5 && panel.right <= innerWidth - 7.5 && panel.bottom <= innerHeight - 7.5
       }))
       await capture('codex-concurrency')
       await concurrency.press('End')
-      await concurrencyMenu.locator('[role=option].highlighted').filter({ hasText: '并发 8' }).waitFor()
+      await concurrencyMenu.locator('[role=option].highlighted').filter({ hasText: '8' }).waitFor()
       await concurrency.press('Escape')
       await concurrencyMenu.waitFor({ state: 'detached' })
       await concurrency.click()
-      await page.getByRole('option', { name: '并发 3', exact: true }).click()
+      for (const limit of ['2', '5', '3']) {
+        await concurrencyMenu.getByRole('option', { name: limit, exact: true }).click()
+        await concurrency.filter({hasText: '并发 ' + limit}).waitFor()
+        if (limit !== '3') {
+          await concurrency.click()
+          await concurrencyMenu.waitFor()
+          assert.deepEqual(await concurrencyMenu.locator('[aria-selected=true]').allTextContents(), [limit])
+        }
+      }
       await concurrency.filter({ hasText: '并发 3' }).waitFor()
       await click('更多操作')
       await click('设置')
@@ -1318,12 +1337,14 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
           const text = rect('.live-rich p')
           return {
             offset: Math.abs(text.top - rect('.finding-kind').top),
-            gap: rect('.finding-sources').top - text.bottom,
+            inline: rect('.finding-sources').top < text.bottom,
           }
         })
-        assert.ok(layout.offset < 2 && layout.gap >= 0 && layout.gap <= 8, JSON.stringify(layout))
+        assert.ok(layout.offset < 9 && layout.inline, JSON.stringify(layout))
         assert.match(await receipts.innerText(), /已核对 3 项执行回执，另有 2 项未执行/)
-        assert.equal(await receipts.getByRole('button',{name:/查看子会话/}).count(),3)
+        assert.equal(await receipts.locator('.receipt-title').count(),3)
+        assert.equal(await receipts.locator('.bot-finding:has([data-kind=inference]) .finding-sources button').count(),reviewReceipt?2:3)
+        assert.match(await receipts.innerText(),/用户暂缓 2 项/)
         assert.deepEqual(assigned.slice().sort(), ['25761011','25761012','25761013'])
         if (reviewReceipt) {
           assert.match(await card.locator('.delegate-overview').textContent(), /已分析 2 · 暂缓 2 · 分析待核对 1/)
@@ -1344,6 +1365,23 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await capture('codex-bot-reopen')
       await page.locator('.bot-drawer button').filter({hasText:'#1050'}).last().click()
       await page.locator('.bot-summary').last().waitFor()
+      await freshTopic()
+      await page.locator('.project-bots > .review-bar').getByRole('button',{name:'历史对话',exact:true}).click()
+      const topics = page.locator('.bot-drawer .topic-row')
+      const remove = topics.first().getByRole('button',{name:'删除对话 · 新对话',exact:true})
+      await remove.waitFor()
+      const countBeforeRemoval = await topics.count()
+      await remove.click()
+      const removeDialog = page.getByRole('dialog',{name:'删除对话',exact:true})
+      await removeDialog.waitFor()
+      await capture('codex-bot-delete')
+      await removeDialog.getByRole('button',{name:'取消',exact:true}).click()
+      assert.equal(await topics.count(),countBeforeRemoval)
+      await remove.click()
+      await removeDialog.getByRole('button',{name:'确认删除',exact:true}).click()
+      await removeDialog.waitFor({state:'detached'})
+      assert.equal(await topics.count(),countBeforeRemoval-1)
+      await page.locator('.bot-drawer').getByRole('button',{name:'关闭面板'}).click()
       await click('更多操作')
       await page.locator('.project-bots').getByText('回收空间', { exact: true }).click()
       await page.locator('.archive-project .storage-entry').first().waitFor()

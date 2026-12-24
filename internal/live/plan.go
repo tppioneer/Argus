@@ -247,6 +247,10 @@ func (s *Service) preparePlan(c PlanIntent) (Batch, Command, error) {
 	if e != nil {
 		return b, cmd, e
 	}
+	prefs, pe := s.preferences()
+	if pe != nil || prefs.Products["codex"].Disconnected {
+		return b, cmd, errors.New("请先在设置中接入原主控 Codex")
+	}
 	p, e := s.botProject(bot.ProjectID)
 	if e != nil {
 		return b, cmd, e
@@ -290,7 +294,7 @@ func (s *Service) preparePlan(c PlanIntent) (Batch, Command, error) {
 	}
 	if c.ConversationID != "" {
 		var found string
-		if s.db.QueryRow("SELECT id FROM bot_conversations WHERE bot=? AND id=?", bot.ID, c.ConversationID).Scan(&found) != nil {
+		if s.db.QueryRow("SELECT id FROM bot_conversations WHERE removed=0 AND bot=? AND id=?", bot.ID, c.ConversationID).Scan(&found) != nil {
 			return b, cmd, stale
 		}
 		if c.BatchID != "" && s.db.QueryRow("SELECT conversation FROM bot_links WHERE batch=? AND conversation=?", b.ID, found).Scan(&found) != nil {

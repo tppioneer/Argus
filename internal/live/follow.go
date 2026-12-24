@@ -65,7 +65,7 @@ func (s *Service) followBotTask(c FollowRequest, source string) (string, error) 
 	}
 	b, e := batchFrom(s.db, c.BatchID)
 	var topic string
-	if e != nil || b.Revision != c.Revision || b.Authorization == "" || len(c.ID) < 8 || len(c.ID) > 100 || s.db.QueryRow("SELECT id FROM bot_conversations WHERE id=? AND bot=?", c.ConversationID, b.BotID).Scan(&topic) != nil {
+	if e != nil || b.Revision != c.Revision || b.Authorization == "" || len(c.ID) < 8 || len(c.ID) > 100 || s.db.QueryRow("SELECT id FROM bot_conversations WHERE removed=0 AND id=? AND bot=?", c.ConversationID, b.BotID).Scan(&topic) != nil {
 		s.mu.Unlock()
 		return "", stale
 	}

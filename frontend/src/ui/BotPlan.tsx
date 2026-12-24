@@ -51,7 +51,7 @@ export function BotPlan({
   const items = b.Tasks ?? []
   const [workers, choose] = useState<Record<string, string>>({})
   const primary = b.Worker || 'codex'
-  const choices = [...new Set(['codex', ...candidates, primary])].map((value) => ({
+  const choices = [...new Set(candidates)].map((value) => ({
     value,
     label: programNames[value] || value,
   }))

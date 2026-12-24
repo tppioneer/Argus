@@ -3,6 +3,7 @@ package live
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"strings"
 )
 
@@ -31,9 +32,25 @@ type Conversation struct {
 	Messages                []BotMessage
 }
 
+// Automatic creation is for first use only. A cleared history stays empty.
+func (s *Service) InitialBotConversation(bot string) (Conversation, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var existing bool
+	if s.closed || s.broken {
+		return Conversation{}, unavailable
+	}
+	if e := s.db.QueryRow("SELECT EXISTS(SELECT 1 FROM bot_conversations WHERE bot=?)", bot).Scan(&existing); e != nil || existing {
+		return Conversation{}, e
+	}
+	return s.openTopic(bot)
+}
 func (s *Service) OpenBotConversation(bot string) (Conversation, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.openTopic(bot)
+}
+func (s *Service) openTopic(bot string) (Conversation, error) {
 	if s.closed || s.broken {
 		return Conversation{}, unavailable
 	}
@@ -54,7 +71,7 @@ func (s *Service) SaveBotDraft(bot, id, text string, revision int) (int, error) 
 	if len(text) > 256000 {
 		return 0, stale
 	}
-	result, e := s.db.Exec("UPDATE bot_conversations SET draft=?,revision=revision+1 WHERE id=? AND bot=? AND revision=?", text, id, bot, revision)
+	result, e := s.db.Exec("UPDATE bot_conversations SET draft=?,revision=revision+1 WHERE removed=0 AND id=? AND bot=? AND revision=?", text, id, bot, revision)
 	if e != nil {
 		return 0, e
 	}
@@ -77,7 +94,7 @@ func (s *Service) BotConversations(bot string) ([]Conversation, error) {
 		s.projectedSeq = s.seq
 		s.projected = true
 	}
-	rows, e := s.db.Query("SELECT id,bot,title,draft,revision FROM bot_conversations WHERE bot=? ORDER BY rowid DESC", bot)
+	rows, e := s.db.Query("SELECT id,bot,title,draft,revision FROM bot_conversations WHERE removed=0 AND bot=? ORDER BY rowid DESC", bot)
 	if e != nil {
 		return nil, e
 	}
@@ -95,7 +112,7 @@ func (s *Service) BotConversations(bot string) ([]Conversation, error) {
 	if e = rows.Err(); e != nil {
 		return nil, e
 	}
-	links, e := s.db.Query("SELECT conversation,batch FROM bot_links l JOIN bot_conversations c ON l.conversation=c.id WHERE c.bot=? ORDER BY l.rowid", bot)
+	links, e := s.db.Query("SELECT conversation,batch FROM bot_links l JOIN bot_conversations c ON l.conversation=c.id WHERE c.bot=? AND c.removed=0 ORDER BY l.rowid", bot)
 	if e != nil {
 		return nil, e
 	}
@@ -111,7 +128,7 @@ func (s *Service) BotConversations(bot string) ([]Conversation, error) {
 	if e = links.Err(); e != nil {
 		return nil, e
 	}
-	messages, e := s.db.Query("SELECT m.conversation,m.id,kind,body,ref,stamp,COALESCE(w.summary,''),COALESCE(w.state,'') FROM bot_messages m JOIN bot_conversations c ON m.conversation=c.id LEFT JOIN bot_wakes w ON w.id=m.id WHERE c.bot=? ORDER BY m.seq", bot)
+	messages, e := s.db.Query("SELECT m.conversation,m.id,kind,body,ref,stamp,COALESCE(w.summary,''),COALESCE(w.state,'') FROM bot_messages m JOIN bot_conversations c ON m.conversation=c.id LEFT JOIN bot_wakes w ON w.id=m.id WHERE c.bot=? AND c.removed=0 ORDER BY m.seq", bot)
 	if e != nil {
 		return nil, e
 	}
@@ -159,7 +176,7 @@ func (b *Batch) linkConversation(tx *sql.Tx) error {
 			return e
 		}
 	}
-	r, e := tx.Exec("INSERT INTO bot_links SELECT ?,id FROM bot_conversations WHERE id=? AND bot=?", b.ID, b.ConversationID, b.BotID)
+	r, e := tx.Exec("INSERT INTO bot_links SELECT ?,id FROM bot_conversations WHERE removed=0 AND id=? AND bot=?", b.ID, b.ConversationID, b.BotID)
 	if e != nil {
 		return e
 	}
@@ -181,4 +198,44 @@ func addMessage(tx *sql.Tx, id, conversation, kind, body, ref string) error {
 		_, e = tx.Exec("UPDATE bot_conversations SET draft='',title=CASE WHEN title='新对话' THEN ? ELSE title END,revision=revision+1 WHERE id=?", shortTitle(body), conversation)
 	}
 	return e
+}
+
+// Remove the history entry, not the task owner, receipts or session bindings.
+func (s *Service) DeleteBotConversation(project, bot, id string, revision, batches int) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return unavailable
+	}
+	if s.turnTail[id] != nil {
+		return errors.New("主控还在处理这段对话，请稍后再试")
+	}
+	for _, a := range s.sessions {
+		if (a.Discussion == id || a.BatchID != "" && a.TaskID != "") && (a.ExecutionID != "" || a.waiting() || len(a.Queue) > 0 || a.shipping()) {
+			if a.Discussion == id {
+				return errors.New("对话仍在处理")
+			}
+			var owner string
+			if e := s.db.QueryRow("SELECT conversation FROM bot_links WHERE batch=?", a.BatchID).Scan(&owner); e != nil && e != sql.ErrNoRows {
+				return e
+			}
+			if owner == id {
+				return errors.New("仍有执行或待处理请求")
+			}
+		}
+	}
+	res, e := s.db.Exec(`UPDATE bot_conversations SET removed=1,draft='',revision=revision+1
+ WHERE id=? AND bot=? AND revision=? AND removed=0
+ AND EXISTS(SELECT 1 FROM project_bots WHERE id=? AND project=?)
+ AND (SELECT COUNT(*) FROM bot_links WHERE conversation=?)=?
+ AND NOT EXISTS(SELECT 1 FROM bot_links l JOIN bot_batches b ON l.batch=b.id
+ WHERE l.conversation=? AND COALESCE(json_extract(b.data,'$.State'),'') NOT IN ('done','cancelled'))
+ AND NOT EXISTS(SELECT 1 FROM bot_wakes WHERE conversation=? AND state IN ('pending','ready','started'))`, id, bot, revision, bot, project, id, batches, id, id)
+	if e != nil {
+		return e
+	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		return errors.New("对话已变化，或仍有任务、决定或汇总未结束，请稍后重试")
+	}
+	return nil
 }

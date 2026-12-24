@@ -289,3 +289,40 @@
 .tree > div:not(.label) .project-row .project-edit button.dropdown-trigger{height:24px}
 .tree > div:not(.label) .live-thread-row button.thread{height:33px}
 .tree .live-history .live-thread-row button.thread {padding-left:27px}
+.tree .project-row:hover {background:var(--hover)}
+.tree .project-row.current:hover {background:color-mix(in srgb,var(--argus-chrome-active),var(--accent) 9%)}
+.tree > div .project-row:hover > button:hover,
+.tree .project-row:hover .project-edit .dropdown-trigger:hover {background:transparent}
+.tree .live-history details > summary {
+  list-style:none;
+  display:flex;
+  align-items:center;
+  padding-left:28px;
+  gap:11px;
+}
+.tree .live-history summary::-webkit-details-marker {display:none}
+.tree .live-history details[open] > summary svg {transform:rotate(90deg)}
+.tree .live-thread-row .thread-agent {
+  position: relative;
+  overflow: visible;
+}
+.tree .thread-agent .reply-dot {
+  position: absolute;
+  left: -9px;
+  top: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  pointer-events: none;
+}
+.live .write-space footer .resume-session {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  color: var(--accent);
+  white-space: nowrap;
+  flex: none;
+  font-size: 12px;
+}

@@ -126,7 +126,7 @@ func (s *Service) Archive(req []ArchiveRequest) ([]string, error) {
 					result = append(result, r.Title+" · 请重新核对范围")
 					continue
 				}
-				if err := s.syncArchive(a, true); err != nil {
+				if err := s.syncArchive(a, true, nil); err != nil {
 					if s.closed || s.broken {
 						return result, err
 					}
@@ -186,7 +186,7 @@ func (s *Service) RestoreArchive(id string) error {
 		return errors.New("已移除工作树，可查看归档记录或交接到新会话")
 	}
 	if localArchiveReason(a) == "" {
-		if err := s.syncArchive(a, false); err != nil {
+		if err := s.syncArchive(a, false, nil); err != nil {
 			return err
 		}
 		a.Notice = "Argus 与 Codex 已同步恢复，可连接原线程继续"

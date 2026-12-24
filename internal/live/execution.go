@@ -7,6 +7,17 @@ func (a *session) transition(id, state string) {
 		return
 	}
 	if id == a.ExecutionID {
+		// Only a successful turn with a final reply can advance the window's
+		// unread cursor. Imported items and streamed fragments never do.
+		if state == "completed" && a.State != "stopping" && a.Turn != "" {
+			for j := len(a.Items) - 1; j >= 0; j-- {
+				it := a.Items[j]
+				if it.Turn == a.Turn && it.Role == "assistant" && it.State == "complete" && it.Text != "" {
+					a.latestReply = id
+					break
+				}
+			}
+		}
 		a.finishSelection(state)
 	}
 	if a.states == nil {

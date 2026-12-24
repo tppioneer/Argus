@@ -251,7 +251,11 @@ func TestOpenCodeACP(t *testing.T) {
 	if e = s.SetSessionModel(c.Session, "local/small"); e != nil {
 		t.Fatal(e)
 	}
-	act("send", "switch model")
+	act("close", "")
+	c.ID, c.Action, c.Text = uid(), "send", "switch model"
+	if receipt := s.ResumeAndSend(c); receipt.ID != first.ID {
+		t.Fatal("ACP resume send", receipt.Problem)
+	}
 	switched := wait(6)
 	if switched.Thread != first.Thread || switched.Messages[5].Model != "local/small" || switched.Messages[1].Model != "local/tiny" {
 		t.Fatal("ACP reply models")

@@ -92,3 +92,14 @@ dialog[open]:has(> .figure-full) {
   background: transparent;
   padding: 6px;
 }
+/* GFM emits whitespace nodes between blocks. Retain line breaks in text only. */
+.live-stream article.live-rich,
+.live-stream .live-rich :is(ul, ol) {
+  white-space: normal;
+}
+.live-stream .live-rich :is(p, li) {
+  white-space: pre-line;
+}
+.live-stream .live-rich pre {
+  white-space: pre;
+}

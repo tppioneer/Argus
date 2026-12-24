@@ -67,3 +67,36 @@ dialog:has(.attachment-preview) {
   font-size: 12px;
   margin-top: 4px;
 }
+.user-message a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sent-files {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  gap: 8px;
+  align-items: flex-start;
+}
+.sent-image, .sent-image button {
+  display: grid;
+  max-width: min(170px, 100%);
+  min-width: 0;
+  gap: 4px;
+}
+.sent-image button {
+  color: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: zoom-in;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sent-image img {
+  width: 100%;
+  height: 108px;
+  object-fit: contain;
+  border-radius: 7px;
+  background: #0001;
+}

@@ -1,8 +1,16 @@
+import { CodexSources, sourceName, type Origin } from './CodexSources.js'
 import { useState } from 'react'
 import { History } from 'lucide-react'
 import { host } from '../client/projectBots.js'
 
-type Row = { Token: string; Project: string; Title: string; Updated: string; Coverage: string }
+type Row = {
+  Origin?: Origin
+  Token: string
+  Project: string
+  Title: string
+  Updated: string
+  Coverage: string
+}
 const available = new Set<string>(['codex', 'opencode-acp', 'zcode', 'dsh', 'agy'])
 export function NativeHistory({
   agent,
@@ -17,6 +25,7 @@ export function NativeHistory({
 }) {
   const [all, scope] = useState(false)
   const [rows, list] = useState<Row[]>([])
+  const [source, selectSource] = useState('')
   const [picked, pick] = useState<string[]>([])
   const [busy, lock] = useState(false)
   const [note, tell] = useState('')
@@ -27,6 +36,7 @@ export function NativeHistory({
     let count = 0
     try {
       if (link) {
+        selectSource('')
         for (const token of picked) {
           if (!mock) await host<string>('LinkNative', token)
           count++
@@ -37,6 +47,7 @@ export function NativeHistory({
       } else {
         pick([])
         list([])
+        selectSource('')
         const found = mock
           ? [
               {
@@ -74,6 +85,7 @@ export function NativeHistory({
                 onClick={() => {
                   scope(!!i)
                   list([])
+                  selectSource('')
                   pick([])
                   tell('')
                 }}
@@ -91,34 +103,52 @@ export function NativeHistory({
           </button>
         </div>
         {!!rows.length && (
-          <div className="native-choices">
-            {rows.map((r) => (
-              <label key={r.Token}>
-                <input
-                  type="checkbox"
-                  disabled={busy}
-                  checked={picked.includes(r.Token)}
-                  onChange={(e) =>
-                    pick(
-                      e.target.checked ? [...picked, r.Token] : picked.filter((k) => k !== r.Token),
-                    )
-                  }
-                />
-                <span>
-                  {r.Title}
-                  <small>
-                    {[
-                      r.Project,
-                      r.Updated,
-                      r.Coverage === 'full' ? '可回看与续聊' : '可续聊 · 较早消息未展示',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </small>
-                </span>
-              </label>
-            ))}
-          </div>
+          <>
+            {agent === 'codex' && !mock && (
+              <CodexSources
+                origins={rows.map((r) => r.Origin)}
+                busy={busy}
+                value={source}
+                select={(key) => {
+                  selectSource(key)
+                  pick([])
+                }}
+              />
+            )}
+            <div className="native-choices">
+              {rows
+                .filter((r) => !source || r.Origin?.Key === source)
+                .map((r) => (
+                  <label key={r.Token}>
+                    <input
+                      type="checkbox"
+                      disabled={busy}
+                      checked={picked.includes(r.Token)}
+                      onChange={(e) =>
+                        pick(
+                          e.target.checked
+                            ? [...picked, r.Token]
+                            : picked.filter((k) => k !== r.Token),
+                        )
+                      }
+                    />
+                    <span>
+                      {r.Title}
+                      <small>
+                        {[
+                          r.Project,
+                          sourceName(r.Origin),
+                          r.Updated,
+                          r.Coverage === 'full' ? '可回看与续聊' : '可续聊 · 较早消息未展示',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </small>
+                    </span>
+                  </label>
+                ))}
+            </div>
+          </>
         )}
       </div>
       {!!rows.length && (

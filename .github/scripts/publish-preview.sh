@@ -25,11 +25,16 @@ if [[ "$release" == null ]]; then
         printf '## %s\n\n' "$(cat ticket.txt)"
         echo 'Windows 10/11 x64，需要 WebView2 Runtime。请先退出旧版。程序未签名，请使用 SHA256SUMS.txt 核对文件。'
         echo
+        echo "[Code signing policy · 未签名]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/126-signing-preparation.md)"
+        echo
         echo '- Argus-Setup-Windows-x64.exe　安装或覆盖升级'
         echo '- Argus-Windows-x64.zip　免安装，解压到新目录运行 Argus.exe'
         echo '- Argus-Device-Check.zip　可选的现场验收工具'
         echo
         echo "[安装和恢复]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/21-windows-release.md) · [Windows 验收]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+        if [[ $(cut -d' ' -f1 ticket.txt) == FIX-48 ]]; then
+            echo "[本版修复与验证记录]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/125-project-sync.md)"
+        fi
         if [[ "${scene:-}" == bot-markdown ]]; then
             link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag"
             echo "[Bot Markdown 设计与验收]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/124-bot-markdown.md)"

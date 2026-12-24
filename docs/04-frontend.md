@@ -1,5 +1,7 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+[FIX-48](125-project-sync.md)　工作台表格、历史分组、项目同步、归档、Bot 历史删除与行内编号更新。
+
 <a id="menu-guidelines"></a>
 ## 全局 UI 设计准则 · 下拉与嵌套菜单
 

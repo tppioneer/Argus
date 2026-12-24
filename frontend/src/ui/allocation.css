@@ -146,3 +146,63 @@ dialog[open]:has(.allocation) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.live-bar .occupancy-trigger {
+  position: relative;
+}
+.live-bar .occupancy-trigger [role='tooltip'] {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  padding: 4px 8px;
+  background: var(--argus-chat-surface);
+  color: var(--argus-history-ink);
+  border: 1px solid var(--argus-chrome-line);
+  border-radius: 6px;
+  white-space: nowrap;
+  font-size: 12px;
+  z-index: 8;
+}
+.live-bar .occupancy-trigger:is(:hover, :focus-visible) [role='tooltip'] {
+  display: block;
+}
+.model-usage > [role='status'] {
+  margin: 8px 0 14px;
+}
+.model-usage .usage-list {
+  max-height: 38vh;
+  overflow: auto;
+}
+.model-usage table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 13px;
+}
+.model-usage :is(td, th) {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--argus-chrome-line);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.model-usage th {
+  position: sticky;
+  top: 0;
+  background: var(--argus-chat-surface);
+  color: var(--muted);
+}
+.model-usage th:first-child { width: 52%; }
+.model-usage th:last-child { width: 86px; }
+.model-usage td span {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.model-usage td:has(small) span { max-width: calc(100% - 62px); }
+.model-usage td small { margin-left: 6px; }
+.model-usage :is(td small, td[data-running='true']) { color: var(--accent); }
+.model-usage summary { cursor: pointer; padding-top: 16px; }

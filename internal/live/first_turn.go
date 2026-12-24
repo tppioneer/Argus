@@ -97,7 +97,7 @@ func (s *Service) releaseFirstTurns() {
 		if s.commit(a, nil) != nil {
 			return
 		}
-		s.sendExternal(a, entry.text, files)
+		s.sendExternal(a, entry.text, files, nil)
 	}
 	s.firstTurns = retained
 }
@@ -110,13 +110,13 @@ func (s *Service) connectFirst(a *session) {
 	go s.run(ctx, a, l, a.Program, a.Directory)
 }
 
-func (s *Service) sendExternal(a *session, text string, files []Attachment) {
+func (s *Service) sendExternal(a *session, text string, files []Attachment, attempt *resumeAttempt) {
 	if a.Installation.Agent != "opencode" {
-		s.startNative(a, text, files)
+		s.startNative(a, text, files, attempt)
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	a.checkCancel = cancel
 	s.wg.Add(1)
-	go s.runOpen(ctx, cancel, a, text)
+	go s.runOpen(ctx, cancel, a, text, attempt)
 }

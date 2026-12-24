@@ -140,7 +140,7 @@ export function AgentHistory({
       models,
       profile,
       current: id === 'opencode' ? form.OpenModel || models[0] : info?.DefaultModel,
-      source: info?.ModelSource,
+      source: secondary?.info?.ModelIssue || info?.ModelIssue || info?.ModelSource,
       ready,
       update,
       status: probe.loading

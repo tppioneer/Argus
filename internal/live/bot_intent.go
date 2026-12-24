@@ -59,7 +59,7 @@ func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
 		return "", unavailable
 	}
 	var owner, prior string
-	if s.db.QueryRow("SELECT bot FROM bot_conversations WHERE id=?", c.ConversationID).Scan(&owner) != nil || owner != c.BotID {
+	if s.db.QueryRow("SELECT bot FROM bot_conversations WHERE removed=0 AND id=?", c.ConversationID).Scan(&owner) != nil || owner != c.BotID {
 		s.mu.Unlock()
 		return "", stale
 	}

@@ -1001,3 +1001,11 @@ dialog[open]:has(.bot-deliver) {
   opacity: 0.55;
   cursor: default;
 }
+.topic-row {display:grid;grid-template-columns:minmax(0,1fr) 36px;align-items:center}
+.bot-drawer .topic-row > button {min-width:0}
+.bot-drawer .topic-row > span > button {display:grid;place-items:center;padding:8px;color:var(--muted)}
+.bot-drawer .topic-row > span > button:enabled:hover {color:var(--accent)}
+.topic-confirm {display:grid;gap:14px;overflow-wrap:anywhere;font-size:14px;line-height:1.6}
+.topic-confirm p {max-height:40vh;overflow:auto;white-space:pre-wrap}
+.topic-confirm footer {display:flex;justify-content:flex-end;gap:18px}
+.project-bots .bot-options .dropdown-menu { --menu-width: 88px; }

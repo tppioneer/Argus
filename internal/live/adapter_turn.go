@@ -66,6 +66,7 @@ func inspectOpenACP(ctx context.Context, i agent.Installation) agent.Installatio
 }
 
 type nativeTurn struct {
+	attempt                                             *resumeAttempt
 	cwd, namespace, expected                            string
 	files                                               []Attachment
 	identity, thread, model, root, program, agent, text string
@@ -75,10 +76,10 @@ type nativeTurn struct {
 	promptSent                                          bool
 }
 
-func (s *Service) startNative(a *session, text string, files []Attachment) {
+func (s *Service) startNative(a *session, text string, files []Attachment, attempt *resumeAttempt) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	a.checkCancel = cancel
-	n := nativeTurn{
+	n := nativeTurn{attempt: attempt,
 		cwd: a.Directory, namespace: a.Namespace, files: files, identity: a.ExecutionID,
 		thread: a.Thread, model: a.Model, program: a.Program, agent: a.Installation.Agent,
 		root: filepath.Join(filepath.Dir(s.directory), "sessions", a.ID),
@@ -135,6 +136,12 @@ func (s *Service) startNative(a *session, text string, files []Attachment) {
 			a.Installation.Reply = "已收到模型回复"
 			a.Installation.Account = "当前会话可用"
 		}
+		if n.attempt != nil {
+			a.failRestore("未能恢复原线程，请核对登录、模型和原安装")
+			s.commit(a, nil)
+			n.attempt.resolve(a.Notice)
+			return
+		}
 		if x := a.change(); x != nil && x.State == "planning" {
 			if state == "completed" {
 				a.finishSelection(state)
@@ -180,7 +187,7 @@ func (s *Service) nextNative(a *session) error {
 	if e := s.commit(a, nil); e != nil {
 		return e
 	}
-	s.startNative(a, withTextFiles(it.Text, files), files)
+	s.startNative(a, withTextFiles(it.Text, files), files, nil)
 	return nil
 }
 func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *session, n *nativeTurn) (string, error) {
@@ -378,6 +385,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		}()
 	}
 	var result struct{ StopReason string }
+	n.submitPrompt()
 	e = c.call("session/prompt", object{"sessionId": n.thread, "prompt": promptParts(n.text, n.files, false)}, &result)
 	if e != nil {
 		return "", e

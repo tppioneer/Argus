@@ -13,8 +13,13 @@ const bindingSchema = `CREATE TABLE native_bindings(
  thread TEXT NOT NULL,project TEXT NOT NULL, UNIQUE(product,namespace,thread));`
 
 // Never accept a directory, provider, native thread or permission from the renderer.
-type NativeCandidate struct{ Token, Project, Title, Updated, Coverage string }
+type NativeCandidate struct {
+	Token, Project, Title, Updated, Coverage string
+	Origin                                   CodexOrigin
+}
 type nativeRow struct {
+	sourceID                                                              string
+	origin                                                                CodexOrigin
 	project                                                               Project
 	info                                                                  agent.Installation
 	namespace, profile, thread, title, updated, coverage, model, provider string
@@ -95,7 +100,7 @@ func (s *Service) DiscoverNative(agentID, path, project string) ([]NativeCandida
 		}
 		token := uid()
 		s.nativeCandidates[token] = r
-		out = append(out, NativeCandidate{token, r.project.Name, string([]rune(r.title)[:min(90, len([]rune(r.title)))]), r.updated, r.coverage})
+		out = append(out, NativeCandidate{token, r.project.Name, string([]rune(r.title)[:min(90, len([]rune(r.title)))]), r.updated, r.coverage, r.origin})
 	}
 	return out, nil
 }
@@ -127,7 +132,7 @@ func (s *Service) syncNative(ref nativeRow, id string, seq int64) (string, error
 		return "", err
 	}
 	for _, r := range rows {
-		if r.thread == ref.thread && r.namespace == ref.namespace && r.project.ID == ref.project.ID && r.profile == ref.profile {
+		if r.thread == ref.thread && r.namespace == ref.namespace && r.project.ID == ref.project.ID && r.profile == ref.profile && (id != "" || r.sourceID == ref.sourceID) {
 			s.mu.Lock()
 			defer s.mu.Unlock()
 			return s.bindNative(r, id, seq)
@@ -256,7 +261,21 @@ func (s *Service) DetachNative(id string) error {
 func (s *Service) prepareNativeSend(c Command) error {
 	s.mu.Lock()
 	a := s.sessions[c.Session]
-	if a == nil || a.Namespace == "" {
+	if c.attempt != nil {
+		if a == nil || a.Planner || a.State != "offline" || a.NativeState == "deleted" || a.NativeState == "archived" || a.NativeState == "missing" || a.NativeState == "unavailable" || a.Imported && a.Namespace == "" || a.archiving || a.ExecutionID != "" {
+			s.mu.Unlock()
+			return errors.New("请先核对原线程状态")
+		}
+		if a.PendingNative || a.unconfirmed() || a.waiting() || len(a.Queue) > 0 {
+			s.mu.Unlock()
+			return errors.New("请先恢复连接并核对待处理消息")
+		}
+		if _, err := s.bind(c.ProjectID, c.Directory); err != nil {
+			s.mu.Unlock()
+			return err
+		}
+	}
+	if a == nil || a.Namespace == "" && c.attempt == nil {
 		s.mu.Unlock()
 		return nil
 	}
@@ -265,12 +284,16 @@ func (s *Service) prepareNativeSend(c Command) error {
 		return stale
 	}
 	n := len(a.Items)
+	thread, linked := a.Thread, a.Namespace != ""
+	prior := dialogue(a.Items)
 	model := a.Model
 	a.checking = true
 	s.mu.Unlock()
 	defer func() { s.mu.Lock(); a.checking = false; s.mu.Unlock() }()
-	if err := s.RefreshNative(c.Session); err != nil {
-		return err
+	if linked {
+		if err := s.RefreshNative(c.Session); err != nil {
+			return err
+		}
 	}
 	s.mu.Lock()
 	offline := a.State == "offline"
@@ -286,6 +309,24 @@ func (s *Service) prepareNativeSend(c Command) error {
 		s.mu.Lock()
 		state, notice, count := a.State, a.Notice, len(a.Items)
 		modelChanged := model != "" && model != a.Model
+		if state == "ready" && c.attempt != nil {
+			if a.Thread != thread || a.ProjectID != c.ProjectID || a.Program != c.Program || a.Directory != c.Directory || a.Installation.Agent != c.Agent {
+				s.mu.Unlock()
+				return stale
+			}
+			current := dialogue(a.Items)
+			if len(current) != len(prior) {
+				s.mu.Unlock()
+				return errors.New("原会话有新消息，请先核对")
+			}
+			for j, it := range prior {
+				if !sameMessage(it, current[j]) {
+					s.mu.Unlock()
+					return errors.New("原会话内容已变化，请先核对")
+				}
+			}
+			c.attempt.revision = a.seq
+		}
 		s.mu.Unlock()
 		if modelChanged {
 			return errors.New("原端模型已变化，请核对后再发送。草稿已保留")

@@ -1,7 +1,8 @@
+import { ProjectSync } from './ProjectSync.js'
 import { useState } from 'react'
 import { Pin, FolderInput } from 'lucide-react'
 import { ProjectTable, Status } from './Sessions.js'
-import { inHistory, listProject, source } from './LiveCatalog.js'
+import { inHistory, listProject, source, threadStatus } from './LiveCatalog.js'
 import { AgentIcon } from './Agent.js'
 import { host } from '../client/projectBots.js'
 import { Dialog } from './Controls.js'
@@ -9,6 +10,7 @@ import type { LiveProject, LiveSession } from '../client/live.js'
 
 export function LiveProjectPage({
   project,
+  program,
   sessions,
   pick,
   index,
@@ -17,6 +19,7 @@ export function LiveProjectPage({
   positions,
   queries,
 }: {
+  program: string
   project: LiveProject
   sessions: LiveSession[]
   pick: (pid: string, id?: string) => void
@@ -49,6 +52,7 @@ export function LiveProjectPage({
     <>
       {error && <p role="alert">{error}</p>}
       <ProjectTable
+        sync={<ProjectSync project={project.ID} path={project.Directory} program={program} />}
         project={{
           id: project.ID,
           name: project.Name,
@@ -115,26 +119,22 @@ export function LiveProjectPage({
           body: s.Messages?.map((m) => m.Text) ?? [],
           open: () => pick(s.ProjectID, s.ID),
           prefix: s.ListProjectID ? s.Directory + ' · ' : '',
-          status:
-            s.State === 'offline' ? (
-              <span className="status">本地历史</span>
-            ) : (
-              <Status
-                status={
-                  s.Decisions?.some((d) => d.State === 'pending')
-                    ? 'waiting'
-                    : s.ExecutionID
-                      ? 'running'
-                      : s.State === 'failed'
-                        ? 'failed'
-                        : 'idle'
-                }
-              />
-            ),
+          status: s.Decisions?.some((d) => d.State === 'pending') ? (
+            <Status status="waiting" />
+          ) : s.State === 'waiting_model' || s.Queue?.length ? (
+            <span className="status waiting">排队中</span>
+          ) : s.ExecutionID ? (
+            <Status status="running" />
+          ) : s.State === 'failed' ? (
+            <Status status="failed" />
+          ) : (
+            <span className="status">{s.State === 'offline' ? threadStatus(s) : ''}</span>
+          ),
           actions: (
             <>
               <button
                 className="pin-session"
+                title={s.Pinned ? '取消置顶' : '置顶会话'}
                 aria-pressed={!!s.Pinned}
                 aria-label={s.Pinned ? '取消置顶' : '置顶会话'}
                 disabled={saving || busy}

@@ -17,7 +17,11 @@ func discoverModels(parent context.Context, i agent.Installation) agent.Installa
 	if !i.Usable() {
 		return i
 	}
-	ctx, cancel := context.WithTimeout(parent, 5*time.Second)
+	budget := 5 * time.Second
+	if i.Agent == "opencode" || i.Agent == "opencode-acp" {
+		budget = 15 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(parent, budget)
 	defer cancel()
 	switch i.Agent {
 	case "codex":
@@ -25,6 +29,7 @@ func discoverModels(parent context.Context, i agent.Installation) agent.Installa
 	case "opencode", "opencode-acp":
 		root, e := os.MkdirTemp("", "argus-models-")
 		if e != nil {
+			i.ModelIssue = "无法准备模型检测目录"
 			return i
 		}
 		defer os.RemoveAll(root)
@@ -34,15 +39,18 @@ func discoverModels(parent context.Context, i agent.Installation) agent.Installa
 		cmd.WaitDelay = time.Second
 		prepare(cmd)
 		data, e := cmd.Output()
-		if e == nil {
+		if e != nil {
+			i.ModelIssue = "OpenCode 模型检测失败"
+			if ctx.Err() != nil {
+				i.ModelIssue = "OpenCode 模型检测超时"
+			}
+		} else {
+			i.ModelSource = "OpenCode models"
 			for _, line := range strings.Split(string(data), "\n") {
 				m := strings.TrimSpace(line)
 				if strings.Contains(m, "/") && modelID.MatchString(m) && !slices.Contains(i.Models, m) {
 					i.Models = append(i.Models, m)
 				}
-			}
-			if len(i.Models) > 0 {
-				i.ModelSource = "OpenCode models"
 			}
 		}
 	}

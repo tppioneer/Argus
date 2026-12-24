@@ -1,3 +1,4 @@
+import { archiveOne, useArchiving } from './ArchiveFeedback.js'
 import { ThreadTools } from './WorkbenchRail.js'
 import { useEffect, useState } from 'react'
 import {
@@ -28,13 +29,13 @@ export const listProject = (s: LiveSession) =>
   s.Archived ? s.ProjectID : s.ListProjectID || s.ProjectID
 export const inHistory = (s: LiveSession) => (s.Imported ? !s.Promoted : !!s.History)
 export function threadStatus(s: LiveSession) {
-  if (s.Namespace && !s.Archived && s.State === 'offline') return '可续聊'
-  if ((s.Imported && !s.Namespace) || s.Archived) return '本地历史'
+  if (s.Imported && !s.Namespace) return '只读副本'
+  if (s.Archived) return ''
   if (s.Installation?.Agent && s.Installation.Agent !== 'codex') return ''
   if (s.NativeState === 'deleted') return '原会话已删除'
   if (s.NativeState === 'archived') return 'Codex 已归档'
   if (s.NativeState === 'missing' || s.NativeState === 'unavailable') return '暂不可用'
-  if (s.State === 'offline') return '本地历史'
+  if (s.State === 'offline') return ''
   return s.NativeState === 'available' ? '已连接' : ''
 }
 export const source = (s: LiveSession) =>
@@ -110,7 +111,7 @@ export function SearchCatalog({ projects, sessions, pick, close }: Props) {
                     <span>
                       <strong>{s.Title}</strong>
                       <small title={s.Directory}>
-                        {p?.Name || s.Directory} · {source(s)}{' '}
+                        {p?.Name || '未关联项目'} · {source(s)}{' '}
                         {threadStatus(s) && ' · ' + threadStatus(s)} {s.TaskID ? '· Bot' : ''}
                         {filed && filed.ID !== s.ProjectID ? ' · 列表 ' + filed.Name : ''}
                         {duplicate ? ' · ' + s.ID.slice(0, 8) : ''}
@@ -367,7 +368,6 @@ export function ManageProjects({
   )
 }
 
-type ArchiveRow = { LocalReason: string; ID: string; Block: string; Token: string }
 export function SessionActions({
   sidebar = false,
   s,
@@ -384,7 +384,8 @@ export function SessionActions({
   const [target, move] = useState(listProject(s))
   const [error, report] = useState('')
   const [writing, lock] = useState(false)
-  const pending = busy || writing
+  const archiving = useArchiving(s.ID)
+  const pending = busy || writing || archiving
   const options = [
     {
       icon: s.Pinned ? <PinOff size={15} /> : <Pin size={15} />,
@@ -405,26 +406,19 @@ export function SessionActions({
     report('')
   }
   async function apply(action: string) {
+    if (action === 'archive') {
+      close()
+      void archiveOne(s)
+      return
+    }
     lock(true)
     try {
-      if (action === 'archive') {
-        const row = (await host<ArchiveRow[]>('ArchivePreview')).find((r) => r.ID === s.ID)
-        if (!row || row.Block) throw new Error(row?.Block || '无法核对会话')
-        if ((row.LocalReason || '') !== (s.LocalArchiveReason || ''))
-          throw new Error('归档范围已变化，请重新核对')
-        const notes = await host<string[]>('Archive', [
-          { ID: s.ID, Token: row.Token, Clean: false, LocalOnly: !!row.LocalReason },
-        ])
-        const updated = await host<{ Sessions: LiveSession[] }>('Snapshot')
-        if (!updated.Sessions.some((row) => row.ID === s.ID && row.Archived))
-          throw new Error(notes[0] || '归档未完成')
-      } else
-        await host(
-          'OrganizeSession',
-          s.ID,
-          action,
-          action === 'rename' ? name : action === 'move' ? target : '',
-        )
+      await host(
+        'OrganizeSession',
+        s.ID,
+        action,
+        action === 'rename' ? name : action === 'move' ? target : '',
+      )
       close()
     } catch (e) {
       report(String(e))

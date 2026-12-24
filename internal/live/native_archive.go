@@ -26,16 +26,69 @@ func localArchiveReason(a *session) string {
 	return ""
 }
 
-func (s *Service) codexArchive(a *session, archive bool) error {
+// The single-record path returns duration data only; no transcript or account details.
+type ArchiveTiming map[string]int64
+
+func (m ArchiveTiming) mark(name string, start time.Time) {
+	if m != nil {
+		m[name] += time.Since(start).Microseconds()
+	}
+}
+func (s *Service) ArchiveOne(id string, seq int64, reason string) (ArchiveTiming, error) {
+	elapsed := ArchiveTiming{}
+	start := time.Now()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a := s.sessions[id]
+	if s.closed || s.broken || a == nil || a.Planner || a.Archived || a.seq != seq {
+		return elapsed, stale
+	}
+	r := s.archiveRow(a)
+	if r.Block != "" {
+		return elapsed, errors.New(r.Block)
+	}
+	if r.LocalReason != reason {
+		return elapsed, errors.New("归档范围已变化，请重新核对")
+	}
+	elapsed.mark("preview", start)
+	status := "仅整理 Argus 副本"
+	if reason == "" {
+		if e := s.syncArchive(a, true, elapsed); e != nil {
+			return elapsed, e
+		}
+		status = "Argus 与 Codex 已同步归档"
+	}
+	start = time.Now()
+	a.disconnect(status)
+	a.Archived = true
+	e := s.commit(a, nil)
+	elapsed.mark("commit", start)
+	if e != nil && reason == "" {
+		return elapsed, errors.New("Codex 已归档，Argus 本地保存未确认，请重新核对")
+	}
+	return elapsed, e
+}
+func (s *Service) codexArchive(a *session, archive bool, elapsed ArchiveTiming) error {
+	start := time.Now()
 	info, e := s.InspectAgent("codex", a.Program, false)
 	if e != nil || !info.Usable() || info.Path != a.Program {
 		return errors.New("原 Codex 安装不可用，请重新检测")
 	}
 	a.Installation = info
+	elapsed.mark("installation", start)
+	start = time.Now()
 	ctx, cancel := context.WithTimeout(context.Background(), 18*time.Second)
 	defer cancel()
 	err := errors.New("Codex 未连接，原线程状态待核对")
 	withCodex(ctx, a.Program, a.Directory, func(hello result, call codexRPC) {
+		elapsed.mark("initialize", start)
+		defer func() { start = time.Now() }()
+		rpc := call
+		call = func(id, method string, params object, v any) bool {
+			began := time.Now()
+			defer elapsed.mark(id, began)
+			return rpc(id, method, params, v)
+		}
 		// Use the same platform, CLI version, profile and account checks as resume.
 		next, _, why := a.receive(action{method: "initialize"}, frame{Result: encode(hello)})
 		if why != "" || next.method != "account/read" {
@@ -106,11 +159,12 @@ func (s *Service) codexArchive(a *session, archive bool) error {
 			err = errors.New("Codex 尚未同步，请重试")
 		}
 	})
+	elapsed.mark("exit", start)
 	return err
 }
 
 // Enter and return holding s.mu. Other sessions continue streaming during IO.
-func (s *Service) syncArchive(a *session, target bool) error {
+func (s *Service) syncArchive(a *session, target bool, elapsed ArchiveTiming) error {
 	a.archiving = true
 	defer func() { a.archiving = false }()
 	var stopped <-chan struct{}
@@ -134,7 +188,7 @@ func (s *Service) syncArchive(a *session, target bool) error {
 		}
 	}
 	if err == nil {
-		err = s.codexArchive(copy, target)
+		err = s.codexArchive(copy, target, elapsed)
 	}
 	s.mu.Lock()
 	s.wg.Done()
