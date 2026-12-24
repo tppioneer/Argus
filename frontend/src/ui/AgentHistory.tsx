@@ -1,4 +1,3 @@
-import { NativeHistory } from './NativeHistory.js'
 import { useEffect, useState } from 'react'
 import { host } from '../client/projectBots.js'
 import { HistoryOptions, type ProductModels } from './ProductDetail.js'
@@ -161,16 +160,7 @@ export function AgentHistory({
       disconnect: ready ? () => update({ ...profile, Disconnected: true }) : undefined,
       details: (
         <>
-          <NativeHistory
-            key={id + project}
-            agent={id === 'opencode' ? 'opencode-acp' : id}
-            program={
-              ready || (id === 'agy' && info?.Protocol === 'ACP v1' && !profile.Disconnected)
-                ? secondary?.info?.Path || info?.Path || ''
-                : ''
-            }
-            project={project}
-          />
+          <p className="pref-note">在项目栏点击「＋」→「从 Agent 同步项目」，按目录和来源选择会话。</p>
           {id === 'codex' && (
             <HistoryOptions
               index={form.Index}

@@ -1,5 +1,6 @@
 # Sourced from preview/, after the Windows artifact checks.
 case "$(cut -d' ' -f1 ticket.txt)" in
+    SYNC-07) scene=project-page ;;
     AG-14) ref=02-connect; scene=onboarding ;;
     AG-15) ref=P02-codex; scene=agent-detail ;;
     AG-16) ref=04-center; scene=agent-access ;;
@@ -46,6 +47,14 @@ esac
 baseline=abe1d6dc958806c1889facd8651ba93fe02df9d7
 gh run download "${CAPTURE_RUN:-$GITHUB_RUN_ID}" -R "$GITHUB_REPOSITORY" -n Argus-Codex-conversation-0.179.0 -D capture
 cp "capture/codex-$scene.png" Windows.png
+if [[ $(cut -d' ' -f1 ticket.txt) == SYNC-07 ]]; then
+    files+=(Windows.png)
+    for name in onboarding sync-onboarding sync-projects; do
+        cp "capture/codex-$name.png" "$name.png"
+        files+=("$name.png")
+    done
+    return 0
+fi
 if [[ "$scene" == bot-markdown ]]; then
     files+=(Windows.png)
     for capture_name in bot-markdown-code bot-selected-text bot-stream; do

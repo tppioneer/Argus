@@ -1,3 +1,4 @@
+import { type SyncActions, names, projectEntries } from '../client/subscriptions.js'
 import { archiveOne, useArchiving } from './ArchiveFeedback.js'
 import { ThreadTools } from './WorkbenchRail.js'
 import { useEffect, useState } from 'react'
@@ -5,8 +6,6 @@ import {
   Pin,
   PinOff,
   Archive,
-
-
   FolderInput,
   Search,
   ChevronRight,
@@ -27,7 +26,6 @@ import './live-catalog.css'
 
 export const listProject = (s: LiveSession) =>
   s.Archived ? s.ProjectID : s.ListProjectID || s.ProjectID
-export const inHistory = (s: LiveSession) => (s.Imported ? !s.Promoted : !!s.History)
 export function threadStatus(s: LiveSession) {
   if (s.Imported && !s.Namespace) return '只读副本'
   if (s.Archived) return ''
@@ -41,6 +39,7 @@ export function threadStatus(s: LiveSession) {
 export const source = (s: LiveSession) =>
   programNames[s.Installation?.Agent || 'codex'] || s.Installation?.Agent || 'Codex'
 type Props = {
+  sync: SyncActions
   projects: LiveProject[]
   sessions: LiveSession[]
   pick: (project: string, session?: string) => void
@@ -48,7 +47,7 @@ type Props = {
 }
 type Hit = { ID: string; Kind: string; Excerpt: string }
 
-export function SearchCatalog({ projects, sessions, pick, close }: Props) {
+export function SearchCatalog({ sync, projects, sessions, pick, close }: Props) {
   const [query, search] = useState('')
   const [hits, set] = useState<Hit[]>()
   const [error, fail] = useState(false)
@@ -70,12 +69,21 @@ export function SearchCatalog({ projects, sessions, pick, close }: Props) {
       clearTimeout(timer)
     }
   }, [query])
+  const metadata = sync.rows
+    .filter(
+      (r) =>
+        !r.Session &&
+        [r.Title, r.Label, names[r.Agent], projects.find((p) => p.ID === r.Project)?.Name]
+          .join(' ')
+          .toLowerCase()
+          .includes(query.trim().toLowerCase()),
+    )
+    .sort((a, b) => b.Updated - a.Updated)
+    .slice(0, 100)
   const byId = new Map(sessions.map((s) => [s.ID, s]))
   const results = (hits ?? []).flatMap((hit) => {
     const s = byId.get(hit.ID)
-    return s
-      ? [{ s, hit, group: s.Archived ? '已归档' : '项目会话' }]
-      : []
+    return s ? [{ s, hit, group: s.Archived ? '已归档' : '项目会话' }] : []
   })
   return (
     <Dialog title="搜索会话" close={close}>
@@ -91,7 +99,7 @@ export function SearchCatalog({ projects, sessions, pick, close }: Props) {
         />
       </label>
       <div className="catalog-results">
-        {['项目会话', '历史会话', '已归档'].map((group) => {
+        {['项目会话', '已归档'].map((group) => {
           const rows = results.filter((x) => x.group === group)
           if (!rows.length) return null
           return (
@@ -132,12 +140,45 @@ export function SearchCatalog({ projects, sessions, pick, close }: Props) {
             </section>
           )
         })}
+        {metadata.length > 0 && (
+          <section>
+            <h3>同步会话 · {metadata.length}</h3>
+            {metadata.map((r) => {
+              const p = projects.find((p) => p.ID === r.Project)
+              return (
+                <button
+                  key={r.ID}
+                  disabled={!!sync.opening}
+                  onClick={() =>
+                    void sync.open({
+                      id: r.ID,
+                      title: r.Title,
+                      date: r.Updated,
+                      agent: r.Agent,
+                      meta: r,
+                    })
+                  }
+                >
+                  <ProjectIcon id={p?.Icon || 'orbit'} />
+                  <span>
+                    <strong>{r.Title}</strong>
+                    <small>
+                      {p?.Name} · {names[r.Agent]} · {r.Label}
+                    </small>
+                  </span>
+                  <ChevronRight size={15} />
+                </button>
+              )
+            })}
+            {sync.message && <small role="status">{sync.message}</small>}
+          </section>
+        )}
         {error ? (
           <p role="alert">无法读取本地会话</p>
         ) : !hits ? (
           <p>正在查找…</p>
         ) : (
-          !results.length && <p>未找到相关会话</p>
+          !results.length && !metadata.length && <p>未找到相关会话</p>
         )}
       </div>
     </Dialog>
@@ -268,6 +309,7 @@ function ProjectForm({
 }
 
 export function ManageProjects({
+  sync,
   initial,
   projects,
   sessions,
@@ -311,8 +353,8 @@ export function ManageProjects({
       <div className="live-list">
         <section className="managed-projects">
           {projects.map((p) => {
-            const rows = sessions.filter((s) => listProject(s) === p.ID && !s.Archived)
-            
+            const rows = projectEntries(p.ID, sessions, sync.rows)
+
             const action = (p.Hidden ? '显示 ' : '隐藏 ') + p.Name
             return (
               <div key={p.ID}>
@@ -331,7 +373,7 @@ export function ManageProjects({
                   </span>
                   <span>
                     {rows.length} 个会话
-                    {!p.Available&&<small>仅可查阅</small>}
+                    {!p.Available && <small>仅可查阅</small>}
                   </span>
                 </button>
                 <button

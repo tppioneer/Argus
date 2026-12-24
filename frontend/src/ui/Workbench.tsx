@@ -179,7 +179,11 @@ export function Workbench({
         switchMode={() => setLive(false)}
       >
         <LocalSetup
-          finish={(ids) => {
+          finish={(ids, project) => {
+            if (project) {
+              memory.project = project
+              memory.catalog = true
+            }
             localStorage.setItem('argus-agents', JSON.stringify(ids))
             showIntro(false)
           }}

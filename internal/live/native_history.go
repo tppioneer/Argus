@@ -230,6 +230,7 @@ func (s *Service) bindNative(r nativeRow, id string, seq int64) (string, error) 
 	if r.model != "" {
 		a.Model = r.model
 	}
+	a.nativeActivity = parseActivity(r.updated)
 	if fresh || legacy {
 		a.Notice = ""
 	}

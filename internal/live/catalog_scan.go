@@ -20,21 +20,27 @@ type ApplyRequest struct {
 }
 
 func (s *Service) startCatalog() (context.Context, func(), error) {
+	s.scanLock.Lock()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || s.broken {
+		s.scanLock.Unlock()
 		return nil, nil, unavailable
-	}
-	if s.scanning != nil {
-		return nil, nil, errors.New("正在读取 Agent 项目，请稍后重试")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	s.scanning = cancel
 	s.wg.Add(1)
-	return ctx, func() { cancel(); s.mu.Lock(); s.scanning = nil; s.mu.Unlock(); s.wg.Done() }, nil
+	return ctx, func() {
+		cancel()
+		s.mu.Lock()
+		s.scanning = nil
+		s.mu.Unlock()
+		s.scanLock.Unlock()
+		s.wg.Done()
+	}, nil
 }
 func projectKey(p Project) string {
-	return digest(encode([]string{p.key, filepath.Clean(p.Directory)}))
+	return digest([]byte(p.key))
 }
 func parseActivity(stamp string) int64 {
 	for _, format := range []string{time.RFC3339Nano, "2006-01-02 15:04"} {

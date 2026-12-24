@@ -12,8 +12,6 @@ const subscriptionSchema = `
 CREATE TABLE project_subscriptions(project TEXT PRIMARY KEY REFERENCES live_projects(id),data TEXT NOT NULL);
 CREATE TABLE session_index(id TEXT PRIMARY KEY,project TEXT NOT NULL REFERENCES live_projects(id),data TEXT NOT NULL);
 CREATE INDEX session_index_project ON session_index(project);
-CREATE TABLE sync_setup(id INTEGER PRIMARY KEY CHECK(id=1));
-INSERT INTO sync_setup SELECT 1 WHERE EXISTS(SELECT 1 FROM live_projects);
 `
 
 type SubscriptionSource struct {
@@ -49,7 +47,6 @@ type indexRecord struct {
 	Source, Thread, Namespace, Program, Profile, OriginID string
 }
 type SubscriptionView struct {
-	Setup    bool
 	Projects []CatalogProject
 	Rows     []IndexItem
 }
@@ -102,9 +99,6 @@ func (s *Service) SubscriptionState() (SubscriptionView, error) {
 	if e != nil {
 		return v, e
 	}
-	if e = s.db.QueryRow("SELECT EXISTS(SELECT 1 FROM sync_setup)").Scan(&v.Setup); e != nil {
-		return v, e
-	}
 	for _, p := range s.projects {
 		if c, ok := cfg[p.ID]; ok {
 			d := CatalogProject{ID: p.ID, Directory: p.Directory, Name: p.Name, Auto: c.Auto, Updated: c.Updated, Issues: c.Issues}
@@ -151,15 +145,6 @@ func (s *Service) SubscriptionState() (SubscriptionView, error) {
 		v.Rows = append(v.Rows, r.IndexItem)
 	}
 	return v, rows.Err()
-}
-func (s *Service) FinishSyncSetup() error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.closed || s.broken {
-		return unavailable
-	}
-	_, e := s.db.Exec("INSERT OR IGNORE INTO sync_setup VALUES(1)")
-	return e
 }
 func indexKey(agent, ns, id string) string {
 	return digest(encode([]string{nativeProduct(agent), ns, id}))
@@ -294,9 +279,6 @@ func (s *Service) persistPlans(plans []*catalogPlan, prefs AgentPreferences, man
 		}
 	}
 	if _, e = tx.Exec("UPDATE agent_preferences SET data=?", string(encode(prefs))); e != nil {
-		return e
-	}
-	if _, e = tx.Exec("INSERT OR IGNORE INTO sync_setup VALUES(1)"); e != nil {
 		return e
 	}
 	if e = tx.Commit(); e != nil {

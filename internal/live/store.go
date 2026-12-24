@@ -101,6 +101,7 @@ type Command struct {
 }
 type Service struct {
 	scans            map[string]catalogBatch
+	scanLock         sync.Mutex
 	scanning         context.CancelFunc
 	turnTail         map[string]chan struct{}
 	notifying        bool
@@ -147,11 +148,12 @@ type session struct {
 	checkCancel                    context.CancelFunc
 	requests                       map[string]string
 	Session
-	states map[string]string
-	link   *link
-	index  map[string]int
-	dirty  map[int]bool
-	seq    int64
+	states         map[string]string
+	link           *link
+	index          map[string]int
+	nativeActivity int64
+	dirty          map[int]bool
+	seq            int64
 }
 
 const schema = `
@@ -374,7 +376,10 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 		return err
 	}
 	a.initialBatch = nil
-	if a.Activity == 0 || c != nil || len(a.dirty) > 0 {
+	if a.nativeActivity > 0 {
+		a.Activity = max(a.Activity, a.nativeActivity)
+		a.nativeActivity = 0
+	} else if a.Activity == 0 || c != nil || len(a.dirty) > 0 {
 		a.Activity = time.Now().UnixMilli()
 	}
 	r, err := tx.Exec("INSERT INTO live_events(session) VALUES(?)", a.ID)

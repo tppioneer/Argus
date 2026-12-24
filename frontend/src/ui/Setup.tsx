@@ -1,9 +1,10 @@
+import { SyncPicker } from './SyncPicker.js'
 import { nativeAgents, usable, type Installation } from '../client/capabilities.js'
 import { AgentIcon } from './Agent.js'
 import { host } from '../client/projectBots.js'
 import { programNames, type AgentSettings } from './AgentHistory.js'
 import { useEffect, useState } from 'react'
-import { ArrowRight, Check, History, RefreshCw, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Check, RefreshCw, ShieldCheck } from 'lucide-react'
 import type { Snapshot } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
 import { CopyInstallPrompt, InstallationHelp } from './CopyInstallPrompt.js'
@@ -247,7 +248,7 @@ function SetupFrame({
   )
 }
 
-export function LocalSetup({ finish }: { finish: (ids: string[]) => void }) {
+export function LocalSetup({ finish }: { finish: (ids: string[], project?: string) => void }) {
   const [agents, found] = useState<Installation[]>([])
   const [selection, select] = useState<string[]>([])
   const [generation, rescan] = useState(0)
@@ -256,7 +257,7 @@ export function LocalSetup({ finish }: { finish: (ids: string[]) => void }) {
   const [checking, check] = useState(false)
   const [note, tell] = useState('')
   const [models, choose] = useState<Record<string, string>>({})
-  const [history, scope] = useState('')
+  const [connected, setConnected] = useState<string[]>()
   async function inspect(id: string, force: boolean) {
     const [candidate] = await nativeAgents.scan(id, '', force)
     if (id === 'opencode' && (!candidate || !usable(candidate))) {
@@ -309,11 +310,8 @@ export function LocalSetup({ finish }: { finish: (ids: string[]) => void }) {
           Products,
           DefaultAgent: ids[0],
           ...(models[selection[0] || ''] ? { ModelMode: 'fixed' } : {}),
-          ...(history && ready.includes('codex')
-            ? { Index: history !== 'off', Scope: history }
-            : {}),
         })
-        finish(ids)
+        setConnected(ids)
         return
       }
       found((items) =>
@@ -350,7 +348,7 @@ export function LocalSetup({ finish }: { finish: (ids: string[]) => void }) {
         found(items)
         select((previous) => {
           const kept = previous.filter((id) => items.some((p) => p.Agent === id))
-          return kept.length ? kept : items.slice(0, 1).map((p) => p.Agent)
+          return kept.length ? kept : items.map((p) => p.Agent)
         })
       })
       .catch(() => {
@@ -367,54 +365,73 @@ export function LocalSetup({ finish }: { finish: (ids: string[]) => void }) {
       closed = true
     }
   }, [generation])
+  if (connected)
+    return (
+      <SyncPicker
+        request={{ agents: connected }}
+        back={() => setConnected(undefined)}
+        close={() => finish(connected)}
+        done={async (id) => finish(connected, id)}
+      />
+    )
   return (
-    <SetupFrame
-      native
-      scanning={loading}
-      skip={() => finish([])}
-      busy={checking}
-      refresh={() => {
-        choose({})
-        rescan(generation + 1)
-      }}
-      subtitle={
-        failed
-          ? '读取安装信息失败，请重新检测。'
-          : agents.length
-            ? '检测到 ' + agents.length + ' 个 Agent，选择后即可使用已有配置。'
-            : '暂未找到 Agent，可查看安装指引或稍后设置。'
-      }
-    >
-      <div className="detected-agents">
-        {agents.map((p) => {
-          const picked = selection.includes(p.Agent)
-          return (
-            <div className={'agent-card ' + (picked ? 'picked' : '')} key={p.Agent}>
-              <button
-                className="setup-product"
-                disabled={checking}
-                title={p.Path}
-                aria-pressed={picked}
-                onClick={() =>
-                  select(
-                    picked ? selection.filter((id) => id !== p.Agent) : [...selection, p.Agent],
-                  )
-                }
-              >
-                {picked && <Check size={19} />}
-                <span>
-                  <AgentIcon id={p.Agent} size={36} />
-                </span>
-                <strong>{programNames[p.Agent] || p.Agent}</strong>
-                <small>
-                  {p.Reason
-                    ? '暂不可用'
-                    : p.Models?.length
-                      ? p.Models.length + ' 个模型可选'
-                      : p.Source}
-                </small>
-              </button>
-              <footer>
+    <main className="sc-intro">
+      <section className="sync-form narrow sc-first">
+        <div className="sc-top">
+          <div className="sc-symbol">
+            <img src={brand} alt="" />
+          </div>
+          <div>
+            <small>初次设置　 1 / 2</small>
+            <h2>接入你的 Agent</h2>
+            <p>
+              {loading
+                ? '正在检测本机安装…'
+                : failed
+                  ? '读取安装信息失败，请重新检测。'
+                  : agents.length
+                    ? '已检测到 ' +
+                      agents.length +
+                      ' 款本机 Agent。选择后，下一步可以查找已有项目。'
+                    : '暂未发现 Agent，可查看安装指引或稍后设置。'}
+            </p>
+          </div>
+        </div>
+        <div className="sc-scroll detected-agents">
+          {agents.map((p) => {
+            const picked = selection.includes(p.Agent)
+            return (
+              <div className={'sc-first-row ' + (picked ? 'selected' : '')} key={p.Agent}>
+                <button
+                  className="sc-primary"
+                  disabled={checking}
+                  title={p.Path}
+                  aria-pressed={picked}
+                  onClick={() =>
+                    select(
+                      picked ? selection.filter((id) => id !== p.Agent) : [...selection, p.Agent],
+                    )
+                  }
+                >
+                  <span className="sc-symbol">
+                    <AgentIcon id={p.Agent} size={22} />
+                  </span>
+                  <span>
+                    <strong>{programNames[p.Agent] || p.Agent}</strong>
+                    <small>
+                      {p.Reason ||
+                        (
+                          {
+                            codex: '可读取原生项目及分组',
+                            dsh: '按会话目录查找项目',
+                            zcode: '按工作区目录查找项目',
+                            agy: '原生 CLI 会话库',
+                          } as Record<string, string>
+                        )[p.Agent] ||
+                        '按会话目录查找项目'}
+                    </small>
+                  </span>
+                </button>
                 {p.Models?.length ? (
                   <Dropdown
                     label={p.Agent + ' 默认模型'}
@@ -425,40 +442,63 @@ export function LocalSetup({ finish }: { finish: (ids: string[]) => void }) {
                     select={(m) => choose({ ...models, [p.Agent]: m })}
                   />
                 ) : (
-                  <button disabled={checking} onClick={() => preview(p.Agent)}>
+                  <button className="sc-good" disabled={checking} onClick={() => preview(p.Agent)}>
                     检测模型
                   </button>
                 )}
-              </footer>
-            </div>
-          )
-        })}
-      </div>
-      {selection.includes('codex') && (
-        <div className="setup-history">
-          <History size={15} /> Codex 历史会话
-          <Dropdown
-            label="Codex 历史范围"
-            heading="接入后可在设置中导入"
-            value={history || 'keep'}
-            options={[
-              { value: 'keep', label: '沿用本机设置' },
-              { value: 'all', label: '全部已添加项目' },
-              { value: 'current', label: '当前项目' },
-              { value: 'off', label: '暂不索引' },
-            ]}
-            select={(v) => scope(v === 'keep' ? '' : v)}
-            busy={checking}
-          />
+                <button
+                  className="sc-box"
+                  role="checkbox"
+                  aria-label={'选择 ' + p.Agent}
+                  aria-checked={picked}
+                  disabled={checking}
+                  onClick={() =>
+                    select(
+                      picked ? selection.filter((id) => id !== p.Agent) : [...selection, p.Agent],
+                    )
+                  }
+                >
+                  {picked && <Check />}
+                </button>
+              </div>
+            )
+          })}
         </div>
-      )}
-      <p className="setup-note" role="status">
-        {note}
-      </p>
-      <button className="primary" disabled={checking || !selection.length} onClick={connect}>
-        {checking ? '正在核对…' : '接入 ' + selection.length + ' 个 Agent'}
-        <ArrowRight size={17} />
-      </button>
-    </SetupFrame>
+        {note && (
+          <p role="status" className="sc-warn">
+            {note}
+          </p>
+        )}
+        <div className="sc-helpers">
+          <ShieldCheck />
+          列表同步仅获取会话摘要，打开后加载正文。
+          <button
+            className="sc-right"
+            disabled={checking || loading}
+            onClick={() => {
+              choose({})
+              rescan(generation + 1)
+            }}
+          >
+            重新检测
+          </button>
+          <InstallationHelp />
+        </div>
+        <div className="sc-foot">
+          <button className="sc-link" disabled={checking} onClick={() => finish([])}>
+            稍后设置
+          </button>
+          <small className="sc-right">已选 {selection.length} 款</small>
+          <button
+            className="primary"
+            disabled={checking || loading || !selection.length}
+            onClick={connect}
+          >
+            {checking ? '正在核对…' : '下一步'}
+            <ArrowRight />
+          </button>
+        </div>
+      </section>
+    </main>
   )
 }

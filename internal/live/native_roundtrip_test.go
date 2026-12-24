@@ -51,9 +51,24 @@ func TestNativeHandoff(t *testing.T) {
 	if err != nil || len(candidates) != 1 {
 		t.Fatal("discover", err, len(candidates))
 	}
-	id, err := s.LinkNative(candidates[0].Token)
+	preview, err := s.DiscoverSync(DiscoverRequest{Agents: []string{agentID}})
+	if err != nil || len(preview.Projects) != 1 || preview.Projects[0].ID != p.ID {
+		t.Fatal("discover project", err, preview)
+	}
+	apply := ApplyRequest{Scan: preview.Scan, Auto: true}
+	for _, src := range preview.Projects[0].Sources {
+		apply.Tokens = append(apply.Tokens, src.Token)
+	}
+	if pid, e := s.ApplySync(apply); e != nil || pid != p.ID {
+		t.Fatal("subscribe", pid, e)
+	}
+	state, err := s.SubscriptionState()
+	if err != nil || len(state.Rows) != 1 {
+		t.Fatal("session index", err, state)
+	}
+	id, err := s.OpenIndexed(state.Rows[0].ID)
 	if err != nil {
-		t.Fatal("link", err)
+		t.Fatal("open indexed", err)
 	}
 	a := s.sessions[id]
 	t.Log("linked", a.Coverage)

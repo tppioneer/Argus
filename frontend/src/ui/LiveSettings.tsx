@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Preferences } from '../contracts/local.js'
-import { SettingsFrame, GeneralSettings, Timing, Row, Choice, type Page } from './SettingsFrame.js'
+import { SettingsFrame, GeneralSettings, Timing, Row, type Page } from './SettingsFrame.js'
 import brand from './Argus.svg'
 import { host } from '../client/projectBots.js'
 import type { AgentSettings } from './AgentHistory.js'
@@ -135,13 +135,8 @@ export function LiveSettings({
             <Row title="默认工作模式" note="Bot 修改使用独立工作树。">
               <strong>单个 Agent</strong>
             </Row>
-            <Row title="导入的历史会话" note="移入项目后仍保留 Agent 来源。">
-              <Choice
-                label="导入的历史会话"
-                value={form.ExpandHistory ? '默认展开' : '默认折叠'}
-                options={['默认折叠', '默认展开']}
-                select={(v) => edit({ ...form, ExpandHistory: v === '默认展开' })}
-              />
+            <Row title="项目同步" note="从项目栏加号添加来源，在项目页管理同步范围和自动同步。">
+              <strong>按项目管理</strong>
             </Row>
           </div>
         </>
@@ -167,7 +162,7 @@ export function LiveSettings({
           <div className="pref-about">
             <img src={brand} width="72" alt="" />
             <h2>Argus</h2>
-            <small>Windows x64 · 0.6.0.134</small>
+            <small>Windows x64 · 0.6.0.135</small>
           </div>
           <div className="pref-group">
             <Row title="本机工作区" note="本机 Agent 独立运行，使用本机账号和授权。">

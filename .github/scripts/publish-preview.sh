@@ -32,6 +32,15 @@ if [[ "$release" == null ]]; then
         echo '- Argus-Device-Check.zip　可选的现场验收工具'
         echo
         echo "[安装和恢复]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/21-windows-release.md) · [Windows 验收]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+        if [[ $(cut -d' ' -f1 ticket.txt) == SYNC-07 ]]; then
+            link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag"
+            echo "[从 Agent 同步项目 · 操作说明与覆盖范围]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/127-project-subscriptions.md)"
+            echo
+            echo "Windows WebView2 · 独立 Codex 测试目录与回环模型"
+            echo
+            echo "[接入 Agent]($link/onboarding.png) · [选择项目]($link/sync-onboarding.png) · [从 Agent 同步]($link/sync-projects.png)"
+            echo "![项目会话]($link/Windows.png)"
+        fi
         if [[ $(cut -d' ' -f1 ticket.txt) == FIX-48 ]]; then
             echo "[本版修复与验证记录]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/125-project-sync.md)"
         fi
