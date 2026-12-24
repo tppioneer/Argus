@@ -1,5 +1,7 @@
 # Argus 软件设计 · V0.1.0-mock
 
+[SYNC-01 至 SYNC-07 · 项目同步](127-project-subscriptions.md)　独立元数据发现、SQLite 订阅和按需恢复。
+
 [FIX-31](116-workbench-controls.md)　统一隔离能力、延迟创建和主控材料传输。
 
 [AG-25 至 AG-27](115-session-models.md)　适配器负责模型发现和原生确认，通用调度层依据能力与负载分配。

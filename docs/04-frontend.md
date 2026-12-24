@@ -1,5 +1,7 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+[SYNC-01 至 SYNC-07 · 项目同步](127-project-subscriptions.md)　首次接入、双入口、来源管理与统一会话。
+
 [FIX-48](125-project-sync.md)　工作台表格、历史分组、项目同步、归档、Bot 历史删除与行内编号更新。
 
 <a id="menu-guidelines"></a>

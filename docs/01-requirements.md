@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+[SYNC-01 至 SYNC-07 · 项目同步](127-project-subscriptions.md)　采用项目持续同步与统一列表，替代历史折叠。
+
 [FIX-31](116-workbench-controls.md)　新会话隔离、会话弹窗与 Bot 附件取代旧交互。
 
 [AG-25 至 AG-27](115-session-models.md)　在五款 Agent 的可续聊原线程选择固定模型或自动轮询，保留上下文及逐轮模型。

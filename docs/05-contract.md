@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+[SYNC-01 至 SYNC-07 · 项目同步](127-project-subscriptions.md)　项目订阅与原生目录索引契约。
+
 [FIX-48](125-project-sync.md)　新增 ResumeAndSend、SentImage、模型占用 ModelUsage、项目同步 SyncCodex、SetCodexSync、单条 ArchiveOne、InitialBotConversation、DeleteBotConversation、Installation.ModelIssue、NativeProjects、原生历史 Origin 与可选的 View.LatestReply。
 
 [FIX-31](116-workbench-controls.md)　新增 Features.Worktree 和主控 PlanIntent、BatchAction 的可选 Files。
