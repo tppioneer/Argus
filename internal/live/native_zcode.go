@@ -60,6 +60,10 @@ func zHistory(ctx context.Context, i agent.Installation, scope []Project, target
 	defer c.close()
 	z := zPeer{pipe: c}
 	rows := []nativeRow{}
+	global := scope == nil && target == ""
+	if global {
+		scope = []Project{{}}
+	}
 	for _, p := range scope {
 		var result struct {
 			Sessions []struct {
@@ -72,14 +76,20 @@ func zHistory(ctx context.Context, i agent.Installation, scope []Project, target
 		if target != "" {
 			params["sessionIds"] = []string{target}
 		}
+		if global {
+			delete(params, "workspace")
+		}
 		if e = z.call("session/list", params, &result); e != nil {
 			return nil, e
 		}
 		for _, v := range result.Sessions {
-			if v.SessionID == "" || target != "" && target != v.SessionID || v.SessionKind != "interactive" || v.Status != "idle" || !samePath(v.Workspace.WorkspacePath, p.Directory) {
+			if global {
+				p.Directory = v.Workspace.WorkspacePath
+			}
+			if v.SessionID == "" || target != "" && target != v.SessionID || v.SessionKind != "interactive" || !global && v.Status != "idle" || !samePath(v.Workspace.WorkspacePath, p.Directory) {
 				continue
 			}
-			r := nativeRow{project: p, thread: v.SessionID, namespace: space, profile: space, title: v.Title, updated: time.UnixMilli(v.UpdatedAt).Local().Format("2006-01-02 15:04"), coverage: "full"}
+			r := nativeRow{project: p, thread: v.SessionID, namespace: space, profile: space, title: v.Title, updated: time.UnixMilli(v.UpdatedAt).Local().Format(time.RFC3339Nano), coverage: "full"}
 			if target != "" {
 				snap, e := z.connect(p.Directory, target, "", "")
 				if e != nil {
