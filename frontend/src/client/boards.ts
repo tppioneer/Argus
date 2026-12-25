@@ -21,6 +21,7 @@ export type Candidate = {
 }
 
 export type Group = 'run' | 'done' | 'wait' | 'other'
+export type Counts = Record<string, Record<Group, number>>
 export type Card = Candidate & {
   Group: Group
   Summary: string
@@ -43,6 +44,7 @@ type Delta = {
 export interface Boards {
   read(board: Board, cursor: string): Promise<Delta>
   list(): Promise<Board[]>
+  counts(boards: Board[]): Promise<Counts>
   save(b: Board): Promise<Board>
   remove(b: Board): Promise<void>
   candidates(): Promise<Candidate[]>
@@ -51,9 +53,18 @@ export interface Boards {
 export const liveBoards: Boards = {
   read: (b, cursor) => host('ReadBoard', b.ID, cursor),
   list: () => host('ListBoards'),
+  counts: () => host('BoardCounts'),
   save: (b) => host('SaveBoard', b),
   remove: (b) => host('DeleteBoard', b.ID, b.Revision),
   candidates: () => host('BoardCandidates'),
+}
+
+function mockGroup(s?: Snapshot['sessions'][number]): Group {
+  if (!s || s.archived) return 'other'
+  if (s.pending) return 'wait'
+  if (s.status === 'running') return 'run'
+  if (s.status === 'completed' && !s.queue?.length) return 'done'
+  return 'other'
 }
 
 // Browser rehearsal data never enters the native profile.
@@ -110,7 +121,7 @@ export function mockBoards(snapshot: () => Snapshot): Boards {
           Queue: 0,
         }
         if (!s || !c) return base
-        const item = { ...base, ...c }
+        const item = { ...base, ...c, Group: mockGroup(s) }
         item.Source = 'local'
         item.Queue = s.queue?.length ?? 0
         item.Summary = s.messages.at(-1)?.text.slice(0, 120) ?? ''
@@ -118,7 +129,6 @@ export function mockBoards(snapshot: () => Snapshot): Boards {
           item.Request = s.pending.requestId
           if (!waiting.has(item.Request)) waiting.set(item.Request, Date.now())
           item.Since = waiting.get(item.Request)!
-          item.Group = 'wait'
           item.Phase =
             s.pending.kind === 'question'
               ? '等待回复'
@@ -127,12 +137,10 @@ export function mockBoards(snapshot: () => Snapshot): Boards {
                 : '等待审批'
           if (s.pending.kind === 'question') item.Summary = s.pending.prompt
         } else if (s.status === 'running') {
-          item.Group = 'run'
           item.Phase = '进行中'
         } else if (item.Queue) {
           item.Phase = '排队中'
         } else if (s.status === 'completed') {
-          item.Group = 'done'
           item.Phase = '已完成'
         } else
           item.Phase =
@@ -142,6 +150,16 @@ export function mockBoards(snapshot: () => Snapshot): Boards {
       return delta
     },
     list: async () => list(),
+    async counts(boards) {
+      const sessions = new Map(snapshot().sessions.map((s) => [s.id, s]))
+      const result: Counts = {}
+      for (const b of boards) {
+        const totals = { done: 0, run: 0, wait: 0, other: 0 }
+        for (const key of b.Members) totals[mockGroup(sessions.get(key))]++
+        result[b.ID] = totals
+      }
+      return result
+    },
     save: async (b) => change(b, false),
     remove: async (b) => {
       change(b, true)

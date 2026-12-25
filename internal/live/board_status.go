@@ -50,62 +50,15 @@ func (s *Service) ReadBoard(id, cursor string) (BoardDelta, error) {
 	if s.db.QueryRow("SELECT revision FROM boards WHERE id=?", id).Scan(&next.revision) != nil {
 		return d, changedBoard
 	}
-	rows, err := s.db.Query(`SELECT m.subject,coalesce(i.data,'') FROM board_members m
- LEFT JOIN session_index i ON i.id=substr(m.subject,3) AND substr(m.subject,1,2)='i/'
- WHERE m.board=? ORDER BY m.slot`, id)
-	if err != nil {
-		return d, err
-	}
-	defer rows.Close()
-	names := map[string]string{}
-	for _, p := range s.projects {
-		if !p.Hidden {
-			names[p.ID] = p.Name
-		}
-	}
-	locals := map[string]*session{}
-	for _, a := range s.sessions {
-		if a.Imported && !a.Planner {
-			locals[boardKey(a)] = a
-		}
-	}
-	for rows.Next() {
-		var key, raw string
-		if rows.Scan(&key, &raw) != nil {
-			return d, unavailable
-		}
-		var idx IndexItem
-		if raw != "" && json.Unmarshal([]byte(raw), &idx) != nil {
-			return d, unavailable
-		}
-		a := locals[key]
-		if sid, ok := strings.CutPrefix(key, "s/"); ok {
-			a = s.sessions[sid]
-		}
-		c := BoardCard{Group: "other", Phase: "不可用", Source: "unavailable"}
-		c.Key = key
-		c.Title = "会话暂不可用"
-		if a != nil && !a.Planner && !a.Archived && !a.Detached && (idx.Project == "" || idx.Project == a.ProjectID) {
-			p := a.ListProjectID
-			if p == "" {
-				p = a.ProjectID
-			}
-			if names[p] != "" {
-				c = a.boardCard(key, p, names[p], idx.Updated)
-			}
-		} else if a == nil && idx.ID != "" && names[idx.Project] != "" {
-			c.BoardCandidate = BoardCandidate{key, idx.Project, names[idx.Project], idx.Title, idx.Agent, "", idx.ID, idx.Updated}
-			c.Phase = "状态未知"
-			c.Source = "index"
-			c.Summary = "仅同步会话 · 尚无执行状态"
-		}
+	err := s.visitBoardMembers(id, func(_ string, c BoardCard) {
+		key := c.Key
 		next.cards[key] = c
 		next.keys = append(next.keys, key)
 		if d.Reset || prev.cards[key] != c {
 			d.Upserts = append(d.Upserts, c)
 		}
-	}
-	if err = rows.Err(); err != nil {
+	})
+	if err != nil {
 		return d, err
 	}
 	if !d.Reset {
@@ -126,6 +79,83 @@ func (s *Service) ReadBoard(id, cursor string) (BoardDelta, error) {
 	return d, nil
 }
 
+// BoardCounts does not consume the active board cursor or return message text.
+func (s *Service) BoardCounts() (map[string]map[string]int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return nil, unavailable
+	}
+	totals := map[string]map[string]int{}
+	err := s.visitBoardMembers("", func(id string, c BoardCard) {
+		if totals[id] == nil {
+			totals[id] = map[string]int{"done": 0, "run": 0, "wait": 0, "other": 0}
+		}
+		totals[id][c.Group]++
+	})
+	return totals, err
+}
+
+func (s *Service) visitBoardMembers(id string, visit func(string, BoardCard)) error {
+	query := `SELECT m.board,m.subject,coalesce(i.data,'') FROM board_members m
+ LEFT JOIN session_index i ON i.id=substr(m.subject,3) AND substr(m.subject,1,2)='i/'`
+	var args []any
+	if id != "" {
+		query += " WHERE m.board=? ORDER BY m.slot"
+		args = append(args, id)
+	}
+	rows, err := s.db.Query(query, args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	names := map[string]string{}
+	for _, p := range s.projects {
+		if !p.Hidden {
+			names[p.ID] = p.Name
+		}
+	}
+	locals := map[string]*session{}
+	for _, a := range s.sessions {
+		if a.Imported && !a.Planner {
+			locals[boardKey(a)] = a
+		}
+	}
+	for rows.Next() {
+		var board, key, raw string
+		if rows.Scan(&board, &key, &raw) != nil {
+			return unavailable
+		}
+		var idx IndexItem
+		if raw != "" && json.Unmarshal([]byte(raw), &idx) != nil {
+			return unavailable
+		}
+		a := locals[key]
+		if sid, ok := strings.CutPrefix(key, "s/"); ok {
+			a = s.sessions[sid]
+		}
+		c := BoardCard{Group: "other", Phase: "不可用", Source: "unavailable"}
+		c.Key = key
+		c.Title = "会话暂不可用"
+		if a != nil && !a.Planner && !a.Archived && !a.Detached && (idx.Project == "" || idx.Project == a.ProjectID) {
+			p := a.ListProjectID
+			if p == "" {
+				p = a.ProjectID
+			}
+			if names[p] != "" {
+				c = a.boardCard(key, p, names[p], idx.Updated, id != "")
+			}
+		} else if a == nil && idx.ID != "" && names[idx.Project] != "" {
+			c.BoardCandidate = BoardCandidate{key, idx.Project, names[idx.Project], idx.Title, idx.Agent, "", idx.ID, idx.Updated}
+			c.Phase = "状态未知"
+			c.Source = "index"
+			c.Summary = "仅同步会话 · 尚无执行状态"
+		}
+		visit(board, c)
+	}
+	return rows.Err()
+}
+
 // Short display text only. Never send attachments, tool parameters or answers.
 func brief(text string) string {
 	if len(text) > 480 {
@@ -140,10 +170,10 @@ func brief(text string) string {
 	}
 	return text
 }
-func (a *session) boardCard(key, project, name string, indexTime int64) BoardCard {
+func (a *session) boardCard(key, project, name string, indexTime int64, includeSummary bool) BoardCard {
 	c := BoardCard{BoardCandidate: BoardCandidate{key, project, name, a.Title, nativeProduct(a.Installation.Agent), a.ID, "", a.Activity}, Group: "other", Phase: "空闲", Queue: len(a.Queue), Source: "local", Observed: a.observation.At}
 	current := a.ExecutionID
-	for i := len(a.Items) - 1; i >= 0; i-- {
+	for i := len(a.Items) - 1; includeSummary && i >= 0; i-- {
 		m := a.Items[i]
 		if (current == "" || current == m.ExecutionID) && (m.Role == "user" || m.Role == "assistant") && m.Text != "" {
 			c.Summary = brief(m.Text)
@@ -175,7 +205,7 @@ func (a *session) boardCard(key, project, name string, indexTime int64) BoardCar
 					c.Phase = "等待审批"
 				}
 			}
-			if len(d.Questions) > 0 {
+			if includeSummary && len(d.Questions) > 0 {
 				c.Summary = brief(d.Questions[0].Question)
 			}
 			return c

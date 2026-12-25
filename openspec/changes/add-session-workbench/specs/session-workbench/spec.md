@@ -1,7 +1,14 @@
 ## ADDED Requirements
 
 ### Requirement: Persistent board membership
-The client SHALL provide a collapsible 工作台 between 我的 Bot and 项目 with named boards and explicit cross-project membership by logical session.
+The client SHALL provide a single 工作台 button between 我的 Bot and 项目. Its destination is a gallery of all boards with explicit cross-project membership by logical session. No boards are listed in the sidebar.
+#### Scenario: Browse boards and return
+- **WHEN** a user opens 工作台, selects a card and uses 返回台面列表 in the detail header
+- **THEN** the gallery shows all board names, member totals and state counts, preserving the scroll position and focused card
+- **AND** opening a conversation from a board still returns to that board or its waiting list before returning to the gallery
+#### Scenario: Maintain the gallery
+- **WHEN** a user creates a board in the gallery or deletes a board from its detail
+- **THEN** creation enters its new detail and deletion returns to the gallery without opening a sibling board
 #### Scenario: Create and reuse
 - **WHEN** a user creates 产品研发 and selects six sessions including 发布计划 from 日常工作
 - **THEN** the new board persists six unique members, highlights the selection and preserves the original project and other board references

@@ -7,8 +7,6 @@ import {
   Info,
   LayoutDashboard,
   Link2,
-  PanelsTopLeft,
-  Plus,
   Search,
   SlidersHorizontal,
   Trash2,
@@ -18,6 +16,7 @@ import { Dialog } from './Controls.js'
 import { AgentIcon } from './Agent.js'
 import { names, relative } from '../client/subscriptions.js'
 import type { Board, Boards, Candidate, Card } from '../client/boards.js'
+import { BoardGallery } from './BoardGallery.js'
 import { BoardView, initialPosition } from './BoardView.js'
 import './boards.css'
 
@@ -31,8 +30,9 @@ type Options = {
 
 export function useBoards({ port, enter, visit, disabled }: Options) {
   const [boards, setBoards] = useState<Board[]>([])
-  const [folded, fold] = useState(false)
-  const [active, show] = useState('')
+  // undefined outside 工作台, empty string for the gallery, board ID for detail.
+  const [active, show] = useState<string>()
+  const gallery = useRef({ scroll: 0, focus: '' })
   const [edit, dialog] = useState<Edit>()
   const [error, warn] = useState('')
   const [cards, setCards] = useState<Card[]>([])
@@ -43,6 +43,7 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
   const selected = boards.find((b) => b.ID === active)
   const position = selected ? positions.current.get(selected.ID) : undefined
   useEffect(() => {
+    if (active !== '') return
     let disposed = false
     port
       .list()
@@ -56,7 +57,7 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
       disposed = true
       serial.current++
     }
-  }, [port])
+  }, [port, active])
   useEffect(() => {
     if (!selected) return
     let disposed = false,
@@ -96,7 +97,7 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
   }, [port, selected])
   function leave() {
     serial.current++
-    show('')
+    show(undefined)
     setOrigin('')
     dialog(undefined)
     warn('')
@@ -104,7 +105,10 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
   }
   function open(id: string) {
     if (active !== id) setCards([])
-    if (!positions.current.has(id)) positions.current.set(id, initialPosition())
+    if (id) {
+      gallery.current.focus = id
+      if (!positions.current.has(id)) positions.current.set(id, initialPosition())
+    }
     serial.current++
     lock(false)
     enter()
@@ -125,7 +129,6 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
       if (pos && (!next.Members.length || edit === 'link')) Object.assign(pos, initialPosition())
     }
     if (edit === 'new') {
-      fold(false)
       open(next.ID)
     }
     dialog(undefined)
@@ -135,8 +138,8 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
     const rest = boards.filter((x) => x.ID !== b.ID)
     positions.current.delete(b.ID)
     setBoards(rest)
-    if (rest[0]) open(rest[0].ID)
-    else leave()
+    gallery.current.focus = ''
+    open('')
   }
   async function jump(c: Card) {
     if (busy || disabled || !position) return
@@ -156,46 +159,25 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
     }
   }
   const board = !origin ? selected : undefined
+  const page =
+    active !== undefined && !origin
+      ? { id: active, name: board?.Name, back: () => open('') }
+      : undefined
   const rail = (
-    <div className="board-rail">
-      <div>
-        <button aria-expanded={!folded} onClick={() => fold(!folded)}>
-          <LayoutDashboard size={17} />
-          工作台{folded ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
-        </button>
-        <button
-          disabled={disabled}
-          aria-label="新建台面"
-          title="新建台面"
-          onClick={() => dialog('new')}
-        >
-          <Plus size={16} />
-        </button>
-      </div>
-      {!folded && (
-        <div className="board-tabs">
-          {boards.map((b) => (
-            <button
-              key={b.ID}
-              title={b.Name}
-              disabled={disabled}
-              onClick={() => open(b.ID)}
-              aria-current={b === board ? 'page' : undefined}
-              className={b === board ? 'active' : ''}
-            >
-              <PanelsTopLeft size={15} />
-              <span>{b.Name}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      {error && !board && <small role="alert">{error}</small>}
-    </div>
+    <button
+      className={'board-rail' + (page ? ' active' : '')}
+      aria-current={page ? 'page' : undefined}
+      disabled={disabled || busy}
+      onClick={() => open('')}
+    >
+      <LayoutDashboard size={17} />
+      工作台
+    </button>
   )
   return {
     rail,
     receipt: !!origin && cards.some((c) => c.Key === origin && c.Phase === '等待回执'),
-    board,
+    page,
     leave,
     modal: edit && (
       <BoardEdit
@@ -214,31 +196,45 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
         {position?.filter === 'wait' ? '返回待回复列表' : '返回台面'}
       </button>
     ),
-    body: board && position && (
-      <main className="wb-page">
-        {error && (
-          <button role="alert" className="wb-error" onClick={() => warn('')}>
-            {error}
-            <X size={15} />
-          </button>
-        )}
-        <BoardView
-          key={board.ID}
-          board={board}
-          cards={cards}
-          position={position}
-          jump={jump}
-          edit={dialog}
-          busy={busy || disabled}
-          save={(b) => {
-            lock(true)
-            save(b)
-              .catch((e) => warn(String(e)))
-              .finally(() => lock(false))
-          }}
+    body:
+      active === '' ? (
+        <BoardGallery
+          boards={boards}
+          port={port}
+          position={gallery.current}
+          disabled={disabled}
+          error={error}
+          open={open}
+          create={() => dialog('new')}
         />
-      </main>
-    ),
+      ) : (
+        board &&
+        position && (
+          <main className="wb-page">
+            {error && (
+              <button role="alert" className="wb-error" onClick={() => warn('')}>
+                {error}
+                <X size={15} />
+              </button>
+            )}
+            <BoardView
+              key={board.ID}
+              board={board}
+              cards={cards}
+              position={position}
+              jump={jump}
+              edit={dialog}
+              busy={busy || disabled}
+              save={(b) => {
+                lock(true)
+                save(b)
+                  .catch((e) => warn(String(e)))
+                  .finally(() => lock(false))
+              }}
+            />
+          </main>
+        )
+      ),
   }
 }
 

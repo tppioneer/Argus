@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+[WB-05.1 · 台面卡片列表](132-board-gallery.md)　BoardCounts() 按台面 ID 返回 done、run、wait、other 四组数量，空台面按零处理。
+
 工作台 V3（WB-01 至 WB-05）　[台面端口与请求示例](131-workbench-delivery.md)按会话返回轻量状态与来源证据。沿用原会话答复接口。Mock 使用同一前端端口与独立的模拟存储。
 
 [PERF-01](128-long-chat-input.md)　复用现有消息与草稿接口。

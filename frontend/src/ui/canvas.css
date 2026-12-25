@@ -117,19 +117,19 @@
 .wb-legend b {
   font-weight: 600;
 }
-.wb-stage .wb-done {
+:is(.wb-stage, .wb-gallery) .wb-done {
   --wire: #0cbe86;
   --tone: var(--argus-success);
 }
-.wb-stage .wb-run {
+:is(.wb-stage, .wb-gallery) .wb-run {
   --wire: #287aff;
   --tone: var(--accent);
 }
-.wb-stage .wb-wait {
+:is(.wb-stage, .wb-gallery) .wb-wait {
   --wire: #ff910f;
   --tone: var(--argus-warning);
 }
-.wb-stage .wb-other {
+:is(.wb-stage, .wb-gallery) .wb-other {
   --wire: var(--muted);
   --tone: var(--muted);
 }

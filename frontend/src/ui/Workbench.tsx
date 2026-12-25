@@ -246,7 +246,7 @@ export function Workbench({
       <DesktopFrame
         obscured={!!review}
         rehearsal={() => setReview(prefs.theme)}
-        boardPage={inbox || panel === 'space' ? undefined : wb.board?.Name}
+        boardPage={inbox || panel === 'space' ? undefined : wb.page}
         switchMode={() => setLive(true)}
         minimize={!!state.desktop?.minimize}
         reminder={prefs.continuousSummary}
@@ -276,14 +276,14 @@ export function Workbench({
             {!prefs.sidebarCollapsed && (
               <Sidebar
                 boardRail={wb.rail}
-                boardActive={!!wb.board}
+                boardActive={!!wb.page}
                 nav={railNav}
                 pending={pending.length}
                 state={state}
               />
             )}
             {wb.modal}
-            {wb.board && !inbox && panel !== 'space' ? (
+            {wb.page && !inbox && panel !== 'space' ? (
               wb.body
             ) : (
               <main>

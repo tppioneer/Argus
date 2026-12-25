@@ -215,11 +215,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     update,
     overview,
     pick,
-    JSON.stringify([projectID, id, catalog, bots, botPage, dialog, wb.board?.ID]),
+    JSON.stringify([projectID, id, catalog, bots, botPage, dialog, wb.page?.id]),
   )
   const project = projects.find((p) => p.ID === projectID)
   const local = projects.find((p) => p.Directory === data?.Directory)
-  const unread = useUnreadReplies(data?.Sessions, wb.board || bots || catalog || dialog ? '' : id)
+  const unread = useUnreadReplies(data?.Sessions, wb.page || bots || catalog || dialog ? '' : id)
   const offline = session?.State === 'offline'
   const [preferred] = useState<string[]>(() =>
     JSON.parse(localStorage.getItem('argus-agents') || '[]'),
@@ -588,7 +588,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     })
   }
   useLayoutEffect(() => {
-    if (!showing || bots || wb.board) return
+    if (!showing || bots || wb.page) return
     const pos = memory.positions.get(key)
     follow.current = pos?.follow ?? true
     if (reader.current)
@@ -598,7 +598,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     el.focus({ preventScroll: true })
     el.setSelectionRange(pos?.start ?? el.value.length, pos?.end ?? el.value.length, pos?.direction)
     el.scrollTop = pos?.top ?? 0
-  }, [key, showing, memory, bots, catalog, wb.board?.ID])
+  }, [key, showing, memory, bots, catalog, wb.page?.id])
   useLayoutEffect(() => {
     const node = reader.current
     if (node && follow.current) node.scrollTop = node.scrollHeight
@@ -720,7 +720,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const folder = () => open('create')
   return (
     <DesktopFrame
-      boardPage={dialog === 'inbox' || dialog === 'space' ? undefined : wb.board?.Name}
+      boardPage={dialog === 'inbox' || dialog === 'space' ? undefined : wb.page}
       minimize={false}
       reminder={timing === 'always'}
       setReminder={(v) => {
@@ -765,7 +765,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             unread={unread}
             section={dialog === 'inbox' ? 'inbox' : dialog === 'space' ? 'archive' : undefined}
             overview={overview}
-            catalog={catalog || !!wb.board}
+            catalog={catalog || !!wb.page}
             botPage={bots}
             search={() => open('search')}
             pendingProjects={rules.map((r) => r.Directory)}
@@ -788,8 +788,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             }}
             projects={projects}
             sessions={sessions}
-            project={wb.board ? undefined : project}
-            active={wb.board ? '' : id}
+            project={wb.page ? undefined : project}
+            active={wb.page ? '' : id}
             busy={busy}
             pick={pick}
             manage={manage}
@@ -828,7 +828,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           folder={folder}
         />
         {wb.body}
-        {!wb.board &&
+        {!wb.page &&
           !bots &&
           (catalog && project ? (
             <main>

@@ -90,6 +90,11 @@ func TestBoardTurnFlow(t *testing.T) {
 		}
 	}
 	step("wait", "等待回复")
+	counts, e := s.BoardCounts()
+	check(e)
+	if counts[b.ID]["run"] != 5 || counts[b.ID]["wait"] != 1 {
+		t.Fatal(counts)
+	}
 	a.Decisions[0].State = "submitted"
 	a.Decisions[0].Revision++
 	step("wait", "等待回执")

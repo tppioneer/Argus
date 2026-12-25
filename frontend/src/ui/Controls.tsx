@@ -1,7 +1,7 @@
 import { FocusPolicy } from './Focus.js'
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import './pool.css'
-import { ChevronRight, History, Minus, PanelLeft, Square, X } from 'lucide-react'
+import { ArrowLeft, ChevronRight, History, Minus, PanelLeft, Square, X } from 'lucide-react'
 import type { desktop } from '../client/desktop.js'
 import brand from './Argus.svg'
 
@@ -18,7 +18,7 @@ type HeaderProps = {
   controls: Controls
   collapsed: boolean
   busy: boolean
-  boardPage?: string
+  boardPage?: { name?: string; back: () => void }
   page: string
   project?: string
   toggle: () => void
@@ -81,11 +81,23 @@ function Titlebar({
       {!setup && (
         <div className="crumbs">
           {boardPage ? (
-            <>
-              <span>工作台</span>
-              <ChevronRight />
-              <b>{boardPage}</b>
-            </>
+            boardPage.name ? (
+              <>
+                <button
+                  className="wb-up"
+                  aria-label="返回台面列表"
+                  title="返回台面列表"
+                  onClick={boardPage.back}
+                  disabled={busy}
+                >
+                  <ArrowLeft /> 工作台
+                </button>
+                <ChevronRight />
+                <b>{boardPage.name}</b>
+              </>
+            ) : (
+              <b>工作台</b>
+            )
           ) : (
             <>
               <button onClick={pick}>项目</button>
