@@ -1,3 +1,4 @@
+import { DraftActions, DraftInput, useComposerDraft } from './ComposerDraft.js'
 import { useBotPort } from './BotPort.js'
 import { encodeFiles, useAttachments } from './LiveAttachments.js'
 import { Mascot, BotExamples } from './BotHome.js'
@@ -54,7 +55,7 @@ export function ProjectBots(props: Props) {
   const [permissions, explain] = useState(false)
 
   const [role, tab] = useState<'Host' | 'Worker'>('Host')
-  const [drafts, write] = useState<Record<string, string>>({})
+  const [drafts] = useState(() => new Map<string, string>())
   const [workers, worker] = useState<Record<string, string>>({})
   const [scope, show] = useState(false)
   const [busy, lock] = useState(false)
@@ -265,14 +266,15 @@ export function ProjectBots(props: Props) {
     if (item && delta) rows.splice(i + delta, 0, item)
     edit({ ...form, Examples: rows })
   }
-  const draft = drafts[key] ?? conversation?.Draft ?? ''
-  const message = draft.trim() ? draft : hasFiles ? '请查看所附文件。' : ''
+  const draft = useComposerDraft(drafts, key, conversation?.Draft)
   const put = (value: string, persist = true) => {
-    write((prev) => ({ ...prev, [key]: value }))
+    draft.set(value)
     if (conversation && persist) {
       const { ID, BotID, Revision } = conversation
       serial.current = serial.current
         .then(async () => {
+          // A newer edit in this same thread already queued its own save.
+          if (draft.read() !== value) return
           const rev = await host<number>(
             'SaveBotDraft',
             BotID,
@@ -298,6 +300,7 @@ export function ProjectBots(props: Props) {
       const result = await host<string | Batch>(method, payload)
       if (method === 'PostBotMessage') attachments.clear()
       if (method === 'PostBotMessage' || value.Action === 'append') {
+        const [, foreign] = splitDraft(draft.read())
         put(foreign.join('\n'), method !== 'PostBotMessage' || !!foreign.length)
         if (foreign.length) report('其他项目的原文已留在草稿中，请切换 Bot。')
       }
@@ -321,19 +324,20 @@ export function ProjectBots(props: Props) {
   }
   const control = (Action: string, Text = '', TaskID = '') =>
     action('ControlBatch', { Action, Text, TaskID, BatchID: batch?.ID, Revision: batch?.Revision })
-  const [local, foreign] = draft.split('\n').reduce<[string[], string[]]>(
-    (out, line) => {
-      out[
-        projects.some(
-          (p) => p.Name !== project?.Name && line.toLowerCase().includes(p.Name.toLowerCase()),
-        )
-          ? 1
-          : 0
-      ].push(line)
-      return out
-    },
-    [[], []],
-  )
+  const splitDraft = (text: string) =>
+    text.split('\n').reduce<[string[], string[]]>(
+      (out, line) => {
+        out[
+          projects.some(
+            (p) => p.Name !== project?.Name && line.toLowerCase().includes(p.Name.toLowerCase()),
+          )
+            ? 1
+            : 0
+        ].push(line)
+        return out
+      },
+      [[], []],
+    )
 
   async function removeTopic(c: Conversation) {
     if (!bot || c.BotID !== bot.ID || busy) return
@@ -353,11 +357,7 @@ export function ProjectBots(props: Props) {
       fileDrafts.delete(removedKey)
       offsets.current.delete(c.ID)
       revisions.current.delete(c.ID)
-      write((previous) => {
-        const next = { ...previous }
-        delete next[removedKey]
-        return next
-      })
+      drafts.delete(removedKey)
       read(remaining)
       if (conversation?.ID === c.ID) {
         seek(undefined)
@@ -383,8 +383,11 @@ export function ProjectBots(props: Props) {
       : ''
   const chatting = !!batch || !!conversation?.Messages?.length
   const send = () => {
+    const text = draft.read()
+    const message = text.trim() ? text : hasFiles ? '请查看所附文件。' : ''
+    const [local] = splitDraft(text)
     if (!conversation || !bot || !message || busy || assignmentHint) return
-    if (draft.trim() && !local.join('').trim()) {
+    if (text.trim() && !local.join('').trim()) {
       report('请切换到标题所属项目。')
       return
     }
@@ -401,7 +404,7 @@ export function ProjectBots(props: Props) {
         ? { Workers: selection.current.workers, Deferred: selection.current.deferred }
         : {}),
       Program: workers[key] ?? bot.Program,
-      Text: !draft.trim() ? message : local.join('\n'),
+      Text: !text.trim() ? message : local.join('\n'),
     })
   }
   return (
@@ -579,7 +582,7 @@ export function ProjectBots(props: Props) {
                   const origin = scoped.find((x) => x.Batches?.includes(id))
                   if (origin) openThread(origin, id)
                 }}
-                propose={(value) => put(draft ? draft + '\n' + value : value)}
+                propose={(value) => put(draft.read() ? draft.read() + '\n' + value : value)}
                 follow={(b, t, text) => {
                   if (!conversation || busy) return
                   lock(true)
@@ -685,7 +688,9 @@ export function ProjectBots(props: Props) {
                 查看当前分工
               </button>
             )}
-            <textarea
+            <DraftInput
+              draft={draft}
+              change={put}
               disabled={busy || !conversation}
               aria-label="任务目标"
               placeholder={
@@ -693,8 +698,6 @@ export function ProjectBots(props: Props) {
               }
               onKeyDown={(e) => enterToSend(e, send)}
               rows={chatting ? 2 : 3}
-              value={draft}
-              onChange={(e) => put(e.target.value)}
             />
             {assignmentHint && <small role="status">{assignmentHint}</small>}
             <div className="review-row">
@@ -712,15 +715,19 @@ export function ProjectBots(props: Props) {
                 busy={busy}
                 select={(v) => worker({ ...workers, [key]: v })}
               />
-              <button
-                className="primary"
-                aria-label="发送消息"
-                title="发送消息"
-                disabled={busy || !message || !conversation || !!assignmentHint}
-                onClick={send}
-              >
-                <ArrowUp size={18} />
-              </button>
+              <DraftActions draft={draft}>
+                {(hasText) => (
+                  <button
+                    className="primary"
+                    aria-label="发送消息"
+                    title="发送消息"
+                    disabled={busy || (!hasText && !hasFiles) || !conversation || !!assignmentHint}
+                    onClick={send}
+                  >
+                    <ArrowUp size={18} />
+                  </button>
+                )}
+              </DraftActions>
             </div>
           </div>
           <div className="bot-meta">
@@ -734,7 +741,10 @@ export function ProjectBots(props: Props) {
                 title: x.Title,
                 text: x.Text,
                 Icon: icons[x.Icon as keyof typeof icons] ?? ListChecks,
-                click: () => put(draft + (draft && !draft.endsWith('\n') ? '\n' : '') + x.Text),
+                click: () => {
+                  const text = draft.read()
+                  put(text + (text && !text.endsWith('\n') ? '\n' : '') + x.Text)
+                },
               }))}
             />
           )}

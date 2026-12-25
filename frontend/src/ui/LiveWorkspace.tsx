@@ -1,3 +1,4 @@
+import { DraftActions, DraftInput, useComposerDraft } from './ComposerDraft.js'
 import { useUnreadReplies } from './useUnreadReplies.js'
 import { ArchiveFeedback } from './ArchiveFeedback.js'
 import { AgentChoice } from './AgentChoice.js'
@@ -16,7 +17,7 @@ import { host } from '../client/projectBots.js'
 import { routing, type Pool } from './LiveModels.js'
 import { ProjectBots } from './ProjectBots.js'
 import { ExecutionHistory } from './ExecutionHistory.js'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowUp, ListPlus, Monitor, Plug, Square, X, Zap } from 'lucide-react'
 import { livePort, type LiveSession, type Intent } from '../client/live.js'
 import { DesktopFrame, type Controls } from './Controls.js'
@@ -113,7 +114,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     const read = async () => {
       try {
         const items = await host<typeof rules>('BotDecisions')
-        if (!closed) updateRules(items)
+        if (!closed)
+          updateRules((previous) => (!previous.length && !items.length ? previous : items))
       } catch {
         if (!closed) report('业务决定读取失败')
       }
@@ -171,7 +173,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const [busy, lock] = useState(false)
   const [error, report] = useState('')
   const [failure, fail] = useState(false)
-  const [text, edit] = useState(drafts.get(key) ?? '')
+  const draft = useComposerDraft(drafts, key)
   const input = useRef<HTMLTextAreaElement>(null)
   const reader = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
@@ -362,16 +364,19 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const [code, readCode] = useState<CodePage>()
   const latest = useRef(id)
   latest.current = id
-  function visit(path: string) {
-    host<CodePage>('OpenReference', id, path)
-      .then((page) => {
-        if (!page.External && latest.current === id) {
-          readCode(page)
-          enlarge(false)
-        }
-      })
-      .catch((e) => report(String(e)))
-  }
+  const visit = useCallback(
+    (path: string) => {
+      host<CodePage>('OpenReference', id, path)
+        .then((page) => {
+          if (!page.External && latest.current === id) {
+            readCode(page)
+            enlarge(false)
+          }
+        })
+        .catch((e) => report(String(e)))
+    },
+    [id],
+  )
   const reviewing = session?.Changes?.find((x) => x.CommandID === side)
   const attachments = useAttachments(memory.files, key, busy, report)
   const restoreOnSend =
@@ -392,7 +397,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         : offline && (unconfirmed || session?.PendingNative || queue.length)
           ? '请先核对待处理消息和队列，未自动发送。'
           : '')
-  const message = text.trim() ? text : attachments.files.length ? '请查看所附文件。' : ''
   const isolationReason = !project?.Available
     ? '请选择可用的本地项目。'
     : !project.Branch
@@ -411,7 +415,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     !busy &&
     !!project?.Available &&
     !failure &&
-    !!message &&
     (id
       ? !!session && ((!offline && (queueing || (ready && !unconfirmed))) || restoreOnSend)
       : currentAvailable &&
@@ -573,14 +576,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     const node = reader.current
     if (node && follow.current) node.scrollTop = node.scrollHeight
   }, [data, id])
-  useLayoutEffect(() => {
-    const el = input.current
-    if (el) {
-      const minimum = id ? 38 : 68
-      el.style.height = minimum + 'px'
-      el.style.height = Math.min(105, Math.max(minimum, el.scrollHeight)) + 'px'
-    }
-  }, [text, key, showing, catalog])
   function pick(pid: string, sid = '') {
     memory.catalog = false
     showCatalog(false)
@@ -595,7 +590,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     memory.session = sid
     selectProject(pid)
     select(sid)
-    edit(drafts.get(pid + '/' + sid) ?? '')
     report('')
     if (pid === projectID && sid === id) input.current?.focus()
   }
@@ -604,6 +598,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   async function submit(action: Intent, target = '') {
     if (sending.current || failure) return
     const include = ['new', 'send', 'enqueue', 'steer'].includes(action)
+    const text = draft.read()
+    const message = text.trim() ? text : attachments.files.length ? '请查看所附文件。' : ''
     if (include && (!message || (action !== 'steer' && !canSend))) return
     const restore = action === 'send' && !!restoreOnSend
     recover(restore)
@@ -632,10 +628,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       )
       if (action === 'new') isolate(false)
       if (include) {
-        drafts.delete(key)
+        draft.set('')
         attachments.clear()
         memory.positions.delete(key)
-        edit('')
         follow.current = true
       }
       if (action === 'new') {
@@ -1159,11 +1154,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 {pending && renderDecision(pending)}
                 <section className="composer" {...attachments.events}>
                   {attachments.tray}
-                  <textarea
+                  <DraftInput
+                    draft={draft}
+                    minimum={id ? 38 : 68}
                     aria-label={agentLabel + ' 消息'}
-                    ref={input}
+                    input={input}
                     readOnly={busy || deleted}
-                    value={text}
                     placeholder={
                       deleted
                         ? '仅可查看'
@@ -1173,10 +1169,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                             ? '输入后续任务，或立即引导当前轮次…'
                             : '输入任务，按 Enter 发送，Shift + Enter 换行…'
                     }
-                    onChange={(e) => {
-                      edit(e.target.value)
-                      drafts.set(key, e.target.value)
-                    }}
                     onKeyDown={(e) => enterToSend(e, send)}
                   />
                   <div>
@@ -1272,28 +1264,42 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         reason={isolationReason}
                       />
                     )}
-                    {queueing ? (
-                      <>
-                        <button disabled={!canSend} className="add-next" onClick={send}>
-                          <ListPlus size={14} />
-                          排队
-                        </button>
-                        {active && features?.Steer && (
+                    <DraftActions draft={draft}>
+                      {(hasText) => {
+                        const message = hasText || !!attachments.files.length
+                        return queueing ? (
+                          <>
+                            <button
+                              disabled={!canSend || !message}
+                              className="add-next"
+                              onClick={send}
+                            >
+                              <ListPlus size={14} />
+                              排队
+                            </button>
+                            {active && features?.Steer && (
+                              <button
+                                className="guide"
+                                disabled={!canGuide || !message}
+                                onClick={() => submit('steer')}
+                              >
+                                <Zap size={14} />
+                                立即引导
+                              </button>
+                            )}
+                          </>
+                        ) : (
                           <button
-                            className="guide"
-                            disabled={!canGuide || !message}
-                            onClick={() => submit('steer')}
+                            aria-label="发送"
+                            className="send"
+                            disabled={!canSend || !message}
+                            onClick={send}
                           >
-                            <Zap size={14} />
-                            立即引导
+                            <ArrowUp size={18} />
                           </button>
-                        )}
-                      </>
-                    ) : (
-                      <button aria-label="发送" className="send" disabled={!canSend} onClick={send}>
-                        <ArrowUp size={18} />
-                      </button>
-                    )}
+                        )
+                      }}
+                    </DraftActions>
                     {state === 'testing' && (
                       <button
                         className="send stop"

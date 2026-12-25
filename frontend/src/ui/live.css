@@ -526,3 +526,15 @@
   font-size: 12px;
   color: var(--accent);
 }
+
+@supports (field-sizing: content) {
+  .live .composer > textarea {
+    field-sizing: content;
+    height: auto;
+    min-height: 38px;
+    max-height: 105px;
+  }
+  .live .draft .composer > textarea {
+    min-height: 68px;
+  }
+}
