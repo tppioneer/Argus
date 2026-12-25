@@ -26,3 +26,7 @@ Linux Chromium 156，1340 × 836，生产模式 React 的 LiveWorkspace，模拟
 - Windows 主流程增加流式回复中换行、继续编辑、排队和 Bot 追加文字后发送。上述耗时仅用于同环境比较，不能代表 Windows 从击键到显示的总延迟。首次加载、切换长会话、持续传输大快照仍取决于历史规模。
 
 本地通过 OpenSpec 严格校验、npm ci、npm run verify（32 项通过、13 个事件回放一致）、Go 主流程测试、go vet 及 Windows x64 生产交叉编译。安装、升级和 WebView2 记录见该版本对应的 GitHub Actions 主流程。
+
+## PERF-02 · Windows 0.6.0.137
+
+PERF-01 后补测浏览器渲染流水线。React 在同步 textarea 的 defaultValue 时改写默认文本节点，触发上层 :has() 规则重新匹配。输入事件已完成，样式计算仍会遍历数千个元素。保留原生编辑值，外部草稿变化时在布局前按差异同步。输入过程中不重写默认文本，保留现有输入法、选择与编辑习惯。无宿主或存储契约变更。
