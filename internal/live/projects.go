@@ -65,7 +65,10 @@ func migrateLive(tx *sql.Tx, version int) error {
 		migrations += `CREATE TABLE sent_images(session TEXT NOT NULL REFERENCES live_sessions(id) ON DELETE CASCADE,message TEXT NOT NULL,ordinal INTEGER NOT NULL,data BLOB NOT NULL,PRIMARY KEY(session,message,ordinal));`
 		migrations += "ALTER TABLE bot_conversations ADD COLUMN removed INTEGER NOT NULL DEFAULT 0;"
 	}
-	_, err := tx.Exec(migrations + subscriptionSchema + "PRAGMA user_version=15;")
+	if version < 15 {
+		migrations += subscriptionSchema
+	}
+	_, err := tx.Exec(migrations + boardSchema + "PRAGMA user_version=16;")
 	return err
 }
 

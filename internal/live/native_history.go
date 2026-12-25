@@ -219,6 +219,7 @@ func (s *Service) bindNative(r nativeRow, id string, seq int64) (string, error) 
 			}
 		}
 	}
+	a.mergeBoardAlias = legacy
 	a.Namespace = r.namespace
 	a.Detached = false
 	a.Coverage = r.coverage

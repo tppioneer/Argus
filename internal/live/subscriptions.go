@@ -91,6 +91,9 @@ func loadSubscriptions(db *sql.DB) (map[string]subscription, error) {
 func (s *Service) SubscriptionState() (SubscriptionView, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.subscriptionView()
+}
+func (s *Service) subscriptionView() (SubscriptionView, error) {
 	var v SubscriptionView
 	if s.closed || s.broken {
 		return v, unavailable

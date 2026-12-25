@@ -133,6 +133,7 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	mergeBoardAlias                bool
 	latestReply                    string
 	coordinator                    *coordinator
 	inventoryOK                    bool
@@ -224,7 +225,7 @@ func (s *Service) load() error {
 	if path, err := filepath.EvalSymlinks(s.directory); err == nil && samePath(path, s.directory) {
 		s.directory = path
 	}
-	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 15, migrateLive)
+	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 16, migrateLive)
 	if err != nil {
 		return err
 	}
@@ -363,6 +364,11 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 			return err
 		}
 	}
+	if a.mergeBoardAlias {
+		if err = mergeBoardSubject(tx, a); err != nil {
+			return err
+		}
+	}
 	if err = a.persistDecisions(tx); err != nil {
 		return err
 	}
@@ -425,6 +431,7 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 	if err = tx.Commit(); err != nil {
 		return err
 	}
+	a.mergeBoardAlias = false
 	s.seq = n
 	a.seq = n
 	clear(a.dirty)
