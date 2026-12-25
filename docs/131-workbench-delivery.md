@@ -21,7 +21,7 @@ UI 使用一条 SaveBoard 完成改名和关联变更。进入本地会话沿用
 
 ReadBoard(id, cursor) 是只读操作。首次传空字符串，Reset 为真时以 Upserts 替换全部，之后按 Key 应用 Removed 与 Upserts，保留 Cursor 做下一次读取。Revision 对应台面配置，Total 统计成员。宿主仅缓存当前台面的轻量卡片，无变化不传卡片。会话变动使用提交序号，原生索引变动与成员修改主动失效缓存。刷新台面不打开索引、加载历史或创建新进程。
 
-Codex、OpenCode 普通 CLI 与 ACP、DSH、agy 和 ZCode 复用相同执行生命周期。只有原适配器支持的真实阻塞才进入答复流程，参考[可答复范围](130-board-status.md)。仅同步的索引会话显示未知，仍保留来源。提交后阻止重复操作，回复写入管道或 resolved 时保持等待回执，直到同轮出现新的助手或工具进度，或明确结束。重启时根据原执行记录核对最后一轮，不恢复旧答复通道。
+Codex、OpenCode 普通 CLI 与 ACP、DSH、agy 和 ZCode 复用相同执行生命周期。只有原适配器支持的真实阻塞才进入答复流程，参考[可答复范围](130-board-status.md)。仅同步的索引会话显示「空闲」，仍保留来源。提交后阻止重复操作，回复写入管道或 resolved 时保持等待回执，直到同轮出现新的助手或工具进度，或明确结束。重启时根据原执行记录核对最后一轮，不恢复旧答复通道。
 
 本地 Go 主流程通过 TestBoardMembership、TestLiveProfileUpgradeAndRestore 和 TestBoardTurnFlow。六条安装路径共用宿主测试数据，验证运行、提问、提交、继续、完成与单卡差量。这不代表六次真实模型调用。
 
@@ -35,7 +35,7 @@ Codex、OpenCode 普通 CLI 与 ACP、DSH、agy 和 ZCode 复用相同执行生�
 
 ## WB-05 · 集中处理与上下文返回
 
-点等待图例或其余待回复组打开按等待时长排序的列表。可搜会话、项目、问题与 Agent。回原会话沿用已有问题、许可和方案审批控件。用户主动选择并提交，任务继续执行后，返回列表提示下一条，不自动打开。保留每个台面的视图、缩放、滚动、分组和搜索位置。无可见执行端的索引只标记状态未知。停止、失败、排队等在「其他」中保留细分原因。
+点等待图例或其余待回复组打开按等待时长排序的列表。可搜会话、项目、问题与 Agent。回原会话沿用已有问题、许可和方案审批控件。用户主动选择并提交，任务继续执行后，返回列表提示下一条，不自动打开。保留每个台面的视图、缩放、滚动、分组和搜索位置。仅同步的会话在发起本地任务后原位更新。停止、失败、排队等在「其他」中保留细分原因。
 
 ## 截图与验证方法
 
@@ -59,3 +59,11 @@ Codex、OpenCode 普通 CLI 与 ACP、DSH、agy 和 ZCode 复用相同执行生�
 [七组同尺寸原型与运行对照](evidence/wb-05/Argus-WB-05.pdf) · [完整画布](evidence/wb-05/board.png) · [大规模聚合](evidence/wb-05/sixty.png) · [返回与下一项](evidence/wb-05/next.png)
 
 OpenSpec 严格校验、npm ci、npm run verify（32 项、13 个事件契约回放）与 go test -mod=readonly -count=1 ./... 通过。额外核对 TestIndexedBoardMemberBindsInPlace，索引打开前没有加载本地会话，绑定后保留相同卡位。运行图使用同时存在的 60 个样本，全局待处理数、其他项目、最近活动顺序和部分消息与分阶段的原型示例不同。
+
+### WB-12 · 同步会话默认空闲
+
+[画布空闲](evidence/wb-12/idle.png) · [列表空闲](evidence/wb-12/list.png) · [进行中](evidence/wb-12/running.png) · [已完成](evidence/wb-12/completed.png)
+
+在临时 SQLite 中以隔离样例驱动本地 Go 服务和 Chromium 内的 React 客户端。6 个会话中，「登录接口联调」从索引关联到原线程绑定始终显示「空闲」和同步时间，完成数保持 1/6。本地轮次开始后，进行中从 2 增至 3，成功后完成数变为 2/6。画布与列表一致。未使用外部 Agent 账户。
+
+OpenSpec 严格校验、前端 32 项主流程和 13 个事件回放、Go 主流程均通过。TestIndexedBoardMemberBindsInPlace 核对关联、绑定、运行、完成全程只更新同一个成员。

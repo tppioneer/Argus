@@ -150,12 +150,14 @@ func (s *Service) visitBoardMembers(id string, visit func(string, BoardCard)) er
 			}
 		} else if a == nil && idx.ID != "" && names[idx.Project] != "" {
 			c.BoardCandidate = BoardCandidate{key, idx.Project, names[idx.Project], idx.Title, idx.Agent, "", idx.ID, idx.Updated}
-			c.Phase = "状态未知"
 			c.Source = "index"
 		}
 		if c.Source == "index" {
+			// Idle describes work in Argus only. A bound thread may already
+			// contain historical messages, but they aren't local task progress.
+			c.Phase = "空闲"
 			c.Observed = syncedAt
-			c.Summary = "仅同步会话 · 尚无执行状态"
+			c.Summary = ""
 		}
 		visit(board, c)
 	}
@@ -240,8 +242,11 @@ func (a *session) boardCard(key, project, name string, indexTime int64, includeS
 		}
 		return c
 	}
-	if a.Imported && (a.observation.ID == "" || indexTime > a.observation.At || a.NativeState == "missing" || a.NativeState == "deleted") {
-		c.Phase = "状态未知"
+	if a.Imported && (a.NativeState == "missing" || a.NativeState == "deleted") {
+		c.Phase = "待核实"
+		return c
+	}
+	if a.Imported && (a.observation.ID == "" || indexTime > a.observation.At) {
 		c.Source = "index"
 		c.Activity = max(c.Activity, indexTime)
 		return c

@@ -4,7 +4,7 @@
 
 ## 工作台 V3 · 本端会话状态与集中处理
 
-[工作台 V3](131-workbench-delivery.md) · [卡片列表](132-board-gallery.md) · [WB-11 本端会话状态](130-board-status.md) · Windows 0.6.0.141
+[工作台 V3](131-workbench-delivery.md) · [卡片列表](132-board-gallery.md) · [WB-12 同步会话默认空闲](130-board-status.md) · Windows 0.6.0.142
 
 [OpenSpec](../openspec/changes/add-session-workbench/proposal.md) · [任务勾选表](../openspec/changes/add-session-workbench/tasks.md) · [原型验收地图](129-workbench-v3.md)
 
@@ -19,8 +19,9 @@
 | WB-05 | 集中处理与返回 | 原会话答复、等待回执和原位返回。验证 15 → 14 条等待，跨台面解除后当前台面余 13 条，全局不会因此减一 |
 | WB-05.1 | [台面卡片列表](132-board-gallery.md) | 侧栏单入口，汇总各台面状态，卡片进入详情，返回时保留位置。删除后停留在列表 |
 | WB-11 | 统一工作台状态来源 | 状态取自本地执行记录和索引。保留台面关联、同步与续聊。验证 60 会话更新、2K 双主题、原会话答复与返回 |
+| WB-12 | 同步会话默认空闲 | 关联与打开保持空闲，在 Argus 发起任务后原卡片更新进度和结果。空闲只计入总数与其他 |
 
-**阶段出口**　工作台沿用已接入的 Agent 和项目同步。仅同步索引时明确标注状态未知，点击会话后使用既有绑定与续聊流程。
+**阶段出口**　工作台沿用已接入的 Agent 和项目同步。仅同步索引时显示「空闲」，点击会话后使用既有绑定与续聊流程。
 
 ## 已有交付与计划记录
 

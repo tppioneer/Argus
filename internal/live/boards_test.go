@@ -3,6 +3,7 @@ package live
 import (
 	"slices"
 	"testing"
+	"time"
 )
 
 func TestBoardMembership(t *testing.T) {
@@ -125,7 +126,7 @@ func TestIndexedBoardMemberBindsInPlace(t *testing.T) {
 	row := nativeRow{project: project, namespace: "sample", thread: "thread-1", title: "接口联调", profile: "cli", coverage: "full"}
 	row.info.Agent = "codex"
 	key := indexKey("codex", row.namespace, row.thread)
-	const syncedAt int64 = 1798186680000
+	syncedAt := time.Now().UnixMilli()
 	_, e = s.db.Exec("INSERT INTO project_subscriptions(project,data) VALUES(?,?)", project.ID, string(encode(subscription{Updated: syncedAt})))
 	check(e)
 	idx := IndexItem{ID: key, Project: project.ID, Agent: "codex", Title: row.title, Updated: syncedAt - 60000}
@@ -140,14 +141,31 @@ func TestIndexedBoardMemberBindsInPlace(t *testing.T) {
 	if len(d.Upserts) != 1 || d.Upserts[0].Source != "index" || len(s.sessions) != 0 {
 		t.Fatal(d)
 	}
-	if c := d.Upserts[0]; c.Group != "other" || c.Phase != "状态未知" || c.Activity != idx.Updated || c.Observed != syncedAt {
+	if c := d.Upserts[0]; c.Group != "other" || c.Phase != "空闲" || c.Activity != idx.Updated || c.Observed != syncedAt {
 		t.Fatal(c)
 	}
 	id, e := s.bindNative(row, "", 0)
 	check(e)
-	next, e := s.ReadBoard(board.ID, d.Cursor)
-	check(e)
-	if next.Total != 1 || len(next.Upserts) != 1 || next.Upserts[0].Session != id || next.Upserts[0].Key != d.Upserts[0].Key {
-		t.Fatal(next)
+	step := func(source, group, phase string) {
+		t.Helper()
+		d, e = s.ReadBoard(board.ID, d.Cursor)
+		check(e)
+		if d.Reset || d.Total != 1 || len(d.Upserts) != 1 {
+			t.Fatal(d)
+		}
+		if c := d.Upserts[0]; c.Session != id || c.Key != board.Members[0] || c.Source != source || c.Group != group || c.Phase != phase {
+			t.Fatal(c)
+		}
 	}
+	step("index", "other", "空闲")
+	a := s.sessions[id]
+	a.State, a.ExecutionID, a.Turn = "running", uid(), uid()
+	m := Item{ID: uid(), ExecutionID: a.ExecutionID, Role: "user", Text: "继续联调", State: "complete", Turn: a.Turn}
+	a.put(m)
+	check(s.commit(a, &Command{Action: "send", ID: m.ID}))
+	step("local", "run", "进行中")
+	a.transition(a.ExecutionID, "completed")
+	a.State, a.ExecutionID, a.Turn = "ready", "", ""
+	check(s.commit(a, nil))
+	step("local", "done", "已完成")
 }
