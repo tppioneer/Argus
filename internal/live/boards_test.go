@@ -105,3 +105,38 @@ func TestBoardTurnFlow(t *testing.T) {
 	a.ExecutionID = ""
 	step("done", "已完成")
 }
+
+func TestIndexedBoardMemberBindsInPlace(t *testing.T) {
+	check := func(e error) {
+		t.Helper()
+		if e != nil {
+			t.Fatal(e)
+		}
+	}
+	s, e := open(t.TempDir(), nil)
+	check(e)
+	defer Close(s)
+	project := s.projects[0]
+	row := nativeRow{project: project, namespace: "sample", thread: "thread-1", title: "接口联调", profile: "cli", coverage: "full"}
+	row.info.Agent = "codex"
+	key := indexKey("codex", row.namespace, row.thread)
+	idx := IndexItem{ID: key, Project: project.ID, Agent: "codex", Title: row.title}
+	_, e = s.db.Exec("INSERT INTO session_index VALUES(?,?,?)", key, project.ID, string(encode(idx)))
+	check(e)
+	options, e := s.BoardCandidates()
+	check(e)
+	board, e := s.SaveBoard(Board{Name: "联调", View: "auto", Members: []string{options[0].Key}})
+	check(e)
+	d, e := s.ReadBoard(board.ID, "")
+	check(e)
+	if len(d.Upserts) != 1 || d.Upserts[0].Source != "index" || len(s.sessions) != 0 {
+		t.Fatal(d)
+	}
+	id, e := s.bindNative(row, "", 0)
+	check(e)
+	next, e := s.ReadBoard(board.ID, d.Cursor)
+	check(e)
+	if next.Total != 1 || len(next.Upserts) != 1 || next.Upserts[0].Session != id || next.Upserts[0].Key != d.Upserts[0].Key {
+		t.Fatal(next)
+	}
+}

@@ -1,6 +1,6 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
-工作台 V3（仅设计）　[拟议台面端口](../openspec/changes/add-session-workbench/design.md)按会话返回轻量状态与来源证据。沿用原会话答复接口。当前运行契约和版本不变。
+工作台 V3（WB-01 至 WB-05）　[台面端口与请求示例](131-workbench-delivery.md)按会话返回轻量状态与来源证据。沿用原会话答复接口。Mock 使用同一前端端口与独立的模拟存储。
 
 [PERF-01](128-long-chat-input.md)　复用现有消息与草稿接口。
 

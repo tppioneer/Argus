@@ -58,7 +58,7 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
     }
   }, [port])
   useEffect(() => {
-    if (!selected || origin) return
+    if (!selected) return
     let disposed = false,
       timer = 0,
       cursor = ''
@@ -93,7 +93,7 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
       disposed = true
       clearTimeout(timer)
     }
-  }, [port, selected, origin])
+  }, [port, selected])
   function leave() {
     serial.current++
     show('')
@@ -106,6 +106,7 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
     if (active !== id) setCards([])
     if (!positions.current.has(id)) positions.current.set(id, initialPosition())
     serial.current++
+    lock(false)
     enter()
     setOrigin('')
     dialog(undefined)
@@ -119,6 +120,10 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
         ? all.map((x) => (x.ID === next.ID ? next : x))
         : [...all, next],
     )
+    if (edit === 'link' || edit === 'manage') {
+      const pos = positions.current.get(next.ID)
+      if (pos && (!next.Members.length || edit === 'link')) Object.assign(pos, initialPosition())
+    }
     if (edit === 'new') {
       fold(false)
       open(next.ID)
@@ -189,6 +194,7 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
   )
   return {
     rail,
+    receipt: !!origin && cards.some((c) => c.Key === origin && c.Phase === '等待回执'),
     board,
     leave,
     modal: edit && (

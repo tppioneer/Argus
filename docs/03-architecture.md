@@ -1,6 +1,6 @@
 # Argus 软件设计 · V0.1.0-mock
 
-工作台 V3（拟议）　[宿主轻量状态投影](../openspec/changes/add-session-workbench/design.md)复用执行、决定和原生索引。外部观察按实例授权，详见[五款 Agent 的复用与缺口](130-session-observation.md)。
+工作台 V3（WB-01 至 WB-05）　[宿主轻量状态投影](../openspec/changes/add-session-workbench/design.md)复用执行、决定和原生索引。外部观察按实例授权，详见[五款 Agent 的复用与缺口](130-session-observation.md)。
 
 [PERF-01](128-long-chat-input.md)　草稿与历史渲染隔离。
 

@@ -2,11 +2,13 @@
 
 <a id="boards-v3"></a>
 
-## 下一阶段 · 工作台 V3（设计待评审，尚未开始开发）
+## 工作台 V3 · 本端观察和集中处理
+
+[WB-01 至 WB-05 · Windows 0.6.0.138](131-workbench-delivery.md)　台面、实时本端状态、画布、集中处理与返回。下一项 WB-06。外部现场能力和 WB-10 综合验收仍待开展。
 
 [OpenSpec](../openspec/changes/add-session-workbench/proposal.md) · [任务勾选表](../openspec/changes/add-session-workbench/tasks.md) · [原型验收地图](129-workbench-v3.md) · [五款 Agent 可用信号与缺口](130-session-observation.md)
 
-从 SYNC-07 和 PERF-02 交付基线向前增量开发。按下表单线推进，先完成 Argus 本端操作闭环，再核实外部执行状态。实施前不预占 Windows 版本号，不改变既有发布和 GA 现场验收条件。
+从 SYNC-07 和 PERF-02 交付基线向前增量开发。按下表单线推进，先完成 Argus 本端操作闭环，再核实外部执行状态。保留原有发布和 GA 现场验收条件。
 
 | 顺序 | 交付范围 | 完成条件 |
 |---|---|---|

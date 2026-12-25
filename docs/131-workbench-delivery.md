@@ -32,3 +32,26 @@ Codex、OpenCode 普通 CLI 与 ACP、DSH、agy 和 ZCode 复用相同执行生�
 ## WB-04 · 自适应布局
 
 使用 ResizeObserver 测量侧栏之外的逻辑尺寸，在工具栏与底部图例间计算双侧容量。完整卡高 154，紧凑卡最低 91，聚合卡高 158。手选模式允许滚动和缩放。成员顺序用于稳定卡位，等待起点只决定哪几条在聚合时单独显示。下钻和图例不改变总进度。使用 SVG 曲线与 CSS 动画，系统减少动画时保留线型与图标。
+
+## WB-05 · 集中处理与上下文返回
+
+点等待图例或其余待回复组打开按等待时长排序的列表。可搜会话、项目、问题与 Agent。回原会话沿用已有问题、许可和方案审批控件。用户主动选择并提交，任务继续执行后，返回列表提示下一条，不自动打开。保留每个台面的视图、缩放、滚动、分组和搜索位置。无可见执行端的索引只标记状态未知。停止、失败、排队等在「其他」中保留细分原因。
+
+## 截图与验证方法
+
+[桌面主流程](../frontend/scripts/board-journey.mjs)调用一次性 [argus_capture 数据夹具](../internal/live/board_capture.go)，向专用空资料库写入演示会话。CI 的 Windows WebView2 使用 1340 × 836 逻辑视口。运行记录在对应 Actions 的 Argus-Windows-captures 附件中，文件名以 wb- 开头。发行版不包含采样方法、演示会话或调试端口。
+
+| 路径 | 核对项目 |
+|---|---|
+| start → new → empty → link | 创建产品研发，选择六个会话，发布计划也在日常工作 |
+| board → twelve → thirty → work → sixty | 2/6、4/12、16/30，下钻保持 16/30，回总览后 26/60，等待 15 项 |
+| queue → question → selected → sending → answered → next → updated | 第三行登录方案确认，首次无预选。等待回执后注入同轮进展。完成、进行、等待分别为 26、20、14 |
+| manage → detach → removed → shared → delete | 当前台面解除一项后剩 59 个，原会话仍在日常工作，删除前另行确认 |
+
+本地复核通过 Chromium 加载客户端 React 组件，以进程桥接同一 Go 服务和临时 SQLite。Windows 原生宿主以 Actions 记录为准。状态来自隔离夹具，原型中的跨 Agent 等待样本仅用于展示。不将此记录作为付费账号实测、外部实时能力或 WB-10 的完整验收。
+
+### 本地验证
+
+[七组同尺寸原型与运行对照](evidence/wb-05/Argus-WB-05.pdf) · [完整画布](evidence/wb-05/board.png) · [大规模聚合](evidence/wb-05/sixty.png) · [返回与下一项](evidence/wb-05/next.png)
+
+OpenSpec 严格校验、npm ci、npm run verify（32 项、13 个事件契约回放）与 go test -mod=readonly -count=1 ./... 通过。额外核对 TestIndexedBoardMemberBindsInPlace，索引打开前没有加载本地会话，绑定后保留相同卡位。运行图使用同时存在的 60 个样本，全局待处理数、其他项目、最近活动顺序和部分消息与分阶段的原型示例不同。

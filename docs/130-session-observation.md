@@ -1,6 +1,6 @@
 # 五款 Agent 的会话执行状态观测
 
-**设计提案，尚未实现。** 按 Argus Windows 0.6.0.137（`c042ec9`）核对。[工作台 V3](129-workbench-v3.md) · [开发顺序](02-roadmap.md#boards-v3) · [OpenSpec](../openspec/changes/add-session-workbench/specs/session-observation/spec.md)
+[WB-01 至 WB-05 已落实本端投影和索引展示](131-workbench-delivery.md)。外部实时观测仍为设计提案。 按 Argus Windows 0.6.0.137（`c042ec9`）核对。[工作台 V3](129-workbench-v3.md) · [开发顺序](02-roadmap.md#boards-v3) · [OpenSpec](../openspec/changes/add-session-workbench/specs/session-observation/spec.md)
 
 ## 先看这轮任务在哪里执行
 

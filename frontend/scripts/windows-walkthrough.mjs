@@ -1,4 +1,5 @@
 // One ordinary desktop journey on a fresh Windows runner. Never attach to a user's browser.
+import { boardJourney } from './board-journey.mjs'
 import { liveJourney } from './live-journey.mjs'
 import { walkthrough } from './desktop-journey.mjs'
 import { continuity } from './continuity.mjs'
@@ -15,6 +16,7 @@ import { revisionJourney } from './revision-journey.mjs'
 import { nativeDisplay } from './native-display.mjs'
 const suites = new Map([
   ['--live', liveJourney],
+  ['--boards', boardJourney],
   ['--native-display', nativeDisplay],
   ['--reports', reportsJourney],
   ['--revision', revisionJourney],
@@ -56,6 +58,7 @@ async function run(journey) {
     env: {
       ...process.env,
       USERPROFILE: home,
+      ARGUS_BOARD_CAPTURE_HOME: journeySuite === boardJourney ? home : '',
       ARGUS_CAPTURE_PORT: String(port),
     },
   })
@@ -95,7 +98,7 @@ async function run(journey) {
       if (m.type() === 'error') console.error(m.text())
     })
     await page.locator('[data-host=windows]').waitFor()
-    if (journeySuite !== liveJourney && (await page.locator('[data-source=live]').count())) {
+    if (journeySuite !== boardJourney && journeySuite !== liveJourney && (await page.locator('[data-source=live]').count())) {
       await page.getByRole('button', { name: '切换到 Mock' }).click()
       await page.locator('[data-source=mock]').waitFor()
     }

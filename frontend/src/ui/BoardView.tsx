@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
+  Search,
+  ArrowDownWideNarrow,
   ArrowLeft,
   ArrowUpRight,
   CheckCircle2,
@@ -25,7 +27,17 @@ import { Dropdown } from './Dropdown.js'
 import { groups, layout, titles } from './boardLayout.js'
 import './canvas.css'
 export function initialPosition() {
-  return { anchor: '', filter: '' as Group | '', scroll: 0, query: '', zoom: 1, x: -1, y: -1 }
+  return {
+    anchor: '',
+    next: '',
+    sort: '',
+    filter: '' as Group | '',
+    scroll: 0,
+    query: '',
+    zoom: 1,
+    x: -1,
+    y: -1,
+  }
 }
 export type Position = ReturnType<typeof initialPosition>
 export type ViewProps = {
@@ -159,6 +171,8 @@ export function BoardView({ board, cards, busy, edit, jump, position, save }: Vi
     position.query = ''
     position.scroll = 0
     position.anchor = ''
+    position.next = ''
+    position.sort = ''
     setFilter(group)
     hover(undefined)
   }
@@ -176,6 +190,7 @@ export function BoardView({ board, cards, busy, edit, jump, position, save }: Vi
   }, [zoom, fit, ready, position, filter, w, h, list])
   function change(view: string) {
     magnify(1)
+    drill('')
     save({ ...board, View: view as Layout })
   }
   const dim = (group: Group) => (highlight && group !== highlight ? ' dim' : '')
@@ -230,22 +245,15 @@ export function BoardView({ board, cards, busy, edit, jump, position, save }: Vi
             )}
           </div>
           {list ? (
-            <div className="wb-list">
-              {filtered.map((c) => (
-                <button
-                  key={c.Key}
-                  onClick={() => jump(c)}
-                  disabled={busy || c.Source === 'unavailable'}
-                >
-                  <AgentIcon id={c.Agent} />
-                  {names[c.Agent]}
-                  <b>{c.Title}</b>
-                  {c.Phase}
-                  <time>{relative(c.Activity)}</time>
-                  <ArrowUpRight size={16} />
-                </button>
-              ))}
-            </div>
+            <BoardList
+              key={filter}
+              filter={filter}
+              position={position}
+              cards={filtered}
+              all={cards}
+              busy={busy}
+              jump={jump}
+            />
           ) : (
             <div
               className="wb-viewport"
@@ -399,5 +407,124 @@ export function BoardView({ board, cards, busy, edit, jump, position, save }: Vi
         </>
       )}
     </div>
+  )
+}
+
+type ListProps = Pick<ViewProps, 'cards' | 'position' | 'busy' | 'jump'> & {
+  filter: Group | ''
+  all: Card[]
+}
+function BoardList({ filter, cards, all, position, busy, jump }: ListProps) {
+  const [query, search] = useState(position.query)
+  const [sort, order] = useState(position.sort || (filter === 'wait' ? 'old' : 'recent'))
+  const body = useRef<HTMLDivElement>(null)
+  const previous = all.find((c) => c.Key === position.anchor)
+  const resumed = filter === 'wait' && previous && previous.Group !== 'wait'
+  const [toast, show] = useState(false)
+  const rows = cards.filter((c) =>
+    [c.Title, c.Summary, c.ProjectName, names[c.Agent], c.Phase]
+      .join(' ')
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  )
+  if (sort === 'recent') rows.sort((a, b) => b.Activity - a.Activity)
+  if (sort === 'name') rows.sort((a, b) => a.Title.localeCompare(b.Title, 'zh-CN'))
+  useLayoutEffect(() => {
+    body.current!.scrollTop = position.scroll
+  }, [position])
+  useLayoutEffect(() => {
+    if (!resumed || previous?.Group !== 'run') return
+    show(true)
+    const t = setTimeout(() => show(false), 4200)
+    return () => clearTimeout(t)
+  }, [resumed, previous?.Group])
+  const options = [
+    { value: 'recent', label: '最近活动' },
+    { value: 'name', label: '会话名称' },
+  ]
+  if (filter === 'wait') options.unshift({ value: 'old', label: '等待最久优先' })
+  return (
+    <>
+      <div className="wb-list">
+        <div className="wb-find">
+          <label className="wb-search">
+            <Search size={16} />
+            <input
+              value={query}
+              placeholder={filter === 'wait' ? '搜索会话或问题' : '搜索会话、项目或 Agent'}
+              onChange={(e) => {
+                search((position.query = e.target.value))
+                body.current!.scrollTop = 0
+              }}
+            />
+          </label>
+          <Dropdown
+            label="会话排序"
+            heading=""
+            placement="below"
+            prefix={<ArrowDownWideNarrow size={15} />}
+            value={sort}
+            options={options}
+            busy={false}
+            select={(v) => {
+              order((position.sort = v))
+              body.current!.scrollTop = 0
+            }}
+          />
+        </div>
+        <div
+          className="wb-rows"
+          ref={body}
+          onScroll={(e) => (position.scroll = e.currentTarget.scrollTop)}
+        >
+          {rows.length === 0 && (
+            <p>
+              {query
+                ? '没有匹配的会话'
+                : filter === 'wait'
+                  ? '当前没有等待回复的会话'
+                  : '当前分组已清空'}
+            </p>
+          )}
+          {rows.map((c, i) => (
+            <button
+              key={c.Key}
+              className={
+                'wb-' +
+                c.Group +
+                ((resumed ? position.next : position.anchor) === c.Key ? ' wb-next' : '')
+              }
+              onClick={() => {
+                position.next = rows[i + 1]?.Key || rows[i - 1]?.Key || ''
+                jump(c)
+              }}
+              disabled={busy || c.Source === 'unavailable'}
+              title={c.ProjectName + ' · ' + c.Title + ' · ' + c.Phase}
+            >
+              <i>
+                <StatusIcon group={c.Group} />
+              </i>
+              <span>
+                <strong>{c.Title}</strong>
+                <span>{c.Summary || c.ProjectName}</span>
+              </span>
+              <span>
+                <AgentIcon id={c.Agent} size={16} />
+                {names[c.Agent] ?? c.Agent}
+              </span>
+              {(!filter || c.Phase !== '等待回复') && <em>{c.Phase}</em>}
+              <time>{relative(filter === 'wait' ? c.Since : c.Activity)}</time>
+              <ArrowUpRight size={16} />
+            </button>
+          ))}
+        </div>
+      </div>
+      {toast && previous && (
+        <div className="wb-toast" role="status">
+          <CheckCircle2 size={16} />
+          {previous.Title}已继续执行
+        </div>
+      )}
+    </>
   )
 }

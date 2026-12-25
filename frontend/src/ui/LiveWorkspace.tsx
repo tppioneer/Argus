@@ -889,7 +889,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         (session.Workspace ? ' · ' + session.Workspace : ' · 批准后创建')}
                   </small>
                   <span>
-                    {pending?.Blocking ? '等待答复' : state === 'ready' ? '' : label[state]}
+                    {pending?.Blocking
+                      ? '等待答复'
+                      : wb.receipt
+                        ? '等待回执'
+                        : state === 'ready'
+                          ? ''
+                          : label[state]}
                   </span>
                   <button
                     className="guide icon-action"
@@ -1085,6 +1091,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           </section>
                         )
                       })}
+                      {wb.receipt && !pending && (
+                        <div className="wb-sending" role="status">
+                          已提交选择，正在等待 {agentLabel} 继续执行…
+                        </div>
+                      )}
                     </div>
                   </div>
                   <QuestionTimeline key={id} reader={reader} follow={follow} messages={messages} />

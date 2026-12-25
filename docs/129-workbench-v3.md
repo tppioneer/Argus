@@ -1,6 +1,6 @@
 # Argus 工作台 V3 · 交互与验收
 
-**待开发。** [OpenSpec](../openspec/changes/add-session-workbench/proposal.md) · [五款 Agent 观测方案](130-session-observation.md) · [工单](02-roadmap.md#boards-v3)
+[本端交付和验证范围](131-workbench-delivery.md) · [OpenSpec](../openspec/changes/add-session-workbench/proposal.md) · [五款 Agent 观测方案](130-session-observation.md) · [工单](02-roadmap.md#boards-v3)
 
 基线是用户确认的 Argus-Boards-V3，基于 Windows 0.6.0.137，参考窗口 1340 × 836。交互稿 Argus-Boards-V3.html 的 SHA-256 为 `f90a613669499676e5ce54f7b261b1534e15d0ee50bd985350f52ef3efe38611`。下表标识对应原型包 screens 下的 PNG 文件名。热区、演示翻页和脚本化追加只用于讲解，不进入产品。旧文档中的“工作台”常指整个主窗口，本方案专指新增侧栏入口及其台面。
 
