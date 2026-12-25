@@ -35,7 +35,7 @@ import { chromium } from 'playwright'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, statSync } from 'node:fs'
+import { writeFileSync, mkdirSync, mkdtempSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import assert from 'node:assert/strict'
@@ -104,11 +104,13 @@ async function run(journey) {
       await page.locator('[data-source=mock]').waitFor()
     }
     const click = async (name) => page.getByRole('button', { name, exact: true }).first().click()
-    const capture = async (name, keepHover = false) => {
+    const capture = async (name, keepHover = false, png) => {
       if (!keepHover) await page.mouse.move(1, 1)
       await page.evaluate(() => document.fonts.ready)
       await delay(300)
-      await page.screenshot({ path: join(evidence, name + '.png'), scale: 'css' })
+      const path = join(evidence, name + '.png')
+      if (png) writeFileSync(path, png)
+      else await page.screenshot({ path, scale: 'css' })
     }
     console.log(
       'Native client area',

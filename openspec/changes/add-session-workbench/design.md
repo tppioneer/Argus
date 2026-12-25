@@ -51,3 +51,7 @@
 ## Migration Plan
 
 按 [WB-01 至 WB-10](tasks.md) 串行落地。实现时依当时数据库版本追加迁移，纳入备份恢复。旧库初始无台面，保留会话和订阅。先交付本端投影与索引可见，再逐来源开放实证能力。回退时停止观察并隐藏新增入口，保留关系数据，不回退既有会话或删除原库。
+
+## WB-06–10 · Original clients
+
+[授权、数据契约与逐端证据](../../../docs/133-native-observation.md)。OpenCode 事件仅触发快照重读，Codex 和 DSH 使用已有服务的只读列表。DSH 不使用返回正文的 follow。Antigravity、ZCode 可选项目 Hook，时效有限。用户未授权时保持原有索引路径。

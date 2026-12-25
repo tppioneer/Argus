@@ -59,3 +59,12 @@ The host SHALL preserve each adapter's execution protocol and enable only the fi
 #### Scenario: ZCode sequence
 - **WHEN** a locally owned ZCode turn advances beyond the subscription watermark
 - **THEN** matching ordered events update that turn and external index observation does not acquire a resident session or change its delivery mode
+
+### Requirement: Explicit per-source access
+The host SHALL scope observations to linked native identities and distinguish recent signals from sampled state and confirmed results.
+#### Scenario: Use an existing Host
+- **WHEN** an authorized DSH Host lists a running session in the matching project
+- **THEN** all linked boards share the sample without attaching a controller or replaying the conversation
+#### Scenario: Receive a native hook
+- **WHEN** the selected Antigravity or ZCode client reports activity for a linked thread
+- **THEN** the board identifies a time-limited original-client signal without granting any permission or interpreting Stop as success

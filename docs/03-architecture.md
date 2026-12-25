@@ -203,3 +203,5 @@ V0.1 要先解决三个具体耦合点。[现有启动](../internal/live/engine.
 ### AG-13 · 本机 CLI 多版本选择
 
 公共发现器收集可信本机路径，适配器单独验证入口与协议，Catalog 稳定优先可用程序。[设计](../openspec/changes/select-agent-installations/design.md)
+
+[WB-06 至 WB-10 · 原端观测与授权](133-native-observation.md) 补充工作台交互、只读来源及接口约定。

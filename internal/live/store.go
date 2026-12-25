@@ -101,6 +101,7 @@ type Command struct {
 }
 type Service struct {
 	boardCache       boardCache
+	observers        map[string]*observer
 	scans            map[string]catalogBatch
 	scanLock         sync.Mutex
 	scanning         context.CancelFunc
@@ -496,6 +497,9 @@ func (s *Service) ReadEvents(after int64) (Snapshot, error) {
 func Close(s *Service) {
 	s.mu.Lock()
 	s.closed = true
+	for key := range s.observers {
+		s.stopObserver(key)
+	}
 	if s.scanning != nil {
 		s.scanning()
 	}

@@ -32,6 +32,15 @@ if [[ "$release" == null ]]; then
         echo '- Argus-Device-Check.zip　可选的现场验收工具'
         echo
         echo "[安装和恢复]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/21-windows-release.md) · [Windows 验收]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+        if [[ $(cut -d' ' -f1 ticket.txt) == WB-10 ]]; then
+            link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag"
+            echo "[原端观测说明与逐端覆盖范围]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/133-native-observation.md)"
+            echo
+            echo "Windows WebView2 实际运行截图，使用隔离演示数据。2K 使用 125% 视口模拟。"
+            echo
+            echo "[来源设置]($link/wb-sources.png) · [回原端处理]($link/wb-owner.png) · [2K 浅色]($link/wb-original-2k-light.png) · [2K 深色]($link/wb-original-2k.png) · [60 会话]($link/wb-sixty.png)"
+            echo "![五款 Agent 的工作台]($link/wb-original.png)"
+        fi
         if [[ $(cut -d' ' -f1 ticket.txt) == SYNC-07 ]]; then
             link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag"
             echo "[从 Agent 同步项目 · 操作说明与覆盖范围]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/127-project-subscriptions.md)"

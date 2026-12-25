@@ -38,6 +38,7 @@ func (s *Service) ReadBoard(id, cursor string) (BoardDelta, error) {
 	if s.closed || s.broken {
 		return d, unavailable
 	}
+	s.expireReadings()
 	prev := s.boardCache
 	d.Reset = cursor == "" || prev.id != id || prev.cursor != cursor
 	if !d.Reset && prev.seq == s.seq {
@@ -86,6 +87,7 @@ func (s *Service) BoardCounts() (map[string]map[string]int, error) {
 	if s.closed || s.broken {
 		return nil, unavailable
 	}
+	s.expireReadings()
 	totals := map[string]map[string]int{}
 	err := s.visitBoardMembers("", func(id string, c BoardCard) {
 		if totals[id] == nil {
@@ -97,6 +99,10 @@ func (s *Service) BoardCounts() (map[string]map[string]int, error) {
 }
 
 func (s *Service) visitBoardMembers(id string, visit func(string, BoardCard)) error {
+	cfg, err := loadSubscriptions(s.db)
+	if err != nil {
+		return err
+	}
 	query := `SELECT m.board,m.subject,coalesce(i.data,'') FROM board_members m
  LEFT JOIN session_index i ON i.id=substr(m.subject,3) AND substr(m.subject,1,2)='i/'`
 	var args []any
@@ -126,7 +132,7 @@ func (s *Service) visitBoardMembers(id string, visit func(string, BoardCard)) er
 		if rows.Scan(&board, &key, &raw) != nil {
 			return unavailable
 		}
-		var idx IndexItem
+		var idx indexRecord
 		if raw != "" && json.Unmarshal([]byte(raw), &idx) != nil {
 			return unavailable
 		}
@@ -150,6 +156,9 @@ func (s *Service) visitBoardMembers(id string, visit func(string, BoardCard)) er
 			c.Phase = "状态未知"
 			c.Source = "index"
 			c.Summary = "仅同步会话 · 尚无执行状态"
+		}
+		if idx.ID != "" {
+			s.applyObservation(&c, idx, cfg[idx.Project].Updated)
 		}
 		visit(board, c)
 	}

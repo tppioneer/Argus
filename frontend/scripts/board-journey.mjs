@@ -10,13 +10,14 @@ export async function boardJourney(run) {
     })
     await page.evaluate(() => localStorage.setItem('argus-agents', '["codex"]'))
     const direct = process.argv[2] === '--boards-direct'
-    const record = async (name, hover) => {
-      if (!direct || ['wb-pick6', 'wb-sent', 'wb-after'].includes(name)) await capture(name, hover)
+    const record = async (name, hover, png) => {
+      if (!direct || ['wb-pick6', 'wb-sent', 'wb-after'].includes(name))
+        await capture(name, hover, png)
     }
-    await walk(page, click, record, direct)
+    await walk(page, click, record, direct, cdp)
   })
 }
-export async function walk(page, click, capture, direct = false) {
+export async function walk(page, click, capture, direct = false, cdp) {
   const call = (name, ...args) =>
     page.evaluate(
       ([m, ...a]) =>
@@ -138,6 +139,42 @@ export async function walk(page, click, capture, direct = false) {
   await grow(30)
   await checks(26, 19, 15)
   await capture('wb-sixty')
+  const delays = []
+  for (let i = 0; i < 20; i++) {
+    const active = i % 2 === 0
+    const stamp = await call('CaptureBoardPulse', active)
+    await page.waitForFunction(
+      (n) => Number(document.querySelector('.wb-legend .wb-run b')?.textContent) === n,
+      active ? 20 : 19,
+    )
+    delays.push(
+      await page.evaluate(
+        (start) =>
+          new Promise((resolve) => requestAnimationFrame(() => resolve(Date.now() - start))),
+        stamp,
+      ),
+    )
+  }
+  delays.sort((a, b) => a - b)
+  console.log(
+    'WB-10 host to rendered counts milliseconds',
+    JSON.stringify({ samples: delays.length, p50: delays[9], p95: delays[18] }),
+  )
+  const measure = await page.evaluate(async () => {
+    const byName = (m, ...args) =>
+      window.wails.Call.ByName('argus.local/desktop/internal/live.Service.' + m, ...args)
+    const board = (await byName('ListBoards')).find((b) => b.Members.length === 60)
+    const first = await byName('ReadBoard', board.ID, '')
+    const times = []
+    for (let i = 0; i < 20; i++) {
+      const now = performance.now()
+      await byName('ReadBoard', board.ID, first.Cursor)
+      times.push(performance.now() - now)
+    }
+    times.sort((a, b) => a - b)
+    return { total: first.Total, samples: times.length, p50: times[9], p95: times[18] }
+  })
+  console.log('WB-10 idle cursor milliseconds', JSON.stringify(measure))
   await page.locator('.wb-card.stack.wb-wait').click()
   const queue = page.locator('.wb-rows>button')
   await queue.nth(14).waitFor()
@@ -153,12 +190,14 @@ export async function walk(page, click, capture, direct = false) {
   await click('确认选择')
   await page.locator('.wb-sending').waitFor()
   await capture('wb-sending')
+  const before = Date.now()
   await call('CaptureBoardProgress')
   await page.locator('.wb-sending').waitFor({ state: 'detached' })
   await capture('wb-answered')
   await click('返回待回复列表')
   await page.locator('.wb-next').waitFor()
   await checks(26, 20, 14)
+  console.log('WB-10 change through visible return milliseconds', Date.now() - before)
   await capture('wb-next')
   await click('返回总览')
   await capture('wb-updated')
@@ -188,4 +227,55 @@ export async function walk(page, click, capture, direct = false) {
   await product.waitFor()
   assert.equal(await gallery.locator('.wb-tile').count(), 2)
   await capture('wb-gallery-deleted')
+  await call('CaptureOriginalBoards')
+  await page.reload()
+  await click('工作台')
+  await tile('原端会话').locator('.wb-stats b').first().waitFor()
+  await click('原端观测')
+  await page.locator('.wb-source').nth(4).waitFor()
+  await capture('wb-sources')
+  await page.keyboard.press('Escape')
+  await tile('原端会话').click()
+  await page.locator('.wb-card').nth(4).waitFor()
+  assert.deepEqual((await page.locator('.wb-legend b').allTextContents()).map(Number), [0, 3, 1, 1])
+  await capture('wb-original')
+  await page.locator('.wb-card.wb-wait').click()
+  await page.locator('.wb-remote').waitFor()
+  await capture('wb-owner')
+  await page.keyboard.press('Escape')
+  const metrics = cdp ?? (await page.context().newCDPSession(page))
+  await metrics.send('Emulation.setDeviceMetricsOverride', {
+    width: 2048,
+    height: 1152,
+    deviceScaleFactor: 1.25,
+    mobile: false,
+  })
+  for (const colorScheme of ['dark', 'light']) {
+    await metrics.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-color-scheme', value: colorScheme }],
+    })
+    await page.waitForFunction(
+      (mode) =>
+        innerWidth === 2048 &&
+        innerHeight === 1152 &&
+        devicePixelRatio === 1.25 &&
+        document.documentElement.dataset.theme === mode,
+      colorScheme,
+    )
+    await page.waitForTimeout(400)
+    const shot = await metrics.send('Page.captureScreenshot', { format: 'png', fromSurface: true })
+    const png = Buffer.from(shot.data, 'base64')
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [2560, 1440])
+    await capture(colorScheme === 'dark' ? 'wb-original-2k' : 'wb-original-2k-light', false, png)
+  }
+  console.log(
+    'WB-10 canvas',
+    await page.evaluate(() => [
+      innerWidth,
+      innerHeight,
+      devicePixelRatio,
+      document.getAnimations().map((x) => x.animationName),
+    ]),
+  )
+  await metrics.detach()
 }

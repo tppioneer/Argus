@@ -72,6 +72,11 @@ export function StatusIcon({ group }: { group: Group }) {
           : CircleDashed
   return <Icon size={14} className={group === 'run' ? 'wb-spin' : ''} />
 }
+function cardTime(c: Card, wait = false) {
+  if (c.Source === 'remote') return c.Observed ? '原端 · ' + relative(c.Observed) : '原端'
+  if (c.Source === 'index') return c.Observed ? '同步 · ' + relative(c.Observed) : '仅索引'
+  return relative(wait ? c.Since : c.Activity)
+}
 function Preview({ card: c, mini }: { card: Card; mini: boolean }) {
   const agent = names[c.Agent] || c.Agent
   const status = (
@@ -99,7 +104,7 @@ function Preview({ card: c, mini }: { card: Card; mini: boolean }) {
       <span className="wb-foot">
         {mini ? agent : status}
         {c.Queue > 0 && <small>排队 {c.Queue}</small>}
-        <time>{relative(c.Activity)}</time>
+        <time>{cardTime(c)}</time>
       </span>
     </>
   )
@@ -123,7 +128,7 @@ function Stack({ items, group, total }: { items: Card[]; group: Group; total: nu
         <span key={c.Key} className="wb-preview">
           <AgentIcon id={c.Agent} size={15} />
           <strong>{c.Title}</strong>
-          <time>{group === 'other' ? c.Phase : relative(c.Activity)}</time>
+          <time>{group === 'other' ? c.Phase : cardTime(c)}</time>
         </span>
       ))}
       {items.length > 2 && <small>另有 {items.length - 2} 个会话</small>}
@@ -330,13 +335,15 @@ export function BoardView({ board, cards, busy, edit, jump, position, save }: Vi
                             ? [
                                 c.ProjectName,
                                 c.Title,
-                                c.Source === 'index'
-                                  ? '仅同步会话'
-                                  : c.Source === 'local'
-                                    ? 'Argus 本端'
-                                    : '',
+                                c.Source === 'remote'
+                                  ? c.Summary
+                                  : c.Source === 'index'
+                                    ? '仅同步会话'
+                                    : c.Source === 'local'
+                                      ? 'Argus 本端'
+                                      : '',
                                 c.Phase,
-                                relative(c.Activity),
+                                cardTime(c),
                               ]
                                 .filter(Boolean)
                                 .join(' · ')
@@ -499,7 +506,9 @@ function BoardList({ filter, cards, all, position, busy, jump }: ListProps) {
                 jump(c)
               }}
               disabled={busy || c.Source === 'unavailable'}
-              title={c.ProjectName + ' · ' + c.Title + ' · ' + c.Phase}
+              title={[c.ProjectName, c.Title, c.Phase, c.Source === 'remote' ? c.Summary : '']
+                .filter(Boolean)
+                .join(' · ')}
             >
               <i>
                 <StatusIcon group={c.Group} />
@@ -513,7 +522,7 @@ function BoardList({ filter, cards, all, position, busy, jump }: ListProps) {
                 {names[c.Agent] ?? c.Agent}
               </span>
               {(!filter || c.Phase !== '等待回复') && <em>{c.Phase}</em>}
-              <time>{relative(filter === 'wait' ? c.Since : c.Activity)}</time>
+              <time>{cardTime(c, filter === 'wait')}</time>
               <ArrowUpRight size={16} />
             </button>
           ))}

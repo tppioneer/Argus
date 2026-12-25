@@ -733,3 +733,5 @@ PreviewBotChanges 传入 BatchID、Revision 和以任务号为键的 Paths。仅
 - MCP 的 `create_tasks.Tasks[].Facts?` 与 Sources 同序，内容须为对应原文的连续摘录并保留单号。`dispatch_tasks.analysisRequest?` 为当前 instruction 中逐字摘取的分析要求。授权依据仍是原确认消息、选中集合及当前计划修订。旧调用可省略两项。
 - Task 修订可保存 Facts、IntentRef 和 Requirement。DispatchCard.Sources 为单项材料，Originals 为追溯原文，Requirement 为实际要求。历史记录不依赖新字段。
 - `needs_review` 表示回执身份可信但分析待核对。与身份尚未核实的 checking 分开。get_task_result 返回 state。批次 done 表示选中回执已收齐，已分析只计 analyzed。主控引用、子会话及报告共用执行和结果身份。详见 [FIX-36](123-bot-analysis.md)。
+
+[WB-06 至 WB-10 · 原端观测与授权](133-native-observation.md) 补充工作台交互、只读来源及接口约定。

@@ -22,4 +22,4 @@
 
 ## Impact
 
-规划增量涉及 Go 宿主、SQLite、Wails 端口、前端与 Mock。见[设计](design.md)、[适配器核对](../../../docs/130-session-observation.md)和[工作计划](../../../docs/02-roadmap.md#boards-v3)。[WB-01 至 WB-05 实施记录](../../../docs/131-workbench-delivery.md)列出新增端口和数据库版本。外部实时观测留在 WB-06 至 WB-09。
+规划增量涉及 Go 宿主、SQLite、Wails 端口、前端与 Mock。见[设计](design.md)、[适配器核对](../../../docs/130-session-observation.md)和[工作计划](../../../docs/02-roadmap.md#boards-v3)。[WB-01 至 WB-05 实施记录](../../../docs/131-workbench-delivery.md)列出新增端口和数据库版本。[WB-06 至 WB-10 实施记录](../../../docs/133-native-observation.md) 分开说明原端事件、快照与索引。

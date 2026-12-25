@@ -187,7 +187,11 @@ func (s *Service) SaveBoard(b Board) (Board, error) {
 	}
 	b.Members = members
 	s.boardCache = boardCache{}
-	return b, tx.Commit()
+	err = tx.Commit()
+	if err == nil {
+		s.reconcileObservers()
+	}
+	return b, err
 }
 
 func (s *Service) DeleteBoard(id string, revision int) error {
@@ -208,5 +212,9 @@ func (s *Service) DeleteBoard(id string, revision int) error {
 		return changedBoard
 	}
 	s.boardCache = boardCache{}
-	return tx.Commit()
+	err = tx.Commit()
+	if err == nil {
+		s.reconcileObservers()
+	}
+	return err
 }

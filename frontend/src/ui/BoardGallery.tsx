@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowUpRight, LayoutDashboard, Plus } from 'lucide-react'
+import { ArrowUpRight, LayoutDashboard, Plus, Radio } from 'lucide-react'
 import type { Board, Boards, Counts } from '../client/boards.js'
 import { groups, titles } from './boardLayout.js'
 
+import { ObservationDialog } from './ObservationDialog.js'
 type Props = {
   boards: Board[]
   port: Boards
@@ -14,6 +15,7 @@ type Props = {
 }
 
 export function BoardGallery({ boards, port, position, disabled, error, open, create }: Props) {
+  const [observe, show] = useState(false)
   const [counts, setCounts] = useState<Counts>({})
   const [notice, warn] = useState('')
   const list = useRef<HTMLDivElement>(null)
@@ -51,10 +53,19 @@ export function BoardGallery({ boards, port, position, disabled, error, open, cr
       <header>
         <h1>全部台面</h1>
         <span>{boards.length}</span>
+        {port.observation && (
+          <button className="wb-btn" disabled={disabled} onClick={() => show(true)}>
+            <Radio size={16} />
+            原端观测
+          </button>
+        )}
         <button className="wb-btn blue" disabled={disabled} onClick={create}>
           <Plus size={17} /> 新建台面
         </button>
       </header>
+      {observe && port.observation && (
+        <ObservationDialog port={port.observation} close={() => show(false)} />
+      )}
       {(error || notice) && <p role="alert">{error || notice}</p>}
       {!boards.length && !error && (
         <div className="wb-empty">

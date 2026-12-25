@@ -28,7 +28,7 @@ export type Card = Candidate & {
   Phase: string
   Since: number
   Observed: number
-  Source: 'index' | 'local' | 'unavailable'
+  Source: 'remote' | 'index' | 'local' | 'unavailable'
   Request: string
   Queue: number
 }
@@ -41,7 +41,24 @@ type Delta = {
   Removed: string[] | null
 }
 
+export type Source = {
+  Token: string
+  Project: string
+  Directory: string
+  Agent: string
+  Label: string
+  Count: number
+  Enabled: boolean
+  Snippet: string
+  Status: string
+  Observed: number
+}
+export type Observation = {
+  sources(): Promise<Source[]>
+  toggle(token: string, port: number, secret: string, enabled: boolean): Promise<void>
+}
 export interface Boards {
+  observation?: Observation
   read(board: Board, cursor: string): Promise<Delta>
   list(): Promise<Board[]>
   counts(boards: Board[]): Promise<Counts>
@@ -51,6 +68,10 @@ export interface Boards {
 }
 
 export const liveBoards: Boards = {
+  observation: {
+    sources: () => host('ObservationSources'),
+    toggle: (...args) => host('SetObservation', ...args),
+  },
   read: (b, cursor) => host('ReadBoard', b.ID, cursor),
   list: () => host('ListBoards'),
   counts: () => host('BoardCounts'),

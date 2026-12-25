@@ -45,6 +45,7 @@ func (s *Service) updateDisplay(i int, name, icon string, hidden bool) error {
 	p.Name, p.Icon, p.Hidden = title, icon, hidden
 	s.boardCache = boardCache{}
 	s.projects[i] = p
+	s.reconcileObservers()
 	return nil
 }
 

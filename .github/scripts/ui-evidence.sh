@@ -1,5 +1,13 @@
 # Sourced from preview/, after the Windows artifact checks.
 case "$(cut -d' ' -f1 ticket.txt)" in
+    WB-10)
+        gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n Argus-Windows-captures -D capture
+        for name in wb-sources wb-original wb-owner wb-original-2k wb-original-2k-light wb-sixty; do
+            cp "capture/$name.png" "$name.png"
+            files+=("$name.png")
+        done
+        return 0
+        ;;
     SYNC-07) scene=project-page ;;
     AG-14) ref=02-connect; scene=onboarding ;;
     AG-15) ref=P02-codex; scene=agent-detail ;;

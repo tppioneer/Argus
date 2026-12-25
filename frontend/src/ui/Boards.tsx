@@ -29,6 +29,7 @@ type Options = {
 }
 
 export function useBoards({ port, enter, visit, disabled }: Options) {
+  const [external, inspect] = useState<string>()
   const [boards, setBoards] = useState<Board[]>([])
   // undefined outside 工作台, empty string for the gallery, board ID for detail.
   const [active, show] = useState<string>()
@@ -143,6 +144,10 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
   }
   async function jump(c: Card) {
     if (busy || disabled || !position) return
+    if (c.Source === 'remote') {
+      inspect(c.Key)
+      return
+    }
     const id = ++serial.current
     lock(true)
     warn('')
@@ -158,6 +163,7 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
       if (serial.current === id) lock(false)
     }
   }
+  const sourceCard = cards.find((c) => c.Key === external && c.Source === 'remote')
   const board = !origin ? selected : undefined
   const page =
     active !== undefined && !origin
@@ -179,17 +185,40 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
     receipt: !!origin && cards.some((c) => c.Key === origin && c.Phase === '等待回执'),
     page,
     leave,
-    modal: edit && (
-      <BoardEdit
-        mode={edit}
-        current={selected}
-        port={port}
-        boards={boards}
-        close={() => dialog(undefined)}
-        save={save}
-        remove={remove}
-      />
-    ),
+    modal:
+      sourceCard && page?.id ? (
+        <Dialog title="原端会话" close={() => inspect(undefined)}>
+          <div className="wb-remote">
+            <strong>
+              <AgentIcon id={sourceCard.Agent} size={18} />
+              {names[sourceCard.Agent]} · {sourceCard.ProjectName}
+            </strong>
+            <h3>{sourceCard.Title}</h3>
+            <p>
+              {sourceCard.Phase} · {sourceCard.Summary}
+            </p>
+            <small>
+              {sourceCard.Observed
+                ? '最近观测 ' +
+                  new Date(sourceCard.Observed).toLocaleString('zh-CN', { hour12: false })
+                : '尚无有效观测'}
+              。工作台仅观察，请在原客户端查看或处理。
+            </small>
+          </div>
+        </Dialog>
+      ) : (
+        edit && (
+          <BoardEdit
+            mode={edit}
+            current={selected}
+            port={port}
+            boards={boards}
+            close={() => dialog(undefined)}
+            save={save}
+            remove={remove}
+          />
+        )
+      ),
     back: origin && selected && (
       <button className="wb-back" disabled={disabled} onClick={() => open(selected.ID)}>
         <ArrowLeft size={15} />

@@ -2,9 +2,9 @@
 
 <a id="boards-v3"></a>
 
-## 工作台 V3 · 本端观察和集中处理
+## 工作台 V3 · 本端与原端观察、集中处理
 
-[WB-01 至 WB-05 · Windows 0.6.0.138](131-workbench-delivery.md)　台面、实时本端状态、画布、集中处理与返回。[WB-05.1 · Windows 0.6.0.139](132-board-gallery.md) 更新为台面卡片列表。下一项 WB-06。外部现场能力和 WB-10 综合验收仍待开展。
+[WB-01 至 WB-05 · Windows 0.6.0.138](131-workbench-delivery.md)　台面、实时本端状态、画布、集中处理与返回。[WB-05.1 · Windows 0.6.0.139](132-board-gallery.md) 更新为台面卡片列表。[WB-06 至 WB-10 · Windows 0.6.0.140](133-native-observation.md) 按实际可验证的能力接入原端。五款客户端全链路及物理显示器仍需现场确认。
 
 [OpenSpec](../openspec/changes/add-session-workbench/proposal.md) · [任务勾选表](../openspec/changes/add-session-workbench/tasks.md) · [原型验收地图](129-workbench-v3.md) · [五款 Agent 可用信号与缺口](130-session-observation.md)
 
