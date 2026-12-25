@@ -1,6 +1,7 @@
 import {
   useLayoutEffect,
   useMemo,
+  useRef,
   useSyncExternalStore,
   type ComponentPropsWithoutRef,
   type ReactNode,
@@ -54,19 +55,21 @@ type InputProps = Omit<
 
 export function DraftInput({ draft, input, minimum, change, ...props }: InputProps) {
   const value = useSyncExternalStore(draft.subscribe, draft.read)
+  const local = useRef<HTMLTextAreaElement>(null)
+  const target = input ?? local
   useLayoutEffect(() => {
-    const el = input?.current
-    if (!el || !minimum || CSS.supports('field-sizing', 'content')) return
+    const el = target.current
+    if (!el) return
+    // A controlled textarea also updates its default text node on every edit.
+    // That invalidates ancestor :has() rules across the entire transcript.
+    // Only apply external changes (restore, examples, successful send).
+    if (el.value !== value) el.value = value
+    if (!minimum || CSS.supports('field-sizing', 'content')) return
     // Older WebView2 runtimes lack native content sizing.
     el.style.height = minimum + 'px'
     el.style.height = Math.min(105, Math.max(minimum, el.scrollHeight)) + 'px'
-  }, [input, minimum, value])
+  }, [target, minimum, value])
   return (
-    <textarea
-      {...props}
-      ref={input}
-      value={value}
-      onChange={(e) => (change ?? draft.set)(e.target.value)}
-    />
+    <textarea {...props} ref={target} onChange={(e) => (change ?? draft.set)(e.target.value)} />
   )
 }

@@ -30,3 +30,11 @@ Linux Chromium 156，1340 × 836，生产模式 React 的 LiveWorkspace，模拟
 ## PERF-02 · Windows 0.6.0.137
 
 PERF-01 后补测浏览器渲染流水线。React 在同步 textarea 的 defaultValue 时改写默认文本节点，触发上层 :has() 规则重新匹配。输入事件已完成，样式计算仍会遍历数千个元素。保留原生编辑值，外部草稿变化时在布局前按差异同步。输入过程中不重写默认文本，保留现有输入法、选择与编辑习惯。无宿主或存储契约变更。
+
+### 复测
+
+- 同一 Linux Chromium 环境，60 轮富文本、约 5,100 个历史后代元素，使用输入事件捕获到 requestAnimationFrame 后 MessageChannel 回调的时间来估算一帧处理耗时。原版、修复版、修复版、原版顺序各输入同一串 11 个汉字，每版 22 次。d2f2cec 中位数 346.5 ms，PERF-02 中位数 12 ms（5–19 ms）。此指标包含更多浏览器工作，和上表的事件处理时间不能直接比较，也不等同于 Windows 屏幕实测。
+- 另用 Chromium Performance 指标采样，60 轮下每字平均样式计算时间从 PERF-01 的 42.7 ms 降至 0.2 ms。在 Windows Wails 主流程中加入连续输入期间 defaultValue 保持不变的断言。
+- 再次通过 60 轮普通与 Bot 多行输入、草稿切换恢复、单次完整提交、三次流式追加和选区保持。六行内容时上限仍为 105 px，删回单行恢复 38 px。
+- [.136 Windows 验收](https://github.com/tppioneer/Argus/actions/runs/51705434249) 拦截了从隐藏状态首次打开 Bot 时的 Hook 顺序问题，未发布。草稿订阅现位于可见性判断之前。修复后从隐藏进入、编辑、收起再打开并发送的 Chromium 回归通过。最终交付以 .137 为准。
+- 修复后重新通过前端 32 项、13 事件回放、Go 主流程测试、go vet、Windows x64 生产交叉编译。

@@ -183,6 +183,7 @@ export function ProjectBots(props: Props) {
     }
   }, [visible, botID, current, busy, fast])
   const key = [bot?.ProjectID, botID, conversation?.ID].join('/')
+  const draft = useComposerDraft(drafts, key, conversation?.Draft)
   const [fileDrafts] = useState(() => new Map<string, File[]>())
   const attachments = useAttachments(fileDrafts, key, busy, report)
   const hasFiles = attachments.files.length > 0
@@ -266,7 +267,6 @@ export function ProjectBots(props: Props) {
     if (item && delta) rows.splice(i + delta, 0, item)
     edit({ ...form, Examples: rows })
   }
-  const draft = useComposerDraft(drafts, key, conversation?.Draft)
   const put = (value: string, persist = true) => {
     draft.set(value)
     if (conversation && persist) {
