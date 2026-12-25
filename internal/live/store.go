@@ -100,6 +100,7 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	boardCache       boardCache
 	scans            map[string]catalogBatch
 	scanLock         sync.Mutex
 	scanning         context.CancelFunc
@@ -133,6 +134,7 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	observation                    turnObservation
 	mergeBoardAlias                bool
 	latestReply                    string
 	coordinator                    *coordinator
@@ -272,6 +274,9 @@ func (s *Service) load() error {
 	if err = items.Err(); err != nil {
 		return err
 	}
+	if err = s.restoreObservedTurns(); err != nil {
+		return err
+	}
 	for _, a := range s.sessions {
 		// Old local conversations used a single model until switching was introduced.
 		for j, it := range a.Items {
@@ -323,6 +328,9 @@ func (a *session) put(it Item) {
 		if it.ExecutionID == "" && it.Turn != "" && it.Turn == a.Turn {
 			it.ExecutionID = a.ExecutionID
 		}
+	}
+	if it.ExecutionID != "" && it.ExecutionID == a.ExecutionID && it.Turn == a.Turn && (it.Role == "assistant" || it.Role == "tool") {
+		a.observation.Receipt = ""
 	}
 	if it.Role == "assistant" && it.Model == "" {
 		if ok {

@@ -54,6 +54,7 @@ func (s *Service) nativeWritten(a *session, key string) {
 	if d := a.decision(a.requests[key]); d != nil {
 		if d.State == "submitted" {
 			d.State = "delivered"
+			a.observation.Receipt = d.ID
 		} else {
 			d.State = "expired"
 		}

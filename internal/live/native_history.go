@@ -211,6 +211,7 @@ func (s *Service) bindNative(r nativeRow, id string, seq int64) (string, error) 
 				a.put(it)
 			}
 		} else if len(next) > len(prior) {
+			a.observation = turnObservation{}
 			if a.link != nil {
 				a.disconnect("原端已有新消息，请阅读后继续")
 			}

@@ -186,6 +186,7 @@ func (s *Service) SaveBoard(b Board) (Board, error) {
 		}
 	}
 	b.Members = members
+	s.boardCache = boardCache{}
 	return b, tx.Commit()
 }
 
@@ -206,5 +207,6 @@ func (s *Service) DeleteBoard(id string, revision int) error {
 	if tx.QueryRow("DELETE FROM boards WHERE id=? AND revision=? RETURNING id", id, revision).Scan(&id) != nil {
 		return changedBoard
 	}
+	s.boardCache = boardCache{}
 	return tx.Commit()
 }

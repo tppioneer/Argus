@@ -20,7 +20,28 @@ export type Candidate = {
   Activity: number
 }
 
+export type Group = 'run' | 'done' | 'wait' | 'other'
+export type Card = Candidate & {
+  Group: Group
+  Summary: string
+  Phase: string
+  Since: number
+  Observed: number
+  Source: 'index' | 'local' | 'unavailable'
+  Request: string
+  Queue: number
+}
+type Delta = {
+  Reset: boolean
+  Cursor: string
+  Revision: number
+  Total: number
+  Upserts: Card[] | null
+  Removed: string[] | null
+}
+
 export interface Boards {
+  read(board: Board, cursor: string): Promise<Delta>
   list(): Promise<Board[]>
   save(b: Board): Promise<Board>
   remove(b: Board): Promise<void>
@@ -28,6 +49,7 @@ export interface Boards {
 }
 
 export const liveBoards: Boards = {
+  read: (b, cursor) => host('ReadBoard', b.ID, cursor),
   list: () => host('ListBoards'),
   save: (b) => host('SaveBoard', b),
   remove: (b) => host('DeleteBoard', b.ID, b.Revision),
@@ -50,7 +72,75 @@ export function mockBoards(snapshot: () => Snapshot): Boards {
     localStorage.setItem(key, JSON.stringify(boards))
     return next
   }
+  const waiting = new Map<string, number>()
   return {
+    async read(board, cursor) {
+      const state = snapshot()
+      const next = board.Revision + '/' + state.seq
+      const delta: Delta = {
+        Cursor: next,
+        Revision: board.Revision,
+        Total: board.Members.length,
+        Reset: cursor !== next,
+        Upserts: [],
+        Removed: [],
+      }
+      if (!delta.Reset) return delta
+      const sessions = new Map(state.sessions.map((s) => [s.id, s]))
+      const candidates = new Map((await this.candidates()).map((c) => [c.Key, c]))
+      delta.Upserts = board.Members.map((Key) => {
+        const s = sessions.get(Key)
+        const c = candidates.get(Key)
+        const base: Card = {
+          Key,
+          Title: '会话暂不可用',
+          Project: '',
+          ProjectName: '',
+          Session: '',
+          Agent: '',
+          Index: '',
+          Activity: 0,
+          Group: 'other',
+          Phase: '不可用',
+          Summary: '',
+          Since: 0,
+          Observed: 0,
+          Source: 'unavailable',
+          Request: '',
+          Queue: 0,
+        }
+        if (!s || !c) return base
+        const item = { ...base, ...c }
+        item.Source = 'local'
+        item.Queue = s.queue?.length ?? 0
+        item.Summary = s.messages.at(-1)?.text.slice(0, 120) ?? ''
+        if (s.pending) {
+          item.Request = s.pending.requestId
+          if (!waiting.has(item.Request)) waiting.set(item.Request, Date.now())
+          item.Since = waiting.get(item.Request)!
+          item.Group = 'wait'
+          item.Phase =
+            s.pending.kind === 'question'
+              ? '等待回复'
+              : s.pending.kind === 'command'
+                ? '等待许可'
+                : '等待审批'
+          if (s.pending.kind === 'question') item.Summary = s.pending.prompt
+        } else if (s.status === 'running') {
+          item.Group = 'run'
+          item.Phase = '进行中'
+        } else if (item.Queue) {
+          item.Phase = '排队中'
+        } else if (s.status === 'completed') {
+          item.Group = 'done'
+          item.Phase = '已完成'
+        } else
+          item.Phase =
+            s.status === 'failed' ? '执行失败' : s.status === 'stopped' ? '已停止' : '空闲'
+        return item
+      })
+      return delta
+    },
     list: async () => list(),
     save: async (b) => change(b, false),
     remove: async (b) => {

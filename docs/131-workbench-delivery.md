@@ -16,3 +16,11 @@
 | DeleteBoard(id, revision) | 仅移除对应台面。原会话、同步配置和执行不受影响 |
 
 UI 使用一条 SaveBoard 完成改名和关联变更。进入本地会话沿用原导航，索引由用户点击后交给 OpenIndexed 核验，无新授权端口。
+
+## WB-02 · 轻量投影
+
+ReadBoard(id, cursor) 是只读操作。首次传空字符串，Reset 为真时以 Upserts 替换全部，之后按 Key 应用 Removed 与 Upserts，保留 Cursor 做下一次读取。Revision 对应台面配置，Total 统计成员。宿主仅缓存当前台面的轻量卡片，无变化不传卡片。会话变动使用提交序号，原生索引变动与成员修改主动失效缓存。持续观测不打开索引、加载历史或创建新进程。
+
+Codex、OpenCode 普通 CLI 与 ACP、DSH、agy 和 ZCode 复用相同执行生命周期。只有原适配器支持的真实阻塞才进入答复流程，参考[可答复范围](130-session-observation.md)。仅同步的原端会话显示未知，仍保留来源。提交后阻止重复操作，回复写入管道或 resolved 时保持等待回执，直到同轮出现新的助手或工具进度，或明确结束。重启时根据原执行记录核对最后一轮，不恢复旧答复通道。
+
+本地 Go 主流程通过 TestBoardMembership、TestLiveProfileUpgradeAndRestore 和 TestBoardTurnFlow。六条安装路径共用宿主测试数据，验证运行、提问、提交、继续、完成与单卡差量。这不代表六次真实模型调用。

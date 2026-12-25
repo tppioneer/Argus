@@ -1,0 +1,276 @@
+package live
+
+import (
+	"encoding/json"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+type BoardCard struct {
+	BoardCandidate
+	Group, Phase, Summary, Request, Source string
+	Since, Observed                        int64
+	Queue                                  int
+}
+type BoardDelta struct {
+	Cursor          string
+	Revision, Total int
+	Reset           bool
+	Upserts         []BoardCard
+	Removed         []string
+}
+type boardCache struct {
+	id, cursor string
+	seq        int64
+	revision   int
+	cards      map[string]BoardCard
+	keys       []string
+}
+
+// ReadBoard has a separate short-lived cursor. Only the visible board needs
+// a cache. Reopening or switching clients can always request a fresh snapshot.
+func (s *Service) ReadBoard(id, cursor string) (BoardDelta, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var d BoardDelta
+	if s.closed || s.broken {
+		return d, unavailable
+	}
+	prev := s.boardCache
+	d.Reset = cursor == "" || prev.id != id || prev.cursor != cursor
+	if !d.Reset && prev.seq == s.seq {
+		d.Cursor = cursor
+		d.Total = len(prev.cards)
+		d.Revision = prev.revision
+		return d, nil
+	}
+	next := boardCache{id: id, seq: s.seq, cards: map[string]BoardCard{}}
+	if s.db.QueryRow("SELECT revision FROM boards WHERE id=?", id).Scan(&next.revision) != nil {
+		return d, changedBoard
+	}
+	rows, err := s.db.Query(`SELECT m.subject,coalesce(i.data,'') FROM board_members m
+ LEFT JOIN session_index i ON i.id=substr(m.subject,3) AND substr(m.subject,1,2)='i/'
+ WHERE m.board=? ORDER BY m.slot`, id)
+	if err != nil {
+		return d, err
+	}
+	defer rows.Close()
+	names := map[string]string{}
+	for _, p := range s.projects {
+		if !p.Hidden {
+			names[p.ID] = p.Name
+		}
+	}
+	locals := map[string]*session{}
+	for _, a := range s.sessions {
+		if a.Imported && !a.Planner {
+			locals[boardKey(a)] = a
+		}
+	}
+	for rows.Next() {
+		var key, raw string
+		if rows.Scan(&key, &raw) != nil {
+			return d, unavailable
+		}
+		var idx IndexItem
+		if raw != "" && json.Unmarshal([]byte(raw), &idx) != nil {
+			return d, unavailable
+		}
+		a := locals[key]
+		if sid, ok := strings.CutPrefix(key, "s/"); ok {
+			a = s.sessions[sid]
+		}
+		c := BoardCard{Group: "other", Phase: "不可用", Source: "unavailable"}
+		c.Key = key
+		c.Title = "会话暂不可用"
+		if a != nil && !a.Planner && !a.Archived && !a.Detached && (idx.Project == "" || idx.Project == a.ProjectID) {
+			p := a.ListProjectID
+			if p == "" {
+				p = a.ProjectID
+			}
+			if names[p] != "" {
+				c = a.boardCard(key, p, names[p], idx.Updated)
+			}
+		} else if a == nil && idx.ID != "" && names[idx.Project] != "" {
+			c.BoardCandidate = BoardCandidate{key, idx.Project, names[idx.Project], idx.Title, idx.Agent, "", idx.ID, idx.Updated}
+			c.Phase = "状态未知"
+			c.Source = "index"
+			c.Summary = "仅同步会话 · 尚无执行状态"
+		}
+		next.cards[key] = c
+		next.keys = append(next.keys, key)
+		if d.Reset || prev.cards[key] != c {
+			d.Upserts = append(d.Upserts, c)
+		}
+	}
+	if err = rows.Err(); err != nil {
+		return d, err
+	}
+	if !d.Reset {
+		for _, k := range prev.keys {
+			if _, ok := next.cards[k]; !ok {
+				d.Removed = append(d.Removed, k)
+			}
+		}
+	}
+	next.cursor = prev.cursor
+	if d.Reset || len(d.Upserts)+len(d.Removed) > 0 || next.revision != prev.revision {
+		next.cursor = uid()
+	}
+	s.boardCache = next
+	d.Cursor = next.cursor
+	d.Total = len(next.cards)
+	d.Revision = next.revision
+	return d, nil
+}
+
+// Short display text only. Never send attachments, tool parameters or answers.
+func brief(text string) string {
+	if len(text) > 480 {
+		text = text[:480]
+		for len(text) > 0 && !utf8.ValidString(text) {
+			text = text[:len(text)-1]
+		}
+	}
+	text = strings.Join(strings.Fields(text), " ")
+	if r := []rune(text); len(r) > 120 {
+		return string(r[:120]) + "…"
+	}
+	return text
+}
+func (a *session) boardCard(key, project, name string, indexTime int64) BoardCard {
+	c := BoardCard{BoardCandidate: BoardCandidate{key, project, name, a.Title, nativeProduct(a.Installation.Agent), a.ID, "", a.Activity}, Group: "other", Phase: "空闲", Queue: len(a.Queue), Source: "local", Observed: a.observation.At}
+	current := a.ExecutionID
+	for i := len(a.Items) - 1; i >= 0; i-- {
+		m := a.Items[i]
+		if (current == "" || current == m.ExecutionID) && (m.Role == "user" || m.Role == "assistant") && m.Text != "" {
+			c.Summary = brief(m.Text)
+			break
+		}
+	}
+	if a.PendingNative {
+		c.Phase = "待核实"
+		return c
+	}
+	if current != "" {
+		for i := len(a.Decisions) - 1; i >= 0; i-- {
+			d := a.Decisions[i]
+			if d.ExecutionID != current || !d.Blocking {
+				continue
+			}
+			if d.State != "pending" && d.State != "submitted" && !(d.State == "delivered" && a.observation.Receipt == d.ID) {
+				continue
+			}
+			c.Group = "wait"
+			c.Since = d.WaitingSince
+			c.Phase = "等待回执"
+			if d.State == "pending" {
+				c.Request = d.ID
+				c.Phase = "等待回复"
+				if d.Permission {
+					c.Phase = "等待许可"
+				} else if d.Kind != "question" {
+					c.Phase = "等待审批"
+				}
+			}
+			if len(d.Questions) > 0 {
+				c.Summary = brief(d.Questions[0].Question)
+			}
+			return c
+		}
+	}
+	switch a.State {
+	case "connecting", "starting", "running", "stopping", "applying", "testing", "delivering":
+		if current != "" {
+			c.Group = "run"
+			c.Phase = "进行中"
+			if a.State == "stopping" {
+				c.Phase = "停止中"
+			} else if a.State == "connecting" || a.State == "starting" {
+				c.Phase = "启动中"
+			}
+			return c
+		}
+	case "waiting_model":
+		c.Phase = "等待模型"
+		return c
+	}
+	if c.Queue > 0 {
+		c.Phase = "排队中"
+		if a.Paused {
+			c.Phase = "排队已暂停"
+		}
+		return c
+	}
+	if a.Imported && (a.observation.ID == "" || indexTime > a.observation.At || a.NativeState == "missing" || a.NativeState == "deleted") {
+		c.Phase = "状态未知"
+		c.Source = "index"
+		c.Activity = max(c.Activity, indexTime)
+		return c
+	}
+	switch a.observation.State {
+	case "completed":
+		c.Group = "done"
+		c.Phase = "已完成"
+	case "stopped", "interrupted":
+		c.Phase = "已停止"
+	case "failed":
+		c.Phase = "执行失败"
+	case "disconnected", "unverified":
+		c.Phase = "待核实"
+	}
+	return c
+}
+
+type turnObservation struct {
+	ID, State, Receipt string
+	At                 int64
+}
+
+func (a *session) observeTurn(id, state string) {
+	if id == "" || id != a.ExecutionID {
+		return
+	}
+	if !slices.Contains([]string{"completed", "failed", "stopped", "interrupted", "disconnected", "unverified"}, state) {
+		return
+	}
+	if state == "completed" && a.State == "stopping" {
+		state = "stopped"
+	}
+	a.observation = turnObservation{ID: id, State: state, At: time.Now().UnixMilli()}
+}
+
+// Rebuild only the most recent local conversation result, never an enqueue
+// or a different command's verification receipt. Replayed native text alone
+// does not constitute a terminal result.
+func (s *Service) restoreObservedTurns() error {
+	rows, err := s.db.Query(`SELECT execution_id,session_id,state FROM executions
+ WHERE state IN ('completed','failed','stopped','interrupted','disconnected','unverified') ORDER BY rowid DESC`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, sid, state string
+		if err = rows.Scan(&id, &sid, &state); err != nil {
+			return err
+		}
+		a := s.sessions[sid]
+		if a == nil || a.observation.ID != "" {
+			continue
+		}
+		for i := len(a.Items) - 1; i >= 0; i-- {
+			it := a.Items[i]
+			if it.Role != "user" && it.Role != "assistant" {
+				continue
+			}
+			if it.ExecutionID == id {
+				a.observation = turnObservation{ID: id, State: state, At: a.Activity}
+			}
+			break
+		}
+	}
+	return rows.Err()
+}

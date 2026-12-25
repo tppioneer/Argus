@@ -6,6 +6,7 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"time"
 )
 
 const decisionSchema = `
@@ -20,6 +21,7 @@ type Question struct {
 	Options              []Option
 }
 type Decision struct {
+	WaitingSince                                         int64 `json:",omitempty"`
 	Permission                                           bool
 	ID, Kind, SessionID, ExecutionID, Scope, Turn, State string
 	Revision                                             int
@@ -91,6 +93,7 @@ func (a *session) resolved(f frame) (action, bool, string) {
 	delete(a.requests, key)
 	if d.State == "submitted" {
 		d.State = "delivered"
+		a.observation.Receipt = d.ID
 	} else {
 		d.State = "expired"
 	}
@@ -111,7 +114,11 @@ func (a *session) expireRequests() {
 	}
 }
 func (a *session) persistDecisions(tx *sql.Tx) error {
-	for _, d := range a.Decisions {
+	for i := range a.Decisions {
+		d := &a.Decisions[i]
+		if d.Blocking && d.State == "pending" && d.WaitingSince == 0 {
+			d.WaitingSince = time.Now().UnixMilli()
+		}
 		result, err := tx.Exec(`INSERT INTO decisions VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(request_id) DO UPDATE SET state=excluded.state,revision=excluded.revision,data=excluded.data WHERE decisions.revision < excluded.revision`, d.ID, d.ExecutionID, d.SessionID, d.Kind, d.Revision, d.Scope, d.State, string(encode(d)))
 		if err != nil {
 			return err
