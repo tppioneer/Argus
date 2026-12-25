@@ -1,5 +1,7 @@
 # Argus 软件设计 · V0.1.0-mock
 
+[PERF-01](128-long-chat-input.md)　草稿与历史渲染隔离。
+
 [SYNC-01 至 SYNC-07 · 项目同步](127-project-subscriptions.md)　独立元数据发现、SQLite 订阅和按需恢复。
 
 [FIX-31](116-workbench-controls.md)　统一隔离能力、延迟创建和主控材料传输。

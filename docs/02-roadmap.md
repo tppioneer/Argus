@@ -1,5 +1,7 @@
 # Argus 首版迭代与版本规划
 
+[PERF-01](128-long-chat-input.md)　Windows 0.6.0.136 · 普通与 Bot 长会话输入优化。
+
 [SYNC-01 至 SYNC-07 · 项目同步](127-project-subscriptions.md)　按 01 → 07 连续交付，合发 Windows 0.6.0.135 体验版。
 
 [FIX-48](125-project-sync.md)　0.6.0.134 合并 #37–38、#40–57。#39 [签名申请准备](126-signing-preparation.md)单独跟踪。

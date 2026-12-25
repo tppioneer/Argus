@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+[PERF-01](128-long-chat-input.md)　长会话输入响应。
+
 [SYNC-01 至 SYNC-07 · 项目同步](127-project-subscriptions.md)　采用项目持续同步与统一列表，替代历史折叠。
 
 [FIX-31](116-workbench-controls.md)　新会话隔离、会话弹窗与 Bot 附件取代旧交互。
