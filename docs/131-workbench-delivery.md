@@ -39,7 +39,7 @@ Codex、OpenCode 普通 CLI 与 ACP、DSH、agy 和 ZCode 复用相同执行生�
 
 ## 截图与验证方法
 
-[桌面主流程](../frontend/scripts/board-journey.mjs)调用一次性 [argus_capture 数据夹具](../internal/live/board_capture.go)，向专用空资料库写入演示会话。CI 的 Windows WebView2 使用 1340 × 836 逻辑视口。运行记录在对应 Actions 的 Argus-Windows-captures 附件中，文件名以 wb- 开头。发行版不包含采样方法、演示会话或调试端口。
+[桌面主流程](../frontend/scripts/board-journey.mjs)调用一次性 [argus_capture 数据夹具](../internal/live/board_capture.go)，向专用空资料库写入演示会话。CI 的 Windows WebView2 使用 1340 × 836 逻辑视口。运行记录在对应 Actions 的 Argus-Windows-captures 附件中，文件名以 wb- 开头。发行版不包含采样方法、演示会话或调试端口。主路径记录 30 个画面，包括三次追加前的选择。另一份独立 Windows 资料库记录 pick6、sent、after，直接从六卡进入后答复，返回后为 2 / 3 / 1。
 
 | 路径 | 核对项目 |
 |---|---|
@@ -49,6 +49,10 @@ Codex、OpenCode 普通 CLI 与 ACP、DSH、agy 和 ZCode 复用相同执行生�
 | manage → detach → removed → shared → delete | 当前台面解除一项后剩 59 个，原会话仍在日常工作，删除前另行确认 |
 
 本地复核通过 Chromium 加载客户端 React 组件，以进程桥接同一 Go 服务和临时 SQLite。Windows 原生宿主以 Actions 记录为准。状态来自隔离夹具，原型中的跨 Agent 等待样本仅用于展示。不将此记录作为付费账号实测、外部实时能力或 WB-10 的完整验收。
+
+### 整窗回归
+
+从侧栏跨项目新建会话时透传目标项目，核对两个项目的独立草稿。Codex 断开后，先确认原会话可自动恢复且发送按钮可用，再按一次 Enter，核对用户消息只出现一次并收到回复。
 
 ### 本地验证
 

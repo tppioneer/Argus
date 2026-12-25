@@ -749,7 +749,11 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         await recover.waitFor()
       }
       assert.equal(calls, 3)
+      // Disconnect and availability are delivered separately. Enter only once the
+      // original thread can auto-resume and the composer has accepted the draft.
+      await page.getByText('当前为本地历史，发送消息时将自动恢复连接。', { exact: true }).waitFor()
       await input.fill(more)
+      await page.locator('.write-space .composer .send[aria-label="发送"]:enabled').waitFor()
       await input.press('Enter')
       await page.locator('[data-role=user]').getByText(more).waitFor()
       await page

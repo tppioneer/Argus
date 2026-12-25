@@ -9,10 +9,14 @@ export async function boardJourney(run) {
       mobile: false,
     })
     await page.evaluate(() => localStorage.setItem('argus-agents', '["codex"]'))
-    await walk(page, click, capture)
+    const direct = process.argv[2] === '--boards-direct'
+    const record = async (name, hover) => {
+      if (!direct || ['wb-pick6', 'wb-sent', 'wb-after'].includes(name)) await capture(name, hover)
+    }
+    await walk(page, click, record, direct)
   })
 }
-export async function walk(page, click, capture) {
+export async function walk(page, click, capture, direct = false) {
   const call = (name, ...args) =>
     page.evaluate(
       ([m, ...a]) =>
@@ -66,6 +70,22 @@ export async function walk(page, click, capture) {
   await page.locator('.wb-card').filter({hasText:'登录方案确认'}).click()
   await page.locator('.live-question').waitFor()
   await capture('wb-s4')
+  if (direct) {
+    const choices = page.locator('.live-question input[type=radio]')
+    assert.equal(await page.locator('.live-question input:checked').count(), 0)
+    await choices.first().check()
+    await capture('wb-pick6')
+    await click('确认选择')
+    await page.locator('.wb-sending').waitFor()
+    await call('CaptureBoardProgress')
+    await page.locator('.wb-sending').waitFor({ state: 'detached' })
+    await capture('wb-sent')
+    await click('返回台面')
+    await page.locator('.wb-card.wb-run').filter({ hasText: '登录方案确认' }).waitFor()
+    await checks(2, 3, 1)
+    await capture('wb-after')
+    return
+  }
   await click('返回台面')
   await page.getByRole('combobox', { name: '台面视图' }).click()
   await capture('wb-views')
@@ -85,6 +105,7 @@ export async function walk(page, click, capture) {
       .locator('.wb-edit footer span b')
       .filter({ hasText: String(count) })
       .waitFor()
+    await capture('wb-plus' + count)
     await click('确认关联')
     await page
       .locator('.wb-hub')

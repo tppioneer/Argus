@@ -136,6 +136,8 @@ jobs:
         run: node scripts/windows-walkthrough.mjs --reports
       - name: Review workbench boards with isolated session fixtures in WebView2
         run: node scripts/windows-walkthrough.mjs --boards
+      - name: Answer from a six-card board in a separate Windows profile
+        run: node scripts/windows-walkthrough.mjs --boards-direct
       - name: Open Argus, save preferences and reopen in WebView2
         run: node scripts/windows-walkthrough.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

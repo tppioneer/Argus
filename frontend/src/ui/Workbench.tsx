@@ -107,9 +107,9 @@ export function Workbench({
       wb.leave()
       nav.locate(s)
     },
-    newDraft: () => {
+    newDraft: (p?: Project) => {
       wb.leave()
-      nav.newDraft()
+      nav.newDraft(p)
     },
     openBot: (on: React.SetStateAction<boolean>) => {
       wb.leave()

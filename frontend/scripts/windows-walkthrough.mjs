@@ -17,6 +17,7 @@ import { nativeDisplay } from './native-display.mjs'
 const suites = new Map([
   ['--live', liveJourney],
   ['--boards', boardJourney],
+  ['--boards-direct', boardJourney],
   ['--native-display', nativeDisplay],
   ['--reports', reportsJourney],
   ['--revision', revisionJourney],
