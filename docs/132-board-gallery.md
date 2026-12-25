@@ -22,6 +22,6 @@ Windows 主流程核对进入全部台面、新建、关联六个会话、返回
 
 这三张图来自本地 Chromium 运行的客户端组件，通过进程桥连接 Go 和临时 SQLite。使用隔离演示数据。产品研发初始 6 项，三组各 2 项。增长至 60 项，答复后解除 1 项，返回看到 26 项已完成、20 项进行中、13 项等待回复。18 张台面卡片的列表中，从末张进入并返回，滚动位置保持为 386 像素，焦点恢复至原卡片。Mock 保存并重开后可从列表返回原视图，删除台面后仍可从项目进入原会话。
 
-Windows WebView2 采集见对应 Actions 的 Argus-Windows-captures 附件。重点为 wb-gallery、wb-gallery-dark、wb-board、wb-gallery-updated 和 wb-gallery-deleted。使用独立截图宿主，不代表外部 Agent 实时观测能力。
+Windows WebView2 采集见对应 Actions 的 Argus-Windows-captures 附件。重点为 wb-gallery、wb-gallery-dark、wb-board、wb-gallery-updated 和 wb-gallery-deleted。使用独立截图宿主和演示数据。
 
 本地通过 OpenSpec 严格校验、前端 32 项主流程测试、13 个事件契约回放和 Go 主流程测试。

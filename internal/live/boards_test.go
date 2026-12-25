@@ -125,7 +125,10 @@ func TestIndexedBoardMemberBindsInPlace(t *testing.T) {
 	row := nativeRow{project: project, namespace: "sample", thread: "thread-1", title: "接口联调", profile: "cli", coverage: "full"}
 	row.info.Agent = "codex"
 	key := indexKey("codex", row.namespace, row.thread)
-	idx := IndexItem{ID: key, Project: project.ID, Agent: "codex", Title: row.title}
+	const syncedAt int64 = 1798186680000
+	_, e = s.db.Exec("INSERT INTO project_subscriptions(project,data) VALUES(?,?)", project.ID, string(encode(subscription{Updated: syncedAt})))
+	check(e)
+	idx := IndexItem{ID: key, Project: project.ID, Agent: "codex", Title: row.title, Updated: syncedAt - 60000}
 	_, e = s.db.Exec("INSERT INTO session_index VALUES(?,?,?)", key, project.ID, string(encode(idx)))
 	check(e)
 	options, e := s.BoardCandidates()
@@ -136,6 +139,9 @@ func TestIndexedBoardMemberBindsInPlace(t *testing.T) {
 	check(e)
 	if len(d.Upserts) != 1 || d.Upserts[0].Source != "index" || len(s.sessions) != 0 {
 		t.Fatal(d)
+	}
+	if c := d.Upserts[0]; c.Group != "other" || c.Phase != "状态未知" || c.Activity != idx.Updated || c.Observed != syncedAt {
+		t.Fatal(c)
 	}
 	id, e := s.bindNative(row, "", 0)
 	check(e)

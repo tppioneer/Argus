@@ -348,7 +348,7 @@ main.wb-gallery {
   color: var(--accent);
   font-size: 13px;
 }
-.wb-gallery > header button:first-of-type {
+.wb-gallery > header button {
   margin-left: auto;
 }
 .wb-gallery > p {
@@ -451,78 +451,4 @@ button.wb-tile:is(:enabled:hover, :focus-visible) {
 .wb-stats b {
   color: var(--argus-history-ink);
   font-size: 13px;
-}
-.wb-edit.wb-watch {
-  width: 680px;
-  padding-bottom: 14px;
-}
-.wb-feeds {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  overflow: auto;
-  min-height: 0;
-}
-.wb-feeds section {
-  border: 1px solid var(--border);
-  background: var(--pale);
-  border-radius: 12px;
-  padding: 14px 16px;
-}
-.wb-source,
-.wb-remote strong,
-.wb-connection {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.wb-source > div {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  flex: 1;
-}
-.wb-source strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.wb-source small,
-.wb-remote small,
-.wb-watch p {
-  font-size: 12.5px;
-  color: var(--muted);
-  line-height: 1.5;
-}
-.wb-watch form {
-  display: grid;
-  gap: 8px;
-  border-top: 1px solid var(--line);
-  margin-top: 12px;
-  padding-top: 12px;
-  overflow-wrap: anywhere;
-}
-.wb-watch form button {
-  justify-self: end;
-}
-.wb-watch [role='status'] {
-  color: var(--accent);
-}
-.wb-connection .wb-name:first-child {
-  width: 148px;
-}
-.wb-connection .wb-name + label {
-  min-width: 0;
-  flex: 1;
-}
-.wb-connection input {
-  min-width: 0;
-  width: 100%;
-}
-.wb-remote {
-  display: grid;
-  gap: 12px;
-  overflow-wrap: anywhere;
-  padding: 12px 24px 24px;
-  line-height: 1.55;
 }

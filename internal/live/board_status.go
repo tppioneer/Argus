@@ -38,7 +38,6 @@ func (s *Service) ReadBoard(id, cursor string) (BoardDelta, error) {
 	if s.closed || s.broken {
 		return d, unavailable
 	}
-	s.expireReadings()
 	prev := s.boardCache
 	d.Reset = cursor == "" || prev.id != id || prev.cursor != cursor
 	if !d.Reset && prev.seq == s.seq {
@@ -87,7 +86,6 @@ func (s *Service) BoardCounts() (map[string]map[string]int, error) {
 	if s.closed || s.broken {
 		return nil, unavailable
 	}
-	s.expireReadings()
 	totals := map[string]map[string]int{}
 	err := s.visitBoardMembers("", func(id string, c BoardCard) {
 		if totals[id] == nil {
@@ -99,12 +97,10 @@ func (s *Service) BoardCounts() (map[string]map[string]int, error) {
 }
 
 func (s *Service) visitBoardMembers(id string, visit func(string, BoardCard)) error {
-	cfg, err := loadSubscriptions(s.db)
-	if err != nil {
-		return err
-	}
-	query := `SELECT m.board,m.subject,coalesce(i.data,'') FROM board_members m
- LEFT JOIN session_index i ON i.id=substr(m.subject,3) AND substr(m.subject,1,2)='i/'`
+	query := `SELECT m.board,m.subject,coalesce(i.data,''),coalesce(json_extract(p.data,'$.Updated'),0)
+ FROM board_members m
+ LEFT JOIN session_index i ON i.id=substr(m.subject,3) AND substr(m.subject,1,2)='i/'
+ LEFT JOIN project_subscriptions p ON p.project=i.project`
 	var args []any
 	if id != "" {
 		query += " WHERE m.board=? ORDER BY m.slot"
@@ -129,10 +125,11 @@ func (s *Service) visitBoardMembers(id string, visit func(string, BoardCard)) er
 	}
 	for rows.Next() {
 		var board, key, raw string
-		if rows.Scan(&board, &key, &raw) != nil {
+		var syncedAt int64
+		if rows.Scan(&board, &key, &raw, &syncedAt) != nil {
 			return unavailable
 		}
-		var idx indexRecord
+		var idx IndexItem
 		if raw != "" && json.Unmarshal([]byte(raw), &idx) != nil {
 			return unavailable
 		}
@@ -155,10 +152,10 @@ func (s *Service) visitBoardMembers(id string, visit func(string, BoardCard)) er
 			c.BoardCandidate = BoardCandidate{key, idx.Project, names[idx.Project], idx.Title, idx.Agent, "", idx.ID, idx.Updated}
 			c.Phase = "状态未知"
 			c.Source = "index"
-			c.Summary = "仅同步会话 · 尚无执行状态"
 		}
-		if idx.ID != "" {
-			s.applyObservation(&c, idx, cfg[idx.Project].Updated)
+		if c.Source == "index" {
+			c.Observed = syncedAt
+			c.Summary = "仅同步会话 · 尚无执行状态"
 		}
 		visit(board, c)
 	}

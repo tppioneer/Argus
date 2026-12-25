@@ -148,68 +148,6 @@ func (s *Service) CaptureBoardProgress() error {
 	return stale
 }
 
-// CaptureOriginalBoards exercises the shipping SQLite index, projection and
-// navigation with deterministic source evidence, without user credentials.
-func (s *Service) CaptureOriginalBoards() error {
-	s.mu.Lock()
-	if s.directory != filepath.Join(os.Getenv("ARGUS_BOARD_CAPTURE_HOME"), ".argus", "conversation") || len(s.observers) > 0 {
-		s.mu.Unlock()
-		return stale
-	}
-	var p Project
-	for _, item := range s.projects {
-		if item.Name == "Argus" {
-			p = item
-		}
-	}
-	prefs, err := s.preferences()
-	if err != nil || p.ID == "" {
-		s.mu.Unlock()
-		return stale
-	}
-	now := time.Now().UnixMilli()
-	plan := &catalogPlan{p: p, cfg: subscription{Updated: now, Revision: uid()}}
-	members := []string{}
-	sources := map[string]*observer{}
-	for i, row := range []struct {
-		agent, title, status string
-		sample               sample
-	}{
-		{"codex", "支付接口联调", "App Server 快照 · 每 10 秒更新", sampled("run", "进行中", "App Server 快照 · 原端正在执行")},
-		{"opencode-acp", "发布计划", "事件流已连接 · 10 秒校正", sampled("wait", "等待回复", "请回 OpenCode 原端回答问题")},
-		{"dsh", "首页布局优化", "Host 快照 · 每 10 秒更新", sampled("run", "进行中", "Host 快照 · 原端正在执行")},
-		{"agy", "登录方案确认", "已收到原端事件 · 有效期 30 秒", signalSample(hookSignal{now, "activity"})},
-		{"zcode", "测试报告", "已收到原端事件 · 有效期 30 秒", signalSample(hookSignal{now, "stop"})},
-	} {
-		token := digest([]byte(uid()))
-		src := sourceScope{SubscriptionSource: SubscriptionSource{Token: token, Agent: row.agent, Label: "按目录归组", Selected: true, Count: 1}, Namespace: uid()}
-		thread := uid()
-		id := indexKey(src.Agent, src.Namespace, thread)
-		plan.cfg.Sources = append(plan.cfg.Sources, src)
-		plan.rows = append(plan.rows, indexRecord{IndexItem: IndexItem{ID: id, Agent: src.Agent, Title: row.title, Updated: now - int64(i)*60000}, Source: token, Namespace: src.Namespace, Thread: thread})
-		members = append(members, "i/"+id)
-		w := &observer{scope: observationScope{ObservationSource: ObservationSource{Directory: p.Directory}, namespace: src.Namespace, threads: map[string]string{thread: id}}, cancel: func() {}, readings: samples{thread: row.sample}, observed: now, status: row.status}
-		if i >= 3 {
-			exe, _ := os.Executable()
-			w.snippet = hookConfig(src.Agent, token, exe)
-		}
-		sources[token] = w
-	}
-	err = s.persistPlans([]*catalogPlan{plan}, prefs, true)
-	s.mu.Unlock()
-	if err != nil {
-		return err
-	}
-	if _, err = s.SaveBoard(Board{Name: "原端会话", View: "full", Members: members}); err != nil {
-		return err
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.observers = sources
-	s.boardCache = boardCache{}
-	return nil
-}
-
 // Only in the isolated WebView2 runner. Alternate the in-memory fixture's
 // execution status so the real delta reader and React paint are measured.
 func (s *Service) CaptureBoardPulse(active bool) (int64, error) {

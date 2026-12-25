@@ -296,6 +296,5 @@ func (s *Service) persistPlans(plans []*catalogPlan, prefs AgentPreferences, man
 	}
 	s.boardCache = boardCache{}
 	s.projects = append(added, s.projects...)
-	s.reconcileObservers()
 	return nil
 }

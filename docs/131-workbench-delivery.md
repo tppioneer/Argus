@@ -1,6 +1,6 @@
 # 工作台 V3 · WB-01 至 WB-05
 
-[原型验收地图](129-workbench-v3.md) · [来源能力](130-session-observation.md) · [OpenSpec](../openspec/changes/add-session-workbench/tasks.md)
+[原型验收地图](129-workbench-v3.md) · [来源能力](130-board-status.md) · [OpenSpec](../openspec/changes/add-session-workbench/tasks.md)
 
 ## WB-01 · 存储和身份
 
@@ -19,9 +19,9 @@ UI 使用一条 SaveBoard 完成改名和关联变更。进入本地会话沿用
 
 ## WB-02 · 轻量投影
 
-ReadBoard(id, cursor) 是只读操作。首次传空字符串，Reset 为真时以 Upserts 替换全部，之后按 Key 应用 Removed 与 Upserts，保留 Cursor 做下一次读取。Revision 对应台面配置，Total 统计成员。宿主仅缓存当前台面的轻量卡片，无变化不传卡片。会话变动使用提交序号，原生索引变动与成员修改主动失效缓存。持续观测不打开索引、加载历史或创建新进程。
+ReadBoard(id, cursor) 是只读操作。首次传空字符串，Reset 为真时以 Upserts 替换全部，之后按 Key 应用 Removed 与 Upserts，保留 Cursor 做下一次读取。Revision 对应台面配置，Total 统计成员。宿主仅缓存当前台面的轻量卡片，无变化不传卡片。会话变动使用提交序号，原生索引变动与成员修改主动失效缓存。刷新台面不打开索引、加载历史或创建新进程。
 
-Codex、OpenCode 普通 CLI 与 ACP、DSH、agy 和 ZCode 复用相同执行生命周期。只有原适配器支持的真实阻塞才进入答复流程，参考[可答复范围](130-session-observation.md)。仅同步的原端会话显示未知，仍保留来源。提交后阻止重复操作，回复写入管道或 resolved 时保持等待回执，直到同轮出现新的助手或工具进度，或明确结束。重启时根据原执行记录核对最后一轮，不恢复旧答复通道。
+Codex、OpenCode 普通 CLI 与 ACP、DSH、agy 和 ZCode 复用相同执行生命周期。只有原适配器支持的真实阻塞才进入答复流程，参考[可答复范围](130-board-status.md)。仅同步的索引会话显示未知，仍保留来源。提交后阻止重复操作，回复写入管道或 resolved 时保持等待回执，直到同轮出现新的助手或工具进度，或明确结束。重启时根据原执行记录核对最后一轮，不恢复旧答复通道。
 
 本地 Go 主流程通过 TestBoardMembership、TestLiveProfileUpgradeAndRestore 和 TestBoardTurnFlow。六条安装路径共用宿主测试数据，验证运行、提问、提交、继续、完成与单卡差量。这不代表六次真实模型调用。
 
@@ -48,7 +48,7 @@ Codex、OpenCode 普通 CLI 与 ACP、DSH、agy 和 ZCode 复用相同执行生�
 | queue → question → selected → sending → answered → next → updated | 第三行登录方案确认，首次无预选。等待回执后注入同轮进展。完成、进行、等待分别为 26、20、14 |
 | manage → detach → removed → shared → delete | 当前台面解除一项后剩 59 个，原会话仍在日常工作，删除前另行确认 |
 
-本地复核通过 Chromium 加载客户端 React 组件，以进程桥接同一 Go 服务和临时 SQLite。Windows 原生宿主以 Actions 记录为准。状态来自隔离夹具，原型中的跨 Agent 等待样本仅用于展示。不将此记录作为付费账号实测、外部实时能力或 WB-10 的完整验收。
+本地复核通过 Chromium 加载客户端 React 组件，以进程桥接同一 Go 服务和临时 SQLite。Windows 原生宿主以 Actions 记录为准。状态来自隔离夹具，原型中的跨 Agent 等待样本仅用于展示。不将此记录作为付费账号实测。
 
 ### 整窗回归
 

@@ -73,7 +73,6 @@ export function StatusIcon({ group }: { group: Group }) {
   return <Icon size={14} className={group === 'run' ? 'wb-spin' : ''} />
 }
 function cardTime(c: Card, wait = false) {
-  if (c.Source === 'remote') return c.Observed ? '原端 · ' + relative(c.Observed) : '原端'
   if (c.Source === 'index') return c.Observed ? '同步 · ' + relative(c.Observed) : '仅索引'
   return relative(wait ? c.Since : c.Activity)
 }
@@ -335,13 +334,11 @@ export function BoardView({ board, cards, busy, edit, jump, position, save }: Vi
                             ? [
                                 c.ProjectName,
                                 c.Title,
-                                c.Source === 'remote'
-                                  ? c.Summary
-                                  : c.Source === 'index'
-                                    ? '仅同步会话'
-                                    : c.Source === 'local'
-                                      ? 'Argus 本端'
-                                      : '',
+                                c.Source === 'index'
+                                  ? '仅同步会话'
+                                  : c.Source === 'local'
+                                    ? 'Argus 本端'
+                                    : '',
                                 c.Phase,
                                 cardTime(c),
                               ]
@@ -506,9 +503,7 @@ function BoardList({ filter, cards, all, position, busy, jump }: ListProps) {
                 jump(c)
               }}
               disabled={busy || c.Source === 'unavailable'}
-              title={[c.ProjectName, c.Title, c.Phase, c.Source === 'remote' ? c.Summary : '']
-                .filter(Boolean)
-                .join(' · ')}
+              title={c.ProjectName + ' · ' + c.Title + ' · ' + c.Phase}
             >
               <i>
                 <StatusIcon group={c.Group} />

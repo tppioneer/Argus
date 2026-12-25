@@ -22,10 +22,6 @@ var bundle embed.FS
 var windowsOptions application.WindowsOptions
 
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == "--observe-hook" {
-		live.ObserveHook(os.Args[2:], os.Stdin)
-		return
-	}
 	assets, err := fs.Sub(bundle, "frontend/web")
 	if err != nil {
 		log.Fatal(err)
