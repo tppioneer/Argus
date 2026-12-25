@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+工作台 V3（仅设计）　[拟议台面端口](../openspec/changes/add-session-workbench/design.md)按会话返回轻量状态与来源证据。沿用原会话答复接口。当前运行契约和版本不变。
+
 [PERF-01](128-long-chat-input.md)　复用现有消息与草稿接口。
 
 [SYNC-01 至 SYNC-07 · 项目同步](127-project-subscriptions.md)　项目订阅与原生目录索引契约。

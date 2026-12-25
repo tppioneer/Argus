@@ -1,5 +1,7 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+工作台 V3（待开发）　[33 个参考画面与验收路径](129-workbench-v3.md)覆盖侧栏、画布、列表、等待处理与返回。Mock 和真实工作区复用界面，各自注入数据。
+
 [PERF-01](128-long-chat-input.md)　输入区按需更新与原生高度。
 
 [SYNC-01 至 SYNC-07 · 项目同步](127-project-subscriptions.md)　首次接入、双入口、来源管理与统一会话。
