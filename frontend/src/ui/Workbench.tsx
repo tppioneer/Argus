@@ -1,3 +1,5 @@
+import { useBoards } from './Boards.js'
+import { mockBoards } from '../client/boards.js'
 import { MockReview } from './MockReview.js'
 import { LiveWorkspace, liveMemory } from './LiveWorkspace.js'
 import { SearchAll, ProjectName, ProjectManager } from './ProjectCatalog.js'
@@ -79,6 +81,45 @@ export function Workbench({
     error,
     reload,
   } = nav
+  const latest = useRef(state)
+  latest.current = state
+  const [port] = useState(() => mockBoards(() => latest.current))
+  const wb = useBoards({
+    port,
+    disabled: nav.disabled,
+    enter: () => {
+      nav.close()
+      nav.openBot(false)
+    },
+    visit: async (c) => {
+      const target = state.sessions.find((s) => s.id === c.Session)
+      if (!target) throw Error('会话不可用')
+      return () => nav.locate(target)
+    },
+  })
+  const railNav = {
+    ...nav,
+    choose: (p: Project, draft?: boolean) => {
+      wb.leave()
+      nav.choose(p, draft)
+    },
+    locate: (s: Snapshot['sessions'][number]) => {
+      wb.leave()
+      nav.locate(s)
+    },
+    newDraft: () => {
+      wb.leave()
+      nav.newDraft()
+    },
+    openBot: (on: React.SetStateAction<boolean>) => {
+      wb.leave()
+      nav.openBot(on)
+    },
+    show: (p: Parameters<typeof nav.show>[0]) => {
+      if (p === 'search' || p === 'projects' || p === 'picker') wb.leave()
+      nav.show(p)
+    },
+  }
   const [positions] = useState(() => new Map<string, number>())
   const [queries] = useState(() => new Map<string, string>())
   const [preview, setPreview] = useState<Preferences['theme']>()
@@ -205,6 +246,7 @@ export function Workbench({
       <DesktopFrame
         obscured={!!review}
         rehearsal={() => setReview(prefs.theme)}
+        boardPage={inbox || panel === 'space' ? undefined : wb.board?.Name}
         switchMode={() => setLive(true)}
         minimize={!!state.desktop?.minimize}
         reminder={prefs.continuousSummary}
@@ -232,44 +274,56 @@ export function Workbench({
         ) : (
           <div className="body">
             {!prefs.sidebarCollapsed && (
-              <Sidebar nav={nav} pending={pending.length} state={state} />
+              <Sidebar
+                boardRail={wb.rail}
+                boardActive={!!wb.board}
+                nav={railNav}
+                pending={pending.length}
+                state={state}
+              />
             )}
-            <main>
-              <div
-                className="work-content"
-                inert={inbox}
-                onFocus={(e) => {
-                  focus.current = e.target
-                }}
-              >
-                {!inbox && notice}
-                {nav.bot ? (
-                  <Relay key={currentBot(state).id} nav={nav} />
-                ) : !project ? (
-                  <Welcome connected={connected} pick={pick} agent={agent} />
-                ) : session?.turnId || session?.assignment ? (
-                  <Thread
-                    key={session.id}
-                    session={session}
-                    project={session.workspace ?? project}
-                    positions={positions}
-                    nav={nav}
-                  />
-                ) : session || nav.drafting ? (
-                  <Draft state={state} project={project} nav={nav} />
-                ) : (
-                  <ProjectPage
-                    key={project.id}
-                    project={project}
-                    nav={nav}
-                    positions={positions}
-                    queries={queries}
-                    offline={offline}
-                  />
-                )}
-              </div>
-              {inbox && <InboxView nav={nav} state={state} notice={notice} />}
-            </main>
+            {wb.modal}
+            {wb.board && !inbox && panel !== 'space' ? (
+              wb.body
+            ) : (
+              <main>
+                <div
+                  className="work-content"
+                  inert={inbox}
+                  onFocus={(e) => {
+                    focus.current = e.target
+                  }}
+                >
+                  {!inbox && notice}
+                  {nav.bot ? (
+                    <Relay key={currentBot(state).id} nav={nav} />
+                  ) : !project ? (
+                    <Welcome connected={connected} pick={pick} agent={agent} />
+                  ) : session?.turnId || session?.assignment ? (
+                    <Thread
+                      back={wb.back}
+                      key={session.id}
+                      session={session}
+                      project={session.workspace ?? project}
+                      positions={positions}
+                      nav={nav}
+                    />
+                  ) : session || nav.drafting ? (
+                    <Draft state={state} project={project} nav={nav} />
+                  ) : (
+                    <ProjectPage
+                      key={project.id}
+                      project={project}
+                      nav={nav}
+                      positions={positions}
+                      queries={queries}
+                      offline={offline}
+                    />
+                  )}
+                </div>
+                {inbox && <InboxView nav={nav} state={state} notice={notice} />}
+              </main>
+            )}
             {panel === 'space' && <Space nav={nav} />}
           </div>
         )}

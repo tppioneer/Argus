@@ -26,11 +26,13 @@ import './thread.css'
 import { ReportCard } from './Report.js'
 
 export function Thread({
+  back,
   session,
   project,
   positions,
   nav,
 }: {
+  back?: React.ReactNode
   session: Session
   project: Project
   positions: Map<string, number>
@@ -134,6 +136,7 @@ export function Thread({
     <div className="thread-split" inert={!!past}>
       <div className="conversation">
         <header className="toolbar thread-title">
+          {back}
           <SessionMenu key={session.id} session={session} nav={nav} />
           <GitBranch size={15} />
           {session.archivedBranch ?? (session.reclaimed ? '原分支未记录' : project.branch)}

@@ -1,3 +1,5 @@
+import { useBoards } from './Boards.js'
+import { liveBoards } from '../client/boards.js'
 import { DraftActions, DraftInput, useComposerDraft } from './ComposerDraft.js'
 import { useUnreadReplies } from './useUnreadReplies.js'
 import { ArchiveFeedback } from './ArchiveFeedback.js'
@@ -183,16 +185,41 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const sessions = data?.Sessions ?? []
   const session = sessions.find((s) => s.ID === id)
   const projects = data?.Projects ?? []
+  const wb = useBoards({
+    port: liveBoards,
+    disabled: busy || failure,
+    enter: () => {
+      save()
+      open('')
+      inspect('')
+      readCode(undefined)
+      showCatalog(false)
+      showBots(false)
+    },
+    visit: async (c) => {
+      let sessionID = c.Session,
+        all = sessions
+      if (!sessionID && c.Index) {
+        sessionID = await host<string>('OpenIndexed', c.Index)
+        const next = await livePort.snapshot()
+        update(next)
+        all = next.Sessions
+      }
+      const target = all.find((a) => a.ID === sessionID && !a.Archived && !a.Detached)
+      if (!target) throw Error('请先核对原会话的可用状态')
+      return () => pick(target.ProjectID, target.ID, true)
+    },
+  })
   const sync = useSubscriptions(
     projectID,
     update,
     overview,
     pick,
-    JSON.stringify([projectID, id, catalog, bots, botPage, dialog]),
+    JSON.stringify([projectID, id, catalog, bots, botPage, dialog, wb.board?.ID]),
   )
   const project = projects.find((p) => p.ID === projectID)
   const local = projects.find((p) => p.Directory === data?.Directory)
-  const unread = useUnreadReplies(data?.Sessions, bots || catalog || dialog ? '' : id)
+  const unread = useUnreadReplies(data?.Sessions, wb.board || bots || catalog || dialog ? '' : id)
   const offline = session?.State === 'offline'
   const [preferred] = useState<string[]>(() =>
     JSON.parse(localStorage.getItem('argus-agents') || '[]'),
@@ -561,7 +588,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     })
   }
   useLayoutEffect(() => {
-    if (!showing || bots) return
+    if (!showing || bots || wb.board) return
     const pos = memory.positions.get(key)
     follow.current = pos?.follow ?? true
     if (reader.current)
@@ -571,12 +598,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     el.focus({ preventScroll: true })
     el.setSelectionRange(pos?.start ?? el.value.length, pos?.end ?? el.value.length, pos?.direction)
     el.scrollTop = pos?.top ?? 0
-  }, [key, showing, memory, bots, catalog])
+  }, [key, showing, memory, bots, catalog, wb.board?.ID])
   useLayoutEffect(() => {
     const node = reader.current
     if (node && follow.current) node.scrollTop = node.scrollHeight
   }, [data, id])
-  function pick(pid: string, sid = '') {
+  function pick(pid: string, sid = '', fromBoard = false) {
+    if (!fromBoard) wb.leave()
     memory.catalog = false
     showCatalog(false)
     if (sending.current) return
@@ -692,6 +720,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const folder = () => open('create')
   return (
     <DesktopFrame
+      boardPage={dialog === 'inbox' || dialog === 'space' ? undefined : wb.board?.Name}
       minimize={false}
       reminder={timing === 'always'}
       setReminder={(v) => {
@@ -727,14 +756,16 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       live
     >
       <div className="body">
+        {wb.modal}
         <ArchiveFeedback sessions={sessions} />
         {!collapsed && (
           <LiveProjects
+            boardRail={wb.rail}
             sync={sync}
             unread={unread}
             section={dialog === 'inbox' ? 'inbox' : dialog === 'space' ? 'archive' : undefined}
             overview={overview}
-            catalog={catalog}
+            catalog={catalog || !!wb.board}
             botPage={bots}
             search={() => open('search')}
             pendingProjects={rules.map((r) => r.Directory)}
@@ -743,6 +774,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             space={() => open('space')}
             rules={rules.length}
             bots={() => {
+              wb.leave()
               open('')
               save()
               inspect('')
@@ -756,8 +788,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             }}
             projects={projects}
             sessions={sessions}
-            project={project}
-            active={id}
+            project={wb.board ? undefined : project}
+            active={wb.board ? '' : id}
             busy={busy}
             pick={pick}
             manage={manage}
@@ -795,7 +827,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           pick={pick}
           folder={folder}
         />
-        {!bots &&
+        {wb.body}
+        {!wb.board &&
+          !bots &&
           (catalog && project ? (
             <main>
               <div className="work-content">
@@ -843,6 +877,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
               )}
               {id && (
                 <div className="live-bar">
+                  {wb.back}
                   {session && (
                     <SessionActions key={session.ID} s={session} projects={projects} busy={busy} />
                   )}

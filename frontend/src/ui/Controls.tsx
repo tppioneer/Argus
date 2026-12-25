@@ -18,6 +18,7 @@ type HeaderProps = {
   controls: Controls
   collapsed: boolean
   busy: boolean
+  boardPage?: string
   page: string
   project?: string
   toggle: () => void
@@ -51,6 +52,7 @@ function Titlebar({
   controls,
   collapsed,
   busy,
+  boardPage,
   page,
   project,
   toggle,
@@ -78,15 +80,25 @@ function Titlebar({
       </div>
       {!setup && (
         <div className="crumbs">
-          <button onClick={pick}>项目</button>
-          {project && (
+          {boardPage ? (
             <>
+              <span>工作台</span>
               <ChevronRight />
-              <button onClick={overview}>{project}</button>
+              <b>{boardPage}</b>
+            </>
+          ) : (
+            <>
+              <button onClick={pick}>项目</button>
+              {project && (
+                <>
+                  <ChevronRight />
+                  <button onClick={overview}>{project}</button>
+                </>
+              )}
+              <ChevronRight />
+              <b>{page}</b>
             </>
           )}
-          <ChevronRight />
-          <b>{page}</b>
         </div>
       )}
       {!setup && !rehearsing && (

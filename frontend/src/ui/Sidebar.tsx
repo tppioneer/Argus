@@ -12,10 +12,14 @@ import type { Snapshot } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
 
 export function Sidebar({
+  boardRail,
+  boardActive,
   state,
   nav,
   pending,
 }: {
+  boardRail: React.ReactNode
+  boardActive: boolean
   state: Snapshot
   nav: Navigation
   pending: number
@@ -31,7 +35,10 @@ export function Sidebar({
         <button
           key={s.id}
           className={
-            'thread ' + (!nav.bot && nav.panel !== 'inbox' && s.id === session?.id ? 'active' : '')
+            'thread ' +
+            (!boardActive && !nav.bot && nav.panel !== 'inbox' && s.id === session?.id
+              ? 'active'
+              : '')
           }
           onClick={() => locate(s)}
           data-session-id={s.id}
@@ -60,13 +67,14 @@ export function Sidebar({
   return (
     <>
       <WorkbenchRail
+        boardRail={boardRail}
         pinned={pinned.length > 0 && pinned.map(thread)}
         current={
           nav.panel === 'inbox'
             ? 'inbox'
             : nav.bot
               ? 'bots'
-              : nav.drafting && !session
+              : !boardActive && nav.drafting && !session
                 ? 'new'
                 : undefined
         }
@@ -103,7 +111,9 @@ export function Sidebar({
                 label={p.name + ' ' + p.path}
                 path={p.path}
                 icon={p.icon ?? p.id}
-                current={!nav.bot && project?.id === p.id && !session && !nav.drafting}
+                current={
+                  !boardActive && !nav.bot && project?.id === p.id && !session && !nav.drafting
+                }
                 expanded={expanded}
                 duplicate={duplicate}
                 disabled={disabled}

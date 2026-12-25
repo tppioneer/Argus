@@ -8,6 +8,7 @@ import { AgentIcon } from './Agent.js'
 import { ManageProjects, SessionActions, threadStatus, listProject, source } from './LiveCatalog.js'
 import { type SyncActions, projectEntries } from '../client/subscriptions.js'
 type Props = {
+  boardRail: React.ReactNode
   sync: SyncActions
   section?: 'inbox' | 'archive'
   search: () => void
@@ -33,6 +34,7 @@ type Props = {
   settings: () => void
 }
 export function LiveProjects({
+  boardRail,
   sync,
   section,
   displayName,
@@ -121,6 +123,7 @@ export function LiveProjects({
   return (
     <>
       <WorkbenchRail
+        boardRail={boardRail}
         pinned={pinned.length > 0 && pinned.map(thread)}
         current={section ?? (botPage ? 'bots' : !active && !catalog ? 'new' : undefined)}
         pending={waiting.length + rules}

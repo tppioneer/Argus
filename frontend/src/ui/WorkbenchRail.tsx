@@ -21,6 +21,7 @@ import type { ReactNode } from 'react'
 
 type Action = () => void
 interface RailProps {
+  boardRail?: ReactNode
   pinned?: ReactNode
   current?: 'new' | 'inbox' | 'bots' | 'archive'
   pending: number
@@ -63,6 +64,7 @@ export function WorkbenchRail(p: RailProps) {
           <Bot size={18} />
           我的 Bot
         </button>
+        {p.boardRail}
       </nav>
       <div className="tree">
         {p.pinned && (
