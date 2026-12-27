@@ -181,10 +181,10 @@ func (a *session) assessWorker(t *Task, body string) (string, string) {
 		}
 	}
 	if count == 0 && planningReply.MatchString(body) {
-		return reviewState, "未取得工程证据，待核对"
+		return reviewState, "分析待核对 · 未取得工程证据，请查看子会话原文。"
 	}
 	if strings.TrimSpace(text) == "" {
-		return reviewState, "待核对 · " + text
+		return reviewState, "分析待核对 · 未取得有效的执行说明"
 	}
 	if changed {
 		if test != nil && test.Exit == 0 && test.Snapshot != "" {

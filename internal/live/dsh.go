@@ -87,7 +87,10 @@ func inspectDSH(ctx context.Context, i agent.Installation) agent.Installation {
 	}
 	i.DefaultModel, i.Models, i.ModelSource = catalog.DefaultModel, catalog.Models, catalog.ModelSource
 	i.Reason = ""
-	i.Features = agent.Features{ModelSwitch: true, Image: h.AgentCapabilities.PromptCapabilities.Image, Text: true, ReadOnly: true, ProjectRead: true, Propose: true, Apply: true, Verify: true, Resume: true, Queue: true, Stream: true, Interrupt: true}
+	if h.AgentCapabilities.MCPCapabilities.HTTP {
+		i.Tools = "普通会话仅指定源码 · Bot 专用仓库工具 · 不开放原生 Shell"
+	}
+	i.Features = agent.Features{WorkerTools: h.AgentCapabilities.MCPCapabilities.HTTP, ModelSwitch: true, Image: h.AgentCapabilities.PromptCapabilities.Image, Text: true, ReadOnly: true, ProjectRead: true, Propose: true, Apply: true, Verify: true, Resume: true, Queue: true, Stream: true, Interrupt: true}
 	return i
 }
 

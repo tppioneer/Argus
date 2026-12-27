@@ -16,7 +16,7 @@ if ($LASTEXITCODE) { throw 'OpenCode conversation failed' }
 npm.cmd ci --prefix scripts/windows/dsh --ignore-scripts --no-audit --no-fund
 if ($LASTEXITCODE) { throw 'Cannot prepare DSH' }
 $env:ARGUS_TEST_DSH_BIN = (Resolve-Path 'scripts/windows/dsh/node_modules/.bin').Path
-go test -mod=readonly -count=1 -v -run 'Test(DshAnalysis|ParallelProposals)$' ./internal/live
+go test -mod=readonly -count=1 -v -run 'Test(DshAnalysis|DshWorker|ParallelProposals)$' ./internal/live
 if ($LASTEXITCODE) { throw 'DSH or parallel Git verification failed' }
 
 # The 2.x binary and policy schema are separate from the 1.x npm package.

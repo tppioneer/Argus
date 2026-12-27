@@ -58,3 +58,11 @@
 - 2.x 未提供 1.x 的 --pure。仅在独立目录内加载经 debug config --standalone 核实的权限。模型查询也使用 standalone。旧版 run 路径保留。2.x 外部原生历史的索引与恢复不在本次能力声明内。Windows 流程分别下载并核对两代官方包，实际结果以对应构建为准。
 - 已核对 [BT-04 Windows](https://github.com/tppioneer/Argus/actions/runs/52107014751) 两版 Codex 的 TestCodexWorkerTools 均通过，发布四件附件。Windows 仓库工具实测包含检索、编辑及 Go 语法，未包含真实在线模型或 Docker Desktop。
 - 同步复验 OpenCode 1.19.6 旧 run 及 ACP 会话、两版 Codex 工具与交付闭环。前端 32 项、13 事件回放、Go 主流程和 Windows x64 构建通过。
+
+## BT-09 · DSH 任务与普通会话分离
+
+沿用官方 ACP profile、已核对的 bundle 指纹和会话独立 DSH_HOME。进程 cwd 与会话 cwd 都是 Argus 会话目录，由本回合 MCP 将工具访问限定到任务树。普通会话和原生历史不注册工程工具。保持关闭 DSH 内置终端、通用文件系统及子代理。仅用 ACP 声明且本地绑定的 HTTP 工具执行检索、编辑及验证，不依赖 never 自动准许。
+
+- Linux 官方 DSH 0.3.0-rc.4 的 TestDshAnalysis 验证无工具的旧对话与模型切换。TestDshWorker 使用本机受控 Messages 响应，实际收到七个 mcp__argus__repo_* 工具，完成检索、读取、改常量、新增说明、语法检查和原线程续读。TestParallelProposals 另验两款真实客户端配合本地受控模型及临时 Git 的原交付流程。
+- Windows 回归 [BT-05](https://github.com/tppioneer/Argus/actions/runs/52107398525) 中两版 Codex 的主控汇总都正确归类了缺口，但漏掉可见的「分析待核对」状态。恢复状态和查看原文的提示，保留原 WebView2 断言。依赖本次修复的早期构建不补签标签、不跳过验证，后续通过 CI 的体验版包含累积改动。
+- 本轮前端 32 项、13 事件回放、Go 主流程、两款 CLI 与 Windows x64 交叉构建通过。

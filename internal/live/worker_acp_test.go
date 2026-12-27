@@ -67,6 +67,9 @@ func TestOpenCodeWorker(t *testing.T) {
 		fmt.Fprintf(w, "data: %s\n\ndata: [DONE]\n\n", encode(object{"id": fmt.Sprint("resp", n), "object": "chat.completion.chunk", "model": "tiny", "created": 12345, "choices": []object{{"index": 0, "delta": delta, "finish_reason": reason}}, "usage": object{"prompt_tokens": 4, "completion_tokens": 2, "total_tokens": 6}}))
 	}))
 	defer srv.Close()
+	workerACPScenario(t, root, exe, info, srv.URL)
+}
+func workerACPScenario(t *testing.T, root, exe string, info agent.Installation, providerURL string) {
 	s, e := open(root, []string{})
 	if e != nil {
 		t.Fatal(e)
@@ -75,14 +78,16 @@ func TestOpenCodeWorker(t *testing.T) {
 	if e = s.SavePreferences(AgentPreferences{OpenModel: "local/tiny"}); e != nil {
 		t.Fatal(e)
 	}
-	s.prepareProvider = func(root string) {
-		dir := filepath.Join(root, "config", "opencode")
-		os.MkdirAll(dir, 0700)
-		cfg := fmt.Sprintf(`{"enabled_providers":["local"],"provider":{"local":{"npm":"@ai-sdk/openai-compatible","name":"local","options":{"baseURL":"%s/v1","apiKey":"demo"},"models":{"tiny":{"name":"tiny"}}}}}`, srv.URL)
-		if openV2(info.Version) {
-			cfg = fmt.Sprintf(`{"providers":{"local":{"env":["LOCAL_ARGUS_KEY"],"package":"@opencode/ai/providers/openai-compatible","settings":{"baseURL":"%s/v1"},"models":{"tiny":{"modelID":"tiny"}}}}}`, srv.URL)
+	if info.Agent == "opencode-acp" {
+		s.prepareProvider = func(root string) {
+			dir := filepath.Join(root, "config", "opencode")
+			os.MkdirAll(dir, 0700)
+			cfg := fmt.Sprintf(`{"enabled_providers":["local"],"provider":{"local":{"npm":"@ai-sdk/openai-compatible","name":"local","options":{"baseURL":"%s/v1","apiKey":"demo"},"models":{"tiny":{"name":"tiny"}}}}}`, providerURL)
+			if openV2(info.Version) {
+				cfg = fmt.Sprintf(`{"providers":{"local":{"env":["LOCAL_ARGUS_KEY"],"package":"@opencode/ai/providers/openai-compatible","settings":{"baseURL":"%s/v1"},"models":{"tiny":{"modelID":"tiny"}}}}}`, providerURL)
+			}
+			os.WriteFile(filepath.Join(dir, "opencode.json"), []byte(cfg), 0600)
 		}
-		os.WriteFile(filepath.Join(dir, "opencode.json"), []byte(cfg), 0600)
 	}
 	if err := os.WriteFile(filepath.Join(s.directory, "calc.go"), []byte("package calc\nconst answer = 1\n"), 0600); err != nil {
 		t.Fatal(err)
@@ -120,13 +125,13 @@ func TestOpenCodeWorker(t *testing.T) {
 			data, _ := os.ReadFile(filepath.Join(task.Workspace, "calc.go"))
 			if thread != "" {
 				if task.Context.Thread != thread || len(task.Evidence) != 6 || task.Evidence[5].Path != "notes.txt" {
-					t.Fatal("resume", current.State, task.State, calls.Load(), len(task.Evidence))
+					t.Fatal("resume", current.State, task.State, len(task.Evidence))
 				}
 				t.Log(info.Version, "ACP → worker MCP → two files → resumed", thread)
 				return
 			}
 			if len(task.Evidence) != 5 || task.Evidence[4].Check != "go/parse" || !strings.Contains(string(data), "answer = 2") {
-				t.Fatal(info.Version, current.State, current.Notice, task.State, task.Summary, calls.Load(), len(task.Evidence))
+				t.Fatal(info.Version, current.State, current.Notice, task.State, task.Summary, len(task.Evidence))
 			}
 			thread = task.Context.Thread
 			if _, e = s.Dispatch(Command{ID: uid(), Agent: info.Agent, Program: exe, ProjectID: pid, Directory: s.directory, Session: task.SessionID, Action: "send", Text: "再核实一下说明文件"}); e != nil {
