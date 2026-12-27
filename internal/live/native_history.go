@@ -187,6 +187,9 @@ func (s *Service) bindNative(r nativeRow, id string, seq int64) (string, error) 
 	} else if a.ProjectID != r.project.ID || a.Archived || a.archiving || a.PendingNative || a.ExecutionID != "" || a.State != "offline" && a.State != "ready" || a.Namespace != "" && (a.Profile != r.profile || a.Provider != r.provider || a.Program != r.info.Path) {
 		return "", stale
 	}
+	if r.info.Agent == "codex" && a.CodexProject != "" && a.CodexProject != r.sourceID {
+		return "", stale
+	}
 	legacy := a.Profile == "local-index"
 	prior, next := dialogue(a.Items), dialogue(r.items)
 	if r.coverage == "full" {
@@ -221,6 +224,9 @@ func (s *Service) bindNative(r nativeRow, id string, seq int64) (string, error) 
 		}
 	}
 	a.mergeBoardAlias = legacy
+	if r.info.Agent == "codex" {
+		a.CodexProject = r.sourceID
+	}
 	a.Namespace = r.namespace
 	a.Detached = false
 	a.Coverage = r.coverage
@@ -261,11 +267,12 @@ func (s *Service) DetachNative(id string) error {
 
 // A single explicit send may reopen its original binding. No delayed send
 // survives a failed handshake, a changed transcript, a restart or a timeout.
-func (s *Service) prepareNativeSend(c Command) error {
+func (s *Service) prepareNativeSend(c *Command) error {
 	s.mu.Lock()
 	a := s.sessions[c.Session]
+	joining := a != nil && a.link != nil && a.link.warm && c.Agent == "codex" && (a.State == "connecting" || a.State == "ready")
 	if c.attempt != nil {
-		if a == nil || a.Planner || a.State != "offline" || a.NativeState == "deleted" || a.NativeState == "archived" || a.NativeState == "missing" || a.NativeState == "unavailable" || a.Imported && a.Namespace == "" || a.archiving || a.ExecutionID != "" {
+		if a == nil || a.Planner || (!joining && a.State != "offline") || a.NativeState == "deleted" || a.NativeState == "archived" || a.NativeState == "missing" || a.NativeState == "unavailable" || a.Imported && a.Namespace == "" || a.archiving || a.ExecutionID != "" {
 			s.mu.Unlock()
 			return errors.New("请先核对原线程状态")
 		}
@@ -290,12 +297,31 @@ func (s *Service) prepareNativeSend(c Command) error {
 	thread, linked := a.Thread, a.Namespace != ""
 	prior := dialogue(a.Items)
 	model := a.Model
+	isCodex := linked && c.Agent == "codex"
+	cold := a.State == "offline" || joining && a.State == "connecting"
+	if isCodex {
+		prefs, e := s.preferences()
+		if e != nil || prefs.Products["codex"].Disconnected {
+			s.mu.Unlock()
+			return stale
+		}
+	}
 	a.checking = true
 	s.mu.Unlock()
 	defer func() { s.mu.Lock(); a.checking = false; s.mu.Unlock() }()
-	if linked {
-		if err := s.RefreshNative(c.Session); err != nil {
-			return err
+	if linked && (!isCodex || !cold) {
+		verified := false
+		if isCodex {
+			var err error
+			verified, err = s.verifyConnectedCodex(a)
+			if err != nil {
+				return err
+			}
+		}
+		if !verified {
+			if err := s.RefreshNative(c.Session); err != nil {
+				return err
+			}
 		}
 	}
 	s.mu.Lock()
@@ -312,7 +338,11 @@ func (s *Service) prepareNativeSend(c Command) error {
 		s.mu.Lock()
 		state, notice, count := a.State, a.Notice, len(a.Items)
 		modelChanged := model != "" && model != a.Model
-		if state == "ready" && c.attempt != nil {
+		var ready, stopped <-chan struct{}
+		if state == "connecting" && a.link != nil {
+			ready, stopped = a.link.ready, a.link.stopped
+		}
+		if state == "ready" && (c.attempt != nil || isCodex) {
 			if a.Thread != thread || a.ProjectID != c.ProjectID || a.Program != c.Program || a.Directory != c.Directory || a.Installation.Agent != c.Agent {
 				s.mu.Unlock()
 				return stale
@@ -328,7 +358,12 @@ func (s *Service) prepareNativeSend(c Command) error {
 					return errors.New("原会话内容已变化，请先核对")
 				}
 			}
-			c.attempt.revision = a.seq
+			if isCodex {
+				c.verified = a.seq
+			}
+			if c.attempt != nil {
+				c.attempt.revision = a.seq
+			}
 		}
 		s.mu.Unlock()
 		if modelChanged {
@@ -346,6 +381,16 @@ func (s *Service) prepareNativeSend(c Command) error {
 			}
 			return stale
 		}
-		time.Sleep(60 * time.Millisecond)
+		if ready != nil {
+			select {
+			case <-ready:
+			case <-stopped:
+				return stale
+			case <-time.After(time.Until(deadline)):
+				return stale
+			}
+		} else {
+			time.Sleep(60 * time.Millisecond)
+		}
 	}
 }

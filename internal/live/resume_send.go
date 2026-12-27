@@ -33,8 +33,9 @@ func (s *Service) ResumeAndSend(c Command) SendReceipt {
 	if err := c.validateFiles(); err != nil {
 		return unsent(err.Error())
 	}
+	c.entered = time.Now()
 	c.attempt = &resumeAttempt{}
-	if err := s.prepareNativeSend(c); err != nil {
+	if err := s.prepareNativeSend(&c); err != nil {
 		return unsent(err.Error())
 	}
 	id, err := s.dispatch(c, nil)
@@ -68,6 +69,7 @@ func (a *session) failRestore(why string) {
 	for j := range a.Items {
 		if a.Items[j].ExecutionID == a.ExecutionID && a.Items[j].Role == "user" {
 			a.Items[j].State = "unsent"
+			a.dirty[j] = true
 		}
 	}
 	a.checkCancel = nil

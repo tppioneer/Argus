@@ -35,6 +35,7 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	CodexProject                                                                                  string      `json:",omitempty"`
 	Activity                                                                                      int64       `json:",omitempty"`
 	Discussion                                                                                    string      `json:",omitempty"`
 	ModelChoice                                                                                   string      `json:",omitempty"`
@@ -71,7 +72,9 @@ type Session struct {
 	Items                                                                                         []Item `json:"-"`
 }
 type View struct {
-	LatestReply        string `json:",omitempty"`
+	Patch              *MessagePatch `json:",omitempty"`
+	Timing             *TurnLatency  `json:",omitempty"`
+	LatestReply        string        `json:",omitempty"`
 	LocalArchiveReason string
 	Seq                int64
 	Session
@@ -85,6 +88,10 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	warmSeq                                                     int64
+	ObservedSeq                                                 int64 `json:",omitempty"`
+	verified                                                    int64
+	entered                                                     time.Time
 	attempt                                                     *resumeAttempt
 	expectedTask                                                string
 	expectedRevision                                            int
@@ -100,6 +107,7 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	changed          chan struct{}
 	boardCache       boardCache
 	scans            map[string]catalogBatch
 	scanLock         sync.Mutex
@@ -134,6 +142,8 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	updates                        []changeSpan
+	timing                         turnTiming
 	observation                    turnObservation
 	mergeBoardAlias                bool
 	latestReply                    string
@@ -331,6 +341,9 @@ func (a *session) put(it Item) {
 	}
 	if it.ExecutionID != "" && it.ExecutionID == a.ExecutionID && it.Turn == a.Turn && (it.Role == "assistant" || it.Role == "tool") {
 		a.observation.Receipt = ""
+		if it.Role == "assistant" && it.Text != "" && it.ExecutionID == a.timing.execution && a.timing.FirstTextMs == 0 {
+			a.timing.FirstTextMs = max(1, time.Since(a.timing.entered).Milliseconds())
+		}
 	}
 	if it.Role == "assistant" && it.Model == "" {
 		if ok {
@@ -441,7 +454,13 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 	}
 	a.mergeBoardAlias = false
 	s.seq = n
+	a.recordChanges(n)
 	a.seq = n
+	select {
+	case s.changed <- struct{}{}:
+	default:
+	}
+	s.trackIdle(a)
 	clear(a.dirty)
 	if a.TaskID != "" && len(a.states) > 0 {
 		s.wake()
@@ -462,7 +481,9 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 func (s *Service) Snapshot() (Snapshot, error) { return s.ReadEvents(-1) }
 
 // Coalesced latest projections for every session touched after the caller's cursor.
-func (s *Service) ReadEvents(after int64) (Snapshot, error) {
+func (s *Service) ReadEvents(after int64) (Snapshot, error)  { return s.readEvents(after, false) }
+func (s *Service) ReadChanges(after int64) (Snapshot, error) { return s.readEvents(after, true) }
+func (s *Service) readEvents(after int64, incremental bool) (Snapshot, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.broken || s.closed {
@@ -477,7 +498,19 @@ func (s *Service) ReadEvents(after int64) (Snapshot, error) {
 		if a.seq <= after && after <= s.seq {
 			continue
 		}
-		v := View{LatestReply: a.latestReply, LocalArchiveReason: localArchiveReason(a), Seq: a.seq, Session: a.Session, Messages: slices.Clone(a.Items)}
+		var patch *MessagePatch
+		offset := 0
+		if incremental && after > 0 && after < s.seq {
+			patch = a.patchFrom(after)
+			if patch != nil {
+				offset = patch.Offset
+			}
+		}
+		v := View{Patch: patch, LatestReply: a.latestReply, LocalArchiveReason: localArchiveReason(a), Seq: a.seq, Session: a.Session, Messages: slices.Clone(a.Items[offset:])}
+		if a.timing.FirstTextMs > 0 {
+			copy := a.timing.TurnLatency
+			v.Timing = &copy
+		}
 		v.Queue = slices.Clone(a.Queue)
 		for i := range v.Queue {
 			v.Queue[i].Files = fileLabels(v.Queue[i].Files)
@@ -496,6 +529,10 @@ func (s *Service) ReadEvents(after int64) (Snapshot, error) {
 func Close(s *Service) {
 	s.mu.Lock()
 	s.closed = true
+	if s.changed != nil {
+		close(s.changed)
+		s.changed = nil
+	}
 	if s.scanning != nil {
 		s.scanning()
 	}
@@ -510,6 +547,9 @@ func Close(s *Service) {
 			a.checkCancel()
 		}
 		if a.link != nil {
+			if a.link.idle != nil {
+				a.link.idle.Stop()
+			}
 			a.link.cancel()
 		}
 	}

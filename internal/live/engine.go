@@ -6,6 +6,7 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"time"
 )
 
 type action struct {
@@ -17,8 +18,9 @@ type object map[string]any
 // Dispatch validates against current state, commits the intent, then releases it to
 // this session's private writer. Never hold the service mutex during pipe I/O.
 func (s *Service) Dispatch(c Command) (string, error) {
+	c.entered = time.Now()
 	if c.Action == "send" {
-		if err := s.prepareNativeSend(c); err != nil {
+		if err := s.prepareNativeSend(&c); err != nil {
 			return "", err
 		}
 	}
@@ -64,6 +66,36 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", unavailable
 	}
 	a := s.sessions[c.Session]
+	if c.warmSeq != 0 && (!canWarm(a) || a.seq != c.warmSeq) {
+		return "", stale
+	}
+	if c.warmSeq != 0 {
+		// Browsing the sidebar must not leave a CLI running for every row.
+		preparing := 0
+		for _, candidate := range s.sessions {
+			if candidate.link != nil && candidate.link.warm {
+				preparing++
+			}
+		}
+		if preparing >= 2 {
+			return "", stale
+		}
+	}
+	if a != nil && a.Namespace != "" && c.Agent == "codex" && (c.Action == "resume" || c.Action == "send") {
+		prefs, e := s.preferences()
+		if e != nil || prefs.Products["codex"].Disconnected {
+			return "", stale
+		}
+		if c.Action == "resume" && c.warmSeq != 0 && !info.Usable() {
+			return "", stale
+		}
+		if c.Action == "send" && a.link != nil && c.ObservedSeq != 0 && c.ObservedSeq < a.link.addedAt {
+			return "", errors.New("原会话有新消息，请先阅读后再发送")
+		}
+	}
+	if c.verified != 0 && (a == nil || a.seq != c.verified || a.State != "ready" || a.checking || a.waiting() || a.PendingNative) {
+		return "", stale
+	}
 	if c.attempt != nil && (a == nil || a.seq != c.attempt.revision || a.State != "ready" || a.PendingNative || a.waiting() || a.unconfirmed() || len(a.Queue) > 0) {
 		return "", stale
 	}
@@ -390,8 +422,15 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	if err = s.commit(a, &c); err != nil {
 		return "", err
 	}
+	if !c.entered.IsZero() && (c.Action == "new" || c.Action == "send") {
+		a.timing = turnTiming{entered: c.entered, execution: it.ExecutionID, TurnLatency: TurnLatency{Command: c.ID, PreparedMs: time.Since(c.entered).Milliseconds()}}
+	}
+	if c.Action == "send" && a.link != nil {
+		a.link.warm = false
+	}
 	if start {
 		s.connectFirst(a)
+		a.link.warm = c.warmSeq != 0
 	} else if call.method != "" {
 		a.post(call)
 	}
@@ -487,6 +526,9 @@ func (a *session) disconnect(msg string) {
 		msg = "DSH 原生队列待核实，未重新派发"
 	}
 	if a.link != nil {
+		if a.link.idle != nil {
+			a.link.idle.Stop()
+		}
 		a.link.cancel()
 		a.link = nil
 	}

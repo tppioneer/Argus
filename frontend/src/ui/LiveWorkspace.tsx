@@ -103,7 +103,10 @@ type Props = {
 }
 export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Props) {
   const { drafts } = memory
-  const [data, update] = useState<Awaited<ReturnType<typeof livePort.snapshot>>>()
+  const [data, setData] = useState<Awaited<ReturnType<typeof livePort.snapshot>>>()
+  const update = useCallback((next: Awaited<ReturnType<typeof livePort.snapshot>>) => {
+    setData((old) => (old && old.Seq > next.Seq ? old : next))
+  }, [])
   const [id, select] = useState(memory.session)
   const [projectID, selectProject] = useState(memory.project)
   const [rules, updateRules] = useState<
@@ -222,6 +225,26 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const project = projects.find((p) => p.ID === projectID)
   const local = projects.find((p) => p.Directory === data?.Directory)
   const unread = useUnreadReplies(data?.Sessions, wb.page || bots || catalog || dialog ? '' : id)
+  const requestedWarm = useRef('')
+  // Preparing is tied to explicit navigation, never startup, polling or a
+  // change of state such as the user's manual Disconnect.
+  useEffect(() => {
+    if (!id || requestedWarm.current !== id || !session || bots || catalog || wb.page) return
+    if (
+      session.State !== 'offline' ||
+      !session.Namespace ||
+      session.Installation.Agent !== 'codex'
+    ) {
+      requestedWarm.current = ''
+      return
+    }
+    const timer = window.setTimeout(() => {
+      requestedWarm.current = ''
+      if (!sending.current && !document.hidden)
+        void host('PrepareConversation', id, session.Seq).catch(() => {})
+    }, 180)
+    return () => window.clearTimeout(timer)
+  }, [id, session?.Seq, bots, catalog, wb.page?.id])
   const offline = session?.State === 'offline'
   const [preferred] = useState<string[]>(() =>
     JSON.parse(localStorage.getItem('argus-agents') || '[]'),
@@ -409,7 +432,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const reviewing = session?.Changes?.find((x) => x.CommandID === side)
   const attachments = useAttachments(memory.files, key, busy, report)
   const restoreOnSend =
-    offline &&
+    (offline || (session?.State === 'connecting' && session.Namespace && agentId === 'codex')) &&
     canResume &&
     !!session?.Thread &&
     !session.PendingNative &&
@@ -617,6 +640,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     showBots(false)
     readCode(undefined)
     memory.project = pid
+    requestedWarm.current = sid !== id ? sid : ''
     memory.session = sid
     selectProject(pid)
     select(sid)
@@ -625,6 +649,23 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   }
   const manage = () => open('projects')
   const settings = () => open('settings')
+  const started = useRef<{ command: string; at: number } | undefined>(undefined)
+  useLayoutEffect(() => {
+    const timing = session?.Timing,
+      start = started.current
+    if (!timing || !start || timing.Command !== start.command) return
+    started.current = undefined
+    const committed = performance.now()
+    requestAnimationFrame(() => {
+      console.debug('Argus chat (ms)', {
+        prepared: timing.PreparedMs,
+        submitted: timing.SubmitMs,
+        firstText: timing.FirstTextMs,
+        render: Math.round(committed - start.at),
+        frame: Math.round(performance.now() - start.at),
+      })
+    })
+  }, [session?.Timing])
   async function submit(action: Intent, target = '') {
     if (sending.current || failure) return
     const include = ['new', 'send', 'enqueue', 'steer'].includes(action)
@@ -637,9 +678,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     lock(true)
     report('')
     try {
+      const command = crypto.randomUUID()
+      if (action === 'new' || action === 'send')
+        started.current = { command, at: performance.now() }
       const next = await livePort.dispatch(
         {
-          ID: crypto.randomUUID(),
+          ID: command,
+          ObservedSeq: session?.Seq,
           ProjectID: projectID,
           Isolated: action === 'new' && isolated,
           Agent: agentId,

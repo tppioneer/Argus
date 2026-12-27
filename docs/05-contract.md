@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+[PERF-03–07 · 续聊性能](134-live-chat-latency.md)　新增准备连接、可恢复的消息差量及无正文事件。旧快照继续可用。
+
 [SB-01 · 侧边栏 V3](133-sidebar-v3.md)　宿主接口保持不变，复用 SearchCatalog、同步索引、项目与会话快照。仅在显式导航时解析会话。
 
 **WB-11**　BoardCard.Source 取 local、index 或 unavailable。索引卡片使用 Phase=空闲、Group=other，Summary 留空以展示项目名。Observed 为项目最近同步时间，Activity 为会话活动时间，均以 Unix 毫秒表示。

@@ -60,6 +60,7 @@ func main() {
 		},
 	})
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		live.OnChanges(codex, func() { app.Event.Emit("argus:live") })
 		w, h := 1340, 836
 		if screen := app.Screen.GetPrimary(); screen != nil {
 			w = min(w, screen.WorkArea.Width)

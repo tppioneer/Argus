@@ -172,7 +172,14 @@ export function useSubscriptions(
   async function open(e: Entry) {
     const meta = e.meta,
       s = e.local
-    if (!meta || (s && (s.State !== 'offline' || s.ExecutionID || s.Queue?.length))) {
+    if (
+      !meta ||
+      (s &&
+        (s.State !== 'offline' ||
+          s.ExecutionID ||
+          s.Queue?.length ||
+          (s.Namespace && s.Installation.Agent === 'codex' && meta.Session === s.ID)))
+    ) {
       if (s) pick(s.ProjectID, s.ID)
       return
     }

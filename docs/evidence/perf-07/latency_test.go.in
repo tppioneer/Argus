@@ -1,0 +1,173 @@
+package live
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+var tick atomic.Int64
+
+func lat(s string)         { fmt.Printf("%9.2f %s\n", float64(time.Now().UnixNano()-tick.Load())/1e6, s) }
+func restart(label string) { tick.Store(time.Now().UnixNano()); lat("CASE " + label) }
+func TestLatency(t *testing.T) {
+	root := t.TempDir()
+	check := func(e error) {
+		if e != nil {
+			t.Fatal(e)
+		}
+	}
+	exe := os.Getenv("ARGUS_TEST_CODEX")
+	if !filepath.IsAbs(exe) {
+		t.Fatal("set ARGUS_TEST_CODEX to an absolute CLI path")
+	}
+	home := filepath.Join(root, "codex")
+	check(os.Mkdir(home, 0700))
+	t.Setenv("CODEX_HOME", home)
+	t.Setenv("HOME", root)
+	t.Setenv("OPENAI_API_KEY", "")
+	t.Setenv("CODEX_API_KEY", "")
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/responses" {
+			http.NotFound(w, r)
+			return
+		}
+		lat("model.in")
+		io.Copy(io.Discard, r.Body)
+		n := calls.Add(1)
+		text := "OK-" + strings.Repeat("测试结果已记录。", 100)
+		id := fmt.Sprintf("msg_%d", n)
+		w.Header().Set("Content-Type", "text/event-stream")
+		emit := func(name string, data object) {
+			data["type"] = name
+			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", name, encode(data))
+			w.(http.Flusher).Flush()
+		}
+		resp := object{"id": fmt.Sprintf("resp_%d", n), "status": "in_progress", "output": []object{}}
+		item := object{"id": id, "type": "message", "role": "assistant", "content": []object{}}
+		emit("response.created", object{"response": resp})
+		emit("response.output_item.added", object{"output_index": 0, "item": item})
+		delta := func(t string) {
+			emit("response.output_text.delta", object{"item_id": id, "output_index": 0, "content_index": 0, "delta": t})
+		}
+		delta(text[:2])
+		delta(text[2:])
+		item["content"] = []object{{"type": "output_text", "text": text}}
+		emit("response.output_item.done", object{"output_index": 0, "item": item})
+		resp["status"] = "completed"
+		resp["output"] = []object{item}
+		emit("response.completed", object{"response": resp})
+	}))
+	defer srv.Close()
+	cfg := fmt.Sprintf("model = \"gpt-5.4\"\nmodel_provider = \"argus\"\n[model_providers.argus]\nname = \"Argus\"\nbase_url = %q\nwire_api = \"responses\"\n", srv.URL+"/v1")
+	check(os.WriteFile(filepath.Join(home, "config.toml"), []byte(cfg), 0600))
+	dir := filepath.Join(root, "project")
+	check(os.Mkdir(dir, 0700))
+	restart("cli")
+	cmd := exec.Command(exe, "exec", "--skip-git-repo-check", "--sandbox", "read-only", "hello")
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatal(err, string(out))
+	}
+	restart("discover")
+	s, e := open(filepath.Join(root, "argus"), []string{exe})
+	check(e)
+	defer Close(s)
+	p, e := s.register(dir)
+	check(e)
+	info, e := s.InspectAgent("codex", exe, false)
+	check(e)
+	t.Log(info.Version, info.Reason, info.ModelIssue)
+	preview, e := s.DiscoverSync(DiscoverRequest{Agents: []string{"codex"}})
+	check(e)
+	if len(preview.Projects) != 1 {
+		t.Fatal(len(preview.Projects))
+	}
+	apply := ApplyRequest{Scan: preview.Scan, Auto: true}
+	for _, src := range preview.Projects[0].Sources {
+		apply.Tokens = append(apply.Tokens, src.Token)
+	}
+	_, e = s.ApplySync(apply)
+	check(e)
+	st, e := s.SubscriptionState()
+	check(e)
+	if len(st.Rows) != 1 {
+		t.Fatal(len(st.Rows))
+	}
+	restart("indexed")
+	id, e := s.OpenIndexed(st.Rows[0].ID)
+	check(e)
+	lat("opened")
+	run := func(label, kind, id string) string {
+		restart(label)
+		c := Command{ID: uid(), Action: "send", Text: label, Session: id, Agent: "codex", ProjectID: p.ID, Directory: dir, Program: exe}
+		if kind == "resume" {
+			r := s.ResumeAndSend(c)
+			if r.Problem != "" {
+				t.Fatal(r.Problem)
+			}
+			id = r.ID
+		} else {
+			c.Action = kind
+			id, e = s.Dispatch(c)
+			check(e)
+		}
+		lat("dispatch.return")
+		for end := time.Now().Add(20 * time.Second); time.Now().Before(end); {
+			snap, e := s.Snapshot()
+			check(e)
+			for _, v := range snap.Sessions {
+				if v.ID == id {
+					if v.State == "offline" {
+						t.Fatal(v.Notice)
+					}
+					if v.State == "ready" && v.ExecutionID == "" {
+						lat("finished")
+						return id
+					}
+				}
+			}
+			time.Sleep(time.Millisecond * 4)
+		}
+		t.Fatal("not ready")
+		return ""
+	}
+	run("import-cold", "resume", id)
+	run("import-warm", "send", id)
+	local := run("argus-new", "new", "")
+	run("argus-warm", "send", local)
+	closeOne := func(id string) {
+		_, e = s.Dispatch(Command{ID: uid(), Action: "close", Session: id, Agent: "codex", ProjectID: p.ID, Directory: dir, Program: exe})
+		check(e)
+		time.Sleep(250 * time.Millisecond)
+	}
+	closeOne(local)
+	run("argus-cold", "resume", local)
+	if os.Getenv("ARGUS_LONG") != "1" {
+		closeOne(id)
+		run("import-reopen", "resume", id)
+		return
+	}
+	for j := 0; j < 58; j++ {
+		run("filler", "send", id)
+	}
+	closeOne(id)
+	restart("index-long")
+	_, e = s.OpenIndexed(st.Rows[0].ID)
+	check(e)
+	lat("opened")
+	for j := 0; j < 3; j++ {
+		run("import-long", "resume", id)
+		run("warm-long", "send", id)
+		closeOne(id)
+	}
+}

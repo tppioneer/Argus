@@ -28,6 +28,8 @@ export type LiveItem = {
   State: string
 }
 export type LiveSession = {
+  Patch?: { Base: number; Offset: number; Total: number }
+  Timing?: { Command: string; PreparedMs: number; SubmitMs: number; FirstTextMs: number }
   Activity?: number
   LatestReply?: string
   LocalArchiveReason?: string
@@ -97,6 +99,7 @@ export type Intent =
   | 'close'
   | 'review'
 type Command = {
+  ObservedSeq?: number
   Isolated?: boolean
   Origin?: string
   TransferScope?: string
@@ -147,31 +150,79 @@ export const livePort = {
       cursor = -1,
       projectStamp = ''
     const sessions = new Map<string, LiveSession>()
+    let reading = false,
+      pending = false
+    function wake() {
+      if (closed) return
+      if (reading) {
+        pending = true
+        return
+      }
+      window.clearTimeout(timer)
+      void read()
+    }
+    function merge(snap: Snapshot): LiveSession[] | undefined {
+      const batch: LiveSession[] = []
+      for (const row of snap.Sessions) {
+        const { Patch, ...entry } = row
+        if (Patch) {
+          const prior = sessions.get(row.ID)
+          const messages = prior?.Messages ?? []
+          const suffix = row.Messages ?? []
+          if (
+            prior?.Seq !== Patch.Base ||
+            Patch.Offset < 0 ||
+            Patch.Offset > messages.length ||
+            Patch.Offset + suffix.length !== Patch.Total
+          )
+            return
+          entry.Messages = messages.slice(0, Patch.Offset).concat(suffix)
+        }
+        batch.push(entry)
+      }
+      return batch
+    }
     async function read() {
+      reading = true
       try {
-        const snap: Snapshot =
-          cursor < 0 ? await livePort.snapshot() : await call<Snapshot>('ReadEvents', cursor)
+        let snap =
+          cursor < 0 ? await livePort.snapshot() : await call<Snapshot>('ReadChanges', cursor)
         if (closed) return
+        let batch = merge(snap)
+        if (!batch) {
+          snap = await livePort.snapshot()
+          if (closed) return
+          sessions.clear()
+          batch = snap.Sessions
+          cursor = -1
+        }
         const stamp = JSON.stringify(snap.Projects)
         if (cursor !== snap.Seq || stamp !== projectStamp) {
           projectStamp = stamp
           if (cursor > snap.Seq) sessions.clear()
-          for (const s of snap.Sessions) s.Detached ? sessions.delete(s.ID) : sessions.set(s.ID, s)
+          for (const s of batch) s.Detached ? sessions.delete(s.ID) : sessions.set(s.ID, s)
           const list = [...sessions.values()].sort((a, b) => b.Seq - a.Seq)
           update({ ...snap, Sessions: list })
           cursor = snap.Seq
         }
-        const active = [...sessions.values()].some(
-          (s) => s.State !== 'offline' && s.State !== 'ready',
-        )
-        timer = window.setTimeout(read, active ? 85 : 320)
       } catch {
         if (!closed) failed()
+      } finally {
+        reading = false
+        if (!closed) {
+          const active = [...sessions.values()].some(
+            (s) => s.State !== 'offline' && s.State !== 'ready',
+          )
+          timer = window.setTimeout(wake, pending ? 0 : active ? 85 : 320)
+          pending = false
+        }
       }
     }
-    void read()
+    const off = window.wails.Events?.On('argus:live', wake)
+    wake()
     return () => {
       closed = true
+      off?.()
       window.clearTimeout(timer)
     }
   },

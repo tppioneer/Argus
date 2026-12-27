@@ -73,7 +73,7 @@ func withCodexHistory(ctx context.Context, i agent.Installation, p Project, use 
 // The list is scoped to the current account. Read selected threads on the same
 // server instead of launching a separate process and relisting for every row.
 func walkCodex(call codexRPC, i agent.Installation, scope []Project, ns, profile string, catalog codexCatalog, visit func(nativeRow, string) bool) error {
-	params := object{"limit": 100, "modelProviders": []string{}, "sourceKinds": []string{"cli", "vscode", "appServer", "exec"}, "currentAccountOnly": true}
+	params := accountThreads()
 	seen := map[string]bool{}
 	for {
 		var page struct {

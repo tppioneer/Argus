@@ -202,6 +202,9 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 	}
 	// Configuration and MCP responses have their own schemas. Never decode an
 	// inventory as conversation turns or keep the effective config in a view.
+	if c.method == "thread/list" && a.link != nil && a.link.recovery != nil {
+		return a.findBoundThread(c, f.Result)
+	}
 	if c.method == "config/read" {
 		var r struct {
 			Config *struct {
@@ -245,11 +248,24 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 			return none, true, a.nativeStatus("unavailable")
 		}
 		a.Profile = profile
+		if a.link != nil && a.link.recovery != nil {
+			if a.Namespace != c.id {
+				return none, true, a.nativeStatus("unavailable")
+			}
+			return action{"thread/list", "", accountThreads()}, true, ""
+		}
 		if a.Thread != "" {
 			return action{"thread/read", "", object{"threadId": a.Thread, "includeTurns": false}}, true, ""
 		}
 		return a.readConfig(), true, ""
 	case "thread/read":
+		if a.link != nil && a.link.recovery != nil && c.id != "full" {
+			var metadata struct{ Thread codexRecord }
+			if json.Unmarshal(f.Result, &metadata) != nil || !a.link.recovery.matches(metadata.Thread, a.Session) {
+				return none, true, "原生线程来源、模型或占用状态已变化，请先核对"
+			}
+			a.link.recovery.path = metadata.Thread.Path
+		}
 		if r.Thread.ID != a.Thread {
 			return none, true, "原生线程标识不匹配"
 		}
@@ -263,7 +279,7 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 			return none, true, a.nativeStatus("archived")
 		}
 		if c.id == "full" {
-			return a.history(r.Thread.Turns, "")
+			return a.acceptHistory(r.Thread.Turns, "")
 		}
 		return a.readConfig(), false, ""
 	case "thread/start", "thread/resume":
@@ -281,7 +297,7 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 		a.Provider = r.ModelProvider
 		return inventory(r.Thread.ID, c.method), true, ""
 	case "thread/turns/list":
-		return a.history(r.Data, r.NextCursor)
+		return a.acceptHistory(r.Data, r.NextCursor)
 	case "turn/start", "turn/steer":
 		id := r.Turn.ID
 		if c.method == "turn/steer" {

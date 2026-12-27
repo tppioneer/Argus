@@ -104,7 +104,10 @@ func (s *Service) releaseFirstTurns() {
 
 func (s *Service) connectFirst(a *session) {
 	ctx, cancel := context.WithCancel(context.Background())
-	l := &link{stopped: make(chan struct{}), cancel: cancel, out: make(chan action, 8)}
+	l := &link{probes: make(chan *readQuery), ready: make(chan struct{}), stopped: make(chan struct{}), cancel: cancel, out: make(chan action, 8)}
+	if a.Namespace != "" {
+		l.recovery = &threadRecovery{seen: map[string]bool{}}
+	}
 	a.link = l
 	s.wg.Add(1)
 	go s.run(ctx, a, l, a.Program, a.Directory)

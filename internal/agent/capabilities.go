@@ -122,6 +122,18 @@ func (c *Catalog) Preferred(include func(string) bool) []Installation {
 
 func (c *Catalog) Inspect(id, path string, force bool) Installation {
 	if path != "" {
+		// Only a previously discovered executable with the same file identity
+		// can skip PATH enumeration. Explicit rescans still rediscover candidates.
+		if id == "codex" && !force {
+			c.mu.Lock()
+			old, ok := c.cache[id+"\x00"+path]
+			c.mu.Unlock()
+			if ok && old.info.Usable() && old.info.ModelIssue == "" {
+				if info, e := os.Stat(path); e == nil && sameFile(old.identity, info) {
+					return old.info
+				}
+			}
+		}
 		if list := c.Scan(id, path, force); len(list) > 0 {
 			return list[0]
 		}

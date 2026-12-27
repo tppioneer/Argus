@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
+	"path/filepath"
 
 	"sync/atomic"
 	"time"
@@ -17,6 +18,14 @@ type frame struct {
 	Params, Result, Error json.RawMessage
 }
 type link struct {
+	warm     bool
+	idle     *time.Timer
+	added    bool
+	addedAt  int64
+	ready    chan struct{}
+	probes   chan *readQuery
+	recovery *threadRecovery
+
 	private string
 	stopped chan struct{}
 	pid     atomic.Int64
@@ -101,6 +110,9 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 	// EOF asks Codex to finish its local rollout before the job is reclaimed.
 	cmd.Cancel = in.Close
 	cmd.WaitDelay = 3 * time.Second
+	if l.recovery != nil {
+		l.recovery.exe, _ = os.Stat(program)
+	}
 	if err = cmd.Start(); err != nil {
 		return
 	}
@@ -130,6 +142,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 			}
 		}
 	}()
+	queries := map[string]*readQuery{}
 	pending := map[string]waiting{}
 	defer func() {
 		for _, w := range pending {
@@ -140,6 +153,13 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		if c.method == "@reply" {
 			return json.NewEncoder(in).Encode(object{"id": json.RawMessage(c.id), "result": c.params}) == nil
 		}
+		if c.method == "turn/start" {
+			s.mu.Lock()
+			if c.id == a.timing.Command && a.link == l && !a.timing.entered.IsZero() {
+				a.timing.SubmitMs = time.Since(a.timing.entered).Milliseconds()
+			}
+			s.mu.Unlock()
+		}
 		msg := object{"method": c.method, "params": c.params}
 		if c.method != "initialized" {
 			id := uid()
@@ -148,13 +168,19 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 		return json.NewEncoder(in).Encode(msg) == nil
 	}
-	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.143"}, "capabilities": object{"experimentalApi": true}}}) {
+	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.144"}, "capabilities": object{"experimentalApi": true}}}) {
 		return
 	}
 	for {
 		select {
 		case <-ctx.Done():
 			return
+		case q := <-l.probes:
+			id := uid()
+			queries[id] = q
+			if json.NewEncoder(in).Encode(object{"method": q.method, "params": q.params, "id": id}) != nil {
+				return
+			}
 		case c := <-l.out:
 			if !send(c) {
 				return
@@ -171,6 +197,11 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 			if f.Method == "" {
 				var id string
 				if json.Unmarshal(f.ID, &id) != nil {
+					continue
+				}
+				if q := queries[id]; q != nil {
+					delete(queries, id)
+					q.response <- f
 					continue
 				}
 				w, ok := pending[id]
@@ -191,6 +222,13 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 				s.mu.Unlock()
 				return
 			}
+			if l.recovery != nil && c.method == "initialize" {
+				var hello result
+				if json.Unmarshal(f.Result, &hello) == nil {
+					l.recovery.home = hello.CodexHome
+					l.recovery.auth, _ = os.Stat(filepath.Join(hello.CodexHome, "auth.json"))
+				}
+			}
 			before := a.Installation.Features
 			next, changed, why := a.receive(c, f)
 			if before != a.Installation.Features {
@@ -207,6 +245,10 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 				}
 			}
 			if err == nil {
+				if l.ready != nil && a.State == "ready" {
+					close(l.ready)
+					l.ready = nil
+				}
 				a.post(next)
 			}
 			s.mu.Unlock()
