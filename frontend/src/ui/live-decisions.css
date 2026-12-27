@@ -167,3 +167,8 @@
   padding: 20px;
   background: var(--argus-chat-surface);
 }
+.native-permission { padding: 12px; overflow-wrap: anywhere; }
+.native-permission pre {
+  max-height: 30vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  background: var(--argus-chat-bg); border-radius: 8px; padding: 12px;
+}

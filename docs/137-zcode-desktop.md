@@ -1,5 +1,7 @@
 # ZCode 桌面版接入
 
+
+从 0.6.0.158 起，原生授权、执行者权限及桌面版 Bot 会话隔离以[原生授权设计](138-native-permissions.md)为准。
 [OpenSpec](../openspec/changes/connect-zcode-desktop/design.md) · [计划](02-roadmap.md)
 
 ## 设计与契约

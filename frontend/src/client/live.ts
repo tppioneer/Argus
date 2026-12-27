@@ -237,6 +237,8 @@ export type LiveQuestion = {
   Options: { Label: string; Description: string }[] | null
 }
 export type LiveDecision = {
+  Permission?: boolean
+  Origin?: string
   WaitingSince?: number
   ID: string
   SessionID: string

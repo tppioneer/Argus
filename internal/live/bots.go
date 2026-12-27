@@ -16,6 +16,7 @@ type BotExample struct {
 	Hidden            bool
 }
 type ProjectBot struct {
+	Removed                      bool `json:",omitempty"`
 	Limit                        int
 	ID, Name, ProjectID, Program string
 	Host, Worker                 BotRole
@@ -35,7 +36,7 @@ func (s *Service) botProject(id string) (Project, error) {
 func (s *Service) bot(id string) (ProjectBot, error) {
 	var b ProjectBot
 	var raw []byte
-	if s.db.QueryRow("SELECT data FROM project_bots WHERE id=?", id).Scan(&raw) != nil || json.Unmarshal(raw, &b) != nil {
+	if s.db.QueryRow("SELECT data FROM project_bots WHERE id=?", id).Scan(&raw) != nil || json.Unmarshal(raw, &b) != nil || b.Removed {
 		return b, stale
 	}
 	return b, nil
@@ -57,6 +58,9 @@ func (s *Service) ProjectBots() ([]ProjectBot, error) {
 		var b ProjectBot
 		if rows.Scan(&raw) != nil || json.Unmarshal(raw, &b) != nil {
 			return nil, unavailable
+		}
+		if b.Removed {
+			continue
 		}
 		if b.Limit == 0 {
 			b.Limit = 3
@@ -101,7 +105,13 @@ func (s *Service) SaveBot(input ProjectBot) (ProjectBot, error) {
 	}
 	if b.Revision == 0 {
 		b.ID = uid()
-		b.Limit = 3
+		b.Removed = false
+		if b.Limit == 0 {
+			b.Limit = 3
+		}
+		if b.Limit < 1 || b.Limit > 8 {
+			return ProjectBot{}, errors.New("并发数需在 1 到 8 之间")
+		}
 	}
 	b.Revision++
 	result, err := s.db.Exec("INSERT INTO project_bots VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,data=excluded.data WHERE project_bots.revision=excluded.revision-1", b.ID, b.ProjectID, b.Revision, string(encode(b)))
@@ -112,4 +122,74 @@ func (s *Service) SaveBot(input ProjectBot) (ProjectBot, error) {
 		return ProjectBot{}, stale
 	}
 	return b, nil
+}
+
+// Keep foreign keys and audit receipts. Only the owner and its conversations
+// leave navigation, atomically with removing the drafts.
+func (s *Service) DeleteBot(project, id string, revision int) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return unavailable
+	}
+	b, e := s.bot(id)
+	if e != nil || b.ProjectID != project || b.Revision != revision {
+		return stale
+	}
+	tx, e := s.db.Begin()
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback()
+	rows, e := tx.Query("SELECT id FROM bot_conversations WHERE bot=?", id)
+	if e != nil {
+		return e
+	}
+	defer rows.Close()
+	owned := map[string]bool{}
+	for rows.Next() {
+		var topic string
+		if e = rows.Scan(&topic); e != nil {
+			return e
+		}
+		owned[topic] = true
+		if s.turnTail[topic] != nil {
+			return errors.New("主控正在处理对话，请结束后再删除")
+		}
+	}
+	if e = rows.Err(); e != nil {
+		return e
+	}
+	for _, a := range s.sessions {
+		if a.BatchID == "" && !owned[a.Discussion] || a.ExecutionID == "" && !a.waiting() && len(a.Queue) == 0 && !a.shipping() {
+			continue
+		}
+		var worker bool
+		if e = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM bot_batches WHERE id=? AND bot=?)", a.BatchID, id).Scan(&worker); e != nil {
+			return e
+		}
+		if worker || owned[a.Discussion] {
+			return errors.New("仍有运行中或待确认的子会话，请先处理")
+		}
+	}
+	var active, wakes int
+	if e = tx.QueryRow(`SELECT (SELECT count(*) FROM bot_batches WHERE bot=? AND coalesce(json_extract(data,'$.State'),'') NOT IN ('done','cancelled')),
+ (SELECT count(*) FROM bot_wakes w JOIN bot_conversations c ON c.id=w.conversation WHERE c.bot=? AND w.state IN ('pending','ready','started'))`, id, id).Scan(&active, &wakes); e != nil {
+		return e
+	}
+	if active > 0 {
+		return errors.New("还有未结束的批次，请先在项目任务中完成或取消")
+	}
+	if wakes > 0 {
+		return errors.New("主控正在等待汇总，请完成汇总后再删除")
+	}
+	b.Removed = true
+	b.Revision++
+	if _, e = tx.Exec("UPDATE bot_conversations SET removed=1,draft='',revision=revision+1 WHERE bot=?", id); e != nil {
+		return e
+	}
+	if _, e = tx.Exec("UPDATE project_bots SET revision=?, data=? WHERE id=?", b.Revision, string(encode(b)), id); e != nil {
+		return e
+	}
+	return tx.Commit()
 }

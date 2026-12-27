@@ -188,6 +188,15 @@ func (s *Service) taskProjection(rows []Batch) {
 			if t.State == "running" {
 				active++
 				if a := s.sessions[t.SessionID]; a != nil && a.ExecutionID == t.ExecutionID {
+					t.Stage = map[string]string{"connecting": "正在连接", "starting": "正在发送", "running": "执行中", "waiting_model": "已入队"}[a.State]
+					if a.State == "starting" && a.link != nil && a.link.submitted != "" {
+						if idx, ok := a.index[a.link.submitted]; ok && a.Items[idx].ExecutionID == t.ExecutionID {
+							t.Stage = "指令已发送"
+						}
+					}
+					if a.waiting() {
+						t.Stage = "等待确认"
+					}
 					for _, m := range a.Items {
 						if m.ExecutionID == t.ExecutionID && m.Role == "assistant" && m.State == "complete" {
 							t.State = "checking"
@@ -198,6 +207,7 @@ func (s *Service) taskProjection(rows []Batch) {
 			}
 			if b.State == "running" && b.eligible(*t) {
 				position++
+				t.Stage = "已入队"
 				t.QueuePosition = position
 			}
 		}

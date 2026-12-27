@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 	"time"
@@ -17,6 +18,7 @@ func TestDshAnalysis(t *testing.T) {
 		t.Skip("set ARGUS_TEST_DSH_BIN to npm .bin")
 	}
 	root := t.TempDir()
+	t.Setenv("DSH_HOME", filepath.Join(root, "profile"))
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	frame, e := os.ReadFile("testdata/dsh.sse")
 	if e != nil {
@@ -29,8 +31,8 @@ func TestDshAnalysis(t *testing.T) {
 			Model    string
 			Messages json.RawMessage
 		}
-		if json.NewDecoder(r.Body).Decode(&req) != nil || len(req.Tools) != 0 || !slices.Contains([]string{"deepseek-v4-flash", "deepseek-flash", "deepseek-v4-pro"}, req.Model) {
-			t.Error("expected tool-free local analysis")
+		if json.NewDecoder(r.Body).Decode(&req) != nil || len(req.Tools) == 0 || !slices.Contains([]string{"deepseek-v4-flash", "deepseek-flash", "deepseek-v4-pro"}, req.Model) {
+			t.Error("expected native DSH tool catalog")
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
 		if bytes.Contains(req.Messages, []byte("follow-up")) && !bytes.Contains(req.Messages, []byte("hello dsh")) {

@@ -471,18 +471,14 @@ func (a *session) start(it Item) action {
 	params := a.input(request)
 	it.Files = fileLabels(it.Files)
 	a.put(it)
-	params["environments"] = []string{}
+	if a.Planner {
+		params["environments"] = []string{}
+	}
 	if a.PreviousModel != nil && a.Model != "" {
 		params["model"] = a.Model
 	}
-	if a.Installation.Features.Questions {
-		params["collaborationMode"] = object{"mode": "plan", "settings": object{"model": a.Model, "reasoning_effort": nil, "developer_instructions": clarifyInstructions}}
-	}
 	if x := a.change(); x != nil && x.State == "planning" {
 		x.plan(params)
-	}
-	if a.WorkerAccess != "" {
-		delete(params, "collaborationMode")
 	}
 	if a.Planner {
 		if a.Discussion == "" {
@@ -490,7 +486,6 @@ func (a *session) start(it Item) action {
 		} else if a.coordinator != nil && a.coordinator.report != nil {
 			params["outputSchema"] = summarySchema()
 		}
-		delete(params, "collaborationMode")
 	}
 	return action{"turn/start", it.ID, params}
 }

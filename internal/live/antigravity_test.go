@@ -21,9 +21,7 @@ func TestAgyFlow(t *testing.T) {
 	for _, k := range []string{"HOME", "USERPROFILE"} {
 		t.Setenv(k, root)
 	}
-	if err := agySettings(true); err != nil {
-		t.Fatal(err)
-	}
+
 	s, e := open(root, []string{})
 	if e != nil {
 		t.Fatal(e)
@@ -191,10 +189,7 @@ func TestAgyHandshake(t *testing.T) {
 		t.Fatal(info.Version, info.Reason)
 	}
 	t.Log(info.Version, info.Protocol)
-	cmd, e := agyWorkerCommand(ctx, path, root)
-	if e != nil {
-		t.Fatal(e)
-	}
+	cmd := agyCommand(ctx, path, root)
 	h, e := probeACP(ctx, cmd)
 	if e != nil || !h.AgentCapabilities.MCPCapabilities.HTTP || h.AgentInfo.Name != "Antigravity ACP Server" {
 		t.Fatal("worker handshake", e)
@@ -203,7 +198,7 @@ func TestAgyHandshake(t *testing.T) {
 }
 
 // Exercise the production probe and command arguments against a signed-in
-// stdio peer. The first server process sees the policy before initialize.
+// stdio peer. Use the native profile without writing a replacement policy.
 func TestAgySetup(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("node is required for the ACP fixture")
@@ -220,7 +215,7 @@ if(args[0]==='--version') console.log('1.6.2')
 else if(args.includes('--help')) console.log('--sandbox --app-data-dir --include-default-customizations --stdio --disable-telemetry --login')
 else if(args[0]==='models') console.log("gemini-4-neon-high            Gemini Neon (High)\ngemini-4-neon-low             Gemini Neon (Low)")
 else {
- const dir=args[args.indexOf('--app-data-dir')+1]
+ const dir='antigravity-cli'
  fs.readFileSync(require('path').join(process.env.HOME,'.gemini',dir,'settings.json'))
  require('readline').createInterface({input:process.stdin}).on('line',line=>{
   const {id,method}=JSON.parse(line)
@@ -234,6 +229,13 @@ else {
 	if err := os.WriteFile(path, []byte(peer), 0600); err != nil {
 		t.Fatal(err)
 	}
+	dir := filepath.Join(root, ".gemini", "antigravity-cli")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte("{}"), 0600); err != nil {
+		t.Fatal(err)
+	}
 	check := func() os.FileInfo {
 		t.Helper()
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -242,10 +244,8 @@ else {
 		if !info.Usable() || info.SetupStage != "ready" || info.Account != "已登录" || info.LoginAction != "" || info.DefaultModel != "gemini-4-neon-high" || strings.Join(info.Models, ",") != "gemini-4-neon-high,gemini-4-neon-low" || info.ModelSource != "ACP + agy models" {
 			t.Fatal(info)
 		}
-		if err := agySettings(false); err != nil {
-			t.Fatal(err)
-		}
-		file, err := os.Stat(filepath.Join(root, ".gemini", "argus-acp", "settings.json"))
+
+		file, err := os.Stat(filepath.Join(root, ".gemini", "antigravity-cli", "settings.json"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -254,6 +254,6 @@ else {
 	first := check()
 	again := check()
 	if !os.SameFile(first, again) || !first.ModTime().Equal(again.ModTime()) {
-		t.Fatal("expected to reuse dedicated profile")
+		t.Fatal("expected original profile to be preserved")
 	}
 }

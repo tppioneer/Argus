@@ -408,13 +408,50 @@ export function botFixture(scene: number) {
           result = ['dsh', 'opencode-acp'].map((Agent) => ({ Agent }))
           break
         case 'ProjectBots':
-          result = bots
+          result = [...bots]
           break
+        case 'BotCounts':
+          result = Object.fromEntries(
+            bots.map((b) => {
+              const group = batches.filter((x) => x.BotID === b.ID)
+              const tasks = [
+                ...new Map(group.flatMap((x) => x.Tasks || []).map((t) => [t.ID, t])).values(),
+              ]
+              const count = (...states: string[]) =>
+                tasks.filter((t) => states.includes(t.State)).length
+              const Running = count('running', 'checking'),
+                Done = count('verified', 'analyzed', 'scoped')
+              const Queued = count('ready'),
+                Failed = count('failed', 'interrupted', 'unavailable', 'unconfirmed')
+              return [
+                b.ID,
+                {
+                  Conversations: threads.filter((x) => x.BotID === b.ID).length,
+                  Used: Running,
+                  Done,
+                  Running,
+                  Queued,
+                  Failed,
+                  Active: group.some((x) => ['running', 'paused'].includes(x.State)),
+                  Pending: tasks.length - Running - Done - Queued - Failed,
+                },
+              ]
+            }),
+          )
+          break
+        case 'DeleteBot': {
+          const i = bots.findIndex((b) => b.ID === args[1])
+          if (batches.some((b) => b.BotID === args[1] && !['done', 'cancelled'].includes(b.State)))
+            throw new Error('请先结束活动任务')
+          if (i >= 0) bots.splice(i, 1)
+          for (const c of threads) if (c.BotID === args[1]) c.Draft = ''
+          break
+        }
         case 'BotBatches':
           result = batches
           break
         case 'InitialBotConversation':
-          result = threads[0] || { ID: '' }
+          result = threads.find((c) => c.BotID === args[0]) || { ID: '' }
           break
         case 'DeleteBotConversation': {
           const i = threads.findIndex((c) => c.BotID === args[1] && c.ID === args[2])
@@ -422,17 +459,32 @@ export function botFixture(scene: number) {
           break
         }
         case 'BotConversations':
-          result = threads
+          result = threads.filter((c) => c.BotID === args[0])
           break
         case 'SaveBot': {
-          const saved = { ...(args[0] as ProjectBot), ID: input.ID || 'demo' }
-          bots.splice(0, 1, saved)
+          const saved = { ...(args[0] as ProjectBot), ID: input.ID || crypto.randomUUID() }
+          if (!input.ID) {
+            bots.unshift(saved)
+            threads.unshift({
+              ID: crypto.randomUUID(),
+              BotID: saved.ID,
+              Revision: 1,
+              Title: '新对话',
+              Batches: [],
+              Messages: [],
+              Draft: '',
+            })
+          } else
+            bots.splice(
+              bots.findIndex((b) => b.ID === input.ID),
+              1,
+              saved,
+            )
           result = saved
           break
         }
         case 'BotLimit':
-          bot.Limit = Number(args[1])
-          result = bot
+          result = Object.assign(bots.find((b) => b.ID === args[0])!, { Limit: Number(args[1]) })
           break
         case 'SaveBotDraft': {
           const c = threads.find((x) => x.ID === args[1])!
@@ -443,7 +495,7 @@ export function botFixture(scene: number) {
         case 'OpenBotConversation': {
           const c: Conversation = {
             ID: crypto.randomUUID(),
-            BotID: 'demo',
+            BotID: String(args[0]),
             Revision: 1,
             Title: '新对话',
             Batches: [],

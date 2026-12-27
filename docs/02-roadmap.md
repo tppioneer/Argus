@@ -2,7 +2,7 @@
 
 ## Windows 0.6.0.158 · [原生权限与 Bot 管理](../openspec/changes/restore-native-agent-permissions/tasks.md)
 
-先处理 #61、#62 的 Bot 管理，再修复 #59 连接诊断，最后统一 #58、#60 原生权限和待处理。主控继续只编排。
+已实现 #61、#62 卡片统计、并发和删除，#59 连接诊断和手动重试，#58、#60 原生权限和待处理。主控继续只编排。见[实施与验证](138-native-permissions.md)。
 
 ## ZCode 桌面版 · Windows 0.6.0.157
 

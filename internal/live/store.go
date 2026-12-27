@@ -36,23 +36,25 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
-	WorkerReview                                                                                  *WorkerReview `json:",omitempty"`
-	WorkerAccess                                                                                  string        `json:",omitempty"`
-	WorkerWrite                                                                                   bool          `json:",omitempty"`
-	WorkerFacts                                                                                   []WorkerFact  `json:",omitempty"`
-	CodexProject                                                                                  string        `json:",omitempty"`
-	Activity                                                                                      int64         `json:",omitempty"`
-	Discussion                                                                                    string        `json:",omitempty"`
-	ModelChoice                                                                                   string        `json:",omitempty"`
-	PreviousModel                                                                                 *priorModel   `json:",omitempty"`
-	Namespace, Coverage                                                                           string        `json:",omitempty"`
-	Detached                                                                                      bool          `json:",omitempty"`
-	ListOrder                                                                                     int64         `json:",omitempty"`
-	NativeState                                                                                   string        `json:",omitempty"`
-	Automatic                                                                                     bool          `json:",omitempty"`
-	Isolated                                                                                      bool          `json:",omitempty"`
-	Pinned, History                                                                               bool          `json:",omitempty"`
-	ListProjectID                                                                                 string        `json:",omitempty"`
+	NativeWorkspace                                                                               bool             `json:",omitempty"`
+	ConnectionIssue                                                                               *ConnectionIssue `json:",omitempty"`
+	WorkerReview                                                                                  *WorkerReview    `json:",omitempty"`
+	WorkerAccess                                                                                  string           `json:",omitempty"`
+	WorkerWrite                                                                                   bool             `json:",omitempty"`
+	WorkerFacts                                                                                   []WorkerFact     `json:",omitempty"`
+	CodexProject                                                                                  string           `json:",omitempty"`
+	Activity                                                                                      int64            `json:",omitempty"`
+	Discussion                                                                                    string           `json:",omitempty"`
+	ModelChoice                                                                                   string           `json:",omitempty"`
+	PreviousModel                                                                                 *priorModel      `json:",omitempty"`
+	Namespace, Coverage                                                                           string           `json:",omitempty"`
+	Detached                                                                                      bool             `json:",omitempty"`
+	ListOrder                                                                                     int64            `json:",omitempty"`
+	NativeState                                                                                   string           `json:",omitempty"`
+	Automatic                                                                                     bool             `json:",omitempty"`
+	Isolated                                                                                      bool             `json:",omitempty"`
+	Pinned, History                                                                               bool             `json:",omitempty"`
+	ListProjectID                                                                                 string           `json:",omitempty"`
 	PendingNative                                                                                 bool
 	NativeCursor                                                                                  int64
 	NativeRequest                                                                                 string
@@ -147,6 +149,7 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	approvals                      map[string]map[string]object
 	updates                        []changeSpan
 	timing                         turnTiming
 	observation                    turnObservation

@@ -2,107 +2,23 @@ package live
 
 import (
 	"argus.local/desktop/internal/agent"
-	"bytes"
+
 	"context"
-	"encoding/json"
+
 	"errors"
 	"os"
 	"os/exec"
-	"path/filepath"
+
 	"strings"
-	"sync"
+
 	"time"
 )
 
-var agyPolicyMu sync.Mutex
-
-const agyPolicy = `{"permissions":{"deny":["write_file(*)","command(*)","command(regex:.*)","unsandboxed(*)","read_url(*)","execute_url(*)","mcp(*)"],"ask":["read_file(*)"]}}`
-
-// The task profile exposes only authenticated read tools. No project
-// directory or terminal access is given to the ACP process itself.
-const agyWorkerPolicy = `{"permissions":{"deny":["read_file(*)","write_file(*)","command(*)","command(regex:.*)","unsandboxed(*)","read_url(*)","execute_url(*)"],"allow":["mcp(argus/repo_read)","mcp(argus/repo_search)","mcp(argus/repo_check)"]}}`
-
-// Support both the original file and clients that serialize keys in sorted
-// order. Compare the complete compact document, including duplicate keys.
-func sortedPolicy(raw string) string {
-	var policy map[string]map[string][]string
-	if err := json.Unmarshal([]byte(raw), &policy); err != nil {
-		panic(err)
-	}
-	return string(encode(policy))
-}
-
-func agySettings(create bool) error {
-	home, e := os.UserHomeDir()
-	if e != nil {
-		return errors.New("无法定位用户目录，请检查本机账户后重新检测。")
-	}
-	return ensureAgyPolicy(filepath.Join(home, ".gemini", "argus-acp"), create)
-}
-func ensureAgyPolicy(dir string, create bool) error { return checkAgyPolicy(dir, create, agyPolicy) }
-func checkAgyPolicy(dir string, create bool, policy string) error {
-	// Different installed versions can probe the same profile concurrently.
-	agyPolicyMu.Lock()
-	defer agyPolicyMu.Unlock()
-	access := errors.New("无法读写 Antigravity 专用配置，请检查 " + dir + " 的访问权限后重新检测")
-	if create {
-		if err := os.MkdirAll(dir, 0700); err != nil {
-			return access
-		}
-	}
-	if entry, err := os.Lstat(dir); err != nil || !entry.IsDir() || entry.Mode()&os.ModeSymlink != 0 {
-		return access
-	}
-	for _, name := range []string{"mcp_config.json", "hooks.json", "skills", "agents"} {
-		if _, e := os.Lstat(filepath.Join(dir, name)); !os.IsNotExist(e) {
-			return errors.New("请核对 " + dir + " 中的 " + name + "，额外扩展可能影响只读权限。未更改配置，核对后请重新检测。")
-		}
-	}
-	file := filepath.Join(dir, "settings.json")
-	if create {
-		f, err := os.OpenFile(file, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
-		if err == nil {
-			_, writeErr := f.WriteString(policy)
-			if closeErr := f.Close(); writeErr != nil || closeErr != nil {
-				return access
-			}
-		} else if !os.IsExist(err) {
-			return access
-		}
-	}
-	if !regularProgram(file) {
-		return access
-	}
-	b, err := os.ReadFile(file)
-	if err != nil {
-		return access
-	}
-	var compact bytes.Buffer
-	if json.Compact(&compact, b) != nil || (compact.String() != policy && compact.String() != sortedPolicy(policy)) {
-		return errors.New("只读权限与 " + file + " 不一致，未覆盖原文件。请核对配置后重新检测。")
-	}
-	return nil
-}
-func agyCommand(ctx context.Context, path, root string) *exec.Cmd {
-	return agyProfileCommand(ctx, path, root, "argus-acp")
-}
-func agyWorkerCommand(ctx context.Context, path, root string) (*exec.Cmd, error) {
-	home, e := os.UserHomeDir()
-	if e != nil {
-		return nil, e
-	}
-	const profile = "argus-worker-read"
-	if e = checkAgyPolicy(filepath.Join(home, ".gemini", profile), true, agyWorkerPolicy); e != nil {
-		return nil, e
-	}
-	return agyProfileCommand(ctx, path, root, profile), nil
-}
-func agyProfileCommand(ctx context.Context, path, root, profile string) *exec.Cmd {
-	cmd := agentCommand(ctx, path, "acp", "--app-data-dir", profile, "--sandbox", "--include-default-customizations=false", "--disable-telemetry")
-	cmd.Dir = root
+func agyCommand(ctx context.Context, path, dir string) *exec.Cmd {
+	cmd := agentCommand(ctx, path, "acp")
+	cmd.Dir = dir
 	return cmd
 }
-
 func inspectAgy(ctx context.Context, i agent.Installation) agent.Installation {
 	i.SetupStage = "cli"
 	i.Version = cliOutput(ctx, i.Path, "--version")
@@ -113,17 +29,10 @@ func inspectAgy(ctx context.Context, i agent.Installation) agent.Installation {
 	if help == "" {
 		return agyProblem(ctx, i, nil, "无法读取 agy acp 参数，请检查 CLI 是否能正常启动。")
 	}
-	for _, flag := range []string{"--sandbox", "--app-data-dir", "--include-default-customizations", "--stdio", "--disable-telemetry"} {
-		if !strings.Contains(help, flag) {
-			return agyProblem(ctx, i, nil, "当前 agy 缺少 "+flag+"，请更新 CLI 或选择其他安装。")
-		}
+	if !strings.Contains(help, "--stdio") {
+		return agyProblem(ctx, i, nil, "请检查 agy acp 的标准输入输出支持")
 	}
-	i.SetupStage = "profile"
-	if err := agySettings(true); err != nil {
-		i.Reason = err.Error()
-		return i
-	}
-	i.Tools = "专用配置已就绪 · 仅读取获准的副本 · 禁止终端执行"
+	i.Tools = "原生执行权限 · 会话内确认"
 	i.SetupStage = "protocol"
 	dir, err := os.MkdirTemp("", "argus-agy-")
 	if err != nil {
@@ -156,7 +65,7 @@ func inspectAgy(ctx context.Context, i agent.Installation) agent.Installation {
 		return agyProblem(ctx, i, nil, "ACP 未返回默认模型，请检查账号模型权限和 agy models 后重新检测。")
 	}
 	if h.AgentCapabilities.MCPCapabilities.HTTP {
-		i.Tools = "Bot 只读仓库工具待现场核验 · 未开放写入或终端"
+		i.Tools = "原生执行权限 · 支持任务工具"
 	}
 	i.Features = agent.Features{WorkerTools: h.AgentCapabilities.MCPCapabilities.HTTP, Image: h.AgentCapabilities.PromptCapabilities.Image, ReadOnly: true, Text: true, Resume: h.resume() || h.AgentCapabilities.LoadSession, Questions: true, Permission: true, Queue: true, Interrupt: true, Steer: true, Stream: true, ProjectRead: true}
 	i.Features.ModelSwitch = i.Features.Resume && data.canSwitchModel()
@@ -206,12 +115,9 @@ func agyLoginHint(ctx context.Context, i agent.Installation, profileLogin bool) 
 	return i
 }
 
-var agyProfileChanged = errors.New("Antigravity 专用配置已变化，请在设置中重新检测。")
-
 func agyTurnNotice(ctx context.Context, err error, linked bool) string {
 	switch {
-	case errors.Is(err, agyProfileChanged):
-		return err.Error()
+
 	case agyNeedsAuth(err) && linked:
 		return "原生会话需要授权，请检查 agy login --status 后重试。"
 	case agyNeedsAuth(err):

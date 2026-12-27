@@ -25,7 +25,6 @@ export function BotPlan({
   selection,
   batch: b,
   hasSummary,
-  limit: capacity,
   candidates,
   sessions,
   control,
@@ -38,7 +37,6 @@ export function BotPlan({
   control: (action: string, text?: string, task?: string) => Promise<boolean>
   visit: (id: string) => void
   sessions: import('../client/live.js').LiveSession[]
-  limit: number
   hasSummary: boolean
   batch: Batch
   candidates: string[]
@@ -66,7 +64,9 @@ export function BotPlan({
   }))
   const selected = (t: (typeof items)[number]) => workers[t.ID] || t.Agent || primary
   const readOnly = (task: (typeof items)[number]) =>
-    !['codex', 'opencode-acp', 'dsh', ...(b.Contract === 1 ? ['zcode'] : [])].includes(selected(task))
+    !['codex', 'opencode-acp', 'dsh', ...(b.Contract === 1 ? ['zcode'] : [])].includes(
+      selected(task),
+    )
   const current = b.Contract === 1
   const defaultMode = 'read'
   const [postponed, postpone] = useState<string[]>([])
@@ -125,12 +125,22 @@ export function BotPlan({
   }
   async function remember() {
     try {
-      const values = await host<DeliveryDefaults>('SaveBotDeliveryDefaults', b.ProjectID, defaults?.Revision ?? 0, {
-        Method: mode, Target: target, Sync: sync, Pattern: pattern || 'fix/argus-{task-id}',
-      })
+      const values = await host<DeliveryDefaults>(
+        'SaveBotDeliveryDefaults',
+        b.ProjectID,
+        defaults?.Revision ?? 0,
+        {
+          Method: mode,
+          Target: target,
+          Sync: sync,
+          Pattern: pattern || 'fix/argus-{task-id}',
+        },
+      )
       setDefaults(values)
       setScopeError('仅保存为本项目建议，未执行交付。')
-    } catch (e) { setScopeError(String(e)) }
+    } catch (e) {
+      setScopeError(String(e))
+    }
   }
   function branchName(t: (typeof items)[number]) {
     return pattern ? pattern.replace('{task-id}', t.ID.slice(0, 12).toLowerCase()) : t.Branch
@@ -146,7 +156,8 @@ export function BotPlan({
     setScopeError('')
     open(true)
     try {
-      if (b.Contract === 1) setDefaults(await host<DeliveryDefaults>('GetBotDeliveryDefaults', b.ProjectID))
+      if (b.Contract === 1)
+        setDefaults(await host<DeliveryDefaults>('GetBotDeliveryDefaults', b.ProjectID))
       setScope(
         await host<{ Remote: string; Root: string; Head: string; Token: string }>(
           'PlanDelivery',
@@ -223,7 +234,9 @@ export function BotPlan({
             ? items.length === 1 && items[0]?.State === 'unavailable'
               ? '等待指定执行者'
               : b.State === 'running'
-                ? '已委派 ' + items.filter((t) => !!t.SessionID).length + (b.Mode === 'read' ? ' 项分析' : ' 项任务')
+                ? '已委派 ' +
+                  items.filter((t) => !!t.SessionID).length +
+                  (b.Mode === 'read' ? ' 项分析' : ' 项任务')
                 : '委派记录'
             : '建议分工'}
         </b>
@@ -248,19 +261,13 @@ export function BotPlan({
       {b.State === 'review' && <p>可以直接告诉我按当前选择开始只读分析。</p>}
       {b.Authorization && (
         <div className="delegate-overview">
-          <div className="bot-load" aria-label="执行名额">
-            {Array.from({ length: capacity }, (_, i) => (
-              <i key={i} className={i < (b.Active || 0) ? 'used' : ''} />
-            ))}
-          </div>
           <span>
             {new Set(items.map(selected)).size > 1 ? '多 Agent' : programNames[primary]} ·{' '}
             {b.Mode === 'read' ? '仅分析' : '按任务授权'}
           </span>
           <span>
-            执行 {b.Active || 0}/{capacity} · 已分析{' '}
-            {items.filter((t) => t.State === 'analyzed').length} · 暂缓{' '}
-            {items.filter((t) => t.State === 'deferred').length}
+            执行中 {b.Active || 0} · 已分析 {items.filter((t) => t.State === 'analyzed').length} ·
+            暂缓 {items.filter((t) => t.State === 'deferred').length}
             {pendingAnalysis > 0 && ' · 分析待核对 ' + pendingAnalysis}
           </span>
         </div>
@@ -296,7 +303,9 @@ export function BotPlan({
                 ? '回执已收齐，分析待核对'
                 : items.some((t) => t.State === 'scoped')
                   ? '等待集成验证'
-                  : items.some(t => t.State === 'verified') ? '已收齐执行结果' : '已完成分析'}
+                  : items.some((t) => t.State === 'verified')
+                    ? '已收齐执行结果'
+                    : '已完成分析'}
             </b>
           ) : (
             <button
@@ -397,7 +406,13 @@ export function BotPlan({
                       ' 条已验证 · ' +
                       (task.Sources.length - task.ScopeCount) +
                       ' 条待核对'
-                    : task.Sources.length + ' 条 · ' + (task.Review?.Pending === 'test' ? '正在补验' : task.Review?.Pending === 'git' ? '正在交付' : labels[task.State] ?? task.State)}
+                    : task.Sources.length +
+                      ' 条 · ' +
+                      (task.Review?.Pending === 'test'
+                        ? '正在补验'
+                        : task.Review?.Pending === 'git'
+                          ? '正在交付'
+                          : task.Stage || labels[task.State] || task.State)}
                 </small>
               )}
             </summary>
@@ -458,20 +473,30 @@ export function BotPlan({
             <p>
               {task.Mandate && (
                 <strong>
-                  {{ analyze: '只读分析', local: '本地修改与验证', commit: '本地提交', push: '推送分支', review: '创建 MR' }[task.Mandate.Outcome]}
+                  {
+                    {
+                      analyze: '只读分析',
+                      local: '本地修改与验证',
+                      commit: '本地提交',
+                      push: '推送分支',
+                      review: '创建 MR',
+                    }[task.Mandate.Outcome]
+                  }
                   {task.Mandate.Target && ' → ' + task.Mandate.Target} ·
                 </strong>
               )}{' '}
               {programNames[selected(task)]} {byId.get(task.SessionID)?.Model} · {task.Reason}
             </p>
             <p>
-              {task.Lease?.State === 'released' ? task.Branch + ' · 工作树已回收'
-                : task.Lease?.State === 'preparing' ? task.Branch + ' · 正在准备工作树'
-                : task.Workspace
-                ? task.Branch + ' · ' + task.Workspace
-                : task.Mode === 'read'
-                  ? '仅分析'
-                  : task.Branch + ' · 批准后创建工作树'}
+              {task.Lease?.State === 'released'
+                ? task.Branch + ' · 工作树已回收'
+                : task.Lease?.State === 'preparing'
+                  ? task.Branch + ' · 正在准备工作树'
+                  : task.Workspace
+                    ? task.Branch + ' · ' + task.Workspace
+                    : task.Mode === 'read'
+                      ? '仅分析'
+                      : task.Branch + ' · 批准后创建工作树'}
             </p>
             {task.Previous?.map((s, k) => (
               <button className="guide" key={s} onClick={() => visit(s)}>
@@ -535,15 +560,33 @@ export function BotPlan({
             </dl>
             {!!task.Evidence?.length && (
               <details>
-                <summary>执行证据 · {task.Evidence.length} 条{task.Review && ` · v${task.Review.Version}`}{task.Review?.Pending === 'test' ? ' · 正在补验' : task.Review?.Pending === 'git' ? ' · 正在交付' : ''}</summary>
-                {task.Review && <>
-                  {!!task.Review.Attempts?.length && <p>自动补验 {task.Review.Attempts.length} 次</p>}
-                  {!!task.Review.Note && <p>{task.Review.Note}</p>}
-                  {!!task.Review.Commit && <p>提交 {task.Review.Commit.slice(0, 12)} {task.Review.Push && ' · origin/' + task.Review.Push} {task.Review.MR}</p>}
-                </>}
+                <summary>
+                  执行证据 · {task.Evidence.length} 条{task.Review && ` · v${task.Review.Version}`}
+                  {task.Review?.Pending === 'test'
+                    ? ' · 正在补验'
+                    : task.Review?.Pending === 'git'
+                      ? ' · 正在交付'
+                      : ''}
+                </summary>
+                {task.Review && (
+                  <>
+                    {!!task.Review.Attempts?.length && (
+                      <p>自动补验 {task.Review.Attempts.length} 次</p>
+                    )}
+                    {!!task.Review.Note && <p>{task.Review.Note}</p>}
+                    {!!task.Review.Commit && (
+                      <p>
+                        提交 {task.Review.Commit.slice(0, 12)}{' '}
+                        {task.Review.Push && ' · origin/' + task.Review.Push} {task.Review.MR}
+                      </p>
+                    )}
+                  </>
+                )}
                 {task.Evidence.map((fact, i) => (
-                  <p key={i}>{fact.Tool} · {fact.Path || fact.Check || '项目检索'}
-                    {fact.Tool === 'repo_test' && (fact.Exit < 0 ? ' · 未执行' : ' · 退出码 ' + fact.Exit)}
+                  <p key={i}>
+                    {fact.Tool} · {fact.Path || fact.Check || '项目检索'}
+                    {fact.Tool === 'repo_test' &&
+                      (fact.Exit < 0 ? ' · 未执行' : ' · 退出码 ' + fact.Exit)}
                   </p>
                 ))}
               </details>
@@ -589,43 +632,67 @@ export function BotPlan({
             {current ? (
               <div className="bt-outcome">
                 <div className="bt-goals" role="group" aria-label="本次目标">
-                  <button aria-pressed={mode === 'read'} onClick={() => setMode('read')}>只分析</button>
-                  <button aria-pressed={mode !== 'read'} disabled={onlyRead} onClick={() => setMode('verify')}>修复并验证</button>
+                  <button aria-pressed={mode === 'read'} onClick={() => setMode('read')}>
+                    只分析
+                  </button>
+                  <button
+                    aria-pressed={mode !== 'read'}
+                    disabled={onlyRead}
+                    onClick={() => setMode('verify')}
+                  >
+                    修复并验证
+                  </button>
                 </div>
                 {mode !== 'read' && (
                   <div className="bt-target">
                     <span>验证通过后</span>
-                    <Dropdown label="交付去向" heading="验证通过后" busy={busy} value={mode}
+                    <Dropdown
+                      label="交付去向"
+                      heading="验证通过后"
+                      busy={busy}
+                      value={mode}
                       options={[
                         { label: '保留在工作树', value: 'verify' },
                         { label: '本地提交', value: 'commit' },
                         { label: '推送同名分支', value: 'push' },
                         { label: '创建 MR', value: 'mr' },
                       ]}
-                      select={setMode} placement="below" />
+                      select={setMode}
+                      placement="below"
+                    />
                   </div>
                 )}
               </div>
-            ) : <Dropdown
-              label="操作上限"
-              heading="本批次权限"
-              busy={busy}
-              value={mode}
-              options={
-                onlyRead
-                  ? [{ label: '仅分析', value: 'read' }]
-                  : [
-                      { label: '仅分析', value: 'read' },
-                      { label: '修改与测试', value: 'verify' },
-                      { label: '自动仅提交', value: 'commit' },
-                      { label: '自动推送同名分支', value: 'push' },
-                      { label: '自动交付至 MR', value: 'mr' },
-                    ]
-              }
-              select={setMode}
-              placement="below"
-            />}
-            {b.Contract === 1 && <small>按执行者实际能力检索项目源码。{items.some(t => selected(t) === 'agy') && 'Antigravity 仅分析，仓库工具需本机核实。'}{mode !== 'read' && '可写任务各用独立工作树。'}静态检查不代表测试通过。{mode !== 'read' && '项目测试仅使用本地已有的隔离容器。'}</small>}
+            ) : (
+              <Dropdown
+                label="操作上限"
+                heading="本批次权限"
+                busy={busy}
+                value={mode}
+                options={
+                  onlyRead
+                    ? [{ label: '仅分析', value: 'read' }]
+                    : [
+                        { label: '仅分析', value: 'read' },
+                        { label: '修改与测试', value: 'verify' },
+                        { label: '自动仅提交', value: 'commit' },
+                        { label: '自动推送同名分支', value: 'push' },
+                        { label: '自动交付至 MR', value: 'mr' },
+                      ]
+                }
+                select={setMode}
+                placement="below"
+              />
+            )}
+            {b.Contract === 1 && (
+              <small>
+                按执行者实际能力检索项目源码。
+                {items.some((t) => selected(t) === 'agy') &&
+                  'Antigravity 仅分析，仓库工具需本机核实。'}
+                {mode !== 'read' && '可写任务各用独立工作树。'}静态检查不代表测试通过。
+                {mode !== 'read' && '项目测试仅使用本地已有的隔离容器。'}
+              </small>
+            )}
             {automatic && (
               <div>
                 {remote && (
@@ -653,19 +720,35 @@ export function BotPlan({
                 />
               </label>
             )}
-            {b.Contract === 1 && <>
-              {mode !== 'read' && (
-                <details className="bt-branch">
-                  <summary>分支命名 · {pattern || '使用任务分支'}</summary>
-                  <input aria-label="任务分支模板" placeholder="fix/argus-{task-id}" value={pattern} onChange={(e) => setPattern(e.target.value)} />
-                </details>
-              )}
-              {mode === 'mr' && (
-                <label className="bt-sync"><input type="checkbox" checked={sync} onChange={(e) => setSync(e.target.checked)} /> 交付前同步目标分支并复测</label>
-              )}
-              <button className="guide" disabled={busy} onClick={() => void remember()}>保存为项目建议 · 仅预填</button>
-              {scopeError && <small role="status">{scopeError}</small>}
-            </>}
+            {b.Contract === 1 && (
+              <>
+                {mode !== 'read' && (
+                  <details className="bt-branch">
+                    <summary>分支命名 · {pattern || '使用任务分支'}</summary>
+                    <input
+                      aria-label="任务分支模板"
+                      placeholder="fix/argus-{task-id}"
+                      value={pattern}
+                      onChange={(e) => setPattern(e.target.value)}
+                    />
+                  </details>
+                )}
+                {mode === 'mr' && (
+                  <label className="bt-sync">
+                    <input
+                      type="checkbox"
+                      checked={sync}
+                      onChange={(e) => setSync(e.target.checked)}
+                    />{' '}
+                    交付前同步目标分支并复测
+                  </label>
+                )}
+                <button className="guide" disabled={busy} onClick={() => void remember()}>
+                  保存为项目建议 · 仅预填
+                </button>
+                {scopeError && <small role="status">{scopeError}</small>}
+              </>
+            )}
             <div className="delivery-sources">
               <b>授权范围 · {count} 项任务</b>
               {active.map((t) => (
@@ -726,7 +809,18 @@ export function BotPlan({
                   (mode === 'mr' && !target)
                 }
                 onClick={async () => {
-                  if (await approve(mode, target, scope?.Token ?? '', workers, postponed, current, mode === 'mr' && sync, pattern))
+                  if (
+                    await approve(
+                      mode,
+                      target,
+                      scope?.Token ?? '',
+                      workers,
+                      postponed,
+                      current,
+                      mode === 'mr' && sync,
+                      pattern,
+                    )
+                  )
                     open(false)
                   else setScopeError('未确认，请关闭后重新核对当前版本和交付目标。')
                 }}

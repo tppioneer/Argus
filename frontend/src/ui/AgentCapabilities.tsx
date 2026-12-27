@@ -20,7 +20,7 @@ const names: [keyof Features, string][] = [
   ['Propose', '变更建议'],
   ['Apply', '宿主修改'],
   ['Verify', '命令验证'],
-  ['Permission', '单次许可'],
+  ['Permission', '原生授权交互'],
   ['StructuredEdit', '生成修改方案'],
 ]
 export function diagnosticLabel(info: Installation) {
@@ -45,7 +45,7 @@ function status(info: Installation) {
   if (!info.Version) return '版本未确认'
   if (!usable(info)) return diagnosticLabel(info)
   if (!f.Stream || !f.Steer || !f.Interrupt || !f.Resume) return '部分支持'
-  return '支持只读对话'
+  return '支持原生对话'
 }
 export function FeatureList({ info }: { info: Installation }) {
   const f = info.Features

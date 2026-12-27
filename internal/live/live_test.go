@@ -255,6 +255,7 @@ func TestCodexConversation(t *testing.T) {
 	}))
 	defer srv.Close()
 	cfg := fmt.Sprintf("model = \"gpt-5.4\"\nmodel_provider = \"argus\"\n[model_providers.argus]\nname = \"Argus\"\nbase_url = %q\nwire_api = \"responses\"\n", srv.URL+"/v1")
+	cfg += "[features]\ndefault_mode_request_user_input = true\n"
 	cfg += fmt.Sprintf("[mcp_servers.notes]\nurl = %q\n[mcp_servers.archive]\nurl = %q\nenabled = false\n", srv.URL+"/mcp/notes", srv.URL+"/mcp/archive")
 	if err := os.WriteFile(filepath.Join(home, "config.toml"), []byte(cfg), 0600); err != nil {
 		t.Fatal(err)
@@ -312,6 +313,24 @@ func TestCodexConversation(t *testing.T) {
 	list := s.DiscoverAgents()
 	bot, e := s.SaveBot(ProjectBot{Name: "巡检助手", Program: exe, ProjectID: s.projects[0].ID, Examples: []BotExample{{Title: "分析", Text: "分析上传"}}})
 	if e != nil {
+		t.Fatal(e)
+	}
+	spare, e := s.SaveBot(ProjectBot{Name: "临时助手", Program: exe, ProjectID: bot.ProjectID, Limit: 2})
+	if e != nil || spare.Limit != 2 {
+		t.Fatal("create with limit", e)
+	}
+	spare, e = s.BotLimit(spare.ID, 4)
+	if e != nil || spare.Limit != 4 {
+		t.Fatal("gallery concurrency", e)
+	}
+	if _, e = s.OpenBotConversation(spare.ID); e != nil {
+		t.Fatal(e)
+	}
+	counts, e := s.BotCounts()
+	if e != nil || counts[spare.ID] == nil || counts[spare.ID].Conversations != 1 {
+		t.Fatal("gallery", e)
+	}
+	if e = s.DeleteBot(spare.ProjectID, spare.ID, spare.Revision); e != nil {
 		t.Fatal(e)
 	}
 	bot.Examples[0].Hidden = true
@@ -576,8 +595,8 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("waiting continuation identity")
 	}
 	d := question.Decisions[0]
-	if !d.Blocking || d.State != "pending" || d.ExecutionID != question.ExecutionID {
-		t.Fatal("question identity or blocking mode")
+	if d.State != "pending" || d.ExecutionID != question.ExecutionID {
+		t.Fatal("question identity", d.Blocking, d.State)
 	}
 	_, err := s.ResolveDecision(Resolution{ID: uid(), Session: a, ExecutionID: d.ExecutionID, RequestID: d.ID, Scope: d.Scope, Revision: d.Revision, Answers: map[string]string{"login": "USE_EMAIL_LINK"}})
 	if err != nil {
@@ -587,7 +606,7 @@ func TestCodexConversation(t *testing.T) {
 	if replied.Decisions[0].State != "delivered" || !answerSeen.Load() {
 		t.Fatal("native answer receipt", replied.Decisions[0].State)
 	}
-	t.Log("blocking native question and user reply confirmed")
+	t.Log("native question and user reply confirmed")
 	plan.Store(true)
 	if e := os.WriteFile(filepath.Join(s.directory, "sum.js"), []byte("module.exports = (a,b) => a-b;\n"), 0600); e != nil {
 		t.Fatal(e)
@@ -1157,6 +1176,10 @@ func TestCodexConversation(t *testing.T) {
 			t.Fatal("text dispatch", rows[0].State, rows[0].Notice)
 		}
 	}
+	counts, e = s.BotCounts()
+	if e != nil || counts[bot.ID] == nil || counts[bot.ID].Done < 3 {
+		t.Fatal("task counts", e)
+	}
 	t.Log("Bot conversation confirmed three independent worker results with one deferred group")
 	deadline := time.Now().Add(22 * time.Second)
 	for {
@@ -1242,9 +1265,9 @@ func TestCodexConversation(t *testing.T) {
 	Close(s)
 	s = nil
 	onDisk, err := os.ReadFile(filepath.Join(home, "config.toml"))
-	if err != nil || string(onDisk) != cfg || mcpCalls.Load() != 0 {
-		t.Fatal("profile or MCP isolation", err, mcpCalls.Load())
+	if err != nil || string(onDisk) != cfg || mcpCalls.Load() == 0 {
+		t.Fatal("profile or MCP discovery", err, mcpCalls.Load())
 	}
-	t.Log("MCP registrations isolated on start and resume, zero MCP requests, config.toml unchanged")
+	t.Log("Native MCP registration contacted, config.toml unchanged")
 
 }

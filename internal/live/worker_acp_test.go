@@ -148,6 +148,32 @@ func workerACPScenario(t *testing.T, root, exe string, info agent.Installation, 
 		}
 		current := list[0]
 		task := current.Tasks[0]
+		if info.Agent == "zcode" {
+			snap, _ := s.Snapshot()
+			for _, v := range snap.Sessions {
+				if v.ID != task.SessionID {
+					continue
+				}
+				for _, d := range v.Decisions {
+					if d.Permission && d.State == "pending" {
+						choice := ""
+						for _, o := range d.Questions[0].Options {
+							if strings.HasPrefix(o.Description, "allow_once") {
+								choice = o.Label
+							}
+						}
+						if choice == "" || !strings.Contains(d.Origin, bot.Name) {
+							t.Fatal("missing worker prompt")
+						}
+						t.Log("worker permission", choice)
+						_, e = s.ResolveDecision(Resolution{ID: uid(), Session: v.ID, ExecutionID: d.ExecutionID, RequestID: d.ID, Scope: d.Scope, Revision: d.Revision, Answers: map[string]string{"permission": choice}})
+						if e != nil {
+							t.Fatal(e)
+						}
+					}
+				}
+			}
+		}
 		if task.ResultID != "" || current.State == "paused" || time.Now().After(end) {
 			if info.Agent == "agy" {
 				if task.State != "analyzed" || len(task.Evidence) != 1 || task.Evidence[0].Tool != "repo_read" || task.Evidence[0].Path != "calc.go" {

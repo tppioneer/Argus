@@ -269,7 +269,7 @@ func (s *Service) BotLimit(id string, limit int) (ProjectBot, error) {
 	}
 	for _, v := range active {
 		if v.BotID == id {
-			return b, errors.New("批次活动期间不能调整名额")
+			return b, errors.New("当前有活动批次，结束后可调整并发数")
 		}
 	}
 	b.Limit = limit

@@ -108,7 +108,16 @@ func (n nativeProgram) Inspect(ctx context.Context, i agent.Installation) agent.
 			probe, cancel = context.WithTimeout(ctx, 15*time.Second)
 			defer cancel()
 		}
-		return discoverModels(ctx, n.inspect(probe, i))
+		ready := discoverModels(ctx, n.inspect(probe, i))
+		if ready.Usable() {
+			ready.Features.Permission = true
+			ready.Tools = "原生执行权限 · 在来源会话确认授权"
+			if ready.Agent == "opencode" {
+				ready.Features.Permission = false
+				ready.Tools = "Run 通道无法转发授权，请使用 OpenCode ACP 完成交互"
+			}
+		}
+		return ready
 	}
 	i.Reason = "已定位程序，暂未核验协议与工具权限"
 	return i

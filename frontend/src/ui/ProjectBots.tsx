@@ -7,7 +7,17 @@ import { BotPlan, type PlanSelection } from './BotPlan.js'
 import { enterToSend } from './enterToSend.js'
 import type { Batch } from '../client/projectBots.js'
 import { BotDrawer, BotTranscript } from './BotJournal.js'
-import { Clock3, Layers, SquarePen, Ellipsis, Monitor, Gauge, ArchiveRestore } from 'lucide-react'
+import {
+  ArrowLeft,
+  Bot,
+  Trash2,
+  Clock3,
+  Layers,
+  SquarePen,
+  Ellipsis,
+  Monitor,
+  ArchiveRestore,
+} from 'lucide-react'
 import type { Conversation } from '../client/projectBots.js'
 import { useRef, useEffect, useLayoutEffect, useState } from 'react'
 import { BotRoles } from './BotRoles.js'
@@ -17,9 +27,12 @@ import { newBot, emptyExample, type ProjectBot } from '../client/projectBots.js'
 import { Dialog } from './Controls.js'
 import { useMenuPosition } from './useMenuPosition.js'
 import { Dropdown } from './Dropdown.js'
+import { BotTile, limits, type Counts } from './BotTile.js'
 import './project-bots.css'
 
 type Props = {
+  entry?: number
+  sceneBot?: string
   displayName: string
   navigate: (info: { project?: string; name?: string }) => void
   space: () => void
@@ -50,7 +63,19 @@ export function ProjectBots(props: Props) {
   }, [props.visible])
   const candidate = props.channels ?? simulated
   const [all, list] = useState<ProjectBot[]>([])
-  const [id, choose] = useState('')
+  const [id, choose] = useState(props.sceneBot ?? '')
+  const [removing, remove] = useState<ProjectBot>()
+  const anchor = useRef('')
+  useLayoutEffect(() => {
+    if (props.entry) {
+      choose('')
+      panel('')
+      selectBatch('')
+      edit(undefined)
+      remove(undefined)
+      report('')
+    }
+  }, [props.entry])
   const [form, edit] = useState<ProjectBot>()
   const [permissions, explain] = useState(false)
 
@@ -60,7 +85,7 @@ export function ProjectBots(props: Props) {
   const [scope, show] = useState(false)
   const [busy, lock] = useState(false)
   const [error, report] = useState('')
-  const bot = all.find((b) => b.ID === id) ?? all[0]
+  const bot = all.find((b) => b.ID === id)
   const project = projects.find((p) => p.ID === bot?.ProjectID)
   const { navigate } = props
   useLayoutEffect(() => {
@@ -72,6 +97,38 @@ export function ProjectBots(props: Props) {
         .then(list)
         .catch((e) => report(String(e)))
   }, [visible])
+  const [counts, stats] = useState<Record<string, Counts>>({})
+  useEffect(() => {
+    if (!visible || bot || !all.length) return
+    let timer = 0,
+      disposed = false
+    const refresh = async () => {
+      try {
+        const result = await host<Record<string, Counts>>('BotCounts')
+        if (!disposed) stats(result)
+      } catch (e) {
+        if (!disposed) report(String(e))
+      }
+      if (!disposed) timer = window.setTimeout(refresh, document.hidden ? 10000 : 2000)
+    }
+    void refresh()
+    return () => {
+      disposed = true
+      clearTimeout(timer)
+    }
+  }, [visible, bot, all])
+  async function saveLimit(row: ProjectBot, value: number) {
+    lock(true)
+    report('')
+    try {
+      const updated = await host<ProjectBot>('BotLimit', row.ID, value)
+      list((rows) => rows.map((b) => (b.ID === updated.ID ? updated : b)))
+    } catch (e) {
+      report(String(e))
+    } finally {
+      lock(false)
+    }
+  }
   const [threads, read] = useState<Conversation[]>([])
   const [topic, switchTo] = useState('')
   const [deleting, confirmRemoval] = useState<Conversation>()
@@ -239,6 +296,28 @@ export function ProjectBots(props: Props) {
     label: 'Codex' + (programs.length > 1 ? ' ' + (i + 1) : ''),
     description: value,
   }))
+  async function deleteBot(b: ProjectBot) {
+    if (busy) return
+    lock(true)
+    report('')
+    try {
+      await serial.current
+      await host('DeleteBot', b.ProjectID, b.ID, b.Revision)
+      for (const map of [drafts, fileDrafts]) {
+        for (const k of map.keys()) if (k.startsWith(b.ProjectID + '/' + b.ID + '/')) map.delete(k)
+      }
+      list((rows) => rows.filter((x) => x.ID !== b.ID))
+      read((rows) => rows.filter((x) => x.BotID !== b.ID))
+      receive((rows) => rows.filter((x) => x.BotID !== b.ID))
+      choose('')
+      panel('')
+      remove(undefined)
+    } catch (e) {
+      report(String(e))
+    } finally {
+      lock(false)
+    }
+  }
   const create = () => {
     report('')
     tab('Host')
@@ -410,112 +489,203 @@ export function ProjectBots(props: Props) {
   return (
     <main
       data-panel={drawer === '项目任务'}
-      className={'project-bots ' + (bot && !chatting ? 'bot-home' : '')}
+      className={bot ? 'project-bots ' + (!chatting ? 'bot-home' : '') : 'wb-gallery bot-gallery'}
     >
-      <div className="review-bar">
-        <Mascot />
-        {bot ? (
-          <Dropdown
-            label="切换 Bot"
-            heading="我的 Bot"
-            value={bot.ID}
-            options={all.map((b) => ({
-              value: b.ID,
-              label: b.Name,
-              description: projects.find((p) => p.ID === b.ProjectID)?.Name,
-            }))}
-            busy={busy}
-            select={(v) => {
-              choose(v)
+      {!bot && (
+        <>
+          <header>
+            <h1>全部 Bot</h1>
+            <span>{all.length}</span>
+            <button className="wb-btn blue" disabled={busy} onClick={create}>
+              <Plus size={17} />
+              新建 Bot
+            </button>
+          </header>
+          {!all.length ? (
+            <div className="wb-empty">
+              <i>
+                <Bot size={34} />
+              </i>
+              <h2>创建第一个 Bot</h2>
+              <p>绑定项目，由主控拆分任务、跟进进度并收集结果。</p>
+              <button onClick={folder}>打开本地项目</button>
+            </div>
+          ) : (
+            <div className="wb-tiles">
+              {all.map((b) => (
+                <BotTile
+                  key={b.ID}
+                  bot={b}
+                  project={projects.find((p) => p.ID === b.ProjectID)?.Name || b.ProjectID}
+                  busy={busy}
+                  stats={counts[b.ID]}
+                  restore={(node) => {
+                    if (node && b.ID === anchor.current) {
+                      node.focus()
+                      anchor.current = ''
+                    }
+                  }}
+                  enter={() => {
+                    report('')
+                    choose(b.ID)
+                    selectBatch('')
+                  }}
+                  change={(value) => void saveLimit(b, value)}
+                  remove={() => {
+                    report('')
+                    remove(b)
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      {bot && (
+        <div className="review-bar">
+          <button
+            disabled={busy}
+            aria-label="返回全部 Bot"
+            title="返回全部 Bot"
+            onClick={() => {
+              anchor.current = bot.ID
+              panel('')
+              choose('')
               selectBatch('')
+              report('')
             }}
-          />
-        ) : (
-          <b>我的 Bot</b>
-        )}
-        {bot && (
-          <>
-            <span className="bot-topic">{conversation?.Title || '新对话'}</span>
-            <button
-              className="bot-project"
-              onClick={() => panel(drawer === '项目任务' ? '' : '项目任务')}
-            >
-              <Layers size={15} />
-              {running > 0 ? (
-                <span className="bot-count" title="当前 Bot · 全部对话">
-                  {running} 项执行中
-                </span>
-              ) : null}
-              项目任务
-            </button>
-            <button onClick={() => panel(drawer === '历史对话' ? '' : '历史对话')}>
-              <Clock3 size={15} />
-              历史对话
-            </button>
-            <button disabled={busy} onClick={startThread}>
-              <SquarePen size={15} />
-              新对话
-            </button>
-            <button
-              ref={moreButton}
-              aria-expanded={showActions}
-              aria-label="更多操作"
-              onClick={() => expand(!more)}
-            >
-              <Ellipsis size={17} />
-            </button>
-          </>
-        )}
-        {(!bot || showActions) && (
-          <div
-            ref={actions}
-            popover={bot ? 'manual' : undefined}
-            className={bot ? 'bot-options' : 'review-row'}
           >
-            {bot && (
-              <Dropdown
-                prefix={<Gauge size={16} />}
-                label="任务并发"
-                heading=""
-                triggerLabel={'并发 ' + (bot.Limit ?? 3)}
-                value={String(bot.Limit ?? 3)}
-                options={Array.from({ length: 8 }, (_, i) => ({
-                  label: String(i + 1),
-                  value: String(i + 1),
-                }))}
-                busy={busy || active.some((b) => ['running', 'paused'].includes(b.State))}
-                select={(v) => {
-                  host<ProjectBot>('BotLimit', bot.ID, Number(v))
-                    .then((saved) =>
-                      list((rows) => rows.map((row) => (row.ID === saved.ID ? saved : row))),
-                    )
-                    .catch((e) => report(String(e)))
-                }}
-              />
-            )}
-            {active.length > 0 && (
+            <ArrowLeft size={17} />
+          </button>
+          <Mascot />
+          {bot ? (
+            <Dropdown
+              label="切换 Bot"
+              heading="我的 Bot"
+              value={bot.ID}
+              options={all.map((b) => ({
+                value: b.ID,
+                label: b.Name,
+                description: projects.find((p) => p.ID === b.ProjectID)?.Name,
+              }))}
+              busy={busy}
+              select={(v) => {
+                choose(v)
+                selectBatch('')
+              }}
+            />
+          ) : (
+            <b>我的 Bot</b>
+          )}
+          {bot && (
+            <>
+              <span className="bot-topic">{conversation?.Title || '新对话'}</span>
+              <button
+                className="bot-project"
+                onClick={() => panel(drawer === '项目任务' ? '' : '项目任务')}
+              >
+                <Layers size={15} />
+                {running > 0 ? (
+                  <span className="bot-count" title="当前 Bot · 全部对话">
+                    {running} 项执行中
+                  </span>
+                ) : null}
+                项目任务
+              </button>
+              <button onClick={() => panel(drawer === '历史对话' ? '' : '历史对话')}>
+                <Clock3 size={15} />
+                历史对话
+              </button>
+              <button disabled={busy} onClick={startThread}>
+                <SquarePen size={15} />
+                新对话
+              </button>
+              <button
+                ref={moreButton}
+                aria-expanded={showActions}
+                aria-label="更多操作"
+                onClick={() => expand(!more)}
+              >
+                <Ellipsis size={17} />
+              </button>
+            </>
+          )}
+          {showActions && (
+            <div
+              ref={actions}
+              popover={bot ? 'manual' : undefined}
+              className={bot ? 'bot-options' : 'review-row'}
+            >
+              {active.length > 0 && (
+                <button
+                  onClick={() => {
+                    expand(false)
+                    props.space()
+                  }}
+                >
+                  <ArchiveRestore size={16} />
+                  <span>回收空间</span>
+                </button>
+              )}
               <button
                 onClick={() => {
                   expand(false)
-                  props.space()
+                  create()
                 }}
               >
-                <ArchiveRestore size={16} />
-                <span>回收空间</span>
+                <Plus size={16} />
+                <span>创建 Bot</span>
               </button>
-            )}
-            <button
-              onClick={() => {
-                expand(false)
-                create()
-              }}
-            >
-              <Plus size={16} />
-              <span>创建 Bot</span>
-            </button>
-          </div>
-        )}
-      </div>
+              <button
+                onClick={() => {
+                  expand(false)
+                  report('')
+                  remove(bot)
+                }}
+              >
+                <Trash2 size={16} />
+                <span>删除 Bot</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      {removing && (
+        <Dialog
+          title="删除 Bot"
+          close={() => {
+            remove(undefined)
+            report('')
+          }}
+          busy={busy}
+        >
+          <section className="topic-confirm">
+            <strong>
+              {removing.Name} ·{' '}
+              {projects.find((p) => p.ID === removing.ProjectID)?.Name || removing.ProjectID}
+            </strong>
+            <p>
+              移除 Bot
+              和全部主对话，清空草稿，无法在界面恢复。项目任务、执行回执、子会话和项目文件保留。排队、执行、待确认或汇总中的任务须先结束。
+            </p>
+            {error && <p role="alert">{error}</p>}
+            <footer>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  remove(undefined)
+                  report('')
+                }}
+              >
+                取消
+              </button>
+              <button disabled={busy} className="primary" onClick={() => void deleteBot(removing)}>
+                确认删除
+              </button>
+            </footer>
+          </section>
+        </Dialog>
+      )}
       {bot && drawer && (
         <BotDrawer
           mode={drawer}
@@ -553,18 +723,8 @@ export function ProjectBots(props: Props) {
           </section>
         </Dialog>
       )}
-      {!form && error && <p role="alert">{error}</p>}
-      {!bot ? (
-        <div className="bot-welcome">
-          <Mascot />
-          <h2>创建你的项目助手</h2>
-          <p>每个 Bot 只处理一个项目。主控负责拆分任务和收集结果。</p>
-          <button className="primary" onClick={create}>
-            新建项目助手
-          </button>
-          <button onClick={folder}>打开本地项目</button>
-        </div>
-      ) : (
+      {!removing && !form && error && <p role="alert">{error}</p>}
+      {bot && (
         <>
           {chatting ? (
             <div
@@ -615,7 +775,6 @@ export function ProjectBots(props: Props) {
                           (m) => m.Kind === 'summary' && m.Ref === batch.ID,
                         )
                       }
-                      limit={bot.Limit || 3}
                       sessions={props.sessions}
                       control={control}
                       visit={(sid) => props.pick(batch.ProjectID, sid)}
@@ -624,9 +783,19 @@ export function ProjectBots(props: Props) {
                       root={project?.Directory ?? ''}
                       busy={busy}
                       candidates={programs.length ? ['codex', ...candidate] : candidate}
-                      approve={(Mode, Target, Scope, Workers, Deferred, Start, SyncTarget, BranchPattern) =>
+                      approve={(
+                        Mode,
+                        Target,
+                        Scope,
+                        Workers,
+                        Deferred,
+                        Start,
+                        SyncTarget,
+                        BranchPattern,
+                      ) =>
                         action('ApprovePlan', {
-                          SyncTarget, BranchPattern,
+                          SyncTarget,
+                          BranchPattern,
                           BatchID: batch.ID,
                           Revision: batch.Revision,
                           Mode,
@@ -670,7 +839,10 @@ export function ProjectBots(props: Props) {
               )}
               {!postponed.includes(request.ID) ? (
                 <>
-                  {props.renderDecision(request, () => defer(request.ID))}
+                  {props.renderDecision(
+                    request,
+                    request.Permission ? undefined : () => defer(request.ID),
+                  )}
                   {pendingAction === request && (
                     <button onClick={() => props.pick(bot.ProjectID, request.SessionID)}>
                       回到来源会话
@@ -864,6 +1036,17 @@ export function ProjectBots(props: Props) {
                     />
                   </div>
                 </div>
+                <div className="review-row">
+                  任务并发数
+                  <Dropdown
+                    label="任务并发数"
+                    heading="同时执行的子任务上限"
+                    value={String(form.Limit ?? 3)}
+                    busy={busy}
+                    options={limits}
+                    select={(v) => edit({ ...form, Limit: Number(v) })}
+                  />
+                </div>
                 <div className="role-policy">
                   <ShieldCheck size={18} />
                   <div>
@@ -906,7 +1089,7 @@ export function ProjectBots(props: Props) {
                       }
                     />
                   </label>
-                  <small>仅保存引用，当前连接不启用外部工具。</small>
+                  <small>这里只保存引用。子 Agent 沿用本机原生工具和权限。</small>
                 </details>
               </>
             )}

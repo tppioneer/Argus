@@ -359,9 +359,9 @@ func (b *Batch) workerInput(a *session, original string) (*DispatchCard, string)
 	if c == nil || a.WorkerAccess == "" {
 		return c, original
 	}
-	goal := "只读定位。结合实际项目检索、调用链和来源说明根因，禁止改动。"
+	goal := "遵循用户对本项任务的目标和明确约束。需要实时数据时请使用当前 Agent 的可用工具核实，并注明来源和时间。"
 	if a.WorkerWrite {
-		goal = "已获本项修改和测试授权，在独立工作树内自主定位、修复和验证。按需调用 repo_search、repo_read、repo_edit 与 repo_check。用 repo_test 选择项目测试方式，修正后重新验证。交付由宿主负责。"
+		goal = "已获本项修改和测试授权，在独立工作树内自主定位、修复和验证。使用当前 Agent 的可用工具，修正后重新验证。交付由宿主负责。"
 	}
 	c.Requirement = goal + strings.TrimPrefix(c.Requirement, readGoal)
 	preference := strings.TrimSpace(b.workerPreference)

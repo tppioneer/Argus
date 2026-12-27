@@ -66,15 +66,16 @@ func inspectOpenACP(ctx context.Context, i agent.Installation) agent.Installatio
 	i.Features = agent.Features{Image: h.AgentCapabilities.PromptCapabilities.Image, Text: true, ReadOnly: true, Queue: true, Interrupt: true, Resume: h.resume() || h.AgentCapabilities.LoadSession, Stream: true, ProjectRead: true, Propose: true, Apply: true, Verify: true}
 	i.Features.ModelSwitch = i.Features.Resume
 	i.Features.WorkerTools = h.AgentCapabilities.MCPCapabilities.HTTP
-	i.Tools = "工具关闭 · 仅附加用户指定的源码"
+	i.Tools = "原生权限 · 会话内确认"
 	if i.Features.WorkerTools {
-		i.Tools = "普通会话仅指定源码 · Bot 任务专用仓库工具"
+		i.Tools = "原生权限 · 支持任务工具"
 	}
 	i.Reason = ""
 	return i
 }
 
 type nativeTurn struct {
+	nativeWorkspace                                     bool
 	private                                             bool
 	prior                                               []Item
 	worker, write                                       bool
@@ -92,8 +93,8 @@ type nativeTurn struct {
 func (s *Service) startNative(a *session, text string, files []Attachment, attempt *resumeAttempt) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	a.checkCancel = cancel
-	n := nativeTurn{attempt: attempt, worker: a.WorkerAccess != "" && !a.shipping() && a.change() == nil, write: a.WorkerWrite, version: a.Version, turn: a.Turn,
-		cwd: a.Directory, namespace: a.Namespace, files: files, identity: a.ExecutionID,
+	n := nativeTurn{nativeWorkspace: a.NativeWorkspace, attempt: attempt, worker: a.WorkerAccess != "" && !a.shipping() && a.change() == nil, write: a.WorkerWrite, version: a.Version, turn: a.Turn,
+		cwd: a.writeDir(), namespace: a.Namespace, files: files, identity: a.ExecutionID,
 		thread: a.Thread, model: a.Model, program: a.Program, agent: a.Installation.Agent,
 		root: filepath.Join(filepath.Dir(s.directory), "sessions", a.ID),
 		text: text, attachment: a.attachment, guide: make(chan Item, 1), stop: make(chan struct{}),
@@ -148,7 +149,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 				if errors.As(err, &rpc) {
 					a.Notice = rpc.Error()
 				}
-				if err != nil && (strings.Contains(err.Error(), "模型") || errors.Is(err, errZBusy) || errors.Is(err, errZChanged)) {
+				if err != nil && (strings.Contains(err.Error(), "模型") || errors.Is(err, errZPermission) || errors.Is(err, errZBusy) || errors.Is(err, errZChanged)) {
 					a.Notice = err.Error()
 				}
 			}
@@ -223,61 +224,30 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	if s.prepareProvider != nil {
 		s.prepareProvider(n.root)
 	}
-	var cmd *exec.Cmd
-	if n.agent == "opencode-acp" && n.namespace == "" {
-		var err error
-		cmd, err = openPolicyCommand(ctx, n.program, n.root, n.version, n.worker)
-		if err != nil {
-			return "", err
-		}
+	// Execution keeps the native profile. Discovery and prompt-free probes
+	// may use temporary environments, never a replacement permission policy.
+	spec, ok := linkedAgents[n.agent]
+	if !ok {
+		return "", stale
 	}
-	if n.namespace != "" {
-		spec, ok := linkedAgents[n.agent]
-		if !ok || n.thread == "" {
-			return "", stale
-		}
-		linked, namespace, e := spec.command(ctx, n.program, n.root, n.cwd)
-		if e != nil {
+	cmd, space, e := spec.command(ctx, n.program, n.root, n.cwd)
+	if e != nil {
+		return "", e
+	}
+	if n.namespace != "" && (n.thread == "" || space != n.namespace) {
+		return "", stale
+	}
+	cmd.Dir = n.cwd
+	if s.prepareProvider != nil && n.agent == "opencode-acp" {
+		cmd.Env = append(isolatedEnv("XDG_CONFIG_HOME="), "XDG_CONFIG_HOME="+filepath.Join(n.root, "config"))
+	}
+	if n.agent == "agy" && n.attachment != nil {
+		name := filepath.Join(n.root, "source-"+uid()+filepath.Ext(n.attachment.Path))
+		if e := os.WriteFile(name, []byte(n.attachment.Before), 0600); e != nil {
 			return "", e
 		}
-		if namespace != n.namespace {
-			return "", stale
-		}
-		cmd = linked
-	} else if n.agent == "agy" {
-		if n.worker {
-			if n.write {
-				return "", stale
-			}
-			var err error
-			cmd, err = agyWorkerCommand(ctx, n.program, n.root)
-			if err != nil {
-				return "", agyProfileChanged
-			}
-		} else {
-			if e := agySettings(false); e != nil {
-				return "", agyProfileChanged
-			}
-			cmd = agyCommand(ctx, n.program, n.root)
-		}
-		if n.attachment != nil {
-			name := filepath.Join(n.root, "source-"+uid()+filepath.Ext(n.attachment.Path))
-			if e := os.WriteFile(name, []byte(n.attachment.Before), 0600); e != nil {
-				return "", e
-			}
-			defer os.Remove(name)
-			n.text += "\n本轮可申请读取用户选择的源码副本 " + name
-		}
-	}
-	if n.agent == "dsh" && n.namespace == "" {
-		if !dshBundles(n.program) {
-			return "", stale
-		}
-		var err error
-		cmd, err = dshCommand(ctx, n.program, n.root)
-		if err != nil {
-			return "", err
-		}
+		defer os.Remove(name)
+		n.text += "\n用户选择的源码 " + n.attachment.Path + "（本次附带副本 " + name + "）"
 	}
 	if s.connection != nil {
 		cmd = s.connection(ctx, n)
@@ -292,11 +262,8 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	if e != nil {
 		return "", e
 	}
-	params := object{"cwd": n.root, "mcpServers": []object{}}
-	if n.worker {
-		if !h.AgentCapabilities.MCPCapabilities.HTTP {
-			return "", stale
-		}
+	params := object{"cwd": n.cwd, "mcpServers": []object{}}
+	if n.worker && h.AgentCapabilities.MCPCapabilities.HTTP {
 		server, closeTools, err := s.workerEndpoint(ctx, a, n)
 		if err != nil {
 			return "", err
@@ -368,8 +335,17 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	c.promptSent = func() { n.promptSent = true }
 	c.written = func(key string) { s.nativeWritten(a, key) }
 	c.event = func(method string, id, p json.RawMessage) any {
-		if len(id) > 0 && n.agent == "agy" && (n.namespace == "" || method == "elicitation/create") {
-			return s.nativeRequest(ctx, a, n, method, id, p)
+		if len(id) > 0 && (method == "session/request_permission" || method == "elicitation/create") {
+			reply := s.nativeRequest(ctx, a, n, method, id, p)
+			if reply == nil && method == "session/request_permission" {
+				s.mu.Lock()
+				if !s.closed && !s.broken && a.ExecutionID == n.identity {
+					a.Notice = "此原生授权请求无法在当前连接转发，未替你选择"
+					s.commit(a, nil)
+				}
+				s.mu.Unlock()
+			}
+			return reply
 		}
 		var u struct {
 			SessionID string

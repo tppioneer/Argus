@@ -66,6 +66,15 @@ func TestZCodeSession(t *testing.T) {
 	act("new")
 	v := wait(func(v View) bool { return len(v.Decisions) > 0 })
 	d := v.Decisions[0]
+	if !d.Permission || d.Origin == "" {
+		t.Fatal("permission source")
+	}
+	_, e = s.ResolveDecision(Resolution{ID: uid(), Session: v.ID, ExecutionID: v.ExecutionID, RequestID: d.ID, Scope: d.Scope, Revision: d.Revision, Answers: map[string]string{"permission": "允许一次"}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	v = wait(func(v View) bool { return len(v.Decisions) > 1 })
+	d = v.Decisions[1]
 	_, e = s.ResolveDecision(Resolution{ID: uid(), Session: v.ID, ExecutionID: v.ExecutionID, RequestID: d.ID, Scope: d.Scope, Revision: d.Revision, Answers: map[string]string{"范围": "仅分析"}})
 	if e != nil {
 		t.Fatal(e)
@@ -106,7 +115,7 @@ func zcodePeer() {
 		Workspace     object
 		ToolAllowlist []string
 	}
-	if json.Unmarshal(f.Params, &start) != nil || len(start.ToolAllowlist) != 1 {
+	if json.Unmarshal(f.Params, &start) != nil || len(start.ToolAllowlist) != 0 {
 		os.Exit(2)
 	}
 	cursor := 0
@@ -155,10 +164,10 @@ func zcodePeer() {
 		event(5, "turn.completed", object{"resultType": "cancelled"})
 		return
 	}
-	enc.Encode(object{"id": 12, "method": "interaction/requestPermission", "params": object{"sessionId": "z", "requestId": "p"}})
+	enc.Encode(object{"id": 12, "method": "interaction/requestPermission", "params": object{"sessionId": "z", "requestId": "p", "toolCallId": "read-1", "toolName": "Read", "input": object{"path": "README.md"}, "options": []object{{"name": "允许一次", "response": object{"decision": "allow"}}, {"name": "拒绝", "response": object{"decision": "deny"}}}}})
 	read()
 	var decision struct{ Decision string }
-	if json.Unmarshal(f.Result, &decision) != nil || decision.Decision != "deny" {
+	if json.Unmarshal(f.Result, &decision) != nil || decision.Decision != "allow" {
 		os.Exit(6)
 	}
 	enc.Encode(object{"id": 13, "method": "interaction/requestUserInput", "params": object{"sessionId": "z", "requestId": "q", "questions": []object{{"question": "范围", "header": "确认", "options": []object{{"label": "仅分析"}}}}}})

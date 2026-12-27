@@ -21,8 +21,7 @@ var linkedAgents = map[string]linkedACP{}
 func registerACP(id string, v linkedACP) { linkedAgents[id] = v; nativeSources[id] = acpHistory }
 func init()                              { registerACP("opencode-acp", linkedACP{"OpenCode", linkedOpen}) }
 
-// Keep the private configuration and denied tools, but select the original
-// native data store and workspace. Never put an Argus config in a repository.
+// Keep the native profile and resolve the original workspace.
 func linkedOpen(ctx context.Context, path, root, cwd string) (*exec.Cmd, string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -35,8 +34,8 @@ func linkedOpen(ctx context.Context, path, root, cwd string) (*exec.Cmd, string,
 	if !filepath.IsAbs(data) || os.Getenv("OPENCODE_DB") != "" {
 		return nil, "", errors.New("请核对 OpenCode 数据目录，目前只支持默认数据库")
 	}
-	cmd := openACPCommand(ctx, path, root)
-	cmd.Args[len(cmd.Args)-1] = cwd
+	cmd := agentCommand(ctx, path, "acp", "--cwd", cwd)
+	cmd.Dir = root
 	return cmd, digest(encode([]string{"opencode", filepath.Clean(data)})), nil
 }
 

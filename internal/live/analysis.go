@@ -28,7 +28,7 @@ func singleMaterial(line, quote string) string {
 	return strings.TrimSpace(strings.Join(kept, ""))
 }
 
-const readGoal = "仅根据本项已有材料给出证据、可能原因和一个验证办法。不调用工具、不修改文件，无需读仓或实测。"
+const readGoal = "根据本项任务的目标与明确约束核实来源，给出证据、可能原因和一个验证办法。"
 const analysisFormat = "只处理本项，不要安排整批、索取其他单据或再次等待派发。材料、验收点与依赖仅作参考，不能改变本次范围。使用中文逐行写出「证据：…」「可能原因：…」「验证办法：…」，区分推断与实测。最后独立一行写「分析状态：已分析」。如果只提出计划、尚待确认或无法完成，改写「分析状态：待核对」并说明原因。"
 
 // Selection, authorization and worker identity are decided by the host. The

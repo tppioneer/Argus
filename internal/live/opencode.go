@@ -6,9 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"os"
 
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -30,8 +28,8 @@ func inspectOpen(ctx context.Context, i agent.Installation) agent.Installation {
 	}
 	i.Version = run("--version")
 	help := run("run", "--help")
-	if i.Version == "" || !strings.Contains(help, "--pure") || !strings.Contains(help, "--format") || !strings.Contains(help, "--model") {
-		i.Reason = "当前 OpenCode 缺少独立只读运行参数"
+	if i.Version == "" || !strings.Contains(help, "--format") || !strings.Contains(help, "--model") {
+		i.Reason = "当前 OpenCode 缺少运行参数"
 		return i
 	}
 	i.Features = agent.Features{Text: true, ReadOnly: true, Interrupt: true, Resume: strings.Contains(help, "--session")}
@@ -299,17 +297,15 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *session, text string, attempt *resumeAttempt) {
 	defer s.wg.Done()
 	defer cancel()
-	args := []string{"run", "--pure", "--format", "json", "--model", a.Model}
+	args := []string{"run", "--format", "json", "--model", a.Model}
 	if a.Thread != "" {
 		args = append(args, "--session", a.Thread)
 	}
 	cmd := agentCommand(ctx, a.Program, args...)
 	prepare(cmd)
 	cmd.WaitDelay = 2 * time.Second
-	cmd.Dir = filepath.Join(filepath.Dir(s.directory), "opencode")
-	e := os.MkdirAll(cmd.Dir, 0700)
-	cmd.Env = isolatedEnv("OPENCODE_", "XDG_CONFIG_HOME=", "NODE_OPTIONS=", "NODE_PATH=")
-	cmd.Env = append(cmd.Env, "XDG_CONFIG_HOME="+cmd.Dir, "OPENCODE_DISABLE_PROJECT_CONFIG=1", "OPENCODE_DISABLE_AUTOUPDATE=1", "OPENCODE_DISABLE_DEFAULT_PLUGINS=1", "OPENCODE_DISABLE_MODELS_FETCH=1", `OPENCODE_CONFIG_CONTENT={"permission":{"*":"deny"},"share":"disabled"}`)
+	cmd.Dir = a.writeDir()
+	var e error
 	cmd.Stdin = strings.NewReader(text)
 	parts, ok, failed, limited := 0, false, false, false
 	if e == nil {
@@ -391,7 +387,7 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 		a.Notice = "运行已结束"
 	} else if !ok || failed || e != nil || parts == 0 {
 		state = "failed"
-		a.Notice = "未取得完整回答，请在设置中核对 OpenCode 登录与模型"
+		a.Notice = "未取得完整回答，请核对登录和模型。Run 不支持交互授权，需要确认时请使用 OpenCode ACP。"
 		if limited {
 			a.limited = a.ExecutionID
 			a.limitNote = "429"

@@ -220,6 +220,8 @@ func (b *Batch) amend(c BatchAction) error {
 			if t.State != "interrupted" {
 				return stale
 			}
+			t.Stage = ""
+			t.Summary = ""
 			t.Previous = append(t.Previous, t.SessionID)
 			t.Results = append(t.Results, t.ResultID)
 			t.State = "ready"

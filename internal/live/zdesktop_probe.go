@@ -57,7 +57,7 @@ func inspectZDesktop(ctx context.Context, i agent.Installation) agent.Installati
 	}
 	i.DefaultModel, i.ModelSource, i.Models = catalog.DefaultModel, "ZCode 桌面版 · 原生模型", catalog.Models
 	i.Account = "复用桌面配置 · 发送时验证授权"
-	i.Tools = "个人会话 · 指定源码与受控修改 · Bot 独立会话库"
+	i.Tools = "原生执行权限 · Bot 独立会话库"
 	i.Features = agent.Features{
 		ModelSwitch: catalog.Features.ModelSwitch, Text: true, Stream: true, ReadOnly: true, Resume: true,
 		Interrupt: true, Questions: true, Queue: true, ProjectRead: true, Propose: true, Apply: true, Verify: true,

@@ -21,7 +21,8 @@ type Question struct {
 	Options              []Option
 }
 type Decision struct {
-	WaitingSince                                         int64 `json:",omitempty"`
+	Origin                                               string `json:",omitempty"`
+	WaitingSince                                         int64  `json:",omitempty"`
 	Permission                                           bool
 	ID, Kind, SessionID, ExecutionID, Scope, Turn, State string
 	Revision                                             int
@@ -90,6 +91,7 @@ func (a *session) resolved(f frame) (action, bool, string) {
 	if d == nil {
 		return action{}, false, ""
 	}
+	delete(a.approvals, d.ID)
 	delete(a.requests, key)
 	if d.State == "submitted" {
 		d.State = "delivered"
@@ -101,6 +103,7 @@ func (a *session) resolved(f frame) (action, bool, string) {
 	return action{}, true, ""
 }
 func (a *session) expireRequests() {
+	a.approvals = nil
 	for key, id := range a.requests {
 		if d := a.decision(id); d != nil {
 			if d.State == "submitted" {
@@ -198,6 +201,13 @@ func (s *Service) ResolveDecision(r Resolution) (string, error) {
 		answers[q.ID] = object{"answers": []string{value}}
 		dAnswers[q.ID] = value
 	}
+	reply := object{"answers": answers}
+	if d.Permission && a.pendingAnswer == nil {
+		reply = a.approvals[d.ID][dAnswers["permission"]]
+		if reply == nil {
+			return "", stale
+		}
+	}
 	d.Answers = dAnswers
 	d.State = "submitted"
 	d.Revision++
@@ -208,7 +218,7 @@ func (s *Service) ResolveDecision(r Resolution) (string, error) {
 	if a.pendingAnswer != nil && a.pendingAnswer.key == native {
 		a.pendingAnswer.answers <- dAnswers
 	} else {
-		a.post(action{"@reply", native, object{"answers": answers}})
+		a.post(action{"@reply", native, reply})
 	}
 	return a.ID, nil
 }

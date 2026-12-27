@@ -126,6 +126,17 @@ func (s *Service) controlBatch(c BatchAction, input *PlanIntent) (Batch, error) 
 		}
 		b.State = "paused"
 	case "verify", "retry", "link", "supplement":
+		if c.Action == "retry" {
+			for _, t := range b.Tasks {
+				if t.ID != c.TaskID || t.State != "interrupted" {
+					continue
+				}
+				a := s.sessions[t.SessionID]
+				if a == nil || a.TaskID != t.ID || a.BatchID != b.ID || a.ExecutionID != "" || a.PendingNative || a.unconfirmed() || a.waiting() || len(a.Queue) > 0 {
+					return Batch{}, errors.New("上次投递状态待核实，请先检查子会话，未重复派发")
+				}
+			}
+		}
 		if c.Action == "link" {
 			if e = s.ownSources(p, []string{c.Text}); e != nil {
 				return Batch{}, e
@@ -245,7 +256,7 @@ func (s *Service) nextLocked() (Batch, Command, bool) {
 	counts := map[string]int{}
 	for _, b := range list {
 		for _, t := range b.Tasks {
-			if t.reviewing() || t.State == "running" && inUse(s.sessions[t.SessionID]) {
+			if s.takesSlot(t) {
 				counts[b.BotID]++
 			}
 		}
@@ -394,6 +405,11 @@ func (a *session) finishTask(tx *sql.Tx) error {
 		t.ResultID = result
 		t.State = "interrupted"
 		t.Summary = outcome
+		if issue := a.ConnectionIssue; issue != nil && issue.Execution == t.ExecutionID && issue.Unsent {
+			t.Stage = "未发送"
+			t.Summary = issue.Notice()
+			b.Notice = t.Summary
+		}
 		if a.PendingNative {
 			t.State = "unconfirmed"
 			t.Summary = "原生队列待核实，未重发"

@@ -100,7 +100,9 @@ func (s *Service) projectReceipts() error {
 				return nil
 			}
 			_, e := tx.Exec(`INSERT OR IGNORE INTO bot_messages(id,conversation,kind,body,ref)
-     SELECT ?,l.conversation,'activity','执行回执 · '||json_extract(t.value,'$.Title')||' · '||substr(?,1,10),l.batch
+     SELECT ?,l.conversation,'activity',CASE WHEN json_extract(t.value,'$.Stage')='未发送'
+ THEN json_extract(t.value,'$.Title')||' · '||json_extract(t.value,'$.Summary')
+ ELSE '执行回执 · '||json_extract(t.value,'$.Title')||' · '||substr(?,1,10) END,l.batch
      FROM executions e JOIN live_sessions s ON e.session_id=s.id
      JOIN bot_links l ON l.batch=json_extract(s.data,'$.BatchID')
      JOIN bot_batches b ON b.id=l.batch,json_each(b.data,'$.Tasks') t

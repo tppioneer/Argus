@@ -70,7 +70,8 @@ func consumeReceipts(db *sql.DB, consumer string, limit int, apply func(*sql.Tx,
 }
 
 type ExecutionResult struct {
-	WorkerFacts                                                                            []WorkerFact `json:",omitempty"`
+	ConnectionIssue                                                                        *ConnectionIssue `json:",omitempty"`
+	WorkerFacts                                                                            []WorkerFact     `json:",omitempty"`
 	ResultID, ExecutionID, SessionID, ProjectID, Agent, Model, Thread, Outcome, FinishedAt string
 	Check, Path, Base, Target, Branch, ChangeID                                            string
 	Version                                                                                int
@@ -88,6 +89,9 @@ func (a *session) recordState(tx *sql.Tx, id, state string, revision int) error 
 		return nil
 	}
 	r := ExecutionResult{ResultID: uid(), ExecutionID: id, SessionID: a.ID, ProjectID: a.ProjectID, Agent: "Codex", Model: a.Model, Thread: a.Thread, Outcome: state, FinishedAt: time.Now().UTC().Format(time.RFC3339Nano), Check: "not_run"}
+	if issue := a.ConnectionIssue; issue != nil && issue.Execution == id {
+		r.ConnectionIssue = issue
+	}
 	for _, f := range a.WorkerFacts {
 		if f.ExecutionID == id {
 			r.WorkerFacts = append(r.WorkerFacts, f)

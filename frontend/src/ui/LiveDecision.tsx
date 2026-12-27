@@ -21,6 +21,7 @@ const recommended = /\s*[(（](Recommended|推荐)[)）]$/i
 export function LiveDecisionCard({ d, value, edit, busy, submit, later }: DecisionProps) {
   const group = useId()
   const [fold, setFold] = useState(false)
+  const [postponed, defer] = useState(false)
   if (d.Kind === 'project') {
     const options = d.Questions[0]?.Options ?? []
     const picked = options.filter((o) => value[o.Description]?.option !== 0)
@@ -52,6 +53,17 @@ export function LiveDecisionCard({ d, value, edit, busy, submit, later }: Decisi
       </section>
     )
   }
+  if (d.Permission && !later && !postponed) {
+    return (
+      <Dialog title="Agent 请求授权" close={() => defer(true)} busy={busy}>
+        <LiveDecisionCard
+          key={d.ID}
+          {...{ d, value, edit, busy, submit }}
+          later={() => defer(true)}
+        />
+      </Dialog>
+    )
+  }
   const answers = Object.fromEntries(
     d.Questions.map((q) => {
       const c = value[q.ID]
@@ -62,6 +74,13 @@ export function LiveDecisionCard({ d, value, edit, busy, submit, later }: Decisi
   const complete = Object.values(answers).every(Boolean)
   return (
     <section className="question live-question" data-request={d.ID} aria-label="当前问题">
+      {d.Permission && (
+        <div className="native-permission">
+          <b>{d.Origin}</b>
+          <pre>{d.Questions[0]?.Header}</pre>
+          {!later && <button onClick={() => defer(false)}>查看授权</button>}
+        </div>
+      )}
       <button className="question-head" aria-expanded={!fold} onClick={() => setFold(!fold)}>
         <i />
         <b>
@@ -262,7 +281,13 @@ export function DecisionInbox({
               <span>
                 {s.Directory.split(/[\\/]/).pop()}
                 <small>
-                  {d.Kind === 'plan' ? '修改方案' : d.Kind === 'command' ? '命令许可' : '提问'}
+                  {d.Permission
+                    ? '原生授权'
+                    : d.Kind === 'plan'
+                      ? '修改方案'
+                      : d.Kind === 'command'
+                        ? '命令许可'
+                        : '提问'}
                 </small>
               </span>
               <strong>

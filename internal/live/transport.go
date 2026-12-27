@@ -18,13 +18,14 @@ type frame struct {
 	Params, Result, Error json.RawMessage
 }
 type link struct {
-	warm     bool
-	idle     *time.Timer
-	added    bool
-	addedAt  int64
-	ready    chan struct{}
-	probes   chan *readQuery
-	recovery *threadRecovery
+	submitted string // most recent turn/start written to this pipe, under Service.mu
+	warm      bool
+	idle      *time.Timer
+	added     bool
+	addedAt   int64
+	ready     chan struct{}
+	probes    chan *readQuery
+	recovery  *threadRecovery
 
 	private string
 	stopped chan struct{}
@@ -33,6 +34,7 @@ type link struct {
 	out     chan action
 }
 type waiting struct {
+	started time.Time
 	action
 	timeout *time.Timer
 }
@@ -85,7 +87,12 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		s.mu.Unlock()
 	}
 	cmd := codexServer(ctx, program, dir)
-	if a.Planner || a.WorkerAccess != "" {
+	if !a.Planner {
+		cmd = agentCommand(ctx, program, "app-server", "--listen", "stdio://")
+		cmd.Dir = a.protocolDirectory()
+		prepare(cmd)
+	}
+	if a.Planner {
 		cmd.Args = append(cmd.Args, "-c", "project_doc_max_bytes=0", "-c", "features.memories=false", "-c", "features.js_repl=false")
 	}
 	if m := a.coordinator; m != nil {
@@ -164,6 +171,23 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 	}
 	queries := map[string]*readQuery{}
 	pending := map[string]waiting{}
+	var timedOut atomic.Bool
+	defer func() {
+		for _, w := range pending {
+			if w.method != "account/read" {
+				continue
+			}
+			kind := "process_exit"
+			if timedOut.Load() {
+				kind = "host_timeout"
+			}
+			s.mu.Lock()
+			if a.link == l && !s.closed && !s.broken {
+				reason = a.accountIssue(w, kind, nil)
+			}
+			s.mu.Unlock()
+		}
+	}()
 	defer func() {
 		for _, w := range pending {
 			w.timeout.Stop()
@@ -184,11 +208,19 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		if c.method != "initialized" {
 			id := uid()
 			msg["id"] = id
-			pending[id] = waiting{c, time.AfterFunc(60*time.Second, l.cancel)}
+			pending[id] = waiting{time.Now(), c, time.AfterFunc(60*time.Second, func() { timedOut.Store(true); l.cancel() })}
 		}
-		return json.NewEncoder(in).Encode(msg) == nil
+		if json.NewEncoder(in).Encode(msg) != nil {
+			return false
+		}
+		if c.method == "turn/start" {
+			s.mu.Lock()
+			l.submitted = c.id
+			s.mu.Unlock()
+		}
+		return true
 	}
-	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.157"}, "capabilities": object{"experimentalApi": true}}}) {
+	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.158"}, "capabilities": object{"experimentalApi": true}}}) {
 		return
 	}
 	for {
@@ -209,6 +241,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 			if !ok {
 				return
 			}
+			var request waiting
 			var c action
 			if f.Method == "item/tool/call" && len(f.ID) > 0 && a.WorkerAccess != "" {
 				select {
@@ -219,7 +252,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 				}
 				continue
 			}
-			if f.Method != "" && len(f.ID) > 0 && f.Method != "item/tool/requestUserInput" {
+			if f.Method != "" && len(f.ID) > 0 && f.Method != "item/tool/requestUserInput" && !isApproval(f.Method) {
 				reason = "收到未支持的 Codex 授权或提问，已停止连接，未代为确认"
 				return
 			}
@@ -239,6 +272,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 				}
 				w.timeout.Stop()
 				delete(pending, id)
+				request = w
 				c = w.action
 				if c.method == "initialize" && len(f.Error) == 0 {
 					if !send(action{"initialized", "", object{}}) {
@@ -260,6 +294,12 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 			}
 			before := a.Installation.Features
 			next, changed, why := a.receive(c, f)
+			if isApproval(f.Method) && changed && why == "" && len(a.Decisions) > 0 {
+				a.Decisions[len(a.Decisions)-1].Origin = s.permissionOrigin(a)
+			}
+			if c.method == "account/read" && len(f.Error) > 0 {
+				why = a.accountIssue(request, "rpc", f.Error)
+			}
 			if before != a.Installation.Features {
 				s.catalog.Restrict(a.Installation)
 			}

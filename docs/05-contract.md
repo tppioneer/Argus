@@ -1,5 +1,9 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+## Windows 0.6.0.158
+
+[原生授权与 Bot 管理](138-native-permissions.md) 更新 Decision、Task、ExecutionResult，增加 BotCounts 和 DeleteBot。原有记录的新增字段为空或使用兼容默认值。旧版仅只读执行及固定并发的约定由本次变更替代。
+
 [ZCode 桌面版接入、会话互通与验收](137-zcode-desktop.md) · ZC-02 至 ZC-07
 
 <a id="bt-contract"></a>

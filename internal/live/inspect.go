@@ -106,13 +106,15 @@ func (c codexAdapter) Inspect(ctx context.Context, info agent.Installation) agen
 		return loadSchema(root, "v2/"+name+"Response").Properties.has("sandbox", "model", "modelProvider", "cwd", "approvalPolicy", "thread")
 	}
 	f := &info.Features
+	f.Permission = true
+	info.Tools = "原生权限 · 命令、文件和权限请求在会话确认"
 	f.NativeProjects = req.method("project/list", "limit", "cursor") && req.method("thread/list", "projectId")
 	f.ReadOnly = req.method("config/read", "cwd", "includeLayers") &&
 		req.method("thread/start", "config", "cwd", "sandbox", "approvalPolicy", "developerInstructions", "environments") &&
 		req.method("turn/start", "environments") && response("ThreadStart") &&
 		req.method("mcpServerStatus/list", "threadId", "limit", "detail", "cursor")
 	if !f.ReadOnly {
-		info.Reason = "无法核对只读权限、执行环境或 MCP 范围，暂不可发送"
+		info.Reason = "无法核对执行环境或 MCP 协议能力，暂不可发送"
 		return info
 	}
 	f.Text = req.method("initialize", "clientInfo", "capabilities") && req.method("account/read", "refreshToken") &&

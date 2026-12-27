@@ -57,8 +57,8 @@ func checkZRuntime(t *testing.T, exe string, desktop bool) {
 		}
 		received <- "local/" + q.Model
 		t.Log(r.URL.Path, q.Model, len(q.Tools))
-		if len(q.Tools) != 0 {
-			t.Error("unexpected tools")
+		if len(q.Tools) == 0 {
+			t.Error("expected native ZCode tools")
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
 		if stopping.Swap(false) {
@@ -84,10 +84,7 @@ func checkZRuntime(t *testing.T, exe string, desktop bool) {
 		fmt.Fprint(w, "\n"+"data: [DONE]\n\n")
 	}))
 	defer server.Close()
-	path := filepath.Join(root, ".argus", "zcode", ".zcode", "v2", "provider_config.json")
-	if desktop {
-		path = filepath.Join(root, ".zcode", "v2", "provider_config.json")
-	}
+	path := filepath.Join(root, ".zcode", "v2", "provider_config.json")
 	if e := os.MkdirAll(filepath.Dir(path), 0700); e != nil {
 		t.Fatal(e)
 	}

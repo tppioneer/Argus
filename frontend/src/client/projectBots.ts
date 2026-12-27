@@ -23,6 +23,7 @@ export const emptyExample = (Title = '', Text = ''): Example => ({
 export const newBot = (project: string, program: string): ProjectBot => ({
   ID: '',
   Name: '',
+  Limit: 3,
   ProjectID: project,
   Program: program,
   Revision: 0,
@@ -35,6 +36,7 @@ export const newBot = (project: string, program: string): ProjectBot => ({
   ],
 })
 export type BotTask = {
+  Stage?: string
   Review?: { Edited?: boolean; Version: number; Result: string; Validation: string; Delivery: string; Pending: string; Attempts: string[] | null; Commit: string; Push: string; MR: string; Note: string }
   Evidence?: { ExecutionID: string; Tool: string; Path: string; Destination?: string; Check: string; Snapshot: string; Exit: number }[]
   Lease?: { Owner: string; State: 'preparing' | 'ready' | 'released'; Path: string; Branch: string; Baseline: string }

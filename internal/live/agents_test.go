@@ -30,6 +30,7 @@ func TestOpenCodeSession(t *testing.T) {
 	}))
 	defer srv.Close()
 	cfg := fmt.Sprintf(`{"enabled_providers":["local"],"provider":{"local":{"npm":"@ai-sdk/openai-compatible","name":"local","options":{"baseURL":"%s/v1","apiKey":"demo"},"models":{"tiny":{"name":"tiny"},"small":{"name":"small"}}}}}`, srv.URL)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "opencode"))
 	dir := filepath.Join(root, "opencode", "opencode")
 	if e := os.MkdirAll(dir, 0700); e != nil {
 		t.Fatal(e)

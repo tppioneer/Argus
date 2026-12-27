@@ -334,6 +334,8 @@ model_provider = "argus"
 name = "Argus"
 base_url = "${base}"
 wire_api = "responses"
+[features]
+default_mode_request_user_input = true
 [mcp_servers.notes]
 url = "http://127.0.0.1:${server.address().port}/mcp/notes"
 `
@@ -381,7 +383,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
   const detected = async (page) => {
     const card = page.locator('.agent-device[aria-label="本机 Codex"][aria-busy=false]')
     await card.getByText(version, { exact: true }).waitFor()
-    await card.getByText('支持只读对话', { exact: true }).waitFor()
+    await card.getByText('支持原生对话', { exact: true }).waitFor()
     await card.getByText('查看安装位置', { exact: true }).waitFor()
     return card
   }
@@ -970,7 +972,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         }
       }
       await click('我的 Bot')
-      await click('创建 Bot')
+      await click('新建 Bot')
       await page.getByLabel('Bot 名称').fill('巡检助手')
       await page.getByText('高级选项', { exact: true }).click()
       await capture('codex-bot-create')
@@ -997,7 +999,12 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('关闭面板')
       await click('更多操作')
       await verifyBotMenu(page, capture, false)
-      const concurrency = page.getByRole('combobox', { name: '任务并发' })
+      await click('更多操作')
+      await click('返回全部 Bot')
+      await page.getByText('并发 0/3').waitFor()
+      await capture('codex-bot-gallery')
+      await click('巡检助手 更多')
+      const concurrency = page.getByRole('combobox', { name: '任务并发数' })
       await concurrency.click()
       const concurrencyMenu = page.locator('.bot-options .dropdown-menu')
       await concurrencyMenu.waitFor()
@@ -1006,7 +1013,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert(await concurrencyMenu.evaluate((el) => {
         const panel = el.getBoundingClientRect()
         const trigger = el.parentElement.querySelector('.dropdown-trigger').getBoundingClientRect()
-        return panel.width < trigger.width && Math.abs(panel.right - trigger.right) < 1 &&
+        return Math.min(Math.abs(panel.right - trigger.right), Math.abs(panel.left - trigger.left)) < 1 &&
           Math.abs(panel.top - trigger.bottom - 6) < 1 &&
           panel.left >= 7.5 && panel.right <= innerWidth - 7.5 && panel.bottom <= innerHeight - 7.5
       }))
@@ -1018,15 +1025,17 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await concurrency.click()
       for (const limit of ['2', '5', '3']) {
         await concurrencyMenu.getByRole('option', { name: limit, exact: true }).click()
-        await concurrency.filter({hasText: '并发 ' + limit}).waitFor()
+        await concurrency.filter({hasText: '任务并发数 ' + limit}).waitFor()
         if (limit !== '3') {
           await concurrency.click()
           await concurrencyMenu.waitFor()
           assert.deepEqual(await concurrencyMenu.locator('[aria-selected=true]').allTextContents(), [limit])
         }
       }
-      await concurrency.filter({ hasText: '并发 3' }).waitFor()
-      await click('更多操作')
+      await concurrency.filter({ hasText: '任务并发数 3' }).waitFor()
+      await click('巡检助手 更多')
+      await click('打开 巡检助手')
+      assert.match(await draft.inputValue(), /^原草稿/)
       await click('设置')
       await click('轮询池')
       const pool = page.locator('.rotation-list')
@@ -1296,6 +1305,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await row.waitFor()
       await page.locator('.space-page').waitFor({ state: 'hidden' })
       await click('我的 Bot')
+      await click('打开 巡检助手')
       await page.locator('.crumbs').filter({ hasText: '我的 Bot › 巡检助手' }).waitFor()
       await click('更多操作')
       await page.locator('.project-bots .bot-options').getByText('回收空间').waitFor()
@@ -1522,9 +1532,9 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await reviewMock(page, click, capture)
     })
     assert.ok(calls >= 18)
-    assert.equal(mcpCalls, 0)
+    assert.ok(mcpCalls > 0)
     assert.equal(readFileSync(configPath, 'utf8'), config)
-    console.log('Windows MCP isolation confirmed. No MCP requests. Original config.toml preserved.')
+    console.log('Windows native MCP registration contacted. Original config.toml preserved.')
   } finally {
     release()
     finishDiscussion()

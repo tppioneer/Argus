@@ -173,6 +173,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     wb.leave()
     showCatalog(true)
   }
+  const [botEntry, enterBots] = useState(0)
   const [bots, showBots] = useState(false)
   const [inboxTarget, targetInbox] = useState('')
   const [collapsed, collapse] = useState(false)
@@ -830,6 +831,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             inspect('')
             readCode(undefined)
             showCatalog(false)
+            enterBots((k) => k + 1)
             showBots(true)
           }}
           inbox={(target) => {
@@ -864,6 +866,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           <ArchiveSpace sessions={sessions} pickSession={pick} close={() => open('')} />
         )}{' '}
         <ProjectBots
+          entry={botEntry}
           displayName={preferences.DisplayName || '本地用户'}
           navigate={navigateBot}
           space={() => open('space')}

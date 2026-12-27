@@ -48,7 +48,7 @@ const guides = {
     prompt: agy,
     hint: '自动配置，复用已有 Google 登录',
     label: '复制登录命令',
-    command: 'agy acp --app-data-dir argus-acp --login',
+    command: 'agy login',
   },
   zcode: {
     name: 'ZCode',

@@ -1068,3 +1068,17 @@ dialog[open]:has(.bot-deliver) {
 .bt-result small, .bt-results > small { color: var(--muted); }
 .bt-result p { margin: 4px 0; font-size: 13px; }
 .bt-result code { word-break: break-all; font-size: 12px; }
+.bot-gallery article {position:relative;min-width:0}
+.bot-gallery article .wb-tile {width:100%;height:100%}
+.bot-gallery .wb-tile-heading {padding-right:32px}
+.bot-gallery .bot-more {position:absolute;right:17px;top:20px;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;color:var(--muted)}
+.bot-gallery .bot-more:hover,.bot-gallery .delete-tile:hover {background:var(--argus-history-selected)}
+.bot-owner,.delete-tile {display:flex;align-items:center;gap:7px}
+.bot-owner span {flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bot-gallery .wb-failed {--wire:#dc454b}
+.bot-gallery [data-attention=true],.bot-gallery [data-attention=true] b {color:var(--wire);font-weight:600}
+.bot-gallery .bot-options {width:204px}
+.bot-gallery .bot-options small {color:var(--muted);padding:6px}
+.bot-gallery .bot-options hr {border:0;border-top:1px solid var(--border);width:100%;margin:6px 0}
+.bot-gallery .delete-tile {padding:9px;border-radius:8px;color:#d94c50}
+.bot-gallery .dropdown-menu {--menu-width:88px}

@@ -60,8 +60,8 @@ func inspectDSH(ctx context.Context, i agent.Installation) agent.Installation {
 		return i
 	}
 	i.Protocol = "ACP v1 · acp profile"
-	i.Tools = "隔离目录 · 禁用原生工具及自动重试 · 仅附加指定源码"
-	i.Account = "独立配置使用 DEEPSEEK_API_KEY"
+	i.Tools = "原生权限 · 会话内确认"
+	i.Account = "DSH 使用 DEEPSEEK_API_KEY"
 	i.Reason = "请在本机为 DSH 配置 DEEPSEEK_API_KEY 后重启 Argus"
 	if os.Getenv("DEEPSEEK_API_KEY") == "" {
 		return i
@@ -88,7 +88,7 @@ func inspectDSH(ctx context.Context, i agent.Installation) agent.Installation {
 	i.DefaultModel, i.Models, i.ModelSource = catalog.DefaultModel, catalog.Models, catalog.ModelSource
 	i.Reason = ""
 	if h.AgentCapabilities.MCPCapabilities.HTTP {
-		i.Tools = "普通会话仅指定源码 · Bot 专用仓库工具 · 不开放原生 Shell"
+		i.Tools = "原生权限 · 支持任务工具"
 	}
 	i.Features = agent.Features{WorkerTools: h.AgentCapabilities.MCPCapabilities.HTTP, ModelSwitch: true, Image: h.AgentCapabilities.PromptCapabilities.Image, Text: true, ReadOnly: true, ProjectRead: true, Propose: true, Apply: true, Verify: true, Resume: true, Queue: true, Stream: true, Interrupt: true}
 	return i

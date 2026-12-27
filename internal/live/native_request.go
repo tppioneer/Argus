@@ -3,7 +3,7 @@ package live
 import (
 	"context"
 	"encoding/json"
-	"path/filepath"
+
 	"slices"
 	"strings"
 )
@@ -22,6 +22,9 @@ func (s *Service) awaitAnswer(ctx context.Context, a *session, n *nativeTurn, ke
 		return nil
 	}
 	d := Decision{ID: uid(), Kind: "question", SessionID: a.ID, Turn: a.Turn, ExecutionID: n.identity, Revision: 1, Blocking: true, State: "pending", Questions: questions, Permission: permission}
+	if permission {
+		d.Origin = s.permissionOrigin(a)
+	}
 	d.Scope = digest(encode([]any{a.ProjectID, a.TaskID, a.ID, n.identity, n.thread, key, d.ID, questions}))
 	if a.requests == nil {
 		a.requests = map[string]string{}
@@ -75,10 +78,11 @@ func (s *Service) nativeRequest(ctx context.Context, a *session, n *nativeTurn, 
 			}
 		}
 		ToolCall struct {
-			Kind, Title string
-			Locations   []struct{ Path string }
+			Kind, Title, Reason string
+			RawInput            json.RawMessage
+			Locations           []struct{ Path string }
 		}
-		Options []struct{ Kind, OptionID string }
+		Options []struct{ Kind, OptionID, Name, Description string }
 	}
 	if len(id) == 0 || json.Unmarshal(p, &r) != nil || r.SessionID != n.thread {
 		return nil
@@ -118,25 +122,27 @@ func (s *Service) nativeRequest(ctx context.Context, a *session, n *nativeTurn, 
 		}
 		return object{"action": "accept", "content": v}
 	case "session/request_permission":
-		// Read-only choices may not expand to arbitrary tool invocations.
-		if r.ToolCall.Kind != "read" || len(r.ToolCall.Locations) != 1 {
-			return nil
+		var targets []string
+		for _, loc := range r.ToolCall.Locations {
+			targets = append(targets, loc.Path)
 		}
-		name := r.ToolCall.Locations[0].Path
-		rel, e := filepath.Rel(n.root, name)
-		if e != nil || !filepath.IsLocal(rel) || strings.ContainsAny(rel, "/\\") || !regularProgram(name) || !strings.HasPrefix(rel, "source-") {
-			return nil
-		}
+		q := permissionPrompt("授权 "+r.ToolCall.Kind, strings.TrimSpace(strings.Join([]string{r.ToolCall.Title, r.ToolCall.Reason, strings.Join(targets, "\n"), permissionInput(r.ToolCall.RawInput)}, "\n")))
 		for _, opt := range r.Options {
-			if opt.Kind != "allow_once" {
+			if opt.OptionID == "" {
 				continue
 			}
-			q := Question{ID: "permission", Header: "单次文件读取", Question: "允许读取 " + name + "？", Options: []Option{{Label: "允许一次"}, {Label: "拒绝"}}}
-			v := s.awaitAnswer(ctx, a, n, string(id), []Question{q}, true)
-			if v["permission"] == "允许一次" {
-				return object{"outcome": object{"outcome": "selected", "optionId": opt.OptionID}}
+			title := opt.Name
+			if title == "" {
+				title = map[string]string{"allow_once": "允许一次", "allow_always": "始终允许", "reject_once": "拒绝", "reject_always": "始终拒绝"}[opt.Kind]
 			}
-			break
+			q.add(title, strings.TrimSpace(opt.Kind+" "+opt.Description), object{"outcome": object{"outcome": "selected", "optionId": opt.OptionID}})
+		}
+		if len(q.replies) == 0 {
+			return nil
+		}
+		v := s.awaitAnswer(ctx, a, n, string(id), []Question{q.question}, true)
+		if result := q.replies[v["permission"]]; result != nil {
+			return result
 		}
 	}
 	return nil
