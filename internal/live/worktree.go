@@ -215,6 +215,7 @@ func (b *Batch) amend(c BatchAction) error {
 				return stale
 			}
 			t.Mode = "verify"
+			b.grantTask(t, []string{t.ID}, "verify", uid())
 		case "retry":
 			if t.State != "interrupted" {
 				return stale

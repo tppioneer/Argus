@@ -79,6 +79,7 @@ func (s *Service) controlBatch(c BatchAction, input *PlanIntent) (Batch, error) 
 		return Batch{}, e
 	}
 	b.Notice = ""
+	before := len(b.Tasks)
 	switch c.Action {
 	case "integrate":
 		return s.integrate(b, p, c.Text)
@@ -138,6 +139,16 @@ func (s *Service) controlBatch(c BatchAction, input *PlanIntent) (Batch, error) 
 	default:
 		return Batch{}, stale
 	}
+	if len(b.Tasks) > before {
+		ids := []string{}
+		for _, t := range b.Tasks[before:] {
+			ids = append(ids, t.ID)
+		}
+		ref := uid()
+		for i := before; i < len(b.Tasks); i++ {
+			b.grantTask(&b.Tasks[i], ids, c.Action, ref)
+		}
+	}
 	if input != nil {
 		b.confirmRead(input)
 		b.messageID, b.message = input.ID, input.Text
@@ -189,7 +200,7 @@ func (b *Batch) dispatchCard() *DispatchCard {
 	return card
 }
 func (b Batch) eligible(t Task) bool {
-	if t.State != "ready" {
+	if t.State != "ready" || !b.permits(t) {
 		return false
 	}
 	for _, n := range t.Depends {
@@ -309,6 +320,11 @@ func (a *session) finishTask(tx *sql.Tx) error {
 		t := &b.Tasks[i]
 		if t.ID != a.TaskID || t.SessionID != a.ID {
 			continue
+		}
+		if t.Context != nil && t.Context.ExecutionID == t.ExecutionID {
+			t.Context.Thread = a.Thread
+			t.Context.Model = a.Model
+			t.Context.Workspace = a.Workspace
 		}
 		outcome, ok := a.states[t.ExecutionID]
 		if !ok {

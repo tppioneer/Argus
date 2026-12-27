@@ -3,7 +3,7 @@
 <a id="bt-contract"></a>
 ## BT-01 · Bot 目标与执行契约草案
 
-[架构](63-my-bot-architecture.md#bt) · [存储](07-storage.md#bt-storage) · [工单](135-bot-autonomous-execution.md)。以下定义未来 BT 路径的逻辑字段与语义。尚未改动 Go、Wails 绑定、TypeScript 或数据库。MCP 示例沿用 lowerCamelCase，现有 Wails DTO 保留原命名。旧入口继续服务旧批次。
+[架构](63-my-bot-architecture.md#bt) · [存储](07-storage.md#bt-storage) · [工单](135-bot-autonomous-execution.md)。以下定义未来 BT 路径的逻辑字段与语义。实际接入情况见[实施记录](136-bot-delivery.md)。MCP 示例沿用 lowerCamelCase，现有 Wails DTO 保留原命名。旧入口继续服务旧批次。
 
 ### 身份、修订与所有权
 

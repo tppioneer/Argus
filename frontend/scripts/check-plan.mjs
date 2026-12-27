@@ -65,8 +65,16 @@ const snippets = [...read('05-contract.md').matchAll(/```json\s*([^\x60]+)```/g)
   JSON.parse(m[1]),
 )
 const approval = example.log.find((entry) => entry.command?.commandId === 'c7')
-assert.deepEqual(snippets[0], approval.command)
-assert.deepEqual(snippets[1], approval.result)
+const approvalIndex = snippets.findIndex((value) => value.commandId === 'c7')
+assert.deepEqual(snippets[approvalIndex], approval.command)
+assert.deepEqual(snippets[approvalIndex + 1], approval.result)
+const dispatchIndex = snippets.findIndex((value) => value.intentRef === 'msg-81')
+const request = snippets[dispatchIndex]
+const receipt = snippets[dispatchIndex + 1]
+assert.equal(receipt.batchId, request.batchId)
+assert.equal(receipt.planVersion, request.planVersion)
+assert.equal(receipt.revision, request.expectedRevision + 1)
+assert.deepEqual(receipt.items.map((task) => task.taskId), request.selectedTaskIds)
 console.log('计划校验通过 · 12 项需求 · 31 条验收 · 22 张工单 · 159 个原型归属')
 if (process.argv.includes('--baseline')) {
   const git = (...args) =>

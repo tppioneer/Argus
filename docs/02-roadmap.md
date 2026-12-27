@@ -3,7 +3,7 @@
 <a id="bt-plan"></a>
 ## 我的 Bot · 按目标自主执行
 
-从 PERF-07（Windows 0.6.0.144）继续。**BT-01 仅完成设计，BT-02 至 BT-12 尚未开始。** 按编号单线推进。原 V5 和 BV5 记录保留，已有 GA 现场要求及正式版确认规则不变。
+从 PERF-07（Windows 0.6.0.144）继续。**已推进至 BT-02，详见[实施与验收记录](136-bot-delivery.md)。** 按编号单线推进。原 V5 和 BV5 记录保留，已有 GA 现场要求及正式版确认规则不变。
 
 [OpenSpec](../openspec/changes/enable-bot-autonomous-execution/proposal.md) · [任务进度](../openspec/changes/enable-bot-autonomous-execution/tasks.md) · [架构与复用](63-my-bot-architecture.md#bt) · [技术方案及验收单](135-bot-autonomous-execution.md)
 

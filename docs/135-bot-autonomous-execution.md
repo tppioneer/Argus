@@ -1,6 +1,6 @@
 # 我的 Bot · BT-01 至 BT-12 技术方案与验收单
 
-基线为 Windows 0.6.0.144（`e7ca128`）。BT-01 交付设计文档，BT-02 至 BT-12 等待开发。下述场景都是拟验收行为。没有发布新版，也没有五款 Agent 的 Windows 自主执行实测结论。
+基线为 Windows 0.6.0.144（`e7ca128`）。本文为原始设计和验收标准。开发状态、实际交付及未验证项见[实施记录](136-bot-delivery.md)。
 
 [路线图](02-roadmap.md#bt-plan) · [复用与重构](63-my-bot-architecture.md#bt) · [接口](05-contract.md#bt-contract) · [数据](07-storage.md#bt-storage) · [交互](04-frontend.md#bt-ui) · [规范](../openspec/changes/enable-bot-autonomous-execution/specs/bot-autonomous-execution/spec.md) · [进度](../openspec/changes/enable-bot-autonomous-execution/tasks.md)
 

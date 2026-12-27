@@ -3,7 +3,7 @@
 <a id="bt"></a>
 ## BT-01–12 · 目标授权与自主执行（拟实施）
 
-设计基线为 Windows 0.6.0.144，main `e7ca128`。本节定义下一版行为。下文 V5、BV5-10–16 继续描述已交付版本。冲突时，新建的 BT 任务使用本节规则，旧批次保持原语义。当前仅完成设计，客户端仍按原规则运行。
+设计基线为 Windows 0.6.0.144，main `e7ca128`。本节定义下一版行为。下文 V5、BV5-10–16 继续描述已交付版本。冲突时，新建的 BT 任务使用本节规则，旧批次保持原语义。本文描述目标设计，各版本已开放范围以[实施记录](136-bot-delivery.md)为准。
 
 [OpenSpec](../openspec/changes/enable-bot-autonomous-execution/proposal.md) · [验收工单](135-bot-autonomous-execution.md) · [接口](05-contract.md#bt-contract) · [存储](07-storage.md#bt-storage) · [交互](04-frontend.md#bt-ui)
 

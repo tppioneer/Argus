@@ -1,0 +1,10 @@
+# 我的 Bot · 自主执行交付记录
+
+[验收设计](135-bot-autonomous-execution.md) · [路线图](02-roadmap.md#bt-plan) · [进度](../openspec/changes/enable-bot-autonomous-execution/tasks.md)
+
+## BT-02 · Windows 0.6.0.145
+
+- 主控可对当轮明确的多个事项先建分工、再按所选项同轮派发只读分析。支持同一行的数字问题单列表。仅规划、引用往轮材料或修订分工时保留核对入口。当前仍用原有材料分析通道。
+- 新批次 Contract=1，Task.Mandate 和 Task.Context 随任务快照及历史修订写入 SQLite。按任务核实来源、执行者、范围与尝试。卡片显示当前授权，独立追加只获本次分析权限。未改变旧批次授权。
+- MCP 分开 planVersion 与 expectedRevision，保留旧版 planRevision 输入兼容。契约校验同时检查既有审批与新派发示例。
+- 主流程 TestBotMandateDispatch 使用真实 SQLite 和受控 MCP 参数验证同轮两项委派、两份独立授权与第三项追加。TestCodexConversation 使用 Linux 本地 Codex CLI 与受控模型验证卡片选择、分工、派发与续接。前端 32 项、13 事件回放、Go 主流程及 Windows amd64 交叉构建通过。不代表真实在线模型、Windows 原生权限或企业远端验证。

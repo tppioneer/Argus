@@ -10,6 +10,9 @@ import (
 // The immutable revisions retain every prior attempt. A retry gets a new
 // binding, even if it uses the same model, project and installed program.
 func (b Batch) attempt(t Task) string {
+	if t.Mandate != nil {
+		return digest(encode([]any{t.Mandate.ID, t.ScopeRevision, t.ExecutionID, t.SessionID}))
+	}
 	return digest(encode([]any{b.BotID, b.ProjectID, b.ID, b.Version, b.Authorization, t.ID, t.ScopeRevision, t.Agent, t.Program, t.Mode, t.ExecutionID, t.SessionID}))
 }
 func (a *session) bindWorker(tx *sql.Tx, b *Batch) error {
@@ -19,11 +22,14 @@ func (a *session) bindWorker(tx *sql.Tx, b *Batch) error {
 			continue
 		}
 		agent, path := b.executor(*t)
-		if b.Authorization == "" || b.ProjectID != a.ProjectID || a.Planner || b.PlannerID == a.ID || t.SessionID != a.ID || a.ExecutionID == "" || t.ExecutionID != a.ExecutionID || agent != a.Installation.Agent || path != a.Program {
+		if !b.permits(*t) || b.Authorization == "" || b.ProjectID != a.ProjectID || a.Planner || b.PlannerID == a.ID || t.SessionID != a.ID || a.ExecutionID == "" || t.ExecutionID != a.ExecutionID || agent != a.Installation.Agent || path != a.Program {
 			return stale
 		}
 		t.Agent, t.Program = agent, path
 		t.Attempt = b.attempt(*t)
+		if t.Mandate != nil {
+			t.Context = &TaskContext{MandateID: t.Mandate.ID, Attempt: t.Attempt, ExecutionID: t.ExecutionID, SessionID: t.SessionID, Agent: t.Agent, Model: a.Model, Thread: a.Thread, Workspace: a.Workspace, Baseline: t.Mandate.Baseline}
+		}
 		r, e := tx.Exec("UPDATE executions SET task_id=? WHERE execution_id=? AND session_id=? AND project_id=?", a.TaskID, a.ExecutionID, a.ID, a.ProjectID)
 		if e != nil {
 			return e
@@ -47,7 +53,7 @@ func (a *session) verifiedResult(tx *sql.Tx, b Batch, t Task, outcome string) (s
 		return "", false, e
 	}
 	var r ExecutionResult
-	if json.Unmarshal(raw, &r) != nil || r.ExecutionID != t.ExecutionID || r.SessionID != a.ID || r.ResultID != id || r.ProjectID != b.ProjectID || r.Outcome != outcome || r.Thread != a.Thread || t.Agent != a.Installation.Agent || t.Program != a.Program || t.Attempt != b.attempt(t) {
+	if !b.permits(t) || json.Unmarshal(raw, &r) != nil || r.ExecutionID != t.ExecutionID || r.SessionID != a.ID || r.ResultID != id || r.ProjectID != b.ProjectID || r.Outcome != outcome || r.Thread != a.Thread || t.Agent != a.Installation.Agent || t.Program != a.Program || t.Attempt != b.attempt(t) {
 		return "", false, nil
 	}
 	switch outcome {
@@ -134,6 +140,7 @@ func (s *Service) taskChoice(c BatchAction) (Batch, error) {
 				return Batch{}, stale
 			}
 			t.Agent, t.Program, t.State = agent, installations[0].Path, "ready"
+			b.grantTask(t, []string{t.ID}, c.Action, uid())
 		}
 		s.mu.Lock()
 		defer s.mu.Unlock()

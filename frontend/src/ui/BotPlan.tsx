@@ -416,6 +416,12 @@ export function BotPlan({
               </dl>
             )}
             <p>
+              {task.Mandate && (
+                <strong>
+                  {{ analyze: '只读分析', local: '本地修改与验证', commit: '本地提交', push: '推送分支', review: '创建 MR' }[task.Mandate.Outcome]}
+                  {task.Mandate.Target && ' → ' + task.Mandate.Target} ·
+                </strong>
+              )}{' '}
               {programNames[selected(task)]} {byId.get(task.SessionID)?.Model} · {task.Reason}
             </p>
             <p>

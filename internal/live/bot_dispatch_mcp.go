@@ -8,9 +8,9 @@ import (
 
 func dispatchTool() object {
 	str := object{"type": "string"}
-	return tool("dispatch_tasks", "Request read-only dispatch when the latest user expressly asks to proceed. Quote the entire current instruction verbatim. Also quote only the common read-only analysis requirements in analysisRequest, excluding selection and timing, or leave it empty. Use the exact intentRef and unchanged selected IDs from the snapshot or a single new read task just created. If changes are requested revise the plan first. No second dispatch.", object{
-		"intentRef": str, "instruction": str, "analysisRequest": str, "selectedTaskIds": object{"type": "array", "items": str}, "batchId": str, "planRevision": object{"type": "integer"},
-	}, "intentRef", "instruction", "batchId", "planRevision", "selectedTaskIds")
+	return tool("dispatch_tasks", "Request read-only dispatch when the latest user expressly asks to proceed. Quote the entire current instruction verbatim. Also quote only the common read-only analysis requirements in analysisRequest, excluding selection and timing, or leave it empty. Use the exact intentRef and unchanged selected IDs from the snapshot or the just-created plan if directReadEligible. Use planVersion and expectedRevision from the response. If changes are requested revise the plan first. No second dispatch.", object{
+		"intentRef": str, "instruction": str, "analysisRequest": str, "selectedTaskIds": object{"type": "array", "items": str}, "batchId": str, "planVersion": object{"type": "integer"}, "expectedRevision": object{"type": "integer"}, "planRevision": object{"type": "integer"},
+	}, "intentRef", "instruction", "batchId", "selectedTaskIds")
 }
 func selectedTasks(b Batch, deferred []string) []string {
 	ids := []string{}
@@ -24,7 +24,7 @@ func selectedTasks(b Batch, deferred []string) []string {
 func (m *coordinator) dispatchTasks(args json.RawMessage) (object, error) {
 	var r struct {
 		IntentRef, Instruction, AnalysisRequest, BatchID string
-		PlanRevision                                     int
+		PlanVersion, ExpectedRevision, PlanRevision      int
 		SelectedTaskIDs                                  []string
 	}
 	c := m.input
@@ -34,7 +34,7 @@ func (m *coordinator) dispatchTasks(args json.RawMessage) (object, error) {
 	c.requirement = r.AnalysisRequest
 	b := m.snapshot
 	if m.created != "" {
-		// New multi-item plans require a subsequent user decision on the saved card.
+		// Only current-turn sources can be dispatched without a second decision.
 		if !m.direct {
 			return object{"status": "needsApproval", "batchId": m.created}, nil
 		}
@@ -44,10 +44,17 @@ func (m *coordinator) dispatchTasks(args json.RawMessage) (object, error) {
 	} else if c.Revision != b.Revision || b.ID == "" {
 		return nil, stale
 	}
+	if previewOnly.MatchString(c.Text) {
+		return object{"status": "needsApproval", "batchId": b.ID}, nil
+	}
+	if r.ExpectedRevision == 0 && r.PlanVersion == 0 {
+		r.ExpectedRevision = r.PlanRevision
+		r.PlanVersion = b.Version
+	}
 	expected := selectedTasks(b, c.Deferred)
 	slices.Sort(expected)
 	slices.Sort(r.SelectedTaskIDs)
-	if len(expected) == 0 || !slices.Equal(expected, r.SelectedTaskIDs) || r.BatchID != b.ID || b.Revision != r.PlanRevision {
+	if len(expected) == 0 || !slices.Equal(expected, r.SelectedTaskIDs) || r.BatchID != b.ID || b.Revision != r.ExpectedRevision || b.Version != r.PlanVersion {
 		return object{"status": "needsClarification"}, nil
 	}
 	s := m.host
@@ -68,5 +75,11 @@ func (m *coordinator) dispatchTasks(args json.RawMessage) (object, error) {
 		return nil, err
 	}
 	m.handled = "dispatch"
-	return object{"status": "accepted", "batchId": saved.ID, "revision": saved.Revision, "planRevision": saved.Version, "selectedTaskIds": expected}, nil
+	var items []object
+	for _, t := range saved.Tasks {
+		if slices.Contains(expected, t.ID) {
+			items = append(items, object{"taskId": t.ID, "outcome": "analyze", "state": t.State})
+		}
+	}
+	return object{"items": items, "planVersion": saved.Version, "status": "accepted", "batchId": saved.ID, "revision": saved.Revision, "planRevision": saved.Version, "selectedTaskIds": expected}, nil
 }

@@ -17,6 +17,8 @@ CREATE TABLE bot_revisions(batch TEXT NOT NULL REFERENCES bot_batches(id),revisi
 `
 
 type Task struct {
+	Mandate                                               *TaskMandate `json:",omitempty"`
+	Context                                               *TaskContext `json:",omitempty"`
 	Facts                                                 []string     `json:",omitempty"`
 	Requirement                                           string       `json:",omitempty"`
 	IntentRef                                             string       `json:",omitempty"`
@@ -39,6 +41,8 @@ type Task struct {
 	Checks                                                []string
 }
 type Batch struct {
+	Contract                                                                                   int    `json:",omitempty"`
+	RepoKey                                                                                    string `json:",omitempty"`
 	controller                                                                                 *coordinator
 	Preview                                                                                    []string `json:",omitempty"`
 	Active                                                                                     int      `json:",omitempty"`
@@ -259,7 +263,7 @@ func (s *Service) preparePlan(c PlanIntent) (Batch, Command, error) {
 		return b, cmd, stale
 	}
 	if c.BatchID == "" {
-		b = Batch{ID: uid(), ConversationID: c.ConversationID, BotID: bot.ID, ProjectID: p.ID, Program: c.Program, Mode: "read"}
+		b = Batch{Contract: 1, RepoKey: digest(encode([]string{p.ID, p.key, p.Directory})), ID: uid(), ConversationID: c.ConversationID, BotID: bot.ID, ProjectID: p.ID, Program: c.Program, Mode: "read"}
 		if external(b.Program) {
 			var agents []agent.Installation
 			for _, candidate := range workers {
@@ -600,6 +604,14 @@ func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 	if input != nil {
 		b.confirmRead(input)
 		b.messageID, b.message = input.ID, input.Text
+	}
+	ids := selectedTasks(b, r.Deferred)
+	source, ref := "approval", uid()
+	if input != nil {
+		source, ref = "message", input.ID
+	}
+	for i := range b.Tasks {
+		b.grantTask(&b.Tasks[i], ids, source, ref)
 	}
 	e = s.saveBatch(&b)
 	if e == nil {

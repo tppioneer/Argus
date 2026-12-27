@@ -117,6 +117,7 @@ func (s *Service) AuthorizeBotChanges(c BotEditRequest) ([]string, error) {
 			grant := item
 			t.Grant = &grant
 			t.Mode = "verify"
+			b.grantTask(t, []string{t.ID}, "change", scope.Token)
 			commands = append(commands, Command{ID: uid(), Action: "send", Program: t.Program, Agent: t.Agent, Session: t.SessionID, ProjectID: b.ProjectID, Directory: scope.Repository, EditPath: item.File, Text: "继续原任务「" + t.Title + "」，只为所选文件生成修改方案，等待差异与测试批准。"})
 		}
 	}

@@ -35,6 +35,17 @@ export const newBot = (project: string, program: string): ProjectBot => ({
   ],
 })
 export type BotTask = {
+  Mandate?: {
+    ID: string
+    Source: string
+    IntentRef: string
+    Outcome: 'analyze' | 'local' | 'commit' | 'push' | 'review'
+    ScopeRevision: number
+    Worker: string
+    Branch: string
+    Target: string
+  }
+  Context?: { ExecutionID: string; SessionID: string; MandateID: string; Model: string; Thread: string }
   Facts?: string[]
   IntentRef?: string
   Requirement?: string
@@ -68,6 +79,7 @@ export type BotTask = {
   Checks: string[]
 }
 export type Batch = {
+  Contract?: number
   Preview?: string[]
   Active?: number
   Integrations?: {

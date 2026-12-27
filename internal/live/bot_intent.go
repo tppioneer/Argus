@@ -118,7 +118,7 @@ func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
 	}
 	cmd.ID, cmd.ProjectID, cmd.Program, cmd.Directory = c.ID, p.ID, bot.Program, p.Directory
 	m := &coordinator{done: done, host: s, bot: owner, project: p.ID, conversation: c.ConversationID, input: c}
-	m.sources = sourceLines(c.Text)
+	m.sources = botSources(c.Text)
 	if len(sources) > 0 {
 		m.prior = sources
 	} else if previous != "" {
