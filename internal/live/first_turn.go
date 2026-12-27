@@ -110,7 +110,11 @@ func (s *Service) connectFirst(a *session) {
 	}
 	a.link = l
 	s.wg.Add(1)
-	go s.run(ctx, a, l, a.Program, a.Directory)
+	dir := a.Directory
+	if a.WorkerAccess != "" {
+		dir = a.writeDir()
+	}
+	go s.run(ctx, a, l, a.Program, dir)
 }
 
 func (s *Service) sendExternal(a *session, text string, files []Attachment, attempt *resumeAttempt) {

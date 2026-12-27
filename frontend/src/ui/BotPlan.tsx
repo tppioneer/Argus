@@ -545,6 +545,7 @@ export function BotPlan({
               select={setMode}
               placement="below"
             />
+            {b.Contract === 1 && <small>Codex 可检索项目源码{mode !== 'read' && '，并自主编辑独立工作树'}。静态检查不代表测试通过。</small>}
             {automatic && (
               <div>
                 {remote && (

@@ -1,0 +1,127 @@
+package live
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+// The official App Server drives item/tool/call against a loopback Responses
+// fixture. The checkout, tool calls, writes and SQLite evidence are real.
+func TestCodexWorkerTools(t *testing.T) {
+	exe := os.Getenv("ARGUS_TEST_CODEX")
+	if exe == "" {
+		t.Skip("requires Codex CLI")
+	}
+	home := t.TempDir()
+	t.Setenv("CODEX_HOME", home)
+	t.Setenv("OPENAI_API_KEY", "")
+	t.Setenv("CODEX_API_KEY", "")
+	var calls atomic.Int32
+	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		if !strings.HasSuffix(r.URL.Path, "/responses") {
+			http.NotFound(w, r)
+			return
+		}
+		n := calls.Add(1)
+		w.Header().Set("Content-Type", "text/event-stream")
+		emit := func(name string, data object) {
+			data["type"] = name
+			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", name, encode(data))
+		}
+		resp := object{"id": fmt.Sprint("resp_", n), "status": "in_progress", "output": []object{}}
+		emit("response.created", object{"response": resp})
+		item := object{}
+		if n <= 4 {
+			tool := []string{"repo_search", "repo_read", "repo_edit", "repo_check"}[n-1]
+			if !strings.Contains(string(body), tool) {
+				t.Error("missing tool", tool)
+			}
+			args := []object{{"query": "answer"}, {"path": "calc.go"}, {"path": "calc.go", "before": "answer = 1", "after": "answer = 2"}, {"path": "calc.go"}}[n-1]
+			item = object{"type": "function_call", "name": tool, "call_id": fmt.Sprint("call_", n), "arguments": string(encode(args))}
+		} else {
+			msg := "证据：calc.go 已修改\n可能原因：常量值有误\n验证办法：已检查 Go 语法，未运行测试\n分析状态：已分析"
+			item = object{"type": "message", "role": "assistant", "id": "msg_5", "content": []object{}}
+			emit("response.output_item.added", object{"output_index": 0, "item": item})
+			emit("response.output_text.delta", object{"item_id": "msg_5", "output_index": 0, "content_index": 0, "delta": msg})
+			item["content"] = []object{{"type": "output_text", "text": msg}}
+		}
+		emit("response.output_item.done", object{"output_index": 0, "item": item})
+		resp["output"] = []object{item}
+		resp["status"] = "completed"
+		emit("response.completed", object{"response": resp})
+	}))
+	defer model.Close()
+	cfg := fmt.Sprintf("model = \"gpt-5.4\"\nmodel_provider = \"local_fixture\"\n[model_providers.local_fixture]\nname = \"Argus\"\nbase_url = %q\nwire_api = \"responses\"\n", model.URL+"/v1")
+	if err := os.WriteFile(filepath.Join(home, "config.toml"), []byte(cfg), 0600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := open(t.TempDir(), []string{exe})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer Close(s)
+	src := "package calc\nconst answer = 1\n"
+	if err = os.WriteFile(filepath.Join(s.directory, "calc.go"), []byte(src), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"init", "-b", "main"}, {"add", "calc.go"}, {"-c", "user.name=Argus", "-c", "user.email=argus@example.invalid", "commit", "-m", "base"}} {
+		if _, err = gitAt(s.directory, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bot := ProjectBot{ID: uid(), Name: "修复", ProjectID: s.projects[0].ID, Program: exe, Revision: 1}
+	if _, err = s.db.Exec("INSERT INTO project_bots VALUES(?,?,?,?)", bot.ID, bot.ProjectID, 1, string(encode(bot))); err != nil {
+		t.Fatal(err)
+	}
+	topic, err := s.OpenBotConversation(bot.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _, err := s.preparePlan(PlanIntent{ID: uid(), ConversationID: topic.ID, BotID: bot.ID, Text: "修改 104821 的常量并检查"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !b.acceptPlan(string(encode(object{"Tasks": []Task{{Title: "常量校正", Reason: "返回值", Sources: []int{1}, Checks: []string{"Go 语法"}}}}))) {
+		t.Fatal("plan")
+	}
+	if err = s.saveBatch(&b); err != nil {
+		t.Fatal(err)
+	}
+	if b, err = s.ApprovePlan(Approval{BatchID: b.ID, Revision: b.Revision, Mode: "verify"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.ControlBatch(BatchAction{Action: "start", BatchID: b.ID, Revision: b.Revision}); err != nil {
+		t.Fatal(err)
+	}
+	for until := time.Now().Add(35 * time.Second); ; time.Sleep(30 * time.Millisecond) {
+		rows, e := s.BotBatches(bot.ID)
+		if e != nil {
+			t.Fatal(e)
+		}
+		task := rows[0].Tasks[0]
+		if task.ResultID != "" {
+			s.mu.Lock()
+			facts := s.sessions[task.SessionID].WorkerFacts
+			s.mu.Unlock()
+			data, _ := os.ReadFile(filepath.Join(task.Workspace, "calc.go"))
+			original, _ := os.ReadFile(filepath.Join(s.directory, "calc.go"))
+			if len(facts) != 4 || facts[3].Check != "go/parse" || !strings.Contains(string(data), "answer = 2") || !strings.Contains(string(original), "answer = 1") {
+				t.Fatal("execution", task.State, task.Summary, calls.Load(), facts)
+			}
+			t.Log("App Server search, read, edit, Go syntax verified", task.Context.ExecutionID)
+			break
+		}
+		if time.Now().After(until) {
+			t.Fatal(task.State, rows[0].Notice, calls.Load())
+		}
+	}
+}

@@ -17,6 +17,7 @@ CREATE TABLE bot_revisions(batch TEXT NOT NULL REFERENCES bot_batches(id),revisi
 `
 
 type Task struct {
+	MaterialOnly                                          bool         `json:",omitempty"`
 	Lease                                                 *TreeLease   `json:",omitempty"`
 	Mandate                                               *TaskMandate `json:",omitempty"`
 	Context                                               *TaskContext `json:",omitempty"`
@@ -593,6 +594,9 @@ func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 					return Batch{}, errors.New("依赖任务只能分析，请改选可验证的执行者或将本批次设为仅分析")
 				}
 			}
+		}
+		if input != nil {
+			b.Tasks[i].MaterialOnly = includes(input.Text, "仅根据材料", "只看材料", "不要读仓", "不读仓", "仅整理材料", "仅基于材料")
 		}
 		b.Tasks[i].Mode = b.Mode
 		if onlyAnalysis(b.Tasks[i].Agent) {

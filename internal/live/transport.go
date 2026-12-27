@@ -85,7 +85,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		s.mu.Unlock()
 	}
 	cmd := codexServer(ctx, program, dir)
-	if a.Planner {
+	if a.Planner || a.WorkerAccess != "" {
 		cmd.Args = append(cmd.Args, "-c", "project_doc_max_bytes=0", "-c", "features.memories=false", "-c", "features.js_repl=false")
 	}
 	if m := a.coordinator; m != nil {
@@ -168,7 +168,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 		return json.NewEncoder(in).Encode(msg) == nil
 	}
-	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.146"}, "capabilities": object{"experimentalApi": true}}}) {
+	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.147"}, "capabilities": object{"experimentalApi": true}}}) {
 		return
 	}
 	for {
@@ -190,6 +190,12 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 				return
 			}
 			var c action
+			if f.Method == "item/tool/call" && len(f.ID) > 0 && a.WorkerAccess != "" {
+				if !send(s.workerCall(a, l, f)) {
+					return
+				}
+				continue
+			}
 			if f.Method != "" && len(f.ID) > 0 && f.Method != "item/tool/requestUserInput" {
 				reason = "收到未支持的 Codex 授权或提问，已停止连接，未代为确认"
 				return

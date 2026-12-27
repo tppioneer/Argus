@@ -10,6 +10,7 @@ import (
 )
 
 type Features struct {
+	WorkerTools                                                                                    bool `json:",omitempty"`
 	NativeProjects                                                                                 bool `json:",omitempty"`
 	Worktree                                                                                       bool `json:",omitempty"`
 	ModelSwitch                                                                                    bool `json:",omitempty"`

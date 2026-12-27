@@ -231,6 +231,10 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 					return "", stale
 				}
 				a.TaskID = t.ID
+				if batch.Contract == 1 && info.Features.WorkerTools && batch.permits(*t) && !t.MaterialOnly {
+					a.WorkerAccess = t.Mandate.ID
+					a.WorkerWrite = t.Mode != "read" && t.Lease != nil && t.Lease.State == "ready"
+				}
 				a.Workspace = t.Workspace
 				a.TreeKey = t.TreeKey
 				a.TaskBranch = t.Branch
@@ -457,7 +461,11 @@ func (a *session) start(it Item) action {
 	it.State = "sending"
 	request := it
 	if a.TaskID != "" && it.Assignment == nil && a.change() == nil && (a.Ship == nil || a.Ship.Execution != it.ExecutionID) {
-		request.Text = analysisFollow(it.Text)
+		if a.WorkerAccess != "" {
+			request.Text = it.Text + "\n同项补充分析，保持原任务授权。"
+		} else {
+			request.Text = analysisFollow(it.Text)
+		}
 	}
 	params := a.input(request)
 	it.Files = fileLabels(it.Files)
@@ -471,6 +479,13 @@ func (a *session) start(it Item) action {
 	}
 	if x := a.change(); x != nil && x.State == "planning" {
 		x.plan(params)
+	}
+	if a.WorkerAccess != "" {
+		delete(params, "collaborationMode")
+		if it.Assignment != nil {
+			request.Text = it.Assignment.engineeringPrompt(a.WorkerWrite)
+			params["input"] = a.input(request)["input"]
+		}
 	}
 	if a.Planner {
 		if a.Discussion == "" {

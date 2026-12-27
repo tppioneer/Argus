@@ -1,0 +1,323 @@
+package live
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"go/parser"
+	"go/token"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"unicode/utf8"
+)
+
+type WorkerFact struct {
+	ExecutionID, CallID, Tool, Path, Before, After, Check string
+}
+
+type repoRequest struct {
+	Path, Query, Before, After string
+	Start                      int
+}
+
+func workerTools(write bool) []object {
+	str := object{"type": "string"}
+	out := []object{
+		tool("repo_search", "Find paths or literal text in project sources. Empty query lists files.", object{"query": str}, "query"),
+		tool("repo_read", "Read a project file from optional one-based line start.", object{"path": str, "start": object{"type": "integer"}}, "path"),
+		tool("repo_check", "Inspect current file syntax (Go or JSON) or basic text integrity. This does not run tests.", object{"path": str}, "path"),
+	}
+	if write {
+		out = append(out, tool("repo_edit", "Replace one unique literal before with after, or create a new file with empty before. Use relative project paths only.", object{"path": str, "before": str, "after": str}, "path", "before", "after"))
+	}
+	for _, t := range out {
+		t["type"] = "function"
+	}
+	return out
+}
+
+const fileBudget = 4 << 20
+
+func projectSource(path string) bool {
+	if !filepath.IsLocal(path) || strings.ContainsAny(path, ":\\\x00") || !fs.ValidPath(path) || path == "." {
+		return false
+	}
+	for _, part := range strings.Split(strings.ToLower(path), "/") {
+		if strings.HasPrefix(part, ".") || strings.HasSuffix(part, ".") || strings.TrimSpace(part) != part || strings.Contains(part, "~") {
+			return false
+		}
+		switch part {
+		case "node_modules", "vendor", "dist", "target", "credentials", "credentials.json", "secrets.json", "id_rsa", "id_ed25519":
+			return false
+		}
+	}
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".pem", ".key", ".pfx", ".p12", ".kdbx", ".sqlite", ".db":
+		return false
+	}
+	return true
+}
+
+func sourceBytes(root *os.Root, path string) ([]byte, os.FileMode, error) {
+	if !projectSource(path) {
+		return nil, 0, stale
+	}
+	var name string
+	for _, p := range strings.Split(path, "/") {
+		name = filepath.Join(name, p)
+		st, err := root.Lstat(name)
+		if err != nil {
+			return nil, 0, err
+		}
+		if st.Mode()&os.ModeSymlink != 0 || (!st.Mode().IsRegular() && !st.IsDir()) {
+			return nil, 0, stale
+		}
+	}
+	f, err := root.Open(name)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil || !st.Mode().IsRegular() || st.Size() > fileBudget {
+		return nil, 0, stale
+	}
+	data, err := io.ReadAll(io.LimitReader(f, fileBudget+1))
+	if err != nil || len(data) > fileBudget || !utf8.Valid(data) || bytes.IndexByte(data, 0) >= 0 {
+		return nil, 0, stale
+	}
+	return data, st.Mode().Perm(), nil
+}
+
+func projectSearch(root *os.Root, q string) (object, error) {
+	var hits []string
+	remaining := 32 << 20
+	visited := 0
+	truncated := false
+	err := fs.WalkDir(root.FS(), ".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || path == "." {
+			return nil
+		}
+		if len(hits) >= 100 || remaining <= 0 || visited >= 20000 {
+			truncated = true
+			return fs.SkipAll
+		}
+		visited++
+		if !projectSource(path) {
+			if d.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if !d.Type().IsRegular() {
+			return nil
+		}
+		if strings.Contains(path, q) {
+			hits = append(hits, path)
+			return nil
+		}
+		data, _, e := sourceBytes(root, path)
+		if e != nil {
+			return nil
+		}
+		remaining -= len(data)
+		if bytes.Contains(data, []byte(q)) {
+			hits = append(hits, path)
+		}
+		return nil
+	})
+	return object{"files": hits, "partial": truncated}, err
+}
+
+func readPage(data []byte, start int) object {
+	if start < 1 {
+		start = 1
+	}
+	at := 1
+	for at < start {
+		i := bytes.IndexByte(data, '\n')
+		if i < 0 {
+			data = nil
+			break
+		}
+		data = data[i+1:]
+		at++
+	}
+	n := min(len(data), 64000)
+	if n < len(data) {
+		if last := bytes.LastIndexByte(data[:n], '\n'); last >= 0 {
+			n = last + 1
+		}
+	}
+	return object{"text": string(data[:n]), "start": start, "next": start + bytes.Count(data[:n], []byte{'\n'}), "partial": n < len(data)}
+}
+
+func runRepoTool(dir, name string, r repoRequest, write bool, fact *WorkerFact) (object, error) {
+	root, e := os.OpenRoot(dir)
+	if e != nil {
+		return nil, e
+	}
+	defer root.Close()
+	if name == "repo_search" {
+		return projectSearch(root, r.Query)
+	}
+	if !projectSource(r.Path) {
+		return nil, stale
+	}
+	path := filepath.FromSlash(r.Path)
+	data, mode, e := sourceBytes(root, r.Path)
+	create := name == "repo_edit" && write && r.Before == "" && errors.Is(e, os.ErrNotExist)
+	if e != nil && !create {
+		return nil, e
+	}
+	fact.Path = r.Path
+	if !create {
+		fact.Before = digest(data)
+	}
+	switch name {
+	case "repo_read":
+		return readPage(data, r.Start), nil
+	case "repo_check":
+		fact.Check = "text"
+		switch strings.ToLower(filepath.Ext(path)) {
+		case ".go":
+			fact.Check = "go/parse"
+			_, e = parser.ParseFile(token.NewFileSet(), path, data, parser.SkipObjectResolution)
+		case ".json":
+			fact.Check = "json/parse"
+			if !json.Valid(data) {
+				e = errors.New("invalid JSON")
+			}
+		}
+		if e != nil {
+			fact.Check += "/failed"
+			return object{"check": fact.Check, "detail": e.Error()}, nil
+		}
+		return object{"check": fact.Check, "status": "ok", "tests": "not_run"}, nil
+	case "repo_edit":
+		if !write {
+			return nil, stale
+		}
+		next := []byte(r.After)
+		if !create {
+			if r.Before == "" || bytes.Count(data, []byte(r.Before)) != 1 {
+				return nil, stale
+			}
+			next = bytes.Replace(data, []byte(r.Before), next, 1)
+		} else {
+			mode = 0600
+		}
+		if len(next) > fileBudget || bytes.IndexByte(next, 0) >= 0 {
+			return nil, stale
+		}
+		temp := filepath.Join(filepath.Dir(path), ".argus-"+uid())
+		f, e := root.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
+		if e != nil {
+			return nil, e
+		}
+		defer root.Remove(temp)
+		_, e = f.Write(next)
+		if e == nil {
+			e = f.Sync()
+		}
+		closeErr := f.Close()
+		if e != nil || closeErr != nil {
+			return nil, stale
+		}
+		if create {
+			if err := root.Link(temp, path); err != nil {
+				return nil, err
+			}
+		} else {
+			current, _, err := sourceBytes(root, r.Path)
+			if err != nil || digest(current) != fact.Before {
+				return nil, stale
+			}
+			if err = root.Rename(temp, path); err != nil {
+				return nil, err
+			}
+		}
+		fact.After = digest(next)
+		return object{"path": r.Path, "updated": true}, nil
+	}
+	return nil, stale
+}
+
+// This executes on the session's single App Server reader. No shell, MCP
+// endpoint, credentials or filesystem root can be selected by the model.
+func (s *Service) workerCall(a *session, l *link, frame frame) (out action) {
+	var call struct {
+		ThreadID, TurnID, CallID, Namespace, Tool string
+		Arguments                                 repoRequest
+	}
+	reply := func(v object, ok bool) action {
+		return action{"@reply", string(frame.ID), object{"success": ok, "contentItems": []object{{"type": "inputText", "text": string(encode(v))}}}}
+	}
+	denied := reply(object{"error": "请核对当前任务、文件路径、原文和可用工具，操作未确认"}, false)
+	if json.Unmarshal(frame.Params, &call) != nil || call.CallID == "" || call.Namespace != "" {
+		return denied
+	}
+	s.mu.Lock()
+	if s.closed || s.broken || a.link != l || a.WorkerAccess == "" || a.Planner || a.TaskID == "" || a.ExecutionID == "" || a.Thread == "" || call.ThreadID != a.Thread || a.Turn == "" || a.Turn != call.TurnID || a.State != "running" || a.change() != nil || a.shipping() {
+		s.mu.Unlock()
+		return denied
+	}
+	b, err := batchFrom(s.db, a.BatchID)
+	if err != nil || b.State != "running" || b.Contract != 1 {
+		s.mu.Unlock()
+		return denied
+	}
+	var t *Task
+	for i := range b.Tasks {
+		if b.Tasks[i].ID == a.TaskID {
+			t = &b.Tasks[i]
+			break
+		}
+	}
+	if t == nil || !b.permits(*t) || t.SessionID != a.ID || t.State != "running" || t.ExecutionID != a.ExecutionID || t.Attempt != b.attempt(*t) || t.Agent != "codex" || a.Program != t.Program || t.Mandate.ID != a.WorkerAccess {
+		s.mu.Unlock()
+		return denied
+	}
+	if _, err = s.bind(a.ProjectID, a.Directory); err != nil {
+		s.mu.Unlock()
+		return denied
+	}
+	for _, v := range a.WorkerFacts {
+		if v.CallID == call.CallID && v.ExecutionID == a.ExecutionID {
+			s.mu.Unlock()
+			return denied
+		}
+	}
+	snapshot := &session{Session: a.Session}
+	write := t.Mode != "read" && t.Lease != nil && t.Lease.State == "ready" && t.Lease.Key == a.TreeKey && t.Lease.Owner == t.ID && t.Workspace != "" && t.Workspace == a.Workspace && a.TaskBranch == t.Branch
+	fact := WorkerFact{ExecutionID: a.ExecutionID, CallID: call.CallID, Tool: call.Tool}
+	s.mu.Unlock()
+	if !snapshot.validTree() {
+		return denied
+	}
+	result, err := runRepoTool(snapshot.writeDir(), call.Tool, call.Arguments, write, &fact)
+	if err != nil {
+		return denied
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken || a.link != l || a.ExecutionID != fact.ExecutionID {
+		return denied
+	}
+	a.WorkerFacts = append(a.WorkerFacts, fact)
+	if s.commit(a, nil) != nil {
+		return denied
+	}
+	return reply(result, true)
+}
+
+func (c *DispatchCard) engineeringPrompt(write bool) string {
+	goal := "只读定位。结合实际项目检索、调用链和来源说明根因，禁止改动。"
+	if write {
+		goal = "独立工作树内自主定位、修复和验证。按需调用 repo_search、repo_read、repo_edit 与 repo_check。交付由宿主负责。"
+	}
+	return "已确认单项分析与执行。" + goal + "\n问题材料：" + string(encode(c.Sources)) + "\n验收点：" + string(encode(c.Checks)) + "\n依赖：" + string(encode(c.Dependencies)) + "\n已确认决定：" + c.Decision + "\n补充：" + strings.TrimPrefix(c.Requirement, readGoal) + "\n用中文说明证据、原因、实际改动和验证。明确区分静态检查、测试及未验证内容。"
+}
