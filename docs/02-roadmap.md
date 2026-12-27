@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## Windows 0.6.0.158 · [原生权限与 Bot 管理](../openspec/changes/restore-native-agent-permissions/tasks.md)
+
+先处理 #61、#62 的 Bot 管理，再修复 #59 连接诊断，最后统一 #58、#60 原生权限和待处理。主控继续只编排。
+
 ## ZCode 桌面版 · Windows 0.6.0.157
 
 [OpenSpec](../openspec/changes/connect-zcode-desktop/proposal.md) · [实施和验收](137-zcode-desktop.md)。沿用既有五款 Agent 计划，六项合并一次体验版。
