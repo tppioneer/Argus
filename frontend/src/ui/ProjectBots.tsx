@@ -930,7 +930,7 @@ export function ProjectBots(props: Props) {
       )}
       {form && (
         <Dialog title={form.ID ? '编辑示例' : '创建 Bot'} close={() => edit(undefined)} busy={busy}>
-          <div className="bot-form">
+          <div className="bot-form bot-editor">
             {!form.ID && (
               <div className="bot-intro">
                 <Mascot />
@@ -1094,18 +1094,18 @@ export function ProjectBots(props: Props) {
               </>
             )}
             {error && <p role="alert">{error}</p>}
-            <div className="review-actions">
-              <button disabled={busy} onClick={() => edit(undefined)}>
-                取消
-              </button>
-              <button
-                className="primary"
-                disabled={busy || !form.Name.trim() || !form.Program}
-                onClick={save}
-              >
-                {form.ID ? '保存' : '创建'}
-              </button>
-            </div>
+          </div>
+          <div className="review-actions">
+            <button disabled={busy} onClick={() => edit(undefined)}>
+              取消
+            </button>
+            <button
+              className="primary"
+              disabled={busy || !form.Name.trim() || !form.Program}
+              onClick={save}
+            >
+              {form.ID ? '保存' : '创建'}
+            </button>
           </div>
         </Dialog>
       )}

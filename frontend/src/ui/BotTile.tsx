@@ -76,7 +76,7 @@ export function BotTile({
   }, [open])
   const total = stats && states.reduce((n, [k]) => n + stats[k], 0)
   return (
-    <article>
+    <div className="bot-tile">
       <button
         className="wb-tile"
         disabled={busy}
@@ -167,6 +167,6 @@ export function BotTile({
           </button>
         </div>
       )}
-    </article>
+    </div>
   )
 }

@@ -1068,8 +1068,8 @@ dialog[open]:has(.bot-deliver) {
 .bt-result small, .bt-results > small { color: var(--muted); }
 .bt-result p { margin: 4px 0; font-size: 13px; }
 .bt-result code { word-break: break-all; font-size: 12px; }
-.bot-gallery article {position:relative;min-width:0}
-.bot-gallery article .wb-tile {width:100%;height:100%}
+.bot-gallery .bot-tile {position:relative;min-width:0}
+.bot-gallery .bot-tile .wb-tile {width:100%;height:100%}
 .bot-gallery .wb-tile-heading {padding-right:32px}
 .bot-gallery .bot-more {position:absolute;right:17px;top:20px;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;color:var(--muted)}
 .bot-gallery .bot-more:hover,.bot-gallery .delete-tile:hover {background:var(--argus-history-selected)}
@@ -1082,3 +1082,20 @@ dialog[open]:has(.bot-deliver) {
 .bot-gallery .bot-options hr {border:0;border-top:1px solid var(--border);width:100%;margin:6px 0}
 .bot-gallery .delete-tile {padding:9px;border-radius:8px;color:#d94c50}
 .bot-gallery .dropdown-menu {--menu-width:88px}
+
+
+dialog[open]:has(> .bot-editor) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.bot-editor {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 8px;
+  margin-inline: -8px;
+}
+.bot-editor + .review-actions {
+  flex: none;
+  padding-top: 14px;
+}

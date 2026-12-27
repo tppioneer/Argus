@@ -975,6 +975,13 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('新建 Bot')
       await page.getByLabel('Bot 名称').fill('巡检助手')
       await page.getByText('高级选项', { exact: true }).click()
+      assert.ok(await page.locator('.bot-editor + .review-actions').evaluate(el => {
+        const area = el.closest('dialog').getBoundingClientRect()
+        return [...el.querySelectorAll('button')].every(b => {
+          const r = b.getBoundingClientRect()
+          return r.top >= area.top && r.bottom <= area.bottom && r.right <= area.right
+        })
+      }), 'Bot form actions must remain visible when advanced options expand')
       await capture('codex-bot-create')
       await page.getByRole('button', { name: /固定规则/ }).click()
       await capture('codex-bot-permissions')
@@ -1002,6 +1009,11 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('更多操作')
       await click('返回全部 Bot')
       await page.getByText('并发 0/3').waitFor()
+      assert.ok(await page.locator('.bot-more').first().evaluate(el => {
+        const tile = el.parentElement.querySelector('.wb-tile').getBoundingClientRect()
+        const r = el.getBoundingClientRect()
+        return r.right <= tile.right && r.left > tile.left && r.top >= tile.top && r.bottom <= tile.bottom
+      }), 'More actions must stay inside the Bot card')
       await capture('codex-bot-gallery')
       await click('巡检助手 更多')
       const concurrency = page.getByRole('combobox', { name: '任务并发数' })
