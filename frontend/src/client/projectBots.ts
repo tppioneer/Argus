@@ -35,6 +35,7 @@ export const newBot = (project: string, program: string): ProjectBot => ({
   ],
 })
 export type BotTask = {
+  Review?: { Version: number; Result: string; Validation: string; Delivery: string; Pending: string; Attempts: string[] | null; Commit: string; Push: string; MR: string; Note: string }
   Evidence?: { ExecutionID: string; Tool: string; Path: string; Check: string; Snapshot: string; Exit: number }[]
   Lease?: { Owner: string; State: 'preparing' | 'ready' | 'released'; Path: string; Branch: string; Baseline: string }
   Mandate?: {

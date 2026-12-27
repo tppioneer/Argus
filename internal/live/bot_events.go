@@ -70,7 +70,7 @@ func (b Batch) journal(tx *sql.Tx) error {
 		if t.State == reviewState {
 			pending++
 		}
-		facts = append(facts, t.ID, t.ExecutionID, t.ResultID)
+		facts = append(facts, t.ID, t.ExecutionID, t.receiptKey())
 		lines = append(lines, fmt.Sprintf("• %s %s · %s · %s\n%s", t.Title, strings.Join(numbers, "、"), t.Agent, state, summary))
 	}
 	if len(lines) > 0 && len(lines)+held == len(b.Tasks) {

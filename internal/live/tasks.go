@@ -38,6 +38,26 @@ func (s *Service) restartBatches() error {
 		return e
 	}
 	for _, b := range list {
+		for i := range b.Tasks {
+			t := &b.Tasks[i]
+			if t.reviewing() {
+				v := t.Review
+				v.Version++
+				if v.Pending == "git" {
+					v.Delivery = "unknown"
+				} else {
+					v.Validation = "unconfirmed"
+				}
+				v.Pending = ""
+				v.Note = "执行中断，请核对上次结果，未重发"
+				t.Summary = v.Note + "\n" + t.Summary
+				if b.State != "running" {
+					if e = s.saveBatch(&b); e != nil {
+						return e
+					}
+				}
+			}
+		}
 		if b.State == "running" {
 			b.State = "paused"
 			b.Notice = "已重启，请核对进度后继续"
@@ -205,7 +225,7 @@ func (b Batch) eligible(t Task) bool {
 	}
 	for _, n := range t.Depends {
 		state := b.Tasks[n-1].State
-		if state != "analyzed" && state != "verified" && state != "scoped" {
+		if b.Tasks[n-1].reviewing() || state != "analyzed" && state != "verified" && state != "scoped" {
 			return false
 		}
 	}
@@ -222,7 +242,7 @@ func (s *Service) nextLocked() (Batch, Command, bool) {
 	counts := map[string]int{}
 	for _, b := range list {
 		for _, t := range b.Tasks {
-			if t.State == "running" && inUse(s.sessions[t.SessionID]) {
+			if t.reviewing() || t.State == "running" && inUse(s.sessions[t.SessionID]) {
 				counts[b.BotID]++
 			}
 		}
@@ -390,19 +410,12 @@ func (a *session) finishTask(tx *sql.Tx) error {
 				m := a.Items[j]
 				if m.ExecutionID == t.ExecutionID && m.Role == "assistant" && m.State == "complete" {
 					t.State, t.Summary = a.assessWorker(t, m.Text)
+					t.reviewExecution(a)
 					break
 				}
 			}
 		}
-		done := true
-		for _, task := range b.Tasks {
-			if task.State != "deferred" && task.State != "cancelled" && !task.hasReceipt() {
-				done = false
-			}
-		}
-		if done {
-			b.State = "done"
-		}
+		b.settle()
 		return b.save(tx)
 	}
 	return nil

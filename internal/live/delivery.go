@@ -356,6 +356,7 @@ func (s *Service) finishDelivery(a *session, r GitReceipt, stage, note string) {
 	r.Stage = stage
 	r.Note = note
 	a.Ship = &r
+	s.endReview(a, r)
 	if a.State == "delivering" {
 		if a.link == nil && !a.canPropose() {
 			a.State = "offline"

@@ -87,7 +87,7 @@ func (b Batch) track(tx *sql.Tx, ids []string, condition string) (object, error)
 				facts = append(facts, t.Rule.ID)
 			}
 		} else if t.hasReceipt() {
-			facts = append(facts, t.ID, t.ExecutionID, t.ResultID)
+			facts = append(facts, t.ID, t.ExecutionID, t.receiptKey())
 		}
 	}
 	if found != len(ids) {

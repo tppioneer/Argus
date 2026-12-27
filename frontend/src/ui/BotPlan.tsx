@@ -530,7 +530,12 @@ export function BotPlan({
             </dl>
             {!!task.Evidence?.length && (
               <details>
-                <summary>执行证据 · {task.Evidence.length} 条</summary>
+                <summary>执行证据 · {task.Evidence.length} 条{task.Review && ` · v${task.Review.Version}`}{task.Review?.Pending === 'test' ? ' · 正在补验' : task.Review?.Pending === 'git' ? ' · 正在交付' : ''}</summary>
+                {task.Review && <>
+                  {!!task.Review.Attempts?.length && <p>自动补验 {task.Review.Attempts.length} 次</p>}
+                  {!!task.Review.Note && <p>{task.Review.Note}</p>}
+                  {!!task.Review.Commit && <p>提交 {task.Review.Commit.slice(0, 12)} {task.Review.Push && ' · origin/' + task.Review.Push} {task.Review.MR}</p>}
+                </>}
                 {task.Evidence.map((fact, i) => (
                   <p key={i}>{fact.Tool} · {fact.Path || fact.Check || '项目检索'}
                     {fact.Tool === 'repo_test' && (fact.Exit < 0 ? ' · 未执行' : ' · 退出码 ' + fact.Exit)}

@@ -74,7 +74,7 @@ func analysisFollow(text string) string {
 const reviewState = "needs_review"
 
 func (t Task) hasReceipt() bool {
-	return t.Attempt != "" && t.ExecutionID != "" && t.ResultID != "" && (t.State == "analyzed" || t.State == reviewState || t.State == "verified" || t.State == "scoped")
+	return !t.reviewing() && t.Attempt != "" && t.ExecutionID != "" && t.ResultID != "" && (t.State == "analyzed" || t.State == reviewState || t.State == "verified" || t.State == "scoped")
 }
 
 // Explicit deferrals override a self-reported success, even when all fields exist.

@@ -16,6 +16,19 @@ import (
 // The official App Server drives item/tool/call against a loopback Responses
 // fixture. The checkout, tool calls, writes and SQLite evidence are real.
 func TestCodexWorkerTools(t *testing.T) {
+	codexWorkerScenario(t, "")
+}
+func TestCodexWorkerDelivery(t *testing.T) {
+	image := os.Getenv("ARGUS_TEST_CHECK_IMAGE")
+	if image == "" {
+		t.Skip("requires local verification fixture")
+	}
+	saved := checkProfiles["go"]
+	defer func() { checkProfiles["go"] = saved }()
+	checkProfiles["go"] = [2]string{image, `/bin/sh -c 'read pkg && read answer && test "$answer" = "const answer = 2"' < calc.go`}
+	codexWorkerScenario(t, image)
+}
+func codexWorkerScenario(t *testing.T, image string) {
 	exe := os.Getenv("ARGUS_TEST_CODEX")
 	if exe == "" {
 		t.Skip("requires Codex CLI")
@@ -49,6 +62,12 @@ func TestCodexWorkerTools(t *testing.T) {
 			item = object{"type": "function_call", "name": tool, "call_id": fmt.Sprint("call_", n), "arguments": string(encode(args))}
 		} else {
 			msg := "证据：calc.go 已修改\n可能原因：常量值有误\n验证办法：已检查 Go 语法，未运行测试\n分析状态：已分析"
+			if n > 5 {
+				msg = "fix: update answer"
+			}
+			if strings.Contains(string(body), "ARGUS_EVIDENCE_V1") {
+				msg = `{"findings":[{"kind":"fact","text":"已完成验证","refs":[1]}]}`
+			}
 			item = object{"type": "message", "role": "assistant", "id": "msg_5", "content": []object{}}
 			emit("response.output_item.added", object{"output_index": 0, "item": item})
 			emit("response.output_text.delta", object{"item_id": "msg_5", "output_index": 0, "content_index": 0, "delta": msg})
@@ -64,11 +83,16 @@ func TestCodexWorkerTools(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(home, "config.toml"), []byte(cfg), 0600); err != nil {
 		t.Fatal(err)
 	}
-	s, err := open(t.TempDir(), []string{exe})
+	root := t.TempDir()
+	s, err := open(root, []string{exe})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer Close(s)
+	defer func() {
+		if s != nil {
+			Close(s)
+		}
+	}()
 	src := "package calc\nconst answer = 1\n"
 	if err = os.WriteFile(filepath.Join(s.directory, "calc.go"), []byte(src), 0600); err != nil {
 		t.Fatal(err)
@@ -76,6 +100,16 @@ func TestCodexWorkerTools(t *testing.T) {
 	for _, args := range [][]string{{"init", "-b", "main"}, {"add", "calc.go"}, {"-c", "user.name=Argus", "-c", "user.email=argus@example.invalid", "commit", "-m", "base"}} {
 		if _, err = gitAt(s.directory, args...); err != nil {
 			t.Fatal(err)
+		}
+	}
+	if image != "" {
+		if err = os.WriteFile(filepath.Join(s.directory, "go.mod"), []byte("module calc\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		for _, args := range [][]string{{"config", "user.name", "Argus"}, {"config", "user.email", "argus@example.invalid"}, {"add", "go.mod"}, {"commit", "-m", "fixture"}, {"init", "--bare", filepath.Join(root, "remote.git")}, {"remote", "add", "origin", filepath.Join(root, "remote.git")}, {"push", "origin", "main"}} {
+			if _, err = gitAt(s.directory, args...); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 	bot := ProjectBot{ID: uid(), Name: "修复", ProjectID: s.projects[0].ID, Program: exe, Revision: 1}
@@ -96,7 +130,16 @@ func TestCodexWorkerTools(t *testing.T) {
 	if err = s.saveBatch(&b); err != nil {
 		t.Fatal(err)
 	}
-	if b, err = s.ApprovePlan(Approval{BatchID: b.ID, Revision: b.Revision, Mode: "verify"}); err != nil {
+	approval := Approval{BatchID: b.ID, Revision: b.Revision, Mode: "verify"}
+	if image != "" {
+		scope, e := s.PlanDelivery(b.ID, b.Revision)
+		if e != nil {
+			t.Fatal(e)
+		}
+		approval.Mode = "push"
+		approval.Scope = scope.Token
+	}
+	if b, err = s.ApprovePlan(approval); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = s.ControlBatch(BatchAction{Action: "start", BatchID: b.ID, Revision: b.Revision}); err != nil {
@@ -108,7 +151,32 @@ func TestCodexWorkerTools(t *testing.T) {
 			t.Fatal(e)
 		}
 		task := rows[0].Tasks[0]
-		if task.ResultID != "" {
+		if image != "" && task.ResultID != "" && !task.reviewing() {
+			v := task.Review
+			if v == nil || v.Delivery != "done" || v.Commit == "" || len(v.Attempts) != 1 || v.Validation != "passed" || v.Version != 3 || v.Push != task.Branch || rows[0].State != "done" {
+				t.Fatalf("%s %s %+v", task.State, task.Summary, v)
+			}
+			actual, e := gitAt(s.directory, "ls-remote", "origin", "refs/heads/"+task.Branch)
+			if e != nil || !strings.HasPrefix(actual, v.Commit+"\t") {
+				t.Fatal(actual, e)
+			}
+			var n int
+			if e = s.db.QueryRow("SELECT count(*) FROM bot_wakes WHERE batch=? AND condition='results'", b.ID).Scan(&n); e != nil || n != 1 {
+				t.Fatal(n, e)
+			}
+			Close(s)
+			s, e = open(root, []string{exe})
+			if e != nil {
+				t.Fatal(e)
+			}
+			stored, e := s.BotBatches(bot.ID)
+			if e != nil || stored[0].Tasks[0].receiptKey() != task.receiptKey() {
+				t.Fatal(e)
+			}
+			t.Log("one automatic verification, remote push, one result wake and restart", v.Commit)
+			return
+		}
+		if image == "" && task.ResultID != "" {
 			s.mu.Lock()
 			facts := s.sessions[task.SessionID].WorkerFacts
 			s.mu.Unlock()
@@ -121,7 +189,7 @@ func TestCodexWorkerTools(t *testing.T) {
 			break
 		}
 		if time.Now().After(until) {
-			t.Fatal(task.State, rows[0].Notice, calls.Load())
+			t.Fatal(task.State, rows[0].Notice, calls.Load(), task.Review)
 		}
 	}
 }

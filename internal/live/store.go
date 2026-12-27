@@ -161,6 +161,7 @@ type session struct {
 	assignment, limited, limitNote string
 	nextCursor                     int
 	initialBatch                   *Batch
+	reviewBatch                    *Batch
 	checkCancel                    context.CancelFunc
 	requests                       map[string]string
 	Session
@@ -405,6 +406,8 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 	if err = a.persistBatch(tx); err != nil {
 		return err
 	}
+	reviewed := a.reviewBatch != nil
+	a.reviewBatch = nil
 	a.initialBatch = nil
 	if a.nativeActivity > 0 {
 		a.Activity = max(a.Activity, a.nativeActivity)
@@ -465,6 +468,10 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 	}
 	s.trackIdle(a)
 	clear(a.dirty)
+	if reviewed {
+		s.signalBot()
+		s.wake()
+	}
 	if a.TaskID != "" && len(a.states) > 0 {
 		s.wake()
 	}
@@ -473,16 +480,16 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 		terminal = a.states[a.Ship.Execution]
 	}
 	workerDone := false
-	if a.TaskID != "" && terminal == "" && a.ExecutionID == "" && a.State == "ready" {
+	if a.WorkerAccess != "" && terminal == "" && a.ExecutionID == "" {
 		for _, f := range a.WorkerFacts {
-			if f.Tool == "repo_test" && f.Exit == 0 && a.states[f.ExecutionID] == "completed" {
+			if a.states[f.ExecutionID] == "completed" {
 				workerDone = true
 			}
 		}
 	}
 	clear(a.states)
 	if workerDone {
-		s.authorizedDelivery(a)
+		s.advanceReview(a)
 	}
 	if !inUse(a) && a.State != "waiting_model" {
 		s.releaseFirstTurns()

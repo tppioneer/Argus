@@ -17,16 +17,17 @@ CREATE TABLE bot_revisions(batch TEXT NOT NULL REFERENCES bot_batches(id),revisi
 `
 
 type Task struct {
-	Evidence                                              []WorkerFact `json:",omitempty"`
-	MaterialOnly                                          bool         `json:",omitempty"`
-	Lease                                                 *TreeLease   `json:",omitempty"`
-	Mandate                                               *TaskMandate `json:",omitempty"`
-	Context                                               *TaskContext `json:",omitempty"`
-	Facts                                                 []string     `json:",omitempty"`
-	Requirement                                           string       `json:",omitempty"`
-	IntentRef                                             string       `json:",omitempty"`
-	Grant                                                 *BotEdit     `json:",omitempty"`
-	Follows                                               []FollowNote `json:",omitempty"`
+	Review                                                *WorkerReview `json:",omitempty"`
+	Evidence                                              []WorkerFact  `json:",omitempty"`
+	MaterialOnly                                          bool          `json:",omitempty"`
+	Lease                                                 *TreeLease    `json:",omitempty"`
+	Mandate                                               *TaskMandate  `json:",omitempty"`
+	Context                                               *TaskContext  `json:",omitempty"`
+	Facts                                                 []string      `json:",omitempty"`
+	Requirement                                           string        `json:",omitempty"`
+	IntentRef                                             string        `json:",omitempty"`
+	Grant                                                 *BotEdit      `json:",omitempty"`
+	Follows                                               []FollowNote  `json:",omitempty"`
 	Attempt                                               string
 	QueuePosition                                         int  `json:",omitempty"`
 	Integrated                                            bool `json:",omitempty"`
@@ -98,7 +99,7 @@ func (t Task) pending() bool {
 func (b *Batch) restoreScope(db dbReader) {
 	for i := range b.Tasks {
 		t := &b.Tasks[i]
-		if t.State != "verified" || t.ScopeRevision != 0 || t.ExecutionID == "" {
+		if t.Review != nil || t.State != "verified" || t.ScopeRevision != 0 || t.ExecutionID == "" {
 			continue
 		}
 		var rev, count int
@@ -389,6 +390,9 @@ func (b *Batch) acceptPlan(text string) bool {
 	return true
 }
 func (a *session) persistBatch(tx *sql.Tx) error {
+	if a.reviewBatch != nil {
+		return a.reviewBatch.save(tx)
+	}
 	if a.Discussion != "" {
 		return a.persistDiscussion(tx)
 	}

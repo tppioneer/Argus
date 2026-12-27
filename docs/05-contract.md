@@ -4,6 +4,8 @@
 ## BT-01 · Bot 目标与执行契约草案
 
 [架构](63-my-bot-architecture.md#bt) · [存储](07-storage.md#bt-storage) · [工单](135-bot-autonomous-execution.md)。以下定义未来 BT 路径的逻辑字段与语义。实际接入情况见[实施记录](136-bot-delivery.md)。MCP 示例沿用 lowerCamelCase，现有 Wails DTO 保留原命名。旧入口继续服务旧批次。
+BT-07 实际投影为 BotTask.Mandate、Context、Evidence 和 Review。Review.Result 对应执行结果 ID，Version 随验收记录递增，Pending 取 test、git 或空串。Validation、Delivery 分别描述验证和交付。汇总去重键包含验收事实指纹，原执行引用保持不变。Git 详情留在本机，主控只接收摘要、校验状态和是否取得远端回执。
+
 
 ### 身份、修订与所有权
 
