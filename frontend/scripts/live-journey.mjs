@@ -1,3 +1,4 @@
+import { startSession } from './project-create.mjs'
 import { createInterface } from 'node:readline'
 import { execFileSync, spawn } from 'node:child_process'
 import { reviewMock } from './mock-review.mjs'
@@ -683,7 +684,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.notEqual(execution(title), execution(queued))
       await input.fill('核对登录超时提示')
       await input.evaluate((el) => el.setSelectionRange(2, 6))
-      await click('新建会话')
+      await startSession(page)
       await input.fill('新会话的草稿')
       await page.locator('.live-history button').first().click()
       await page.locator('.write-space textarea:focus').waitFor()
@@ -1411,7 +1412,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await capture('codex-archive')
       await page.keyboard.press('Escape')
       await page.locator('.space-page').waitFor({ state: 'hidden' })
-      await click('新建会话')
+      await startSession(page)
       await click('设置')
       const settings = page.getByRole('dialog', { name: '设置', exact: true })
       const save = async () => {

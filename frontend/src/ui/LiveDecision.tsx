@@ -176,6 +176,7 @@ export function AnswerReceipt({ d }: { d: LiveDecision }) {
 }
 
 export function DecisionInbox({
+  initial,
   list,
   pick,
   origin,
@@ -188,13 +189,17 @@ export function DecisionInbox({
   pick?: (pid: string, id: string) => void
   origin?: string
   sessions?: LiveSession[]
+  initial?: string
   list: Pick<LiveSession, 'Title' | 'Decisions' | 'Directory'>[]
   close: () => void
   render: (d: LiveDecision, later: () => void) => React.ReactNode
   error: string
   busy: boolean
 }) {
-  const [active, select] = useState('')
+  const [active, select] = useState(initial || '')
+  useEffect(() => {
+    select(initial || '')
+  }, [initial])
 
   const [done, history] = useState(false)
   const [detail, expand] = useState(true)

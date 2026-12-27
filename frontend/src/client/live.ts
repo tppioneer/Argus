@@ -178,6 +178,7 @@ export const livePort = {
 }
 
 export type LiveQuestion = {
+  IsSecret?: boolean
   ID: string
   Header: string
   Question: string
@@ -185,6 +186,7 @@ export type LiveQuestion = {
   Options: { Label: string; Description: string }[] | null
 }
 export type LiveDecision = {
+  WaitingSince?: number
   ID: string
   SessionID: string
   ExecutionID: string

@@ -104,11 +104,11 @@ export function Workbench({
       nav.choose(p, draft)
     },
     locate: (s: Snapshot['sessions'][number]) => {
-      wb.leave()
+      wb.leaveForThread()
       nav.locate(s)
     },
     newDraft: (p?: Project) => {
-      wb.leave()
+      wb.leaveForThread()
       nav.newDraft(p)
     },
     openBot: (on: React.SetStateAction<boolean>) => {
@@ -116,7 +116,7 @@ export function Workbench({
       nav.openBot(on)
     },
     show: (p: Parameters<typeof nav.show>[0]) => {
-      if (p === 'search' || p === 'projects' || p === 'picker') wb.leave()
+      if (p === 'projects' || p === 'picker') wb.leave()
       nav.show(p)
     },
   }
@@ -148,7 +148,6 @@ export function Workbench({
     }
   }, [inbox, nav.show])
   const offline = transport === 'offline'
-  const pending = state.sessions.filter((s) => s.pending)
   const missing = prefs.lastSessionId && !session
   const page = !project
     ? '打开项目'
@@ -262,6 +261,7 @@ export function Workbench({
                 : page
         }
         project={inbox || nav.bot ? undefined : project?.name}
+        search={() => nav.show('search')}
         collapsed={prefs.sidebarCollapsed}
         busy={busy}
         toggle={() => configure({ sidebarCollapsed: !prefs.sidebarCollapsed })}
@@ -273,15 +273,7 @@ export function Workbench({
           <Setup codex={state.codex} nav={nav} refresh={reconnect} offline={offline} />
         ) : (
           <div className="body">
-            {!prefs.sidebarCollapsed && (
-              <Sidebar
-                boardRail={wb.rail}
-                boardActive={!!wb.page}
-                nav={railNav}
-                pending={pending.length}
-                state={state}
-              />
-            )}
+            <Sidebar boardRail={wb.rail} boardActive={!!wb.page} nav={railNav} state={state} />
             {wb.modal}
             {wb.page && !inbox && panel !== 'space' ? (
               wb.body
@@ -329,7 +321,7 @@ export function Workbench({
         )}
 
         {panel === 'projects' && <ProjectManager nav={nav} />}
-        {panel === 'search' && <SearchAll nav={nav} />}
+        {panel === 'search' && <SearchAll nav={railNav} />}
         {(panel === 'projectName' || panel === 'rename') && (
           <ProjectName nav={nav} project={panel === 'rename' ? project : undefined} />
         )}

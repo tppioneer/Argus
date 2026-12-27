@@ -1,3 +1,5 @@
+import { MessageCircleMore, LoaderCircle } from 'lucide-react'
+import { RailProject } from './RailProject.js'
 import { useState } from 'react'
 import { ProjectName } from './ProjectCatalog.js'
 import { SessionMenu } from './SessionMenu.js'
@@ -6,7 +8,7 @@ import { listProject } from '../client/catalog.js'
 import { activeRows } from '../client/agents.js'
 import { AgentIcon } from './Agent.js'
 import { HistoryTree } from './Library.js'
-import { WorkbenchRail, ProjectRow, ThreadRow } from './WorkbenchRail.js'
+import { WorkbenchRail, ThreadRow } from './WorkbenchRail.js'
 
 import type { Snapshot } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
@@ -16,13 +18,11 @@ export function Sidebar({
   boardActive,
   state,
   nav,
-  pending,
 }: {
   boardRail: React.ReactNode
   boardActive: boolean
   state: Snapshot
   nav: Navigation
-  pending: number
 }) {
   const { project, session, show, pick, folded, toggle, choose, locate, newDraft, disabled } = nav
   const [editing, edit] = useState<Snapshot['projects'][number]>()
@@ -57,7 +57,10 @@ export function Sidebar({
             {s.listProjectId && '↗ '}
             {s.title}
           </span>
-          {s.pending && <i aria-label="待处理" />}
+          {s.pending && <MessageCircleMore size={15} aria-label="待处理" className="rail-wait" />}
+          {!s.pending && s.status === 'running' && (
+            <LoaderCircle size={15} aria-label="运行中" className="rail-run" />
+          )}
           {s.planPausedUntil && <i title="套餐额度已用尽" aria-label="额度暂停" />}
         </button>
         <SessionMenu sidebar session={s} nav={nav} />
@@ -74,15 +77,32 @@ export function Sidebar({
             ? 'inbox'
             : nav.bot
               ? 'bots'
-              : !boardActive && nav.drafting && !session
-                ? 'new'
+              : nav.panel === 'space'
+                ? 'archive'
                 : undefined
         }
-        pending={pending}
+        compact={nav.prefs.sidebarCollapsed}
+        pending={state.sessions.flatMap((s) =>
+          s.pending
+            ? [
+                {
+                  id: s.pending.requestId,
+                  title: s.title,
+                  project: state.projects.find((p) => p.id === s.projectId)?.name || '',
+                  agent: s.agentId,
+                  summary:
+                    s.pending.kind === 'question'
+                      ? s.pending.prompt
+                      : s.pending.kind === 'command'
+                        ? '等待命令许可'
+                        : '等待方案审批',
+                  visit: () => locate(s),
+                },
+              ]
+            : [],
+        )}
         name={state.desktop?.displayName ?? 'Alex Chen'}
         busy={disabled}
-        create={() => newDraft()}
-        search={() => show('search')}
         inbox={() => show('inbox')}
         bots={() => {
           nav.close()
@@ -105,31 +125,36 @@ export function Sidebar({
           const expanded = !folded.has(p.id)
           const duplicate = state.projects.some((q) => p.id !== q.id && q.name === p.name)
           return (
-            <div key={p.id}>
-              <ProjectRow
-                name={p.name}
-                label={p.name + ' ' + p.path}
-                path={p.path}
-                icon={p.icon ?? p.id}
-                current={
-                  !boardActive && !nav.bot && project?.id === p.id && !session && !nav.drafting
-                }
-                expanded={expanded}
-                duplicate={duplicate}
-                disabled={disabled}
-                toggle={() => toggle(p.id)}
-                select={() => choose(p)}
-                create={() => newDraft(p)}
-                edit={() => edit(p)}
-              />
-              {expanded && rows.filter((s) => !s.pinned && listProject(s) === p.id).map(thread)}
+            <RailProject
+              key={p.id}
+              context={p.id === project?.id}
+              drafting={
+                !boardActive && !nav.bot && nav.drafting && !session && project?.id === p.id
+              }
+              items={rows.filter((s) => !s.pinned && listProject(s) === p.id)}
+              render={thread}
+              name={p.name}
+              label={p.name + ' ' + p.path}
+              path={p.path}
+              icon={p.icon ?? p.id}
+              current={
+                !boardActive && !nav.bot && project?.id === p.id && !session && !nav.drafting
+              }
+              expanded={expanded}
+              duplicate={duplicate}
+              disabled={disabled}
+              toggle={() => toggle(p.id)}
+              select={() => choose(p)}
+              create={() => newDraft(p)}
+              edit={() => edit(p)}
+            >
               {expanded && (
                 <HistoryTree
                   nav={nav}
                   sessions={state.sessions.filter((s) => listProject(s) === p.id)}
                 />
               )}
-            </div>
+            </RailProject>
           )
         })}
       </WorkbenchRail>

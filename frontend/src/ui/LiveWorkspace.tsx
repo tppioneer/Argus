@@ -167,9 +167,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   }))
   function overview(pid: string) {
     pick(pid)
+    wb.leave()
     showCatalog(true)
   }
   const [bots, showBots] = useState(false)
+  const [inboxTarget, targetInbox] = useState('')
   const [collapsed, collapse] = useState(false)
   const key = projectID + '/' + id
   const [busy, lock] = useState(false)
@@ -604,7 +606,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     if (node && follow.current) node.scrollTop = node.scrollHeight
   }, [data, id])
   function pick(pid: string, sid = '', fromBoard = false) {
-    if (!fromBoard) wb.leave()
+    if (!fromBoard) wb.leaveForThread()
     memory.catalog = false
     showCatalog(false)
     if (sending.current) return
@@ -729,6 +731,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         setTiming(when)
       }}
       controls={controls}
+      search={() => {
+        save()
+        open('search')
+      }}
       collapsed={collapsed}
       busy={busy}
       page={
@@ -758,47 +764,47 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       <div className="body">
         {wb.modal}
         <ArchiveFeedback sessions={sessions} />
-        {!collapsed && (
-          <LiveProjects
-            boardRail={wb.rail}
-            sync={sync}
-            unread={unread}
-            section={dialog === 'inbox' ? 'inbox' : dialog === 'space' ? 'archive' : undefined}
-            overview={overview}
-            catalog={catalog || !!wb.page}
-            botPage={bots}
-            search={() => open('search')}
-            pendingProjects={rules.map((r) => r.Directory)}
-            profile={() => open('profile')}
-            displayName={preferences.DisplayName || '本地用户'}
-            space={() => open('space')}
-            rules={rules.length}
-            bots={() => {
-              wb.leave()
-              open('')
-              save()
-              inspect('')
-              readCode(undefined)
-              showCatalog(false)
-              showBots(true)
-            }}
-            inbox={() => {
-              save()
-              open('inbox')
-            }}
-            projects={projects}
-            sessions={sessions}
-            project={wb.page ? undefined : project}
-            active={wb.page ? '' : id}
-            busy={busy}
-            pick={pick}
-            manage={manage}
-            settings={settings}
-            folder={folder}
-          />
-        )}
+        <LiveProjects
+          compact={collapsed}
+          boardRail={wb.rail}
+          sync={sync}
+          unread={unread}
+          section={dialog === 'inbox' ? 'inbox' : dialog === 'space' ? 'archive' : undefined}
+          overview={overview}
+          catalog={catalog || !!wb.page}
+          botPage={bots}
+          pendingProjects={rules.map((r) => r.Directory)}
+          profile={() => open('profile')}
+          displayName={preferences.DisplayName || '本地用户'}
+          space={() => open('space')}
+          rules={rules}
+          bots={() => {
+            wb.leave()
+            open('')
+            save()
+            inspect('')
+            readCode(undefined)
+            showCatalog(false)
+            showBots(true)
+          }}
+          inbox={(target) => {
+            targetInbox(target || '')
+            save()
+            open('inbox')
+          }}
+          projects={projects}
+          sessions={sessions}
+          project={wb.page ? undefined : project}
+          active={wb.page ? '' : id}
+          busy={busy}
+          pick={pick}
+          manage={manage}
+          settings={settings}
+          folder={folder}
+        />
         {dialog === 'inbox' && (
           <DecisionInbox
+            initial={inboxTarget}
             list={[...rules, ...sessions]}
             close={back}
             render={renderDecision}
@@ -1189,6 +1195,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     <button
                       onClick={() => {
                         save()
+                        targetInbox('')
                         open('inbox')
                       }}
                     >
@@ -1531,6 +1538,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       )}
       {dialog === 'search' && (
         <SearchCatalog
+          overview={overview}
           sync={sync}
           projects={projects}
           sessions={sessions}

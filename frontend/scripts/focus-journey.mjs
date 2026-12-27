@@ -1,3 +1,4 @@
+import { startSession } from './project-create.mjs'
 import assert from 'node:assert/strict'
 import { checkpoint } from './desktop-journey.mjs'
 
@@ -20,7 +21,7 @@ export async function focusJourney(run) {
     await box.fill('检查第三方登录的账号关联')
     await box.press('Enter')
     await page.locator('article .question').waitFor()
-    await click('新建会话')
+    await startSession(page)
     await box.fill('这次涉及哪些代码文件？')
     await box.press('Enter')
     await click('Hero.tsx')

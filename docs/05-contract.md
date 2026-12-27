@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+[SB-01 · 侧边栏 V3](133-sidebar-v3.md)　宿主接口保持不变，复用 SearchCatalog、同步索引、项目与会话快照。仅在显式导航时解析会话。
+
 **WB-11**　BoardCard.Source 取 local、index 或 unavailable。索引卡片使用 Phase=空闲、Group=other，Summary 留空以展示项目名。Observed 为项目最近同步时间，Activity 为会话活动时间，均以 Unix 毫秒表示。
 
 [WB-05.1 · 台面卡片列表](132-board-gallery.md)　BoardCounts() 按台面 ID 返回 done、run、wait、other 四组数量，空台面按零处理。

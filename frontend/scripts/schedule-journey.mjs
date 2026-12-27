@@ -1,3 +1,4 @@
+import { startSession } from './project-create.mjs'
 import assert from 'node:assert/strict'
 import { reviewAllocation } from './allocation-journey.mjs'
 import { checkpoint } from './desktop-journey.mjs'
@@ -130,7 +131,7 @@ export async function scheduleJourney(run) {
     await page.locator('.relay-list').last().getByText('清理过期令牌', { exact: true }).waitFor()
     assert.deepEqual(await checkpoint(page), both)
     await capture('opencode-pool-restored')
-    await click('新建会话')
+    await startSession(page)
     await combo(page, '固定模型').click()
     await page.getByRole('option', { name: /自动轮询.*OpenCode/ }).click()
     await page.locator('.draft footer').getByText('DeepSeek V3.2', { exact: true }).waitFor()
@@ -175,7 +176,7 @@ export async function providerDelay(run) {
       .waitFor()
     await capture('schedule-limited')
     await page.keyboard.press('Escape')
-    await click('新建会话')
+    await startSession(page)
     await combo(page, '固定模型').click()
     await page.getByRole('option', { name: /自动轮询.*Codex/ }).click()
     const box = page.getByRole('textbox', { name: '任务草稿' })

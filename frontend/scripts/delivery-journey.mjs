@@ -31,7 +31,7 @@ export async function deliveryJourney({ page, button, click, ready, step, snapsh
     await step('postponeRead')
     await click('核对结果')
     await inbox.getByText(/操作结果仍待核实/).waitFor()
-    assert(await button('新建会话').isDisabled())
+    assert(await page.locator('aside .project-create').first().isDisabled())
     await capture(name + '-unverified')
     await click('核对结果')
     await inbox.getByText(/已核对，操作已记录/).waitFor()

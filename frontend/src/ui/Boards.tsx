@@ -165,13 +165,15 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
       : undefined
   const rail = (
     <button
+      title="工作台"
+      aria-label="工作台"
       className={'board-rail' + (page ? ' active' : '')}
       aria-current={page ? 'page' : undefined}
       disabled={disabled || busy}
       onClick={() => open('')}
     >
       <LayoutDashboard size={17} />
-      工作台
+      <span>工作台</span>
     </button>
   )
   return {
@@ -179,6 +181,13 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
     receipt: !!origin && cards.some((c) => c.Key === origin && c.Phase === '等待回执'),
     page,
     leave,
+    // Preserve the actual board and its viewport across sidebar/search navigation.
+    leaveForThread: () => {
+      if (!selected) return leave()
+      serial.current++
+      lock(false)
+      setOrigin('sidebar')
+    },
     modal: edit && (
       <BoardEdit
         mode={edit}

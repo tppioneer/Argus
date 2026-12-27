@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Archive, ChevronRight, Eye, EyeOff, History, Pencil, Plus, Search } from 'lucide-react'
+import { Eye, EyeOff, Pencil, Plus } from 'lucide-react'
 import { agentName } from '../client/agents.js'
 import { listProject, searchSessions, type Match } from '../client/catalog.js'
 import type { Project, ProjectSymbol } from '../contracts/argus.js'
 import { Dialog } from './Controls.js'
-import { AgentIcon } from './Agent.js'
+import { RailSearch, type RailHit } from './RailSearch.js'
 import { ArchivePreview } from './Library.js'
 import { ProjectIcon } from './Workspace.js'
 import type { Navigation } from './useNavigation.js'
@@ -19,62 +19,48 @@ export function SearchAll({ nav }: Props) {
   const selected = history.find((hit) => hit.session.id === preview)
   if (selected)
     return <ArchivePreview nav={nav} session={selected.session} close={() => show('')} />
-  function row({ session: s, project: p, filed, duplicate, sameTitle, excerpt }: Match) {
-    return (
-      <button
-        key={s.id}
-        disabled={nav.disabled}
-        data-record={s.id}
-        onClick={() => (s.history && !s.archived ? show(s.id) : nav.locate(s))}
-      >
-        {s.history ? <AgentIcon id={s.agentId} /> : <ProjectIcon id={p.icon ?? p.id} />}
-        <span>
-          <strong title={s.title}>{s.title}</strong>
-          <small title={p.path}>
-            {p.name} · {agentName(s.agentId)}
-            {filed && ' · 列表 ' + filed.name}
-            {sameTitle && ' · ' + s.id}
-            {duplicate && ' · ' + p.path}
-          </small>
-          {excerpt && <small className="excerpt">{excerpt}</small>}
-        </span>
-        <ChevronRight size={16} />
-      </button>
-    )
+  const term = query.trim().toLowerCase()
+  function row({ session: s, project: p, filed, duplicate, sameTitle, excerpt }: Match): RailHit {
+    return {
+      id: s.id,
+      title: s.title,
+      agent: s.agentId,
+      path: p.path,
+      excerpt,
+      group: s.archived
+        ? '已归档'
+        : s.history
+          ? '历史会话'
+          : !term
+            ? '最近会话'
+            : excerpt
+              ? '消息'
+              : '会话',
+      subtitle: [
+        p.name,
+        agentName(s.agentId),
+        filed && '列表 ' + filed.name,
+        sameTitle && s.id,
+        duplicate && p.path,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      open: () => (s.history && !s.archived ? show(s.id) : nav.locate(s)),
+    }
   }
-  return (
-    <Dialog title="搜索会话" close={nav.close}>
-      <label className="catalog-query">
-        <Search size={17} />
-        <input
-          type="search"
-          autoFocus
-          aria-label="跨项目搜索"
-          placeholder="搜索项目、会话、分支、消息或报告"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-        />
-      </label>
-      <div className="catalog-results">
-        {current.map(row)}
-        {history.length > 0 && (
-          <h3>
-            <History size={15} />
-            历史会话 · {history.length}
-          </h3>
-        )}
-        {history.map(row)}
-        {archive.length > 0 && (
-          <h3>
-            <Archive size={15} />
-            已归档 · {archive.length}
-          </h3>
-        )}
-        {archive.map(row)}
-        {!current.length && !history.length && !archive.length && <p>没有找到匹配的会话。</p>}
-      </div>
-    </Dialog>
-  )
+  const results = (term ? current : current.slice(0, 3)).map(row)
+  for (const p of nav.state.projects)
+    if (!p.hidden && [p.name, p.path].some((t) => t.toLowerCase().includes(term)))
+      results.push({
+        id: 'project/' + p.id,
+        title: p.name,
+        icon: p.icon ?? p.id,
+        subtitle: p.path,
+        group: '项目',
+        open: () => nav.choose(p),
+      })
+  results.push(...history.map(row), ...archive.map(row))
+  return <RailSearch {...{ results, query, search }} close={nav.close} disabled={nav.disabled} />
 }
 const icons = {
   orbit: '行星',

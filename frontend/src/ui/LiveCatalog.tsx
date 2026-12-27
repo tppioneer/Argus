@@ -1,19 +1,9 @@
+import { RailSearch, type RailHit } from './RailSearch.js'
 import { type SyncActions, names, projectEntries } from '../client/subscriptions.js'
 import { archiveOne, useArchiving } from './ArchiveFeedback.js'
 import { ThreadTools } from './WorkbenchRail.js'
 import { useEffect, useState } from 'react'
-import {
-  Pin,
-  PinOff,
-  Archive,
-  FolderInput,
-  Search,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Pencil,
-  FolderOpen,
-} from 'lucide-react'
+import { Pin, PinOff, Archive, FolderInput, Eye, EyeOff, Pencil, FolderOpen } from 'lucide-react'
 import { livePort, type LiveProject, type LiveSession, type Snapshot } from '../client/live.js'
 import { host } from '../client/projectBots.js'
 import { programNames } from './AgentHistory.js'
@@ -47,7 +37,14 @@ type Props = {
 }
 type Hit = { ID: string; Kind: string; Excerpt: string }
 
-export function SearchCatalog({ sync, projects, sessions, pick, close }: Props) {
+export function SearchCatalog({
+  sync,
+  projects,
+  sessions,
+  pick,
+  close,
+  overview,
+}: Props & { overview: (id: string) => void }) {
   const [query, search] = useState('')
   const [hits, set] = useState<Hit[]>()
   const [error, fail] = useState(false)
@@ -81,107 +78,81 @@ export function SearchCatalog({ sync, projects, sessions, pick, close }: Props) 
     .sort((a, b) => b.Updated - a.Updated)
     .slice(0, 100)
   const byId = new Map(sessions.map((s) => [s.ID, s]))
-  const results = (hits ?? []).flatMap((hit) => {
+  const term = query.trim().toLowerCase()
+  const matches: RailHit[] = []
+  const titles = new Map<string, number>()
+  for (const session of sessions) {
+    const key = JSON.stringify([session.ProjectID, session.Title])
+    titles.set(key, (titles.get(key) ?? 0) + 1)
+  }
+  for (const hit of hits ?? []) {
     const s = byId.get(hit.ID)
-    return s ? [{ s, hit, group: s.Archived ? '已归档' : '项目会话' }] : []
-  })
+    if (!s) continue
+    const p = projects.find((p) => p.ID === s.ProjectID)
+    const filed = projects.find((p) => p.ID === listProject(s))
+    const duplicate = (titles.get(JSON.stringify([s.ProjectID, s.Title])) || 0) > 1
+    matches.push({
+      id: s.ID,
+      title: s.Title,
+      agent: s.Installation?.Agent || 'codex',
+      date: s.Activity,
+      path: s.Directory,
+      group: s.Archived ? '已归档' : hit.Kind === '消息' ? '消息' : '会话',
+      subtitle: [
+        p?.Name || '未关联项目',
+        source(s),
+        threadStatus(s),
+        s.TaskID && 'Bot',
+        filed && filed.ID !== s.ProjectID && '列表 ' + filed.Name,
+        duplicate && s.ID.slice(0, 8),
+        projects.some((q) => q.Name === p?.Name && q.ID !== p?.ID) && s.Directory,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      excerpt:
+        hit.Excerpt && !s.Title.toLowerCase().includes(term)
+          ? hit.Kind + ' · ' + hit.Excerpt
+          : undefined,
+      open: () => pick(s.ProjectID, s.ID),
+    })
+  }
+  for (const r of metadata)
+    matches.push({
+      id: r.ID,
+      agent: r.Agent,
+      title: r.Title,
+      group: '同步会话',
+      date: r.Updated,
+      subtitle: [projects.find((p) => p.ID === r.Project)?.Name, names[r.Agent], r.Label]
+        .filter(Boolean)
+        .join(' · '),
+      open: () =>
+        void sync.open({ id: r.ID, title: r.Title, date: r.Updated, agent: r.Agent, meta: r }),
+    })
+  const groups = ['会话', '同步会话', '消息', '已归档']
+  const results = term
+    ? matches.sort((a, b) => groups.indexOf(a.group) - groups.indexOf(b.group))
+    : matches
+        .filter((m) => m.group !== '已归档')
+        .sort((a, b) => (b.date || 0) - (a.date || 0))
+        .slice(0, 3)
+        .map((m) => ({ ...m, group: '最近会话' }))
+  for (const p of projects)
+    if (!p.Hidden && [p.Name, p.Directory].some((t) => t.toLowerCase().includes(term)))
+      results.push({
+        id: 'project/' + p.ID,
+        group: '项目',
+        title: p.Name,
+        subtitle: p.Directory,
+        icon: p.Icon,
+        open: () => overview(p.ID),
+      })
   return (
-    <Dialog title="搜索会话" close={close}>
-      <label className="catalog-query">
-        <Search size={17} />
-        <input
-          type="search"
-          aria-label="跨项目搜索"
-          autoFocus
-          placeholder="搜索项目、单号、消息或交付记录"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-        />
-      </label>
-      <div className="catalog-results">
-        {['项目会话', '已归档'].map((group) => {
-          const rows = results.filter((x) => x.group === group)
-          if (!rows.length) return null
-          return (
-            <section key={group}>
-              <h3>
-                {group} · {rows.length}
-              </h3>
-              {rows.map(({ s, hit }) => {
-                const p = projects.find((p) => p.ID === s.ProjectID)
-                const filed = projects.find((p) => p.ID === listProject(s))
-                const duplicate = rows.some(
-                  (r) => r.s.ID !== s.ID && r.s.Title === s.Title && r.s.ProjectID === s.ProjectID,
-                )
-                return (
-                  <button key={s.ID} data-record={s.ID} onClick={() => pick(s.ProjectID, s.ID)}>
-                    <ProjectIcon id={p?.Icon || 'orbit'} />
-                    <span>
-                      <strong>{s.Title}</strong>
-                      <small title={s.Directory}>
-                        {p?.Name || '未关联项目'} · {source(s)}{' '}
-                        {threadStatus(s) && ' · ' + threadStatus(s)} {s.TaskID ? '· Bot' : ''}
-                        {filed && filed.ID !== s.ProjectID ? ' · 列表 ' + filed.Name : ''}
-                        {duplicate ? ' · ' + s.ID.slice(0, 8) : ''}
-                      </small>
-                      {projects.some((x) => x.Name === p?.Name && x.ID !== p?.ID) && (
-                        <small>{s.Directory}</small>
-                      )}
-                      {hit.Excerpt && (
-                        <small className="excerpt">
-                          {hit.Kind} · {hit.Excerpt}
-                        </small>
-                      )}
-                    </span>
-                    <ChevronRight size={15} />
-                  </button>
-                )
-              })}
-            </section>
-          )
-        })}
-        {metadata.length > 0 && (
-          <section>
-            <h3>同步会话 · {metadata.length}</h3>
-            {metadata.map((r) => {
-              const p = projects.find((p) => p.ID === r.Project)
-              return (
-                <button
-                  key={r.ID}
-                  disabled={!!sync.opening}
-                  onClick={() =>
-                    void sync.open({
-                      id: r.ID,
-                      title: r.Title,
-                      date: r.Updated,
-                      agent: r.Agent,
-                      meta: r,
-                    })
-                  }
-                >
-                  <ProjectIcon id={p?.Icon || 'orbit'} />
-                  <span>
-                    <strong>{r.Title}</strong>
-                    <small>
-                      {p?.Name} · {names[r.Agent]} · {r.Label}
-                    </small>
-                  </span>
-                  <ChevronRight size={15} />
-                </button>
-              )
-            })}
-            {sync.message && <small role="status">{sync.message}</small>}
-          </section>
-        )}
-        {error ? (
-          <p role="alert">无法读取本地会话</p>
-        ) : !hits ? (
-          <p>正在查找…</p>
-        ) : (
-          !results.length && !metadata.length && <p>未找到相关会话</p>
-        )}
-      </div>
-    </Dialog>
+    <RailSearch
+      {...{ query, search, close, results }}
+      disabled={!!sync.opening}
+      notice={error ? '无法读取本地会话' : !hits ? '正在查找…' : sync.message}
+    />
   )
 }
 

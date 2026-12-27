@@ -12,23 +12,38 @@ import {
   FolderOpen,
   RefreshCw,
   Plus,
-  Search,
+  ArrowRight,
+  ChevronUp,
+  ChevronDown,
+  X,
+  FolderClosed,
   Settings,
   SquarePen,
 } from 'lucide-react'
 import { ProjectIcon } from './Workspace.js'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { AgentIcon } from './Agent.js'
+import { relative } from '../client/subscriptions.js'
+import './sidebar.css'
 
 type Action = () => void
+export type RailNotice = {
+  id: string
+  title: string
+  project: string
+  agent: string
+  summary: string
+  since?: number
+  visit: Action
+}
 interface RailProps {
   boardRail?: ReactNode
   pinned?: ReactNode
-  current?: 'new' | 'inbox' | 'bots' | 'archive'
-  pending: number
+  current?: 'inbox' | 'bots' | 'archive'
+  pending: RailNotice[]
+  compact: boolean
   name: string
   busy: boolean
-  create: Action
-  search: Action
   inbox: Action
   bots: Action
   manage: Action
@@ -41,85 +56,255 @@ interface RailProps {
   children: ReactNode
 }
 export function WorkbenchRail(p: RailProps) {
+  const [panel, set] = useState<'pending' | 'pins' | 'projects'>()
+  const [foldPins, hidePins] = useState(false)
+  const [foldTree, hideTree] = useState(false)
+  const rail = useRef<HTMLElement>(null)
+  const count = p.pending.length
+  useEffect(() => set(undefined), [p.compact, p.current])
+  useEffect(() => {
+    if (!count && panel === 'pending') set(undefined)
+  }, [count, panel])
+  useEffect(() => {
+    if (!panel) return
+    const dismiss = (e: PointerEvent) => {
+      if (
+        e.target instanceof Element &&
+        !rail.current?.contains(e.target) &&
+        !e.target.closest('dialog')
+      )
+        set(undefined)
+    }
+    const key = (e: KeyboardEvent) => {
+      if (
+        e.key === 'Escape' &&
+        !e.defaultPrevented &&
+        !document.querySelector('dialog[open],.dropdown-trigger[aria-expanded="true"]')
+      ) {
+        set(undefined)
+        rail.current
+          ?.querySelector<HTMLElement>('[data-rail-toggle][aria-expanded="true"]')
+          ?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('keydown', key)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('keydown', key)
+    }
+  }, [panel])
   const active = (id: RailProps['current']) => ({
     className: p.current === id ? 'active' : '',
     'aria-current': p.current === id ? ('page' as const) : undefined,
   })
+  const pins = !p.compact || panel === 'pins'
+  const projects = !p.compact || panel === 'projects'
+  const preview = p.pending
+    .slice()
+    .sort((a, b) => (a.since || Infinity) - (b.since || Infinity))
+    .slice(0, 3)
   return (
-    <aside aria-label="项目栏">
+    <aside
+      aria-label="项目栏"
+      ref={rail}
+      className={'rail-v3' + (p.compact ? ' mini-rail' : '')}
+      onClick={(e) => {
+        if (
+          e.target instanceof Element &&
+          e.target.closest(
+            'nav button:not([data-rail-toggle]),.thread,.project-create,.project-row>button:nth-child(2),.archive-trigger,.profile button,.rail-manage,.rail-add [role=option]',
+          )
+        )
+          set(undefined)
+      }}
+    >
       <nav>
-        <button {...active('new')} disabled={p.busy} onClick={p.create}>
-          <SquarePen size={18} />
-          新建会话
-        </button>
-        <button disabled={p.busy} onClick={p.search}>
-          <Search size={17} />
-          搜索
-        </button>
-        <button {...active('inbox')} disabled={p.busy} onClick={p.inbox} aria-label="待处理">
-          <Inbox size={18} />
-          待处理{p.pending > 0 && <b>{p.pending}</b>}
-        </button>
-        <button {...active('bots')} disabled={p.busy} onClick={p.bots}>
-          <Bot size={18} />
-          我的 Bot
-        </button>
         {p.boardRail}
-      </nav>
-      <div className="tree">
-        {p.pinned && (
-          <>
-            <div className="label">置顶</div>
-            <div className="pinned-threads">{p.pinned}</div>
-          </>
-        )}
-        <div className="label">
-          项目
-          <button disabled={p.busy} title="项目管理" aria-label="项目管理" onClick={p.manage}>
-            <ListFilter size={16} />
+        <div className="rail-inbox">
+          <button
+            {...active('inbox')}
+            disabled={p.busy}
+            onClick={p.inbox}
+            aria-label="待处理"
+            title="待处理"
+          >
+            <Inbox size={18} />
+            <span>待处理</span>
           </button>
-          {p.sync ? (
-            <div className="sc-add">
-              <Dropdown
-                label="添加项目"
-                heading="添加项目"
-                triggerLabel={<Plus size={16} />}
-                placement="floating"
-                value=""
-                busy={p.busy}
-                select={(v) => (v === 'sync' ? p.sync?.() : p.syncFolder?.())}
-                options={[
-                  {
-                    value: 'local',
-                    icon: <FolderOpen />,
-                    label: '打开本地项目',
-                    description: '选择目录，匹配已有会话',
-                  },
-                  {
-                    value: 'sync',
-                    icon: <RefreshCw />,
-                    label: '从 Agent 同步项目',
-                    description: '查找项目并持续更新会话',
-                  },
-                ]}
-              />
-            </div>
-          ) : (
-            <button disabled={p.busy} title="添加项目" aria-label="添加项目" onClick={p.add}>
-              <Plus size={16} />
+          {count > 0 && (
+            <button
+              className="rail-badge"
+              aria-label={'预览待处理 ' + count}
+              title="预览待处理"
+              data-rail-toggle
+              aria-expanded={panel === 'pending'}
+              disabled={p.busy}
+              onClick={() => set(panel === 'pending' ? undefined : 'pending')}
+            >
+              <b>{count}</b>
             </button>
           )}
         </div>
-        {p.children}
+        <button
+          {...active('bots')}
+          title="我的 Bot"
+          aria-label="我的 Bot"
+          disabled={p.busy}
+          onClick={p.bots}
+        >
+          <Bot size={18} />
+          <span>我的 Bot</span>
+        </button>
+      </nav>
+      {panel === 'pending' && (
+        <section className="rail-preview" aria-label="待处理预览">
+          <div>
+            待处理<small>{count}</small>
+            <button aria-label="关闭预览" onClick={() => set(undefined)}>
+              <X size={16} />
+            </button>
+          </div>
+          {preview.map((r) => (
+            <button
+              className="rail-notice"
+              key={r.id}
+              disabled={p.busy}
+              onClick={() => {
+                set(undefined)
+                r.visit()
+              }}
+            >
+              <AgentIcon id={r.agent} size={17} />
+              <span>
+                <strong>{r.title}</strong>
+                <small>{r.project}</small>
+                {!!r.since && <time>{relative(r.since)}</time>}
+                <span>{r.summary}</span>
+              </span>
+            </button>
+          ))}
+          <button
+            className="rail-all"
+            disabled={p.busy}
+            onClick={() => {
+              set(undefined)
+              p.inbox()
+            }}
+          >
+            查看全部待处理
+            <ArrowRight size={14} />
+          </button>
+        </section>
+      )}
+      {p.compact && (
+        <div className="rail-actions">
+          {!!p.pinned && (
+            <button
+              title="置顶会话"
+              aria-label="置顶会话"
+              data-rail-toggle
+              aria-expanded={panel === 'pins'}
+              onClick={() => set(panel === 'pins' ? undefined : 'pins')}
+            >
+              <Pin size={18} />
+            </button>
+          )}
+          <button
+            title="项目"
+            aria-label="项目"
+            data-rail-toggle
+            aria-expanded={panel === 'projects'}
+            onClick={() => set(panel === 'projects' ? undefined : 'projects')}
+          >
+            <FolderClosed size={18} />
+          </button>
+        </div>
+      )}
+      <div className="tree" hidden={!pins && !projects}>
+        <div className="rail-tree-inner">
+          {!!p.pinned && (
+            <section hidden={!pins}>
+              <div className="rail-heading">
+                <button
+                  aria-label="置顶会话分组"
+                  aria-expanded={!foldPins}
+                  onClick={() => hidePins(!foldPins)}
+                >
+                  <ChevronDown size={14} />
+                  置顶会话
+                </button>
+              </div>
+              <div hidden={foldPins} className="pinned-threads">
+                {p.pinned}
+              </div>
+            </section>
+          )}
+          <section hidden={!projects}>
+            <div className="rail-heading">
+              <button
+                aria-label="项目分组"
+                aria-expanded={!foldTree}
+                onClick={() => hideTree(!foldTree)}
+              >
+                <ChevronDown size={14} />
+                项目
+              </button>
+              <button
+                className="rail-manage"
+                disabled={p.busy}
+                title="项目管理"
+                aria-label="项目管理"
+                onClick={p.manage}
+              >
+                <ListFilter size={16} />
+              </button>
+              {p.sync ? (
+                <div className="sc-add rail-add">
+                  <Dropdown
+                    label="添加项目"
+                    heading="添加项目"
+                    triggerLabel={<Plus size={16} />}
+                    placement="floating"
+                    value=""
+                    busy={p.busy}
+                    select={(v) => (v === 'sync' ? p.sync?.() : p.syncFolder?.())}
+                    options={[
+                      {
+                        value: 'local',
+                        icon: <FolderOpen />,
+                        label: '打开本地项目',
+                        description: '选择目录，匹配已有会话',
+                      },
+                      {
+                        value: 'sync',
+                        icon: <RefreshCw />,
+                        label: '从 Agent 同步项目',
+                        description: '查找项目并持续更新会话',
+                      },
+                    ]}
+                  />
+                </div>
+              ) : (
+                <button disabled={p.busy} title="添加项目" aria-label="添加项目" onClick={p.add}>
+                  <Plus size={16} />
+                </button>
+              )}
+            </div>
+            <div hidden={foldTree}>{p.children}</div>
+          </section>
+        </div>
       </div>
       <button
         aria-current={p.current === 'archive' ? 'page' : undefined}
+        title="归档与回收"
+        aria-label="归档与回收"
         className="archive-trigger"
         disabled={p.busy}
         onClick={p.archive}
       >
         <Archive size={17} />
-        归档与回收
+        <span>归档与回收</span>
       </button>
       <footer className="profile">
         <button className="user-name" aria-label="个人资料" onClick={p.profile}>
@@ -147,6 +332,8 @@ export function ProjectRow({
   create,
   edit,
   label,
+  compactList,
+  count,
 }: {
   current: boolean
   expanded: boolean
@@ -161,6 +348,8 @@ export function ProjectRow({
   create: Action
   edit?: Action
   label?: string
+  compactList?: Action
+  count?: number
 }) {
   return (
     <div className={'project-row ' + (current ? 'current' : '')}>
@@ -178,6 +367,15 @@ export function ProjectRow({
           {duplicate && <small>{path}</small>}
         </span>
       </button>
+      {compactList && (
+        <>
+          <small className="rail-total">{count}</small>
+          <button className="rail-collapse" onClick={compactList}>
+            收起
+            <ChevronUp size={13} />
+          </button>
+        </>
+      )}
       {edit && (
         <div className="project-edit">
           <Dropdown
@@ -194,7 +392,7 @@ export function ProjectRow({
       )}
       <button
         className="project-create"
-        title="新增会话"
+        title={'在 ' + name + ' 新建会话'}
         aria-label={'在 ' + name + ' 新建会话'}
         onClick={create}
         disabled={disabled || unavailable}

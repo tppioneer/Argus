@@ -1,3 +1,4 @@
+import { startSession } from './project-create.mjs'
 import assert from 'node:assert/strict'
 // Inspect the same read-only checkpoint consumed at startup. Preview runs
 // use their own storage and never count as native SQLite evidence.
@@ -167,7 +168,7 @@ export async function walkthrough(run) {
     await composer.waitFor()
     assert.equal(await composer.inputValue(), '我还想确认超时后的重试逻辑。')
     await page.locator('.write-space textarea:focus').waitFor()
-    await click('新建会话')
+    await startSession(page)
     await input.fill('接入 GitHub 登录')
     await click('发送')
     await page.getByText(question, { exact: true }).waitFor()
@@ -289,7 +290,7 @@ export async function walkthrough(run) {
     assert.equal(await page.locator('article .answered').count(), 1)
     assert.equal(await page.locator('.queued').count(), 0)
     await capture('queue-complete')
-    await click('新建会话')
+    await startSession(page)
     await settled(page)
     const picker = combo(page, '固定模型')
     await picker.press('Enter')
@@ -631,7 +632,7 @@ export async function walkthrough(run) {
     await capture('pool-isolated')
     await click('仅允许本次')
     await page.locator('.thread-title .completed').waitFor()
-    await click('新建会话')
+    await startSession(page)
     await settled(page)
     const modelPicker = combo(page, '固定模型')
     await modelPicker.click()

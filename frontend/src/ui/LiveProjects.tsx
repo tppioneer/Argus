@@ -1,7 +1,8 @@
-import { ChevronRight } from 'lucide-react'
-import { useState } from 'react'
-import { WorkbenchRail, ProjectRow, ThreadRow } from './WorkbenchRail.js'
-import type { LiveProject, LiveSession } from '../client/live.js'
+import { LoaderCircle, MessageCircleMore } from 'lucide-react'
+import { RailProject } from './RailProject.js'
+import { useState, useEffect } from 'react'
+import { WorkbenchRail, ThreadRow } from './WorkbenchRail.js'
+import type { LiveProject, LiveSession, LiveDecision } from '../client/live.js'
 
 import { AgentIcon } from './Agent.js'
 
@@ -11,14 +12,14 @@ type Props = {
   boardRail: React.ReactNode
   sync: SyncActions
   section?: 'inbox' | 'archive'
-  search: () => void
+  compact: boolean
   pendingProjects: string[]
   displayName: string
   space: () => void
-  rules: number
+  rules: { Title: string; Directory: string; Decisions: LiveDecision[] }[]
   botPage: boolean
   bots: () => void
-  inbox: () => void
+  inbox: (target?: string) => void
   projects: LiveProject[]
   sessions: LiveSession[]
   project?: LiveProject
@@ -38,7 +39,7 @@ export function LiveProjects({
   sync,
   section,
   displayName,
-  search,
+  compact,
   pendingProjects,
   space,
   rules,
@@ -59,8 +60,39 @@ export function LiveProjects({
   profile,
   settings,
 }: Props) {
-  const waiting = sessions.flatMap((s) => (s.Decisions ?? []).filter((d) => d.State === 'pending'))
-  const [folded, set] = useState<string[]>([])
+  const waiting = new Set(
+    sessions.filter((s) => s.Decisions?.some((d) => d.State === 'pending')).map((s) => s.ID),
+  )
+  const [folded, set] = useState<Record<string, boolean>>({})
+  const selected = sessions.find((s) => s.ID === active)
+  const currentID = selected ? listProject(selected) : project?.ID
+  const [initialID, remember] = useState<string>()
+  const first = currentID ?? projects.find((p) => !p.Hidden)?.ID
+  useEffect(() => {
+    if (first !== undefined) remember((old) => old ?? first)
+  }, [first])
+  useEffect(() => {
+    if (currentID !== undefined) set((prev) => ({ ...prev, [currentID]: false }))
+  }, [currentID, active])
+  const notices = [...sessions, ...rules].flatMap((s) =>
+    (s.Decisions || [])
+      .filter((d) => d.State === 'pending')
+      .map((d) => {
+        const q = d.Questions?.[0]
+        const owner = 'ID' in s ? s : undefined
+        return {
+          id: d.ID,
+          title: s.Title,
+          agent: owner?.Installation?.Agent || 'bot',
+          project:
+            projects.find((p) => p.Directory === s.Directory)?.Name ||
+            (owner ? '未关联项目' : '我的 Bot'),
+          summary: q && !q.IsSecret ? q.Question : '请打开查看待处理事项',
+          since: d.WaitingSince,
+          visit: () => (owner && !owner.Archived ? pick(owner.ProjectID, owner.ID) : inbox(d.ID)),
+        }
+      }),
+  )
   const all: LiveProject[] = sessions.some((s) => !s.Archived && !s.ProjectID)
     ? [
         ...projects,
@@ -104,14 +136,14 @@ export function LiveProjects({
             </small>
           )}
           {original && <small className="source-tag">{original}</small>}
-          {waiting.some((d) => d.SessionID === s.ID) ? (
-            <i aria-label="待处理" />
+          {waiting.has(s.ID) ? (
+            <MessageCircleMore size={15} className="rail-wait" aria-label="待处理" />
           ) : s.Queue?.length ? (
             <small>排队 {s.Queue.length}</small>
           ) : s.State === 'waiting_model' ? (
             <small>排队中</small>
           ) : s.State === 'running' ? (
-            <i aria-label="运行中" />
+            <LoaderCircle size={15} className="rail-run" aria-label="运行中" />
           ) : null}
         </button>
         <SessionActions sidebar s={s} projects={projects} busy={busy} />
@@ -125,13 +157,12 @@ export function LiveProjects({
       <WorkbenchRail
         boardRail={boardRail}
         pinned={pinned.length > 0 && pinned.map(thread)}
-        current={section ?? (botPage ? 'bots' : !active && !catalog ? 'new' : undefined)}
-        pending={waiting.length + rules}
+        current={section ?? (botPage ? 'bots' : undefined)}
+        pending={notices}
+        compact={compact}
         name={displayName}
         busy={busy}
-        create={() => (project?.Available ? pick(project.ID) : manage())}
-        search={search}
-        inbox={inbox}
+        inbox={() => inbox()}
         bots={bots}
         manage={manage}
         add={folder}
@@ -142,70 +173,62 @@ export function LiveProjects({
         settings={settings}
       >
         {all.map((p) => {
-          const expanded = !folded.includes(p.ID)
-          const rows = sessions
-            .filter((s) => !s.Archived && !s.Pinned && listProject(s) === p.ID)
-            .sort((a, b) => (b.ListOrder || b.Seq) - (a.ListOrder || a.Seq))
+          const expanded = !(folded[p.ID] ?? (p.ID !== (initialID ?? first) && p.ID !== currentID))
 
           const attention = (s: LiveSession) =>
-            !!s.ExecutionID || waiting.some((d) => d.SessionID === s.ID) || !!s.Queue?.length
+            !!s.ExecutionID || waiting.has(s.ID) || !!s.Queue?.length
           const recent = projectEntries(p.ID, sessions, sync.rows).filter((r) => !r.local?.Pinned)
           if (
             p.Hidden &&
             p.ID !== project?.ID &&
             !pendingProjects.includes(p.Directory) &&
-            !rows.some((s) => s.ID === active || attention(s))
+            !recent.some(({ local }) => local && (local.ID === active || attention(local)))
           )
             return null
           return (
-            <div key={p.ID}>
-              <ProjectRow
-                name={p.Name}
-                path={p.Directory}
-                icon={p.Icon || 'orbit'}
-                current={!botPage && project?.ID === p.ID && !active}
-                expanded={expanded}
-                duplicate={projects.some((q) => q.Name === p.Name && p.ID !== q.ID) || !p.Available}
-                disabled={busy}
-                unavailable={!p.Available}
-                toggle={() => set(expanded ? [...folded, p.ID] : folded.filter((x) => x !== p.ID))}
-                select={() => overview(p.ID)}
-                edit={p.ID ? () => edit(p) : undefined}
-                create={() => pick(p.ID)}
-              />
-              {expanded && (
-                <div className="live-history">
-                  {recent.slice(0, 5).map((r) =>
-                    r.local ? (
-                      thread(r.local)
-                    ) : (
-                      <ThreadRow key={r.id} busy={busy}>
-                        <button
-                          className="thread"
-                          title={r.title}
-                          disabled={busy || !!sync.opening}
-                          onClick={() => void sync.open(r)}
-                        >
-                          <span className="thread-agent">
-                            {r.meta?.Fresh && (
-                              <span role="img" aria-label="新同步" className="reply-dot" />
-                            )}
-                            <AgentIcon id={r.agent} size={16} />
-                          </span>
-                          <span>{r.title}</span>
-                        </button>
-                      </ThreadRow>
-                    ),
-                  )}
-                  {recent.length > 5 && (
-                    <button className="sc-all" onClick={() => overview(p.ID)}>
-                      查看全部 {recent.length}
-                      <ChevronRight size={13} />
+            <RailProject
+              key={p.ID}
+              context={p.ID === project?.ID}
+              items={recent}
+              drafting={!botPage && !catalog && !active && p.ID === project?.ID}
+              name={p.Name}
+              path={p.Directory}
+              icon={p.Icon || 'orbit'}
+              current={!botPage && catalog && project?.ID === p.ID && !active}
+              expanded={expanded}
+              duplicate={projects.some((q) => q.Name === p.Name && p.ID !== q.ID) || !p.Available}
+              disabled={busy}
+              unavailable={!p.Available}
+              toggle={() => set((old) => ({ ...old, [p.ID]: expanded }))}
+              select={() => overview(p.ID)}
+              edit={p.ID ? () => edit(p) : undefined}
+              create={() => {
+                set((old) => ({ ...old, [p.ID]: false }))
+                pick(p.ID)
+              }}
+              render={(r) =>
+                r.local ? (
+                  thread(r.local)
+                ) : (
+                  <ThreadRow key={r.id} busy={busy}>
+                    <button
+                      className="thread"
+                      title={r.title}
+                      disabled={busy || !!sync.opening}
+                      onClick={() => void sync.open(r)}
+                    >
+                      <span className="thread-agent">
+                        {r.meta?.Fresh && (
+                          <span role="img" aria-label="新同步" className="reply-dot" />
+                        )}
+                        <AgentIcon id={r.agent} size={16} />
+                      </span>
+                      <span>{r.title}</span>
                     </button>
-                  )}
-                </div>
-              )}
-            </div>
+                  </ThreadRow>
+                )
+              }
+            />
           )
         })}
       </WorkbenchRail>

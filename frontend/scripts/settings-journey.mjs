@@ -1,3 +1,4 @@
+import { startSession } from './project-create.mjs'
 import assert from 'node:assert/strict'
 import { checkpoint } from './desktop-journey.mjs'
 
@@ -79,7 +80,7 @@ export async function checkSettings(run) {
     await dialog.getByRole('button', { name: /持续显示摘要/, pressed: true }).waitFor()
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
-    await click('新建会话')
+    await startSession(page)
     await page.getByRole('combobox', { name: '固定模型' }).getByText('GPT-5.4').waitFor()
     console.log('Unified settings retained across restart with untouched source session.')
   })

@@ -63,6 +63,28 @@ export async function walk(page, click, capture, direct = false, cdp) {
   await page.locator('.wb-card').nth(5).waitFor()
   await checks(2, 2, 2)
   await capture('wb-board')
+  if (!direct) {
+    const project = page.locator('aside .rail-group').filter({
+      has: page.locator('.project-row').getByText('Argus', { exact: true }),
+    })
+    const toggle = project.locator('.project-row > button').first()
+    if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
+    const sessions = project.locator('button.thread')
+    const more = project.locator('.rail-more')
+    assert.equal(await sessions.count(), 10)
+    await more.click()
+    await sessions.nth(10).waitFor()
+    assert.equal(await sessions.count(), 42)
+    await checks(2, 2, 2)
+    await capture('sb-inline')
+    await sessions.nth(10).click()
+    await click('返回台面')
+    await page.locator('.wb-card').nth(5).waitFor()
+    assert.equal(await sessions.count(), 42)
+    await project.locator('.rail-collapse').click()
+    assert.equal(await sessions.count(), 10)
+    await capture('sb-restored')
+  }
   await page.locator('.wb-legend .wb-wait').hover()
   await capture('wb-focus', true)
   await click('返回台面列表')

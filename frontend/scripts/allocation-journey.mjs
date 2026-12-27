@@ -1,3 +1,4 @@
+import { startSession } from './project-create.mjs'
 import assert from 'node:assert/strict'
 import { checkpoint } from './desktop-journey.mjs'
 
@@ -27,7 +28,7 @@ export async function reviewAllocation(page, click, capture, agent, expected) {
   assert.equal(stopped.sessions[0].messages[0].text, draft)
   await capture('allocation-released')
   await click('返回')
-  await click('新建会话')
+  await startSession(page)
   await box.waitFor()
   const next = await page.locator('.draft footer b').innerText()
   await page.getByRole('combobox', { name: '固定模型' }).click()
@@ -72,7 +73,7 @@ export async function worktreeJourney(run) {
     await click('发送')
     await page.locator('.thread-title .allocation-link').waitFor()
     const first = (await checkpoint(page)).sessions[0]
-    await click('新建会话')
+    await startSession(page)
     await box.fill('接入 GitHub 登录，保留 Google 登录，补齐授权回调测试。')
     await isolate.waitFor()
     assert.equal(await isolate.isChecked(), false)

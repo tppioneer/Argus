@@ -1,12 +1,13 @@
 import { FocusPolicy } from './Focus.js'
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import './pool.css'
-import { ArrowLeft, ChevronRight, History, Minus, PanelLeft, Square, X } from 'lucide-react'
+import { ArrowLeft, ChevronRight, History, Search, Minus, PanelLeft, Square, X } from 'lucide-react'
 import type { desktop } from '../client/desktop.js'
 import brand from './Argus.svg'
 
 export type Controls = Awaited<ReturnType<typeof desktop>>['controls']
 type HeaderProps = {
+  search?: () => void
   obscured?: boolean
   rehearsal?: () => void
   rehearsing?: boolean
@@ -31,6 +32,7 @@ export function DesktopFrame({ children, ...header }: HeaderProps & { children: 
     <div
       hidden={header.obscured}
       className={header.live ? 'window live' : 'window'}
+      data-compact={header.collapsed || undefined}
       aria-busy={header.busy}
       data-host={header.controls ? 'windows' : 'preview'}
       data-source={header.live ? 'live' : 'mock'}
@@ -42,6 +44,7 @@ export function DesktopFrame({ children, ...header }: HeaderProps & { children: 
 }
 
 function Titlebar({
+  search,
   rehearsal,
   rehearsing,
   switchMode,
@@ -65,7 +68,7 @@ function Titlebar({
     <header className="titlebar">
       <div className="brand">
         <img src={brand} width="25" height="25" alt="" draggable={false} />
-        Argus
+        <span>Argus</span>
         {!setup && (
           <button
             title={label}
@@ -112,6 +115,18 @@ function Titlebar({
             </>
           )}
         </div>
+      )}
+      {!setup && search && (
+        <button
+          className="rail-search"
+          aria-label="搜索"
+          title="全局搜索"
+          onClick={search}
+          disabled={busy}
+        >
+          <Search size={16} />
+          <span>搜索</span>
+        </button>
       )}
       {!setup && !rehearsing && (
         <FocusPolicy continuous={reminder} change={setReminder} busy={busy} compact />
