@@ -27,7 +27,7 @@ export const newBot = (project: string, program: string): ProjectBot => ({
   Program: program,
   Revision: 0,
   Host: { MCP: '', Prompt: '只负责核对目标、拆分任务并收集结果。保留每个来源和验收要求。' },
-  Worker: { MCP: '', Prompt: '先分析原因与验证路径，等待确认后再做修改。' },
+  Worker: { MCP: '', Prompt: '依据本项授权处理，分别说明实际改动、验证结果和未验证内容。' },
   Examples: [
     emptyExample('拆分问题单', '先看看这 6 张 DTS 有没有重复，暂时别派任务。'),
     { ...emptyExample('单项排查', '请安排子 Agent 排查 25761008 的导出超时。'), Icon: '分析' },
@@ -35,7 +35,7 @@ export const newBot = (project: string, program: string): ProjectBot => ({
   ],
 })
 export type BotTask = {
-  Review?: { Version: number; Result: string; Validation: string; Delivery: string; Pending: string; Attempts: string[] | null; Commit: string; Push: string; MR: string; Note: string }
+  Review?: { Edited?: boolean; Version: number; Result: string; Validation: string; Delivery: string; Pending: string; Attempts: string[] | null; Commit: string; Push: string; MR: string; Note: string }
   Evidence?: { ExecutionID: string; Tool: string; Path: string; Destination?: string; Check: string; Snapshot: string; Exit: number }[]
   Lease?: { Owner: string; State: 'preparing' | 'ready' | 'released'; Path: string; Branch: string; Baseline: string }
   Mandate?: {

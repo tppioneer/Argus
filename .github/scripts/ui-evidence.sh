@@ -1,5 +1,6 @@
 # Sourced from preview/, after the Windows artifact checks.
 case "$(cut -d' ' -f1 ticket.txt)" in
+    BT-12) scene=bot-scope ;;
     SYNC-07) scene=project-page ;;
     AG-14) ref=02-connect; scene=onboarding ;;
     AG-15) ref=P02-codex; scene=agent-detail ;;
@@ -52,6 +53,18 @@ if [[ $(cut -d' ' -f1 ticket.txt) == SYNC-07 ]]; then
     for name in onboarding sync-onboarding sync-projects; do
         cp "capture/codex-$name.png" "$name.png"
         files+=("$name.png")
+    done
+    return 0
+fi
+if [[ "$scene" == bot-scope ]]; then
+    files+=(Windows.png)
+    for step in scope question waiting summary modifications; do
+        for suffix in '' -dark; do
+            name="bot-$step$suffix"
+            [[ "$name" == bot-scope ]] && continue
+            cp "capture/codex-$name.png" "$name.png"
+            files+=("$name.png")
+        done
     done
     return 0
 fi

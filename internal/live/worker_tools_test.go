@@ -45,38 +45,24 @@ func codexWorkerScenario(t *testing.T, image string) {
 			return
 		}
 		n := calls.Add(1)
-		w.Header().Set("Content-Type", "text/event-stream")
-		emit := func(name string, data object) {
-			data["type"] = name
-			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", name, encode(data))
-		}
-		resp := object{"id": fmt.Sprint("resp_", n), "status": "in_progress", "output": []object{}}
-		emit("response.created", object{"response": resp})
-		item := object{}
+		tool, msg := "", ""
+		var args object
 		if n <= 4 {
-			tool := []string{"repo_search", "repo_read", "repo_edit", "repo_check"}[n-1]
+			tool = []string{"repo_search", "repo_read", "repo_edit", "repo_check"}[n-1]
 			if !strings.Contains(string(body), tool) {
 				t.Error("missing tool", tool)
 			}
-			args := []object{{"query": "answer"}, {"path": "calc.go"}, {"path": "calc.go", "before": "answer = 1", "after": "answer = 2"}, {"path": "calc.go"}}[n-1]
-			item = object{"type": "function_call", "name": tool, "call_id": fmt.Sprint("call_", n), "arguments": string(encode(args))}
+			args = []object{{"query": "answer"}, {"path": "calc.go"}, {"path": "calc.go", "before": "answer = 1", "after": "answer = 2"}, {"path": "calc.go"}}[n-1]
 		} else {
-			msg := "证据：calc.go 已修改\n可能原因：常量值有误\n验证办法：已检查 Go 语法，未运行测试\n分析状态：已分析"
+			msg = "证据：calc.go 已修改\n可能原因：常量值有误\n验证办法：已检查 Go 语法，未运行测试\n分析状态：已分析"
 			if n > 5 {
 				msg = "fix: update answer"
 			}
 			if strings.Contains(string(body), "ARGUS_EVIDENCE_V1") {
 				msg = `{"findings":[{"kind":"fact","text":"已完成验证","refs":[1]}]}`
 			}
-			item = object{"type": "message", "role": "assistant", "id": "msg_5", "content": []object{}}
-			emit("response.output_item.added", object{"output_index": 0, "item": item})
-			emit("response.output_text.delta", object{"item_id": "msg_5", "output_index": 0, "content_index": 0, "delta": msg})
-			item["content"] = []object{{"type": "output_text", "text": msg}}
 		}
-		emit("response.output_item.done", object{"output_index": 0, "item": item})
-		resp["output"] = []object{item}
-		resp["status"] = "completed"
-		emit("response.completed", object{"response": resp})
+		emitWorkerReply(w, n, tool, args, msg)
 	}))
 	defer model.Close()
 	cfg := fmt.Sprintf("model = \"gpt-5.4\"\nmodel_provider = \"local_fixture\"\n[model_providers.local_fixture]\nname = \"Argus\"\nbase_url = %q\nwire_api = \"responses\"\n", model.URL+"/v1")
@@ -198,4 +184,27 @@ func codexWorkerScenario(t *testing.T, image string) {
 			t.Fatal(task.State, rows[0].Notice, calls.Load(), task.Review)
 		}
 	}
+}
+
+func emitWorkerReply(w http.ResponseWriter, n int32, tool string, args object, msg string) {
+	w.Header().Set("Content-Type", "text/event-stream")
+	emit := func(name string, data object) {
+		data["type"] = name
+		fmt.Fprintf(w, "event: %s\ndata: %s\n\n", name, encode(data))
+	}
+	resp := object{"id": fmt.Sprint("resp_", n), "status": "in_progress", "output": []object{}}
+	emit("response.created", object{"response": resp})
+	item := object{}
+	if tool != "" {
+		item = object{"type": "function_call", "name": tool, "call_id": fmt.Sprint("call_", n), "arguments": string(encode(args))}
+	} else {
+		item = object{"type": "message", "role": "assistant", "id": "msg_5", "content": []object{}}
+		emit("response.output_item.added", object{"output_index": 0, "item": item})
+		emit("response.output_text.delta", object{"item_id": "msg_5", "output_index": 0, "content_index": 0, "delta": msg})
+		item["content"] = []object{{"type": "output_text", "text": msg}}
+	}
+	emit("response.output_item.done", object{"output_index": 0, "item": item})
+	resp["output"] = []object{item}
+	resp["status"] = "completed"
+	emit("response.completed", object{"response": resp})
 }

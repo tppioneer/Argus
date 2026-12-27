@@ -13,7 +13,7 @@ const permissions = [
   [MessagesSquare, '讨论与查询', '读取用户材料和项目任务记录', true, '本任务'],
   [Layers, '规划与委派', '向 Argus 提交分工建议', true, '—'],
   [Search, '源码检索与根因排查', '单项只读分析也需要委派', false, '按任务'],
-  [Terminal, '终端、文件写入和 Git', '按授权范围交给独立执行者', false, '需授权'],
+  [Terminal, '修改与验证', '在独立工作树处理，Git 由 Argus 按授权执行', false, '需授权'],
   [ClipboardCheck, '确认任务完成', '由 Argus 核对执行回执', false, '—'],
 ] as const
 export function BotRoles({ close }: { close: () => void }) {

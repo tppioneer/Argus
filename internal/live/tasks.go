@@ -285,6 +285,7 @@ func (s *Service) nextLocked() (Batch, Command, bool) {
 				continue
 			}
 			b.launch = i + 1
+			b.workerPreference = bot.Worker.Prompt
 			prompt := b.dispatchCard().prompt(p.Name, bot.Worker.Prompt)
 			if t.Requeued > 0 {
 				prompt += "\n上次执行记录：" + t.Summary + "。保留已有修改。"

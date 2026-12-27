@@ -111,6 +111,7 @@ func (s *Service) prepareTaskTree(b *Batch, index int, directory string) error {
 		}
 	}
 	current.launch = b.launch
+	current.workerPreference = b.workerPreference
 	*b = current
 	return nil
 }

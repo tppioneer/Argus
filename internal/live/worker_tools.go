@@ -352,10 +352,21 @@ func (s *Service) executeWorkerTool(ctx context.Context, a *session, l *link, ag
 	return result, nil
 }
 
-func (c *DispatchCard) engineeringPrompt(write bool) string {
-	goal := "只读定位。结合实际项目检索、调用链和来源说明根因，禁止改动。"
-	if write {
-		goal = "独立工作树内自主定位、修复和验证。按需调用 repo_search、repo_read、repo_edit 与 repo_check。用 repo_test 选择项目测试方式，修正后重新验证。交付由宿主负责。"
+// Resolve the visible assignment and the provider input together after
+// capabilities have been checked. A material-only task retains its own text.
+func (b *Batch) workerInput(a *session, original string) (*DispatchCard, string) {
+	c := b.dispatchCard()
+	if c == nil || a.WorkerAccess == "" {
+		return c, original
 	}
-	return "已确认单项分析与执行。" + goal + "\n问题材料：" + string(encode(c.Sources)) + "\n验收点：" + string(encode(c.Checks)) + "\n依赖：" + string(encode(c.Dependencies)) + "\n已确认决定：" + c.Decision + "\n补充：" + strings.TrimPrefix(c.Requirement, readGoal) + "\n用中文说明证据、原因、实际改动和验证。明确区分静态检查、测试及未验证内容。"
+	goal := "只读定位。结合实际项目检索、调用链和来源说明根因，禁止改动。"
+	if a.WorkerWrite {
+		goal = "已获本项修改和测试授权，在独立工作树内自主定位、修复和验证。按需调用 repo_search、repo_read、repo_edit 与 repo_check。用 repo_test 选择项目测试方式，修正后重新验证。交付由宿主负责。"
+	}
+	c.Requirement = goal + strings.TrimPrefix(c.Requirement, readGoal)
+	preference := strings.TrimSpace(b.workerPreference)
+	if preference != "" {
+		preference = "\n执行偏好（仅限已授权范围）：" + preference
+	}
+	return c, "已确认单项分析与执行。" + c.Requirement + preference + "\n问题材料：" + string(encode(c.Sources)) + "\n验收点：" + string(encode(c.Checks)) + "\n依赖：" + string(encode(c.Dependencies)) + "\n已确认决定：" + c.Decision + "\n用中文说明证据、原因、实际改动和验证。明确区分静态检查、测试及未验证内容。"
 }

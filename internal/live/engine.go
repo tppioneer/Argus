@@ -264,7 +264,8 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	}
 	text := strings.TrimSpace(c.Text)
 	idx := slices.IndexFunc(a.Queue, func(it Item) bool { return it.ID == c.Target })
-	it := Item{Files: c.Files, ID: c.ID, Role: "user", Text: c.Text, Assignment: batch.dispatchCard()}
+	card, instruction := batch.workerInput(a, c.Text)
+	it := Item{Files: c.Files, ID: c.ID, Role: "user", Text: instruction, Assignment: card}
 	if c.Action == "new" || c.Action == "send" || c.Action == "enqueue" {
 		it.ExecutionID = uid()
 		if batch != nil && batch.launch != 0 {
@@ -482,10 +483,6 @@ func (a *session) start(it Item) action {
 	}
 	if a.WorkerAccess != "" {
 		delete(params, "collaborationMode")
-		if it.Assignment != nil {
-			request.Text = it.Assignment.engineeringPrompt(a.WorkerWrite)
-			params["input"] = a.input(request)["input"]
-		}
 	}
 	if a.Planner {
 		if a.Discussion == "" {

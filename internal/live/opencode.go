@@ -55,6 +55,8 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		}
 	}
 	text := withTextFiles(c.Text, c.Files)
+	var card *DispatchCard
+	instruction := c.Text
 	var attachment *Change
 	native := c.Agent != "opencode"
 	if c.ReadPath != "" {
@@ -113,7 +115,10 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			if batch.Contract == 1 && info.Features.WorkerTools && !t.MaterialOnly {
 				a.WorkerAccess = t.Mandate.ID
 				a.WorkerWrite = t.Mode != "read" && t.Lease != nil && t.Lease.State == "ready"
-				text = batch.dispatchCard().engineeringPrompt(a.WorkerWrite)
+			}
+			card, instruction = batch.workerInput(a, c.Text)
+			if a.WorkerAccess != "" {
+				text = instruction
 			}
 			a.initialBatch = batch
 			t.State = "running"
@@ -124,7 +129,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		}
 		if a.State == "waiting_model" {
 			a.attachment = attachment
-			return s.waitForModel(a, c, Item{ID: c.ID, ExecutionID: uid(), Role: "user", Text: c.Text, Files: c.Files}, text)
+			return s.waitForModel(a, c, Item{ID: c.ID, ExecutionID: uid(), Role: "user", Text: instruction, Assignment: card, Files: c.Files}, text)
 		}
 		s.sessions[a.ID] = a
 		s.order = append([]string{a.ID}, s.order...)
@@ -274,7 +279,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		a.Turn = uid()
 		a.State = "running"
 		a.Notice = ""
-		a.put(Item{ID: c.ID, ExecutionID: a.ExecutionID, Role: "user", State: "complete", Assignment: batch.dispatchCard(), Text: c.Text, Files: fileLabels(c.Files), Turn: a.Turn})
+		a.put(Item{ID: c.ID, ExecutionID: a.ExecutionID, Role: "user", State: "complete", Assignment: card, Text: instruction, Files: fileLabels(c.Files), Turn: a.Turn})
 		a.transition(a.ExecutionID, "running")
 	default:
 		return "", stale

@@ -44,6 +44,16 @@ if [[ "$release" == null ]]; then
         if [[ $(cut -d' ' -f1 ticket.txt) == FIX-48 ]]; then
             echo "[本版修复与验证记录]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/125-project-sync.md)"
         fi
+        if [[ "${scene:-}" == bot-scope ]]; then
+            link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag"
+            echo "[Bot 能力与十单联验记录]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/136-bot-delivery.md)"
+            echo
+            echo "Windows WebView2 运行图使用独立样本目录与本机受控模型。演示五项派发和回执，企业 MR 仍需现场验收。"
+            echo
+            echo "[核对目标]($link/Windows.png) · [业务决定]($link/bot-question.png) · [并发执行]($link/bot-waiting.png) · [自动汇总]($link/bot-summary.png) · [核对交付]($link/bot-modifications.png)"
+            echo
+            echo "![核对本次授权]($link/bot-scope-dark.png)"
+        fi
         if [[ "${scene:-}" == bot-markdown ]]; then
             link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag"
             echo "[Bot Markdown 设计与验收]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/124-bot-markdown.md)"

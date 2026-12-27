@@ -112,7 +112,10 @@ func (s *Service) codexArchive(a *session, archive bool, elapsed ArchiveTiming) 
 					Status                       struct{ Type string }
 				}
 			}
-			if !call(id, read.method, read.params, &r) || r.Thread.ID != a.Thread || !samePath(r.Thread.Cwd, a.Directory) || r.Thread.ModelProvider != a.Provider {
+			if a.WorkerAccess != "" && !a.Cleaned && !a.validTree() {
+				return false, false
+			}
+			if !call(id, read.method, read.params, &r) || r.Thread.ID != a.Thread || !samePath(r.Thread.Cwd, a.protocolDirectory()) || r.Thread.ModelProvider != a.Provider {
 				return false, false
 			}
 			if r.Thread.Status.Type == "active" {

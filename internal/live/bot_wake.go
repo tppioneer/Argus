@@ -54,7 +54,7 @@ func (m *coordinator) subscribe(raw json.RawMessage) (object, error) {
 	if e != nil || b.ProjectID != m.project || b.BotID != m.bot || b.Authorization == "" || b.Version != w.PlanRevision || w.AfterSeq > b.Revision {
 		return nil, stale
 	}
-	out, e := b.track(tx, w.TaskIDs, w.Condition)
+	out, e := b.track(tx, w.TaskIDs, w.Condition, true)
 	if e != nil {
 		return nil, e
 	}
@@ -69,7 +69,7 @@ func (b Batch) conditionKey(ids []string, condition string, facts []string) stri
 	slices.Sort(ids)
 	return digest(encode([]any{b.ID, b.Version, b.Authorization, ids, condition, facts}))
 }
-func (b Batch) track(tx *sql.Tx, ids []string, condition string) (object, error) {
+func (b Batch) track(tx *sql.Tx, ids []string, condition string, persist bool) (object, error) {
 	ids = slices.Clone(ids)
 	slices.Sort(ids)
 	if len(ids) == 0 || len(slices.Compact(slices.Clone(ids))) != len(ids) {
@@ -97,10 +97,24 @@ func (b Batch) track(tx *sql.Tx, ids []string, condition string) (object, error)
 	state := "waiting"
 	if condition == "decision" && len(facts) > 0 || condition == "results" && len(facts) == 3*len(ids) {
 		state = "satisfied"
-		key := b.conditionKey(ids, condition, facts)
-		if _, e := tx.Exec("INSERT OR IGNORE INTO bot_wakes(id,batch,conversation,condition,selection,state) VALUES(?,?,?,?,?,'pending')", key, b.ID, b.ConversationID, condition, string(encode(ids))); e != nil {
-			return nil, e
+		keys := []string{b.conditionKey(ids, condition, facts)}
+		// A decision is tied to the question, independent of later selection changes.
+		if b.Contract == 1 && condition == "decision" {
+			keys = nil
+			for _, ref := range facts {
+				keys = append(keys, b.conditionKey(nil, condition, []string{ref}))
+			}
 		}
+		for _, key := range keys {
+			if _, e := tx.Exec("INSERT OR IGNORE INTO bot_wakes(id,batch,conversation,condition,selection,state) VALUES(?,?,?,?,?,'pending')", key, b.ID, b.ConversationID, condition, string(encode(ids))); e != nil {
+				return nil, e
+			}
+		}
+	}
+	// The default watch always follows the current selection. Only explicit
+	// subscriptions keep a fixed subset when a new task is appended.
+	if !persist {
+		return nil, nil
 	}
 	_, e := tx.Exec(`INSERT INTO bot_watches VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET watermark=excluded.watermark,state=excluded.state`, id, b.ID, b.Version, b.Authorization, string(encode(ids)), condition, b.Revision, state)
 	return object{"subscriptionId": id, "status": state, "snapshotSeq": b.Revision}, e
@@ -114,7 +128,7 @@ func (b Batch) advanceWatches(tx *sql.Tx) error {
 		return nil
 	}
 	for _, condition := range []string{"results", "decision"} {
-		if _, e := b.track(tx, all, condition); e != nil {
+		if _, e := b.track(tx, all, condition, b.Contract == 0); e != nil {
 			return e
 		}
 	}
@@ -142,7 +156,7 @@ func (b Batch) advanceWatches(tx *sql.Tx) error {
 		if json.Unmarshal([]byte(r.selection), &ids) != nil {
 			return stale
 		}
-		if _, e = b.track(tx, ids, r.condition); e == stale {
+		if _, e = b.track(tx, ids, r.condition, true); e == stale {
 			_, e = tx.Exec("UPDATE bot_watches SET state='obsolete' WHERE id=?", r.id)
 		}
 		if e != nil {

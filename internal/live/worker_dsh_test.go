@@ -46,13 +46,7 @@ func TestDshWorker(t *testing.T) {
 					if !strings.HasSuffix(it.Name, tool) {
 						continue
 					}
-					emit := func(o object) { fmt.Fprintf(w, "data: %s\n\n", encode(o)) }
-					emit(object{"type": "message_start", "message": object{"id": fmt.Sprintf("msg_%d", n), "type": "message", "role": "assistant", "content": []object{}, "model": "deepseek-v4-flash", "usage": object{"input_tokens": 1, "output_tokens": 0}}})
-					emit(object{"type": "content_block_start", "index": 0, "content_block": object{"type": "tool_use", "id": fmt.Sprintf("call_%d", n), "name": it.Name, "input": object{}}})
-					emit(object{"type": "content_block_delta", "index": 0, "delta": object{"type": "input_json_delta", "partial_json": string(encode(args))}})
-					emit(object{"type": "content_block_stop", "index": 0})
-					emit(object{"type": "message_delta", "delta": object{"stop_reason": "tool_use", "stop_sequence": nil}, "usage": object{"output_tokens": 2}})
-					emit(object{"type": "message_stop"})
+					emitDshCall(w, n, it.Name, args)
 					return
 				}
 			}
@@ -67,4 +61,14 @@ func TestDshWorker(t *testing.T) {
 		t.Fatal(info.Version, info.Tools, info.Reason)
 	}
 	workerACPScenario(t, root, exe, info, srv.URL)
+}
+
+func emitDshCall(w http.ResponseWriter, n int32, name string, args object) {
+	emit := func(o object) { fmt.Fprintf(w, "data: %s\n\n", encode(o)) }
+	emit(object{"type": "message_start", "message": object{"id": fmt.Sprintf("msg_%d", n), "type": "message", "role": "assistant", "content": []object{}, "model": "deepseek-v4-flash", "usage": object{"input_tokens": 1, "output_tokens": 0}}})
+	emit(object{"type": "content_block_start", "index": 0, "content_block": object{"type": "tool_use", "id": fmt.Sprintf("call_%d", n), "name": name, "input": object{}}})
+	emit(object{"type": "content_block_delta", "index": 0, "delta": object{"type": "input_json_delta", "partial_json": string(encode(args))}})
+	emit(object{"type": "content_block_stop", "index": 0})
+	emit(object{"type": "message_delta", "delta": object{"stop_reason": "tool_use", "stop_sequence": nil}, "usage": object{"output_tokens": 2}})
+	emit(object{"type": "message_stop"})
 }

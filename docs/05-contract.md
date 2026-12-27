@@ -7,6 +7,10 @@
 BT-07 实际投影为 BotTask.Mandate、Context、Evidence 和 Review。Review.Result 对应执行结果 ID，Version 随验收记录递增，Pending 取 test、git 或空串。Validation、Delivery 分别描述验证和交付。汇总去重键包含验收事实指纹，原执行引用保持不变。Git 详情留在本机，主控只接收摘要、校验状态和是否取得远端回执。
 
 
+### BT-12 · 执行投影一致性
+
+对于 Contract=1，宿主在确认执行者能力和工作树身份后生成子会话首条消息。Item.Assignment.Requirement 展示本轮实际目标，Item.Text 保存发送给该执行者的完整任务指令，材料、只读检索、隔离修复各自标注。子 Agent 的额外偏好随派发带入，无法改变任务的 Mandate。会话卡片按相同 Review 版本展示补验、交付和最终结果。Review.Edited 标记本轮实际修改，未执行验证时保持待验证。普通会话与旧任务不改写。
+
 ### 身份、修订与所有权
 
 | 对象 | 必需信息 | 写入者与生效点 |
