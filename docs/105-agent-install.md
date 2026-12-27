@@ -10,7 +10,7 @@ Windows 0.6.0.77 · [OpenSpec](../openspec/changes/unify-agent-install/design.md
 | OpenCode | run 和 ACP 使用同一 CLI，检查原生可执行文件与 --pure，复用已有 provider/model |
 | DeepSeek Harness | 核对 npm 入口、acp profile 和已验证的插件布局。只检查 DEEPSEEK_API_KEY 是否存在 |
 | Antigravity | 识别 agy.exe，先在 Argus 准备专用配置，再使用专用登录命令 |
-| ZCode | 指定独立发行包的 bin/zcode.mjs，单独设置本次终端的 ZCODE_DATA_BASE_DIR |
+| ZCode | [桌面版优先](137-zcode-desktop.md)，可指定 ZCode.exe，保留独立包 bin/zcode.mjs |
 
 复制后可将完整文本交给可信的本机助手。Argus 不执行剪贴板内容。登录命令只供明确未登录时使用。若用户已安装其他版本，先检查能力，不自动替换、降级或覆盖原配置。提示词不包含本机凭据。文档按钮只接受预置的产品 ID，交给系统默认浏览器或用户已选的 Chrome。
 

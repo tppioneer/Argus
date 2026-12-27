@@ -34,6 +34,10 @@ func (n nativeProgram) discover(legacy bool) []agent.Installation {
 		}
 		base := filepath.Base(p)
 		switch {
+		case n.id == "zcode" && zDesktopLayout(p):
+			if source != "手动指定" {
+				source = "桌面版"
+			}
 		case n.id == "codex":
 			p = chosenCodex(p)
 			if p == "" {
@@ -75,6 +79,9 @@ func (n nativeProgram) discover(legacy bool) []agent.Installation {
 	command := n.name
 	if n.id == "zcode" {
 		command = name
+		for _, exe := range zDesktopPaths() {
+			add(exe, "桌面版")
+		}
 	}
 	if p, err := exec.LookPath(command); err == nil {
 		add(p, "PATH")
@@ -90,6 +97,9 @@ func (n nativeProgram) discover(legacy bool) []agent.Installation {
 				continue
 			}
 			dirs[key] = true
+			if n.id == "zcode" {
+				add(filepath.Join(dir, "ZCode.exe"), "PATH")
+			}
 			add(filepath.Join(dir, name), "PATH")
 			if n.id == "codex" {
 				add(filepath.Join(dir, codexArchive), "PATH")

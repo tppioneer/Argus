@@ -37,7 +37,7 @@ SQLite 15 的 project_subscriptions 按项目保存来源与修订号，session_
 
 - Codex 支持时读取 project/list 和 thread/list，其他版本按目录归组。CLI、VS Code、App Server、exec 可见范围由本机账号决定。原生分组与根路径分开保存。
 - OpenCode、DSH、Antigravity 通过 ACP session/list 提供有目录信息的会话。只展示能证明归属的分组。DSH 恢复上下文时不保证回放以往正文，Antigravity 需要原生库登录授权。
-- ZCode 通过 session/list 查找交互式会话，单次最多请求 10000 条。桌面端私有库、远程服务、没有目录证据的项目不推断归属。没有原生项目列表的产品不能发现空项目。
+- [ZCode 桌面版](137-zcode-desktop.md) 只读查询个人会话库，按本机工作目录归组。独立包通过 session/list 查找交互式会话，单次最多请求 10000 条。远程服务及没有目录证据的项目不推断归属。没有原生项目列表的产品不能发现空项目。
 - 首次引导沿用本机已有接入标记。Windows 使用系统目录选择器替代原型 09 的示例目录。旧版 Codex 本地索引兼容入口保留。独立 Mock 演练仍使用预置历史数据，不连接本机 CLI。
 
 ## 界面验收

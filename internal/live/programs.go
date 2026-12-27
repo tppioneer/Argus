@@ -69,9 +69,13 @@ func (s *Service) PickProgram(id string) (string, error) {
 		if p == "" {
 			return "", errors.New("请选择可信的 Codex CLI 或其 npm 入口")
 		}
+	} else if id == "zcode" {
+		if !regularProgram(p) || !zLayout(p) {
+			return "", errors.New("请选择 ZCode.exe 或独立包 bin/zcode.mjs")
+		}
 	} else if entry := nodeEntry(strings.TrimSuffix(name, ".exe"), p); entry != "" {
 		p = entry
-	} else if !regularProgram(p) || !strings.EqualFold(filepath.Base(p), name) || id == "zcode" && !zLayout(p) {
+	} else if !regularProgram(p) || !strings.EqualFold(filepath.Base(p), name) {
 		return "", errors.New("请指定独立 CLI " + name)
 	}
 	b.mu.Lock()

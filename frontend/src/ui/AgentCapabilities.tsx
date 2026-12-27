@@ -104,7 +104,14 @@ export function InstallationPanel({ product, name, probe, expanded = false, busy
   return (
     <section className="agent-device" aria-label={'本机 ' + name} aria-busy={loading}>
       <div className="agent-device-top">
-        <b>{name} CLI</b>
+        <b>
+          {name}
+          {product === 'zcode' && info?.Transport?.includes('桌面版')
+            ? ' 桌面版'
+            : product === 'zcode' && !info
+              ? ''
+              : ' CLI'}
+        </b>
         {list.length > 1 ? (
           <Dropdown
             label={'本机 ' + name}

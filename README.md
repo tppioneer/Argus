@@ -2,7 +2,9 @@
 
 **[Windows 客户端下载 · GitHub Releases](https://github.com/tppioneer/Argus/releases)**　选择标有 **Pre-release** 的体验版，展开 Assets。正式版须经产品负责人确认。
 
-[BT-12.1 体验版 0.6.0.156](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.156) · [安装程序 EXE](https://github.com/tppioneer/Argus/releases/download/v0.6.0.156/Argus-Setup-Windows-x64.exe) · [免安装 ZIP](https://github.com/tppioneer/Argus/releases/download/v0.6.0.156/Argus-Windows-x64.zip) · [现场验收包](https://github.com/tppioneer/Argus/releases/download/v0.6.0.156/Argus-Device-Check.zip) · [SHA-256](https://github.com/tppioneer/Argus/releases/download/v0.6.0.156/SHA256SUMS.txt)
+[ZC-07 体验版 0.6.0.157](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.157) · [安装程序 EXE](https://github.com/tppioneer/Argus/releases/download/v0.6.0.157/Argus-Setup-Windows-x64.exe) · [免安装 ZIP](https://github.com/tppioneer/Argus/releases/download/v0.6.0.157/Argus-Windows-x64.zip) · [现场验收包](https://github.com/tppioneer/Argus/releases/download/v0.6.0.157/Argus-Device-Check.zip) · [SHA-256](https://github.com/tppioneer/Argus/releases/download/v0.6.0.157/SHA256SUMS.txt)
+
+**[ZCode 桌面版](docs/137-zcode-desktop.md)**　在「设置 → Agent 与模型」重新检测，选择桌面版或指定 ZCode.exe。普通会话复用桌面模型与原生历史，无需另装 CLI。Bot 任务单独保存。
 
 **[我的 Bot · 按任务授权与自主执行](docs/136-bot-delivery.md)**　在项目 Bot 的分工卡片点「核对授权」，选择「只分析」或「修复并验证」。后者使用独立 Git 工作树，可指定验证后保留、本地提交、推送或创建 MR。项目测试需要本地 Docker Linux 容器及已有镜像。Antigravity 当前只接入分析。企业 MR 需要本机支持 `git mr`。
 
@@ -66,7 +68,7 @@ Windows 10/11 x64 需要 WebView2 Runtime。安装版和免安装版均未签名
 
 **Q35 · 启动和恢复**　0.6.0.33 安装版和便携版。Windows 在打开 SQLite 前后分别提供恢复提示，工作台恢复失败可重新加载或退出。[设计和验证](docs/58-startup-recovery.md)
 
-**Q34 · 实机复验**　[Windows 现场验收包](https://github.com/tppioneer/Argus/releases/download/v0.6.0.156/Argus-Device-Check.zip)与便携版使用同一份主程序。用于独立测试账户下的输入法及显示缩放检查。[说明和校验值](docs/57-device-release.md)
+**Q34 · 实机复验**　[Windows 现场验收包](https://github.com/tppioneer/Argus/releases/download/v0.6.0.157/Argus-Device-Check.zip)与便携版使用同一份主程序。用于独立测试账户下的输入法及显示缩放检查。[说明和校验值](docs/57-device-release.md)
 
 **Q33 · Windows 升级和恢复**　0.6.0.32 安装版和便携版。使用含偏好与完整会话的旧版样例核对迁移和从快照重开。[设计与验收](docs/56-upgrade-profile.md)
 

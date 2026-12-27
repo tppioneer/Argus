@@ -11,19 +11,22 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 )
 
 // ZCode uses strict NDJSON envelopes. Only the child lifecycle is shared
 // with ACP. A jsonrpc property would invalidate a ZCode request.
 type zPeer struct {
-	worker      object
-	workerTools []string
-	permit      func(json.RawMessage) bool
-	pipe        *acpClient
-	event       func(zEvent) error
-	ask         func(string, json.RawMessage, json.RawMessage) any
-	written     func(string)
+	desktop      bool
+	beforeSwitch func() error
+	worker       object
+	workerTools  []string
+	permit       func(json.RawMessage) bool
+	pipe         *acpClient
+	event        func(zEvent) error
+	ask          func(string, json.RawMessage, json.RawMessage) any
+	written      func(string)
 }
 type zSnapshot struct {
 	Messages []zMessage
@@ -51,12 +54,15 @@ type zEvent struct {
 	EventID, SessionID, TurnID, Type string
 	Seq                              int64
 	Payload                          struct {
-		Delta, Field, Response, ResultType string
-		ToolCallCount                      int
+		Kind, Delta, Field, Response, ResultType string
+		ToolCallCount                            int
 	}
 }
 
 func zLayout(path string) bool {
+	if zDesktopLayout(path) {
+		return true
+	}
 	dir := filepath.Dir(filepath.Dir(path))
 	var pkg struct{ Name, Version string }
 	b, e := os.ReadFile(filepath.Join(dir, "package.json"))
@@ -100,6 +106,9 @@ func (p *zPeer) read(id string, result any) error {
 				continue
 			}
 			var answer any
+			if f.Method == "interaction/requestCredentialCipher" {
+				return errors.New("请在 ZCode 桌面版中确认模型授权，当前模型需要桌面凭据桥接")
+			}
 			if f.Method == "interaction/requestPermission" {
 				answer = object{"decision": "deny", "reason": "Argus text only"}
 				if p.permit != nil && p.permit(f.Params) {
@@ -144,12 +153,19 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 	var snap zSnapshot
 	method := "session/create"
 	args := object{"workspace": object{"workspacePath": dir, "workspaceKey": digest([]byte(dir))}, "mcpServers": []string{}, "toolAllowlist": []string{"ArgusNoTools"}, "dynamicWorkflowEnabled": false, "offPeakToolEnabled": false}
+	if p.desktop {
+		args["workspace"] = zWorkspace(dir)
+	}
 	if p.worker != nil {
 		args["mcpServers"] = []object{p.worker}
 		args["toolAllowlist"] = p.workerTools
 	}
 	if thread == "" {
 		args["mode"] = "guarded"
+		if p.desktop && p.worker == nil {
+			args["mode"] = "plan"
+			args["persistence"] = "deferred"
+		}
 		args["titleGenerationEnabled"] = false
 	} else {
 		method = "session/resume"
@@ -161,8 +177,12 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 	if thread == "" {
 		thread = snap.Session.SessionID
 	}
+	permission := snap.Settings.Permission.Mode
 	valid := func() bool {
-		return snap.Protocol.Name == "ZCode Protocol" && snap.Protocol.Version == 1 && thread != "" && snap.Session.SessionID == thread && snap.Settings.Permission.Mode == "guarded" && samePath(snap.Session.Workspace.WorkspacePath, dir) && snap.Runtime.ActiveTurnID == ""
+		if permission == "" || snap.Settings.Permission.Mode != permission || permission != "guarded" && (!p.desktop || p.worker != nil) {
+			return false
+		}
+		return snap.Protocol.Name == "ZCode Protocol" && snap.Protocol.Version == 1 && thread != "" && snap.Session.SessionID == thread && samePath(snap.Session.Workspace.WorkspacePath, dir) && snap.Runtime.ActiveTurnID == ""
 	}
 	if !valid() {
 		return snap, stale
@@ -175,6 +195,11 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 		return snap, errors.New("ZCode 原端模型已变化，请核对后再发送")
 	}
 	if want != "" && want != current {
+		if p.beforeSwitch != nil {
+			if err := p.beforeSwitch(); err != nil {
+				return snap, err
+			}
+		}
 		var err error
 		snap, err = p.switchModel(snap, want)
 		if err != nil {
@@ -215,7 +240,10 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 	return snap, nil
 }
 func inspectZ(ctx context.Context, i agent.Installation) agent.Installation {
-	i.Reason = "请选择独立包 bin/zcode.mjs，桌面程序不作 CLI"
+	if zDesktopLayout(i.Path) {
+		return inspectZDesktop(ctx, i)
+	}
+	i.Reason = "请选择 ZCode.exe 或独立包 bin/zcode.mjs 并检查 Node.js"
 	_, e := exec.LookPath("node")
 	if e != nil || !zLayout(i.Path) {
 		return i
@@ -230,7 +258,11 @@ func inspectZ(ctx context.Context, i agent.Installation) agent.Installation {
 		return i
 	}
 	defer os.RemoveAll(dir)
-	c, e := startACP(zCommand(ctx, i.Path, dir))
+	cmd := zCommand(ctx, i.Path, dir)
+	// The independent CLI defaults to the user's home for the session DB,
+	// even with ZCODE_DATA_BASE_DIR set for its configuration.
+	cmd.Env = append(cmd.Env, "ZCODE_SESSION_DB_PATH="+filepath.Join(dir, "probe.sqlite"))
+	c, e := startACP(cmd)
 	if e != nil {
 		return i
 	}
@@ -249,7 +281,7 @@ func inspectZ(ctx context.Context, i agent.Installation) agent.Installation {
 	i.DefaultModel, i.ModelSource, i.Models = catalog.DefaultModel, catalog.ModelSource, catalog.Models
 	i.Account = "当前模型 · " + i.DefaultModel
 	i.Reason = "此独立包的工具清单待核验，仅提供诊断"
-	if i.Version != "4.2.0" {
+	if !zWorkerSupported(i.Version, false) {
 		return i
 	}
 	i.Tools = "普通会话禁用原生工具 · Bot 通过专用 MCP 访问任务树"
@@ -257,19 +289,59 @@ func inspectZ(ctx context.Context, i agent.Installation) agent.Installation {
 	i.Reason = ""
 	return i
 }
+
+func zWorkerSupported(version string, desktop bool) bool {
+	return version == "4.2.0" || desktop && version == "4.2.1"
+}
+
+var zThreadOwners sync.Map
+
 func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *session, n *nativeTurn) (string, error) {
 	if err := os.MkdirAll(n.root, 0700); err != nil {
 		return "", err
 	}
-	cmd := zCommand(ctx, n.program, n.root)
+	var cmd *exec.Cmd
 	workspace := n.root
-	if n.namespace != "" {
+	desktop := zDesktopLayout(n.program)
+	personal := desktop && !n.private
+	var profile zDesktop
+	if desktop {
+		var err error
+		profile, err = zDesktopProfile(n.program)
+		if err != nil {
+			return "", err
+		}
+		if personal {
+			workspace = n.cwd
+			if !localPath(workspace) || n.namespace != "" && profile.space() != n.namespace {
+				return "", stale
+			}
+			if n.thread != "" {
+				key := profile.space() + "/" + n.thread
+				if _, busy := zThreadOwners.LoadOrStore(key, true); busy {
+					return "", errZBusy
+				}
+				defer zThreadOwners.Delete(key)
+				if err = profile.checkSession(ctx, n.thread, workspace, 0, n.prior); err != nil {
+					return "", err
+				}
+			}
+			cmd = profile.command(ctx, n.root, "")
+		} else {
+			if n.namespace != "" {
+				return "", stale
+			}
+			cmd = profile.command(ctx, n.root, n.root)
+		}
+	} else if n.namespace != "" {
 		linked, space, e := linkedZ(ctx, n.program, n.root)
 		if e != nil || n.thread == "" || space != n.namespace {
 			return "", stale
 		}
 		cmd = linked
 		workspace = n.cwd
+	} else {
+		cmd = zCommand(ctx, n.program, n.root)
 	}
 	if s.connection != nil {
 		cmd = s.connection(ctx, n)
@@ -280,10 +352,17 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	if e != nil {
 		return "", e
 	}
-	defer c.close()
-	z := zPeer{pipe: c}
+	if desktop {
+		defer closeZDesktop(c)
+	} else {
+		defer c.close()
+	}
+	z := zPeer{pipe: c, desktop: desktop}
+	if personal && n.thread != "" {
+		z.beforeSwitch = func() error { return profile.checkSession(ctx, n.thread, workspace, c.proc.Process.Pid, nil) }
+	}
 	if n.worker {
-		if n.version != "4.2.0" || n.namespace != "" {
+		if !zWorkerSupported(n.version, desktop) || n.namespace != "" {
 			return "", stale
 		}
 		server, stop, err := s.workerEndpoint(ctx, a, n)
@@ -302,6 +381,11 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	if e != nil {
 		return "", e
 	}
+	if personal && n.thread != "" {
+		if e = profile.checkSession(ctx, n.thread, workspace, c.proc.Process.Pid, n.prior); e != nil {
+			return "", e
+		}
+	}
 	n.thread = snap.Session.SessionID
 	s.mu.Lock()
 	if s.closed || s.broken || a.ExecutionID != n.identity {
@@ -315,6 +399,21 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 		s.mu.Unlock()
 		return "stopped", nil
 	}
+	if personal {
+		a.Namespace = profile.space()
+		a.Profile = a.Namespace
+		a.Coverage = "full"
+		for j := len(a.Items) - 1; j >= 0; j-- {
+			it := &a.Items[j]
+			if it.ExecutionID == n.identity && it.Role == "user" {
+				if it.Text != n.text {
+					it.NativeTextHash = digest([]byte(strings.TrimSpace(n.text)))
+					a.dirty[j] = true
+				}
+				break
+			}
+		}
+	}
 	a.Thread = n.thread
 	a.NativeCursor = snap.Runtime.EventSeq
 	e = s.commit(a, nil)
@@ -322,7 +421,7 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	if e != nil {
 		return "", e
 	}
-	var turn, terminal string
+	var turn, terminal, stream string
 	z.permit = func(raw json.RawMessage) bool {
 		var q struct {
 			SessionID, TurnID, ToolName, ToolCallID string
@@ -358,8 +457,9 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 		}
 		if turn != "" && turn == ev.TurnID {
 			switch ev.Type {
-			case "part.delta":
-				if ev.Payload.Field == "text" {
+			case "part.delta", "model.streaming":
+				if (ev.Payload.Field == "text" || ev.Payload.Kind == "text_delta") && ev.Payload.Delta != "" && (stream == "" || stream == ev.Type) {
+					stream = ev.Type
 					body.WriteString(ev.Payload.Delta)
 					a.put(Item{ID: item, Role: "assistant", Text: body.String(), Turn: a.Turn, State: "streaming"})
 				}
@@ -374,7 +474,11 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 					return stale
 				}
 				terminal = "completed"
-				a.put(Item{ID: item, Native: turn, Role: "assistant", Text: ev.Payload.Response, Turn: a.Turn, State: "complete"})
+				reply := Item{ID: item, Native: turn, Role: "assistant", Text: ev.Payload.Response, Turn: a.Turn, State: "complete"}
+				if personal && a.change() != nil {
+					reply.NativeTextHash = digest([]byte(strings.TrimSpace(reply.Text)))
+				}
+				a.put(reply)
 			}
 		}
 		return s.commit(a, nil)
@@ -425,7 +529,10 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	}
 	n.submitPrompt()
 	e = z.call("session/send", object{"sessionId": n.thread, "content": n.text, "inputId": n.identity}, &ack)
-	if e != nil || !ack.Accepted || ack.SessionID != n.thread {
+	if e != nil {
+		return "", e
+	}
+	if !ack.Accepted || ack.SessionID != n.thread {
 		return "", stale
 	}
 	for terminal == "" {

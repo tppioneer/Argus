@@ -76,6 +76,8 @@
 
 ## ZCode　按工作区身份恢复
 
+[ZC-02 至 ZC-07](137-zcode-desktop.md) 已为桌面版增加独立发现和只读索引路径，使用原生会话 ID 续聊。下文记录独立 CLI 的实现。
+
 上游源码构建的 4.2.0 独立 CLI 使用 ZCode Protocol。session/list 按工作区发现，session/resume 后校验 sessionId、工作区和权限，读取快照并从本次 eventSeq 开始 session/subscribe，之后 session/send。session/read 不能视为通用的冷历史读取接口。
 
 实测新进程列出、恢复并读回两轮。重启后的事件序号可能重新计算。桌面任务 ID 和独立 CLI 的会话 ID 需另行核验，不能直接互换。

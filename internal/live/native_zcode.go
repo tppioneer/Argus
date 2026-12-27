@@ -41,6 +41,9 @@ type zMessage struct {
 }
 
 func zHistory(ctx context.Context, i agent.Installation, scope []Project, target string) ([]nativeRow, error) {
+	if zDesktopLayout(i.Path) {
+		return zDesktopRows(ctx, i, scope, target)
+	}
 	if !zLayout(i.Path) {
 		return nil, stale
 	}

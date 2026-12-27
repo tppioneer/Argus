@@ -150,7 +150,7 @@ export function AgentHistory({
             ? info.SetupStage
               ? diagnosticLabel(info)
               : '需检查配置'
-            : '未检测到 CLI',
+            : id === 'zcode' ? '未检测到 ZCode' : '未检测到 CLI',
       connect:
         connected && !ready ? (
           <button className="guide" onClick={() => update({ ...profile, Disconnected: false })}>
@@ -289,9 +289,11 @@ function Program({
             ? '支持对话'
             : probe.info
               ? '查看诊断'
-              : desktop
-                ? '已安装桌面版，未检测到 ' + programNames[id] + ' CLI'
-                : '未检测到 CLI'}
+              : id === 'zcode'
+                ? '未检测到可用安装'
+                : desktop
+                  ? '已安装桌面版，未检测到 ' + programNames[id] + ' CLI'
+                  : '未检测到 CLI'}
       </summary>
       <InstallationPanel
         product={id === 'opencode-acp' ? 'opencode' : id}
@@ -300,13 +302,13 @@ function Program({
         probe={probe}
       />
       <button className="guide" onClick={choose}>
-        指定 CLI 路径
+        {id === 'zcode' ? '指定 ZCode 程序' : '指定 CLI 路径'}
       </button>
       {id === 'agy' && !probe.loading && !!probe.info?.Models?.length && (
         <p className="agy-models">可用模型 · {probe.info.Models.join('、')}</p>
       )}
       {id === 'zcode' && (
-        <p>指定独立包的 bin/zcode.mjs。请在当前 PowerShell 窗口配置独立数据目录后设置模型。</p>
+        <p>优先使用桌面版，自动读取已配置的模型。可指定 ZCode.exe 或独立包 bin/zcode.mjs。桌面版普通会话与 ZCode 共享，请勿同时操作同一会话。</p>
       )}
       {id === 'dsh' && <p>在 PowerShell 检查 DEEPSEEK_API_KEY 是否存在。更新后请重启 Argus。</p>}
       {id === 'opencode-acp' && <p>与 OpenCode 共用 CLI，需支持 acp --pure。</p>}

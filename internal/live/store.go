@@ -29,6 +29,7 @@ type DispatchCard struct {
 	Decision                      string
 }
 type Item struct {
+	NativeTextHash                                   string       `json:",omitempty"`
 	Model                                            string       `json:",omitempty"`
 	Files                                            []Attachment `json:",omitempty"`
 	ID, Native, Turn, Role, Text, State, ExecutionID string

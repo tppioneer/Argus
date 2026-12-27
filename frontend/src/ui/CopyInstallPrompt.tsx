@@ -54,9 +54,9 @@ const guides = {
     name: 'ZCode',
     icon: zcodeIcon,
     prompt: zcode,
-    hint: '需要独立包中的 bin/zcode.mjs',
-    label: '复制配置命令',
-    command: "$env:ZCODE_DATA_BASE_DIR = Join-Path $HOME '.argus\\zcode'",
+    hint: '优先复用桌面版和已配置的模型',
+    label: '复制安装检查命令',
+    command: "Get-Process -Name ZCode -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Path -Unique",
   },
 }
 export type Product = keyof typeof guides

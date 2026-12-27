@@ -662,6 +662,10 @@ WorkerPrograms() 返回可派发的本机安装。PlanIntent.Program 支持 dsh�
 ### AG-07 请求与回执
 PrepareAntigravity(path) 仅接受已检测的 agy 安装。Installation 增加 DefaultModel、Models。例子为 {"Agent":"agy","Protocol":"ACP v1","Features":{"Text":false},"Account":"请在终端登录"}。可用时，session/request_permission 与 elicitation/create 生成 Decision，前者 Permission=true，禁止跨会话转发。ResolveDecision 复用请求版本和 Scope，写入原管道后记录 delivered，不等同于工具执行成功。steer 和 promote 明确送入当前轮，enqueue 不调用活动轮。
 
+### ZC-02 至 ZC-07 桌面版
+
+沿用 Agent=zcode 和原生绑定。ZCode.exe 与独立包共享选择器。桌面模型使用 providerId/modelId，选模只对原会话生效。索引只读，发送前校验运行时占用、项目、模型和历史。Item.NativeTextHash 为可选的宿主本地校验值，用于核对附带源码或经过摘要展示的消息。详见[协议与验收](137-zcode-desktop.md)。
+
 ### AG-08 ZCode
 入口 Agent=zcode。帧示例为 {"id":"req1","method":"session/subscribe","params":{"sessionId":"z","deliveryKind":"desktop-continuous","includeSnapshot":true,"afterSeq":3}}。无 jsonrpc 字段。订阅确认内嵌 snapshot，验证 workspacePath、原会话与模型。旧事件不归入新尝试，NativeCursor 仅在匹配会话按序递增。session/send.accepted 不等同于成功，依据 turn.completed 的 resultType 和实际回复分别记账。交互请求按原 id 答复，禁止扩大工具范围。
 

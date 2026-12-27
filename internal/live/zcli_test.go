@@ -1,6 +1,7 @@
 package live
 
 import (
+	"argus.local/desktop/internal/agent"
 	"bytes"
 	"encoding/json"
 	"fmt"
@@ -20,7 +21,18 @@ func TestZCodeCLI(t *testing.T) {
 	if exe == "" {
 		t.Skip("requires independent ZCode CLI")
 	}
+	checkZRuntime(t, exe, false)
+}
+func TestZCodeDesktop(t *testing.T) {
+	exe := os.Getenv("ARGUS_TEST_ZCODE_DESKTOP")
+	if exe == "" {
+		t.Skip("requires ZCode desktop runtime")
+	}
+	checkZRuntime(t, exe, true)
+}
+func checkZRuntime(t *testing.T, exe string, desktop bool) {
 	root := t.TempDir()
+	t.Setenv("ZCODE_DATA_BASE_DIR", root)
 	t.Setenv("HOME", root)
 	t.Setenv("USERPROFILE", root)
 	t.Setenv("PATH", filepath.Dir(exe)+string(os.PathListSeparator)+os.Getenv("PATH"))
@@ -28,7 +40,8 @@ func TestZCodeCLI(t *testing.T) {
 	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:1")
 	t.Setenv("NO_PROXY", "127.0.0.1,localhost")
 	received := make(chan string, 12)
-	var stopping atomic.Bool
+	var stopping, stream atomic.Bool
+	releaseStream := make(chan struct{})
 	arrived := make(chan struct{})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var q struct {
@@ -56,11 +69,25 @@ func TestZCodeCLI(t *testing.T) {
 			}
 			return
 		}
+		if stream.Swap(false) {
+			fmt.Fprintf(w, `data: {"id":"mock","object":"chat.completion.chunk","model":"%s","created":12345,"choices":[{"index":0,"delta":{"role":"assistant","content":"first "},"finish_reason":null}]}`+"\n\n", q.Model)
+			w.(http.Flusher).Flush()
+			select {
+			case <-releaseStream:
+			case <-r.Context().Done():
+				return
+			case <-time.After(20 * time.Second):
+				return
+			}
+		}
 		fmt.Fprintf(w, `data: {"id":"mock","object":"chat.completion.chunk","model":"%s","created":12345,"choices":[{"index":0,"delta":{"role":"assistant","content":"local reply"},"finish_reason":"stop"}],"usage":{"prompt_tokens":4,"completion_tokens":2,"total_tokens":6}}`+"\n", q.Model)
 		fmt.Fprint(w, "\n"+"data: [DONE]\n\n")
 	}))
 	defer server.Close()
 	path := filepath.Join(root, ".argus", "zcode", ".zcode", "v2", "provider_config.json")
+	if desktop {
+		path = filepath.Join(root, ".zcode", "v2", "provider_config.json")
+	}
 	if e := os.MkdirAll(filepath.Dir(path), 0700); e != nil {
 		t.Fatal(e)
 	}
@@ -76,6 +103,12 @@ func TestZCodeCLI(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer Close(s)
+	if desktop {
+		programs := s.DiscoverAgents()
+		if !slices.ContainsFunc(programs, func(i agent.Installation) bool { return i.Agent == "zcode" && i.Path == exe }) {
+			t.Fatal("desktop discovery")
+		}
+	}
 	info, e := s.InspectAgent("zcode", exe, false)
 	if e != nil || !info.Features.Text {
 		t.Fatal(e, info.Version, info.Protocol, info.Reason)
@@ -132,6 +165,35 @@ func TestZCodeCLI(t *testing.T) {
 			time.Sleep(80 * time.Millisecond)
 		}
 	}
+	if desktop {
+		stream.Store(true)
+		c.ID = uid()
+		c.Text = "stream this"
+		if _, e = s.Dispatch(c); e != nil {
+			t.Fatal(e)
+		}
+		queued := false
+		for end := time.Now().Add(45 * time.Second); ; {
+			snap, _ := s.Snapshot()
+			v := snap.Sessions[0]
+			last := v.Messages[len(v.Messages)-1]
+			if !queued && last.State == "streaming" && strings.TrimSpace(last.Text) == "first" {
+				if _, e = s.Dispatch(Command{ID: uid(), Action: "enqueue", Session: c.Session, ProjectID: c.ProjectID, Agent: c.Agent, Directory: c.Directory, Program: exe, Text: "queued follow-up"}); e != nil {
+					t.Fatal(e)
+				}
+				queued = true
+				close(releaseStream)
+			}
+			if queued && v.State == "ready" && v.Thread == thread && last.Text == "local reply" && len(v.Queue) == 0 {
+				break
+			}
+			if time.Now().After(end) || v.Notice != "" {
+				t.Fatal("stream and queue", v.State, last.State, v.Notice)
+			}
+			time.Sleep(40 * time.Millisecond)
+		}
+		t.Log("received first delta before releasing response, queued turn completed")
+	}
 	stopping.Store(true)
 	c.ID = uid()
 	c.Text = "cancel this turn"
@@ -160,4 +222,15 @@ func TestZCodeCLI(t *testing.T) {
 	}
 	t.Log("native stop confirmed")
 	checkWorker(t, s, c)
+	if desktop {
+		rows, err := zHistory(t.Context(), info, nil, "")
+		if err != nil || len(rows) != 1 || rows[0].thread != thread || rows[0].project.Directory != s.directory {
+			t.Fatal("personal history", len(rows), err)
+		}
+		rows, err = zHistory(t.Context(), info, s.projects, thread)
+		if err != nil || len(rows) != 1 || len(rows[0].items) < 12 {
+			t.Fatal("readback", err)
+		}
+		t.Log("desktop readback", len(rows[0].items), rows[0].model)
+	}
 }

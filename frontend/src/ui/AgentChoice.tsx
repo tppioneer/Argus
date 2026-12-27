@@ -5,7 +5,7 @@ import { programNames } from './AgentHistory.js'
 const chat: Record<string, string> = {
   codex: '支持只读对话、方案审批与独立工作区，写入与验证需另行确认。',
   agy: '支持对话与单次读取许可，不执行终端命令。',
-  zcode: '文本分析，不修改文件。',
+  zcode: '桌面版共享普通会话，独立包支持文本分析。',
   dsh: '支持分析和提出修改，实际写入需批准。',
   'opencode-acp': '支持只读分析和受控修改，写入需批准。',
   opencode: '兼容模式，仅分析，不修改文件。',

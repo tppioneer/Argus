@@ -36,6 +36,9 @@ func main() {
 		})
 	})
 	live.ConfigurePrograms(codex, func(id string) (string, error) {
+		if id == "zcode" {
+			return application.Get().Dialog.OpenFile().SetTitle("选择 ZCode 桌面版或独立包").AddFilter("ZCode", "ZCode.exe;zcode.mjs").PromptForSingleSelection()
+		}
 		filter := "*.exe;*.mjs;*.cmd;*.ps1;*.bat"
 		if id == "codex" {
 			filter = "codex.exe;codex-x86_64-pc-windows-msvc.exe;codex.cmd;codex.ps1;codex.bat"

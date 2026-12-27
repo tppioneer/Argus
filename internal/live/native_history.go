@@ -141,6 +141,9 @@ func (s *Service) syncNative(ref nativeRow, id string, seq int64) (string, error
 	return "", errors.New("原会话不可用或正在使用，请核对原账号、工作目录与会话状态")
 }
 func sameMessage(a, b Item) bool {
+	if a.NativeTextHash != "" {
+		return a.Role == b.Role && a.NativeTextHash == digest([]byte(strings.TrimSpace(b.Text)))
+	}
 	return (a.Role == b.Role || a.Role == "guide" && b.Role == "user") && (strings.TrimSpace(a.Text) == strings.TrimSpace(b.Text) || len(a.Files) > 0 && strings.HasPrefix(b.Text, a.Text))
 }
 func dialogue(items []Item) []Item {
@@ -184,7 +187,7 @@ func (s *Service) bindNative(r nativeRow, id string, seq int64) (string, error) 
 		if a.Title == "" {
 			a.Title = r.thread
 		}
-	} else if a.ProjectID != r.project.ID || a.Archived || a.archiving || a.PendingNative || a.ExecutionID != "" || a.State != "offline" && a.State != "ready" || a.Namespace != "" && (a.Profile != r.profile || a.Provider != r.provider || a.Program != r.info.Path) {
+	} else if a.ProjectID != r.project.ID || a.Archived || a.archiving || a.PendingNative || a.ExecutionID != "" || a.State != "offline" && a.State != "ready" || a.Namespace != "" && (a.Profile != r.profile || (a.Provider != r.provider && !(r.info.Agent == "zcode" && zDesktopLayout(r.info.Path))) || a.Program != r.info.Path) {
 		return "", stale
 	}
 	if r.info.Agent == "codex" && a.CodexProject != "" && a.CodexProject != r.sourceID {
@@ -309,6 +312,17 @@ func (s *Service) prepareNativeSend(c *Command) error {
 	a.checking = true
 	s.mu.Unlock()
 	defer func() { s.mu.Lock(); a.checking = false; s.mu.Unlock() }()
+	if linked && c.Agent == "zcode" && zDesktopLayout(c.Program) {
+		profile, err := zDesktopProfile(c.Program)
+		if err != nil {
+			return err
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err = profile.checkSession(ctx, thread, c.Directory, 0, nil); err != nil {
+			return err
+		}
+	}
 	if linked && (!isCodex || !cold) {
 		verified := false
 		if isCodex {

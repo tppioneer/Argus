@@ -1,0 +1,66 @@
+package live
+
+import (
+	"argus.local/desktop/internal/agent"
+	"database/sql"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// The desktop catalog is visible before a prompt or App Server is needed.
+func TestZDesktopProjectHistory(t *testing.T) {
+	home := t.TempDir()
+	for _, k := range []string{"HOME", "USERPROFILE", "ZCODE_DATA_BASE_DIR"} {
+		t.Setenv(k, home)
+	}
+	exe := filepath.Join(home, "ZCode.exe")
+	for _, path := range []string{exe, filepath.Join(home, "resources", "glm", "zcode.cjs"), filepath.Join(home, "resources", "glm", "provider", "zcode-builtin.json")} {
+		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("{}"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	profile, err := zDesktopProfile(exe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.MkdirAll(filepath.Dir(profile.dbPath()), 0700); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", profile.dbPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	_, err = db.Exec(`
+ CREATE TABLE session(id TEXT, directory TEXT, path TEXT, title TEXT, time_updated INTEGER, task_type TEXT, time_deleted INTEGER, time_archived INTEGER, parent_id TEXT, workspace_id TEXT, revert TEXT);
+ CREATE TABLE message(id TEXT, session_id TEXT, sequence INTEGER, data TEXT);
+ CREATE TABLE part(message_id TEXT, session_id TEXT, sequence INTEGER, data TEXT);
+ CREATE TABLE session_entry(id TEXT,session_id TEXT,time_updated INTEGER,type TEXT,data TEXT);
+ INSERT INTO message VALUES ('u','s1',1,'{"role":"user"}'),('a','s1',2,'{"role":"assistant"}');
+ INSERT INTO part VALUES ('u','s1',1,'{"type":"text","text":"hello"}'),('a','s1',1,'{"type":"text","text":"welcome"}');
+ INSERT INTO session_entry VALUES('sel','s1',123,'runtime/model_selection','{"modelSelection":{"providerId":"local","modelId":"small"}}');`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = db.Exec("INSERT INTO session(id,directory,path,title,time_updated,task_type) VALUES('s1',?,?, 'Desktop',123,'interactive')", home, home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info := agent.Installation{Agent: "zcode", Path: exe}
+	catalog, err := zHistory(t.Context(), info, nil, "")
+	if err != nil || len(catalog) != 1 || catalog[0].project.Directory != home {
+		t.Fatal("project catalog", err)
+	}
+	rows, err := zHistory(t.Context(), info, []Project{{ID: "p1", Directory: home}}, catalog[0].thread)
+	if err != nil || len(rows) != 1 {
+		t.Fatal("session", err)
+	}
+	r := rows[0]
+	if r.model != "local/small" || r.title != "Desktop" || r.thread != "s1" || r.namespace != catalog[0].namespace || len(r.items) != 2 || r.items[0].Text != "hello" || r.items[1].Text != "welcome" {
+		t.Fatal("dialogue")
+	}
+}

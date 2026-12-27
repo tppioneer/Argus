@@ -75,6 +75,8 @@ func inspectOpenACP(ctx context.Context, i agent.Installation) agent.Installatio
 }
 
 type nativeTurn struct {
+	private                                             bool
+	prior                                               []Item
 	worker, write                                       bool
 	version, turn                                       string
 	attempt                                             *resumeAttempt
@@ -95,6 +97,15 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 		thread: a.Thread, model: a.Model, program: a.Program, agent: a.Installation.Agent,
 		root: filepath.Join(filepath.Dir(s.directory), "sessions", a.ID),
 		text: text, attachment: a.attachment, guide: make(chan Item, 1), stop: make(chan struct{}),
+	}
+	if n.agent == "zcode" {
+		n.private = a.Planner || a.TaskID != "" || a.BatchID != "" || a.Isolated || a.WorkerAccess != "" || a.Workspace != "" || a.Thread != "" && a.Namespace == ""
+		if !n.private && n.thread != "" {
+			n.prior = dialogue(a.Items)
+			if l := len(n.prior); l > 0 && n.prior[l-1].ExecutionID == n.identity {
+				n.prior = n.prior[:l-1]
+			}
+		}
 	}
 	if a.Thread != "" {
 		n.expected = a.Model
@@ -137,7 +148,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 				if errors.As(err, &rpc) {
 					a.Notice = rpc.Error()
 				}
-				if err != nil && strings.Contains(err.Error(), "模型") {
+				if err != nil && (strings.Contains(err.Error(), "模型") || errors.Is(err, errZBusy) || errors.Is(err, errZChanged)) {
 					a.Notice = err.Error()
 				}
 			}
@@ -148,7 +159,11 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 			a.Installation.Account = "当前会话可用"
 		}
 		if n.attempt != nil {
-			a.failRestore("未能恢复原线程，请核对登录、模型和原安装")
+			reason := "未能恢复原线程，请核对登录、模型和原安装"
+			if errors.Is(err, errZBusy) || errors.Is(err, errZChanged) {
+				reason = err.Error()
+			}
+			a.failRestore(reason)
 			s.commit(a, nil)
 			n.attempt.resolve(a.Notice)
 			return
