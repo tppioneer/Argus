@@ -1,5 +1,5 @@
 import { useBotPort } from './BotPort.js'
-import { BotChanges } from './BotChanges.js'
+import { BotChanges, TaskOutcome } from './BotChanges.js'
 import { IntegrationPanel, TestResults } from './Verification.js'
 import { Branches } from './GitDelivery.js'
 import { useState, useEffect, useLayoutEffect } from 'react'
@@ -64,10 +64,10 @@ export function BotPlan({
     value,
     label: programNames[value] || value,
   }))
-  const selected = (t: (typeof items)[number]) => t.Agent || workers[t.ID] || primary
+  const selected = (t: (typeof items)[number]) => workers[t.ID] || t.Agent || primary
   const readOnly = (task: (typeof items)[number]) =>
     !['codex', 'opencode-acp', 'dsh', ...(b.Contract === 1 ? ['zcode'] : [])].includes(selected(task))
-  const onlyRead = items.every(readOnly)
+  const current = b.Contract === 1
   const defaultMode = 'read'
   const [postponed, postpone] = useState<string[]>([])
   useLayoutEffect(() => {
@@ -80,8 +80,10 @@ export function BotPlan({
     }
   }, [selection, b.State, b.ID, b.Version, workers, postponed])
   const [adjusting, adjust] = useState(false)
-  const count = items.length - postponed.length
-  const blocked = items.some(
+  const active = items.filter((t) => !postponed.includes(t.ID))
+  const count = active.length
+  const onlyRead = active.every(readOnly)
+  const blocked = active.some(
     (t) =>
       !readOnly(t) &&
       t.Depends?.some((n) => {
@@ -221,7 +223,7 @@ export function BotPlan({
             ? items.length === 1 && items[0]?.State === 'unavailable'
               ? '等待指定执行者'
               : b.State === 'running'
-                ? '已委派 ' + items.filter((t) => !!t.SessionID).length + ' 项分析'
+                ? '已委派 ' + items.filter((t) => !!t.SessionID).length + (b.Mode === 'read' ? ' 项分析' : ' 项任务')
                 : '委派记录'
             : '建议分工'}
         </b>
@@ -294,7 +296,7 @@ export function BotPlan({
                 ? '回执已收齐，分析待核对'
                 : items.some((t) => t.State === 'scoped')
                   ? '等待集成验证'
-                  : '已完成分析'}
+                  : items.some(t => t.State === 'verified') ? '已收齐执行结果' : '已完成分析'}
             </b>
           ) : (
             <button
@@ -395,10 +397,13 @@ export function BotPlan({
                       ' 条已验证 · ' +
                       (task.Sources.length - task.ScopeCount) +
                       ' 条待核对'
-                    : task.Sources.length + ' 条 · ' + (labels[task.State] ?? task.State)}
+                    : task.Sources.length + ' 条 · ' + (task.Review?.Pending === 'test' ? '正在补验' : task.Review?.Pending === 'git' ? '正在交付' : labels[task.State] ?? task.State)}
                 </small>
               )}
             </summary>
+            {current && task.Review?.Result && task.Review.Result === task.ResultID && (
+              <TaskOutcome task={task} />
+            )}
             {task.QueuePosition && <p>等待空闲名额 · 排队第 {task.QueuePosition} 位</p>}
             {task.State === 'unavailable' && (
               <p>指定的 {programNames[task.Agent]} 暂不可用，恢复后自动委派。主控不会接管。</p>
@@ -581,7 +586,27 @@ export function BotPlan({
                 使用项目建议{defaults.Target && ' · ' + defaults.Target}
               </button>
             )}
-            <Dropdown
+            {current ? (
+              <div className="bt-outcome">
+                <div className="bt-goals" role="group" aria-label="本次目标">
+                  <button aria-pressed={mode === 'read'} onClick={() => setMode('read')}>只分析</button>
+                  <button aria-pressed={mode !== 'read'} disabled={onlyRead} onClick={() => setMode('verify')}>修复并验证</button>
+                </div>
+                {mode !== 'read' && (
+                  <div className="bt-target">
+                    <span>验证通过后</span>
+                    <Dropdown label="交付去向" heading="验证通过后" busy={busy} value={mode}
+                      options={[
+                        { label: '保留在工作树', value: 'verify' },
+                        { label: '本地提交', value: 'commit' },
+                        { label: '推送同名分支', value: 'push' },
+                        { label: '创建 MR', value: 'mr' },
+                      ]}
+                      select={setMode} placement="below" />
+                  </div>
+                )}
+              </div>
+            ) : <Dropdown
               label="操作上限"
               heading="本批次权限"
               busy={busy}
@@ -599,7 +624,7 @@ export function BotPlan({
               }
               select={setMode}
               placement="below"
-            />
+            />}
             {b.Contract === 1 && <small>按执行者实际能力检索项目源码。{items.some(t => selected(t) === 'agy') && 'Antigravity 仅分析，仓库工具需本机核实。'}{mode !== 'read' && '可写任务各用独立工作树。'}静态检查不代表测试通过。{mode !== 'read' && '项目测试仅使用本地已有的隔离容器。'}</small>}
             {automatic && (
               <div>
@@ -630,19 +655,20 @@ export function BotPlan({
             )}
             {b.Contract === 1 && <>
               {mode !== 'read' && (
-                <label>任务分支模板
+                <details className="bt-branch">
+                  <summary>分支命名 · {pattern || '使用任务分支'}</summary>
                   <input aria-label="任务分支模板" placeholder="fix/argus-{task-id}" value={pattern} onChange={(e) => setPattern(e.target.value)} />
-                </label>
+                </details>
               )}
               {mode === 'mr' && (
-                <label><input type="checkbox" checked={sync} onChange={(e) => setSync(e.target.checked)} /> 交付前同步目标分支并复测</label>
+                <label className="bt-sync"><input type="checkbox" checked={sync} onChange={(e) => setSync(e.target.checked)} /> 交付前同步目标分支并复测</label>
               )}
-              <button className="guide" disabled={busy} onClick={() => void remember()}>保存为项目建议</button>
+              <button className="guide" disabled={busy} onClick={() => void remember()}>保存为项目建议 · 仅预填</button>
               {scopeError && <small role="status">{scopeError}</small>}
             </>}
             <div className="delivery-sources">
               <b>授权范围 · {count} 项任务</b>
-              {items.filter((t) => !postponed.includes(t.ID)).map((t) => (
+              {active.map((t) => (
                 <section key={t.ID} className="task-executor">
                   {choices.length > 1 ? (
                     <Dropdown
@@ -659,7 +685,7 @@ export function BotPlan({
                       }}
                     />
                   ) : (
-                    <b>Codex</b>
+                    <b>{programNames[selected(t)]}</b>
                   )}
                   <p>
                     {t.Title} · {t.Sources.map((n) => b.Sources[n - 1]).join('、')}{' '}
@@ -698,12 +724,12 @@ export function BotPlan({
                   (mode === 'mr' && !target)
                 }
                 onClick={async () => {
-                  if (await approve(mode, target, scope?.Token ?? '', workers, postponed, false, mode === 'mr' && sync, pattern))
+                  if (await approve(mode, target, scope?.Token ?? '', workers, postponed, current, mode === 'mr' && sync, pattern))
                     open(false)
                   else setScopeError('未确认，请关闭后重新核对当前版本和交付目标。')
                 }}
               >
-                确认本版
+                {current ? `确认并派发 ${count} 项` : '确认本版'}
               </button>
             </div>
           </div>

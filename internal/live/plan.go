@@ -391,6 +391,12 @@ func (b *Batch) acceptPlan(text string) bool {
 }
 func (a *session) persistBatch(tx *sql.Tx) error {
 	if a.reviewBatch != nil {
+		for _, t := range a.reviewBatch.Tasks {
+			if t.ID == a.TaskID && t.SessionID == a.ID {
+				a.WorkerReview = t.Review
+				break
+			}
+		}
 		return a.reviewBatch.save(tx)
 	}
 	if a.Discussion != "" {
@@ -589,7 +595,7 @@ func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 		}
 	}
 	b.State = "approved"
-	if r.Start && (r.Mode == "read" || r.Mode == "verify" && input != nil) {
+	if r.Start && (r.Mode == "read" || r.Mode == "verify" && input != nil || b.Contract == 1 && input == nil) {
 		b.State = "running"
 	}
 	b.Mode = r.Mode

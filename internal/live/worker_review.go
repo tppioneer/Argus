@@ -11,6 +11,7 @@ import (
 // WorkerReview is attached to an immutable execution result. Each revision
 // is retained in bot_revisions along with its facts and original acceptance criteria.
 type WorkerReview struct {
+	Edited                                         bool `json:",omitempty"`
 	Version                                        int
 	Result, Validation, Delivery, Pending, Profile string
 	Attempts                                       []string
@@ -47,7 +48,6 @@ func (t *Task) reviewExecution(a *session) {
 		v.Attempts = slices.Clone(prev.Attempts)
 	}
 	t.Review = v
-	edited := false
 	var last *WorkerFact
 	for _, f := range t.Evidence {
 		if f.ExecutionID != t.ExecutionID {
@@ -55,13 +55,13 @@ func (t *Task) reviewExecution(a *session) {
 		}
 		switch f.Tool {
 		case "repo_edit", "repo_remove", "repo_move":
-			edited = true
+			v.Edited = true
 			last = nil
 		case "repo_test":
 			last = &f
 		}
 	}
-	if !edited {
+	if !v.Edited {
 		return
 	}
 	if last != nil {

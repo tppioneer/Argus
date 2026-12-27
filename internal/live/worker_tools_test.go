@@ -130,7 +130,7 @@ func codexWorkerScenario(t *testing.T, image string) {
 	if err = s.saveBatch(&b); err != nil {
 		t.Fatal(err)
 	}
-	approval := Approval{BatchID: b.ID, Revision: b.Revision, Mode: "verify"}
+	approval := Approval{BatchID: b.ID, Revision: b.Revision, Mode: "verify", Start: true}
 	if image != "" {
 		scope, e := s.PlanDelivery(b.ID, b.Revision)
 		if e != nil {
@@ -142,8 +142,8 @@ func codexWorkerScenario(t *testing.T, image string) {
 	if b, err = s.ApprovePlan(approval); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.ControlBatch(BatchAction{Action: "start", BatchID: b.ID, Revision: b.Revision}); err != nil {
-		t.Fatal(err)
+	if b.State != "running" {
+		t.Fatal(b.State)
 	}
 	for until := time.Now().Add(35 * time.Second); ; time.Sleep(30 * time.Millisecond) {
 		rows, e := s.BotBatches(bot.ID)
@@ -172,6 +172,12 @@ func codexWorkerScenario(t *testing.T, image string) {
 			stored, e := s.BotBatches(bot.ID)
 			if e != nil || stored[0].Tasks[0].receiptKey() != task.receiptKey() {
 				t.Fatal(e)
+			}
+			s.mu.Lock()
+			card := s.sessions[task.SessionID].boardCard("worker", bot.ProjectID, task.Title, 0, true)
+			s.mu.Unlock()
+			if card.Group != "done" || card.Phase != "已推送" {
+				t.Fatal(card.Group, card.Phase)
 			}
 			t.Log("one automatic verification, remote push, one result wake and restart", v.Commit)
 			return

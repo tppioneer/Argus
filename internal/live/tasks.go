@@ -40,6 +40,9 @@ func (s *Service) restartBatches() error {
 	for _, b := range list {
 		for i := range b.Tasks {
 			t := &b.Tasks[i]
+			if a := s.sessions[t.SessionID]; a != nil && a.TaskID == t.ID && t.Review != nil {
+				a.WorkerReview = t.Review
+			}
 			if t.reviewing() {
 				v := t.Review
 				v.Version++
@@ -411,6 +414,7 @@ func (a *session) finishTask(tx *sql.Tx) error {
 				if m.ExecutionID == t.ExecutionID && m.Role == "assistant" && m.State == "complete" {
 					t.State, t.Summary = a.assessWorker(t, m.Text)
 					t.reviewExecution(a)
+					a.WorkerReview = t.Review
 					break
 				}
 			}

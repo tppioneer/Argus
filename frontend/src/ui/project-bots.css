@@ -1009,3 +1009,41 @@ dialog[open]:has(.bot-deliver) {
 .topic-confirm p {max-height:40vh;overflow:auto;white-space:pre-wrap}
 .topic-confirm footer {display:flex;justify-content:flex-end;gap:18px}
 .project-bots .bot-options .dropdown-menu { --menu-width: 88px; }
+
+/* Per-task outcome and delivery target. The legacy approval remains scoped
+   to older batches. */
+.bt-goals, .bt-target, .bt-evidence, .bot-form label.bt-sync {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.bt-goals {
+  padding: 4px;
+  border-radius: 9px;
+  background: var(--argus-chat-bg);
+  border: var(--rule);
+  gap: 4px;
+}
+.bot-form .bt-goals button {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 7px;
+  border-radius: 6px;
+}
+.bot-form .bt-goals button[aria-pressed='true'] {
+  background: var(--argus-chat-surface);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: 0 1px 4px #0002;
+}
+.bt-target { justify-content: space-between; margin-top: 10px; }
+.bt-target .drop { min-width: 156px; }
+.bot-form label.bt-sync input { width: 16px; height: 16px; accent-color: var(--accent); }
+.bt-evidence { font-size: 12px; color: var(--muted); margin: 8px 0; gap: 6px 16px; }
+.bt-results { min-width: min(440px, 62vw); max-height: 56vh; overflow: auto; overflow-wrap: anywhere; }
+.bt-result { padding: 12px 0 6px; border-top: var(--rule); margin-top: 9px; }
+.bt-result small, .bt-results > small { color: var(--muted); }
+.bt-result p { margin: 4px 0; font-size: 13px; }
+.bt-result code { word-break: break-all; font-size: 12px; }

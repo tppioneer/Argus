@@ -242,7 +242,11 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		}
 		if c.Action == "send" {
 			if a.TaskID != "" && c.EditPath == "" {
-				text = analysisFollow(text)
+				if a.WorkerAccess == "" {
+					text = analysisFollow(text)
+				} else {
+					text += "\n同项补充，保持原任务授权。"
+				}
 				b, e := s.linkAfterReply(a, execution)
 				if e != nil {
 					return "", e

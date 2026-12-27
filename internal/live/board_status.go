@@ -242,6 +242,36 @@ func (a *session) boardCard(key, project, name string, indexTime int64, includeS
 		}
 		return c
 	}
+	if r := a.WorkerReview; r != nil && a.TaskID != "" && current == "" {
+		if includeSummary && r.Note != "" {
+			c.Summary = brief(r.Note)
+		}
+		switch {
+		case r.Pending == "test":
+			c.Group, c.Phase = "run", "正在补验"
+		case r.Pending == "git":
+			c.Group, c.Phase = "run", "正在交付"
+		case r.Delivery == "done" && r.MR != "":
+			c.Group, c.Phase = "done", "已创建 MR"
+		case r.Delivery == "done" && r.Push != "":
+			c.Group, c.Phase = "done", "已推送"
+		case r.Delivery == "done":
+			c.Group, c.Phase = "done", "已提交"
+		case r.Delivery != "none" && r.Delivery != "":
+			c.Phase = "交付待核实"
+		case r.Validation == "passed":
+			c.Group, c.Phase = "done", "验证通过"
+		case r.Validation == "failed":
+			c.Phase = "验证未通过"
+		case r.Validation == "unavailable" || r.Validation == "unconfirmed":
+			c.Phase = "验证待核实"
+		case r.Validation == "not_run" && r.Edited:
+			c.Phase = "待验证"
+		}
+		if c.Phase != "空闲" {
+			return c
+		}
+	}
 	if a.Imported && (a.NativeState == "missing" || a.NativeState == "deleted") {
 		c.Phase = "待核实"
 		return c

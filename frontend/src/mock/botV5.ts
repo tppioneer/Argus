@@ -166,6 +166,7 @@ export function botFixture(scene: number) {
     (v, i) => v + ' ' + (i === 5 ? '从详情返回筛选条件丢失' : titles[i > 5 ? i - 1 : i]),
   )
   const batch: Batch = {
+    Contract: scene >= 4 && scene <= 16 ? 1 : 0,
     ID: 'DTS',
     BotID: 'demo',
     ProjectID: 'orbit',
@@ -488,6 +489,8 @@ export function botFixture(scene: number) {
           break
         case 'ApprovePlan':
           b.Authorization = '模拟'
+          b.Mode = String(input.Mode)
+          b.Target = String(input.Target ?? '')
           b.State = input.Start ? 'running' : 'approved'
           b.Tasks?.forEach((t) => {
             t.State = (input.Deferred as unknown as string[])?.includes(t.ID)
