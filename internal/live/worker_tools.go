@@ -286,15 +286,22 @@ func (s *Service) workerCall(ctx context.Context, a *session, l *link, frame fra
 	if json.Unmarshal(frame.Params, &call) != nil || call.CallID == "" || call.Namespace != "" {
 		return denied
 	}
-	s.mu.Lock()
-	if s.closed || s.broken || a.link != l || a.WorkerAccess == "" || a.Planner || a.TaskID == "" || a.ExecutionID == "" || a.Thread == "" || call.ThreadID != a.Thread || a.Turn == "" || a.Turn != call.TurnID || a.State != "running" || a.change() != nil || a.shipping() {
-		s.mu.Unlock()
+	result, e := s.executeWorkerTool(ctx, a, l, "codex", "", call.ThreadID, call.TurnID, call.CallID, call.Tool, call.Arguments)
+	if e != nil {
 		return denied
+	}
+	return reply(result, true)
+}
+func (s *Service) executeWorkerTool(ctx context.Context, a *session, l *link, agent, execution, thread, turn, id, name string, args repoRequest) (object, error) {
+	s.mu.Lock()
+	if ctx.Err() != nil || execution != "" && execution != a.ExecutionID || s.closed || s.broken || a.link != l || a.WorkerAccess == "" || a.Planner || a.TaskID == "" || a.ExecutionID == "" || a.Thread == "" || thread != a.Thread || a.Turn == "" || a.Turn != turn || a.State != "running" || a.change() != nil || a.shipping() {
+		s.mu.Unlock()
+		return nil, stale
 	}
 	b, err := batchFrom(s.db, a.BatchID)
 	if err != nil || b.State != "running" || b.Contract != 1 {
 		s.mu.Unlock()
-		return denied
+		return nil, stale
 	}
 	var t *Task
 	for i := range b.Tasks {
@@ -303,46 +310,46 @@ func (s *Service) workerCall(ctx context.Context, a *session, l *link, frame fra
 			break
 		}
 	}
-	if t == nil || !b.permits(*t) || t.SessionID != a.ID || t.State != "running" || t.ExecutionID != a.ExecutionID || t.Attempt != b.attempt(*t) || t.Agent != "codex" || a.Program != t.Program || t.Mandate.ID != a.WorkerAccess {
+	if t == nil || !b.permits(*t) || t.SessionID != a.ID || t.State != "running" || t.ExecutionID != a.ExecutionID || t.Attempt != b.attempt(*t) || t.Agent != agent || a.Installation.Agent != agent || a.Program != t.Program || t.Mandate.ID != a.WorkerAccess {
 		s.mu.Unlock()
-		return denied
+		return nil, stale
 	}
 	if _, err = s.bind(a.ProjectID, a.Directory); err != nil {
 		s.mu.Unlock()
-		return denied
+		return nil, stale
 	}
 	for _, v := range a.WorkerFacts {
-		if v.CallID == call.CallID && v.ExecutionID == a.ExecutionID {
+		if v.CallID == id && v.ExecutionID == a.ExecutionID {
 			s.mu.Unlock()
-			return denied
+			return nil, stale
 		}
 	}
 	snapshot := &session{Session: a.Session}
 	write := t.Mode != "read" && t.Lease != nil && t.Lease.State == "ready" && t.Lease.Key == a.TreeKey && t.Lease.Owner == t.ID && t.Workspace != "" && t.Workspace == a.Workspace && a.TaskBranch == t.Branch
-	fact := WorkerFact{ExecutionID: a.ExecutionID, CallID: call.CallID, Tool: call.Tool}
+	fact := WorkerFact{ExecutionID: a.ExecutionID, CallID: id, Tool: name}
 	s.mu.Unlock()
 	if !snapshot.validTree() {
-		return denied
+		return nil, stale
 	}
 	var result object
-	if call.Tool == "repo_test" && write {
-		result, err = isolatedTest(ctx, snapshot.writeDir(), call.Arguments.Profile, &fact)
+	if name == "repo_test" && write {
+		result, err = isolatedTest(ctx, snapshot.writeDir(), args.Profile, &fact)
 	} else {
-		result, err = runRepoTool(snapshot.writeDir(), call.Tool, call.Arguments, write, &fact)
+		result, err = runRepoTool(snapshot.writeDir(), name, args, write, &fact)
 	}
 	if err != nil {
-		return denied
+		return nil, stale
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || s.broken || a.link != l || a.ExecutionID != fact.ExecutionID {
-		return denied
+		return nil, stale
 	}
 	a.WorkerFacts = append(a.WorkerFacts, fact)
 	if s.commit(a, nil) != nil {
-		return denied
+		return nil, stale
 	}
-	return reply(result, true)
+	return result, nil
 }
 
 func (c *DispatchCard) engineeringPrompt(write bool) string {

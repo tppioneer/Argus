@@ -30,6 +30,7 @@ type acpHello struct {
 	ProtocolVersion   int
 	AgentInfo         struct{ Name, Version string }
 	AgentCapabilities struct {
+		MCPCapabilities     struct{ HTTP bool }
 		PromptCapabilities  struct{ Image bool }
 		LoadSession         bool
 		SessionCapabilities struct{ List, Resume, Close json.RawMessage }

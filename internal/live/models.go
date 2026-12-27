@@ -35,7 +35,17 @@ func discoverModels(parent context.Context, i agent.Installation) agent.Installa
 		defer os.RemoveAll(root)
 		cmd := agentCommand(ctx, i.Path, "models")
 		cmd.Dir = root
-		cmd.Env = openACPCommand(ctx, i.Path, root).Env
+		if openV2(i.Version) {
+			acp, e := openPolicyCommand(ctx, i.Path, root, i.Version, false)
+			if e != nil {
+				i.ModelIssue = e.Error()
+				return i
+			}
+			cmd.Args = append(cmd.Args, "--standalone")
+			cmd.Env = acp.Env
+		} else {
+			cmd.Env = openACPCommand(ctx, i.Path, root).Env
+		}
 		cmd.WaitDelay = time.Second
 		prepare(cmd)
 		data, e := cmd.Output()

@@ -49,3 +49,12 @@
 - 联验发现旧版修订补全逻辑会在验证通过后改变新任务的执行指纹，导致交付停在等待中。已将旧版补全与新版验收记录分开。
 - TestCodexWorkerDelivery 在 Linux 的 Codex 0.172.0 和 0.179.0 各完成一次真实 App Server 调用、独立树修改、宿主自动补验、单行提交说明、临时远端分支回读。每次从执行回执 v1 到补验 v2、交付 v3，只出现一条结果唤醒，数据库重开后引用一致。补验镜像运行样本常量内容断言，模型使用本地受控响应。TestCodexConversation 另验并行汇总和续接。前端 32 项、13 事件回放、Go 主流程及 Windows x64 交叉构建通过。
 - [BT-02 构建](https://github.com/tppioneer/Argus/actions/runs/52106132974) 和 [BT-03 构建](https://github.com/tppioneer/Argus/actions/runs/52106548591) 已完成，体验版分别核对到对应提交和四件附件。Windows 实际用户环境、Docker Desktop 和在线模型仍需分开验收。
+
+## BT-08 · OpenCode 两代 ACP 适配
+
+同一套仓库工具通过每回合独立的本机 MCP 端点提供给 ACP 子执行者。工具只接受已登记的任务和会话，不提供主控派发工具。1.x 使用独立配置与 pure，2.x 使用独立的 CLI 目录和 permissions 数组，在启动前核对 debug config 的配置来源。原生 shell、子代理和外部目录均禁用。项目验证沿用隔离验证器。
+
+- TestOpenCodeWorker 用官方 Linux CLI 1.19.6 和 2.6.7 独立跑通。两次真实 ACP 握手均声明 HTTP MCP。受控模型收到七个 argus_repo_* 工具，调用检索、读取、修改 calc.go、新建 notes.txt、语法检查，随后用同一线程追加读取新文件。每次启动临时端点，服务端每次重新校验任务权限。未放开外部目录、原生命令和再次委派。这里的验证是 Go 语法检查。
+- 2.x 未提供 1.x 的 --pure。仅在独立目录内加载经 debug config --standalone 核实的权限。模型查询也使用 standalone。旧版 run 路径保留。2.x 外部原生历史的索引与恢复不在本次能力声明内。Windows 流程分别下载并核对两代官方包，实际结果以对应构建为准。
+- 已核对 [BT-04 Windows](https://github.com/tppioneer/Argus/actions/runs/52107014751) 两版 Codex 的 TestCodexWorkerTools 均通过，发布四件附件。Windows 仓库工具实测包含检索、编辑及 Go 语法，未包含真实在线模型或 Docker Desktop。
+- 同步复验 OpenCode 1.19.6 旧 run 及 ACP 会话、两版 Codex 工具与交付闭环。前端 32 项、13 事件回放、Go 主流程和 Windows x64 构建通过。

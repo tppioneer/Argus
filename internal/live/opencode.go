@@ -110,6 +110,11 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			a.Title = t.Title
 			a.BatchID = batch.ID
 			a.TaskID = t.ID
+			if batch.Contract == 1 && info.Features.WorkerTools && !t.MaterialOnly {
+				a.WorkerAccess = t.Mandate.ID
+				a.WorkerWrite = t.Mode != "read" && t.Lease != nil && t.Lease.State == "ready"
+				text = batch.dispatchCard().engineeringPrompt(a.WorkerWrite)
+			}
 			a.initialBatch = batch
 			t.State = "running"
 			t.SessionID = a.ID

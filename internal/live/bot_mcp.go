@@ -90,6 +90,9 @@ func (m *coordinator) config() object {
 	return object{"url": m.url, "enabled": true, "required": true, "bearer_token_env_var": "ARGUS_MCP_TOKEN", "default_tools_approval_mode": "approve"}
 }
 func (m *coordinator) rpc(w http.ResponseWriter, r *http.Request) {
+	serveTools(w, r, m.tools, &m.calls, m.call)
+}
+func serveTools(w http.ResponseWriter, r *http.Request, available map[string]object, mu *sync.Mutex, invoke func(string, json.RawMessage) (object, error)) {
 	var in struct {
 		JSONRPC, Method string
 		ID              json.RawMessage
@@ -121,19 +124,19 @@ func (m *coordinator) rpc(w http.ResponseWriter, r *http.Request) {
 		out["result"] = object{}
 	case "tools/list":
 		var names []string
-		for k := range m.tools {
+		for k := range available {
 			names = append(names, k)
 		}
 		slices.Sort(names)
 		var tools []object
 		for _, name := range names {
-			tools = append(tools, m.tools[name])
+			tools = append(tools, available[name])
 		}
 		out["result"] = object{"tools": tools}
 	case "tools/call":
-		m.calls.Lock()
-		defer m.calls.Unlock()
-		data, err := m.call(in.Params.Name, in.Params.Arguments)
+		mu.Lock()
+		defer mu.Unlock()
+		data, err := invoke(in.Params.Name, in.Params.Arguments)
 		if err != nil {
 			data = object{"error": "请求未受理，请核对当前任务、选择及权限，不得重复提交"}
 		}

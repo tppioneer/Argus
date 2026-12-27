@@ -45,7 +45,7 @@ func openACPCommand(ctx context.Context, path, root string) *exec.Cmd {
 func inspectOpenACP(ctx context.Context, i agent.Installation) agent.Installation {
 	i.Version = cliOutput(ctx, i.Path, "--version")
 	i.Reason = "请安装支持 acp --pure 的 OpenCode CLI"
-	if i.Version == "" || !strings.Contains(cliOutput(ctx, i.Path, "acp", "--help"), "--pure") {
+	if i.Version == "" || !openV2(i.Version) && !strings.Contains(cliOutput(ctx, i.Path, "acp", "--help"), "--pure") {
 		return i
 	}
 	dir, e := os.MkdirTemp("", "argus-probe-")
@@ -53,19 +53,30 @@ func inspectOpenACP(ctx context.Context, i agent.Installation) agent.Installatio
 		return i
 	}
 	defer os.RemoveAll(dir)
-	h, e := probeACP(ctx, openACPCommand(ctx, i.Path, dir))
+	cmd, e := openPolicyCommand(ctx, i.Path, dir, i.Version, false)
+	if e != nil {
+		i.Reason = e.Error()
+		return i
+	}
+	h, e := probeACP(ctx, cmd)
 	if e != nil || !strings.EqualFold(h.AgentInfo.Name, "OpenCode") {
 		return i
 	}
 	i.Protocol = "ACP v1"
 	i.Features = agent.Features{Image: h.AgentCapabilities.PromptCapabilities.Image, Text: true, ReadOnly: true, Queue: true, Interrupt: true, Resume: h.resume() || h.AgentCapabilities.LoadSession, Stream: true, ProjectRead: true, Propose: true, Apply: true, Verify: true}
 	i.Features.ModelSwitch = i.Features.Resume
+	i.Features.WorkerTools = h.AgentCapabilities.MCPCapabilities.HTTP
 	i.Tools = "工具关闭 · 仅附加用户指定的源码"
+	if i.Features.WorkerTools {
+		i.Tools = "普通会话仅指定源码 · Bot 任务专用仓库工具"
+	}
 	i.Reason = ""
 	return i
 }
 
 type nativeTurn struct {
+	worker, write                                       bool
+	version, turn                                       string
 	attempt                                             *resumeAttempt
 	cwd, namespace, expected                            string
 	files                                               []Attachment
@@ -79,7 +90,7 @@ type nativeTurn struct {
 func (s *Service) startNative(a *session, text string, files []Attachment, attempt *resumeAttempt) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	a.checkCancel = cancel
-	n := nativeTurn{attempt: attempt,
+	n := nativeTurn{attempt: attempt, worker: a.WorkerAccess != "" && !a.shipping() && a.change() == nil, write: a.WorkerWrite, version: a.Version, turn: a.Turn,
 		cwd: a.Directory, namespace: a.Namespace, files: files, identity: a.ExecutionID,
 		thread: a.Thread, model: a.Model, program: a.Program, agent: a.Installation.Agent,
 		root: filepath.Join(filepath.Dir(s.directory), "sessions", a.ID),
@@ -197,7 +208,14 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	if s.prepareProvider != nil {
 		s.prepareProvider(n.root)
 	}
-	cmd := openACPCommand(ctx, n.program, n.root)
+	var cmd *exec.Cmd
+	if n.agent == "opencode-acp" && n.namespace == "" {
+		var err error
+		cmd, err = openPolicyCommand(ctx, n.program, n.root, n.version, n.worker)
+		if err != nil {
+			return "", err
+		}
+	}
 	if n.namespace != "" {
 		spec, ok := linkedAgents[n.agent]
 		if !ok || n.thread == "" {
@@ -249,6 +267,17 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		return "", e
 	}
 	params := object{"cwd": n.root, "mcpServers": []object{}}
+	if n.worker {
+		if !h.AgentCapabilities.MCPCapabilities.HTTP {
+			return "", stale
+		}
+		server, closeTools, err := s.workerEndpoint(ctx, a, n)
+		if err != nil {
+			return "", err
+		}
+		defer closeTools()
+		params["mcpServers"] = []object{server}
+	}
 	if n.namespace != "" {
 		if !strings.EqualFold(h.AgentInfo.Name, linkedAgents[n.agent].name) {
 			return "", stale

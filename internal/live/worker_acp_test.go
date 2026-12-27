@@ -1,0 +1,137 @@
+package live
+
+import (
+	"argus.local/desktop/internal/agent"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+// Both generations run their own ACP client and call the transient MCP
+// server. Only the provider response is simulated.
+func TestOpenCodeWorker(t *testing.T) {
+	exe := os.Getenv("ARGUS_TEST_OPENCODE")
+	if exe == "" {
+		t.Skip("requires OpenCode")
+	}
+	root := t.TempDir()
+	for _, k := range []string{"HOME", "USERPROFILE", "XDG_CACHE_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME"} {
+		t.Setenv(k, filepath.Join(root, "profile"))
+	}
+	t.Setenv("PATH", filepath.Dir(exe)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("LOCAL_ARGUS_KEY", "fixture")
+	info := inspectOpenACP(context.Background(), agent.Installation{Agent: "opencode-acp", Path: exe})
+	if !info.Features.WorkerTools {
+		t.Fatal(info.Version, info.Tools, info.Reason)
+	}
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Tools []struct{ Function struct{ Name string } }
+		}
+		json.NewDecoder(r.Body).Decode(&req)
+		n := int32(100)
+		if len(req.Tools) > 0 {
+			n = calls.Add(1)
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		delta := object{"role": "assistant", "content": "已更新常量并检查语法。"}
+		reason := "stop"
+		if n <= 5 || n == 7 {
+			if n == 7 {
+				n = 6
+			}
+			tool := []string{"repo_search", "repo_read", "repo_edit", "repo_edit", "repo_check", "repo_read"}[n-1]
+			args := []object{{"query": "answer"}, {"path": "calc.go"}, {"path": "calc.go", "before": "answer = 1", "after": "answer = 2"}, {"path": "notes.txt", "after": "answer = 2", "before": ""}, {"path": "calc.go"}, {"path": "notes.txt"}}[n-1]
+			var names []string
+			for _, it := range req.Tools {
+				name := it.Function.Name
+				names = append(names, name)
+				if strings.HasSuffix(name, tool) {
+					reason = "tool_calls"
+					delta = object{"role": "assistant", "tool_calls": []object{{"index": 0, "id": fmt.Sprint("tool_", n), "type": "function", "function": object{"name": name, "arguments": string(encode(args))}}}}
+				}
+			}
+			if n == 1 || reason == "stop" {
+				t.Log("offered", names)
+			}
+		}
+		fmt.Fprintf(w, "data: %s\n\ndata: [DONE]\n\n", encode(object{"id": fmt.Sprint("resp", n), "object": "chat.completion.chunk", "model": "tiny", "created": 12345, "choices": []object{{"index": 0, "delta": delta, "finish_reason": reason}}, "usage": object{"prompt_tokens": 4, "completion_tokens": 2, "total_tokens": 6}}))
+	}))
+	defer srv.Close()
+	s, e := open(root, []string{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer Close(s)
+	if e = s.SavePreferences(AgentPreferences{OpenModel: "local/tiny"}); e != nil {
+		t.Fatal(e)
+	}
+	s.prepareProvider = func(root string) {
+		dir := filepath.Join(root, "config", "opencode")
+		os.MkdirAll(dir, 0700)
+		cfg := fmt.Sprintf(`{"enabled_providers":["local"],"provider":{"local":{"npm":"@ai-sdk/openai-compatible","name":"local","options":{"baseURL":"%s/v1","apiKey":"demo"},"models":{"tiny":{"name":"tiny"}}}}}`, srv.URL)
+		if openV2(info.Version) {
+			cfg = fmt.Sprintf(`{"providers":{"local":{"env":["LOCAL_ARGUS_KEY"],"package":"@opencode/ai/providers/openai-compatible","settings":{"baseURL":"%s/v1"},"models":{"tiny":{"modelID":"tiny"}}}}}`, srv.URL)
+		}
+		os.WriteFile(filepath.Join(dir, "opencode.json"), []byte(cfg), 0600)
+	}
+	if err := os.WriteFile(filepath.Join(s.directory, "calc.go"), []byte("package calc\nconst answer = 1\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"init", "-b", "main"}, {"add", "calc.go"}, {"-c", "user.name=Argus", "-c", "user.email=argus@example.invalid", "commit", "-m", "base"}} {
+		if _, e = gitAt(s.directory, args...); e != nil {
+			t.Fatal(e)
+		}
+	}
+	pid := s.projects[0].ID
+	bot := ProjectBot{ID: uid(), ProjectID: pid, Name: "修复"}
+	if _, e = s.db.Exec("INSERT INTO project_bots VALUES(?,?,1,?)", bot.ID, pid, string(encode(bot))); e != nil {
+		t.Fatal(e)
+	}
+	b := Batch{Contract: 1, ID: uid(), BotID: bot.ID, ProjectID: pid, Worker: info.Agent, Program: exe, State: "review", Version: 1, Sources: []string{"常量修改"}, Tasks: []Task{{ID: uid(), Branch: "fix/answer", Sources: []int{1}, Checks: []string{"Go 语法"}, Title: "常量修正", State: "candidate"}}}
+	if e = s.saveBatch(&b); e != nil {
+		t.Fatal(e)
+	}
+	b, e = s.ApprovePlan(Approval{BatchID: b.ID, Revision: b.Revision, Mode: "verify"})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.ControlBatch(BatchAction{BatchID: b.ID, Revision: b.Revision, Action: "start"}); e != nil {
+		t.Fatal(e)
+	}
+	var thread string
+	for end := time.Now().Add(65 * time.Second); ; time.Sleep(80 * time.Millisecond) {
+		list, err := s.BotBatches(bot.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		current := list[0]
+		task := current.Tasks[0]
+		if task.ResultID != "" || current.State == "paused" || time.Now().After(end) {
+			data, _ := os.ReadFile(filepath.Join(task.Workspace, "calc.go"))
+			if thread != "" {
+				if task.Context.Thread != thread || len(task.Evidence) != 6 || task.Evidence[5].Path != "notes.txt" {
+					t.Fatal("resume", current.State, task.State, calls.Load(), len(task.Evidence))
+				}
+				t.Log(info.Version, "ACP → worker MCP → two files → resumed", thread)
+				return
+			}
+			if len(task.Evidence) != 5 || task.Evidence[4].Check != "go/parse" || !strings.Contains(string(data), "answer = 2") {
+				t.Fatal(info.Version, current.State, current.Notice, task.State, task.Summary, calls.Load(), len(task.Evidence))
+			}
+			thread = task.Context.Thread
+			if _, e = s.Dispatch(Command{ID: uid(), Agent: info.Agent, Program: exe, ProjectID: pid, Directory: s.directory, Session: task.SessionID, Action: "send", Text: "再核实一下说明文件"}); e != nil {
+				t.Fatal(e)
+			}
+		}
+	}
+}
