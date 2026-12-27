@@ -20,6 +20,11 @@ type object map[string]any
 func (s *Service) Dispatch(c Command) (string, error) {
 	c.entered = time.Now()
 	if c.Action == "send" {
+		if c.EditPath != "" {
+			if err := s.prepareTaskEdit(c); err != nil {
+				return "", err
+			}
+		}
 		if err := s.prepareNativeSend(&c); err != nil {
 			return "", err
 		}

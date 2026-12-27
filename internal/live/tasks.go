@@ -286,7 +286,11 @@ func (s *Service) dispatchReady() {
 			return
 		}
 		s.mu.Unlock()
-		if _, e := s.dispatch(c, &b); e != nil {
+		e := s.prepareTaskTree(&b, b.launch-1, c.Directory)
+		if e == nil {
+			_, e = s.dispatch(c, &b)
+		}
+		if e != nil {
 			s.mu.Lock()
 			if !s.broken && !s.closed {
 				current, err := batchFrom(s.db, b.ID)
@@ -296,7 +300,12 @@ func (s *Service) dispatchReady() {
 						t.State = "unavailable"
 						s.watchWorker(current.ID, t.ID, t.Agent)
 					} else {
-						current.State = "paused"
+						if current.Contract == 1 && t.SessionID == "" {
+							t.State = "unavailable"
+							t.Summary = e.Error()
+						} else {
+							current.State = "paused"
+						}
 					}
 					current.Notice = e.Error()
 					if s.saveBatch(&current) != nil {

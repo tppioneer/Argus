@@ -32,6 +32,9 @@ func (s *Service) archiveRow(a *session) ArchiveRow {
 				if t.ID != a.TaskID {
 					continue
 				}
+				if t.Lease != nil && (t.Lease.State != "ready" || t.Lease.Key != a.TreeKey || t.Lease.Path != a.Workspace || t.Lease.Owner != a.TaskID) {
+					r.Protect = "工作树归属已变化"
+				}
 				if t.SessionID != a.ID {
 					r.Protect = "工作区由后续执行使用"
 				} else if t.State != "analyzed" && t.State != "verified" {
@@ -165,6 +168,20 @@ func (s *Service) Archive(req []ArchiveRequest) ([]string, error) {
 				continue
 			}
 			a.Cleaned = true
+			if a.TaskID != "" {
+				b, e := batchFrom(s.db, a.BatchID)
+				if e != nil {
+					return result, e
+				}
+				for i, t := range b.Tasks {
+					if t.ID == a.TaskID && t.SessionID == a.ID && t.Lease != nil {
+						b.Tasks[i].Lease.State = "released"
+						if e = s.saveBatch(&b); e != nil {
+							return result, e
+						}
+					}
+				}
+			}
 			if e := s.commit(a, nil); e != nil {
 				return result, e
 			}

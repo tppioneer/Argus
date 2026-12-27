@@ -29,6 +29,9 @@ func (a *session) bindWorker(tx *sql.Tx, b *Batch) error {
 		t.Attempt = b.attempt(*t)
 		if t.Mandate != nil {
 			t.Context = &TaskContext{MandateID: t.Mandate.ID, Attempt: t.Attempt, ExecutionID: t.ExecutionID, SessionID: t.SessionID, Agent: t.Agent, Model: a.Model, Thread: a.Thread, Workspace: a.Workspace, Baseline: t.Mandate.Baseline}
+			if t.Lease != nil {
+				t.Context.Baseline = t.Lease.Baseline
+			}
 		}
 		r, e := tx.Exec("UPDATE executions SET task_id=? WHERE execution_id=? AND session_id=? AND project_id=?", a.TaskID, a.ExecutionID, a.ID, a.ProjectID)
 		if e != nil {

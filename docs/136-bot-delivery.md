@@ -8,3 +8,10 @@
 - 新批次 Contract=1，Task.Mandate 和 Task.Context 随任务快照及历史修订写入 SQLite。按任务核实来源、执行者、范围与尝试。卡片显示当前授权，独立追加只获本次分析权限。未改变旧批次授权。
 - MCP 分开 planVersion 与 expectedRevision，保留旧版 planRevision 输入兼容。契约校验同时检查既有审批与新派发示例。
 - 主流程 TestBotMandateDispatch 使用真实 SQLite 和受控 MCP 参数验证同轮两项委派、两份独立授权与第三项追加。TestCodexConversation 使用 Linux 本地 Codex CLI 与受控模型验证卡片选择、分工、派发与续接。前端 32 项、13 事件回放、Go 主流程及 Windows amd64 交叉构建通过。不代表真实在线模型、Windows 原生权限或企业远端验证。
+
+## BT-03 · Windows 0.6.0.146
+
+- 新批次的可写任务先持久化准备记录，在服务锁外建立工作树，再按任务归属回填目录、分支、基线与目录身份。完工或重试时继续核实原树。只读任务不建树，后续确认修改时提前准备。普通会话与旧批次维持既有路径。
+- 归档沿用目录归属、活跃状态、变更和未跟踪文件核对，删除后保留 released 记录及分支。对中断后无法确认的现存目录提示核对，不自动覆盖。
+- 复验发现并发回执可能让预占修订过期，现只在保存成功后更新本地修订。原对话主流程断言允许紧邻回复的释放事件，仍检查同一回复 ID、正文与事件顺序。
+- TestBotWorkspaceReservation 核实真实临时 Git 项目两棵树、原树复用和主目录草稿。TestTaskWorkspace 覆盖归档清理。前端 32 项、13 事件回放、Go 主流程、Windows x64 交叉构建通过。两版 Linux Codex 配合本地受控模型联验，Git 使用临时远端，企业 MR 为本地别名模拟。Windows 客户端由 CI 另验。

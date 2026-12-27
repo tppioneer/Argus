@@ -425,7 +425,9 @@ export function BotPlan({
               {programNames[selected(task)]} {byId.get(task.SessionID)?.Model} · {task.Reason}
             </p>
             <p>
-              {task.Workspace
+              {task.Lease?.State === 'released' ? task.Branch + ' · 工作树已回收'
+                : task.Lease?.State === 'preparing' ? task.Branch + ' · 正在准备工作树'
+                : task.Workspace
                 ? task.Branch + ' · ' + task.Workspace
                 : task.Mode === 'read'
                   ? '仅分析'

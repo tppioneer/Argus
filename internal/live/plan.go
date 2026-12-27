@@ -17,6 +17,7 @@ CREATE TABLE bot_revisions(batch TEXT NOT NULL REFERENCES bot_batches(id),revisi
 `
 
 type Task struct {
+	Lease                                                 *TreeLease   `json:",omitempty"`
 	Mandate                                               *TaskMandate `json:",omitempty"`
 	Context                                               *TaskContext `json:",omitempty"`
 	Facts                                                 []string     `json:",omitempty"`

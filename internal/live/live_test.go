@@ -1109,7 +1109,12 @@ func TestCodexConversation(t *testing.T) {
 				t.Fatal(e)
 			}
 			for _, c := range rows {
-				if c.ID == conversation.ID && len(c.Messages) == 3 && strings.Contains(c.Messages[1].Body, "list_agents · 已返回") && c.Messages[2].Kind == kind && c.Messages[2].Body == body {
+				// The process-release event can arrive before this polling read.
+				count := len(c.Messages)
+				if count == 4 && c.Messages[3].Kind == "activity" && strings.HasPrefix(c.Messages[3].Body, "主控对话 · 已释放") {
+					count--
+				}
+				if c.ID == conversation.ID && count == 3 && strings.Contains(c.Messages[1].Body, "list_agents · 已返回") && c.Messages[2].Kind == kind && c.Messages[2].Body == body {
 					return c.Messages[2].ID
 				}
 			}
