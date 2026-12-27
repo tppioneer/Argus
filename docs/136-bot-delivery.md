@@ -66,3 +66,18 @@
 - Linux 官方 DSH 0.3.0-rc.4 的 TestDshAnalysis 验证无工具的旧对话与模型切换。TestDshWorker 使用本机受控 Messages 响应，实际收到七个 mcp__argus__repo_* 工具，完成检索、读取、改常量、新增说明、语法检查和原线程续读。TestParallelProposals 另验两款真实客户端配合本地受控模型及临时 Git 的原交付流程。
 - Windows 回归 [BT-05](https://github.com/tppioneer/Argus/actions/runs/52107398525) 中两版 Codex 的主控汇总都正确归类了缺口，但漏掉可见的「分析待核对」状态。恢复状态和查看原文的提示，保留原 WebView2 断言。依赖本次修复的早期构建不补签标签、不跳过验证，后续通过 CI 的体验版包含累积改动。
 - 本轮前端 32 项、13 事件回放、Go 主流程、两款 CLI 与 Windows x64 交叉构建通过。
+
+## BT-10 · 按实际协议接入
+
+ZCode 4.2.0 在原独立协议中通过 session/create、session/resume 分别传递会话级 MCP 工具清单，宿主核对执行身份与回执数量。Antigravity 在独立于普通 ACP 的专用目录核实权限，先提供只读仓库工具。无实际 Windows 沙箱与账号证据时不声明可写。
+
+| 执行者 | 检索和读仓 | 编辑与验证 | 恢复及环境 |
+| --- | --- | --- | --- |
+| Codex 0.172.0 / 0.179.0 | App Server 动态工具，Windows CI 与 Linux 均完成实调用 | 已核对工作树写入、语法检查。Linux 另验隔离项目检查与临时远端 | 本地受控模型，真实进程和 SQLite |
+| OpenCode 1.19.6 / 2.6.7 | ACP + 任务 HTTP MCP | 两文件变更、语法检查，隔离测试共用宿主 | Linux 两代及 [Windows adapters](https://github.com/tppioneer/Argus/actions/runs/52109165018) 作业通过，原线程再次读取新文件 |
+| DSH 0.3.0-rc.4 | ACP + 任务 HTTP MCP | 两文件变更、语法检查，无通用终端 | Linux 受控模型完成原线程续读，未写入日常配置 |
+| Antigravity 1.6.1 | 官方 CLI 专用身份握手声明支持 HTTP MCP。受控 ACP 对端通过真实任务端点读取 calc.go | 暂不开放编辑、终端和网页 | argus-worker-read 独立配置。登录后读仓和续接、Windows 版本与沙箱现场待验。需修改时用户可改选已具备能力的执行者 |
+| ZCode 4.2.0 | 独立 NDJSON 协议，受控模型收到七项任务工具 | 真实工作树双文件变更、语法检查。仅匹配本轮工具可响应 allow_once，无持久授权 | Linux 源码构建，TestZCodeWorker 重连原线程后再次读到说明文件。TestZCodeCLI 复验普通对话无工具。Windows 发行包待验 |
+
+全表模型响应均为本机受控样本。未用厂商在线模型作结论，未把容器测试视为任意终端能力。普通会话、主控和旧批次保持各自既有授权。
+- 前端 32 项、13 事件回放、Go 主流程、Windows x64 构建通过。TestAgyWorker 使用受控 ACP 对端，TestAgyHandshake 使用官方 1.6.1 进程。读仓与协议握手为两项独立证据。

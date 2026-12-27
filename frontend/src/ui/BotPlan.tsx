@@ -66,7 +66,7 @@ export function BotPlan({
   }))
   const selected = (t: (typeof items)[number]) => t.Agent || workers[t.ID] || primary
   const readOnly = (task: (typeof items)[number]) =>
-    !['codex', 'opencode-acp', 'dsh'].includes(selected(task))
+    !['codex', 'opencode-acp', 'dsh', ...(b.Contract === 1 ? ['zcode'] : [])].includes(selected(task))
   const onlyRead = items.every(readOnly)
   const defaultMode = 'read'
   const [postponed, postpone] = useState<string[]>([])
@@ -600,7 +600,7 @@ export function BotPlan({
               select={setMode}
               placement="below"
             />
-            {b.Contract === 1 && <small>Codex 可检索项目源码{mode !== 'read' && '，并自主编辑独立工作树'}。静态检查不代表测试通过。{mode !== 'read' && '项目测试仅使用本地已有的隔离容器。'}</small>}
+            {b.Contract === 1 && <small>按执行者实际能力检索项目源码。{items.some(t => selected(t) === 'agy') && 'Antigravity 仅分析，仓库工具需本机核实。'}{mode !== 'read' && '可写任务各用独立工作树。'}静态检查不代表测试通过。{mode !== 'read' && '项目测试仅使用本地已有的隔离容器。'}</small>}
             {automatic && (
               <div>
                 {remote && (

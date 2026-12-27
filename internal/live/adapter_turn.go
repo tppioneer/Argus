@@ -230,10 +230,21 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		}
 		cmd = linked
 	} else if n.agent == "agy" {
-		if e := agySettings(false); e != nil {
-			return "", agyProfileChanged
+		if n.worker {
+			if n.write {
+				return "", stale
+			}
+			var err error
+			cmd, err = agyWorkerCommand(ctx, n.program, n.root)
+			if err != nil {
+				return "", agyProfileChanged
+			}
+		} else {
+			if e := agySettings(false); e != nil {
+				return "", agyProfileChanged
+			}
+			cmd = agyCommand(ctx, n.program, n.root)
 		}
-		cmd = agyCommand(ctx, n.program, n.root)
 		if n.attachment != nil {
 			name := filepath.Join(n.root, "source-"+uid()+filepath.Ext(n.attachment.Path))
 			if e := os.WriteFile(name, []byte(n.attachment.Before), 0600); e != nil {

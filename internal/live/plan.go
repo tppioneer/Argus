@@ -611,9 +611,10 @@ func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 		if b.Tasks[i].Branch == b.Target {
 			return Batch{}, stale
 		}
-		if r.Mode != "read" && !onlyAnalysis(b.Tasks[i].Agent) {
+		readOnly := func(id string) bool { return onlyAnalysis(id) && !(b.Contract == 1 && id == "zcode") }
+		if r.Mode != "read" && !readOnly(b.Tasks[i].Agent) {
 			for _, n := range b.Tasks[i].Depends {
-				if onlyAnalysis(b.Tasks[n-1].Agent) {
+				if readOnly(b.Tasks[n-1].Agent) {
 					return Batch{}, errors.New("依赖任务只能分析，请改选可验证的执行者或将本批次设为仅分析")
 				}
 			}
@@ -622,7 +623,7 @@ func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 			b.Tasks[i].MaterialOnly = includes(input.Text, "仅根据材料", "只看材料", "不要读仓", "不读仓", "仅整理材料", "仅基于材料")
 		}
 		b.Tasks[i].Mode = b.Mode
-		if onlyAnalysis(b.Tasks[i].Agent) {
+		if readOnly(b.Tasks[i].Agent) {
 			b.Tasks[i].Mode = "read"
 		}
 		b.Tasks[i].State = "ready"

@@ -98,7 +98,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			}
 			t := &batch.Tasks[batch.launch-1]
 			worker, path := batch.executor(*t)
-			if worker != info.Agent || path != info.Path || !batch.eligible(*t) || t.Mode != "read" && (!info.Features.Propose || !info.Features.Apply || !info.Features.Verify) {
+			if worker != info.Agent || path != info.Path || !batch.eligible(*t) || t.Mode != "read" && !(batch.Contract == 1 && info.Features.WorkerTools) && (!info.Features.Propose || !info.Features.Apply || !info.Features.Verify) {
 				return "", stale
 			}
 			a.Workspace = t.Workspace
@@ -399,7 +399,7 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 func onlyAnalysis(id string) bool { return external(id) && id != "opencode-acp" && id != "dsh" }
 func (a *session) canPropose() bool {
 	f := a.Installation.Features
-	return external(a.Installation.Agent) && f.Propose && f.Apply && f.Verify
+	return external(a.Installation.Agent) && (a.WorkerAccess != "" && a.WorkerWrite || f.Propose && f.Apply && f.Verify)
 }
 func (s *Service) continueProposal(a *session, c Command, id, execution, label, text string) error {
 	a.ExecutionID = execution

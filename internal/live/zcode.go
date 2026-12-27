@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -16,10 +17,13 @@ import (
 // ZCode uses strict NDJSON envelopes. Only the child lifecycle is shared
 // with ACP. A jsonrpc property would invalidate a ZCode request.
 type zPeer struct {
-	pipe    *acpClient
-	event   func(zEvent) error
-	ask     func(string, json.RawMessage, json.RawMessage) any
-	written func(string)
+	worker      object
+	workerTools []string
+	permit      func(json.RawMessage) bool
+	pipe        *acpClient
+	event       func(zEvent) error
+	ask         func(string, json.RawMessage, json.RawMessage) any
+	written     func(string)
 }
 type zSnapshot struct {
 	Messages []zMessage
@@ -98,6 +102,9 @@ func (p *zPeer) read(id string, result any) error {
 			var answer any
 			if f.Method == "interaction/requestPermission" {
 				answer = object{"decision": "deny", "reason": "Argus text only"}
+				if p.permit != nil && p.permit(f.Params) {
+					answer = object{"decision": "allow", "reason": "Approved once"}
+				}
 			}
 			if p.ask != nil && f.Method == "interaction/requestUserInput" {
 				answer = p.ask(f.Method, f.ID, f.Params)
@@ -137,6 +144,10 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 	var snap zSnapshot
 	method := "session/create"
 	args := object{"workspace": object{"workspacePath": dir, "workspaceKey": digest([]byte(dir))}, "mcpServers": []string{}, "toolAllowlist": []string{"ArgusNoTools"}, "dynamicWorkflowEnabled": false, "offPeakToolEnabled": false}
+	if p.worker != nil {
+		args["mcpServers"] = []object{p.worker}
+		args["toolAllowlist"] = p.workerTools
+	}
 	if thread == "" {
 		args["mode"] = "guarded"
 		args["titleGenerationEnabled"] = false
@@ -241,7 +252,8 @@ func inspectZ(ctx context.Context, i agent.Installation) agent.Installation {
 	if i.Version != "4.2.0" {
 		return i
 	}
-	i.Features = agent.Features{ModelSwitch: catalog.Features.ModelSwitch, Text: true, Stream: true, ReadOnly: true, Resume: true, Interrupt: true, Questions: true, Queue: true}
+	i.Tools = "普通会话禁用原生工具 · Bot 通过专用 MCP 访问任务树"
+	i.Features = agent.Features{WorkerTools: true, ModelSwitch: catalog.Features.ModelSwitch, Text: true, Stream: true, ReadOnly: true, Resume: true, Interrupt: true, Questions: true, Queue: true}
 	i.Reason = ""
 	return i
 }
@@ -270,6 +282,22 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	}
 	defer c.close()
 	z := zPeer{pipe: c}
+	if n.worker {
+		if n.version != "4.2.0" || n.namespace != "" {
+			return "", stale
+		}
+		server, stop, err := s.workerEndpoint(ctx, a, n)
+		if err != nil {
+			return "", err
+		}
+		defer stop()
+		server["isolation"] = "session"
+		server["alwaysLoad"] = true
+		z.worker = server
+		for _, tool := range workerTools(n.write) {
+			z.workerTools = append(z.workerTools, "mcp__argus__"+tool["name"].(string))
+		}
+	}
 	snap, e := z.connect(workspace, n.thread, n.expected, n.model)
 	if e != nil {
 		return "", e
@@ -295,6 +323,21 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 		return "", e
 	}
 	var turn, terminal string
+	z.permit = func(raw json.RawMessage) bool {
+		var q struct {
+			SessionID, TurnID, ToolName, ToolCallID string
+			Options                                 []struct{ Kind string }
+		}
+		if !n.worker || json.Unmarshal(raw, &q) != nil || q.SessionID != n.thread || q.TurnID != turn || turn == "" || q.ToolCallID == "" || !slices.Contains(z.workerTools, q.ToolName) {
+			return false
+		}
+		for _, o := range q.Options {
+			if o.Kind == "allow_once" {
+				return true
+			}
+		}
+		return false
+	}
 	var body strings.Builder
 	item := uid()
 	z.event = func(ev zEvent) error {
@@ -327,7 +370,7 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 					terminal = "stopped"
 					break
 				}
-				if ev.Payload.ResultType != "success" || ev.Payload.ToolCallCount != 0 || ev.Payload.Response == "" {
+				if ev.Payload.ResultType != "success" || ev.Payload.ToolCallCount != workerToolCount(a, n) || ev.Payload.Response == "" {
 					return stale
 				}
 				terminal = "completed"
@@ -391,4 +434,16 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 		}
 	}
 	return terminal, nil
+}
+
+func workerToolCount(a *session, n *nativeTurn) int {
+	count := 0
+	if n.worker {
+		for _, f := range a.WorkerFacts {
+			if f.ExecutionID == n.identity {
+				count++
+			}
+		}
+	}
+	return count
 }

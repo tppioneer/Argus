@@ -116,7 +116,7 @@ func (agyFixture) Discover() []agent.Installation {
 func (agyFixture) Inspect(_ context.Context, i agent.Installation) agent.Installation {
 	i.Version = "fixture"
 	i.DefaultModel = "fixture"
-	i.Features = agent.Features{Resume: true, Text: true, ReadOnly: true, Steer: true, Interrupt: true, Questions: true, Permission: true, ProjectRead: true}
+	i.Features = agent.Features{WorkerTools: true, Resume: true, Text: true, ReadOnly: true, Steer: true, Interrupt: true, Questions: true, Permission: true, ProjectRead: true}
 	return i
 }
 func agyPeer() {
@@ -191,6 +191,15 @@ func TestAgyHandshake(t *testing.T) {
 		t.Fatal(info.Version, info.Reason)
 	}
 	t.Log(info.Version, info.Protocol)
+	cmd, e := agyWorkerCommand(ctx, path, root)
+	if e != nil {
+		t.Fatal(e)
+	}
+	h, e := probeACP(ctx, cmd)
+	if e != nil || !h.AgentCapabilities.MCPCapabilities.HTTP || h.AgentInfo.Name != "Antigravity ACP Server" {
+		t.Fatal("worker handshake", e)
+	}
+	t.Log("worker profile handshake, HTTP MCP advertised")
 }
 
 // Exercise the production probe and command arguments against a signed-in

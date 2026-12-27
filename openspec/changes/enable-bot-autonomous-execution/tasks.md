@@ -50,8 +50,10 @@
 
 ## BT-10 · Antigravity、ZCode 分能力原生执行适配
 
-- [ ] 10.1 接入 Antigravity ACP 并核验 Windows 实际能力
-- [ ] 10.2 接入 ZCode 独立协议并分别核验创建、恢复与回执
+- [x] 10.1 接入 Antigravity ACP 只读子集并核对握手与受控工具回调
+- [ ] 现场确认 Antigravity 登录后的 Windows 仓库工具与沙箱能力
+- [x] 10.2 接入 ZCode 独立协议并分别核验创建、恢复与回执
+- [ ] 现场核对 Windows ZCode 发行包、许可提示和真实模型
 
 ## BT-11 · Bot 对话交互简化与工作台联动
 

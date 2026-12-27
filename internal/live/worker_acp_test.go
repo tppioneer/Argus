@@ -32,6 +32,9 @@ func TestOpenCodeWorker(t *testing.T) {
 	if !info.Features.WorkerTools {
 		t.Fatal(info.Version, info.Tools, info.Reason)
 	}
+	workerChatScenario(t, root, exe, info)
+}
+func workerChatScenario(t *testing.T, root, exe string, info agent.Installation) {
 	var calls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
@@ -67,6 +70,23 @@ func TestOpenCodeWorker(t *testing.T) {
 		fmt.Fprintf(w, "data: %s\n\ndata: [DONE]\n\n", encode(object{"id": fmt.Sprint("resp", n), "object": "chat.completion.chunk", "model": "tiny", "created": 12345, "choices": []object{{"index": 0, "delta": delta, "finish_reason": reason}}, "usage": object{"prompt_tokens": 4, "completion_tokens": 2, "total_tokens": 6}}))
 	}))
 	defer srv.Close()
+	if info.Agent == "zcode" {
+		path := filepath.Join(root, ".argus", "zcode", ".zcode", "v2", "provider_config.json")
+		if e := os.MkdirAll(filepath.Dir(path), 0700); e != nil {
+			t.Fatal(e)
+		}
+		cfg, e := os.ReadFile("testdata/zcode-provider.json")
+		if e != nil {
+			t.Fatal(e)
+		}
+		if e = os.WriteFile(path, []byte(strings.ReplaceAll(string(cfg), "http://127.0.0.1:19765", srv.URL)), 0600); e != nil {
+			t.Fatal(e)
+		}
+		info = inspectZ(context.Background(), info)
+		if !info.Features.WorkerTools {
+			t.Fatal(info.Reason)
+		}
+	}
 	workerACPScenario(t, root, exe, info, srv.URL)
 }
 func workerACPScenario(t *testing.T, root, exe string, info agent.Installation, providerURL string) {
@@ -77,6 +97,9 @@ func workerACPScenario(t *testing.T, root, exe string, info agent.Installation, 
 	defer Close(s)
 	if e = s.SavePreferences(AgentPreferences{OpenModel: "local/tiny"}); e != nil {
 		t.Fatal(e)
+	}
+	if info.Agent == "agy" {
+		prepareAgyWorkerPeer(s)
 	}
 	if info.Agent == "opencode-acp" {
 		s.prepareProvider = func(root string) {
@@ -106,7 +129,11 @@ func workerACPScenario(t *testing.T, root, exe string, info agent.Installation, 
 	if e = s.saveBatch(&b); e != nil {
 		t.Fatal(e)
 	}
-	b, e = s.ApprovePlan(Approval{BatchID: b.ID, Revision: b.Revision, Mode: "verify"})
+	mode := "verify"
+	if info.Agent == "agy" {
+		mode = "read"
+	}
+	b, e = s.ApprovePlan(Approval{BatchID: b.ID, Revision: b.Revision, Mode: mode})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -122,12 +149,18 @@ func workerACPScenario(t *testing.T, root, exe string, info agent.Installation, 
 		current := list[0]
 		task := current.Tasks[0]
 		if task.ResultID != "" || current.State == "paused" || time.Now().After(end) {
+			if info.Agent == "agy" {
+				if task.State != "analyzed" || len(task.Evidence) != 1 || task.Evidence[0].Tool != "repo_read" || task.Evidence[0].Path != "calc.go" {
+					t.Fatal(task.State, current.Notice, task.Summary)
+				}
+				return
+			}
 			data, _ := os.ReadFile(filepath.Join(task.Workspace, "calc.go"))
 			if thread != "" {
 				if task.Context.Thread != thread || len(task.Evidence) != 6 || task.Evidence[5].Path != "notes.txt" {
 					t.Fatal("resume", current.State, task.State, len(task.Evidence))
 				}
-				t.Log(info.Version, "ACP → worker MCP → two files → resumed", thread)
+				t.Log(info.Version, info.Agent, "→ worker MCP → two files → resumed", thread)
 				return
 			}
 			if len(task.Evidence) != 5 || task.Evidence[4].Check != "go/parse" || !strings.Contains(string(data), "answer = 2") {
@@ -139,4 +172,19 @@ func workerACPScenario(t *testing.T, root, exe string, info agent.Installation, 
 			}
 		}
 	}
+}
+
+func TestZCodeWorker(t *testing.T) {
+	exe := os.Getenv("ARGUS_TEST_ZCODE")
+	if exe == "" {
+		t.Skip("requires ZCode")
+	}
+	root := t.TempDir()
+	t.Setenv("HOME", root)
+	t.Setenv("USERPROFILE", root)
+	t.Setenv("PATH", filepath.Dir(exe)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("HTTP_PROXY", "http://127.0.0.1:1")
+	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:1")
+	t.Setenv("NO_PROXY", "127.0.0.1,localhost")
+	workerChatScenario(t, root, exe, agent.Installation{Agent: "zcode", Path: exe})
 }
