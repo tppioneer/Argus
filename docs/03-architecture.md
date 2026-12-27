@@ -1,5 +1,7 @@
 # Argus 软件设计 · V0.1.0-mock
 
+[BT-01–12 · Bot 架构增量（规划）](63-my-bot-architecture.md#bt)　复用内置 MCP、调度、会话、工作树、Git 与事务事件。主控只编排，执行者按目标使用已核实能力，Go 宿主负责绑定、隔离、交付和结算。见[接口契约](05-contract.md#bt-contract)与[存储](07-storage.md#bt-storage)。仅限新 Bot 任务。
+
 [PERF-03–07 · 续聊性能](134-live-chat-latency.md)　独立进程、单读者与按会话版本核验的增量传输。
 
 [SB-01 · 侧边栏 V3](133-sidebar-v3.md)　共享侧栏与列表窗口化。沿用各工作区的会话、待办、同步和工作台返回通道。

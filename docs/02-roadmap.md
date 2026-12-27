@@ -1,5 +1,31 @@
 # Argus 首版迭代与版本规划
 
+<a id="bt-plan"></a>
+## 我的 Bot · 按目标自主执行
+
+从 PERF-07（Windows 0.6.0.144）继续。**BT-01 仅完成设计，BT-02 至 BT-12 尚未开始。** 按编号单线推进。原 V5 和 BV5 记录保留，已有 GA 现场要求及正式版确认规则不变。
+
+[OpenSpec](../openspec/changes/enable-bot-autonomous-execution/proposal.md) · [任务进度](../openspec/changes/enable-bot-autonomous-execution/tasks.md) · [架构与复用](63-my-bot-architecture.md#bt) · [技术方案及验收单](135-bot-autonomous-execution.md)
+
+| 工单 | 目标 | 进入下一步的依据 |
+| --- | --- | --- |
+| [BT-01](135-bot-autonomous-execution.md#bt-01) | 更新 Bot 架构、OpenSpec 和接口契约 | 规范、契约与十二项验收对齐 |
+| [BT-02](135-bot-autonomous-execution.md#bt-02) | 任务目标授权与执行上下文重构 | 明确多项一次委派，每项授权有来源 |
+| [BT-03](135-bot-autonomous-execution.md#bt-03) | Worktree 自动创建、复用和回收 | 可写前已隔离，同项能续办 |
+| [BT-04](135-bot-autonomous-execution.md#bt-04) | Codex 原生自主执行能力 | Codex 子会话可读仓、编辑和验证 |
+| [BT-05](135-bot-autonomous-execution.md#bt-05) | 解除材料分析、单文件和固定测试限制 | 真实多文件任务与证据贯通 |
+| [BT-06](135-bot-autonomous-execution.md#bt-06) | Git 交付目标与项目默认偏好 | 授权、最终内容与分步 Git 回执一致 |
+| [BT-07](135-bot-autonomous-execution.md#bt-07) | 执行证据采集、自动唤醒与智能验收 | Codex 闭环与一次有效汇总 |
+| [BT-08](135-bot-autonomous-execution.md#bt-08) | OpenCode 原生自主执行及双版本权限适配 | 两代有效策略分别核对 |
+| [BT-09](135-bot-autonomous-execution.md#bt-09) | DSH 原生自主执行 | 独立配置及原任务续接可核实 |
+| [BT-10](135-bot-autonomous-execution.md#bt-10) | Antigravity、ZCode 分能力原生执行适配 | 两款独立能力矩阵，缺口明确 |
+| [BT-11](135-bot-autonomous-execution.md#bt-11) | Bot 对话交互简化与工作台联动 | 对话、待处理、工作台同一事实 |
+| [BT-12](135-bot-autonomous-execution.md#bt-12) | 多 Agent 并发任务整体验收 | 多执行者联验及现场证据清单 |
+
+BT-07 先验证一款执行者完整链路。BT-08 至 10 分别扩展适配器，沿用同一授权和验收机制。未获现场证据的能力明确列为待验证，不能按五款全部通过发布。BT-12 统计实际执行、打扰与交付，区分未验证外部服务。
+
+## 既有交付记录
+
 [PERF-03–07 · 续聊性能](134-live-chat-latency.md)　Windows 0.6.0.144 合版。已完成 PERF-03 计时、04 连接复用、05 增量核对、06 缓存与预连接、07 消息推送与复测。
 
 [SB-01 · 侧边栏 V3](133-sidebar-v3.md)　Windows 0.6.0.143 单线交付。先更新规范，再统一导航与原地展开，最后验证紧凑模式、检索、待办、状态保持和原型对照。

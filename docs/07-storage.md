@@ -1,5 +1,23 @@
 # Windows 本地存储 · SQLite v1
 
+<a id="bt-storage"></a>
+## BT 执行存储增量（设计）
+
+[契约](05-contract.md#bt-contract) · [工单](135-bot-autonomous-execution.md)。仍在本机现有 SQLite 中保存。以下是逻辑记录与约束，本轮不新增迁移。沿用 `bot_batches`、`bot_revisions`、`bot_messages`、`executions`、`execution_results`、`bot_watches` 和 `bot_wakes`。
+
+| 拟增记录 | 标识、约束与恢复依据 |
+| --- | --- |
+| 任务授权与执行上下文 | (taskId, scopeRevision) 唯一，记录用户来源、对象摘要、有效状态和替代关系。按 executionId 绑定尝试与授权，保存预算已用量。委派去重按来源、计划、选择和目标摘要，不依赖刷新次数 |
+| 工作树租用 | workspaceRef 关联项目、仓库身份、任务、规范路径、分支、基线、所有者、活跃执行和回收状态。一个活跃写入者。先登记准备意图，再建树并核实。回收前再次核对所有者、未交付成果与占用 |
+| 偏好与交付动作 | 项目偏好版本与授权快照分开。动作键唯一，先持久化意图，事务外执行 Git，每步回写实际结果。保存脱敏远端身份与提供方引用，禁止保存认证材料 |
+| 证据与验收 | 按 resultId 和 evidenceRevision 追加，保留每次尝试、变更指纹、可核查的结果与引用。按来源对话、批次、已选集合、证据版本集合和唤醒原因合并。智能总结单独存放，不覆盖原事实 |
+
+任务变更、事件与待处理通知同事务提交。CLI 启动、工作树和远端操作不能依赖数据库回滚撤销。重启先恢复映射、决定及游标，对执行中的外部动作核对实际状态，未明标为待核实。不会自动重发指令、补做 Git 或重新授予权限。仅可无副作用地恢复投影与待处理通知。
+
+升级按批次区分旧记录与 BT 契约版本。旧 `Mode`、`Authorization`、`needs_review`、手工确认与已有回执原样保留。读取、迁移或打开旧批次均不生成新授权。需要新能力时用户明确发起关联任务，保存原引用。实施时同步备份恢复范围和版本兼容检查。模拟数据独立存放。
+
+## 既有设计与交付记录
+
 [真实执行与任务存储规划](#execution-storage)与现有模拟数据隔离。本次没有 SQL 迁移。
 
 本期已实现 [Go 存储服务](../internal/storage/service.go)、[初始迁移](../internal/storage/migrations/001.sql)、[读写接口](../frontend/src/contracts/local.ts)和[前端装配](../frontend/src/client/workspace.ts)。本地配置和恢复记录使用真实 SQLite。记录中的 Codex 回复、项目变更、验证输出和报告路径仍为模拟数据。[Wails 窗口](../main_windows.go)通过[专用绑定](../internal/storage/bindings.go)提供五个本地数据方法。

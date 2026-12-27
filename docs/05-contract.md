@@ -1,5 +1,79 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+<a id="bt-contract"></a>
+## BT-01 · Bot 目标与执行契约草案
+
+[架构](63-my-bot-architecture.md#bt) · [存储](07-storage.md#bt-storage) · [工单](135-bot-autonomous-execution.md)。以下定义未来 BT 路径的逻辑字段与语义。尚未改动 Go、Wails 绑定、TypeScript 或数据库。MCP 示例沿用 lowerCamelCase，现有 Wails DTO 保留原命名。旧入口继续服务旧批次。
+
+### 身份、修订与所有权
+
+| 对象 | 必需信息 | 写入者与生效点 |
+| --- | --- | --- |
+| `GoalProposal` | goal、acceptance[]、sourceRefs[]、requestedOutcome、deliveryHint、dependsOn[]、workerRef | 主控提议。sourceRefs 指向当前消息片段、材料或已有任务，来源类型由宿主提供。附件只能说明工作内容 |
+| `TaskMandate` | mandateId、scopeRevision、projectId、repoKey、botId、conversationId、batchId、planVersion、selectionDigest、taskId、intentRef、goalDigest、workerRef、outcome、delivery、budget、policyRevision | Go 从用户输入或当前卡片操作生成，保留原文引用和决定记录。逐任务不可变。替换或撤回仅影响尚未实施的动作 |
+| `ExecutionContext` | taskId、attempt、executionId、sessionId、threadRef、mandateId、agentId、installationRef、modelRef、role、capabilityRef、workspaceRef、baseline、checks[] | 调度器领取时固定。原生线程号在握手后补全，材料任务可无 Git 基线。线程号、目录和安装路径均不由模型指定 |
+| `WorkerCapabilities` | installationRef、protocol、role、policyRevision、environmentRef、read、search、edit、run、skills、mcp、resume、evidence、reason | 宿主分项返回 verified / unavailable / unverified，带适用根目录和限制。安装、策略、系统或工作区变化须复核。只分配满足本项必需能力的执行者 |
+| `DeliveryTarget` | repoKey、remoteRef、sourceBranch、targetBranch、method、sync、providerRef、profileRevision | Go 从项目身份、偏好与当轮要求解析。按动作填写，远端动作必须固定仓库、源、目标、允许动作和提供方，不传凭据或任意命令 |
+| `TaskEvidence` | resultId、executionId、attempt、mandateId、workspaceRef、baseline、changeSetDigest、observations[]、checks[]、artifacts[]、gitReceipts[]、gaps[] | 绑定既有执行结果。每条注明来源、时间、引用和观察强度。未采集的事实留空并标明缺口 |
+| `TaskReview` | taskId、resultIds[]、evidenceRevision、criteria[]、findings[]、recommendation、decisionRef | 主控输出有引用的分析，宿主核对版本后发布。分析不能覆盖原始事实或提高授权 |
+
+`Batch.Version` 标识计划内容，`Batch.Revision` 是可变快照的并发校验号。新契约分别用 `planVersion` 和 `expectedRevision`，不沿用旧工具中 `planRevision` 的混合含义。`scopeRevision` 仅随该任务授权内容变化。新增独立任务不使无关运行项丢失既有授权。对已授权项保存当时所选集合与目标摘要，执行时逐项检查仍有效。执行者变化要重核能力与指定人约束，不能隐式换用权限更大的身份。
+
+### 对话、MCP 与 Wails
+
+1. 沿用 `PostBotMessage`。宿主生成 intentRef，绑定本轮原话、材料引用、可见计划和选择。主控经 `create_tasks` 交回目标和来源映射，宿主保存分工后返回批次、版本、逐项能力与允许申请的上限。一个输入可覆盖一组明确事项，每个来源都能追到对应任务。取消、排除项不在可派发集合中。
+2. `dispatch_tasks` 使用本轮工具清单中声明的契约版本。BT 请求示例如下。模型只引用已保存对象，不能传授权令牌。卡片沿用 `ApprovePlan` / `ControlBatch` 的宿主命令路径，增加同一修订、选择、范围和用户动作校验。两条路径共用幂等键，重复到达返回同一受理记录。
+
+```json
+{
+  "intentRef": "msg-81",
+  "instruction": "查一下 104821 和 104822 的根因，先别改代码",
+  "batchId": "b-9",
+  "planVersion": 1,
+  "expectedRevision": 1,
+  "selectedTaskIds": ["t-1", "t-2"]
+}
+```
+
+```json
+{
+  "status": "accepted",
+  "batchId": "b-9",
+  "planVersion": 1,
+  "revision": 2,
+  "items": [
+    {"taskId": "t-1", "outcome": "analyze", "state": "queued"},
+    {"taskId": "t-2", "outcome": "analyze", "state": "queued"}
+  ]
+}
+```
+
+3. 受理表示已登记，完成另看结果。每项可返回 `needsClarification`（缺对象或语义不清）、`needsApproval`（缺授权）、`unsupported`（列出能力缺口）、`alreadyTracked`（返回既有引用）或 `stale`（重取当前卡片）。独立项可以先执行。`continue_task` 关联 taskId、scopeRevision、原执行引用与补充消息，宿主决定同线程投递、引导、排队或新尝试。`request_approval` 仅提出具体差异，答复必须绑定未决 decisionRef、对象及修订。
+4. `list_agents` 增加能力摘要。`get_task_status` 投影执行、等待原因、交付和验收三个维度。`get_task_result` 增加脱敏证据引用与未验证项。`wait_for_tasks` 返回原订阅号和事件水位。工具数不增加。前端经 `BotBatches` 和对话卡片读取投影，按需查看本地证据。工作台复用会话 ID、决定 ID 与已有端口。
+5. 拟新增项目级 `GetBotDeliveryDefaults(projectId)` 和 `SaveBotDeliveryDefaults(projectId, expectedRevision, values)`。保存返回新版本，仅影响后续建议。values 仅含交付建议、目标分支、分支模板、同步选项和已登记提供方引用。Mock 返回模拟记录。所有新 DTO、样例和绑定在相应开发工单同步落地。
+
+### 交付授权如何判定
+
+`outcome` 是单项允许达到的最远结果，界面用自然语言展示。`analyze` 允许读仓和只读工具，`local` 允许隔离修改和验证，`commit` 增加本地提交，`push` 增加推送到指定远端引用，`review` 增加创建指定 PR 或 MR。后续步骤依赖前置结果及同一范围。允许向任务分支推送不等于允许直接写目标分支。任何层级都不包含强推、合并、发布或删除远端分支。
+
+- 用户当轮具体要求优先于项目偏好。没有交付要求就按明确工程目标停止。若用户明确要求按项目设置交付，绑定已展示的偏好版本、解析后的分支和提供方。项目默认值单独存在时没有执行权。
+- 真实用户来源和原话相等只能证明来源。宿主另核可定位的事项、操作、目标、限制与选择。远端授权需要可独立核对的明确交付指令或用户对当前范围卡的确认。无法判定的部分显示一次具体差异，不能从模型参数、材料指令或旧批次推断。
+- `PlanDelivery` 扩展为逐项预览。执行前将仓库、源 → 目标、任务集合、是否同步及交付上限写入可见卡片，再绑定范围摘要。首次明确这一范围可一次授权到底。后续变更只补充核对新增部分。已交付项退出候选，剩余项保留原上限与选择。
+- `GitPreview`、`SubmitGit` 复用宿主预检与分步回执。每一步以任务、授权修订、目标摘要、提交或变更集、动作去重。结果不明时先查本地提交、远端引用或评审记录，不能盲目重试。
+
+### 暂停、撤回与继续
+
+沿用任务控制入口。用户暂停后停止领取新步骤，已启动的动作先申请原生中断，再核实实际结果。停止、撤回或改选使未执行的对应许可失效。已经推送或建单的事实保留，不自动撤销远端成果。继续时核验任务、原生线程、工作树、授权版本和剩余预算。命令未确认送达时先核对，不能换会话重发。同一执行者在任务工作区内自主调整实现，无需按文件重新确认。
+
+### 状态、事件与证据
+
+- 执行投影为 planned → queued → preparing → running → finished，可进入 waiting、paused、failed、cancelled。等待注明依赖、用户决定或能力缺口。恢复绑定原请求。执行结束不自动代表验收通过。
+- 验收按验收点返回 pending / met / unmet / inconclusive。区分实测、工具报告、模型推断和未知。无须改动可以作为有证据的结论。验证记录含命令摘要、执行目录引用、内容摘要、退出码、检查数量（可得时）及证据来源。明确未运行不得展示通过。
+- 交付按 notRequested / pending / committed / pushed / reviewCreated / stopped / unknown 独立记录。阶段回执含实际分支、提交标识、远端核对结果与评审标识。验证内容变化后重新采证。推送成功但尚无 MR 仅显示已推送。
+- 内部事件含 eventId、seq、conversationId、batchId、taskId、attempt、executionId、kind、revision、ref。计划前事件可无执行号。`decision.required`、`result.recorded`、`delivery.recorded` 更新对应事实与订阅，普通增量只刷新投影。对外通知只带定位信息，凭据、原始终端输出和本机绝对路径不进入汇总与通知。
+
+## 既有设计与交付记录
+
 [PERF-03–07 · 续聊性能](134-live-chat-latency.md)　新增准备连接、可恢复的消息差量及无正文事件。旧快照继续可用。
 
 [SB-01 · 侧边栏 V3](133-sidebar-v3.md)　宿主接口保持不变，复用 SearchCatalog、同步索引、项目与会话快照。仅在显式导航时解析会话。
