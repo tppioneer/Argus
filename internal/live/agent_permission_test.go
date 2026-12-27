@@ -27,3 +27,22 @@ func TestCodexNativeApproval(t *testing.T) {
 		t.Fatal("native acknowledgement")
 	}
 }
+
+func TestCodexMCPApproval(t *testing.T) {
+	a := newSession()
+	a.ID, a.ExecutionID, a.Thread, a.Turn, a.State = uid(), uid(), "thread", "turn", "running"
+	req := frame{Method: codexMCPApproval, ID: encode(92), Params: encode(object{
+		"threadId": a.Thread, "turnId": a.Turn, "mode": "form", "serverName": "public",
+		"message": "Read public issues?", "requestedSchema": object{"type": "object", "properties": object{}},
+		"_meta": object{"codex_approval_kind": "mcp_tool_call", "tool_name": "list_public_issues", "tool_params": object{"state": "open"}, "persist": []string{"session", "always"}},
+	})}
+	_, changed, why := a.receive(action{}, req)
+	if !changed || why != "" || len(a.Decisions) != 1 {
+		t.Fatal(why)
+	}
+	d := a.Decisions[0]
+	reply := a.approvals[d.ID]["允许一次"]
+	if !d.Permission || d.State != "pending" || len(d.Questions[0].Options) != 5 || reply["action"] != "accept" || reply["_meta"] != nil {
+		t.Fatal("single-use MCP approval")
+	}
+}

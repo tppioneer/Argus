@@ -68,7 +68,7 @@ func (s *Service) permissionOrigin(a *session) string {
 		if b, e := batchFrom(s.db, a.BatchID); e == nil {
 			if bot, e := s.bot(b.BotID); e == nil {
 				for _, task := range b.Tasks {
-					if task.ID == a.TaskID && task.SessionID == a.ID {
+					if task.ID == a.TaskID && task.SessionID == a.ID && task.Title != a.Title {
 						source = task.Title + " · " + source
 						break
 					}
@@ -79,8 +79,57 @@ func (s *Service) permissionOrigin(a *session) string {
 	}
 	return source
 }
+
+const codexMCPApproval = "mcpServer/elicitation/request"
+
+// Codex requests MCP approval via an empty form with tagged metadata.
+// Other forms and URL challenges cannot be answered as tool approvals.
+func mcpPermission(raw json.RawMessage) (permissionChoices, bool) {
+	var r struct {
+		ServerName, Mode, Message string
+		RequestedSchema           struct {
+			Type       string
+			Properties map[string]json.RawMessage
+			Required   []string
+		}
+		Meta struct {
+			Kind        string          `json:"codex_approval_kind"`
+			Tool        string          `json:"tool_name"`
+			Description string          `json:"tool_description"`
+			Params      json.RawMessage `json:"tool_params"`
+			Persist     json.RawMessage
+		} `json:"_meta"`
+	}
+	if json.Unmarshal(raw, &r) != nil || r.ServerName == "" || r.Mode != "form" || r.Meta.Kind != "mcp_tool_call" || r.Meta.Tool == "" || r.RequestedSchema.Type != "object" || r.RequestedSchema.Properties == nil || len(r.RequestedSchema.Properties) != 0 || len(r.RequestedSchema.Required) != 0 {
+		return permissionChoices{}, false
+	}
+	target := r.ServerName + " / " + r.Meta.Tool
+	p := permissionPrompt("调用 MCP 工具", strings.Join([]string{target, r.Message, r.Meta.Description, permissionInput(r.Meta.Params)}, "\n"))
+	p.add("允许一次", "仅本次调用", object{"action": "accept", "content": object{}})
+	var grant string
+	var grants []string
+	if json.Unmarshal(r.Meta.Persist, &grant) == nil {
+		grants = []string{grant}
+	} else {
+		_ = json.Unmarshal(r.Meta.Persist, &grants)
+	}
+	for _, scope := range grants {
+		label := map[string]string{"session": "本会话允许", "always": "始终允许"}[scope]
+		detail := target
+		if scope == "always" {
+			detail += " · Codex 将保存此工具的授权"
+		}
+		if p.replies[label] == nil {
+			p.add(label, detail, object{"action": "accept", "content": object{}, "_meta": object{"persist": scope}})
+		}
+	}
+	p.add("拒绝", "不执行此次调用", object{"action": "decline"})
+	p.add("取消本轮", "停止此次请求", object{"action": "cancel"})
+	return p, true
+}
+
 func isApproval(method string) bool {
-	return method == "item/commandExecution/requestApproval" || method == "item/fileChange/requestApproval" || method == "item/permissions/requestApproval"
+	return method == codexMCPApproval || method == "item/commandExecution/requestApproval" || method == "item/fileChange/requestApproval" || method == "item/permissions/requestApproval"
 }
 func (a *session) approveRequest(f frame) (action, bool, string) {
 	var r struct {
@@ -88,7 +137,7 @@ func (a *session) approveRequest(f frame) (action, bool, string) {
 		Permissions, AdditionalPermissions, NetworkApprovalContext json.RawMessage
 		AvailableDecisions                                         []json.RawMessage
 	}
-	if a.Planner || a.State != "running" || a.ExecutionID == "" || json.Unmarshal(f.Params, &r) != nil || r.ThreadID != a.Thread || r.TurnID != a.Turn || r.ItemID == "" || len(f.ID) == 0 {
+	if a.Planner || a.State != "running" || a.ExecutionID == "" || json.Unmarshal(f.Params, &r) != nil || r.ThreadID != a.Thread || r.TurnID != a.Turn || (f.Method != codexMCPApproval && r.ItemID == "") || len(f.ID) == 0 {
 		return action{}, true, "无法确认本次授权来源，未代为批准"
 	}
 	key := string(f.ID)
@@ -108,7 +157,13 @@ func (a *session) approveRequest(f frame) (action, bool, string) {
 		}
 	}
 	p := permissionPrompt(title, strings.TrimSpace(detail))
-	if f.Method == "item/permissions/requestApproval" {
+	if f.Method == codexMCPApproval {
+		var ok bool
+		p, ok = mcpPermission(f.Params)
+		if !ok {
+			return action{}, true, "此 MCP 请求需要其他表单或登录验证，未代为批准"
+		}
+	} else if f.Method == "item/permissions/requestApproval" {
 		if len(r.Permissions) == 0 {
 			return action{}, true, "未收到完整权限范围，无法确认"
 		}
