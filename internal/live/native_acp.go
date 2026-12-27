@@ -22,7 +22,7 @@ func registerACP(id string, v linkedACP) { linkedAgents[id] = v; nativeSources[i
 func init()                              { registerACP("opencode-acp", linkedACP{"OpenCode", linkedOpen}) }
 
 // Keep the native profile and resolve the original workspace.
-func linkedOpen(ctx context.Context, path, root, cwd string) (*exec.Cmd, string, error) {
+func linkedOpen(ctx context.Context, path, _, cwd string) (*exec.Cmd, string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil, "", err
@@ -34,8 +34,8 @@ func linkedOpen(ctx context.Context, path, root, cwd string) (*exec.Cmd, string,
 	if !filepath.IsAbs(data) || os.Getenv("OPENCODE_DB") != "" {
 		return nil, "", errors.New("请核对 OpenCode 数据目录，目前只支持默认数据库")
 	}
-	cmd := agentCommand(ctx, path, "acp", "--cwd", cwd)
-	cmd.Dir = root
+	cmd := agentCommand(ctx, path, "acp")
+	cmd.Dir = cwd
 	return cmd, digest(encode([]string{"opencode", filepath.Clean(data)})), nil
 }
 

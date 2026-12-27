@@ -58,10 +58,17 @@ func workerChatScenario(t *testing.T, root, exe string, info agent.Installation)
 			for _, it := range req.Tools {
 				name := it.Function.Name
 				names = append(names, name)
-				if strings.HasSuffix(name, tool) {
-					reason = "tool_calls"
-					delta = object{"role": "assistant", "tool_calls": []object{{"index": 0, "id": fmt.Sprint("tool_", n), "type": "function", "function": object{"name": name, "arguments": string(encode(args))}}}}
+				input := args
+				if name == "execute" && openV2(info.Version) {
+					// OpenCode 2 advertises the MCP namespace through Code Mode when
+					// the user's native configuration includes the full tool catalog.
+					input = object{"code": "return await tools.argus." + tool + "(" + string(encode(args)) + ")"}
+				} else if !strings.HasSuffix(name, tool) {
+					continue
 				}
+				reason = "tool_calls"
+				delta = object{"role": "assistant", "tool_calls": []object{{"index": 0, "id": fmt.Sprint("tool_", n), "type": "function", "function": object{"name": name, "arguments": string(encode(input))}}}}
+				break
 			}
 			if n == 1 || reason == "stop" {
 				t.Log("offered", names)
@@ -148,7 +155,7 @@ func workerACPScenario(t *testing.T, root, exe string, info agent.Installation, 
 		}
 		current := list[0]
 		task := current.Tasks[0]
-		if info.Agent == "zcode" {
+		if info.Agent == "zcode" || info.Agent == "opencode-acp" {
 			snap, _ := s.Snapshot()
 			for _, v := range snap.Sessions {
 				if v.ID != task.SessionID {
