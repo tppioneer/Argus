@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+[ZCode 桌面版接入、会话互通与验收](137-zcode-desktop.md) · ZC-02 至 ZC-07
+
 <a id="bt-contract"></a>
 ## BT-01 · Bot 目标与执行契约草案
 

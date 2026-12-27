@@ -1,5 +1,7 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+[ZCode 桌面版接入、会话互通与验收](137-zcode-desktop.md) · ZC-02 至 ZC-07
+
 <a id="bt-ui"></a>
 ## 我的 Bot · 自主执行交互（规划）
 
