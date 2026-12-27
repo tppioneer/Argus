@@ -1,6 +1,6 @@
 # Sourced from preview/, after the Windows artifact checks.
 case "$(cut -d' ' -f1 ticket.txt)" in
-    BT-12) scene=bot-scope ;;
+    BT-12|BT-12.1) scene=bot-scope ;;
     SYNC-07) scene=project-page ;;
     AG-14) ref=02-connect; scene=onboarding ;;
     AG-15) ref=P02-codex; scene=agent-detail ;;

@@ -950,6 +950,22 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         for (const colorScheme of ['dark', 'light']) {
           await page.emulateMedia({ colorScheme })
           await page.waitForFunction((theme) => document.documentElement.dataset.theme === theme, colorScheme)
+          if (name === 'codex-bot-scope') {
+            const fits = await page.locator('.delivery-approval').evaluate((form) => {
+              const footer = form.nextElementSibling
+              const bounds = (el) => el.getBoundingClientRect()
+              const note = bounds(footer.querySelector('small'))
+              const action = bounds(footer.querySelector('button.primary'))
+              const panel = bounds(form)
+              form.scrollTop = form.scrollHeight
+              const last = bounds(form.querySelector('.task-executor:last-child code'))
+              form.scrollTop = 0
+              return form.scrollWidth <= form.clientWidth && last.bottom <= panel.bottom + 1 &&
+                last.top >= panel.top && panel.bottom <= note.top + 1 &&
+                note.bottom <= action.top && action.bottom <= innerHeight
+            })
+            assert.ok(fits, 'All branches and the authorization note must remain readable')
+          }
           await capture(colorScheme === 'light' ? name : name + '-dark')
         }
       }

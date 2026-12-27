@@ -130,3 +130,10 @@ ZCode 4.2.0 在原独立协议中通过 session/create、session/resume 分别�
 - **待现场验收**　Windows 上真实在线模型与企业仓库、Docker Desktop 镜像与依赖、企业 MR 目标与回链、Antigravity 登录及权限、ZCode 实际发行包、工作台往返和焦点保持。请在获准的样本项目按[十单步骤](135-bot-autonomous-execution.md#bt-12)核对。正式版尚未批准。
 
 本地复核通过前端 32 项、13 事件回放、Go 主流程、Windows x64 交叉构建、两版 Codex 与 DSH 的上述十单联验。发布脚本按工单收集 Windows 同一客户端的运行图，在原有四个发行附件之外逐一核对截图摘要。
+
+## BT-12.1 · 确认窗口的授权说明
+
+检查 [0.6.0.155 运行图](https://github.com/tppioneer/Argus/releases/download/v0.6.0.155/bot-scope-dark.png) 时，1340 × 836 下弹窗和任务列表各有一个滚动条，吸底按钮覆盖了权限说明。将说明与按钮独立放在底部，标题固定，表单和列表共用一个滚动区域。保留授权内容、分支范围和派发逻辑。Windows 脚本分别在明暗外观检查说明和按钮的位置，滚到末项核对最后一个分支完全显示。
+
+- [BT-12 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/52111491569) 全部通过。[体验版 .155](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.155) 的 14 个附件已下载并核对 SHA-256，标签、发布记录和提交 36a2032 一致。
+- .156 在 1340 × 836 的共享 Mock 组件中复核明暗外观，弹窗内容与视口同为 648 × 784，只有表单滚动。可查看五条分支，最后一项完整可见，说明及按钮未重叠。前端 32 项、13 事件回放、Go 主流程及 Windows x64 交叉构建通过。真实客户端截图随 Windows 验收流程生成。

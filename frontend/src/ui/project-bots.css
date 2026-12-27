@@ -194,14 +194,35 @@
   background: var(--argus-chat-bg);
   border: var(--rule);
   border-radius: 9px;
-  max-height: 22vh;
-  overflow: auto;
 }
-.delivery-approval .review-actions {
-  position: sticky;
-  bottom: 0;
-  padding: 8px 0;
-  background: var(--argus-chat-surface);
+dialog[open]:has(> .bot-form.delivery-approval) {
+  display: flex;
+  flex-direction: column;
+  width: min(650px, 94vw);
+  overflow: hidden;
+}
+dialog:has(> .delivery-approval) > header {
+  margin-bottom: 10px;
+}
+.bot-form.delivery-approval {
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 10px 12px 3px;
+  grid-auto-rows: max-content;
+}
+.bt-confirm {
+  flex: none;
+  border-top: var(--rule);
+  padding-top: 10px;
+}
+.bt-confirm small {
+  display: block;
+  color: var(--muted);
+  line-height: 1.55;
+  font-size: 13px;
+}
+.bt-confirm .review-actions {
+  margin: 9px 0 0;
 }
 .bot-task,
 .bot-task .live-rich {

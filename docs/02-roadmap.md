@@ -3,7 +3,7 @@
 <a id="bt-plan"></a>
 ## 我的 Bot · 按目标自主执行
 
-从 PERF-07（Windows 0.6.0.144）继续。**已推进至 BT-12，详见[实施与验收记录](136-bot-delivery.md)。** 按编号单线推进。原 V5 和 BV5 记录保留，已有 GA 现场要求及正式版确认规则不变。
+从 PERF-07（Windows 0.6.0.144）继续。**已推进至 BT-12.1，详见[实施与验收记录](136-bot-delivery.md)。** 按编号单线推进。原 V5 和 BV5 记录保留，已有 GA 现场要求及正式版确认规则不变。
 
 [OpenSpec](../openspec/changes/enable-bot-autonomous-execution/proposal.md) · [任务进度](../openspec/changes/enable-bot-autonomous-execution/tasks.md) · [架构与复用](63-my-bot-architecture.md#bt) · [技术方案及验收单](135-bot-autonomous-execution.md)
 
@@ -21,6 +21,7 @@
 | [BT-10](135-bot-autonomous-execution.md#bt-10) | Antigravity、ZCode 分能力原生执行适配 | 两款独立能力矩阵，缺口明确 |
 | [BT-11](135-bot-autonomous-execution.md#bt-11) | Bot 对话交互简化与工作台联动 | 对话、待处理、工作台同一事实 |
 | [BT-12](135-bot-autonomous-execution.md#bt-12) | 多 Agent 并发任务整体验收 | 多执行者联验及现场证据清单 |
+| BT-12.1 | 保持授权说明和派发按钮完整可见 | 明暗外观下滚至末项，核对说明、任务分支和按钮无重叠 |
 
 BT-07 先验证一款执行者完整链路。BT-08 至 10 分别扩展适配器，沿用同一授权和验收机制。未获现场证据的能力明确列为待验证，不能按五款全部通过发布。BT-12 统计实际执行、打扰与交付，区分未验证外部服务。
 

@@ -702,6 +702,8 @@ export function BotPlan({
                 </section>
               ))}
             </div>
+          </div>
+          <div className="bt-confirm">
             <small>
               {blocked && mode !== 'read' && (
                 <strong role="alert">
