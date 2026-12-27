@@ -9,6 +9,7 @@ import (
 // TaskMandate is minted only from a user message or explicit card action.
 // Copies in bot_revisions retain the original selection across later additions.
 type TaskMandate struct {
+	SyncTarget                                                                                   bool `json:",omitempty"`
 	ID, IntentRef, Source, ProjectID, RepoKey, BotID, ConversationID, BatchID, TaskID            string
 	SelectionDigest, GoalDigest, Worker, Installation, Outcome, Branch, Target, Origin, Baseline string
 	PlanVersion, ScopeRevision, Budget                                                           int
@@ -40,6 +41,7 @@ func (b Batch) grantTask(t *Task, ids []string, source, ref string) {
 		}
 		if t.Mode == "mr" {
 			m.Target = b.Target
+			m.SyncTarget = b.SyncTarget
 		}
 	}
 	m.ID = digest(encode(m))
@@ -76,7 +78,7 @@ func (b Batch) permits(t Task) bool {
 	if m.Origin == "" || m.Origin != b.Origin {
 		return false
 	}
-	return t.Mode == "push" && m.Outcome == "push" && m.Target == t.Branch || t.Mode == "mr" && m.Outcome == "review" && m.Target == b.Target
+	return t.Mode == "push" && m.Outcome == "push" && m.Target == t.Branch || t.Mode == "mr" && m.Outcome == "review" && m.Target == b.Target && m.SyncTarget == b.SyncTarget
 }
 
 // A literal list of ticket IDs has separate, addressable sources even when
@@ -100,3 +102,12 @@ func botSources(text string) []string {
 }
 
 var previewOnly = regexp.MustCompile(`(?i)(?:只|仅|先).{0,10}(?:分工|方案|规划|计划)|(?:暂时?|先|还)?(?:不|别|勿|无需|不要).{0,4}(?:执行|派发|下发|分派|动手|启动)|plan only|do not (?:dispatch|execute)`)
+
+// The coordinator decides intent. This extra host check can only narrow
+// a request for local edits. Remote actions require the scoped review card.
+var localDirective = regexp.MustCompile(`(?i)^\s*(?:请|帮我|请帮我|麻烦|直接|现在|开始|在本地|本地|继续|并|把|将|这几项|这些问题|以下问题|这些|这两项|都|全部|一起|\s|[0-9、，,])*(?:修复|修好|修正|修改代码|改好|fix\b|implement\b)`)
+var uncertainDirective = regexp.MustCompile(`(?i)不要|不用|暂不|不改|先别|别改|只分析|只读|只看|只需|是否|能否|如果|建议|方案|计划|等待|确认后|提交|推送|交付|[?？]|\b(?:mr|pr|push|commit|not|don't|only|plan)\b`)
+
+func explicitLocal(text string) bool {
+	return localDirective.MatchString(text) && !uncertainDirective.MatchString(text)
+}

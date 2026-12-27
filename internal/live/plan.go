@@ -44,6 +44,8 @@ type Task struct {
 	Checks                                                []string
 }
 type Batch struct {
+	SyncTarget                                                                                 bool   `json:",omitempty"`
+	BranchPattern                                                                              string `json:",omitempty"`
 	Contract                                                                                   int    `json:",omitempty"`
 	RepoKey                                                                                    string `json:",omitempty"`
 	controller                                                                                 *coordinator
@@ -76,6 +78,8 @@ type PlanIntent struct {
 	Revision                          int
 }
 type Approval struct {
+	SyncTarget            bool
+	BranchPattern         string
 	Deferred              []string
 	Start                 bool
 	Workers               map[string]string
@@ -140,7 +144,7 @@ func (b *Batch) save(tx *sql.Tx) error {
 			return err
 		}
 		if b.State == "running" && b.Revision > 1 {
-			if err = addMessage(tx, uid(), b.ConversationID, "dispatch", fmt.Sprintf("方案 v%d 已进入只读调度。可查看各项的排队、待答和执行状态。", b.Version), b.ID); err != nil {
+			if err = addMessage(tx, uid(), b.ConversationID, "dispatch", fmt.Sprintf("方案 v%d 已进入独立任务调度。可查看各项的排队、待答和执行状态。", b.Version), b.ID); err != nil {
 				return err
 			}
 		}
@@ -566,8 +570,22 @@ func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 	if found != len(deferred) {
 		return Batch{}, stale
 	}
+	if b.Contract == 1 {
+		b.SyncTarget = r.SyncTarget && r.Mode == "mr"
+		if r.BranchPattern != "" {
+			if !validPattern(r.BranchPattern) {
+				return Batch{}, errors.New("分支模板需包含一次 {task-id}")
+			}
+			b.BranchPattern = r.BranchPattern
+			for i := range b.Tasks {
+				if !deferred[b.Tasks[i].ID] {
+					b.Tasks[i].Branch = branchFor(r.BranchPattern, b.Tasks[i].ID)
+				}
+			}
+		}
+	}
 	b.State = "approved"
-	if r.Start && r.Mode == "read" {
+	if r.Start && (r.Mode == "read" || r.Mode == "verify" && input != nil) {
 		b.State = "running"
 	}
 	b.Mode = r.Mode
@@ -608,7 +626,9 @@ func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 	}
 	b.Authorization = digest(encode([]any{b.ID, b.Version, b.ProjectID, b.Program, b.Tasks, b.Baseline, "origin", b.Origin, b.Target, b.Mode}))
 	if input != nil {
-		b.confirmRead(input)
+		if r.Mode == "read" {
+			b.confirmRead(input)
+		}
 		b.messageID, b.message = input.ID, input.Text
 	}
 	ids := selectedTasks(b, r.Deferred)

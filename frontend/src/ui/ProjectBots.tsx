@@ -624,8 +624,9 @@ export function ProjectBots(props: Props) {
                       root={project?.Directory ?? ''}
                       busy={busy}
                       candidates={programs.length ? ['codex', ...candidate] : candidate}
-                      approve={(Mode, Target, Scope, Workers, Deferred, Start) =>
+                      approve={(Mode, Target, Scope, Workers, Deferred, Start, SyncTarget, BranchPattern) =>
                         action('ApprovePlan', {
+                          SyncTarget, BranchPattern,
                           BatchID: batch.ID,
                           Revision: batch.Revision,
                           Mode,

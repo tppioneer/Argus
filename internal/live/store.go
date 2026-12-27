@@ -472,7 +472,18 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 	if a.Ship != nil && a.Ship.Stage == "prompt" && a.ExecutionID == "" {
 		terminal = a.states[a.Ship.Execution]
 	}
+	workerDone := false
+	if a.TaskID != "" && terminal == "" && a.ExecutionID == "" && a.State == "ready" {
+		for _, f := range a.WorkerFacts {
+			if f.Tool == "repo_test" && f.Exit == 0 && a.states[f.ExecutionID] == "completed" {
+				workerDone = true
+			}
+		}
+	}
 	clear(a.states)
+	if workerDone {
+		s.authorizedDelivery(a)
+	}
 	if !inUse(a) && a.State != "waiting_model" {
 		s.releaseFirstTurns()
 	}

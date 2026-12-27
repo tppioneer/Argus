@@ -69,7 +69,7 @@ func projectTar(dir string, w io.Writer) (string, error) {
 			return e
 		}
 		defer f.Close()
-		if e = tw.WriteHeader(&tar.Header{Name: path, Size: st.Size(), Mode: int64(st.Mode().Perm() | 0600), Typeflag: tar.TypeReg}); e != nil {
+		if e = tw.WriteHeader(&tar.Header{Name: path, Size: st.Size(), Mode: int64(0644 | (st.Mode().Perm() & 0111)), Typeflag: tar.TypeReg}); e != nil {
 			return e
 		}
 		_, e = io.CopyN(tw, f, st.Size())

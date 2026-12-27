@@ -22,6 +22,7 @@ type ProductModels struct {
 	Pool         []string
 }
 type AgentPreferences struct {
+	Delivery                   map[string]DeliveryDefaults `json:",omitempty"`
 	CodexSync                  map[string]SyncPreference
 	Cursors                    map[string]int
 	DefaultAgent, ModelMode    string
@@ -60,6 +61,7 @@ func (s *Service) SavePreferences(p AgentPreferences) error {
 	}
 	// Never overwrite rotations made while the settings dialog was open.
 	p.Cursors = saved.Cursors
+	p.Delivery = saved.Delivery
 	p.CodexSync = saved.CodexSync
 	for id, profile := range p.Products {
 		for m := range profile.Extra {

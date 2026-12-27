@@ -8,6 +8,13 @@ import { LiveReply } from './LiveReply.js'
 import { type Batch } from '../client/projectBots.js'
 import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
+type DeliveryDefaults = {
+  Method: string
+  Target: string
+  Sync: boolean
+  Pattern: string
+  Revision: number
+}
 export type PlanSelection = {
   batch: string
   version: number
@@ -43,6 +50,8 @@ export function BotPlan({
     workers: Record<string, string>,
     deferred: string[],
     start: boolean,
+    sync?: boolean,
+    pattern?: string,
   ) => Promise<boolean>
   busy: boolean
 }) {
@@ -103,13 +112,39 @@ export function BotPlan({
   const [scopeError, setScopeError] = useState('')
   const remote = mode === 'push' || mode === 'mr'
   const automatic = remote || mode === 'commit'
+  const [defaults, setDefaults] = useState<DeliveryDefaults>()
+  const [sync, setSync] = useState(false)
+  const [pattern, setPattern] = useState('')
+  function applyDefaults(values: DeliveryDefaults) {
+    setMode(values.Method)
+    edit(values.Target)
+    setSync(values.Sync)
+    setPattern(values.Pattern)
+  }
+  async function remember() {
+    try {
+      const values = await host<DeliveryDefaults>('SaveBotDeliveryDefaults', b.ProjectID, defaults?.Revision ?? 0, {
+        Method: mode, Target: target, Sync: sync, Pattern: pattern || 'fix/argus-{task-id}',
+      })
+      setDefaults(values)
+      setScopeError('仅保存为本项目建议，未执行交付。')
+    } catch (e) { setScopeError(String(e)) }
+  }
+  function branchName(t: (typeof items)[number]) {
+    return pattern ? pattern.replace('{task-id}', t.ID.slice(0, 12).toLowerCase()) : t.Branch
+  }
   async function reviewScope() {
+    setPattern('')
+    setSync(false)
+    setDefaults(undefined)
+    setScopeError('')
     setMode(defaultMode)
     edit('')
     setScope(undefined)
     setScopeError('')
     open(true)
     try {
+      if (b.Contract === 1) setDefaults(await host<DeliveryDefaults>('GetBotDeliveryDefaults', b.ProjectID))
       setScope(
         await host<{ Remote: string; Root: string; Head: string; Token: string }>(
           'PlanDelivery',
@@ -517,7 +552,7 @@ export function BotPlan({
             仅分析 · {postponed.length ? '暂缓 ' + postponed.length + ' 项' : '逐项保留验收点'}
           </small>
           <button onClick={() => adjust(!adjusting)}>{adjusting ? '完成调整' : '调整分工'}</button>
-          <button disabled={!!postponed.length} onClick={reviewScope}>
+          <button disabled={!count} onClick={reviewScope}>
             核对授权
           </button>
           <button
@@ -536,6 +571,11 @@ export function BotPlan({
               <b>项目仓库</b>　{scope?.Root || root}
               {scope?.Head && <small>基线 · {scope.Head.slice(0, 12)}</small>}
             </div>
+            {!!defaults?.Revision && (
+              <button className="guide" onClick={() => applyDefaults(defaults)}>
+                使用项目建议{defaults.Target && ' · ' + defaults.Target}
+              </button>
+            )}
             <Dropdown
               label="操作上限"
               heading="本批次权限"
@@ -583,9 +623,21 @@ export function BotPlan({
                 />
               </label>
             )}
+            {b.Contract === 1 && <>
+              {mode !== 'read' && (
+                <label>任务分支模板
+                  <input aria-label="任务分支模板" placeholder="fix/argus-{task-id}" value={pattern} onChange={(e) => setPattern(e.target.value)} />
+                </label>
+              )}
+              {mode === 'mr' && (
+                <label><input type="checkbox" checked={sync} onChange={(e) => setSync(e.target.checked)} /> 交付前同步目标分支并复测</label>
+              )}
+              <button className="guide" disabled={busy} onClick={() => void remember()}>保存为项目建议</button>
+              {scopeError && <small role="status">{scopeError}</small>}
+            </>}
             <div className="delivery-sources">
-              <b>授权范围 · {items.length} 项任务</b>
-              {items.map((t) => (
+              <b>授权范围 · {count} 项任务</b>
+              {items.filter((t) => !postponed.includes(t.ID)).map((t) => (
                 <section key={t.ID} className="task-executor">
                   {choices.length > 1 ? (
                     <Dropdown
@@ -610,8 +662,8 @@ export function BotPlan({
                       <small>仅分析 · 不交付</small>
                     ) : (
                       <code>
-                        {t.Branch}
-                        {remote && ' → origin/' + t.Branch}
+                        {branchName(t)}
+                        {remote && ' → origin/' + branchName(t)}
                         {mode === 'mr' && target && ' → ' + target}
                       </code>
                     )}
@@ -641,7 +693,7 @@ export function BotPlan({
                   (mode === 'mr' && !target)
                 }
                 onClick={async () => {
-                  if (await approve(mode, target, scope?.Token ?? '', workers, [], false))
+                  if (await approve(mode, target, scope?.Token ?? '', workers, postponed, false, mode === 'mr' && sync, pattern))
                     open(false)
                   else setScopeError('未确认，请关闭后重新核对当前版本和交付目标。')
                 }}

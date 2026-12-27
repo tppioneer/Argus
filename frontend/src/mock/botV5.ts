@@ -72,6 +72,7 @@ export const sampleProject = {
   Available: true,
 }
 export function botFixture(scene: number) {
+  let defaults: Record<string, unknown> = { Revision: 0 }
   const bot = { ...newBot('orbit', 'sample-codex'), ID: 'demo', Name: '巡检助手', Limit: 3 }
   const bots: ProjectBot[] = scene === 1 || scene === 25 ? [] : [bot]
   const messages: BotMessage[] = []
@@ -470,6 +471,13 @@ export function botFixture(scene: number) {
           result = c.Batches?.at(-1) || ''
           break
         }
+        case 'GetBotDeliveryDefaults':
+          result = defaults
+          break
+        case 'SaveBotDeliveryDefaults':
+          defaults = { ...(args[2] as Record<string, unknown>), Revision: Number(args[1]) + 1 }
+          result = defaults
+          break
         case 'PlanDelivery':
           result = {
             Root: sampleProject.Directory,

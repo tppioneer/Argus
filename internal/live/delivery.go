@@ -3,6 +3,7 @@ package live
 import (
 	"errors"
 	"fmt"
+	"io"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -24,6 +25,7 @@ type GitScope struct {
 	Last                                                            *GitReceipt
 }
 type GitReceipt struct {
+	Verification                                                   *WorkerFact `json:",omitempty"`
 	Files                                                          string
 	Plan                                                           GitPlan
 	Execution, Branch, Head, Origin, Stage, Commit, Push, MR, Note string
@@ -145,6 +147,12 @@ func (s *Service) gitScope(a *session) (GitScope, []gitFile) {
 		}
 		files = append(files, gitFile{path, x.After})
 	}
+	if len(a.WorkerFacts) > 0 && a.Workspace != "" {
+		if owned, _ := workerFiles(dir, a.WorkerFacts); len(owned) > 0 {
+			files = owned
+			row.Verified = true
+		}
+	}
 	row.Owned = len(files)
 	if a.Ship != nil && (a.Ship.Stage == "unknown" || a.Ship.Stage == "reconcile") {
 		row.Reason = "请先核对上次交付结果"
@@ -210,6 +218,12 @@ func (s *Service) beginGit(a *session, req GitRequest) error {
 		i := slices.IndexFunc(b.Tasks, func(t Task) bool {
 			return t.SessionID == a.ID && t.ID == a.TaskID && t.Branch == row.Branch && !t.pending() && t.ResultID != "" && t.Attempt != "" && t.State == "verified" && (t.Mode == "verify" || automatic(t.Mode))
 		})
+		if i >= 0 && b.Contract == 1 && automatic(b.Tasks[i].Mode) {
+			t := b.Tasks[i]
+			if !b.permits(t) || b.State == "paused" || p.Method != t.Mode || p.Target != t.Mandate.Target || p.Sync != t.Mandate.SyncTarget || p.Method != "commit" && row.Origin != t.Mandate.Origin {
+				return stale
+			}
+		}
 		if i < 0 || req.SaveOnly {
 			return stale
 		}
@@ -234,6 +248,13 @@ func (s *Service) beginGit(a *session, req GitRequest) error {
 		return errors.New("同步需要独立的干净基线，已保留工作区")
 	}
 	r := GitReceipt{Files: fileSet(files), Plan: p, Execution: uid(), Branch: row.Branch, Head: row.Head, Origin: row.Origin, Stage: "prompt"}
+	if len(a.WorkerFacts) > 0 && len(files) > 0 {
+		owned, f := workerFiles(row.Directory, a.WorkerFacts)
+		if len(owned) == 0 || fileSet(owned) != r.Files {
+			return stale
+		}
+		r.Verification = &f
+	}
 	if len(files) == 0 {
 		if !canContinue(row) || p.Method == "commit" || p.Sync {
 			return stale
@@ -285,6 +306,15 @@ func (s *Service) finishPrompt(a *session, state string) {
 	a.Ship = nil
 	row, files := s.gitScope(a)
 	a.Ship = &r
+	if a.TaskID != "" {
+		b, err := batchFrom(s.db, a.BatchID)
+		if err != nil || b.State == "paused" || !slices.ContainsFunc(b.Tasks, func(t Task) bool {
+			return t.ID == a.TaskID && t.SessionID == a.ID && t.State == "verified" && !t.pending() && b.permits(t)
+		}) {
+			s.finishDelivery(a, r, "stopped", "当前任务已暂停或范围变化")
+			return
+		}
+	}
 	if fileSet(files) != r.Files || row.Branch != r.Branch || row.Head != r.Head || row.Origin != r.Origin || len(files) == 0 && r.Commit == "" || r.Plan.Sync && row.Count != len(files) {
 		s.finishDelivery(a, r, "stopped", "仓库或改动已变化，请重新核对")
 		return
@@ -374,11 +404,32 @@ func deliverGit(dir string, r *GitReceipt, message string, files []gitFile, save
 		if !current() {
 			return "stopped", "分支已变化"
 		}
+		if f := r.Verification; f != nil {
+			if r.Plan.Sync {
+				if !verifyDelivery(dir, f) {
+					return "stopped", "同步后的项目未通过复测"
+				}
+			} else if hash, err := projectTar(dir, io.Discard); err != nil || hash != f.Snapshot {
+				return "stopped", "验证后的项目已变化"
+			}
+		}
+		parent := head()
 		args := []string{"commit", "--only", "-m", message, "--"}
 		for _, f := range files {
 			data, e := os.ReadFile(filepath.Join(dir, f.path))
-			if e != nil || string(data) != f.content {
+			if r.Verification != nil && os.IsNotExist(e) && f.content == "" {
+				if _, err := git("ls-files", "--error-unmatch", "--", f.path); err != nil {
+					return "stopped", "未能确认原文件"
+				}
+			} else if e != nil || string(data) != f.content {
 				return "stopped", "内容已变化，请重新验证"
+			}
+			if r.Verification != nil && e == nil {
+				if _, err := git("ls-files", "--error-unmatch", "--", f.path); err != nil {
+					if _, err = git("add", "--intent-to-add", "--", f.path); err != nil {
+						return "stopped", "无法登记新文件"
+					}
+				}
 			}
 			args = append(args, f.path)
 		}
@@ -386,6 +437,9 @@ func deliverGit(dir string, r *GitReceipt, message string, files []gitFile, save
 			return "stopped", "未取得提交，请核对 Git 配置和预检结果"
 		}
 		r.Commit = head()
+		if r.Verification != nil && !confirmedWorkerTree(dir, parent, r, files) {
+			return "reconcile", "提交内容需重新核实，未推送"
+		}
 		if r.Commit == "" || !save(*r) {
 			return "unknown", "请核对本地提交"
 		}
@@ -448,11 +502,11 @@ func (s *Service) authorizedDelivery(a *session) {
 			continue
 		}
 		row, _ := s.gitScope(a)
-		plan := GitPlan{Method: b.Mode, Target: b.Target}
+		plan := GitPlan{Method: b.Mode, Target: b.Target, Sync: b.SyncTarget}
 		if b.Mode == "push" {
 			plan.Target = t.Branch
 		}
-		if row.Origin != b.Origin || row.Head != b.Baseline || row.Branch != t.Branch || row.Reason != "" || row.Owned == 0 {
+		if b.Mode != "commit" && row.Origin != b.Origin || row.Head != b.Baseline || row.Branch != t.Branch || row.Reason != "" || row.Owned == 0 {
 			a.Notice = "验证已完成，请在批次中重新核对交付范围"
 			s.commit(a, nil)
 			return
