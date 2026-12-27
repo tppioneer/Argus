@@ -493,6 +493,16 @@ export function BotPlan({
                 </div>
               ))}
             </dl>
+            {!!task.Evidence?.length && (
+              <details>
+                <summary>执行证据 · {task.Evidence.length} 条</summary>
+                {task.Evidence.map((fact, i) => (
+                  <p key={i}>{fact.Tool} · {fact.Path || fact.Check || '项目检索'}
+                    {fact.Tool === 'repo_test' && (fact.Exit < 0 ? ' · 未执行' : ' · 退出码 ' + fact.Exit)}
+                  </p>
+                ))}
+              </details>
+            )}
             {body(task) && <LiveReply text={body(task)} visit={() => visit(task.SessionID)} />}
             {task.Question && (
               <p>
@@ -545,7 +555,7 @@ export function BotPlan({
               select={setMode}
               placement="below"
             />
-            {b.Contract === 1 && <small>Codex 可检索项目源码{mode !== 'read' && '，并自主编辑独立工作树'}。静态检查不代表测试通过。</small>}
+            {b.Contract === 1 && <small>Codex 可检索项目源码{mode !== 'read' && '，并自主编辑独立工作树'}。静态检查不代表测试通过。{mode !== 'read' && '项目测试仅使用本地已有的隔离容器。'}</small>}
             {automatic && (
               <div>
                 {remote && (

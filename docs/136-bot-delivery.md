@@ -22,3 +22,13 @@
 
 - TestCodexWorkerTools 在独立 Git 项目中验证 App Server 将 repo_search → repo_read → repo_edit → repo_check 真实回调到宿主。回执核对四个调用、Go 语法、工作树文件内容与主工作区原内容。两版 CLI 使用本地 Responses 服务，不发送样本到外部模型。
 - 前端 32 项、13 事件回放、Go 主流程和 Windows x64 交叉构建通过。当前编辑为唯一文本片段替换与新建文件，支持按行读取，检查类型为 Go 语法、JSON 语法和文本可读性。未开放任意终端、全盘文件系统或外部 MCP。
+
+## BT-05 · 自主工程验证设计
+
+保留原生工具通道，编辑按任务汇集多个文件。新增 repo_test 在本机已有的 Docker Linux 容器环境中执行项目验证。它是可选的隔离执行器，无需让用户选执行模式。仅使用本地镜像，不安装、不拉取、不挂载宿主目录，不带入 Git 或宿主凭据。工具从 Go、Node、Python 和自备项目验证入口中选择，模型不能指定宿主可执行文件或容器参数。缺少环境时其余检索、修改和静态检查仍可用，交付保持待验证。事实记录区分分析、静态检查、测试命令退出和已核实内容。
+
+### 验证与运行条件
+
+- repo_edit、repo_move、repo_remove 按工作树内的内容与路径执行。单文件工具按需分页，文本文件上限 4 MiB。按执行记录摘要与路径。具备工具的执行者可自然语言汇报。材料分析、静态检查和项目测试分别标注，不由模型自报测试通过。
+- 本机 Docker 只连接本地 socket 或 Windows 命名管道。支持预装 golang:1.26-alpine、node:22-alpine、python:3-alpine、argus-check:local（项目自备 /usr/local/bin/argus-check）。非特权、断网、临时文件系统。快照排除点路径、构建目录、部分凭据文件和符号链接，限制 96 MiB 和两万文件。依赖不齐时明确返回未验证，禁止退回宿主 Shell。
+- TestWorkerProjectVerification 使用本机临时 Linux 容器，两个文件通过项目校验脚本，退出码为 0，并核对快照指纹。该样本不代表所有项目依赖可用。Windows Docker Desktop、外部模型与企业验证脚本待现场确认。

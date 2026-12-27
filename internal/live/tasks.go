@@ -389,7 +389,7 @@ func (a *session) finishTask(tx *sql.Tx) error {
 			for j := len(a.Items) - 1; j >= 0; j-- {
 				m := a.Items[j]
 				if m.ExecutionID == t.ExecutionID && m.Role == "assistant" && m.State == "complete" {
-					t.State, t.Summary = assessAnalysis(m.Text)
+					t.State, t.Summary = a.assessWorker(t, m.Text)
 					break
 				}
 			}

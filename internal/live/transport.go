@@ -142,6 +142,26 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 			}
 		}
 	}()
+	tools := make(chan frame, 8)
+	if a.WorkerAccess != "" {
+		s.wg.Add(1)
+		go func() {
+			defer s.wg.Done()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case f := <-tools:
+					response := s.workerCall(ctx, a, l, f)
+					select {
+					case <-ctx.Done():
+						return
+					case l.out <- response:
+					}
+				}
+			}
+		}()
+	}
 	queries := map[string]*readQuery{}
 	pending := map[string]waiting{}
 	defer func() {
@@ -168,7 +188,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 		return json.NewEncoder(in).Encode(msg) == nil
 	}
-	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.147"}, "capabilities": object{"experimentalApi": true}}}) {
+	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.148"}, "capabilities": object{"experimentalApi": true}}}) {
 		return
 	}
 	for {
@@ -191,7 +211,10 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 			}
 			var c action
 			if f.Method == "item/tool/call" && len(f.ID) > 0 && a.WorkerAccess != "" {
-				if !send(s.workerCall(a, l, f)) {
+				select {
+				case tools <- f:
+				default:
+					reason = "子会话工具队列繁忙，请核对任务"
 					return
 				}
 				continue

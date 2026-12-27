@@ -2,6 +2,7 @@ package live
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"go/parser"
@@ -15,12 +16,14 @@ import (
 )
 
 type WorkerFact struct {
+	Destination, Snapshot, Image                          string
+	Exit                                                  int
 	ExecutionID, CallID, Tool, Path, Before, After, Check string
 }
 
 type repoRequest struct {
-	Path, Query, Before, After string
-	Start                      int
+	Destination, Path, Query, Before, After, Profile string
+	Start                                            int
 }
 
 func workerTools(write bool) []object {
@@ -31,6 +34,8 @@ func workerTools(write bool) []object {
 		tool("repo_check", "Inspect current file syntax (Go or JSON) or basic text integrity. This does not run tests.", object{"path": str}, "path"),
 	}
 	if write {
+		out = append(out, tool("repo_move", "Move an existing source within the task tree to a new name. Supply the original sha256 from repo_read.", object{"path": str, "destination": str, "before": str}, "path", "destination", "before"), tool("repo_remove", "Remove a source in the task tree. Supply the original sha256 from repo_read.", object{"path": str, "before": str}, "path", "before"))
+		out = append(out, tool("repo_test", "Run project tests in an existing offline Linux container. Select go, node, python or project. Check status before claiming success.", object{"profile": object{"type": "string", "enum": []string{"go", "node", "python", "project"}}}, "profile"))
 		out = append(out, tool("repo_edit", "Replace one unique literal before with after, or create a new file with empty before. Use relative project paths only.", object{"path": str, "before": str, "after": str}, "path", "before", "after"))
 	}
 	for _, t := range out {
@@ -179,7 +184,28 @@ func runRepoTool(dir, name string, r repoRequest, write bool, fact *WorkerFact) 
 	}
 	switch name {
 	case "repo_read":
-		return readPage(data, r.Start), nil
+		page := readPage(data, r.Start)
+		page["sha256"] = fact.Before
+		return page, nil
+	case "repo_move", "repo_remove":
+		if !write || r.Before != fact.Before {
+			return nil, stale
+		}
+		if name == "repo_move" {
+			if !projectSource(r.Destination) {
+				return nil, stale
+			}
+			dest := filepath.FromSlash(r.Destination)
+			if err := root.Link(path, dest); err != nil {
+				return nil, err
+			}
+			fact.Destination = r.Destination
+			fact.After = fact.Before
+		}
+		if err := root.Remove(path); err != nil {
+			return nil, err
+		}
+		return object{"removed": r.Path, "destination": fact.Destination}, nil
 	case "repo_check":
 		fact.Check = "text"
 		switch strings.ToLower(filepath.Ext(path)) {
@@ -248,7 +274,7 @@ func runRepoTool(dir, name string, r repoRequest, write bool, fact *WorkerFact) 
 
 // This executes on the session's single App Server reader. No shell, MCP
 // endpoint, credentials or filesystem root can be selected by the model.
-func (s *Service) workerCall(a *session, l *link, frame frame) (out action) {
+func (s *Service) workerCall(ctx context.Context, a *session, l *link, frame frame) (out action) {
 	var call struct {
 		ThreadID, TurnID, CallID, Namespace, Tool string
 		Arguments                                 repoRequest
@@ -298,7 +324,12 @@ func (s *Service) workerCall(a *session, l *link, frame frame) (out action) {
 	if !snapshot.validTree() {
 		return denied
 	}
-	result, err := runRepoTool(snapshot.writeDir(), call.Tool, call.Arguments, write, &fact)
+	var result object
+	if call.Tool == "repo_test" && write {
+		result, err = isolatedTest(ctx, snapshot.writeDir(), call.Arguments.Profile, &fact)
+	} else {
+		result, err = runRepoTool(snapshot.writeDir(), call.Tool, call.Arguments, write, &fact)
+	}
 	if err != nil {
 		return denied
 	}
@@ -317,7 +348,7 @@ func (s *Service) workerCall(a *session, l *link, frame frame) (out action) {
 func (c *DispatchCard) engineeringPrompt(write bool) string {
 	goal := "只读定位。结合实际项目检索、调用链和来源说明根因，禁止改动。"
 	if write {
-		goal = "独立工作树内自主定位、修复和验证。按需调用 repo_search、repo_read、repo_edit 与 repo_check。交付由宿主负责。"
+		goal = "独立工作树内自主定位、修复和验证。按需调用 repo_search、repo_read、repo_edit 与 repo_check。用 repo_test 选择项目测试方式，修正后重新验证。交付由宿主负责。"
 	}
 	return "已确认单项分析与执行。" + goal + "\n问题材料：" + string(encode(c.Sources)) + "\n验收点：" + string(encode(c.Checks)) + "\n依赖：" + string(encode(c.Dependencies)) + "\n已确认决定：" + c.Decision + "\n补充：" + strings.TrimPrefix(c.Requirement, readGoal) + "\n用中文说明证据、原因、实际改动和验证。明确区分静态检查、测试及未验证内容。"
 }
