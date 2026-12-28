@@ -1,0 +1,83 @@
+import { useState, type ReactNode, type RefObject } from 'react'
+import { ChevronDown, MessagesSquare, PencilLine, RotateCcw } from 'lucide-react'
+import { CopyText } from './MessageParts.js'
+
+// Freeze the start of the visible slice while a conversation is open so
+// appending a turn can't remove the paragraph someone is reading.
+export function useTranscript<T>(
+  id: string,
+  items: T[],
+  user: (m: T) => boolean,
+  reader: RefObject<HTMLDivElement | null>,
+  follow: RefObject<boolean>,
+) {
+  const [windows, set] = useState<Record<string, number>>({})
+  const turns = items.flatMap((m, i) => (user(m) ? [i] : []))
+  const offset = windows[id] ?? (turns.length > 12 ? turns.at(-10)! : 0)
+  if (id && turns.length && windows[id] === undefined) set({ ...windows, [id]: offset })
+  const count = turns.filter((i) => i < offset).length
+  function expand() {
+    const node = reader.current
+    follow.current = false
+    if (node) node.scrollTop = 0
+    set({ ...windows, [id]: 0 })
+  }
+  return {
+    offset,
+    visible: offset ? items.slice(offset) : items,
+    earlier:
+      count > 0 ? (
+        <button className="previous-turns" onClick={expand}>
+          <MessagesSquare size={16} />
+          查看之前的 {count} 轮对话
+          <ChevronDown size={16} />
+        </button>
+      ) : null,
+  }
+}
+
+export function UserMessage({
+  text,
+  children,
+  edit,
+}: {
+  text: string
+  children: ReactNode
+  edit?: () => void
+}) {
+  const [full, show] = useState(false)
+  const long = text.length > 300 || text.split('\n', 7).length > 6
+  return (
+    <p className="user-message">
+      <span className={long && !full ? 'trim-prompt' : undefined}>{children}</span>
+      {long && (
+        <button className="expand-prompt" aria-expanded={full} onClick={() => show(!full)}>
+          {full ? '收起消息' : '展开完整消息'}
+        </button>
+      )}
+      {text && (
+        <span className="prompt-tools">
+          <CopyText value={text} label="复制问题" />
+          {edit && (
+            <button title="放入草稿编辑" aria-label="放入草稿编辑" onClick={edit}>
+              <PencilLine size={14} />
+            </button>
+          )}
+        </span>
+      )}
+    </p>
+  )
+}
+
+export function ReplyActions({ text, reuse }: { text: string; reuse?: () => void }) {
+  return (
+    <span className="reply-tools">
+      <CopyText value={text} label="复制回复" />
+      {reuse && (
+        <button title="重新提问 · 放入草稿" aria-label="重新提问" onClick={reuse}>
+          <RotateCcw size={15} />
+        </button>
+      )}
+    </span>
+  )
+}

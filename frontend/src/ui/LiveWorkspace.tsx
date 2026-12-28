@@ -1,3 +1,4 @@
+import { useTranscript, UserMessage, ReplyActions } from './Transcript.js'
 import { Sun, Moon } from 'lucide-react'
 import { InCaption } from './WindowSlots.js'
 import {
@@ -661,6 +662,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     !unconfirmed &&
     !failure
   const messages = session?.Messages ?? []
+  const historySlice = useTranscript(id, messages, (m) => m.Role === 'user', reader, follow)
+  function putInDraft(text: string) {
+    const current = draft.read()
+    draft.set(current ? current + '\n' + text : text)
+    requestAnimationFrame(() => input.current?.focus())
+  }
   const connected = !!features?.Text && !!features?.ReadOnly && (!!id || currentAvailable)
   const showing = !!data && !!(project || id)
   function save() {
@@ -1185,7 +1192,28 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           已关联原会话 · 可续聊，较早消息未展示
                         </small>
                       )}
-                      {messages.map((m, index) => {
+                      {historySlice.earlier}
+                      {historySlice.visible.map((m, relative) => {
+                        const index = relative + historySlice.offset
+                        const sameTool = (n: typeof m | undefined) =>
+                          n?.Role === 'tool' &&
+                          n.Turn === m.Turn &&
+                          n.ExecutionID === m.ExecutionID &&
+                          n.State !== 'unknown'
+                        if (sameTool(m) && sameTool(messages[index - 1])) return null
+                        const extra: string[] = []
+                        if (sameTool(m))
+                          for (let j = index + 1; sameTool(messages[j]); j++)
+                            extra.push(messages[j]!.Text)
+                        const afterTools =
+                          m.Role === 'assistant' &&
+                          messages[index - 1]?.Role === 'tool' &&
+                          messages[index - 1]?.Turn === m.Turn &&
+                          messages[index - 1]?.ExecutionID === m.ExecutionID
+                        const prompt =
+                          m.Role === 'assistant' && index === messages.length - 1
+                            ? [...messages].reverse().find((x) => x.Role === 'user')
+                            : undefined
                         const assignment =
                           m.Assignment ??
                           (index === 0 && session?.TaskID && m.Role === 'user'
@@ -1208,15 +1236,27 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                             data-role={m.Role}
                             data-question={m.Role === 'user' ? m.ID : undefined}
                           >
-                            {m.Role === 'assistant' ? (
-                              <Speaker id={agentId} name={agentLabel} model={m.Model || ''} />
+                            {(m.Role === 'assistant' && !afterTools) || m.Role === 'tool' ? (
+                              <Speaker
+                                id={agentId}
+                                name={agentLabel}
+                                model={
+                                  m.Model ||
+                                  (m.Role === 'tool' &&
+                                  messages[index + 1 + extra.length]?.Turn === m.Turn &&
+                                  messages[index + 1 + extra.length]?.Role === 'assistant'
+                                    ? messages[index + 1 + extra.length]?.Model
+                                    : '') ||
+                                  ''
+                                }
+                              />
                             ) : m.Role === 'result' ? (
                               <div>执行结果</div>
                             ) : null}
                             {m.Role === 'tool' ? (
-                              <ToolTrace text={m.Text} />
+                              <ToolTrace text={m.Text} more={extra} />
                             ) : m.Role === 'user' || m.Role === 'guide' ? (
-                              <p className="user-message">
+                              <UserMessage text={m.Text} edit={() => putInDraft(m.Text)}>
                                 {m.Role === 'guide' && (
                                   <small>
                                     <Zap size={14} />
@@ -1227,10 +1267,22 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                                 {m.State !== 'recorded' && label[m.State] && (
                                   <small>{label[m.State]}</small>
                                 )}
-                              </p>
+                              </UserMessage>
                             ) : m.Role === 'assistant' &&
                               !(planning && m.ExecutionID === change.ExecutionID) ? (
-                              <LiveReply text={m.Text} visit={visit} />
+                              <>
+                                <LiveReply
+                                  text={m.Text}
+                                  visit={visit}
+                                  streaming={m.State === 'streaming'}
+                                />
+                                {m.Text && m.State !== 'streaming' && (
+                                  <ReplyActions
+                                    text={m.Text}
+                                    reuse={prompt?.Text ? () => putInDraft(prompt.Text) : undefined}
+                                  />
+                                )}
+                              </>
                             ) : (
                               <p>{planning && m.Role === 'assistant' ? '正在准备方案…' : m.Text}</p>
                             )}
@@ -1265,7 +1317,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                       )}
                     </div>
                   </div>
-                  <QuestionTimeline key={id} reader={reader} follow={follow} messages={messages} />
+                  <QuestionTimeline
+                    key={id}
+                    reader={reader}
+                    follow={follow}
+                    messages={historySlice.visible}
+                  />
                 </div>
               )}
               <div className={id ? 'write-space' : 'draft'}>

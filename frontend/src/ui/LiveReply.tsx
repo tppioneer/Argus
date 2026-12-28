@@ -133,12 +133,19 @@ export const LiveReply = memo(function LiveReply({
           ),
           p: ({ children }) => <p>{pieces(children)}</p>,
           code: ({ children }) => <code>{pieces(String(children))}</code>,
-          pre: ({ children }) => {
+          pre: ({ node, children }) => {
+            const child = node?.children[0]
+            const meta = child?.type === 'element' ? child.data?.meta : undefined
+            const filename =
+              typeof meta === 'string'
+                ? meta.match(/^(?:title=|filename=)?["']?([^"'\s]+\.[A-Za-z0-9]+)["']?$/)?.[1]
+                : undefined
             const code = Children.toArray(children)[0]
             if (!isValidElement<{ className?: string; children: ReactNode }>(code))
               return <pre>{children}</pre>
             return (
               <MessageBlock
+                filename={filename}
                 streaming={streaming}
                 lang={code.props.className?.replace(/^language-/, '') || ''}
                 text={String(code.props.children).replace(/\n$/, '')}

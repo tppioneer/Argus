@@ -1,3 +1,4 @@
+import { useTranscript, UserMessage, ReplyActions } from './Transcript.js'
 import { InCaption } from './WindowSlots.js'
 import { SessionMenu } from './SessionMenu.js'
 import { AgentReply } from './PerformanceReply.js'
@@ -64,6 +65,7 @@ export function Thread({
   }
   const reader = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
+  const historySlice = useTranscript(id, messages, (m) => m.role === 'user', reader, follow)
   const [below, setBelow] = useState(false)
   function track() {
     const el = reader.current!
@@ -202,7 +204,9 @@ export function Thread({
                 </section>
               </>
             )}
-            {messages.map((m, index) => {
+            {historySlice.earlier}
+            {historySlice.visible.map((m, relative) => {
+              const index = relative + historySlice.offset
               if (m.transfer)
                 return (
                   <HandoffCard
@@ -224,7 +228,7 @@ export function Thread({
                 return (
                   <Fragment key={m.id}>
                     {index === resultIndex && results}
-                    <p className="user-message">
+                    <UserMessage text={m.text}>
                       {m.submission && (
                         <small className="commit-meta">
                           <GitBranch size={14} />
@@ -240,13 +244,18 @@ export function Thread({
                         </small>
                       )}
                       {m.text}
-                    </p>
+                    </UserMessage>
                   </Fragment>
                 )
               if (m.role === 'tool') {
+                if (messages[index - 1]?.role === 'tool') return null
+                const extra: string[] = []
+                for (let j = index + 1; messages[j]?.role === 'tool'; j++)
+                  extra.push(messages[j]!.text)
                 const toolKey = JSON.stringify([id, m.id])
                 return (
                   <ToolTrace
+                    more={extra}
                     key={m.id}
                     text={m.text}
                     open={nav.expandedTools.has(toolKey)}
@@ -280,6 +289,7 @@ export function Thread({
                   >
                     {m.rich === 'login-example' && <RichReply nav={nav} />}
                   </AgentReply>
+                  {!active && m.text && <ReplyActions text={m.text} />}
                 </section>
               )
             })}

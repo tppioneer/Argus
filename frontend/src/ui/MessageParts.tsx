@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Copy, Check, FileSearch, ChevronRight, ExternalLink, FileCode2 } from 'lucide-react'
+import {
+  WrapText,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Check,
+  FileSearch,
+  ChevronRight,
+  ExternalLink,
+  FileCode2,
+} from 'lucide-react'
 import { AgentIcon } from './Agent.js'
 import { Dialog } from './Controls.js'
 import { highlight } from './Inspector.js'
@@ -15,10 +25,12 @@ export function Speaker({ id, name, model }: { id: string; name: string; model: 
 }
 export function ToolTrace({
   text,
+  more = [],
   open,
   remember,
 }: {
   text: string
+  more?: string[]
   open?: boolean
   remember?: (open: boolean) => void
 }) {
@@ -26,10 +38,15 @@ export function ToolTrace({
     <details className="tool" open={open} onToggle={(e) => remember?.(e.currentTarget.open)}>
       <summary>
         <FileSearch size={16} />
-        工具调用 · {text.split(/[，\n]/)[0]?.slice(0, 65)}
+        {more.length
+          ? '工具调用 · ' + (more.length + 1) + ' 次'
+          : '工具调用 · ' + text.split(/[，\n]/)[0]?.slice(0, 65)}
         <ChevronRight size={14} />
       </summary>
       <p>{text}</p>
+      {more.map((t, i) => (
+        <p key={i}>{t}</p>
+      ))}
     </details>
   )
 }
@@ -128,14 +145,18 @@ function chart(text: string) {
   }
 }
 export function MessageBlock({
+  filename,
   lang,
   text,
   streaming = false,
 }: {
+  filename?: string
   lang: string
   text: string
   streaming?: boolean
 }) {
+  const [wrap, toggle] = useState(false)
+  const [collapsed, fold] = useState(false)
   const [source, show] = useState(false)
   const [diagram, set] = useState('')
   const image = useMemo(() => {
@@ -173,19 +194,42 @@ export function MessageBlock({
   return (
     <div className="message-block">
       <div>
+        {filename && (
+          <span className="code-file">
+            <FileCode2 size={14} />
+            {filename}
+          </span>
+        )}
         <b>{lang || '代码'}</b>
         {image && <button onClick={() => show(!source)}>{source ? '查看图形' : '查看源码'}</button>}
+        {(!image || source) && (
+          <button
+            aria-label="自动换行"
+            title="自动换行"
+            aria-pressed={wrap}
+            onClick={() => toggle(!wrap)}
+          >
+            <WrapText size={15} />
+          </button>
+        )}
         <CopyText label="复制代码" value={text} />
+        <button
+          aria-label={collapsed ? '展开代码' : '收起代码'}
+          title={collapsed ? '展开代码' : '收起代码'}
+          aria-expanded={!collapsed}
+          onClick={() => fold(!collapsed)}
+        >
+          {collapsed ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+        </button>
       </div>
-      {image && !source ? (
+      {collapsed ? null : image && !source ? (
         <MessageImage src={image} alt={lang === 'chart' ? '数据图表' : '流程图'} />
       ) : (
-        <pre>
+        <pre className={wrap ? 'wrap-code' : undefined}>
           <code>
             {text.split('\n').map((line, i) => (
-              <span key={i}>
+              <span className="code-line" key={i} data-line={i + 1}>
                 {highlight(line, lang)}
-                {'\n'}
               </span>
             ))}
           </code>
