@@ -1,5 +1,7 @@
 # Argus 软件设计 · V0.1.0-mock
 
+共享窗口承载会话操作，状态以宿主事件为准。 [V3 设计](../openspec/changes/argus-ui-v3/design.md)
+
 Windows 宿主在创建窗口前恢复布局，真实与 Mock 工作区共享显示偏好。 [V2 设计](../openspec/changes/display-window-v2/design.md)
 
 ZCode 单条恢复按原数据源与线程精确读取，原项目身份、有效分支和进程持有者分别校验。 [ZC-12 设计](../openspec/changes/restore-linked-zcode/design.md) · [验收](../openspec/changes/restore-linked-zcode/tasks.md)

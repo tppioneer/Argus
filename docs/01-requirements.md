@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+V3 窗口、会话状态、结构化阅读与执行中输入区。 [V3 设计](../openspec/changes/argus-ui-v3/design.md)
+
 显示与窗口支持三种阅读排版、四档缩放、拖动项目栏与启动窗口设置。 [V2 设计](../openspec/changes/display-window-v2/design.md)
 
 已关联的 ZCode 桌面会话按原 ID 刷新和续聊，保留本地历史和草稿。 [ZC-12 设计](../openspec/changes/restore-linked-zcode/design.md) · [验收](../openspec/changes/restore-linked-zcode/tasks.md)

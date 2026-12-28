@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+V3 保持原有会话及请求身份校验，新增用量和推理数据按可选能力处理。 [V3 设计](../openspec/changes/argus-ui-v3/design.md)
+
 LocalData 增加 LoadDisplay 和 SaveDisplay，启动位置由宿主管理。 [V2 设计](../openspec/changes/display-window-v2/design.md)
 
 SYNC-09 · [会话不可用原因、归档范围与重试回执](144-local-archive.md)。

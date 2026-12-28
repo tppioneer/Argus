@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## UI-01 至 UI-05 · Windows .168 – .172
+
+按主题、标题栏、侧栏、对话、输入区依次交付。[工单](../openspec/changes/argus-ui-v3/tasks.md) · [验证](../openspec/changes/argus-ui-v3/verification.md) [V3 设计](../openspec/changes/argus-ui-v3/design.md)
+
 ## UI-DISPLAY-01 · Windows 0.6.0.167
 
 V2 排版与窗口。先实现存储和窗口恢复，再接入两套工作区，最后复核桌面截图和发布。 [V2 设计](../openspec/changes/display-window-v2/design.md) · [工单](../openspec/changes/display-window-v2/tasks.md) · [验证](../openspec/changes/display-window-v2/verification.md)
