@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## UI-CHAT-01 · Windows 0.6.0.166
+
+普通聊天与 Bot 对话正文统一为 15px / 27px，保留项目列表和侧边栏排版。[设计](../openspec/changes/unify-chat-typography/design.md) · [验收](../openspec/changes/unify-chat-typography/tasks.md) · [渲染复核](../openspec/changes/unify-chat-typography/verification.md)
+
 ## FIX-65 · Windows 0.6.0.165
 
 #65 · 统一 Bot 回执和总结排版，句尾与来源成组换行。[渲染复核](../openspec/changes/align-bot-sources/verification.md) · [设计](../openspec/changes/align-bot-sources/design.md) · [验收](../openspec/changes/align-bot-sources/tasks.md)

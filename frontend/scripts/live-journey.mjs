@@ -10,6 +10,14 @@ import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 
+async function verifyChatBody(locator) {
+  const metrics = await locator.evaluate(el => {
+    const style = getComputedStyle(el)
+    return [style.fontSize, style.lineHeight]
+  })
+  assert.deepEqual(metrics, ['15px', '27px'])
+}
+
 async function verifyBotMenu(page, capture, withHistory) {
   const parent = page.locator('.project-bots .bot-options')
   const buttons = parent.locator('button')
@@ -768,6 +776,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.getByRole('button', { name: '断开连接' }).waitFor()
       assert.equal(calls, 4)
       assert.equal(await page.locator('[data-role=user]').count(), 3)
+      await verifyChatBody(page.locator('[data-role=user] .user-message').last())
+      await verifyChatBody(page.locator('[data-role=assistant] .live-rich p').last())
       await capture('codex-resume')
       const permissions = footer.getByRole('combobox', { name: '会话权限', exact: true })
       await permissions.click()
@@ -1358,6 +1368,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await fragment.getByRole('heading', { name: '两张单可以合并排查' }).waitFor()
       assert.equal(await fragment.locator('strong').innerText(), '从详情返回列表')
       await page.locator('.bot-tool-trace').filter({hasText:'list_agents'}).first().waitFor()
+      await verifyChatBody(page.locator('.bot-user').last())
+      await verifyChatBody(fragment.locator('strong'))
       await capture('codex-bot-stream')
       finishDiscussion()
       const answerMD = page.locator('.bot-text:not(.bot-stream)').filter({ hasText: '两张单可以合并排查' })
@@ -1365,6 +1377,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.equal(await answerMD.count(), 1)
       assert.equal(await answerMD.locator('tbody tr').count(), 2)
       assert.equal(await answerMD.locator('ol li').count(), 2)
+      await verifyChatBody(answerMD.locator('ol li').first())
       assert.match(await answerMD.locator('blockquote').innerText(), /同一根因/)
       assert.equal(await answerMD.getByRole('button', { name: '复制代码' }).count(), 1)
       const bubble = page.locator('.bot-bubble').filter({ has: answerMD })
@@ -1428,6 +1441,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         assert.ok(layout.offset < 9 && layout.inline, JSON.stringify(layout))
         assert.equal(layout.lines, 1)
         assert.equal(layout.lineHeight, layout.receiptHeight)
+        await verifyChatBody(receipts.locator('.bot-finding .live-rich p').first())
+        await verifyChatBody(receipts.locator('.bot-excerpt .live-rich p').first())
         assert.match(await receipts.innerText(), /已核对 3 项执行回执，另有 2 项未执行/)
         assert.equal(await receipts.locator('.receipt-title').count(),3)
         assert.equal(await receipts.locator('.bot-finding:has([data-kind=inference]) .finding-sources button').count(),reviewReceipt?2:3)

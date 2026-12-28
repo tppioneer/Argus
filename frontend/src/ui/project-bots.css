@@ -656,11 +656,18 @@ dialog[open]:has(> .bot-roles) {
   }
 }
 .bot-user,
+.bot-bubble > .bot-text {
+  font-size: var(--argus-chat-body-size);
+  line-height: var(--argus-chat-body-line-height);
+}
+.bot-user,
 .bot-text {
   white-space: pre-wrap;
-  line-height: 1.75;
   overflow-wrap: anywhere;
   user-select: text;
+}
+.bot-summary header .bot-text {
+  line-height: 1.75;
 }
 .bot-user {
   background: color-mix(in srgb, var(--accent) 9%, var(--argus-chat-bg));

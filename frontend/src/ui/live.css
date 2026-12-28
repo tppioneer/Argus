@@ -67,10 +67,13 @@
   color: var(--muted);
 }
 .live-stream p {
-  line-height: 1.75;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 15px;
+}
+.live-stream p,
+.live-stream .live-rich li {
+  font-size: var(--argus-chat-body-size);
+  line-height: var(--argus-chat-body-line-height);
 }
 .live-stream [data-role='user'],
 .live-stream [data-role='guide'] {

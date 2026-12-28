@@ -35,6 +35,13 @@
   gap: 9px;
   line-height: 24px;
 }
+.conversation .user-message,
+.conversation .reply > p,
+.conversation .performance-reply > p,
+.conversation .reply > :is(.live-rich, .reply-explanation) :is(p, li, blockquote) {
+  font-size: var(--argus-chat-body-size);
+  line-height: var(--argus-chat-body-line-height);
+}
 .conversation .user-message {
   padding: 11px 17px;
   border-radius: 18px;
