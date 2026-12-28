@@ -1,0 +1,19 @@
+large
+  s_8618c2bee07940::t_77fae4800aadbb 1-700
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "11d442314b05cec62b2d2d50fcdee6d9dd92de5f",
+  "prompts": {},
+  "sessions": {
+    "s_8618c2bee07940": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bc7b-4ff9-71e3-a48e-24f0d7db5a69",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Integration Test <integration@example.invalid>"
+    }
+  }
+}
