@@ -1,3 +1,16 @@
+import { Sun, Moon } from 'lucide-react'
+import { InCaption } from './WindowSlots.js'
+import {
+  Ellipsis,
+  Unplug,
+  RefreshCw,
+  Link2Off,
+  Settings,
+  FolderGit2,
+  CircleCheck,
+  LoaderCircle,
+  ShieldAlert,
+} from 'lucide-react'
 import { SessionAccessPicker } from './SessionAccess.js'
 import { useBoards } from './Boards.js'
 import { liveBoards } from '../client/boards.js'
@@ -104,6 +117,8 @@ type Props = {
 }
 export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Props) {
   const { drafts } = memory
+  const dark =
+    theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme:dark)').matches)
   const [data, setData] = useState<Awaited<ReturnType<typeof livePort.snapshot>>>()
   const update = useCallback((next: Awaited<ReturnType<typeof livePort.snapshot>>) => {
     setData((old) => (old && old.Seq > next.Seq ? old : next))
@@ -986,138 +1001,173 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 />
               )}
               {id && (
-                <div className="live-bar">
-                  {wb.back}
-                  {session && (
-                    <SessionActions
-                      sync={sync}
-                      key={session.ID}
-                      s={session}
-                      projects={projects}
-                      busy={busy}
-                    />
-                  )}
-                  <small title={session?.Workspace || directory}>
-                    {project?.Name ?? '未关联项目'}
-                    {session?.TaskBranch &&
-                      ' · ' +
-                        session.TaskBranch +
-                        (session.Workspace ? ' · ' + session.Workspace : ' · 批准后创建')}
-                  </small>
-                  <span>
-                    {pending?.Blocking
-                      ? '等待答复'
-                      : wb.receipt
-                        ? '等待回执'
-                        : state === 'ready'
-                          ? ''
-                          : label[state]}
-                  </span>
-                  <button
-                    className="guide icon-action"
-                    title="执行记录"
-                    aria-label="执行记录"
-                    onClick={() => open('records')}
-                  >
-                    <History size={16} />
-                  </button>
-                  {change?.After && (
+                <InCaption>
+                  <div className="live-bar" data-state={state}>
+                    {wb.back}
+                    {session && (
+                      <SessionActions
+                        sync={sync}
+                        key={session.ID}
+                        s={session}
+                        projects={projects}
+                        busy={busy}
+                      />
+                    )}
+                    <span className="caption-state" title={session?.Workspace || directory}>
+                      {pending?.Blocking ? (
+                        <>
+                          <ShieldAlert size={15} />
+                          {pending.Permission ? '等待授权' : '等待答复'}
+                        </>
+                      ) : wb.receipt ? (
+                        '等待回执'
+                      ) : state === 'ready' ? (
+                        <>
+                          <CircleCheck size={15} />
+                          已连接
+                        </>
+                      ) : (
+                        <>
+                          {state === 'running' && <LoaderCircle size={15} />}
+                          {label[state]}
+                        </>
+                      )}
+                    </span>
+                  </div>
+                </InCaption>
+              )}
+              {id && (
+                <InCaption tools>
+                  <div className="session-controls">
                     <button
                       className="guide icon-action"
-                      title="文件变更"
-                      aria-label="文件变更"
-                      onClick={() => inspect(change.CommandID)}
+                      title="执行记录"
+                      aria-label="执行记录"
+                      onClick={() => open('records')}
                     >
-                      <Files size={16} />
+                      <History size={16} />
                     </button>
-                  )}
-                  {session?.Automatic && (
-                    <button
-                      className="guide icon-action occupancy-trigger"
-                      aria-label="模型占用"
-                      onClick={() => open('occupancy')}
-                    >
-                      <Gauge size={16} aria-hidden="true" />
-                      <span role="tooltip">模型占用</span>
-                    </button>
-                  )}
-                  {state === 'waiting_model' && (
-                    <button
-                      className="guide"
-                      disabled={busy}
-                      onClick={() => void submit('stop', session?.ExecutionID)}
-                    >
-                      取消排队
-                    </button>
-                  )}
-                  {session?.SourceArchived && <small>原端已归档，请在原客户端取消归档并同步</small>}
-                  {session?.Archived && !session.SourceArchived && !session.Cleaned && (
-                    <small>
-                      {session.LocalArchiveReason
-                        ? session.LocalArchiveReason + '，仅恢复本地副本'
-                        : '同时恢复 Argus 和 Codex'}
-                    </small>
-                  )}
-                  {session?.Archived && !session.SourceArchived && (
-                    <button
-                      className="guide"
-                      disabled={session.Cleaned}
-                      onClick={() =>
-                        host('RestoreArchive', session.ID).catch((e) => report(String(e)))
-                      }
-                    >
-                      {session.Cleaned ? '已清理 · 只读' : '恢复归档'}
-                    </button>
-                  )}
-                  {session?.Namespace && !session.Archived && (offline || ready) && (
-                    <>
+                    {change?.After && (
+                      <button
+                        className="guide icon-action"
+                        title="文件变更"
+                        aria-label="文件变更"
+                        onClick={() => inspect(change.CommandID)}
+                      >
+                        <Files size={16} />
+                      </button>
+                    )}
+                    {session?.Automatic && (
+                      <button
+                        className="guide icon-action occupancy-trigger"
+                        aria-label="模型占用"
+                        onClick={() => open('occupancy')}
+                      >
+                        <Gauge size={16} aria-hidden="true" />
+                        <span role="tooltip">模型占用</span>
+                      </button>
+                    )}
+                    {state === 'waiting_model' && (
                       <button
                         className="guide"
                         disabled={busy}
-                        onClick={async () => {
+                        onClick={() => void submit('stop', session?.ExecutionID)}
+                      >
+                        取消排队
+                      </button>
+                    )}
+                    {session?.SourceArchived && (
+                      <small>原端已归档，请在原客户端取消归档并同步</small>
+                    )}
+                    {session?.Archived && !session.SourceArchived && !session.Cleaned && (
+                      <small>
+                        {session.LocalArchiveReason
+                          ? session.LocalArchiveReason + '，仅恢复本地副本'
+                          : '同时恢复 Argus 和 Codex'}
+                      </small>
+                    )}
+                    {session?.Archived && !session.SourceArchived && (
+                      <button
+                        className="guide"
+                        disabled={session.Cleaned}
+                        onClick={() =>
+                          host('RestoreArchive', session.ID).catch((e) => report(String(e)))
+                        }
+                      >
+                        {session.Cleaned ? '已清理 · 只读' : '恢复归档'}
+                      </button>
+                    )}
+                    {offline && !session?.Archived && session?.NativeState === 'missing' && (
+                      <button className="guide" onClick={() => open('missing')}>
+                        确认已在 Codex 删除
+                      </button>
+                    )}
+
+                    <div className="caption-more">
+                      <Dropdown
+                        triggerLabel={<Ellipsis size={19} />}
+                        placement="floating"
+                        label="更多会话操作"
+                        heading="会话操作"
+                        value=""
+                        busy={busy}
+                        options={[
+                          ...(session?.Namespace && !session.Archived && (offline || ready)
+                            ? [
+                                {
+                                  value: 'refresh',
+                                  label: '刷新历史',
+                                  icon: <RefreshCw size={15} />,
+                                },
+                                {
+                                  value: 'detach',
+                                  label: '解除关联',
+                                  disabled: !!queue.length,
+                                  icon: <Link2Off size={15} />,
+                                },
+                              ]
+                            : []),
+                          {
+                            value: 'theme',
+                            label: dark ? '切换到浅色' : '切换到深色',
+                            icon: dark ? <Sun size={15} /> : <Moon size={15} />,
+                          },
+                          { value: 'project', label: '项目管理', icon: <FolderGit2 size={15} /> },
+                          { value: 'settings', label: '设置', icon: <Settings size={15} /> },
+                          ...(ready
+                            ? [
+                                {
+                                  value: 'close',
+                                  label: '断开连接',
+                                  disabled: !!failure,
+                                  icon: <Unplug size={15} />,
+                                },
+                              ]
+                            : []),
+                        ]}
+                        select={async (action) => {
+                          if (action === 'settings') return open('settings')
+                          if (action === 'theme') return setTheme(dark ? 'light' : 'dark')
+                          if (action === 'project') return manage()
+                          if (action === 'close') return void submit('close')
                           lock(true)
                           report('')
                           try {
-                            await host('RefreshNative', id)
+                            if (action === 'refresh') await host('RefreshNative', id)
+                            if (action === 'detach') {
+                              await host('DetachNative', id)
+                              pick(projectID)
+                            }
                           } catch (e) {
                             report(String(e))
                           } finally {
                             lock(false)
                           }
                         }}
-                      >
-                        刷新历史
-                      </button>
-                      <button
-                        className="guide"
-                        disabled={busy || !!queue.length}
-                        onClick={() =>
-                          host('DetachNative', id)
-                            .then(() => pick(projectID))
-                            .catch((e) => report(String(e)))
-                        }
-                      >
-                        解除关联
-                      </button>
-                    </>
-                  )}
-                  {offline && !session?.Archived && session?.NativeState === 'missing' && (
-                    <button className="guide" onClick={() => open('missing')}>
-                      确认已在 Codex 删除
-                    </button>
-                  )}
-
-                  {ready && (
-                    <button
-                      className="guide"
-                      disabled={busy || failure}
-                      onClick={() => submit('close')}
-                    >
-                      <Plug size={14} />
-                      断开连接
-                    </button>
-                  )}
-                </div>
+                      />
+                    </div>
+                  </div>
+                </InCaption>
               )}
               {id && (
                 <div className="reading-area">

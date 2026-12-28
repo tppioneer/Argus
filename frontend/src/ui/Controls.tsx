@@ -1,6 +1,9 @@
+import { Monitor } from 'lucide-react'
+import { WindowSlots } from './WindowSlots.js'
+import './caption.css'
 import { useDisplay, displayStyle, RailGrip } from './Display.js'
 import { FocusPolicy } from './Focus.js'
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import './pool.css'
 import { ArrowLeft, ChevronRight, History, Search, Minus, PanelLeft, Square, X } from 'lucide-react'
 import type { desktop } from '../client/desktop.js'
@@ -30,8 +33,33 @@ type HeaderProps = {
 }
 export function DesktopFrame({ children, ...header }: HeaderProps & { children: ReactNode }) {
   const { value } = useDisplay()
+  const [title, setTitle] = useState<HTMLDivElement | null>(null)
+  const [tools, setTools] = useState<HTMLDivElement | null>(null)
+  const frame = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (
+        e.ctrlKey &&
+        e.key.toLowerCase() === 'k' &&
+        !e.altKey &&
+        !e.repeat &&
+        !e.isComposing &&
+        !document.querySelector('dialog[open]') &&
+        !frame.current?.hidden
+      ) {
+        const button = frame.current?.querySelector<HTMLButtonElement>('.rail-search:enabled')
+        if (button) {
+          e.preventDefault()
+          button.click()
+        }
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
   return (
     <div
+      ref={frame}
       style={displayStyle(value)}
       data-reading={value.style}
       hidden={header.obscured}
@@ -41,14 +69,16 @@ export function DesktopFrame({ children, ...header }: HeaderProps & { children: 
       data-host={header.controls ? 'windows' : 'preview'}
       data-source={header.live ? 'live' : 'mock'}
     >
-      <Titlebar {...header} />
-      {children}
+      <Titlebar {...header} titleRef={setTitle} toolsRef={setTools} />
+      <WindowSlots.Provider value={{ title, tools }}>{children}</WindowSlots.Provider>
       {!header.setup && !header.collapsed && <RailGrip />}
     </div>
   )
 }
 
 function Titlebar({
+  titleRef,
+  toolsRef,
   search,
   rehearsal,
   rehearsing,
@@ -67,7 +97,10 @@ function Titlebar({
   pick,
   overview,
   setup,
-}: HeaderProps) {
+}: HeaderProps & {
+  titleRef: (el: HTMLDivElement | null) => void
+  toolsRef: (el: HTMLDivElement | null) => void
+}) {
   const label = collapsed ? '展开项目栏' : '收起项目栏'
   return (
     <header className="titlebar">
@@ -108,14 +141,16 @@ function Titlebar({
             )
           ) : (
             <>
-              <button onClick={pick}>项目</button>
+              {!project && <button onClick={pick}>项目</button>}
               {project && (
                 <>
-                  <ChevronRight />
-                  <button onClick={overview}>{project}</button>
+                  <button className="caption-project" title={project} onClick={overview}>
+                    {project}
+                  </button>
                 </>
               )}
-              <ChevronRight />
+              <span className="slash">/</span>
+              <div className="caption-title" ref={titleRef} />
               <b>{page}</b>
             </>
           )}
@@ -131,11 +166,13 @@ function Titlebar({
         >
           <Search size={16} />
           <span>搜索</span>
+          <kbd>Ctrl K</kbd>
         </button>
       )}
       {!setup && !rehearsing && (
         <FocusPolicy continuous={reminder} change={setReminder} busy={busy} compact />
       )}
+      <div className="caption-tools" ref={toolsRef} />
       {rehearsal && (
         <button className="rehearsal-toggle" disabled={busy} onClick={rehearsal}>
           {rehearsing ? '退出体验' : 'Mock 体验'}
@@ -150,7 +187,13 @@ function Titlebar({
           aria-label={live ? '切换到 Mock' : '使用本机 Agent'}
           title={live ? '切换到 Mock，后台对话继续运行' : '使用本机 Agent'}
         >
-          {live ? '本机 Agent' : 'Mock · 模拟数据'} <ChevronRight size={14} />
+          {live ? (
+            <Monitor size={15} />
+          ) : (
+            <>
+              Mock · 模拟数据 <ChevronRight size={14} />
+            </>
+          )}
         </button>
       ) : (
         <span className="mock">Mock · 模拟数据</span>

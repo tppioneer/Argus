@@ -1,3 +1,4 @@
+import { InCaption } from './WindowSlots.js'
 import { SessionMenu } from './SessionMenu.js'
 import { AgentReply } from './PerformanceReply.js'
 import { Allocation } from './Allocation.js'
@@ -135,35 +136,37 @@ export function Thread({
   const live = (
     <div className="thread-split" inert={!!past}>
       <div className="conversation">
-        <header className="toolbar thread-title">
-          {back}
-          <SessionMenu key={session.id} session={session} nav={nav} />
-          <GitBranch size={15} />
-          {session.archivedBranch ?? (session.reclaimed ? '原分支未记录' : project.branch)}
-          {session.planPausedUntil ? (
-            <span className="status waiting">额度暂停</span>
-          ) : session.assignment ? (
-            <span className="status waiting">待分配</span>
-          ) : running ? (
-            <span className="status running" role="status">
-              <LoaderCircle size={15} />
-              {nav.stopping
-                ? '停止中'
-                : session.preparingReport
-                  ? '生成报告中'
-                  : session.phase === 'analysis'
-                    ? '只读分析中'
-                    : '修复中'}
-            </span>
-          ) : (
-            <Status status={status} />
-          )}
-          {session.automatic && session.schedule?.assigned && (
-            <button className="allocation-link" onClick={() => showAllocation(true)}>
-              模型占用
-            </button>
-          )}
-        </header>
+        <InCaption>
+          <header className="toolbar thread-title">
+            {back}
+            <SessionMenu key={session.id} session={session} nav={nav} />
+            <GitBranch size={15} />
+            {session.archivedBranch ?? (session.reclaimed ? '原分支未记录' : project.branch)}
+            {session.planPausedUntil ? (
+              <span className="status waiting">额度暂停</span>
+            ) : session.assignment ? (
+              <span className="status waiting">待分配</span>
+            ) : running ? (
+              <span className="status running" role="status">
+                <LoaderCircle size={15} />
+                {nav.stopping
+                  ? '停止中'
+                  : session.preparingReport
+                    ? '生成报告中'
+                    : session.phase === 'analysis'
+                      ? '只读分析中'
+                      : '修复中'}
+              </span>
+            ) : (
+              <Status status={status} />
+            )}
+            {session.automatic && session.schedule?.assigned && (
+              <button className="allocation-link" onClick={() => showAllocation(true)}>
+                模型占用
+              </button>
+            )}
+          </header>
+        </InCaption>
         {allocation && (
           <Allocation
             nav={nav}

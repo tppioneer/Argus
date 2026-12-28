@@ -690,7 +690,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('[data-role=guide]').getByText(guide).waitFor()
       release()
       await page.locator('[data-role=user]').getByText(queued).waitFor()
-      await page.getByRole('button', { name: '断开连接' }).waitFor()
+      await page.locator('.live-bar[data-state="ready"]').waitFor()
       assert.equal(calls, 3)
       await capture('codex-queued')
       const state = await page.evaluate(() =>
@@ -769,8 +769,9 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         assert.equal(calls, 3)
         await fixtureArchive(false)
         await click('重新核对')
-        await page.getByRole('button', { name: '断开连接' }).waitFor()
-        await click('断开连接')
+        await page.locator('.live-bar[data-state="ready"]').waitFor()
+        await page.getByRole('combobox', {name:'更多会话操作'}).click()
+        await page.getByRole('option',{name:'断开连接'}).click()
         await recover.waitFor()
       }
       assert.equal(calls, 3)
@@ -785,7 +786,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         .locator('[data-role=assistant]')
         .getByText('补充检查重试次数和用户提示是否一致。')
         .waitFor()
-      await page.getByRole('button', { name: '断开连接' }).waitFor()
+      await page.locator('.live-bar[data-state="ready"]').waitFor()
       assert.equal(calls, 4)
       assert.equal(await page.locator('[data-role=user]').count(), 3)
       await verifyChatBody(page.locator('[data-role=user] .user-message').last())
@@ -831,7 +832,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await capture('codex-inbox')
       await panel.getByRole('button', { name: '确认并继续' }).click()
       await page.locator('.live-receipt').getByText('已确认', { exact: true }).waitFor()
-      await page.getByRole('button', { name: '断开连接' }).waitFor()
+      await page.locator('.live-bar[data-state="ready"]').waitFor()
       await page.locator('.write-space textarea:focus').waitFor()
       assert.deepEqual(
         await input.evaluate((el) => [
@@ -850,7 +851,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('.live-history button').first().click()
       await page.locator('.live-receipt').getByText('已确认', { exact: true }).waitFor()
       await click('恢复连接')
-      await page.getByRole('button', { name: '断开连接' }).waitFor()
+      await page.locator('.live-bar[data-state="ready"]').waitFor()
       assert.equal(calls, 6)
       assert.equal(await page.locator('.live-receipt').count(), 1)
       await capture('codex-decision-reopen')
