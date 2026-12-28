@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+OrganizeIndex(id, action, value) 整理未打开条目。OrganizeSession 增加 remove。SubscriptionView.Past 返回未加载正文的已归档索引。 [SYNC-08 设计](../openspec/changes/manage-synced-sessions/design.md) · [验收](../openspec/changes/manage-synced-sessions/tasks.md)
+
 ## Windows 0.6.0.158
 
 [原生授权与 Bot 管理](138-native-permissions.md) 更新 Decision、Task、ExecutionResult，增加 BotCounts 和 DeleteBot。原有记录的新增字段为空或使用兼容默认值。旧版仅只读执行及固定并发的约定由本次变更替代。

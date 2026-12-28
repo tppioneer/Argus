@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## SYNC-08 · Windows 0.6.0.159
+
+按归档证据、本地管理、界面联动、重启和重复同步验收顺序推进。 [SYNC-08 设计](../openspec/changes/manage-synced-sessions/design.md) · [验收](../openspec/changes/manage-synced-sessions/tasks.md)
+
 ## Windows 0.6.0.158 · [原生权限与 Bot 管理](../openspec/changes/restore-native-agent-permissions/tasks.md)
 
 已实现 #61、#62 卡片统计、并发和删除，#59 连接诊断和手动重试，#58、#60 原生权限和待处理。主控继续只编排。见[实施与验证](138-native-permissions.md)。

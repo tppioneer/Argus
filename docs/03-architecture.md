@@ -1,5 +1,7 @@
 # Argus 软件设计 · V0.1.0-mock
 
+会话索引与本地绑定分层管理，原端状态需明确证据，移除优先。 [SYNC-08 设计](../openspec/changes/manage-synced-sessions/design.md) · [验收](../openspec/changes/manage-synced-sessions/tasks.md)
+
 [ZCode 桌面版接入、会话互通与验收](137-zcode-desktop.md) · ZC-02 至 ZC-07
 
 [BT-01–12 · Bot 架构增量（规划）](63-my-bot-architecture.md#bt)　复用内置 MCP、调度、会话、工作树、Git 与事务事件。主控只编排，执行者按目标使用已核实能力，Go 宿主负责绑定、隔离、交付和结算。见[接口契约](05-contract.md#bt-contract)与[存储](07-storage.md#bt-storage)。仅限新 Bot 任务。

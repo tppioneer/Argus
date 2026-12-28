@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+五款 Agent 的同步会话在首次打开前即可整理，支持原端归档跟随和持久本地移除。 [SYNC-08 设计](../openspec/changes/manage-synced-sessions/design.md) · [验收](../openspec/changes/manage-synced-sessions/tasks.md)
+
 [ZCode 桌面版接入、会话互通与验收](137-zcode-desktop.md) · ZC-02 至 ZC-07
 
 [BT-01–12 · 我的 Bot 目标授权与自主执行（规划）](135-bot-autonomous-execution.md)　用户通过对话明确目标和交付去向。主控强制委派，子 Agent 在已确认的范围内自主读仓、修复和验证。明确多项可一次下发，只要方案则停在预览。独立追加重新确定授权。只在需要用户判断时打断，交付前展示范围，卡片可追溯证据。新任务交互以[BT 方案](63-my-bot-architecture.md#bt)为准。
