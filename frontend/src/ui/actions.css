@@ -1,7 +1,6 @@
 .quick-wheel {
-  /* Keep the closed hub inside the existing gutter beside the 658px message column.
-     On wide layouts preserve the design's center, 85px from the right edge. */
-  --hub-center: clamp(35px, calc(25cqw - 158px), 85px);
+  /* Center the hub in the gutter beside the reading column. */
+  --hub-center: clamp(35px, (100cqw - var(--reading-width)) / 4, 85px);
   --hub-size: 40px;
   position: absolute;
   width: var(--hub-size);

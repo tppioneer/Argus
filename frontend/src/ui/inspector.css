@@ -188,8 +188,8 @@
   .thread-split:has(.inspector) .conversation {
     --compose-width: 94%;
   }
-  .thread-split:has(.inspector) .conversation .reader article {
-    width: 94%;
+  .thread-split:has(.inspector) .conversation .reader > article {
+    width: min(var(--reading-width), 94%);
   }
   .thread-split:has(.inspector) .write-space .composer small {
     display: none;

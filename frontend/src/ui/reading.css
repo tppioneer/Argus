@@ -1,5 +1,6 @@
 /* Reading preferences never change navigation or the composer. */
 .window {
+  --reading-width: 768px;
   --reading-code: 13px;
   --reading-table: 14px;
   --reading-ink: light-dark(#0d0d0d, #f6f6f6);
@@ -20,11 +21,12 @@
   --reading-table: 15px;
 }
 .live .live-stream {
-  width: min(768px, 100% - 52px);
   gap: 18px;
 }
-.conversation .reader article {
-  width: min(768px, 100% - 52px);
+/* Leave the closed action wheel clear of messages and decision cards. */
+.live .live-stream,
+.conversation .reader > article {
+  width: min(var(--reading-width), 100% - 120px);
 }
 .live .live-stream .tool summary {
   gap: 6px;
@@ -52,7 +54,7 @@
   padding-left: 0;
 }
 .window .bot-scroll {
-  padding-inline: max(26px, (100% - 768px) / 2);
+  padding-inline: max(26px, (100% - var(--reading-width)) / 2);
 }
 .bot-scroll .bot-bubble > .guide {
   margin-top: 9px;
