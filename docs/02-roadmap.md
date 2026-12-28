@@ -2,7 +2,7 @@
 
 ## ZC-08 至 ZC-11 · Windows 0.6.0.162
 
-依次完成占用核实和恢复、凭据请求协商、自定义模型与 MCP 依赖核对、诊断提示与主流程交付。 [ZC-08 至 ZC-11 设计](../openspec/changes/recover-zcode-session/design.md) · [验收](../openspec/changes/recover-zcode-session/tasks.md)
+已完成占用核实和恢复、凭据请求协商、自定义模型与 MCP 依赖核对、诊断提示和主流程验证。[实施与现场复核](142-zcode-recovery.md) · [ZC-08 至 ZC-11 设计](../openspec/changes/recover-zcode-session/design.md) · [验收](../openspec/changes/recover-zcode-session/tasks.md)
 
 ## AG-29 至 AG-34 · Windows 0.6.0.161
 

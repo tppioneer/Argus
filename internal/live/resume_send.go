@@ -65,13 +65,16 @@ func (n *nativeTurn) submitPrompt() {
 	n.attempt.resolve("")
 	n.attempt = nil
 }
-func (a *session) failRestore(why string) {
+func (a *session) markUnsent() {
 	for j := range a.Items {
 		if a.Items[j].ExecutionID == a.ExecutionID && a.Items[j].Role == "user" {
 			a.Items[j].State = "unsent"
 			a.dirty[j] = true
 		}
 	}
+}
+func (a *session) failRestore(why string) {
+	a.markUnsent()
 	a.accessChoice = ""
 	a.clearProcessAccess()
 	a.checkCancel = nil

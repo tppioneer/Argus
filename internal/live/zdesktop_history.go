@@ -19,7 +19,26 @@ const zCatalogSession = `task_type='interactive' AND time_deleted IS NULL
  AND parent_id IS NULL AND workspace_id IS NULL AND revert IS NULL`
 const zLocalSession = zCatalogSession + " AND time_archived IS NULL"
 
-var errZBusy = errors.New("ZCode 正在使用这个会话，请在原窗口结束任务并释放该会话后重试。其他会话可继续使用")
+// These messages cross the UI boundary. Do not include raw protocol
+// errors, runtime IDs, command lines or credential parameters.
+type zNotice string
+
+func (n zNotice) Error() string { return string(n) }
+
+const (
+	errZLocal      zNotice = "Argus 正在处理同一 ZCode 会话，请等当前任务结束后重试"
+	errZBusy       zNotice = "其他 ZCode 进程仍持有此会话，请在原端释放该会话后重试"
+	errZOwner      zNotice = "无法核实 ZCode 会话的持有进程，请检查进程状态和访问权限后重试"
+	errZPending    zNotice = "ZCode 恢复后仍有待处理输入，请先在原端核对消息队列"
+	errZActive     zNotice = "ZCode 原会话仍有执行中或待处理的任务，请在原端核对后继续"
+	errZChanged    zNotice = "原会话已更新，请同步并核对最新消息后再发送"
+	errZCredential zNotice = "ZCode 报告凭据服务不可用。请在桌面版核对当前模型或 MCP 授权，Argus 无法代为访问桌面凭据"
+)
+
+func isZNotice(err error) bool {
+	var notice zNotice
+	return errors.As(err, &notice)
+}
 
 func (i zDesktop) dbPath() string { return filepath.Join(i.base, ".zcode", "cli", "db", "db.sqlite") }
 
@@ -173,8 +192,9 @@ func zReadDialogue(ctx context.Context, tx *sql.Tx, r *nativeRow) error {
 	return nil
 }
 
-// Runtime presence tracks a materialized session, not every ZCode window.
-// Only ignore a dead process or the App Server we just started.
+// Before resume (own == 0), a durable admitted input alone does not
+// establish ownership. Only the native resume operation can reconcile it.
+// On the sending connection (own > 0), require the queue to be settled.
 func (i zDesktop) checkSession(ctx context.Context, thread, dir string, own int, prior []Item) error {
 	return i.readDB(ctx, func(tx *sql.Tx) error {
 		var path string
@@ -184,22 +204,28 @@ func (i zDesktop) checkSession(ctx context.Context, thread, dir string, own int,
 		if e != nil || !samePath(path, dir) {
 			return stale
 		}
-		if held {
-			return errZBusy
-		}
 		rows, e := tx.QueryContext(ctx, "SELECT process_id FROM session_runtime_presence WHERE session_id=?", thread)
 		if e != nil {
-			return e
+			return errZOwner
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var pid int
-			if rows.Scan(&pid) != nil || pid <= 0 || pid != own && zProcessRunning(pid) {
-				return errZBusy
+			if rows.Scan(&pid) != nil || pid <= 0 || uint64(pid) > 1<<32-1 {
+				return errZOwner
+			}
+			if pid == own {
+				continue
+			}
+			if err := checkZProcess(pid); err != nil {
+				return err
 			}
 		}
-		if e = rows.Err(); e != nil {
-			return e
+		if rows.Err() != nil {
+			return errZOwner
+		}
+		if own > 0 && held {
+			return errZPending
 		}
 		if prior != nil {
 			r := nativeRow{thread: thread}
@@ -218,5 +244,3 @@ func (i zDesktop) checkSession(ctx context.Context, thread, dir string, own int,
 		return nil
 	})
 }
-
-var errZChanged = errors.New("原会话已更新，请同步并核对最新消息后再发送")

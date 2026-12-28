@@ -154,7 +154,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 				if errors.As(err, &rpc) {
 					a.Notice = rpc.Error()
 				}
-				if err != nil && (strings.Contains(err.Error(), "模型") || errors.Is(err, errZPermission) || errors.Is(err, errZBusy) || errors.Is(err, errZChanged)) {
+				if err != nil && (strings.Contains(err.Error(), "模型") || errors.Is(err, errZPermission) || isZNotice(err)) {
 					a.Notice = err.Error()
 				}
 			}
@@ -171,13 +171,18 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 		}
 		if n.attempt != nil {
 			reason := "未能恢复原线程，请核对登录、模型和原安装"
-			if errors.Is(err, errZBusy) || errors.Is(err, errZChanged) || errors.Is(err, errAccessReceipt) {
+			if isZNotice(err) || errors.Is(err, errAccessReceipt) {
 				reason = err.Error()
 			}
 			a.failRestore(reason)
 			s.commit(a, nil)
 			n.attempt.resolve(a.Notice)
 			return
+		}
+		// A refused restore or pre-send ownership check must not extend
+		// the local transcript used to verify the next ZCode continuation.
+		if n.agent == "zcode" && err != nil && !n.promptSent {
+			a.markUnsent()
 		}
 		if x := a.change(); x != nil && x.State == "planning" {
 			if state == "completed" {

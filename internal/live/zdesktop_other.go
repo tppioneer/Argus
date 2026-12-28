@@ -10,11 +10,19 @@ import (
 
 func zDesktopPaths() []string       { return nil }
 func zDesktopVersion(string) string { return "" }
-func zProcessRunning(pid int) bool {
-	p, e := os.FindProcess(pid)
-	if e != nil {
-		return true
+func checkZProcess(pid int) error {
+	p, err := os.FindProcess(pid)
+	if err != nil {
+		return errZOwner
 	}
-	err := p.Signal(syscall.Signal(0))
-	return !errors.Is(err, os.ErrProcessDone) && !errors.Is(err, syscall.ESRCH)
+	defer p.Release()
+	err = p.Signal(syscall.Signal(0))
+	switch {
+	case errors.Is(err, os.ErrProcessDone), errors.Is(err, syscall.ESRCH):
+		return nil
+	case err != nil:
+		return errZOwner
+	default:
+		return errZBusy
+	}
 }

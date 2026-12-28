@@ -53,13 +53,18 @@ type zSnapshot struct {
 		ActiveTurnID            string
 	}
 }
+
+func (s *zSnapshot) active() bool {
+	return s.Runtime.ActiveTurnID != "" || s.Session.Status == "running" || s.Session.Status == "waiting" || s.Session.Status == "paused"
+}
+
 type zEvent struct {
 	EventID, SessionID, TurnID, Type string
 	Seq                              int64
 	Payload                          struct {
 		Kind, Delta, Field, Response, ResultType string
 		ToolCallID, ToolName                     string
-		Error                                    struct{ Code json.RawMessage }
+		Error                                    json.RawMessage
 	}
 }
 
@@ -118,10 +123,16 @@ func (p *zPeer) read(id string, result any) error {
 			if len(f.ID) == 0 {
 				continue
 			}
-			var answer any
+			// A host cipher RPC can be incidental (e.g. MCP discovery). As in
+			// ZC-01.5, decline it by ID, without parsing the credential payload,
+			// acknowledging a user decision or abandoning the original call.
 			if f.Method == "interaction/requestCredentialCipher" {
-				return errors.New("请在 ZCode 桌面版中确认模型授权，当前模型需要桌面凭据桥接")
+				if err := p.write(object{"id": f.ID, "error": object{"code": -32601, "message": "unsupported"}}); err != nil {
+					return err
+				}
+				continue
 			}
+			var answer any
 			if f.Method == "interaction/requestPermission" {
 				if p.permit != nil {
 					answer = p.permit(f.ID, f.Params)
@@ -150,13 +161,42 @@ func (p *zPeer) read(id string, result any) error {
 		if id == "" || string(f.ID) != string(encode(id)) {
 			continue
 		}
-		if len(f.Error) > 0 {
-			return errors.New("ZCode 请求未完成，请核对账号与默认模型")
+		if len(f.Error) > 0 && string(f.Error) != "null" {
+			if zCredentialFailure(f.Error) {
+				return errZCredential
+			}
+			return zNotice("ZCode 请求未完成，请核对原生会话和所选模型")
 		}
 		return json.Unmarshal(f.Result, result)
 	}
 	return io.ErrUnexpectedEOF
 }
+
+// Match only known terminal error codes. A host callback is not proof
+// of a model authorization failure. Never surface free-form error text.
+func zCredentialFailure(raw json.RawMessage) bool {
+	var e struct {
+		Code json.RawMessage
+		Data json.RawMessage
+	}
+	if json.Unmarshal(raw, &e) != nil {
+		return false
+	}
+	var data struct{ Code json.RawMessage }
+	_ = json.Unmarshal(e.Data, &data)
+	for _, v := range []json.RawMessage{e.Code, data.Code} {
+		var code string
+		if json.Unmarshal(v, &code) != nil {
+			continue
+		}
+		switch code {
+		case "CREDENTIAL_SECURE_STORAGE_UNAVAILABLE", "ZCODE_CREDENTIAL_DECRYPT_FAILED", "ZCODE_CREDENTIAL_STORE_CHANGED", "CREDENTIAL_CIPHER_INVALID_PAYLOAD":
+			return true
+		}
+	}
+	return false
+}
+
 func (p *zPeer) call(method string, params object, r any) error {
 	id := uid()
 	if e := p.write(object{"method": method, "id": id, "params": params}); e != nil {
@@ -205,6 +245,9 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 		}
 		return snap.Protocol.Name == "ZCode Protocol" && snap.Protocol.Version == 1 && thread != "" && snap.Session.SessionID == thread && samePath(snap.Session.Workspace.WorkspacePath, dir) && snap.Runtime.ActiveTurnID == ""
 	}
+	if snap.active() {
+		return snap, errZActive
+	}
 	if !valid() {
 		return snap, stale
 	}
@@ -241,7 +284,10 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 		revision := snap.Runtime.StateRevision
 		model := snap.Settings.Model.Current.id()
 		var changed zSnapshot
-		if p.call("session/setMode", object{"sessionId": thread, "mode": p.access, "expectedRevision": revision}, &changed) != nil {
+		if err := p.call("session/setMode", object{"sessionId": thread, "mode": p.access, "expectedRevision": revision}, &changed); err != nil {
+			if errors.Is(err, errZCredential) {
+				return snap, err
+			}
 			return snap, errAccessReceipt
 		}
 		snap = changed
@@ -266,6 +312,9 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 		return snap, stale
 	}
 	snap = *sub.Snapshot
+	if snap.active() {
+		return snap, errZActive
+	}
 	if p.access != "" && !valid() {
 		return snap, errAccessReceipt
 	}
@@ -363,7 +412,7 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 			if n.thread != "" {
 				key := profile.space() + "/" + n.thread
 				if _, busy := zThreadOwners.LoadOrStore(key, true); busy {
-					return "", errZBusy
+					return "", errZLocal
 				}
 				defer zThreadOwners.Delete(key)
 				if err = profile.checkSession(ctx, n.thread, workspace, 0, n.prior); err != nil {
@@ -537,7 +586,7 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 					}
 					label := map[string]string{"scheduled": "等待执行", "started": "执行中", "result": "已返回", "error": "执行失败"}[ev.Payload.Kind]
 					if label != "" {
-						a.put(Item{ID: digest(encode([]string{n.identity, key})), Role: "tool", Turn: a.Turn, State: "recorded", Text: strings.TrimSpace(toolNames[key] + " " + label + " " + string(ev.Payload.Error.Code))})
+						a.put(Item{ID: digest(encode([]string{n.identity, key})), Role: "tool", Turn: a.Turn, State: "recorded", Text: strings.TrimSpace(toolNames[key] + " " + label)})
 					}
 				}
 			case "part.delta", "model.streaming":
@@ -547,7 +596,10 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 					a.put(Item{ID: item, Role: "assistant", Text: body.String(), Turn: a.Turn, State: "streaming"})
 				}
 			case "turn.failed":
-				return errors.New("ZCode 模型未完成")
+				if zCredentialFailure(ev.Payload.Error) {
+					return errZCredential
+				}
+				return zNotice("ZCode 模型未完成本轮对话，请核对所选模型与原端状态。未自动重发")
 			case "turn.completed":
 				if ev.Payload.ResultType == "cancelled" {
 					terminal = "stopped"
@@ -610,6 +662,8 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 		SessionID string
 		Accepted  bool
 	}
+	// After this point a transport failure cannot prove non-delivery.
+	n.promptSent = true
 	n.submitPrompt()
 	e = z.call("session/send", object{"sessionId": n.thread, "content": n.text, "inputId": n.identity}, &ack)
 	if e != nil {

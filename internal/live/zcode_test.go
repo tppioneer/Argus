@@ -109,7 +109,20 @@ func zcodePeer() {
 		}
 	}
 	reply := func(r object) { enc.Encode(object{"id": f.ID, "result": r}) }
+	// Normal host negotiation interleaved with a model call. Nothing
+	// from the cipher service should become a user approval or a message.
+	negotiate := func(id string) {
+		enc.Encode(object{"id": id, "method": "interaction/requestCredentialCipher", "params": object{}})
+		var x struct {
+			ID    string
+			Error struct{ Code int }
+		}
+		if dec.Decode(&x) != nil || x.ID != id || x.Error.Code != -32601 {
+			os.Exit(10)
+		}
+	}
 	read()
+	negotiate("host-setup")
 	resume := f.Method == "session/resume"
 	var start struct {
 		Workspace     object
@@ -155,6 +168,7 @@ func zcodePeer() {
 		enc.Encode(object{"method": "session/event", "params": object{"eventId": uid(), "sessionId": "z", "turnId": "turn", "seq": seq, "type": kind, "payload": p}})
 	}
 	event(cursor+1, "turn.started", object{})
+	negotiate("host-tools")
 	if resume {
 		read()
 		if f.Method != "session/stop" {

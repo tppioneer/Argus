@@ -11,15 +11,42 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-func zProcessRunning(pid int) bool {
-	h, err := windows.OpenProcess(windows.SYNCHRONIZE, false, uint32(pid))
+// Hold one handle for both checks. A PID from a previous desktop
+// instance may now refer to a completely different Windows program.
+func checkZProcess(pid int) error {
+	h, err := windows.OpenProcess(windows.SYNCHRONIZE|windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
+	if err == windows.ERROR_INVALID_PARAMETER {
+		return nil
+	}
 	if err != nil {
-		return err != windows.ERROR_INVALID_PARAMETER
+		return errZOwner
 	}
 	defer windows.CloseHandle(h)
 	state, err := windows.WaitForSingleObject(h, 0)
-	return err != nil || state != windows.WAIT_OBJECT_0
+	if err != nil {
+		return errZOwner
+	}
+	if state == windows.WAIT_OBJECT_0 {
+		return nil
+	}
+	var buf [32768]uint16
+	size := uint32(len(buf))
+	if windows.QueryFullProcessImageName(h, 0, &buf[0], &size) != nil || size == 0 {
+		return errZOwner
+	}
+	image := strings.ToLower(filepath.Base(windows.UTF16ToString(buf[:size])))
+	// Retain the exclusion for all supported native hosts, including
+	// installations outside the directory of the selected desktop.
+	switch image {
+	case "node.exe", "nodejs.exe", "electron.exe", "bun.exe", "deno.exe":
+		return errZBusy
+	}
+	if strings.Contains(image, "zcode") {
+		return errZBusy
+	}
+	return nil
 }
+
 func zRunningPaths(add func(string)) {
 	h, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {

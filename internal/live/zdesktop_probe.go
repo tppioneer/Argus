@@ -42,6 +42,9 @@ func inspectZDesktop(ctx context.Context, i agent.Installation) agent.Installati
 	snap, err := p.connect(dir, "", "", "")
 	i.Reason = "未获取桌面模型，请在 ZCode 设置中检查自定义模型或登录后重新检测"
 	if err != nil {
+		if err == errZCredential {
+			i.Reason = err.Error()
+		}
 		return i
 	}
 	if i.Version == "" {

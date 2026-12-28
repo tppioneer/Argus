@@ -37,6 +37,8 @@ func TestZDesktopProjectHistory(t *testing.T) {
 	defer db.Close()
 	_, err = db.Exec(`
  CREATE TABLE session(id TEXT, directory TEXT, path TEXT, title TEXT, time_updated INTEGER, task_type TEXT, time_deleted INTEGER, time_archived INTEGER, parent_id TEXT, workspace_id TEXT, revert TEXT);
+ CREATE TABLE session_input(session_id TEXT, status TEXT);
+ CREATE TABLE session_runtime_presence(session_id TEXT, process_id INTEGER);
  CREATE TABLE message(id TEXT, session_id TEXT, sequence INTEGER, data TEXT);
  CREATE TABLE part(message_id TEXT, session_id TEXT, sequence INTEGER, data TEXT);
  CREATE TABLE session_entry(id TEXT,session_id TEXT,time_updated INTEGER,type TEXT,data TEXT);
@@ -62,6 +64,15 @@ func TestZDesktopProjectHistory(t *testing.T) {
 	r := rows[0]
 	if r.model != "local/small" || r.title != "Desktop" || r.thread != "s1" || r.namespace != catalog[0].namespace || len(r.items) != 2 || r.items[0].Text != "hello" || r.items[1].Text != "welcome" {
 		t.Fatal("dialogue")
+	}
+	if err = profile.checkSession(t.Context(), r.thread, home, 0, r.items); err != nil {
+		t.Fatal("released thread", err)
+	}
+	if _, err = db.Exec("INSERT INTO session_runtime_presence VALUES(?,?)", r.thread, os.Getpid()); err != nil {
+		t.Fatal(err)
+	}
+	if err = profile.checkSession(t.Context(), r.thread, home, os.Getpid(), r.items); err != nil {
+		t.Fatal("resumed thread", err)
 	}
 	for _, stamp := range []any{456, nil} {
 		if _, err = db.Exec("UPDATE session SET time_archived=? WHERE id='s1'", stamp); err != nil {

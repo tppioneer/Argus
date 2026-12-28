@@ -80,6 +80,9 @@ func (p *zPeer) switchModel(snap zSnapshot, want string) (zSnapshot, error) {
 			"sessionId": snap.Session.SessionID, "model": model,
 			"expectedRevision": snap.Runtime.StateRevision, "persistAsWorkspaceLastUsed": false,
 		}, &updated)
+		if errors.Is(err, errZCredential) {
+			return snap, err
+		}
 		if err != nil || updated.Settings.Model.Current.id() != want {
 			return snap, errors.New("ZCode 未确认目标模型，请检查模型与推理档位。消息未发送")
 		}
