@@ -1,4 +1,4 @@
-import { MessageCircleMore, LoaderCircle } from 'lucide-react'
+import { RailState } from './RailState.js'
 import { RailProject } from './RailProject.js'
 import { useState } from 'react'
 import { ProjectName } from './ProjectCatalog.js'
@@ -57,10 +57,14 @@ export function Sidebar({
             {s.listProjectId && '↗ '}
             {s.title}
           </span>
-          {s.pending && <MessageCircleMore size={15} aria-label="待处理" className="rail-wait" />}
-          {!s.pending && s.status === 'running' && (
-            <LoaderCircle size={15} aria-label="运行中" className="rail-run" />
-          )}
+          <RailState
+            state={s.status}
+            pending={
+              s.pending ? (s.pending.kind === 'question' ? 'reply' : 'permission') : undefined
+            }
+            count={s.queue?.length}
+            completion={s.status === 'completed' ? s.id : undefined}
+          />
           {s.planPausedUntil && <i title="套餐额度已用尽" aria-label="额度暂停" />}
         </button>
         <SessionMenu sidebar session={s} nav={nav} />

@@ -1,5 +1,5 @@
 import { AvailabilityHint } from './AvailabilityHint.js'
-import { LoaderCircle, MessageCircleMore } from 'lucide-react'
+import { RailState } from './RailState.js'
 import { RailProject } from './RailProject.js'
 import { useState, useEffect } from 'react'
 import { WorkbenchRail, ThreadRow } from './WorkbenchRail.js'
@@ -144,15 +144,18 @@ export function LiveProjects({
             </small>
           )}
           {original && <small className="source-tag">{original}</small>}
-          {waiting.has(s.ID) ? (
-            <MessageCircleMore size={15} className="rail-wait" aria-label="待处理" />
-          ) : s.Queue?.length ? (
-            <small>排队 {s.Queue.length}</small>
-          ) : s.State === 'waiting_model' ? (
-            <small>排队中</small>
-          ) : s.State === 'running' ? (
-            <LoaderCircle size={15} className="rail-run" aria-label="运行中" />
-          ) : null}
+          <RailState
+            state={s.LatestFailed && !s.ExecutionID ? 'failed' : s.State}
+            pending={
+              waiting.has(s.ID)
+                ? s.Decisions?.some((d) => d.State === 'pending' && d.Permission)
+                  ? 'permission'
+                  : 'reply'
+                : undefined
+            }
+            count={s.Queue?.length}
+            completion={s.LatestReply}
+          />
         </button>
         <SessionActions sidebar sync={sync} s={s} projects={projects} busy={busy} />
       </ThreadRow>

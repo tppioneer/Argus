@@ -8,6 +8,7 @@ func (a *session) transition(id, state string) {
 	}
 	a.observeTurn(id, state)
 	if id == a.ExecutionID {
+		a.latestFailed = state == "failed"
 		// Only a successful turn with a final reply can advance the window's
 		// unread cursor. Imported items and streamed fragments never do.
 		if state == "completed" && a.State != "stopping" && a.Turn != "" {

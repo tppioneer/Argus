@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, SquarePen } from 'lucide-react'
 import { ProjectRow } from './WorkbenchRail.js'
 
 const limit = 10
-const rowHeight = 33
+const rowHeight = 36
 const overscan = 6
 
 // Each group lives in the same scrollport. A preceding group changing height

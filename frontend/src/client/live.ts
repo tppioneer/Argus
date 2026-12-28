@@ -40,6 +40,7 @@ export type LiveSession = {
   Timing?: { Command: string; PreparedMs: number; SubmitMs: number; FirstTextMs: number }
   Activity?: number
   LatestReply?: string
+  LatestFailed?: boolean
   LocalArchiveReason?: string
   LocalArchived?: boolean
   LocalOption?: boolean

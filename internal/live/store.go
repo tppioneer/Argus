@@ -85,6 +85,7 @@ type View struct {
 	Patch                        *MessagePatch `json:",omitempty"`
 	Timing                       *TurnLatency  `json:",omitempty"`
 	LatestReply                  string        `json:",omitempty"`
+	LatestFailed                 bool          `json:",omitempty"`
 	LocalArchiveReason           string
 	ArchiveBlock, ArchiveFailure string `json:",omitempty"`
 	LocalOption                  bool   `json:",omitempty"`
@@ -164,6 +165,7 @@ type session struct {
 	observation                    turnObservation
 	mergeBoardAlias                bool
 	latestReply                    string
+	latestFailed                   bool
 	coordinator                    *coordinator
 	inventoryOK                    bool
 	checking                       bool
@@ -542,7 +544,7 @@ func (s *Service) readEvents(after int64, incremental bool) (Snapshot, error) {
 				offset = patch.Offset
 			}
 		}
-		v := View{ArchiveBlock: a.archiveBlock(), ArchiveFailure: a.archiveFailure(), LocalOption: a.localOption(), AccessChoice: a.accessChoice, Patch: patch, LatestReply: a.latestReply, LocalArchiveReason: localArchiveReason(a), Seq: a.seq, Session: a.Session, Messages: slices.Clone(a.Items[offset:])}
+		v := View{ArchiveBlock: a.archiveBlock(), ArchiveFailure: a.archiveFailure(), LocalOption: a.localOption(), AccessChoice: a.accessChoice, Patch: patch, LatestReply: a.latestReply, LatestFailed: a.latestFailed, LocalArchiveReason: localArchiveReason(a), Seq: a.seq, Session: a.Session, Messages: slices.Clone(a.Items[offset:])}
 		if a.TaskID != "" && !a.Archived && v.ArchiveBlock == "" && !a.checking {
 			v.ArchiveBlock = s.archiveRow(a).Block
 		}

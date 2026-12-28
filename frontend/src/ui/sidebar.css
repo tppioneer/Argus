@@ -197,10 +197,10 @@
   z-index: 2;
   margin: 0;
   min-height: 37px;
-  background: var(--argus-chrome-bar);
+  background: var(--argus-chrome-bg);
 }
 .rail-v3 .tree .project-row.current {
-  background: var(--argus-chrome-active);
+  background: var(--argus-chrome-bg);
 }
 .rail-v3 .tree .project-row > button:nth-child(2) {
   font-weight: 610;
@@ -259,12 +259,12 @@
 }
 .rail-v3 .rail-sessions {
   position: relative;
-  margin-left: 20px;
+  margin-left: 23px;
 }
 .rail-sessions::before {
   content: '';
   position: absolute;
-  left: 15px;
+  left: -12px;
   top: 3px;
   bottom: 6px;
   border-left: var(--rule);
@@ -272,8 +272,8 @@
 }
 .rail-v3 .tree .rail-sessions button.thread,
 .rail-v3 .tree .rail-draft {
-  height: 33px;
-  padding-left: 30px;
+  height: 36px;
+  padding-left: 10px;
   gap: 9px;
   font-size: 13.5px;
 }
@@ -638,4 +638,25 @@ dialog:has(.rail-finder)::backdrop {
 .rail-finder p {
   margin: 16px 11px;
   color: var(--muted);
+}
+.rail-v3 .tree .project-row:not(.current, :hover, :focus-within) .project-create {
+  opacity: 0;
+}
+.rail-v3 .thread :is(.rail-error, .rail-done) {
+  margin-left: auto;
+  flex: none;
+  color: var(--argus-danger);
+}
+.rail-v3 .thread .rail-done {
+  color: var(--argus-success);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rail-v3 .thread .rail-done {
+    animation: rail-fade 0.5s ease-out 8s forwards;
+  }
+}
+@keyframes rail-fade {
+  to {
+    opacity: 0;
+  }
 }
