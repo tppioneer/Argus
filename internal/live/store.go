@@ -29,6 +29,10 @@ type DispatchCard struct {
 	Decision                      string
 }
 type Item struct {
+	ReceivedAt                                       int64        `json:",omitempty"`
+	ElapsedMs                                        int64        `json:",omitempty"`
+	Effort                                           string       `json:",omitempty"`
+	EffortModel                                      string       `json:",omitempty"`
 	NativeTextHash                                   string       `json:",omitempty"`
 	Model                                            string       `json:",omitempty"`
 	Files                                            []Attachment `json:",omitempty"`
@@ -80,12 +84,18 @@ type Session struct {
 	Queue                                                                                         []Item
 	Items                                                                                         []Item `json:"-"`
 }
+type StepProgress struct{ Step, Status string }
+type ContextUsage struct{ Used, Capacity int64 }
 type View struct {
-	AccessChoice                 string        `json:",omitempty"`
-	Patch                        *MessagePatch `json:",omitempty"`
-	Timing                       *TurnLatency  `json:",omitempty"`
-	LatestReply                  string        `json:",omitempty"`
-	LatestFailed                 bool          `json:",omitempty"`
+	Context                      *ContextUsage  `json:",omitempty"`
+	Steps                        []StepProgress `json:",omitempty"`
+	StartedAt                    int64          `json:",omitempty"`
+	AccessChoice                 string         `json:",omitempty"`
+	Patch                        *MessagePatch  `json:",omitempty"`
+	Timing                       *TurnLatency   `json:",omitempty"`
+	LatestReply                  string         `json:",omitempty"`
+	LatestCompleted              bool           `json:",omitempty"`
+	LatestFailed                 bool           `json:",omitempty"`
 	LocalArchiveReason           string
 	ArchiveBlock, ArchiveFailure string `json:",omitempty"`
 	LocalOption                  bool   `json:",omitempty"`
@@ -101,6 +111,8 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	Effort                                                      string `json:",omitempty"`
+	EffortModel                                                 string `json:",omitempty"`
 	Access                                                      string `json:",omitempty"`
 	warmSeq                                                     int64
 	ObservedSeq                                                 int64 `json:",omitempty"`
@@ -156,6 +168,9 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	usage        *ContextUsage
+	steps        []StepProgress
+	startedAt    int64
 	accessChoice string // connection-local intent, never persisted
 
 	requestFull                    bool
@@ -165,6 +180,7 @@ type session struct {
 	observation                    turnObservation
 	mergeBoardAlias                bool
 	latestReply                    string
+	latestCompleted                bool
 	latestFailed                   bool
 	coordinator                    *coordinator
 	inventoryOK                    bool
@@ -349,6 +365,9 @@ func (a *session) put(it Item) {
 		a.ListOrder = 0
 	}
 	i, ok := a.index[it.ID]
+	if ok {
+		it.ReceivedAt, it.ElapsedMs = a.Items[i].ReceivedAt, a.Items[i].ElapsedMs
+	}
 	if ok && it.Assignment == nil {
 		it.Assignment = a.Items[i].Assignment
 	}
@@ -361,6 +380,9 @@ func (a *session) put(it Item) {
 		}
 	}
 	if it.ExecutionID != "" && it.ExecutionID == a.ExecutionID && it.Turn == a.Turn && (it.Role == "assistant" || it.Role == "tool") {
+		if it.ReceivedAt == 0 {
+			it.ReceivedAt = time.Now().UnixMilli()
+		}
 		a.observation.Receipt = ""
 		if it.Role == "assistant" && it.Text != "" && it.ExecutionID == a.timing.execution && a.timing.FirstTextMs == 0 {
 			a.timing.FirstTextMs = max(1, time.Since(a.timing.entered).Milliseconds())
@@ -544,7 +566,11 @@ func (s *Service) readEvents(after int64, incremental bool) (Snapshot, error) {
 				offset = patch.Offset
 			}
 		}
-		v := View{ArchiveBlock: a.archiveBlock(), ArchiveFailure: a.archiveFailure(), LocalOption: a.localOption(), AccessChoice: a.accessChoice, Patch: patch, LatestReply: a.latestReply, LatestFailed: a.latestFailed, LocalArchiveReason: localArchiveReason(a), Seq: a.seq, Session: a.Session, Messages: slices.Clone(a.Items[offset:])}
+		v := View{Context: a.usage, ArchiveBlock: a.archiveBlock(), ArchiveFailure: a.archiveFailure(), LocalOption: a.localOption(), AccessChoice: a.accessChoice, Patch: patch, LatestReply: a.latestReply, LatestFailed: a.latestFailed, LatestCompleted: a.latestCompleted, LocalArchiveReason: localArchiveReason(a), Seq: a.seq, Session: a.Session, Messages: slices.Clone(a.Items[offset:])}
+		if a.ExecutionID != "" {
+			v.Steps = slices.Clone(a.steps)
+			v.StartedAt = a.startedAt
+		}
 		if a.TaskID != "" && !a.Archived && v.ArchiveBlock == "" && !a.checking {
 			v.ArchiveBlock = s.archiveRow(a).Block
 		}

@@ -14,12 +14,32 @@ import { AgentIcon } from './Agent.js'
 import { Dialog } from './Controls.js'
 import { highlight } from './Inspector.js'
 import './message-parts.css'
-export function Speaker({ id, name, model }: { id: string; name: string; model: string }) {
+export function Speaker({
+  id,
+  name,
+  model,
+  received,
+}: {
+  id: string
+  name: string
+  model: string
+  received?: number
+}) {
   return (
     <h3 className="speaker">
       <AgentIcon id={id} size={23} />
       {name}
       <small>{model}</small>
+      {!!received && (
+        <small title={new Date(received).toLocaleString()}>
+          ·　
+          {new Date(received).toLocaleTimeString('zh-CN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          })}
+        </small>
+      )}
     </h3>
   )
 }

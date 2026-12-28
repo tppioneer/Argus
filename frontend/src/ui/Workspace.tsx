@@ -12,6 +12,9 @@ import { inspectPool, modelUsage, waitingFor } from '../client/pool.js'
 import { enterToSend } from './enterToSend.js'
 import {
   ArrowUp,
+  FileSearch,
+  CornerUpRight,
+  ListChecks,
   Check,
   Layers2,
   Component,
@@ -197,7 +200,10 @@ export function Draft({
   }
   return (
     <div className="draft">
-      <DraftHeader branch={project.branch}>
+      <DraftHeader
+        agent={agentName(agentFor(model))}
+        fill={(v) => edit(text ? text + '\n' + v : v)}
+      >
         {session ? (
           <>
             <ProjectIcon id={project.icon ?? project.id} />
@@ -271,7 +277,7 @@ export function Draft({
       </section>
       <footer>
         <Monitor size={15} />
-        本地环境
+        本地环境 {project.name} {project.branch}
         <ShieldCheck size={15} />
         默认权限
         {blocked ? (
@@ -292,20 +298,45 @@ export function Draft({
   )
 }
 
-export function DraftHeader({ branch, children }: { branch?: string; children: React.ReactNode }) {
+export function DraftHeader({
+  agent,
+  fill,
+  children,
+}: {
+  agent: string
+  fill: (text: string) => void
+  children: React.ReactNode
+}) {
   return (
-    <>
-      <img className="hero" width={60} height={60} src={brand} alt="" />
-      <h1>今天想完成什么？</h1>
+    <div className="draft-welcome">
+      <img className="hero" width={46} height={46} src={brand} alt="" />
+      <h1>开始新会话</h1>
       <div className="context">
         {children}
-        {branch && (
-          <>
-            <GitBranch size={16} />
-            {branch}
-          </>
+        <span>/</span>
+        {agent}
+      </div>
+      <div className="prompt-list">
+        {['排查筛选条件和页码丢失的原因', '检视当前分支的改动', '为列表页补充回归测试'].map(
+          (v, i) => {
+            const Icon = [FileSearch, GitBranch, ListChecks][i]!
+            return (
+              <button
+                key={v}
+                type="button"
+                onClick={(e) => {
+                  fill(v)
+                  e.currentTarget.closest('.draft')?.querySelector('textarea')?.focus()
+                }}
+              >
+                <Icon size={18} />
+                {v}
+                <CornerUpRight size={16} />
+              </button>
+            )
+          },
         )}
       </div>
-    </>
+    </div>
   )
 }

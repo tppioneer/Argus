@@ -92,8 +92,9 @@ func codexModels(ctx context.Context, i *agent.Installation) {
 			}
 			var page struct {
 				Data []struct {
-					Model, ID         string
-					IsDefault, Hidden bool
+					Model, ID                 string
+					SupportedReasoningEfforts []struct{ ReasoningEffort string }
+					IsDefault, Hidden         bool
 				}
 				NextCursor string
 			}
@@ -109,6 +110,20 @@ func codexModels(ctx context.Context, i *agent.Installation) {
 					continue
 				}
 				i.Models = append(i.Models, name)
+				if i.Features.Effort {
+					for _, option := range m.SupportedReasoningEfforts {
+						level := option.ReasoningEffort
+						switch level {
+						case "none", "minimal", "low", "medium", "high", "xhigh":
+							if i.Reasoning == nil {
+								i.Reasoning = make(map[string][]string)
+							}
+							if !slices.Contains(i.Reasoning[name], level) {
+								i.Reasoning[name] = append(i.Reasoning[name], level)
+							}
+						}
+					}
+				}
 				if m.IsDefault && i.DefaultModel == "" {
 					i.DefaultModel = name
 				}

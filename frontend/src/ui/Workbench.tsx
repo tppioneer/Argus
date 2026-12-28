@@ -283,7 +283,7 @@ export function Workbench({
                   className="work-content"
                   inert={inbox}
                   onFocus={(e) => {
-                    focus.current = e.target
+                    if (e.currentTarget.contains(e.target)) focus.current = e.target
                   }}
                 >
                   {!inbox && notice}

@@ -23,6 +23,11 @@ type turn struct {
 	Items      []nativeItem
 }
 type event struct {
+	Plan       []StepProgress
+	TokenUsage struct {
+		Last               struct{ TotalTokens *int64 }
+		ModelContextWindow int64
+	}
 	ThreadID, TurnID, ItemID, Delta string
 	Turn                            turn
 	Item                            nativeItem
@@ -161,7 +166,7 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 			return a.ask(f)
 		case "serverRequest/resolved":
 			return a.resolved(f)
-		case "turn/started", "turn/completed", "item/started", "item/completed", "item/agentMessage/delta":
+		case "thread/tokenUsage/updated", "turn/plan/updated", "turn/started", "turn/completed", "item/started", "item/completed", "item/agentMessage/delta":
 			var e event
 			if json.Unmarshal(f.Params, &e) == nil && a.Thread != "" && a.Thread == e.ThreadID {
 				return a.notify(f.Method, e)
@@ -406,6 +411,16 @@ func (a *session) notify(method string, e event) (action, bool, string) {
 		return none, false, ""
 	}
 	switch method {
+	case "turn/plan/updated":
+		if e.Plan != nil {
+			a.steps = e.Plan
+			return none, true, ""
+		}
+	case "thread/tokenUsage/updated":
+		if used, capacity := e.TokenUsage.Last.TotalTokens, e.TokenUsage.ModelContextWindow; used != nil && *used >= 0 && capacity > 0 {
+			a.usage = &ContextUsage{*used, capacity}
+			return none, true, ""
+		}
 	case "item/started", "item/completed":
 		return none, a.merge(e.TurnID, e.Item, method == "item/completed"), ""
 	case "item/agentMessage/delta":

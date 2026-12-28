@@ -1,5 +1,12 @@
 import { useState, type ReactNode, type RefObject } from 'react'
-import { ChevronDown, MessagesSquare, PencilLine, RotateCcw } from 'lucide-react'
+import {
+  ChevronDown,
+  MessagesSquare,
+  PencilLine,
+  RotateCcw,
+  ThumbsUp,
+  ThumbsDown,
+} from 'lucide-react'
 import { CopyText } from './MessageParts.js'
 
 // Freeze the start of the visible slice while a conversation is open so
@@ -69,7 +76,16 @@ export function UserMessage({
   )
 }
 
-export function ReplyActions({ text, reuse }: { text: string; reuse?: () => void }) {
+export function ReplyActions({
+  text,
+  reuse,
+  elapsed,
+}: {
+  text: string
+  reuse?: () => void
+  elapsed?: number
+}) {
+  const [rating, rate] = useState('')
   return (
     <span className="reply-tools">
       <CopyText value={text} label="复制回复" />
@@ -78,6 +94,21 @@ export function ReplyActions({ text, reuse }: { text: string; reuse?: () => void
           <RotateCcw size={15} />
         </button>
       )}
+      {['有帮助', '没有帮助'].map((v, i) => {
+        const Icon = i ? ThumbsDown : ThumbsUp
+        return (
+          <button
+            key={v}
+            title={v + ' · 仅在当前页面标记'}
+            aria-label={v}
+            aria-pressed={rating === v}
+            onClick={() => rate(rating === v ? '' : v)}
+          >
+            <Icon size={15} />
+          </button>
+        )
+      })}
+      {!!elapsed && elapsed > 0 && <small>用时 {Math.max(1, Math.round(elapsed / 1000))} 秒</small>}
     </span>
   )
 }

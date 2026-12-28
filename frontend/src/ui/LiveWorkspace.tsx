@@ -1,3 +1,11 @@
+import {
+  ExecutionStrip,
+  Usage,
+  TurnSteps,
+  CommandApproval,
+  commandApproval,
+  effortNames,
+} from './ExecutionStrip.js'
 import { useTranscript, UserMessage, ReplyActions } from './Transcript.js'
 import { Sun, Moon } from 'lucide-react'
 import { InCaption } from './WindowSlots.js'
@@ -35,7 +43,7 @@ import { routing, type Pool } from './LiveModels.js'
 import { ProjectBots } from './ProjectBots.js'
 import { ExecutionHistory } from './ExecutionHistory.js'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowUp, ListPlus, Monitor, Plug, Square, X, Zap } from 'lucide-react'
+import { ArrowUp, ListPlus, FolderOpen, GitBranch, Plug, Square, X, Zap } from 'lucide-react'
 import { livePort, type LiveSession, type Intent } from '../client/live.js'
 import { DesktopFrame, type Controls } from './Controls.js'
 import { AgentIcon } from './Agent.js'
@@ -737,6 +745,19 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       })
     })
   }, [session?.Timing])
+  const effortModel = session
+    ? session.ModelChoice || (session.Automatic ? 'auto' : session.Model)
+    : model === 'default'
+      ? fixed
+      : model
+  const offered =
+    effortModel && !session?.TaskID && features?.Effort
+      ? installation?.Reasoning?.[effortModel]
+      : undefined
+  const [levels, setLevels] = useState<Record<string, string>>({})
+  const profileKey = JSON.stringify([key, agentId, effortModel])
+  const effort = offered?.includes(levels[profileKey] || '') ? levels[profileKey] : undefined
+  const inlineApproval = !!commandApproval(pending)
   async function submit(action: Intent, target = '') {
     if (sending.current || failure) return
     const include = ['new', 'send', 'enqueue', 'steer'].includes(action)
@@ -761,6 +782,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           Access: action === 'new' && draftMode ? draftMode : undefined,
           Agent: agentId,
           Model: action === 'new' ? model : '',
+          ...(include && action !== 'steer' && effort
+            ? { Effort: effort, EffortModel: effortModel }
+            : {}),
           Action: action,
           Files:
             include && attachments.files.length ? await encodeFiles(attachments.files) : undefined,
@@ -773,6 +797,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         },
         restore,
       )
+      if (action === 'new' && effort) {
+        const nextKey = JSON.stringify([projectID + '/' + next, agentId, effortModel])
+        setLevels((old) => ({ ...old, [nextKey]: effort }))
+      }
       if (action === 'new') isolate(false)
       if (include) {
         draft.set('')
@@ -1020,7 +1048,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         busy={busy}
                       />
                     )}
-                    <span className="caption-state" title={session?.Workspace || directory}>
+                    <span
+                      data-wait={!!pending}
+                      data-running={active}
+                      className="caption-state"
+                      title={session?.Workspace || directory}
+                    >
                       {pending?.Blocking ? (
                         <>
                           <ShieldAlert size={15} />
@@ -1030,8 +1063,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         '等待回执'
                       ) : state === 'ready' ? (
                         <>
-                          <CircleCheck size={15} />
-                          已连接
+                          {!session?.LatestFailed && <CircleCheck size={15} />}
+                          {session?.LatestFailed
+                            ? '执行失败'
+                            : session?.LatestCompleted
+                              ? '已完成'
+                              : '已连接'}
                         </>
                       ) : (
                         <>
@@ -1238,6 +1275,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           >
                             {(m.Role === 'assistant' && !afterTools) || m.Role === 'tool' ? (
                               <Speaker
+                                received={m.ReceivedAt}
                                 id={agentId}
                                 name={agentLabel}
                                 model={
@@ -1276,12 +1314,17 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                                   visit={visit}
                                   streaming={m.State === 'streaming'}
                                 />
-                                {m.Text && m.State !== 'streaming' && (
-                                  <ReplyActions
-                                    text={m.Text}
-                                    reuse={prompt?.Text ? () => putInDraft(prompt.Text) : undefined}
-                                  />
-                                )}
+                                {m.Text &&
+                                  m.State !== 'streaming' &&
+                                  !(active && index === messages.length - 1) && (
+                                    <ReplyActions
+                                      elapsed={m.ElapsedMs}
+                                      text={m.Text}
+                                      reuse={
+                                        prompt?.Text ? () => putInDraft(prompt.Text) : undefined
+                                      }
+                                    />
+                                  )}
                               </>
                             ) : (
                               <p>{planning && m.Role === 'assistant' ? '正在准备方案…' : m.Text}</p>
@@ -1310,6 +1353,16 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           </section>
                         )
                       })}
+                      {active && !!session?.Steps?.length && <TurnSteps steps={session.Steps} />}
+                      {inlineApproval && pending && (
+                        <CommandApproval
+                          key={pending.ID}
+                          d={pending}
+                          agent={agentLabel}
+                          busy={busy || failure}
+                          respond={answer}
+                        />
+                      )}
                       {wb.receipt && !pending && (
                         <div className="wb-sending" role="status">
                           已提交选择，正在等待 {agentLabel} 继续执行…
@@ -1328,7 +1381,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
               <div className={id ? 'write-space' : 'draft'}>
                 {!id && (
                   <>
-                    <DraftHeader branch={project?.Branch}>
+                    <DraftHeader agent={agentLabel} fill={putInDraft}>
                       {' '}
                       <Dropdown
                         label="当前项目"
@@ -1367,6 +1420,22 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     {failure ? '无法读取真实会话，请重启 Argus。' : restoreHint}
                   </div>
                 )}
+                {active && (
+                  <ExecutionStrip
+                    start={session?.StartedAt}
+                    steps={session?.Steps}
+                    pending={pending}
+                    jump={
+                      inlineApproval
+                        ? () => {
+                            follow.current = true
+                            if (reader.current)
+                              reader.current.scrollTop = reader.current.scrollHeight
+                          }
+                        : undefined
+                    }
+                  />
+                )}
                 {queue.length > 0 && (
                   <section className="queued">
                     <header>
@@ -1385,7 +1454,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                             {q.Text}
                             {q.Files?.map((file) => ' · ' + file.Name)}
                           </span>
-                          {active && features?.Steer && (
+                          {active && !inlineApproval && features?.Steer && (
                             <button
                               disabled={!canGuide || q.State !== 'queued'}
                               onClick={() => submit('promote', q.ID)}
@@ -1405,7 +1474,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     </div>
                   </section>
                 )}
-                {remind && (
+                {remind && !inlineApproval && (
                   <div className="focus-summary" role="status">
                     <span>
                       {waitingCount} 项等待 · {requests.length} 个决定
@@ -1422,12 +1491,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     <button onClick={() => hideNotice(signature)}>稍后再看</button>
                   </div>
                 )}
-                {pending && renderDecision(pending)}
+                {pending && !inlineApproval && renderDecision(pending)}
                 <section className="composer" {...attachments.events}>
                   {attachments.tray}
                   <DraftInput
                     draft={draft}
-                    minimum={id ? 38 : 68}
+                    minimum={44}
                     aria-label={agentLabel + ' 消息'}
                     input={input}
                     readOnly={busy || deleted}
@@ -1535,10 +1604,56 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         reason={isolationReason}
                       />
                     )}
+                    {offered?.length && connected ? (
+                      <Dropdown
+                        label="推理强度"
+                        heading="下一轮推理强度"
+                        placement="floating"
+                        prefix={<Gauge size={15} />}
+                        options={[
+                          { label: '默认', value: 'default' },
+                          ...offered.map((v) => ({ value: v, label: effortNames[v] || v })),
+                        ]}
+                        value={effort || 'default'}
+                        busy={busy}
+                        select={(v) => setLevels({ ...levels, [profileKey]: v })}
+                      />
+                    ) : null}
+                    <SessionAccessPicker
+                      key={accessKey}
+                      session={session}
+                      supported={!!features?.SessionAccess}
+                      agent={agentId}
+                      agentLabel={agentLabel}
+                      modes={installation?.AccessModes}
+                      draftMode={draftMode}
+                      busy={busy}
+                      choose={changeAccess}
+                      blocked={
+                        session?.TaskID
+                          ? '子任务沿用原生策略'
+                          : !features?.SessionAccess
+                            ? '由 Agent 管理权限'
+                            : !session
+                              ? ''
+                              : offline
+                                ? '恢复连接后核对权限'
+                                : session.Archived || session.Detached
+                                  ? '只读记录'
+                                  : !ready ||
+                                      queue.length ||
+                                      session.ExecutionID ||
+                                      pending ||
+                                      unconfirmed ||
+                                      session.PendingNative
+                                    ? '请在会话空闲后切换权限'
+                                    : ''
+                      }
+                    />
                     <DraftActions draft={draft}>
                       {(hasText) => {
                         const message = hasText || !!attachments.files.length
-                        return queueing ? (
+                        return inlineApproval && !message ? null : queueing ? (
                           <>
                             <button
                               disabled={!canSend || !message}
@@ -1548,7 +1663,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                               <ListPlus size={14} />
                               排队
                             </button>
-                            {active && features?.Steer && (
+                            {active && !inlineApproval && features?.Steer && (
                               <button
                                 className="guide"
                                 disabled={!canGuide || !message}
@@ -1599,41 +1714,18 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   </p>
                 )}
                 <footer>
-                  <Monitor size={14} />
+                  <FolderOpen size={14} />
                   <button className="live-path" title={directory} onClick={manage}>
-                    本地环境
+                    {project?.Name || '本地环境'}
                   </button>
-                  <SessionAccessPicker
-                    key={accessKey}
-                    session={session}
-                    supported={!!features?.SessionAccess}
-                    agent={agentId}
-                    agentLabel={agentLabel}
-                    modes={installation?.AccessModes}
-                    draftMode={draftMode}
-                    busy={busy}
-                    choose={changeAccess}
-                    blocked={
-                      session?.TaskID
-                        ? '子任务沿用原生策略'
-                        : !features?.SessionAccess
-                          ? '由 Agent 管理权限'
-                          : !session
-                            ? ''
-                            : offline
-                              ? '恢复连接后核对权限'
-                              : session.Archived || session.Detached
-                                ? '只读记录'
-                                : !ready ||
-                                    queue.length ||
-                                    session.ExecutionID ||
-                                    pending ||
-                                    unconfirmed ||
-                                    session.PendingNative
-                                  ? '请在会话空闲后切换权限'
-                                  : ''
-                    }
-                  />
+                  {(session?.TaskBranch || project?.Branch) && (
+                    <>
+                      <em className="branch-slash">/</em>
+                      <GitBranch size={14} />
+                      <b className="branch-name">{session?.TaskBranch || project?.Branch}</b>
+                    </>
+                  )}
+                  <Usage context={session?.Context} />
                   {offline && canResume && (
                     <button
                       className="guide resume-session"

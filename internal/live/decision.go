@@ -15,7 +15,9 @@ CREATE INDEX decisions_by_execution ON decisions(execution_id,state);
 `
 
 type Option struct{ Label, Description string }
+type ApprovalCommand struct{ Command, Cwd, Reason, Extra string }
 type Question struct {
+	Execution            *ApprovalCommand `json:",omitempty"`
 	ID, Header, Question string
 	IsOther, IsSecret    bool
 	Options              []Option

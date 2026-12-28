@@ -157,6 +157,9 @@ func (a *session) approveRequest(f frame) (action, bool, string) {
 		}
 	}
 	p := permissionPrompt(title, strings.TrimSpace(detail))
+	if f.Method == "item/commandExecution/requestApproval" && r.Command != "" {
+		p.question.Execution = &ApprovalCommand{r.Command, r.Cwd, r.Reason, strings.TrimSpace(permissionInput(r.NetworkApprovalContext) + "\n" + permissionInput(r.AdditionalPermissions))}
+	}
 	if f.Method == codexMCPApproval {
 		var ok bool
 		p, ok = mcpPermission(f.Params)

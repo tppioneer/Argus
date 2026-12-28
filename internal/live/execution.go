@@ -1,6 +1,9 @@
 package live
 
-import "database/sql"
+import (
+	"database/sql"
+	"time"
+)
 
 func (a *session) transition(id, state string) {
 	if id == "" {
@@ -9,6 +12,11 @@ func (a *session) transition(id, state string) {
 	a.observeTurn(id, state)
 	if id == a.ExecutionID {
 		a.latestFailed = state == "failed"
+		a.latestCompleted = false
+		if state == "starting" || state == "connecting" {
+			a.steps = nil
+			a.startedAt = time.Now().UnixMilli()
+		}
 		// Only a successful turn with a final reply can advance the window's
 		// unread cursor. Imported items and streamed fragments never do.
 		if state == "completed" && a.State != "stopping" && a.Turn != "" {
@@ -16,6 +24,11 @@ func (a *session) transition(id, state string) {
 				it := a.Items[j]
 				if it.Turn == a.Turn && it.Role == "assistant" && it.State == "complete" && it.Text != "" {
 					a.latestReply = id
+					a.latestCompleted = true
+					if a.startedAt > 0 {
+						a.Items[j].ElapsedMs = time.Now().UnixMilli() - a.startedAt
+						a.dirty[j] = true
+					}
 					break
 				}
 			}

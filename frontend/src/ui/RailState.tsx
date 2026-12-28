@@ -48,14 +48,17 @@ export function RailState({
   const [Icon, label, kind] = icon ?? []
   return (
     <>
-      {count ? (
+      {count && !Icon ? (
         <small title="排队中">排队 {count}</small>
       ) : state === 'waiting_model' ? (
         <small>排队中</small>
       ) : null}
       {Icon && (
         <Icon role="img" size={15} aria-label={label} className={'rail-' + kind}>
-          <title>{label}</title>
+          <title>
+            {label}
+            {count ? ' · 排队 ' + count : ''}
+          </title>
         </Icon>
       )}
     </>

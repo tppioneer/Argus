@@ -1,3 +1,4 @@
+import { ExecutionStrip } from './ExecutionStrip.js'
 import { FocusSummary } from './Focus.js'
 import { AgentIcon } from './Agent.js'
 import { modelName } from '../client/pool.js'
@@ -86,6 +87,7 @@ export function ThreadComposer({
           {waiting ? '查看问题' : '回到底部'}
         </button>
       )}
+      {running && <ExecutionStrip />}
       {!!queue.length && (
         <section className="queued" aria-label="排队消息">
           <header>

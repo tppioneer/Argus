@@ -17,6 +17,8 @@ export type DispatchCard = {
   Decision: string
 }
 export type LiveItem = {
+  ReceivedAt?: number
+  ElapsedMs?: number
   Model?: string
   Files?: { Name: string; MIME: string }[]
   Assignment?: DispatchCard
@@ -34,6 +36,9 @@ export type SessionAccess = {
   Native: string
 }
 export type LiveSession = {
+  Context?: { Used: number; Capacity: number }
+  Steps?: { Step: string; Status: string }[]
+  StartedAt?: number
   AccessChoice?: string
   Access?: SessionAccess
   Patch?: { Base: number; Offset: number; Total: number }
@@ -41,6 +46,7 @@ export type LiveSession = {
   Activity?: number
   LatestReply?: string
   LatestFailed?: boolean
+  LatestCompleted?: boolean
   LocalArchiveReason?: string
   LocalArchived?: boolean
   LocalOption?: boolean
@@ -114,6 +120,8 @@ export type Intent =
   | 'close'
   | 'review'
 type Command = {
+  Effort?: string
+  EffortModel?: string
   Access?: string
   ObservedSeq?: number
   Isolated?: boolean
@@ -250,6 +258,7 @@ export const livePort = {
 }
 
 export type LiveQuestion = {
+  Execution?: { Command: string; Cwd: string; Reason: string; Extra: string }
   IsSecret?: boolean
   ID: string
   Header: string

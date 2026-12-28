@@ -272,7 +272,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	text := strings.TrimSpace(c.Text)
 	idx := slices.IndexFunc(a.Queue, func(it Item) bool { return it.ID == c.Target })
 	card, instruction := batch.workerInput(a, c.Text)
-	it := Item{Files: c.Files, ID: c.ID, Role: "user", Text: instruction, Assignment: card}
+	it := Item{Effort: c.Effort, EffortModel: c.EffortModel, Files: c.Files, ID: c.ID, Role: "user", Text: instruction, Assignment: card}
 	if c.Action == "new" || c.Action == "send" || c.Action == "enqueue" {
 		it.ExecutionID = uid()
 		if batch != nil && batch.launch != 0 {
@@ -476,6 +476,10 @@ func (a *session) start(it Item) action {
 		}
 	}
 	params := a.input(request)
+	// Never forward an earlier model's choice to another assignment.
+	if a.Installation.Features.Effort && it.Effort != "" && it.EffortModel == a.Model && slices.Contains(a.Installation.Reasoning[a.Model], it.Effort) {
+		params["effort"] = it.Effort
+	}
 	it.Files = fileLabels(it.Files)
 	a.put(it)
 	if a.Planner {

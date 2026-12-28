@@ -1,0 +1,366 @@
+.window .draft:has(.draft-welcome) {
+  flex: 1;
+  min-height: 0;
+  width: min(768px, 92%);
+  padding: 0 0 13px;
+  justify-content: flex-end;
+}
+.draft-welcome {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  overflow: auto;
+  justify-content: safe center;
+  padding: 16px 0;
+}
+.draft-welcome .hero {
+  margin: 0 0 12px;
+}
+.draft-welcome h1 {
+  font-size: 25px;
+  letter-spacing: -0.6px;
+}
+.window .draft .draft-welcome .context {
+  margin: 10px 0 25px;
+}
+.prompt-list {
+  width: min(420px, 90%);
+  display: grid;
+  gap: 10px;
+}
+.prompt-list button {
+  height: 55px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--argus-chat-ink);
+  padding: 0 17px;
+  border: 1px solid var(--argus-chat-line);
+  border-radius: 12px;
+  text-align: left;
+  font-size: 14px;
+}
+.prompt-list svg {
+  color: var(--muted);
+}
+.prompt-list svg:last-child {
+  margin-left: auto;
+}
+.prompt-list button:hover {
+  background: var(--argus-chat-surface);
+  border-color: var(--argus-chat-border);
+}
+.window .conversation .write-space {
+  width: min(768px, 92%);
+}
+.window :is(.draft, .write-space) .composer {
+  background: var(--argus-chat-bg);
+  box-shadow: 0 5px 18px #2346790d;
+  padding: 12px;
+  border-radius: 18px;
+}
+.window .draft .composer {
+  margin: 10px 0 12px;
+}
+.window .composer:has(textarea:focus) {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--argus-chat-border));
+}
+.window .composer textarea {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.window .draft textarea {
+  height: 44px;
+}
+.window .composer > div:last-child {
+  min-height: 32px;
+  gap: 6px;
+  align-items: center;
+}
+.live .composer .fixed-agent {
+  margin-right: 0;
+}
+.live .composer .session-access {
+  margin-left: auto;
+}
+.window.live .composer .send {
+  margin-left: 6px;
+}
+.window.live .composer .fixed-agent i {
+  display: none;
+}
+.window.live .composer .fixed-agent,
+.window.live .composer .dropdown-trigger {
+  color: var(--argus-chat-ink);
+  background: transparent;
+  padding-inline: 5px;
+  border: 0;
+  box-shadow: none;
+  font-size: 13px;
+}
+.window.live .composer :is(.session-access, .fixed-agent + .dropdown) .dropdown-trigger {
+  color: var(--muted);
+}
+.window.live .composer .session-access[data-full] .dropdown-trigger {
+  color: var(--accent);
+  background: var(--argus-chat-tint);
+}
+.window.live .composer .dropdown-trigger:is(:hover, [aria-expanded='true']) {
+  background: var(--argus-chat-surface);
+}
+.window .composer .send.stop {
+  background: var(--argus-chat-ink);
+  color: var(--argus-chat-bg);
+  border-radius: 50%;
+}
+.window .composer :is(.add-next, .guide) {
+  flex-shrink: 0;
+  border: 1px solid var(--argus-chat-border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: transparent;
+}
+.window .composer .add-next + .guide {
+  background: var(--accent);
+  color: white;
+  border-color: transparent;
+}
+.window .queued:has(> div > div:only-child) {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  font-size: 13px;
+  border-radius: 12px;
+}
+.window .queued:has(> div > div:only-child) > div {
+  flex: 1;
+  min-width: 0;
+  padding-left: 15px;
+  border-left: 1px solid var(--argus-chat-line);
+}
+.window .queued button {
+  color: var(--accent);
+}
+.window .queued button[aria-label] {
+  color: var(--muted);
+}
+.live :is(.write-space, .draft) footer .branch-name,
+.live :is(.write-space, .draft) footer .live-path {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 26%;
+  font-weight: 400;
+}
+.live :is(.write-space, .draft) footer .turn-usage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.turn-steps {
+  display: grid;
+  gap: 14px;
+  margin: 6px 0;
+  padding: 0;
+}
+.turn-steps li,
+.turn-strip,
+.turn-strip button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.turn-steps svg {
+  flex: none;
+}
+.turn-steps small,
+.turn-strip time {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.turn-steps li[data-step='completed'] svg {
+  color: var(--argus-success);
+}
+.turn-steps li[data-step='inProgress'],
+.turn-strip,
+.caption-state[data-running='true'] {
+  color: var(--accent);
+}
+.turn-strip {
+  margin: 0 3px 12px;
+  min-height: 20px;
+}
+.turn-strip[data-wait='true'],
+.turn-strip button,
+.window .caption-title .caption-state[data-wait='true'] {
+  color: var(--argus-warning);
+}
+.turn-strip span {
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .turn-strip .lucide-loader-circle,
+  .turn-steps .lucide-loader-circle {
+    animation: rail-rotate 1.6s linear infinite;
+  }
+}
+.window .command-approval {
+  border: 1px solid color-mix(in srgb, var(--argus-warning) 52%, var(--argus-chat-line));
+  padding: 20px;
+  border-radius: 15px;
+  box-shadow: 0 4px 16px #00000009;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.command-approval :is(header, h3, address, footer) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.command-approval h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+.command-approval h3 svg {
+  color: var(--argus-warning);
+}
+.command-approval p {
+  color: var(--muted);
+}
+.command-body {
+  margin: 15px 0;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: var(--argus-chat-surface);
+  border: 1px solid var(--argus-chat-line);
+}
+.command-body header,
+.command-approval address,
+.command-approval footer {
+  color: var(--muted);
+  font-size: 12px;
+  font-style: normal;
+}
+.command-body header button {
+  margin-left: auto;
+}
+.command-approval pre {
+  white-space: pre-wrap;
+  margin: 8px 0 0;
+  font: 13px/1.6 var(--reading-mono);
+}
+.command-approval footer {
+  margin-top: 18px;
+  border-top: 1px solid var(--argus-chat-line);
+  padding-top: 15px;
+  flex-wrap: wrap;
+}
+.command-approval footer button {
+  padding: 7px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.command-approval footer button:first-of-type {
+  margin-left: auto;
+  color: var(--argus-chat-ink);
+  border: 1px solid var(--argus-chat-border);
+}
+@container (max-height:700px) {
+  .window .draft-welcome .hero {
+    height: 32px;
+    width: 32px;
+    margin: 0;
+  }
+  .draft-welcome h1 {
+    font-size: 19px;
+  }
+  .window .draft .draft-welcome .context {
+    margin: 5px 0 10px;
+  }
+  .prompt-list {
+    gap: 5px;
+  }
+  .prompt-list button {
+    height: 37px;
+  }
+  .turn-strip {
+    margin-bottom: 4px;
+  }
+}
+@container (max-width:820px) {
+  .window.live .composer > div:last-child {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .window.live .composer .fixed-agent {
+    max-width: 40%;
+  }
+  .window .composer :is(.add-next, .guide) {
+    padding: 6px;
+  }
+}
+.branch-slash {
+  font-style: normal;
+  color: var(--muted);
+}
+.window .live-stream .command-approval .command-body {
+  display: block;
+}
+.window .live-stream .command-approval .command-body header {
+  width: 100%;
+}
+.window .live-stream .command-approval .command-body pre {
+  display: block;
+  text-align: left;
+}
+.window .composer .dropdown-trigger svg {
+  flex: none;
+}
+.window .write-space .composer .session-access {
+  flex-shrink: 0;
+}
+.window .write-space .turn-strip + .queued {
+  margin-bottom: 10px;
+}
+.window .write-space .turn-strip button {
+  padding: 0;
+}
+.window.live .composer .session-access .dropdown-trigger {
+  font-size: 12px;
+}
+.window .reply-tools [aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--argus-chat-tint);
+}
+.window .reply-tools small {
+  font-size: 12px;
+}
+.live .write-space .queued button:disabled {
+  opacity: 0.5;
+}
+@container (max-height:690px) {
+  .window .command-approval {
+    padding: 13px;
+  }
+  .command-approval footer {
+    padding-top: 8px;
+    margin-top: 9px;
+  }
+  .command-body {
+    margin: 9px 0;
+    padding: 9px 13px;
+  }
+  .live .live-stream:has(.command-approval) {
+    margin-bottom: 12px;
+  }
+}

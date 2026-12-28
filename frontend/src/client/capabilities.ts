@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 export type Features = Partial<
   Record<
     | 'Worktree'
+    | 'Effort'
     | 'NativeProjects'
     | 'ModelSwitch'
     | 'Image'
@@ -29,6 +30,7 @@ export type Features = Partial<
     boolean
   >
 export type Installation = {
+  Reasoning?: Record<string, string[]>
   AccessModes?: string[]
   SessionModels?: boolean
   SetupStage?: 'cli' | 'profile' | 'protocol' | 'session' | 'models' | 'ready'

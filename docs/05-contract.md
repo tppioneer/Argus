@@ -845,3 +845,17 @@ PreviewBotChanges 传入 BatchID、Revision 和以任务号为键的 Paths。仅
 - MCP 的 `create_tasks.Tasks[].Facts?` 与 Sources 同序，内容须为对应原文的连续摘录并保留单号。`dispatch_tasks.analysisRequest?` 为当前 instruction 中逐字摘取的分析要求。授权依据仍是原确认消息、选中集合及当前计划修订。旧调用可省略两项。
 - Task 修订可保存 Facts、IntentRef 和 Requirement。DispatchCard.Sources 为单项材料，Originals 为追溯原文，Requirement 为实际要求。历史记录不依赖新字段。
 - `needs_review` 表示回执身份可信但分析待核对。与身份尚未核实的 checking 分开。get_task_result 返回 state。批次 done 表示选中回执已收齐，已分析只计 analyzed。主控引用、子会话及报告共用执行和结果身份。详见 [FIX-36](123-bot-analysis.md)。
+
+## Windows V3 可选会话字段
+
+| 方向 | 字段及示例 | 语义 |
+| --- | --- | --- |
+| 检测 | `Features.Effort=true`，`Reasoning={"gpt-5.4":["medium","high"]}` | 同时检查 turn/start 参数与 model/list 中每个模型的 supportedReasoningEfforts |
+| 发送 | `{"Effort":"high","EffortModel":"gpt-5.4"}` | 只随新轮次下发，排队条目跟随，宿主按实际模型及可用列表再确认 |
+| 快照 | `Context={"Used":1800,"Capacity":10000}` | 匹配线程、轮次的 thread/tokenUsage/updated 的 last.totalTokens 与 modelContextWindow，不累计各轮用量 |
+| 快照 | `Steps=[{"Step":"读取参数","Status":"inProgress"}]` | turn/plan/updated 的步骤，StartedAt 为本次启动的毫秒时间戳。未上报时没有假进度 |
+| 快照 | LatestCompleted、LatestFailed、LatestReply | 当前窗口结果、失败状态及以完成回复为准的未读游标 |
+| 消息 | ReceivedAt、ElapsedMs | 当前执行首次收到消息的时间戳和最终回复耗时，单位毫秒。没有时间的导入内容不补写 |
+| 决定 | Questions[].Execution | 命令请求的 Command、Cwd、Reason、Extra。沿用原 Header 及 Resolution，按钮只能匹配该请求实际提供的选项 |
+
+上述字段均可省略，无需数据库迁移。客户端不会自行执行卡片中的命令。
