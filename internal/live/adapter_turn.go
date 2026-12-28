@@ -316,6 +316,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		return "", stale
 	}
 	a.Thread = n.thread
+	a.Access = data.access()
 	if binding.SessionModels {
 		a.Provider = provider
 		applySessionModels(&a.Installation, binding)

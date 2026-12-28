@@ -275,6 +275,9 @@ func TestCodexConversation(t *testing.T) {
 	}()
 	send := func(id, op, text, turn string) string {
 		c := Command{ID: uid(), Session: id, Action: op, Text: text, Turn: turn, Directory: s.directory, Program: exe}
+		if text == "BETA" {
+			c.Access = "full"
+		}
 		if text == "ALPHA" {
 			c.Model = "auto"
 			c.Files = []Attachment{{Name: "note.txt", Data: "YXJndXMtZmlsZS1vaw=="}, {Name: "screen.png", Data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="}}
@@ -376,6 +379,20 @@ func TestCodexConversation(t *testing.T) {
 	send(a, "enqueue", "AFTER", "")
 	b := send("", "new", "BETA", "")
 	other := wait(b, ready)
+	if !other.Access.full() || live.Access == nil || live.Access.full() {
+		t.Fatal("conversation permissions", other.Access, live.Access)
+	}
+	nCalls := calls.Load()
+	for _, mode := range []string{"default", "full"} {
+		if err := s.SetSessionAccess(b, other.Seq, mode); err != nil {
+			t.Fatal(mode, err)
+		}
+		other = wait(b, ready)
+		if other.Access == nil || mode == "default" && *other.Access != *live.Access || mode == "full" && !other.Access.full() || nCalls != calls.Load() {
+			t.Fatal("observed access", mode, other.Access)
+		}
+	}
+	t.Log("AG-28 verified full start, actual project defaults and changes on the same thread without inference")
 	usage, usageErr := s.ModelUsage(a)
 	if usageErr != nil || len(usage) < 1 || usage[0].ID != a || !usage[0].Running {
 		t.Fatal("live model usage", usage, usageErr)
@@ -521,6 +538,32 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("bound restore")
 	}
 	t.Log("SYNC-08 followed native archive and restoration before and after first open without inference")
+	if err := indexer.PrepareConversation(linkedID, resumed.Sessions[0].Seq); err != nil {
+		t.Fatal(err)
+	}
+	accessDeadline := time.Now().Add(35 * time.Second)
+	for time.Now().Before(accessDeadline) {
+		resumed, e = indexer.Snapshot()
+		if e != nil {
+			t.Fatal(e)
+		}
+		if resumed.Sessions[0].State != "connecting" {
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	bound := resumed.Sessions[0]
+	if bound.State != "ready" || !bound.Access.full() || bound.Thread != other.Thread {
+		t.Fatal("resumed permission", bound.State, bound.Access, bound.Notice)
+	}
+	if e = indexer.SetSessionAccess(linkedID, bound.Seq, "default"); e != nil {
+		t.Fatal(e)
+	}
+	restoredAccess, e := indexer.Snapshot()
+	if e != nil || restoredAccess.Sessions[0].Access == nil || *restoredAccess.Sessions[0].Access != *live.Access || calls.Load() != before {
+		t.Fatal("restore defaults on imported thread", e)
+	}
+	t.Log("AG-28 confirmed inherited permissions on an imported thread and restored project defaults")
 	if e = indexer.OrganizeSession(linkedID, "remove", ""); e != nil {
 		t.Fatal(e)
 	}

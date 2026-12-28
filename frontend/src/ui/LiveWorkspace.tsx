@@ -1,3 +1,4 @@
+import { SessionAccessPicker } from './SessionAccess.js'
 import { useBoards } from './Boards.js'
 import { liveBoards } from '../client/boards.js'
 import { DraftActions, DraftInput, useComposerDraft } from './ComposerDraft.js'
@@ -377,6 +378,38 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           : 'auto'
   const program = session?.Program || installation?.Path || ''
   const features = installation?.Features
+  const accessKey = JSON.stringify([key, agentId, program, isolated, catalog, bots, wb.page?.id])
+  const [fullDraft, setFullDraft] = useState('')
+  const draftFull =
+    !id && fullDraft === accessKey && agentId === 'codex' && !!features?.SessionAccess
+  useEffect(() => setFullDraft(''), [accessKey])
+  async function changeAccess(mode: 'default' | 'full') {
+    if (busy || sending.current) return
+    if (!session) {
+      setFullDraft(mode === 'full' ? accessKey : '')
+      return
+    }
+    lock(true)
+    report('')
+    try {
+      await livePort.setAccess(session.ID, session.Seq, mode)
+      const next = await livePort.snapshot()
+      update(next)
+      const actual = next.Sessions.find((s) => s.ID === session.ID)?.Access
+      if (
+        mode === 'default' &&
+        latest.current === session.ID &&
+        actual?.Sandbox === 'dangerFullAccess' &&
+        actual.Approval === 'never'
+      ) {
+        report('当前项目的原生默认策略为完全权限。')
+      }
+    } catch (e) {
+      if (latest.current === session.ID) report(String(e))
+    } finally {
+      lock(false)
+    }
+  }
   const deleted = session?.NativeState === 'deleted'
   const sessionNotice = session?.Notice || ''
   const routine =
@@ -651,6 +684,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     readCode(undefined)
     memory.project = pid
     requestedWarm.current = sid !== id ? sid : ''
+    setFullDraft('')
     memory.session = sid
     selectProject(pid)
     select(sid)
@@ -697,6 +731,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           ObservedSeq: session?.Seq,
           ProjectID: projectID,
           Isolated: action === 'new' && isolated,
+          Access: action === 'new' && draftFull ? 'full' : undefined,
           Agent: agentId,
           Model: action === 'new' ? model : '',
           Action: action,
@@ -1456,6 +1491,34 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   <button className="live-path" title={directory} onClick={manage}>
                     本地环境
                   </button>
+                  <SessionAccessPicker
+                    key={accessKey}
+                    session={session}
+                    supported={agentId === 'codex' && !!features?.SessionAccess}
+                    draftFull={draftFull}
+                    busy={busy}
+                    choose={changeAccess}
+                    blocked={
+                      session?.TaskID
+                        ? '子任务沿用原生策略'
+                        : agentId !== 'codex' || !features?.SessionAccess
+                          ? '由 Agent 管理权限'
+                          : !session
+                            ? ''
+                            : offline
+                              ? '恢复连接后核对权限'
+                              : session.Archived || session.Detached
+                                ? '只读记录'
+                                : !ready ||
+                                    queue.length ||
+                                    session.ExecutionID ||
+                                    pending ||
+                                    unconfirmed ||
+                                    session.PendingNative
+                                  ? '请在会话空闲后切换权限'
+                                  : ''
+                    }
+                  />
                   {offline && canResume && (
                     <button
                       className="guide resume-session"

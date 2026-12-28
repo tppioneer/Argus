@@ -6,9 +6,10 @@ func TestCodexNativeApproval(t *testing.T) {
 	a := newSession()
 	a.ID, a.ExecutionID, a.Thread, a.Turn, a.State = uid(), uid(), "thread", "turn", "running"
 	a.Installation.Agent = "codex"
+	a.Access = observedAccess("workspaceWrite", encode("on-request"))
 	a.Directory = t.TempDir()
 	request := frame{Method: "item/commandExecution/requestApproval", ID: encode(91), Params: encode(object{
-		"threadId": a.Thread, "turnId": a.Turn, "itemId": "tool-1", "command": "gh issue list --state open --json number", "cwd": a.Directory,
+		"threadId": a.Thread, "turnId": a.Turn, "itemId": "tool-1", "command": "gh issue list --state open --json number", "cwd": a.Directory, "reason": "读取工单",
 		"availableDecisions": []string{"accept", "decline"},
 	})}
 	_, changed, why := a.receive(action{}, request)
@@ -16,6 +17,9 @@ func TestCodexNativeApproval(t *testing.T) {
 		t.Fatal(why)
 	}
 	d := a.Decisions[0]
+	if d.Access == nil || d.Access.Approval != "on-request" || d.Questions[0].Header != a.Directory+"\ngh issue list --state open --json number\n读取工单" {
+		t.Fatal("command and policy history")
+	}
 	opts := d.Questions[0].Options
 	if !d.Permission || d.State != "pending" || d.SessionID != a.ID || d.ExecutionID != a.ExecutionID || len(opts) != 2 || a.approvals[d.ID][opts[0].Label]["decision"] != "accept" {
 		t.Fatal("approval routing")

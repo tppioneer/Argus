@@ -36,6 +36,7 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	Access                                                                                        *SessionAccess   `json:",omitempty"`
 	NativeWorkspace                                                                               bool             `json:",omitempty"`
 	ConnectionIssue                                                                               *ConnectionIssue `json:",omitempty"`
 	WorkerReview                                                                                  *WorkerReview    `json:",omitempty"`
@@ -96,6 +97,7 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	Access                                                      string `json:",omitempty"`
 	warmSeq                                                     int64
 	ObservedSeq                                                 int64 `json:",omitempty"`
 	verified                                                    int64
@@ -150,6 +152,7 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	requestFull                    bool
 	approvals                      map[string]map[string]object
 	updates                        []changeSpan
 	timing                         turnTiming

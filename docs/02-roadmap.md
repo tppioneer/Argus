@@ -2,7 +2,7 @@
 
 ## AG-28 · Windows 0.6.0.160
 
-先核对协议，再实现会话权限、授权详情和双版本 Codex 联验。 [AG-28 设计](../openspec/changes/session-permission-controls/design.md) · [验收](../openspec/changes/session-permission-controls/tasks.md)
+已支持普通 Codex 会话权限切换、原生策略回显和授权历史。 [实施与双版本联验](140-session-permissions.md) · [AG-28 设计](../openspec/changes/session-permission-controls/design.md) · [验收](../openspec/changes/session-permission-controls/tasks.md)
 
 ## SYNC-08 · Windows 0.6.0.159
 

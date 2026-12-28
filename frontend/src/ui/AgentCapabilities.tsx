@@ -21,6 +21,7 @@ const names: [keyof Features, string][] = [
   ['Apply', '宿主修改'],
   ['Verify', '命令验证'],
   ['Permission', '原生授权交互'],
+  ['SessionAccess', '会话权限切换'],
   ['StructuredEdit', '生成修改方案'],
 ]
 export function diagnosticLabel(info: Installation) {

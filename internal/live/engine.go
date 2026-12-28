@@ -71,6 +71,12 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", unavailable
 	}
 	a := s.sessions[c.Session]
+	if a != nil && a.link != nil && a.link.accessReply != nil {
+		return "", errors.New("正在核对权限，请稍候")
+	}
+	if c.Access != "" && (c.Access != "full" || c.Action != "new" || c.Session != "" || info.Agent != "codex" || !info.Features.SessionAccess || batch != nil || c.Origin != "") {
+		return "", errors.New("当前会话不支持此权限选择")
+	}
 	if c.warmSeq != 0 && (!canWarm(a) || a.seq != c.warmSeq) {
 		return "", stale
 	}
@@ -193,6 +199,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		a.Session = Session{ProjectID: project, ID: uid(), Title: string(title[:min(32, len(title))]), Directory: c.Directory, Program: c.Program}
 
 		a.inherit(source)
+		a.requestFull = c.Access == "full"
 		if c.Isolated {
 			if err := a.requestTree(info, batch, source); err != nil {
 				return "", err

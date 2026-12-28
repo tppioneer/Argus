@@ -24,6 +24,7 @@ func (s *Service) awaitAnswer(ctx context.Context, a *session, n *nativeTurn, ke
 	d := Decision{ID: uid(), Kind: "question", SessionID: a.ID, Turn: a.Turn, ExecutionID: n.identity, Revision: 1, Blocking: true, State: "pending", Questions: questions, Permission: permission}
 	if permission {
 		d.Origin = s.permissionOrigin(a)
+		d.Access = a.Access
 	}
 	d.Scope = digest(encode([]any{a.ProjectID, a.TaskID, a.ID, n.identity, n.thread, key, d.ID, questions}))
 	if a.requests == nil {

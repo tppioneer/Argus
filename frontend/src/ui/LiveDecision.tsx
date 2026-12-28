@@ -1,3 +1,4 @@
+import { accessSummary } from './SessionAccess.js'
 import { useEffect, useId, useState } from 'react'
 import { CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react'
 import type { LiveDecision, LiveSession } from '../client/live.js'
@@ -77,6 +78,7 @@ export function LiveDecisionCard({ d, value, edit, busy, submit, later }: Decisi
       {d.Permission && (
         <div className="native-permission">
           <b>{d.Origin}</b>
+          {d.Access && <small>{accessSummary(d.Access)}</small>}
           <pre>{d.Questions[0]?.Header}</pre>
           {!later && <button onClick={() => defer(false)}>查看授权</button>}
         </div>
@@ -170,24 +172,37 @@ export function AnswerReceipt({ d }: { d: LiveDecision }) {
       <div>
         <CheckCircle2 size={16} />
         <span>
+          {d.Permission && d.Questions[0]?.Question + ' · '}
           {d.Questions.map((q) => d.Answers?.[q.ID]?.replace(recommended, '')).join(' · ')}
         </span>
         <small>
           {d.State === 'delivered' ? '已确认' : d.State === 'submitted' ? '正在回送' : '送达待核对'}
         </small>
         <button className="secondary" onClick={() => toggle(!show)}>
-          {show ? '收起' : '查看答复'}
+          {show ? '收起' : d.Permission ? '授权详情' : '查看答复'}
         </button>
       </div>
       {show && (
         <div className="answer-history">
-          {d.Questions.map((q) => (
-            <div key={q.ID}>
-              {q.Question}
-              <p>{d.Answers?.[q.ID]}</p>
+          {d.Permission && (
+            <div className="access-source">
+              {[d.Origin, accessSummary(d.Access)].filter(Boolean).join(' · ')}
             </div>
-          ))}
-          <small>本次已作答。如需更正，请在对话中请求 Codex 再次提问。</small>
+          )}
+          {d.Questions.map((q) => {
+            const answer = d.Answers?.[q.ID]
+            const scope = d.Permission && q.Options?.find((o) => o.Label === answer)?.Description
+            return (
+              <div key={q.ID}>
+                {q.Question}
+                {d.Permission && (
+                  <pre className="access-evidence">{q.Header || '此记录未提供请求详情'}</pre>
+                )}
+                <p>{[answer, scope].filter(Boolean).join(' · ')}</p>
+              </div>
+            )
+          })}
+          {!d.Permission && <small>本次已作答。如需更正，请在对话中请求 Codex 再次提问。</small>}
         </div>
       )}
     </section>

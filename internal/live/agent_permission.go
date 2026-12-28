@@ -148,7 +148,7 @@ func (a *session) approveRequest(f frame) (action, bool, string) {
 		return action{}, false, ""
 	}
 	title := "执行命令"
-	detail := strings.Join([]string{r.Cwd, r.Command, r.Reason, string(r.NetworkApprovalContext), string(r.AdditionalPermissions)}, "\n")
+	detail := strings.Join([]string{r.Cwd, r.Command, r.Reason, permissionInput(r.NetworkApprovalContext), permissionInput(r.AdditionalPermissions)}, "\n")
 	if f.Method == "item/fileChange/requestApproval" {
 		title = "修改文件"
 		detail = strings.TrimSpace(r.GrantRoot + "\n" + r.Reason)
@@ -167,7 +167,7 @@ func (a *session) approveRequest(f frame) (action, bool, string) {
 		if len(r.Permissions) == 0 {
 			return action{}, true, "未收到完整权限范围，无法确认"
 		}
-		p = permissionPrompt("申请额外权限", strings.TrimSpace(r.Cwd+"\n"+r.Reason+"\n"+string(r.Permissions)))
+		p = permissionPrompt("申请额外权限", strings.TrimSpace(r.Cwd+"\n"+r.Reason+"\n"+permissionInput(r.Permissions)))
 		p.add("仅本轮允许", "仅限所列范围", object{"permissions": r.Permissions, "scope": "turn"})
 		p.add("本会话允许", "仅限所列范围", object{"permissions": r.Permissions, "scope": "session"})
 		p.add("拒绝", "", object{"permissions": object{}, "scope": "turn"})
@@ -180,7 +180,7 @@ func (a *session) approveRequest(f frame) (action, bool, string) {
 			var value string
 			if json.Unmarshal(opt, &value) == nil {
 				label := map[string]string{"accept": "允许一次", "acceptForSession": "本会话允许", "decline": "拒绝", "cancel": "取消本轮"}[value]
-				p.add(label, "", object{"decision": value})
+				p.add(label, map[string]string{"accept": "仅限本次请求", "acceptForSession": "按原生规则在本会话内生效", "decline": "拒绝本次请求", "cancel": "停止本轮执行"}[value], object{"decision": value})
 			} else {
 				var rule map[string]json.RawMessage
 				if json.Unmarshal(opt, &rule) == nil && (rule["acceptWithExecpolicyAmendment"] != nil || rule["applyNetworkPolicyAmendment"] != nil) {
@@ -192,7 +192,7 @@ func (a *session) approveRequest(f frame) (action, bool, string) {
 	if len(p.replies) == 0 {
 		return action{}, true, "当前版本无法转发该授权类型，未替你选择"
 	}
-	d := Decision{ID: uid(), Kind: "question", SessionID: a.ID, ExecutionID: a.ExecutionID, Turn: a.Turn, Revision: 1, Blocking: true, Permission: true, State: "pending", Questions: []Question{p.question}, Origin: a.permissionSource()}
+	d := Decision{Access: a.Access, ID: uid(), Kind: "question", SessionID: a.ID, ExecutionID: a.ExecutionID, Turn: a.Turn, Revision: 1, Blocking: true, Permission: true, State: "pending", Questions: []Question{p.question}, Origin: a.permissionSource()}
 	d.Scope = digest(encode([]any{a.ID, a.Thread, a.TaskID, a.ExecutionID, a.Turn, d.ID, key, f.Method, f.Params}))
 	if a.approvals == nil {
 		a.approvals = map[string]map[string]object{}

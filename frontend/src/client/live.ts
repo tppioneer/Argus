@@ -27,7 +27,9 @@ export type LiveItem = {
   Text: string
   State: string
 }
+export type SessionAccess = { Sandbox: string; Approval: string; Native: string }
 export type LiveSession = {
+  Access?: SessionAccess
   Patch?: { Base: number; Offset: number; Total: number }
   Timing?: { Command: string; PreparedMs: number; SubmitMs: number; FirstTextMs: number }
   Activity?: number
@@ -100,6 +102,7 @@ export type Intent =
   | 'close'
   | 'review'
 type Command = {
+  Access?: 'full'
   ObservedSeq?: number
   Isolated?: boolean
   Origin?: string
@@ -122,6 +125,8 @@ function call<T>(method: string, ...args: unknown[]) {
   return window.wails.Call.ByName<T>('argus.local/desktop/internal/live.Service.' + method, ...args)
 }
 export const livePort = {
+  setAccess: (id: string, seq: number, mode: 'default' | 'full') =>
+    call<void>('SetSessionAccess', id, seq, mode),
   async snapshot() {
     const snap = await call<Snapshot>('Snapshot')
     return { ...snap, Sessions: snap.Sessions.filter((s) => !s.Detached) }
@@ -241,6 +246,7 @@ export type LiveQuestion = {
   Options: { Label: string; Description: string }[] | null
 }
 export type LiveDecision = {
+  Access?: SessionAccess
   Permission?: boolean
   Origin?: string
   WaitingSince?: number

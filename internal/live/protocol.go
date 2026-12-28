@@ -77,6 +77,9 @@ func (a *session) threadCall(servers map[string]struct{}) action {
 	if a.Planner {
 		params["sandbox"] = "read-only"
 		params["approvalPolicy"] = "never"
+	} else if a.requestFull && a.Thread == "" && a.TaskID == "" {
+		params["sandbox"] = "danger-full-access"
+		params["approvalPolicy"] = "never"
 	} else if a.WorkerAccess != "" && a.Thread == "" {
 		params["dynamicTools"] = workerTools(a.WorkerWrite)
 	}
@@ -136,6 +139,8 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 			return a.approveRequest(f)
 		}
 		switch f.Method {
+		case "thread/settings/updated":
+			return a.accessEvent(f.Params)
 		case "thread/archived", "thread/unarchived", "thread/deleted":
 			var e event
 			if json.Unmarshal(f.Params, &e) != nil || a.Thread == "" || e.ThreadID != a.Thread {
@@ -292,6 +297,15 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 		}
 		return a.readConfig(), false, ""
 	case "thread/start", "thread/resume":
+		if !a.Planner {
+			a.Access = observedAccess(r.Sandbox.Type, r.ApprovalPolicy)
+			if a.requestFull {
+				a.requestFull = false
+				if !a.Access.full() {
+					return none, true, "Codex 未确认完全权限，消息未发送"
+				}
+			}
+		}
 		if !samePath(r.Cwd, a.protocolDirectory()) || !samePath(r.Thread.Cwd, a.protocolDirectory()) || r.Thread.ID == "" || r.Model == "" || r.ModelProvider == "" || a.Planner && (r.Sandbox.Type != "readOnly" || r.Sandbox.NetworkAccess == nil || *r.Sandbox.NetworkAccess || string(r.ApprovalPolicy) != `"never"`) {
 			return none, true, "未确认项目、模型或主控隔离环境，已停止连接"
 		}

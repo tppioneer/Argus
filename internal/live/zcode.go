@@ -446,6 +446,7 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	}
 	a.NativeWorkspace = samePath(workspace, n.cwd)
 	a.Thread = n.thread
+	a.Access = nativeAccess(snap.Settings.Permission.Mode)
 	a.NativeCursor = snap.Runtime.EventSeq
 	e = s.commit(a, nil)
 	s.mu.Unlock()

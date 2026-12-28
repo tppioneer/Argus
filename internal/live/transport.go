@@ -18,14 +18,15 @@ type frame struct {
 	Params, Result, Error json.RawMessage
 }
 type link struct {
-	submitted string // most recent turn/start written to this pipe, under Service.mu
-	warm      bool
-	idle      *time.Timer
-	added     bool
-	addedAt   int64
-	ready     chan struct{}
-	probes    chan *readQuery
-	recovery  *threadRecovery
+	accessReply chan threadPolicy
+	submitted   string // most recent turn/start written to this pipe, under Service.mu
+	warm        bool
+	idle        *time.Timer
+	added       bool
+	addedAt     int64
+	ready       chan struct{}
+	probes      chan *readQuery
+	recovery    *threadRecovery
 
 	private string
 	stopped chan struct{}
@@ -220,7 +221,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 		return true
 	}
-	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.159"}, "capabilities": object{"experimentalApi": true}}}) {
+	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.160"}, "capabilities": object{"experimentalApi": true}}}) {
 		return
 	}
 	for {

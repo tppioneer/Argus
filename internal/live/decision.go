@@ -21,8 +21,9 @@ type Question struct {
 	Options              []Option
 }
 type Decision struct {
-	Origin                                               string `json:",omitempty"`
-	WaitingSince                                         int64  `json:",omitempty"`
+	Access                                               *SessionAccess `json:",omitempty"`
+	Origin                                               string         `json:",omitempty"`
+	WaitingSince                                         int64          `json:",omitempty"`
 	Permission                                           bool
 	ID, Kind, SessionID, ExecutionID, Scope, Turn, State string
 	Revision                                             int

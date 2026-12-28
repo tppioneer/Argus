@@ -10,6 +10,7 @@ export type Features = Partial<
     | 'Propose'
     | 'Apply'
     | 'Verify'
+    | 'SessionAccess'
     | 'Permission',
     boolean
   >

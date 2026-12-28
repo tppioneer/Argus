@@ -131,6 +131,8 @@ func (c codexAdapter) Inspect(ctx context.Context, info agent.Installation) agen
 	f.Interrupt = req.method("turn/interrupt", "threadId", "turnId")
 	f.Resume = req.method("thread/resume", "config", "threadId", "model", "cwd", "sandbox", "approvalPolicy", "developerInstructions") &&
 		req.method("thread/read", "includeTurns", "threadId") && response("ThreadResume")
+	f.SessionAccess = f.Resume && req.method("thread/start", "ephemeral") && req.method("thread/unsubscribe", "threadId") &&
+		req.method("thread/settings/update", "threadId", "sandboxPolicy", "approvalPolicy", "permissions") && notes.method("thread/settings/updated", "threadId", "threadSettings")
 	f.ModelSwitch = f.Resume && req.method("turn/start", "model")
 	f.StructuredEdit = f.Resume && req.method("turn/start", "outputSchema")
 	f.WorkerTools = f.ReadOnly && req.method("thread/start", "dynamicTools") && reverse.method("item/tool/call", "tool", "arguments", "threadId", "turnId", "callId")
