@@ -125,5 +125,6 @@ func (s *Service) sendExternal(a *session, text string, files []Attachment, atte
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	a.checkCancel = cancel
 	s.wg.Add(1)
-	go s.runOpen(ctx, cancel, a, text, attempt)
+	auto := a.accessChoice == "auto" && allowsAccess(a.Installation, "auto") && !a.Planner && a.TaskID == "" && a.BatchID == "" && a.WorkerAccess == ""
+	go s.runOpen(ctx, cancel, a, text, attempt, auto)
 }

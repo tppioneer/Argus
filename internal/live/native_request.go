@@ -79,6 +79,8 @@ func (s *Service) nativeRequest(ctx context.Context, a *session, n *nativeTurn, 
 			}
 		}
 		ToolCall struct {
+			Meta                json.RawMessage `json:"_meta"`
+			ToolCallID          string
 			Kind, Title, Reason string
 			RawInput            json.RawMessage
 			Locations           []struct{ Path string }
@@ -128,6 +130,7 @@ func (s *Service) nativeRequest(ctx context.Context, a *session, n *nativeTurn, 
 			targets = append(targets, loc.Path)
 		}
 		q := permissionPrompt("授权 "+r.ToolCall.Kind, strings.TrimSpace(strings.Join([]string{r.ToolCall.Title, r.ToolCall.Reason, strings.Join(targets, "\n"), permissionInput(r.ToolCall.RawInput)}, "\n")))
+		auto := ""
 		for _, opt := range r.Options {
 			if opt.OptionID == "" {
 				continue
@@ -137,8 +140,17 @@ func (s *Service) nativeRequest(ctx context.Context, a *session, n *nativeTurn, 
 				title = map[string]string{"allow_once": "允许一次", "allow_always": "始终允许", "reject_once": "拒绝", "reject_always": "始终拒绝"}[opt.Kind]
 			}
 			q.add(title, strings.TrimSpace(opt.Kind+" "+opt.Description), object{"outcome": object{"outcome": "selected", "optionId": opt.OptionID}})
+			if opt.Kind == "allow_once" && auto == "" && strings.TrimSpace(title) != "" {
+				auto = q.question.Options[len(q.question.Options)-1].Label
+			}
 		}
 		if len(q.replies) == 0 {
+			return nil
+		}
+		if n.agent == "opencode-acp" && n.access == "auto" && !n.worker && r.ToolCall.ToolCallID != "" && len(r.ToolCall.Meta) == 0 && auto != "" && slices.Contains([]string{"read", "search", "edit", "execute"}, r.ToolCall.Kind) {
+			if s.recordAutoApproval(a, n, string(id), q.question, auto) {
+				return q.replies[auto]
+			}
 			return nil
 		}
 		v := s.awaitAnswer(ctx, a, n, string(id), []Question{q.question}, true)
@@ -147,4 +159,24 @@ func (s *Service) nativeRequest(ctx context.Context, a *session, n *nativeTurn, 
 		}
 	}
 	return nil
+}
+
+// Auto approval answers exactly one advertised option. Use the same write
+// receipt as a manual decision, without creating a blocking inbox request.
+func (s *Service) recordAutoApproval(a *session, n *nativeTurn, key string, q Question, label string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken || a.State != "running" || a.Planner || a.TaskID != "" || a.BatchID != "" || a.WorkerAccess != "" || a.ExecutionID != n.identity || a.Thread != n.thread || a.accessChoice != "auto" || a.Installation.Agent != "opencode-acp" || a.pendingAnswer != nil || a.requests[key] != "" {
+		return false
+	}
+	d := Decision{ID: uid(), Kind: "question", SessionID: a.ID, Turn: a.Turn, ExecutionID: n.identity, Revision: 1, State: "submitted", Permission: true, Questions: []Question{q}, Origin: a.permissionSource() + " · Argus 自动审批", Access: a.Access, Answers: map[string]string{q.ID: label}}
+	d.Scope = digest(encode([]any{a.ProjectID, a.ID, n.identity, n.thread, key, d.ID, q}))
+	if a.requests == nil {
+		a.requests = map[string]string{}
+	}
+	a.requests[key] = d.ID
+	a.Decisions = append(a.Decisions, d)
+	a.pendingAnswer = &nativeAnswer{key: key}
+	a.NativeRequest = key
+	return s.commit(a, nil) == nil
 }

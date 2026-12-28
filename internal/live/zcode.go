@@ -20,6 +20,7 @@ import (
 var errZPermission = errors.New("ZCode 无法转发本次授权，未替你做出决定")
 
 type zPeer struct {
+	access       string
 	native       bool
 	desktop      bool
 	beforeSwitch func() error
@@ -229,6 +230,26 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 			return snap, stale
 		}
 	}
+	// The new mode may live only in this runtime until session/send. Change
+	// it on the sending connection and verify that connection's subscription.
+	if p.access != "" && p.access != permission {
+		if p.beforeSwitch != nil {
+			if err := p.beforeSwitch(); err != nil {
+				return snap, err
+			}
+		}
+		revision := snap.Runtime.StateRevision
+		model := snap.Settings.Model.Current.id()
+		var changed zSnapshot
+		if p.call("session/setMode", object{"sessionId": thread, "mode": p.access, "expectedRevision": revision}, &changed) != nil {
+			return snap, errAccessReceipt
+		}
+		snap = changed
+		permission = p.access
+		if !valid() || snap.Runtime.StateRevision <= revision || snap.Settings.Model.Current.id() != model {
+			return snap, errAccessReceipt
+		}
+	}
 	// Event numbers are local to the freshly materialized runtime.
 	after := snap.Runtime.EventSeq
 	var sub struct {
@@ -245,6 +266,9 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 		return snap, stale
 	}
 	snap = *sub.Snapshot
+	if p.access != "" && !valid() {
+		return snap, errAccessReceipt
+	}
 	if !valid() {
 		return snap, stale
 	}
@@ -389,7 +413,7 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	} else {
 		defer c.close()
 	}
-	z := zPeer{pipe: c, desktop: desktop, native: true}
+	z := zPeer{pipe: c, desktop: desktop, native: true, access: n.access}
 	if personal && n.thread != "" {
 		z.beforeSwitch = func() error { return profile.checkSession(ctx, n.thread, workspace, c.proc.Process.Pid, nil) }
 	}
@@ -447,6 +471,9 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	a.NativeWorkspace = samePath(workspace, n.cwd)
 	a.Thread = n.thread
 	a.Access = nativeAccess(snap.Settings.Permission.Mode)
+	if n.access != "" {
+		a.accessChoice = ""
+	}
 	a.NativeCursor = snap.Runtime.EventSeq
 	e = s.commit(a, nil)
 	s.mu.Unlock()

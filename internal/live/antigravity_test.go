@@ -34,7 +34,7 @@ func TestAgyFlow(t *testing.T) {
 		return cmd
 	}
 	s.catalog = agent.New(agyFixture{})
-	c := Command{Program: os.Args[0], Agent: "agy", ID: uid(), Action: "new", Text: "please review", Directory: s.directory, ProjectID: s.projects[0].ID, ReadPath: "sum.js"}
+	c := Command{Access: "auto", Program: os.Args[0], Agent: "agy", ID: uid(), Action: "new", Text: "please review", Directory: s.directory, ProjectID: s.projects[0].ID, ReadPath: "sum.js"}
 	if err := os.WriteFile(filepath.Join(s.directory, "sum.js"), []byte("// sum"), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -42,12 +42,16 @@ func TestAgyFlow(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	c.Access = ""
 	for i, value := range []string{"人工复核", "允许一次"} {
 		for end := time.Now().Add(8 * time.Second); ; {
 			snap, _ := s.Snapshot()
 			v := snap.Sessions[0]
 			if len(v.Decisions) > i {
 				d := v.Decisions[i]
+				if v.Access == nil || v.Access.Native != "auto" || v.Access.Source != "acp" {
+					t.Fatal(v.Access)
+				}
 				_, e = s.ResolveDecision(Resolution{ID: uid(), Session: id, ExecutionID: v.ExecutionID, RequestID: d.ID, Scope: d.Scope, Revision: d.Revision, Answers: map[string]string{d.Questions[0].ID: value}})
 				if e != nil {
 					t.Fatal(e)
@@ -113,8 +117,9 @@ func (agyFixture) Discover() []agent.Installation {
 }
 func (agyFixture) Inspect(_ context.Context, i agent.Installation) agent.Installation {
 	i.Version = "fixture"
+	i.AccessModes = []string{"default", "auto"}
 	i.DefaultModel = "fixture"
-	i.Features = agent.Features{WorkerTools: true, Resume: true, Text: true, ReadOnly: true, Steer: true, Interrupt: true, Questions: true, Permission: true, ProjectRead: true}
+	i.Features = agent.Features{SessionAccess: true, WorkerTools: true, Resume: true, Text: true, ReadOnly: true, Steer: true, Interrupt: true, Questions: true, Permission: true, ProjectRead: true}
 	return i
 }
 func agyPeer() {
@@ -132,7 +137,7 @@ func agyPeer() {
 	}
 	reply := func(r object) { enc.Encode(object{"jsonrpc": "2.0", "id": v.ID, "result": r}) }
 	read()
-	reply(object{"protocolVersion": 1, "agentCapabilities": object{"sessionCapabilities": object{"resume": object{}}}})
+	reply(object{"protocolVersion": 1, "agentInfo": object{"name": "Antigravity ACP Server"}, "agentCapabilities": object{"sessionCapabilities": object{"resume": object{}}}})
 	read()
 	if v.Method == "session/resume" && strings.Contains(string(v.Params), "thread") {
 		reply(object{"sessionId": "thread", "configOptions": []object{{"id": "model", "currentValue": "fixture"}}})
@@ -144,7 +149,15 @@ func agyPeer() {
 		reply(object{"stopReason": "end_turn"})
 		return
 	}
-	reply(object{"sessionId": "thread", "configOptions": []object{{"id": "model", "currentValue": "fixture"}}})
+	option := object{"id": "mode", "currentValue": "default", "options": []object{{"value": "default"}, {"value": "auto"}}}
+	reply(object{"sessionId": "thread", "configOptions": []object{{"id": "model", "currentValue": "fixture"}, option}})
+	read()
+	var mode struct{ SessionID, ConfigID, Value string }
+	if v.Method != "session/set_config_option" || json.Unmarshal(v.Params, &mode) != nil || mode.SessionID != "thread" || mode.ConfigID != "mode" || mode.Value != "auto" {
+		os.Exit(8)
+	}
+	option["currentValue"] = mode.Value
+	reply(object{"configOptions": []object{option}})
 	read()
 	ask := func(method string, p object) string {
 		p["sessionId"] = "thread"

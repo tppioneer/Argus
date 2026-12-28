@@ -68,6 +68,17 @@ func TestDshAnalysis(t *testing.T) {
 		{"send", "deepseek-v4-pro", "deepseek-v4-pro"}, {"send", "auto", "deepseek-flash"}, {"send", "", "deepseek-v4-pro"},
 	} {
 		act := step.act
+		if act == "new" {
+			c.Access = "danger-full-access"
+		} else {
+			c.Access = ""
+		}
+		if step.choice != "" && step.choice != "auto" {
+			snap, _ := s.Snapshot()
+			if e = s.SetSessionAccess(c.Session, snap.Sessions[0].Seq, "workspace-write"); e != nil {
+				t.Fatal(e)
+			}
+		}
 		if step.choice != "" {
 			if e = s.SetSessionModel(c.Session, step.choice); e != nil {
 				t.Fatal(e)
@@ -96,6 +107,13 @@ func TestDshAnalysis(t *testing.T) {
 					t.Fatal("DSH model", step.want, actual, a.Model)
 				}
 				t.Log("DSH request and reply", a.Model, a.Automatic)
+				wantAccess := "workspace-write"
+				if act == "new" {
+					wantAccess = "danger-full-access"
+				}
+				if a.Access == nil || a.Access.Native != wantAccess {
+					t.Fatal("session access", a.Access, wantAccess)
+				}
 				thread = a.Thread
 				break
 			}

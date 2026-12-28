@@ -75,6 +75,8 @@ func inspectOpenACP(ctx context.Context, i agent.Installation) agent.Installatio
 }
 
 type nativeTurn struct {
+	access string
+
 	nativeWorkspace                                     bool
 	private                                             bool
 	prior                                               []Item
@@ -98,6 +100,9 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 		thread: a.Thread, model: a.Model, program: a.Program, agent: a.Installation.Agent,
 		root: filepath.Join(filepath.Dir(s.directory), "sessions", a.ID),
 		text: text, attachment: a.attachment, guide: make(chan Item, 1), stop: make(chan struct{}),
+	}
+	if !a.Planner && a.TaskID == "" && a.BatchID == "" && a.WorkerAccess == "" && !a.shipping() && a.change() == nil && allowsAccess(a.Installation, a.accessChoice) {
+		n.access = a.accessChoice
 	}
 	if n.agent == "zcode" {
 		n.private = a.Planner || a.TaskID != "" || a.BatchID != "" || a.Isolated || a.WorkerAccess != "" || a.Workspace != "" || a.Thread != "" && a.Namespace == ""
@@ -159,9 +164,14 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 			a.Installation.Reply = "已收到模型回复"
 			a.Installation.Account = "当前会话可用"
 		}
+		if errors.Is(err, errAccessReceipt) {
+			a.accessChoice = ""
+			a.Access = nil
+			a.Notice = errAccessReceipt.Error()
+		}
 		if n.attempt != nil {
 			reason := "未能恢复原线程，请核对登录、模型和原安装"
-			if errors.Is(err, errZBusy) || errors.Is(err, errZChanged) {
+			if errors.Is(err, errZBusy) || errors.Is(err, errZChanged) || errors.Is(err, errAccessReceipt) {
 				reason = err.Error()
 			}
 			a.failRestore(reason)
@@ -249,6 +259,13 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		defer os.Remove(name)
 		n.text += "\n用户选择的源码 " + n.attachment.Path + "（本次附带副本 " + name + "）"
 	}
+	var access *SessionAccess
+	if n.agent == "dsh" {
+		access, e = dshAccess(ctx, cmd, n.program, n.access)
+		if e != nil {
+			return "", e
+		}
+	}
 	if s.connection != nil {
 		cmd = s.connection(ctx, n)
 	}
@@ -298,6 +315,9 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	if n.thread == "" || data.SessionID != "" && data.SessionID != n.thread {
 		return "", stale
 	}
+	if n.access != "" && !strings.EqualFold(h.AgentInfo.Name, spec.name) {
+		return "", errAccessReceipt
+	}
 	var binding agent.Installation
 	var provider string
 	if n.agent == "dsh" {
@@ -310,13 +330,29 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 			return "", e
 		}
 	}
+	switch n.agent {
+	case "agy":
+		access, e = data.applyAgy(c, n.thread, n.access)
+		if e != nil {
+			return "", e
+		}
+	case "opencode-acp":
+		access = openAccess(n.access)
+	}
+	if access == nil {
+		access = data.access()
+	}
 	s.mu.Lock()
 	if s.closed || s.broken || a.ExecutionID != n.identity {
 		s.mu.Unlock()
 		return "", stale
 	}
 	a.Thread = n.thread
-	a.Access = data.access()
+	a.Access = access
+	if n.agent == "agy" {
+		_, _, a.Installation.AccessModes = data.agyModes()
+		a.Installation.Features.SessionAccess = len(a.Installation.AccessModes) > 1
+	}
 	if binding.SessionModels {
 		a.Provider = provider
 		applySessionModels(&a.Installation, binding)

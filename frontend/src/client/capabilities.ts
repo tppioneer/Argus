@@ -29,6 +29,7 @@ export type Features = Partial<
     boolean
   >
 export type Installation = {
+  AccessModes?: string[]
   SessionModels?: boolean
   SetupStage?: 'cli' | 'profile' | 'protocol' | 'session' | 'models' | 'ready'
   LoginAction?: 'unified' | 'profile'

@@ -379,14 +379,19 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const program = session?.Program || installation?.Path || ''
   const features = installation?.Features
   const accessKey = JSON.stringify([key, agentId, program, isolated, catalog, bots, wb.page?.id])
-  const [fullDraft, setFullDraft] = useState('')
-  const draftFull =
-    !id && fullDraft === accessKey && agentId === 'codex' && !!features?.SessionAccess
-  useEffect(() => setFullDraft(''), [accessKey])
-  async function changeAccess(mode: 'default' | 'full') {
+  const [accessDraft, setAccessDraft] = useState({ key: '', mode: '' })
+  const draftMode =
+    !id &&
+    accessDraft.key === accessKey &&
+    features?.SessionAccess &&
+    (agentId === 'codex' || installation?.AccessModes?.includes(accessDraft.mode))
+      ? accessDraft.mode
+      : ''
+  useEffect(() => setAccessDraft({ key: '', mode: '' }), [accessKey])
+  async function changeAccess(mode: string) {
     if (busy || sending.current) return
     if (!session) {
-      setFullDraft(mode === 'full' ? accessKey : '')
+      setAccessDraft({ key: accessKey, mode: mode === 'default' ? '' : mode })
       return
     }
     lock(true)
@@ -684,7 +689,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     readCode(undefined)
     memory.project = pid
     requestedWarm.current = sid !== id ? sid : ''
-    setFullDraft('')
+    setAccessDraft({ key: '', mode: '' })
     memory.session = sid
     selectProject(pid)
     select(sid)
@@ -731,7 +736,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           ObservedSeq: session?.Seq,
           ProjectID: projectID,
           Isolated: action === 'new' && isolated,
-          Access: action === 'new' && draftFull ? 'full' : undefined,
+          Access: action === 'new' && draftMode ? draftMode : undefined,
           Agent: agentId,
           Model: action === 'new' ? model : '',
           Action: action,
@@ -1494,14 +1499,17 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   <SessionAccessPicker
                     key={accessKey}
                     session={session}
-                    supported={agentId === 'codex' && !!features?.SessionAccess}
-                    draftFull={draftFull}
+                    supported={!!features?.SessionAccess}
+                    agent={agentId}
+                    agentLabel={agentLabel}
+                    modes={installation?.AccessModes}
+                    draftMode={draftMode}
                     busy={busy}
                     choose={changeAccess}
                     blocked={
                       session?.TaskID
                         ? '子任务沿用原生策略'
-                        : agentId !== 'codex' || !features?.SessionAccess
+                        : !features?.SessionAccess
                           ? '由 Agent 管理权限'
                           : !session
                             ? ''

@@ -81,6 +81,7 @@ type Session struct {
 	Items                                                                                         []Item `json:"-"`
 }
 type View struct {
+	AccessChoice       string        `json:",omitempty"`
 	Patch              *MessagePatch `json:",omitempty"`
 	Timing             *TurnLatency  `json:",omitempty"`
 	LatestReply        string        `json:",omitempty"`
@@ -152,6 +153,8 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	accessChoice string // connection-local intent, never persisted
+
 	requestFull                    bool
 	approvals                      map[string]map[string]object
 	updates                        []changeSpan
@@ -536,7 +539,7 @@ func (s *Service) readEvents(after int64, incremental bool) (Snapshot, error) {
 				offset = patch.Offset
 			}
 		}
-		v := View{Patch: patch, LatestReply: a.latestReply, LocalArchiveReason: localArchiveReason(a), Seq: a.seq, Session: a.Session, Messages: slices.Clone(a.Items[offset:])}
+		v := View{AccessChoice: a.accessChoice, Patch: patch, LatestReply: a.latestReply, LocalArchiveReason: localArchiveReason(a), Seq: a.seq, Session: a.Session, Messages: slices.Clone(a.Items[offset:])}
 		if a.timing.FirstTextMs > 0 {
 			copy := a.timing.TurnLatency
 			v.Timing = &copy

@@ -74,7 +74,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	if a != nil && a.link != nil && a.link.accessReply != nil {
 		return "", errors.New("正在核对权限，请稍候")
 	}
-	if c.Access != "" && (c.Access != "full" || c.Action != "new" || c.Session != "" || info.Agent != "codex" || !info.Features.SessionAccess || batch != nil || c.Origin != "") {
+	if c.Access != "" && (!allowsAccess(info, c.Access) || c.Action != "new" || c.Session != "" || batch != nil || c.Origin != "") {
 		return "", errors.New("当前会话不支持此权限选择")
 	}
 	if c.warmSeq != 0 && (!canWarm(a) || a.seq != c.warmSeq) {
@@ -540,6 +540,8 @@ func (a *session) settle() {
 	}
 }
 func (a *session) disconnect(msg string) {
+	a.accessChoice = ""
+	a.clearProcessAccess()
 	if a.Installation.Agent == "dsh" && a.ExecutionID != "" && a.State == "running" {
 		a.PendingNative = true
 		msg = "DSH 原生队列待核实，未重新派发"

@@ -34,6 +34,9 @@ func inspectOpen(ctx context.Context, i agent.Installation) agent.Installation {
 	}
 	i.Features = agent.Features{Text: true, ReadOnly: true, Interrupt: true, Resume: strings.Contains(help, "--session")}
 	i.Features.ModelSwitch = i.Features.Resume
+	if slices.Contains(strings.Fields(help), "--auto") {
+		i.AccessModes = []string{"default", "auto"}
+	}
 	return i
 }
 func (s *Service) openCommand(c Command, a *session, info agent.Installation, source *session, batch *Batch) (string, error) {
@@ -80,6 +83,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			return "", stale
 		}
 		a = newSession()
+		a.accessChoice = c.Access
 		a.Session = Session{ID: uid(), Profile: info.Agent, Program: info.Path, ProjectID: c.ProjectID, Directory: c.Directory, Installation: info, Version: info.Version, Title: string([]rune(c.Text)[:min(32, len([]rune(c.Text)))]), State: "ready"}
 		a.inherit(source)
 		if c.Isolated {
@@ -201,6 +205,8 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			return "", stale
 		}
 		a.State = "ready"
+		a.accessChoice = ""
+		a.clearProcessAccess()
 		a.Installation = info
 		a.Notice = ""
 	case "close":
@@ -294,10 +300,13 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 	}
 	return a.ID, nil
 }
-func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *session, text string, attempt *resumeAttempt) {
+func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *session, text string, attempt *resumeAttempt, auto bool) {
 	defer s.wg.Done()
 	defer cancel()
 	args := []string{"run", "--format", "json", "--model", a.Model}
+	if auto {
+		args = append(args, "--auto")
+	}
 	if a.Thread != "" {
 		args = append(args, "--session", a.Thread)
 	}
@@ -314,6 +323,11 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 		if e == nil {
 			e = cmd.Start()
 			if e == nil {
+				if auto {
+					s.mu.Lock()
+					a.Access = &SessionAccess{Source: "run", Native: "auto"}
+					s.mu.Unlock()
+				}
 				attempt.resolve("")
 			}
 		}

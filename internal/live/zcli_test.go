@@ -125,6 +125,17 @@ func checkZRuntime(t *testing.T, exe string, desktop bool) {
 		{"send", "local/small", "local/small"}, {"send", "auto", "local/tiny"}, {"send", "", "local/small"},
 	} {
 		act := step.act
+		if act == "new" {
+			c.Access = "yolo"
+		} else {
+			c.Access = ""
+		}
+		if step.choice != "" && step.choice != "auto" {
+			snap, _ := s.Snapshot()
+			if e = s.SetSessionAccess(c.Session, snap.Sessions[0].Seq, "guarded"); e != nil {
+				t.Fatal(e)
+			}
+		}
 		if step.choice != "" {
 			if e = s.SetSessionModel(c.Session, step.choice); e != nil {
 				t.Fatal(e)
@@ -151,6 +162,13 @@ func checkZRuntime(t *testing.T, exe string, desktop bool) {
 				}
 				if actual := <-received; actual != step.want || a.Model != actual || a.Messages[len(a.Messages)-1].Model != actual || a.Messages[1].Model != "local/tiny" {
 					t.Fatal("ZCode model", step.want, actual, a.Model)
+				}
+				wantAccess := "guarded"
+				if act == "new" {
+					wantAccess = "yolo"
+				}
+				if a.Access == nil || a.Access.Native != wantAccess {
+					t.Fatal("session access", a.Access, wantAccess)
 				}
 				thread = a.Thread
 				t.Log("session", act, a.NativeCursor)

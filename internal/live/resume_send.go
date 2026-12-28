@@ -72,6 +72,8 @@ func (a *session) failRestore(why string) {
 			a.dirty[j] = true
 		}
 	}
+	a.accessChoice = ""
+	a.clearProcessAccess()
 	a.checkCancel = nil
 	a.transition(a.ExecutionID, "failed")
 	a.ExecutionID = ""

@@ -111,6 +111,7 @@ func (n nativeProgram) Inspect(ctx context.Context, i agent.Installation) agent.
 		ready := discoverModels(ctx, n.inspect(probe, i))
 		if ready.Usable() {
 			ready.Features.Permission = true
+			configureAccess(&ready)
 			ready.Tools = "原生执行权限 · 在来源会话确认授权"
 			if ready.Agent == "opencode" {
 				ready.Features.Permission = false

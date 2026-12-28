@@ -13,6 +13,10 @@ import (
 // Only decode model values as strings. Other config options can contain
 // toggles, numeric values or grouped choices.
 type acpSession struct {
+	Modes struct {
+		CurrentModeID  string
+		AvailableModes []struct{ ID string }
+	}
 	SessionID     string
 	ConfigOptions []struct {
 		ID, Category string
