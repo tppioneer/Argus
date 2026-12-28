@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## ZC-08 至 ZC-11 · Windows 0.6.0.162
+
+依次完成占用核实和恢复、凭据请求协商、自定义模型与 MCP 依赖核对、诊断提示与主流程交付。 [ZC-08 至 ZC-11 设计](../openspec/changes/recover-zcode-session/design.md) · [验收](../openspec/changes/recover-zcode-session/tasks.md)
+
 ## AG-29 至 AG-34 · Windows 0.6.0.161
 
 已完成公共权限契约、ZCode 原生切换、Antigravity ACP、OpenCode 自动审批、DSH 进程预设及统一界面验收。六项合发一次体验版。[实施与验证](141-agent-session-access.md) [AG-29 至 AG-34 设计](../openspec/changes/unify-agent-session-access/design.md) · [验收](../openspec/changes/unify-agent-session-access/tasks.md)

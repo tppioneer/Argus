@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+沿用 Notice 和 SendReceipt.Problem。ZCode 反向凭据请求按原 ID 回复不支持，继续读取原请求。 [ZC-08 至 ZC-11 设计](../openspec/changes/recover-zcode-session/design.md) · [验收](../openspec/changes/recover-zcode-session/tasks.md)
+
 Command.Access 与 SetSessionAccess 接受服务端限定的原生模式，安装返回 AccessModes，会话返回 AccessChoice，Access.Source 标识来源。 [AG-29 至 AG-34 设计](../openspec/changes/unify-agent-session-access/design.md) · [验收](../openspec/changes/unify-agent-session-access/tasks.md)
 
 Codex 的 Features.SessionAccess 声明双向切换能力。Command.Access 仅新对话显式请求 full。SetSessionAccess(id, seq, mode) 接受 default 或 full，Session.Access 和 Decision.Access 保存 Sandbox、Approval、Native。 [AG-28 设计](../openspec/changes/session-permission-controls/design.md) · [验收](../openspec/changes/session-permission-controls/tasks.md)

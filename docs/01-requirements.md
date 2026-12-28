@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+ZCode 桌面版支持在原线程恢复后核对输入，自定义模型可继续不依赖宿主凭据的请求。 [ZC-08 至 ZC-11 设计](../openspec/changes/recover-zcode-session/design.md) · [验收](../openspec/changes/recover-zcode-session/tasks.md)
+
 按实际能力统一五款 Agent 的普通会话权限管理。 [AG-29 至 AG-34 设计](../openspec/changes/unify-agent-session-access/design.md) · [验收](../openspec/changes/unify-agent-session-access/tasks.md)
 
 Codex 普通会话支持选择默认权限和完全权限，核对真实状态并追溯原生授权。 [AG-28 设计](../openspec/changes/session-permission-controls/design.md) · [验收](../openspec/changes/session-permission-controls/tasks.md)

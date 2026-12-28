@@ -1,5 +1,7 @@
 # Argus 软件设计 · V0.1.0-mock
 
+ZCode 使用恢复前和恢复后两阶段核对，原生进程独立处置待处理输入。 [ZC-08 至 ZC-11 设计](../openspec/changes/recover-zcode-session/design.md) · [验收](../openspec/changes/recover-zcode-session/tasks.md)
+
 原生线程、进程预设和本地单次授权分层处理，隔离任务与普通会话。 [AG-29 至 AG-34 设计](../openspec/changes/unify-agent-session-access/design.md) · [验收](../openspec/changes/unify-agent-session-access/tasks.md)
 
 区分原生授权交互和权限切换。按线程及连接核对沙箱和审批回执，保留 Bot 角色边界。 [AG-28 设计](../openspec/changes/session-permission-controls/design.md) · [验收](../openspec/changes/session-permission-controls/tasks.md)
