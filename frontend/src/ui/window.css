@@ -5,7 +5,7 @@
 :root {
   color-scheme: light;
   font: 14px var(--argus-font-ui);
-  letter-spacing: -0.1px;
+  letter-spacing: -0.12px;
   -webkit-font-smoothing: antialiased;
   color: var(--argus-history-ink);
   background: var(--argus-history-surface);
@@ -86,7 +86,7 @@ img {
   flex: none;
 }
 .lucide {
-  stroke-width: 1.8;
+  stroke-width: var(--argus-icon-stroke);
 }
 .window {
   height: 100dvh;
@@ -777,7 +777,7 @@ button.dropdown-trigger[aria-expanded='true'] {
   flex: none;
 }
 .dropdown-trigger .project-icon svg {
-  stroke-width: 1.8;
+  stroke-width: var(--argus-icon-stroke);
 }
 .notice span {
   min-width: 0;

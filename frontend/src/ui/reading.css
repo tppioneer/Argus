@@ -3,9 +3,9 @@
   --reading-width: 768px;
   --reading-code: 13px;
   --reading-table: 14px;
-  --reading-ink: light-dark(#0d0d0d, #f6f6f6);
-  --reading-fill: light-dark(#f7f7f8, #272729);
-  --reading-line: light-dark(#1014181d, #ffffff23);
+  --reading-ink: var(--argus-chat-ink);
+  --reading-fill: var(--argus-chat-surface);
+  --reading-line: var(--argus-chat-line);
   --reading-mono: ui-monospace, Consolas, 'Liberation Mono', monospace;
 }
 .window[data-reading='compact'] {
@@ -68,7 +68,7 @@
 .conversation .reader .user-message {
   border-radius: 22px;
   padding: 10px 16px;
-  background: light-dark(#f2f2f2, #323235);
+  background: var(--argus-chat-bubble);
   color: var(--reading-ink);
   font-weight: 430;
   letter-spacing: normal;
