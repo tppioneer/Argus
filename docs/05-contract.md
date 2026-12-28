@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+Features.SessionAccess 声明双向切换能力。Command.Access 仅新对话显式请求 full。SetSessionAccess(id, seq, mode) 接受 default 或 full，Session.Access 和 Decision.Access 保存 Sandbox、Approval、Native。 [AG-28 设计](../openspec/changes/session-permission-controls/design.md) · [验收](../openspec/changes/session-permission-controls/tasks.md)
+
 OrganizeIndex(id, action, value) 整理未打开条目。OrganizeSession 增加 remove。SubscriptionView.Past 返回未加载正文的已归档索引。 [SYNC-08 设计](../openspec/changes/manage-synced-sessions/design.md) · [验收](../openspec/changes/manage-synced-sessions/tasks.md)
 
 ## Windows 0.6.0.158

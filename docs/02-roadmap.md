@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## AG-28 · Windows 0.6.0.160
+
+先核对协议，再实现会话权限、授权详情和双版本 Codex 联验。 [AG-28 设计](../openspec/changes/session-permission-controls/design.md) · [验收](../openspec/changes/session-permission-controls/tasks.md)
+
 ## SYNC-08 · Windows 0.6.0.159
 
 已支持五款 Agent 同步会话的本地管理，按明确的原端证据跟随归档变化。 [实施与验证](139-synced-session-management.md) · [SYNC-08 设计](../openspec/changes/manage-synced-sessions/design.md) · [验收](../openspec/changes/manage-synced-sessions/tasks.md)

@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+普通会话支持选择默认权限和完全权限，核对真实状态并追溯原生授权。 [AG-28 设计](../openspec/changes/session-permission-controls/design.md) · [验收](../openspec/changes/session-permission-controls/tasks.md)
+
 五款 Agent 的同步会话在首次打开前即可整理，支持原端归档跟随和持久本地移除。 [SYNC-08 设计](../openspec/changes/manage-synced-sessions/design.md) · [验收](../openspec/changes/manage-synced-sessions/tasks.md)
 
 [ZCode 桌面版接入、会话互通与验收](137-zcode-desktop.md) · ZC-02 至 ZC-07
