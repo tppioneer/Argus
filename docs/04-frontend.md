@@ -1,5 +1,7 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+沿用输入框权限菜单，明确当前值、待生效值、来源和作用范围。 [AG-29 至 AG-34 设计](../openspec/changes/unify-agent-session-access/design.md) · [验收](../openspec/changes/unify-agent-session-access/tasks.md)
+
 输入框底部显示当前权限。提权需明确确认，已处理的授权可展开查看请求和适用范围。 [AG-28 设计](../openspec/changes/session-permission-controls/design.md) · [验收](../openspec/changes/session-permission-controls/tasks.md)
 
 同步条目的侧栏和项目菜单复用现有下拉框，归档页区分本地与原端，移除需确认。 [SYNC-08 设计](../openspec/changes/manage-synced-sessions/design.md) · [验收](../openspec/changes/manage-synced-sessions/tasks.md)

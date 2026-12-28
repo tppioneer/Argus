@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+按实际能力统一五款 Agent 的普通会话权限管理。 [AG-29 至 AG-34 设计](../openspec/changes/unify-agent-session-access/design.md) · [验收](../openspec/changes/unify-agent-session-access/tasks.md)
+
 普通会话支持选择默认权限和完全权限，核对真实状态并追溯原生授权。 [AG-28 设计](../openspec/changes/session-permission-controls/design.md) · [验收](../openspec/changes/session-permission-controls/tasks.md)
 
 五款 Agent 的同步会话在首次打开前即可整理，支持原端归档跟随和持久本地移除。 [SYNC-08 设计](../openspec/changes/manage-synced-sessions/design.md) · [验收](../openspec/changes/manage-synced-sessions/tasks.md)
