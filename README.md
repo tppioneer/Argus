@@ -2,7 +2,9 @@
 
 **[Windows 客户端下载 · GitHub Releases](https://github.com/tppioneer/Argus/releases)**　选择标有 **Pre-release** 的体验版，展开 Assets。正式版须经产品负责人确认。
 
-[ZC-08 至 ZC-11 体验版 0.6.0.162](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.162) · [安装程序 EXE](https://github.com/tppioneer/Argus/releases/download/v0.6.0.162/Argus-Setup-Windows-x64.exe) · [免安装 ZIP](https://github.com/tppioneer/Argus/releases/download/v0.6.0.162/Argus-Windows-x64.zip) · [现场验收包](https://github.com/tppioneer/Argus/releases/download/v0.6.0.162/Argus-Device-Check.zip) · [SHA-256](https://github.com/tppioneer/Argus/releases/download/v0.6.0.162/SHA256SUMS.txt)
+[ZC-12 体验版 0.6.0.163](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.163) · [安装程序 EXE](https://github.com/tppioneer/Argus/releases/download/v0.6.0.163/Argus-Setup-Windows-x64.exe) · [免安装 ZIP](https://github.com/tppioneer/Argus/releases/download/v0.6.0.163/Argus-Windows-x64.zip) · [现场验收包](https://github.com/tppioneer/Argus/releases/download/v0.6.0.163/Argus-Device-Check.zip) · [SHA-256](https://github.com/tppioneer/Argus/releases/download/v0.6.0.163/SHA256SUMS.txt)
+
+**[已同步的 ZCode 会话](docs/143-zcode-linked-history.md)**　直接打开已有关联并刷新历史。按原线程核对工作目录与当前对话分支，分别提示归档、来源变化和进程占用。
 
 **[ZCode 会话恢复](docs/142-zcode-recovery.md)**　续聊前核对占用和原生输入队列。收到桌面凭据请求时继续等待原生结果，避免误中断自定义模型对话。
 
@@ -76,7 +78,7 @@ Windows 10/11 x64 需要 WebView2 Runtime。安装版和免安装版均未签名
 
 **Q35 · 启动和恢复**　0.6.0.33 安装版和便携版。Windows 在打开 SQLite 前后分别提供恢复提示，工作台恢复失败可重新加载或退出。[设计和验证](docs/58-startup-recovery.md)
 
-**Q34 · 实机复验**　[Windows 现场验收包](https://github.com/tppioneer/Argus/releases/download/v0.6.0.162/Argus-Device-Check.zip)与便携版使用同一份主程序。用于独立测试账户下的输入法及显示缩放检查。[说明和校验值](docs/57-device-release.md)
+**Q34 · 实机复验**　[Windows 现场验收包](https://github.com/tppioneer/Argus/releases/download/v0.6.0.163/Argus-Device-Check.zip)与便携版使用同一份主程序。用于独立测试账户下的输入法及显示缩放检查。[说明和校验值](docs/57-device-release.md)
 
 **Q33 · Windows 升级和恢复**　0.6.0.32 安装版和便携版。使用含偏好与完整会话的旧版样例核对迁移和从快照重开。[设计与验收](docs/56-upgrade-profile.md)
 

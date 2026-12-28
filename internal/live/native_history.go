@@ -25,6 +25,7 @@ type nativeRow struct {
 	info                                                                  agent.Installation
 	namespace, profile, thread, title, updated, coverage, model, provider string
 	items                                                                 []Item
+	zBranch                                                               bool
 }
 type nativeSource func(context.Context, agent.Installation, []Project, string) ([]nativeRow, error)
 
@@ -130,8 +131,24 @@ func (s *Service) RefreshNative(id string) error {
 	_, e := s.syncNative(r, id, seq)
 	return e
 }
+
+// Check the stored source before reading a transcript with a known ID.
+// The returned row is checked again by the caller before binding it.
+func (s *Service) boundRows(agentID, path, project, thread, namespace, profile string) ([]nativeRow, error) {
+	if agentID == "zcode" && zDesktopLayout(path) {
+		i, err := zDesktopProfile(path)
+		if err != nil {
+			return nil, err
+		}
+		if namespace != i.space() || profile != namespace {
+			return nil, errZSource
+		}
+	}
+	return s.nativeRows(agentID, path, project, thread)
+}
+
 func (s *Service) syncNative(ref nativeRow, id string, seq int64) (string, error) {
-	rows, err := s.nativeRows(ref.info.Agent, ref.info.Path, ref.project.ID, ref.thread)
+	rows, err := s.boundRows(ref.info.Agent, ref.info.Path, ref.project.ID, ref.thread, ref.namespace, ref.profile)
 	if err != nil {
 		return "", err
 	}
@@ -141,6 +158,9 @@ func (s *Service) syncNative(ref nativeRow, id string, seq int64) (string, error
 			defer s.mu.Unlock()
 			return s.bindNative(r, id, seq)
 		}
+	}
+	if ref.info.Agent == "zcode" && zDesktopLayout(ref.info.Path) {
+		return "", errZSource
 	}
 	return "", errors.New("原会话不可用或正在使用，请核对原账号、工作目录与会话状态")
 }
@@ -181,12 +201,17 @@ func (s *Service) bindNative(r nativeRow, id string, seq int64) (string, error) 
 			return "", errors.New("此会话已在 Argus 中，请打开原记录")
 		}
 	}
+	changed := stale
+	desktop := r.info.Agent == "zcode" && zDesktopLayout(r.info.Path)
+	if desktop {
+		changed = errZIndex
+	}
 	if id != "" && (a == nil || a.ID != id || a.seq != seq) {
-		return "", stale
+		return "", changed
 	}
 	idx, err := s.checkIndex(r)
 	if err != nil || (a != nil && a.Removed) {
-		return "", stale
+		return "", changed
 	}
 	fresh := a == nil
 	if fresh {
@@ -199,8 +224,8 @@ func (s *Service) bindNative(r nativeRow, id string, seq int64) (string, error) 
 		if a.Title == "" {
 			a.Title = r.thread
 		}
-	} else if a.ProjectID != r.project.ID || a.Archived || a.archiving || a.PendingNative || a.ExecutionID != "" || a.State != "offline" && a.State != "ready" || a.Namespace != "" && (a.Profile != r.profile || (a.Provider != r.provider && !(r.info.Agent == "zcode" && zDesktopLayout(r.info.Path))) || a.Program != r.info.Path) {
-		return "", stale
+	} else if a.ProjectID != r.project.ID || a.Archived || a.archiving || a.PendingNative || a.ExecutionID != "" || a.State != "offline" && a.State != "ready" || a.Namespace != "" && (a.Profile != r.profile || (a.Provider != r.provider && !desktop) || a.Program != r.info.Path) {
+		return "", changed
 	}
 	if r.info.Agent == "codex" && a.CodexProject != "" && a.CodexProject != r.sourceID {
 		return "", stale
@@ -209,10 +234,16 @@ func (s *Service) bindNative(r nativeRow, id string, seq int64) (string, error) 
 	prior, next := dialogue(a.Items), dialogue(r.items)
 	if r.coverage == "full" {
 		if len(prior) > len(next) || legacy && len(prior) == 0 {
+			if r.zBranch {
+				return "", errZFork
+			}
 			return "", errors.New("原端历史尚未对齐，已保留本地记录")
 		}
 		for i, v := range prior {
-			if !sameMessage(v, next[i]) {
+			if !sameMessage(v, next[i]) || desktop && !sameZIdentity(v, next[i]) {
+				if r.zBranch {
+					return "", errZFork
+				}
 				return "", errors.New("原端历史有变化，请核对来源，已保留原记录")
 			}
 		}
@@ -309,7 +340,8 @@ func (s *Service) prepareNativeSend(c *Command) error {
 		return stale
 	}
 	n := len(a.Items)
-	thread, linked := a.Thread, a.Namespace != ""
+	thread, namespace := a.Thread, a.Namespace
+	linked := namespace != ""
 	prior := dialogue(a.Items)
 	model := a.Model
 	isCodex := linked && c.Agent == "codex"
@@ -331,6 +363,9 @@ func (s *Service) prepareNativeSend(c *Command) error {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
+		if profile.space() != namespace {
+			return errZSource
+		}
 		if err = profile.checkSession(ctx, thread, c.Directory, 0, nil); err != nil {
 			return err
 		}

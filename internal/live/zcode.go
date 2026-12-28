@@ -406,8 +406,11 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 		}
 		if personal {
 			workspace = n.cwd
-			if !localPath(workspace) || n.namespace != "" && profile.space() != n.namespace {
-				return "", stale
+			if !localPath(workspace) {
+				return "", errZDirectory
+			}
+			if n.namespace != "" && profile.space() != n.namespace {
+				return "", errZSource
 			}
 			if n.thread != "" {
 				key := profile.space() + "/" + n.thread
@@ -482,6 +485,9 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	}
 	snap, e := z.connect(workspace, n.thread, n.expected, n.model)
 	if e != nil {
+		if personal && n.thread != "" && errors.Is(e, stale) {
+			return "", errZSnapshot
+		}
 		return "", e
 	}
 	if personal && n.thread != "" {

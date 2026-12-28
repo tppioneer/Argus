@@ -13,11 +13,9 @@ import (
 	"time"
 )
 
-// Only top-level local sessions with a complete, unreverted transcript
-// can participate in bidirectional handoff.
+// Discovery only. An existing binding is resolved by ID in lookupZSession.
 const zCatalogSession = `task_type='interactive' AND time_deleted IS NULL
  AND parent_id IS NULL AND workspace_id IS NULL AND revert IS NULL`
-const zLocalSession = zCatalogSession + " AND time_archived IS NULL"
 
 // These messages cross the UI boundary. Do not include raw protocol
 // errors, runtime IDs, command lines or credential parameters.
@@ -46,9 +44,13 @@ func (i zDesktop) dbPath() string { return filepath.Join(i.base, ".zcode", "cli"
 // does not migrate, repair or insert rows in a ZCode database.
 func (i zDesktop) readDB(ctx context.Context, fn func(*sql.Tx) error) error {
 	if !regularProgram(i.dbPath()) {
-		return errors.New("未找到 ZCode 原生会话库")
+		return zNotice("未找到 ZCode 原生会话库，请核对桌面版数据目录")
 	}
-	return readNativeDB(ctx, i.dbPath(), fn)
+	err := readNativeDB(ctx, i.dbPath(), fn)
+	if err != nil && !isZNotice(err) {
+		return errZRecord
+	}
+	return err
 }
 func readNativeDB(ctx context.Context, file string, fn func(*sql.Tx) error) error {
 	path := filepath.ToSlash(file)
@@ -79,16 +81,19 @@ func zDesktopRows(ctx context.Context, info agent.Installation, scope []Project,
 	space := i.space()
 	var out []nativeRow
 	e = i.readDB(ctx, func(tx *sql.Tx) error {
+		if target != "" {
+			r, err := i.linkedRow(ctx, tx, scope, target)
+			if err != nil {
+				return err
+			}
+			out = []nativeRow{r}
+			return nil
+		}
 		q := "SELECT id,coalesce(nullif(path,''),directory),coalesce(title,''),time_updated,time_archived IS NOT NULL FROM session WHERE " + zCatalogSession
-		if scope != nil || target != "" {
+		if scope != nil {
 			q += " AND time_archived IS NULL"
 		}
-		var args []any
-		if target != "" {
-			q += " AND id=?"
-			args = append(args, target)
-		}
-		rows, e := tx.QueryContext(ctx, q+" ORDER BY time_updated DESC,id", args...)
+		rows, e := tx.QueryContext(ctx, q+" ORDER BY time_updated DESC,id")
 		if e != nil {
 			return e
 		}
@@ -117,23 +122,22 @@ func zDesktopRows(ctx context.Context, info agent.Installation, scope []Project,
 			}
 			out = append(out, nativeRow{archiveKnown: true, archived: archived, thread: id, title: title, project: project, namespace: space, profile: space, coverage: "full", updated: time.UnixMilli(updated).Local().Format(time.RFC3339Nano)})
 		}
-		if e = rows.Err(); e != nil {
-			return e
-		}
-		if target != "" && len(out) == 1 {
-			return zReadDialogue(ctx, tx, &out[0])
-		}
-		return nil
+		return rows.Err()
 	})
 	if e != nil {
-		return nil, errors.New("无法读取 ZCode 原生会话，请确认桌面数据目录及版本")
+		return nil, e
 	}
 	return out, nil
 }
 
-func zReadDialogue(ctx context.Context, tx *sql.Tx, r *nativeRow) error {
+func zReadDialogue(ctx context.Context, tx *sql.Tx, r *nativeRow, revert string) error {
+	active, err := zActiveMessages(ctx, tx, r.thread, revert)
+	if err != nil {
+		return err
+	}
+	r.zBranch = active != nil
 	rows, e := tx.QueryContext(ctx, `SELECT m.id,m.data,p.data FROM message m JOIN part p ON p.message_id=m.id AND p.session_id=m.session_id
- WHERE m.session_id=? AND json_extract(p.data,'$.type')='text' ORDER BY m.sequence,p.sequence`, r.thread)
+ WHERE m.session_id=? AND json_extract(p.data,'$.type')='text' ORDER BY m.sequence IS NULL,m.sequence,m.time_created,m.rowid,p.sequence IS NULL,p.sequence,p.time_created,p.id`, r.thread)
 	if e != nil {
 		return e
 	}
@@ -144,6 +148,9 @@ func zReadDialogue(ctx context.Context, tx *sql.Tx, r *nativeRow) error {
 		var meta, body []byte
 		if e = rows.Scan(&id, &meta, &body); e != nil {
 			return e
+		}
+		if active != nil && !active[id] {
+			continue
 		}
 		var msg struct {
 			Role           string
@@ -156,7 +163,7 @@ func zReadDialogue(ctx context.Context, tx *sql.Tx, r *nativeRow) error {
 			Synthetic, Ignored bool
 		}
 		if json.Unmarshal(meta, &msg) != nil || json.Unmarshal(body, &part) != nil {
-			return stale
+			return errZDialogue
 		}
 		if msg.Role != "user" && msg.Role != "assistant" || msg.Semantics.UIVisibility == "hidden" || msg.Metadata.Visibility == "model-only" || part.Synthetic || part.Ignored || part.Text == "" {
 			continue
@@ -179,7 +186,7 @@ func zReadDialogue(ctx context.Context, tx *sql.Tx, r *nativeRow) error {
 	if e == nil {
 		var choice struct{ ModelSelection zModel }
 		if json.Unmarshal(entry, &choice) != nil {
-			return stale
+			return errZDialogue
 		}
 		model = choice.ModelSelection
 	} else if e != sql.ErrNoRows {
@@ -187,7 +194,7 @@ func zReadDialogue(ctx context.Context, tx *sql.Tx, r *nativeRow) error {
 	}
 	r.model, r.provider = model.id(), model.ProviderID
 	if r.model == "" || len(r.items) == 0 {
-		return stale
+		return errZDialogue
 	}
 	return nil
 }
@@ -197,12 +204,9 @@ func zReadDialogue(ctx context.Context, tx *sql.Tx, r *nativeRow) error {
 // On the sending connection (own > 0), require the queue to be settled.
 func (i zDesktop) checkSession(ctx context.Context, thread, dir string, own int, prior []Item) error {
 	return i.readDB(ctx, func(tx *sql.Tx) error {
-		var path string
-		var held bool
-		e := tx.QueryRowContext(ctx, `SELECT coalesce(nullif(path,''),directory),EXISTS(SELECT 1 FROM session_input WHERE session_id=session.id AND status='admitted')
- FROM session WHERE id=? AND `+zLocalSession, thread).Scan(&path, &held)
-		if e != nil || !samePath(path, dir) {
-			return stale
+		link, e := lookupZSession(ctx, tx, thread, []Project{{Directory: dir}})
+		if e != nil {
+			return e
 		}
 		rows, e := tx.QueryContext(ctx, "SELECT process_id FROM session_runtime_presence WHERE session_id=?", thread)
 		if e != nil {
@@ -224,23 +228,35 @@ func (i zDesktop) checkSession(ctx context.Context, thread, dir string, own int,
 		if rows.Err() != nil {
 			return errZOwner
 		}
-		if own > 0 && held {
-			return errZPending
+		if own > 0 {
+			var held bool
+			if tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM session_input WHERE session_id=? AND status='admitted')", thread).Scan(&held) != nil {
+				return errZRecord
+			}
+			if held {
+				return errZPending
+			}
 		}
 		if prior != nil {
 			r := nativeRow{thread: thread}
-			if e = zReadDialogue(ctx, tx, &r); e != nil {
+			if e = zReadDialogue(ctx, tx, &r, link.revert); e != nil {
 				return e
 			}
 			if len(prior) != len(r.items) {
 				return errZChanged
 			}
 			for j, it := range prior {
-				if !sameMessage(it, r.items[j]) {
+				if !sameZIdentity(it, r.items[j]) || !sameMessage(it, r.items[j]) {
 					return errZChanged
 				}
 			}
 		}
 		return nil
 	})
+}
+
+// Imported records have native message IDs. Locally generated turns may
+// instead carry a turn ID, so those retain the ordinary transcript check.
+func sameZIdentity(a, b Item) bool {
+	return !strings.HasPrefix(a.ID, "z/") || a.ID == b.ID
 }

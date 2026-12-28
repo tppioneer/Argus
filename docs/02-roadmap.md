@@ -2,7 +2,7 @@
 
 ## ZC-12 · Windows 0.6.0.163
 
-分离会话发现和原线程恢复，核对工作目录和当前消息分支，明确失败原因。 [ZC-12 设计](../openspec/changes/restore-linked-zcode/design.md) · [验收](../openspec/changes/restore-linked-zcode/tasks.md)
+已分离会话发现和原线程恢复，核对工作目录和当前消息分支，明确失败原因。[实施与验证](143-zcode-linked-history.md) · [ZC-12 设计](../openspec/changes/restore-linked-zcode/design.md) · [验收](../openspec/changes/restore-linked-zcode/tasks.md)
 
 ## ZC-08 至 ZC-11 · Windows 0.6.0.162
 

@@ -189,7 +189,7 @@ func (s *Service) OpenIndexed(id string) (string, error) {
 		}
 	}
 	s.mu.Unlock()
-	rows, e := s.nativeRows(r.Agent, r.Program, r.Project, r.Thread)
+	rows, e := s.boundRows(r.Agent, r.Program, r.Project, r.Thread, r.Namespace, r.Profile)
 	if e != nil {
 		return "", e
 	}
@@ -213,6 +213,9 @@ func (s *Service) OpenIndexed(id string) (string, error) {
 			_, e = s.db.Exec("UPDATE session_index SET data=? WHERE id=?", string(encode(r)), id)
 		}
 		return local, e
+	}
+	if r.Agent == "zcode" && zDesktopLayout(r.Program) {
+		return "", errZSource
 	}
 	return "", errors.New("原会话未就绪，请核对来源或稍后重试")
 }

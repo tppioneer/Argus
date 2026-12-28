@@ -39,11 +39,11 @@ func TestZDesktopProjectHistory(t *testing.T) {
  CREATE TABLE session(id TEXT, directory TEXT, path TEXT, title TEXT, time_updated INTEGER, task_type TEXT, time_deleted INTEGER, time_archived INTEGER, parent_id TEXT, workspace_id TEXT, revert TEXT);
  CREATE TABLE session_input(session_id TEXT, status TEXT);
  CREATE TABLE session_runtime_presence(session_id TEXT, process_id INTEGER);
- CREATE TABLE message(id TEXT, session_id TEXT, sequence INTEGER, data TEXT);
- CREATE TABLE part(message_id TEXT, session_id TEXT, sequence INTEGER, data TEXT);
+ CREATE TABLE message(id TEXT, session_id TEXT, sequence INTEGER, data TEXT, time_created INTEGER);
+ CREATE TABLE part(message_id TEXT, session_id TEXT, sequence INTEGER, data TEXT, time_created INTEGER, id TEXT);
  CREATE TABLE session_entry(id TEXT,session_id TEXT,time_updated INTEGER,type TEXT,data TEXT);
- INSERT INTO message VALUES ('u','s1',1,'{"role":"user"}'),('a','s1',2,'{"role":"assistant"}');
- INSERT INTO part VALUES ('u','s1',1,'{"type":"text","text":"hello"}'),('a','s1',1,'{"type":"text","text":"welcome"}');
+ INSERT INTO message(id,session_id,sequence,data) VALUES ('u','s1',1,'{"role":"user"}'),('a','s1',2,'{"role":"assistant"}');
+ INSERT INTO part(message_id,session_id,sequence,data) VALUES ('u','s1',1,'{"type":"text","text":"hello"}'),('a','s1',1,'{"type":"text","text":"welcome"}');
  INSERT INTO session_entry VALUES('sel','s1',123,'runtime/model_selection','{"modelSelection":{"providerId":"local","modelId":"small"}}');`)
 	if err != nil {
 		t.Fatal(err)
@@ -82,5 +82,30 @@ func TestZDesktopProjectHistory(t *testing.T) {
 		if err != nil || len(state) != 1 || !state[0].archiveKnown || state[0].archived != (stamp != nil) {
 			t.Fatal("desktop archive status", err)
 		}
+	}
+
+	// A normal desktop edit retains the already synchronized pair. The
+	// active suffix follows the cut in the append-only message store.
+	_, err = db.Exec(`
+ INSERT INTO message(id,session_id,sequence,data) VALUES
+ ('old','s1',3,'{"role":"user"}'),('answer','s1',4,'{"role":"assistant"}'),
+ ('new','s1',5,'{"role":"user"}'),('current','s1',6,'{"role":"assistant"}');
+ INSERT INTO part(message_id,session_id,sequence,data) VALUES
+ ('old','s1',1,'{"type":"text","text":"first draft"}'),('answer','s1',1,'{"type":"text","text":"draft reply"}'),
+ ('new','s1',1,'{"type":"text","text":"revision"}'),('current','s1',1,'{"type":"text","text":"updated reply"}');
+ UPDATE session SET revert='{"kind":"conversation_rewind","scope":"conversation","keptMessageIDs":["u","a"],"targetMessageID":"old","branchCutAfterMessageID":"answer"}' WHERE id='s1';`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changed, err := zHistory(t.Context(), info, []Project{r.project}, r.thread)
+	if err != nil || len(changed) != 1 {
+		t.Fatal("refresh current branch", err)
+	}
+	active := changed[0].items
+	if len(active) != 4 || !sameZIdentity(r.items[0], active[0]) || !sameZIdentity(r.items[1], active[1]) || active[2].Text != "revision" || active[3].Text != "updated reply" {
+		t.Fatal("current conversation")
+	}
+	if err = profile.checkSession(t.Context(), r.thread, home, os.Getpid(), active); err != nil {
+		t.Fatal("continue current branch", err)
 	}
 }

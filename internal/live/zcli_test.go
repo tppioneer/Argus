@@ -247,5 +247,77 @@ func checkZRuntime(t *testing.T, exe string, desktop bool) {
 			t.Fatal("readback", err)
 		}
 		t.Log("desktop readback", len(rows[0].items), rows[0].model)
+		checkZLinked(t, thread)
+	}
+}
+
+// A separate Argus profile sees the existing ZCode database as external.
+// Exercise the same indexed, offline send path as the Windows composer.
+func checkZLinked(t *testing.T, thread string) {
+	t.Helper()
+	root := t.TempDir()
+	peer, err := open(root, []string{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if peer != nil {
+			Close(peer)
+		}
+	}()
+	preview, err := peer.DiscoverSync(DiscoverRequest{Agents: []string{"zcode"}})
+	if err != nil || len(preview.Projects) != 1 || len(preview.Projects[0].Sources) != 1 {
+		t.Fatal("ZCode project discovery", err)
+	}
+	pid, err := peer.ApplySync(ApplyRequest{Scan: preview.Scan, Auto: true, Tokens: []string{preview.Projects[0].Sources[0].Token}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, err := peer.SubscriptionState()
+	if err != nil || len(state.Rows) != 1 {
+		t.Fatal("ZCode index", err)
+	}
+	id, err := peer.OpenIndexed(state.Rows[0].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	Close(peer)
+	peer, err = open(root, []string{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = peer.RefreshNative(id); err != nil {
+		t.Fatal("refresh after reopening", err)
+	}
+	snapshot, err := peer.Snapshot()
+	if err != nil || len(snapshot.Sessions) != 1 {
+		t.Fatal("linked conversation", err)
+	}
+	before := snapshot.Sessions[0]
+	if !before.Imported || before.State != "offline" || before.Thread != thread || before.ProjectID != pid {
+		t.Fatal("restored binding")
+	}
+	receipt := peer.ResumeAndSend(Command{ID: uid(), Action: "send", ObservedSeq: before.Seq, Session: id, ProjectID: pid, Directory: before.Directory, Agent: "zcode", Program: before.Program, Text: "linked follow-up"})
+	if receipt.ID != id {
+		t.Fatal("linked send", receipt.Problem)
+	}
+	for end := time.Now().Add(35 * time.Second); ; {
+		snapshot, err = peer.Snapshot()
+		if err != nil || len(snapshot.Sessions) != 1 {
+			t.Fatal("readback", err)
+		}
+		v := snapshot.Sessions[0]
+		if v.State == "ready" {
+			visible := dialogue(v.Messages)
+			if v.Thread != thread || len(visible) != len(dialogue(before.Messages))+2 || visible[len(visible)-1].Text != "local reply" {
+				t.Fatal("linked turn", v.Notice)
+			}
+			t.Log("indexed thread reopened, refreshed and continued", len(visible))
+			return
+		}
+		if time.Now().After(end) {
+			t.Fatal(v.State, v.Notice)
+		}
+		time.Sleep(60 * time.Millisecond)
 	}
 }
