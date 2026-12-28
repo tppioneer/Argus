@@ -113,6 +113,9 @@ func (s *Service) boardCandidates() ([]BoardCandidate, error) {
 		rows = append(rows, BoardCandidate{key, project, projects[project], a.Title, nativeProduct(a.Installation.Agent), id, "", a.Activity})
 	}
 	for _, r := range v.Rows {
+		if r.ListProjectID != "" {
+			r.Project = r.ListProjectID
+		}
 		key := "i/" + r.ID
 		if r.Session != "" || seen[key] || projects[r.Project] == "" {
 			continue

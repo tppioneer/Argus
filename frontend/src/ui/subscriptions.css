@@ -709,3 +709,16 @@ dialog:has(.sc-first)::backdrop {
     margin-bottom: 5px;
   }
 }
+
+.live .sc-entry .live-session-menu,
+.live .sc-entry .live-session-menu .dropdown-trigger {
+  width: 32px;
+  max-width: 32px;
+}
+.live .sc-entry .live-session-menu .dropdown-trigger {
+  padding: 6px;
+  justify-content: center;
+}
+.sc-entry .live-session-menu .dropdown-trigger > svg {
+  display: none;
+}

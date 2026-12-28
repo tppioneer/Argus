@@ -2,6 +2,7 @@ package live
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -146,6 +147,15 @@ func (s *Service) ImportHistoryReport(project string) (ImportResult, error) {
 			for _, a := range s.sessions {
 				if sid != "" && a.Thread == sid {
 					return nil
+				}
+			}
+			if sid != "" {
+				idx, readErr := s.indexed(indexKey("codex", digest([]byte(filepath.Clean(dir))), sid))
+				if readErr == nil && (idx.Removed || idx.LocalArchive || idx.SourceArchived) {
+					return nil
+				}
+				if readErr != nil && readErr != sql.ErrNoRows {
+					return readErr
 				}
 			}
 			if parseErr != nil || sid == "" || len(items) == 0 {

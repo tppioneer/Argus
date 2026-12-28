@@ -7,7 +7,7 @@ import type { LiveProject, LiveSession, LiveDecision } from '../client/live.js'
 import { AgentIcon } from './Agent.js'
 
 import { ManageProjects, SessionActions, threadStatus, listProject, source } from './LiveCatalog.js'
-import { type SyncActions, projectEntries } from '../client/subscriptions.js'
+import { type SyncActions, type Entry, projectEntries } from '../client/subscriptions.js'
 type Props = {
   boardRail: React.ReactNode
   sync: SyncActions
@@ -146,17 +146,46 @@ export function LiveProjects({
             <LoaderCircle size={15} className="rail-run" aria-label="运行中" />
           ) : null}
         </button>
-        <SessionActions sidebar s={s} projects={projects} busy={busy} />
+        <SessionActions sidebar sync={sync} s={s} projects={projects} busy={busy} />
       </ThreadRow>
     )
   }
+  const entry = (r: Entry) =>
+    r.local ? (
+      thread(r.local)
+    ) : (
+      <ThreadRow key={r.id} busy={busy}>
+        <button
+          className="thread"
+          title={r.title}
+          disabled={busy || !!sync.opening}
+          onClick={() => void sync.open(r)}
+        >
+          <span className="thread-agent">
+            {r.meta?.Fresh && <span role="img" aria-label="新同步" className="reply-dot" />}
+            <AgentIcon id={r.agent} size={16} />
+          </span>
+          <span>{r.title}</span>
+        </button>
+        <SessionActions sidebar sync={sync} index={r.meta} projects={projects} busy={busy} />
+      </ThreadRow>
+    )
+
   const [editing, edit] = useState<LiveProject>()
   const pinned = sessions.filter((s) => !s.Archived && s.Pinned)
+  const indexedPins = projects
+    .filter((p) => !p.Hidden)
+    .flatMap((p) => projectEntries(p.ID, [], sync.rows).filter((r) => r.meta?.Pinned))
   return (
     <>
       <WorkbenchRail
         boardRail={boardRail}
-        pinned={pinned.length > 0 && pinned.map(thread)}
+        pinned={
+          !!(pinned.length || indexedPins.length) && [
+            ...pinned.map(thread),
+            ...indexedPins.map(entry),
+          ]
+        }
         current={section ?? (botPage ? 'bots' : undefined)}
         pending={notices}
         compact={compact}
@@ -177,7 +206,9 @@ export function LiveProjects({
 
           const attention = (s: LiveSession) =>
             !!s.ExecutionID || waiting.has(s.ID) || !!s.Queue?.length
-          const recent = projectEntries(p.ID, sessions, sync.rows).filter((r) => !r.local?.Pinned)
+          const recent = projectEntries(p.ID, sessions, sync.rows).filter(
+            (r) => !(r.local ? r.local.Pinned : r.meta?.Pinned),
+          )
           if (
             p.Hidden &&
             p.ID !== project?.ID &&
@@ -206,28 +237,7 @@ export function LiveProjects({
                 set((old) => ({ ...old, [p.ID]: false }))
                 pick(p.ID)
               }}
-              render={(r) =>
-                r.local ? (
-                  thread(r.local)
-                ) : (
-                  <ThreadRow key={r.id} busy={busy}>
-                    <button
-                      className="thread"
-                      title={r.title}
-                      disabled={busy || !!sync.opening}
-                      onClick={() => void sync.open(r)}
-                    >
-                      <span className="thread-agent">
-                        {r.meta?.Fresh && (
-                          <span role="img" aria-label="新同步" className="reply-dot" />
-                        )}
-                        <AgentIcon id={r.agent} size={16} />
-                      </span>
-                      <span>{r.title}</span>
-                    </button>
-                  </ThreadRow>
-                )
-              }
+              render={entry}
             />
           )
         })}

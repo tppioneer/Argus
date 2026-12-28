@@ -220,7 +220,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}
 		return true
 	}
-	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.158"}, "capabilities": object{"experimentalApi": true}}}) {
+	if !send(action{"initialize", "", object{"clientInfo": object{"name": "argus", "title": "Argus", "version": "0.6.0.159"}, "capabilities": object{"experimentalApi": true}}}) {
 		return
 	}
 	for {

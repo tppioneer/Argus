@@ -38,9 +38,11 @@ type CatalogProject struct {
 	Issues              []string
 }
 type IndexItem struct {
-	ID, Project, Session, Agent, Title, Label, Kind string
-	Updated                                         int64
-	Fresh                                           bool
+	Alias, ListProjectID                                        string `json:",omitempty"`
+	Removed, Pinned, LocalArchive, SourceArchived, SourceActive bool   `json:",omitempty"`
+	ID, Project, Session, Agent, Title, Label, Kind             string
+	Updated                                                     int64
+	Fresh                                                       bool
 }
 type indexRecord struct {
 	IndexItem
@@ -49,6 +51,7 @@ type indexRecord struct {
 type SubscriptionView struct {
 	Projects []CatalogProject
 	Rows     []IndexItem
+	Past     []IndexItem
 }
 type CatalogPreview struct {
 	Scan     string
@@ -135,6 +138,12 @@ func (s *Service) subscriptionView() (SubscriptionView, error) {
 		if rows.Scan(&b) != nil || json.Unmarshal(b, &r) != nil {
 			return v, unavailable
 		}
+		if r.Removed {
+			continue
+		}
+		if r.Alias != "" {
+			r.Title = r.Alias
+		}
 		a := linked[r.ID]
 		if a == nil {
 			a = linked[nativeProduct(r.Agent)+"/"+r.Thread]
@@ -144,6 +153,10 @@ func (s *Service) subscriptionView() (SubscriptionView, error) {
 				continue
 			}
 			r.Session = a.ID
+			r.Title = a.Title
+		} else if r.LocalArchive || r.SourceArchived {
+			v.Past = append(v.Past, r.IndexItem)
+			continue
 		}
 		v.Rows = append(v.Rows, r.IndexItem)
 	}
@@ -156,7 +169,7 @@ func (s *Service) OpenIndexed(id string) (string, error) {
 	s.mu.Lock()
 	var b []byte
 	var r indexRecord
-	if s.closed || s.broken || s.db.QueryRow("SELECT data FROM session_index WHERE id=?", id).Scan(&b) != nil || json.Unmarshal(b, &r) != nil {
+	if s.closed || s.broken || s.db.QueryRow("SELECT data FROM session_index WHERE id=?", id).Scan(&b) != nil || json.Unmarshal(b, &r) != nil || r.Removed || r.LocalArchive || r.SourceArchived {
 		s.mu.Unlock()
 		return "", stale
 	}
@@ -232,6 +245,13 @@ func (s *Service) persistPlans(plans []*catalogPlan, prefs AgentPreferences, man
 	}
 	defer tx.Rollback()
 	var added []Project
+	bound := map[string]*session{}
+	for _, a := range s.sessions {
+		if a.Imported && a.Namespace != "" {
+			bound[indexKey(a.Installation.Agent, a.Namespace, a.Thread)] = a
+		}
+	}
+	var evidence []indexRecord
 	for _, plan := range plans {
 		p := plan.p
 		if identity(p.Directory) != p.key || p.key == "" {
@@ -258,6 +278,9 @@ func (s *Service) persistPlans(plans []*catalogPlan, prefs AgentPreferences, man
 			return e
 		}
 		for _, r := range plan.rows {
+			if bound[r.ID] != nil && bound[r.ID].Removed {
+				continue
+			}
 			r.Project = p.ID
 			var b []byte
 			e = tx.QueryRow("SELECT data FROM session_index WHERE id=?", r.ID).Scan(&b)
@@ -266,15 +289,32 @@ func (s *Service) persistPlans(plans []*catalogPlan, prefs AgentPreferences, man
 				if json.Unmarshal(b, &old) != nil {
 					return unavailable
 				}
-				if old.Project != p.ID || old.Updated > r.Updated {
+				if old.Project != p.ID || old.Removed || old.Profile != r.Profile || old.OriginID != r.OriginID {
 					continue
 				}
 				r.Fresh = old.Fresh
+				r.Pinned, r.Alias, r.ListProjectID, r.LocalArchive = old.Pinned, old.Alias, old.ListProjectID, old.LocalArchive
+				if old.Updated > r.Updated {
+					r.Updated, r.Title = old.Updated, old.Title
+				}
+				// ApplySync previews may predate the last committed refresh.
+				if manual || (!r.SourceActive && !r.SourceArchived) {
+					r.SourceArchived, r.SourceActive = old.SourceArchived, old.SourceActive
+				} else if bound[r.ID] != nil {
+					evidence = append(evidence, r)
+				}
 				if old == r {
 					continue
 				}
 			} else if e != sql.ErrNoRows {
 				return e
+			} else {
+				if r.SourceArchived && bound[r.ID] == nil {
+					continue
+				}
+				if !manual && bound[r.ID] != nil {
+					evidence = append(evidence, r)
+				}
 			}
 			if _, e = tx.Exec("INSERT INTO session_index VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data", r.ID, p.ID, string(encode(r))); e != nil {
 				return e
@@ -296,5 +336,10 @@ func (s *Service) persistPlans(plans []*catalogPlan, prefs AgentPreferences, man
 	}
 	s.boardCache = boardCache{}
 	s.projects = append(added, s.projects...)
+	for _, r := range evidence {
+		if e = s.followArchive(bound[r.ID], r); e != nil {
+			return e
+		}
+	}
 	return nil
 }

@@ -52,7 +52,10 @@ func (s *Service) OrganizeSession(id, action, value string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	a := s.sessions[id]
-	if s.closed || s.broken || a == nil || a.archiving || a.Planner || a.Archived {
+	if !s.closed && !s.broken && a != nil && action == "remove" {
+		return s.removeSynced(a)
+	}
+	if s.closed || s.broken || a == nil || a.archiving || a.Planner || a.Archived || a.Detached {
 		return stale
 	}
 	switch action {

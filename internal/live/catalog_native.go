@@ -10,7 +10,7 @@ import (
 
 // Only native catalog adapters use a nil scope. An empty user selection in
 // DiscoverNative is still rejected. List requests must not create a session.
-func (s *Service) readCatalog(ctx context.Context, id string) ([]nativeRow, error) {
+func (s *Service) readCatalog(ctx context.Context, id string, refresh bool) ([]nativeRow, error) {
 	var found []agent.Installation
 	if id == "codex" {
 		found = s.catalog.Scan(id, "", false)
@@ -30,7 +30,7 @@ func (s *Service) readCatalog(ctx context.Context, id string) ([]nativeRow, erro
 			if !i.Usable() {
 				continue
 			}
-			return codexCatalogRows(ctx, i)
+			return codexCatalogRows(ctx, i, refresh)
 		}
 		if id == "opencode-acp" && !strings.Contains(cliOutput(ctx, i.Path, "acp", "--help"), "--pure") {
 			continue
@@ -44,6 +44,9 @@ func (s *Service) readCatalog(ctx context.Context, id string) ([]nativeRow, erro
 			}
 			continue
 		}
+		if id == "opencode-acp" && refresh {
+			rows = s.openArchiveEvidence(ctx, i.Path, rows)
+		}
 		for j := range rows {
 			rows[j].info = i
 		}
@@ -51,7 +54,7 @@ func (s *Service) readCatalog(ctx context.Context, id string) ([]nativeRow, erro
 	}
 	return nil, issue
 }
-func codexCatalogRows(ctx context.Context, i agent.Installation) ([]nativeRow, error) {
+func codexCatalogRows(ctx context.Context, i agent.Installation, refresh bool) ([]nativeRow, error) {
 	dir, e := os.MkdirTemp("", "argus-catalog-")
 	if e != nil {
 		return nil, e
@@ -68,7 +71,15 @@ func codexCatalogRows(ctx context.Context, i agent.Installation) ([]nativeRow, e
 				rows = append(rows, nativeRow{info: i, origin: origin, namespace: ns, profile: profile, project: Project{Directory: root}})
 			}
 		}
-		return walkCodex(call, i, nil, ns, profile, catalog, func(r nativeRow, _ string) bool { rows = append(rows, r); return ctx.Err() == nil })
+		collect := func(r nativeRow, _ string) bool { rows = append(rows, r); return ctx.Err() == nil }
+		if err := walkCodex(call, i, nil, ns, profile, catalog, collect); err != nil {
+			return err
+		}
+		if refresh && ctx.Err() == nil {
+			// Optional on earlier App Servers. Never discard the regular listing.
+			_ = walkCodexState(call, i, nil, ns, profile, catalog, true, collect)
+		}
+		return ctx.Err()
 	})
 	return rows, e
 }

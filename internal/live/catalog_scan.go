@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -95,14 +96,14 @@ func (b catalogBatch) collect(raw []nativeRow, scope []Project, ag string) {
 			title = "未命名会话"
 		}
 		t := []rune(title)
-		g.rows = append(g.rows, indexRecord{IndexItem: IndexItem{ID: id, Agent: ag, Title: string(t[:min(120, len(t))]), Label: src.Label, Kind: src.Kind, Updated: parseActivity(r.updated)}, Thread: r.thread, Source: src.Token, Namespace: r.namespace, Profile: r.profile, Program: r.info.Path, OriginID: r.sourceID})
+		g.rows = append(g.rows, indexRecord{IndexItem: IndexItem{SourceArchived: r.archived, SourceActive: r.archiveKnown && !r.archived, ID: id, Agent: ag, Title: string(t[:min(120, len(t))]), Label: src.Label, Kind: src.Kind, Updated: parseActivity(r.updated)}, Thread: r.thread, Source: src.Token, Namespace: r.namespace, Profile: r.profile, Program: r.info.Path, OriginID: r.sourceID})
 		g.source.Count++
 	}
 }
 
 // Scan each installation once per cycle, irrespective of the number of projects.
 // No native project path supplied by the renderer is passed to a process.
-func (s *Service) scanCatalog(ctx context.Context, agents []string, scope []Project, prefs AgentPreferences) (catalogBatch, map[string]string) {
+func (s *Service) scanCatalog(ctx context.Context, agents []string, scope []Project, prefs AgentPreferences, refresh bool) (catalogBatch, map[string]string) {
 	b := catalogBatch{groups: map[string]*catalogGroup{}}
 	issues := map[string]string{}
 	wanted := map[string]bool{}
@@ -125,7 +126,7 @@ func (s *Service) scanCatalog(ctx context.Context, agents []string, scope []Proj
 			}
 			child, cancel := context.WithTimeout(ctx, 50*time.Second)
 			defer cancel()
-			rows, e := s.readCatalog(child, ag)
+			rows, e := s.readCatalog(child, ag, refresh)
 			results <- answer{ag, rows, e}
 		}()
 	}
@@ -134,6 +135,9 @@ func (s *Service) scanCatalog(ctx context.Context, agents []string, scope []Proj
 		if a.err != nil {
 			issues[a.agent] = a.agent + " · " + a.err.Error()
 			continue
+		}
+		if !refresh {
+			a.rows = slices.DeleteFunc(a.rows, func(r nativeRow) bool { return r.archived })
 		}
 		b.collect(a.rows, scope, a.agent)
 	}
@@ -162,7 +166,7 @@ func (s *Service) DiscoverSync(req DiscoverRequest) (CatalogPreview, error) {
 	if e != nil {
 		return out, e
 	}
-	b, issues := s.scanCatalog(ctx, req.Agents, scope, prefs)
+	b, issues := s.scanCatalog(ctx, req.Agents, scope, prefs, false)
 	for _, issue := range issues {
 		out.Issues = append(out.Issues, issue)
 	}

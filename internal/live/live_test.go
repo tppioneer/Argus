@@ -481,10 +481,63 @@ func TestCodexConversation(t *testing.T) {
 	if e != nil || len(state.Rows) != 2 || len(indexer.sessions) != 0 {
 		t.Fatal("metadata", e, state)
 	}
-	if _, e = indexer.OpenIndexed(state.Rows[0].ID); e != nil || len(indexer.sessions) != 1 || calls.Load() != before {
-		t.Fatal("lazy open", e)
+	// The original client archives an idle thread before its first Argus open.
+	follow := func(archived bool) SubscriptionView {
+		t.Helper()
+		external := &session{Session: other.Session}
+		if err := s.codexArchive(external, archived, nil); err != nil {
+			t.Fatal(err)
+		}
+		if err := indexer.RefreshSubscriptions(subscribed, true); err != nil {
+			t.Fatal(err)
+		}
+		view, err := indexer.SubscriptionState()
+		if err != nil || calls.Load() != before {
+			t.Fatal("refresh without inference", err)
+		}
+		return view
 	}
-	t.Log("SYNC-03 discovered two external threads, refreshed and opened one without inference")
+	past := follow(true)
+	if len(past.Past) != 1 || len(past.Rows) != 1 || !past.Past[0].SourceArchived {
+		t.Fatal("external archive", past)
+	}
+	key := past.Past[0].ID
+	activeIndex := follow(false)
+	if len(activeIndex.Rows) != 2 || len(activeIndex.Past) != 0 {
+		t.Fatal("external restore", activeIndex)
+	}
+	linkedID, linkErr := indexer.OpenIndexed(key)
+	if linkErr != nil || len(indexer.sessions) != 1 || calls.Load() != before {
+		t.Fatal("lazy open", linkErr)
+	}
+	follow(true)
+	saved, _ := indexer.Snapshot()
+	if len(saved.Sessions) != 1 || !saved.Sessions[0].SourceArchived || !saved.Sessions[0].Archived {
+		t.Fatal("bound archive")
+	}
+	follow(false)
+	resumed, _ := indexer.Snapshot()
+	if len(resumed.Sessions) != 1 || resumed.Sessions[0].Archived || resumed.Sessions[0].ID != linkedID || len(saved.Sessions[0].Messages) != len(resumed.Sessions[0].Messages) {
+		t.Fatal("bound restore")
+	}
+	t.Log("SYNC-08 followed native archive and restoration before and after first open without inference")
+	if e = indexer.OrganizeSession(linkedID, "remove", ""); e != nil {
+		t.Fatal(e)
+	}
+	for _, row := range activeIndex.Rows {
+		if row.ID != key {
+			if e = indexer.OrganizeIndex(row.ID, "remove", ""); e != nil {
+				t.Fatal(e)
+			}
+		}
+	}
+	if e = indexer.RefreshSubscriptions(subscribed, true); e != nil {
+		t.Fatal(e)
+	}
+	removed, e := indexer.SubscriptionState()
+	if e != nil || len(removed.Rows)+len(removed.Past) != 0 || calls.Load() != before {
+		t.Fatal("refresh after removal", e, removed)
+	}
 	projectPeer, e := peer.register(s.directory)
 	if e != nil {
 		t.Fatal(e)

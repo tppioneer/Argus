@@ -15,8 +15,9 @@ import (
 
 // Only top-level local sessions with a complete, unreverted transcript
 // can participate in bidirectional handoff.
-const zLocalSession = `task_type='interactive' AND time_deleted IS NULL
- AND time_archived IS NULL AND parent_id IS NULL AND workspace_id IS NULL AND revert IS NULL`
+const zCatalogSession = `task_type='interactive' AND time_deleted IS NULL
+ AND parent_id IS NULL AND workspace_id IS NULL AND revert IS NULL`
+const zLocalSession = zCatalogSession + " AND time_archived IS NULL"
 
 var errZBusy = errors.New("ZCode 正在使用这个会话，请在原窗口结束任务并释放该会话后重试。其他会话可继续使用")
 
@@ -28,7 +29,10 @@ func (i zDesktop) readDB(ctx context.Context, fn func(*sql.Tx) error) error {
 	if !regularProgram(i.dbPath()) {
 		return errors.New("未找到 ZCode 原生会话库")
 	}
-	path := filepath.ToSlash(i.dbPath())
+	return readNativeDB(ctx, i.dbPath(), fn)
+}
+func readNativeDB(ctx context.Context, file string, fn func(*sql.Tx) error) error {
+	path := filepath.ToSlash(file)
 	if !strings.HasPrefix(path, "/") {
 		path = "/" + path
 	}
@@ -56,7 +60,10 @@ func zDesktopRows(ctx context.Context, info agent.Installation, scope []Project,
 	space := i.space()
 	var out []nativeRow
 	e = i.readDB(ctx, func(tx *sql.Tx) error {
-		q := "SELECT id,coalesce(nullif(path,''),directory),coalesce(title,''),time_updated FROM session WHERE " + zLocalSession
+		q := "SELECT id,coalesce(nullif(path,''),directory),coalesce(title,''),time_updated,time_archived IS NOT NULL FROM session WHERE " + zCatalogSession
+		if scope != nil || target != "" {
+			q += " AND time_archived IS NULL"
+		}
 		var args []any
 		if target != "" {
 			q += " AND id=?"
@@ -70,7 +77,8 @@ func zDesktopRows(ctx context.Context, info agent.Installation, scope []Project,
 		for rows.Next() {
 			var id, dir, title string
 			var updated int64
-			if e = rows.Scan(&id, &dir, &title, &updated); e != nil {
+			var archived bool
+			if e = rows.Scan(&id, &dir, &title, &updated, &archived); e != nil {
 				return e
 			}
 			if !localPath(dir) || id == "" {
@@ -88,7 +96,7 @@ func zDesktopRows(ctx context.Context, info agent.Installation, scope []Project,
 					continue
 				}
 			}
-			out = append(out, nativeRow{thread: id, title: title, project: project, namespace: space, profile: space, coverage: "full", updated: time.UnixMilli(updated).Local().Format(time.RFC3339Nano)})
+			out = append(out, nativeRow{archiveKnown: true, archived: archived, thread: id, title: title, project: project, namespace: space, profile: space, coverage: "full", updated: time.UnixMilli(updated).Local().Format(time.RFC3339Nano)})
 		}
 		if e = rows.Err(); e != nil {
 			return e

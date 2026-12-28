@@ -27,10 +27,14 @@ export type IndexRow = {
   Label: string
   Kind: string
   Updated: number
+  Pinned?: boolean
+  SourceArchived?: boolean
+  LocalArchive?: boolean
+  ListProjectID?: string
   Fresh: boolean
 }
 export type Preview = { Scan: string; Projects: SyncProject[] | null; Issues: string[] | null }
-type State = { Projects: SyncProject[] | null; Rows: IndexRow[] | null }
+type State = { Past?: IndexRow[] | null; Projects: SyncProject[] | null; Rows: IndexRow[] | null }
 export type Picker = {
   project?: string
   folder?: { Token: string; Directory: string }
@@ -75,14 +79,14 @@ export function projectEntries(project: string, all: LiveSession[], index: Index
       return {
         id: s.ID,
         agent: s.Installation?.Agent || 'codex',
-        title: r?.Title || s.Title,
+        title: s.Title,
         date: Math.max(s.Activity || 0, r?.Updated || 0),
         local: s,
         meta: r,
       }
     })
   for (const r of index)
-    if (!r.Session && r.Project === project)
+    if (!r.Session && (r.ListProjectID || r.Project) === project)
       rows.push({ id: r.ID, title: r.Title, agent: r.Agent, date: r.Updated, meta: r })
   return rows.sort((a, b) => b.date - a.date || (b.local?.Seq || 0) - (a.local?.Seq || 0))
 }
@@ -202,7 +206,14 @@ export function useSubscriptions(
       if (serial.current === ticket) loading('')
     }
   }
+  async function organize(id: string, action: string, value: string, indexed: boolean) {
+    await host(indexed ? 'OrganizeIndex' : 'OrganizeSession', id, action, value)
+    if (!indexed && action === 'remove') update(await livePort.snapshot())
+    await read()
+  }
   return {
+    organize,
+    past: state.Past ?? [],
     picker,
     edit,
     folder,

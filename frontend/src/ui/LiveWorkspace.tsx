@@ -190,6 +190,15 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   useEffect(() => livePort.subscribe(update, () => fail(true)), [])
   const sessions = data?.Sessions ?? []
   const session = sessions.find((s) => s.ID === id)
+  // A just-created session can be selected before its first snapshot arrives.
+  const visibleSession = useRef('')
+  useEffect(() => {
+    if (id && visibleSession.current === id && !session) {
+      memory.session = ''
+      select('')
+    }
+    visibleSession.current = session?.ID ?? ''
+  }, [id, session, memory])
   const projects = data?.Projects ?? []
   const wb = useBoards({
     port: liveBoards,
@@ -863,7 +872,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           />
         )}
         {dialog === 'space' && (
-          <ArchiveSpace sessions={sessions} pickSession={pick} close={() => open('')} />
+          <ArchiveSpace
+            sync={sync}
+            projects={projects}
+            sessions={sessions}
+            pickSession={pick}
+            close={() => open('')}
+          />
         )}{' '}
         <ProjectBots
           entry={botEntry}
@@ -888,6 +903,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             <main>
               <div className="work-content">
                 <LiveProjectPage
+                  projects={projects}
                   sync={sync}
                   key={project.ID}
                   {...listing}
@@ -933,7 +949,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 <div className="live-bar">
                   {wb.back}
                   {session && (
-                    <SessionActions key={session.ID} s={session} projects={projects} busy={busy} />
+                    <SessionActions
+                      sync={sync}
+                      key={session.ID}
+                      s={session}
+                      projects={projects}
+                      busy={busy}
+                    />
                   )}
                   <small title={session?.Workspace || directory}>
                     {project?.Name ?? '未关联项目'}
@@ -988,14 +1010,15 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                       取消排队
                     </button>
                   )}
-                  {session?.Archived && !session.Cleaned && (
+                  {session?.SourceArchived && <small>原端已归档，请在原客户端取消归档并同步</small>}
+                  {session?.Archived && !session.SourceArchived && !session.Cleaned && (
                     <small>
                       {session.LocalArchiveReason
                         ? session.LocalArchiveReason + '，仅恢复本地副本'
                         : '同时恢复 Argus 和 Codex'}
                     </small>
                   )}
-                  {session?.Archived && (
+                  {session?.Archived && !session.SourceArchived && (
                     <button
                       className="guide"
                       disabled={session.Cleaned}

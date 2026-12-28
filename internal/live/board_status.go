@@ -148,7 +148,13 @@ func (s *Service) visitBoardMembers(id string, visit func(string, BoardCard)) er
 			if names[p] != "" {
 				c = a.boardCard(key, p, names[p], idx.Updated, id != "")
 			}
-		} else if a == nil && idx.ID != "" && names[idx.Project] != "" {
+		} else if a == nil && idx.ID != "" && !idx.Removed && !idx.LocalArchive && !idx.SourceArchived && names[idx.Project] != "" {
+			if idx.Alias != "" {
+				idx.Title = idx.Alias
+			}
+			if idx.ListProjectID != "" {
+				idx.Project = idx.ListProjectID
+			}
 			c.BoardCandidate = BoardCandidate{key, idx.Project, names[idx.Project], idx.Title, idx.Agent, "", idx.ID, idx.Updated}
 			c.Source = "index"
 		}

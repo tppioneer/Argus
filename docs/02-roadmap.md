@@ -2,7 +2,7 @@
 
 ## SYNC-08 · Windows 0.6.0.159
 
-按归档证据、本地管理、界面联动、重启和重复同步验收顺序推进。 [SYNC-08 设计](../openspec/changes/manage-synced-sessions/design.md) · [验收](../openspec/changes/manage-synced-sessions/tasks.md)
+已支持五款 Agent 同步会话的本地管理，按明确的原端证据跟随归档变化。 [实施与验证](139-synced-session-management.md) · [SYNC-08 设计](../openspec/changes/manage-synced-sessions/design.md) · [验收](../openspec/changes/manage-synced-sessions/tasks.md)
 
 ## Windows 0.6.0.158 · [原生权限与 Bot 管理](../openspec/changes/restore-native-agent-permissions/tasks.md)
 

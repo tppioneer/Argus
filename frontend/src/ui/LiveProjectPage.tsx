@@ -21,13 +21,14 @@ import {
 import { ProjectIcon } from './Workspace.js'
 import { Dropdown } from './Dropdown.js'
 import { Dialog } from './Controls.js'
-import { threadStatus } from './LiveCatalog.js'
+import { SessionActions, threadStatus } from './LiveCatalog.js'
 import { AgentIcon } from './Agent.js'
 import { host } from '../client/projectBots.js'
 import { type LiveProject, type LiveSession } from '../client/live.js'
 import { type SyncActions, projectEntries, names, ids, relative } from '../client/subscriptions.js'
 
 type Props = {
+  projects: LiveProject[]
   project: LiveProject
   sync: SyncActions
   sessions: LiveSession[]
@@ -38,6 +39,7 @@ type Props = {
   positions: Map<string, number>
 }
 export function LiveProjectPage({
+  projects,
   project: p,
   sync,
   sessions,
@@ -263,7 +265,16 @@ export function LiveProjectPage({
                 </span>
                 <span>{relative(x.date)}</span>
               </button>
-              {s ? (
+              {!s || s.Imported ? (
+                <SessionActions
+                  compact
+                  sync={sync}
+                  s={s}
+                  index={meta}
+                  projects={projects}
+                  busy={busy}
+                />
+              ) : (
                 <button
                   title={s.Pinned ? '取消置顶' : '置顶会话'}
                   aria-pressed={!!s.Pinned}
@@ -275,14 +286,6 @@ export function LiveProjectPage({
                   }
                 >
                   <Pin />
-                </button>
-              ) : (
-                <button
-                  aria-label={'打开 ' + x.title}
-                  disabled={!!sync.opening || busy}
-                  onClick={() => void sync.open(x)}
-                >
-                  <ChevronRight />
                 </button>
               )}
             </div>

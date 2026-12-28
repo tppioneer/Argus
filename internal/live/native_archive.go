@@ -40,7 +40,7 @@ func (s *Service) ArchiveOne(id string, seq int64, reason string) (ArchiveTiming
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	a := s.sessions[id]
-	if s.closed || s.broken || a == nil || a.Planner || a.Archived || a.seq != seq {
+	if s.closed || s.broken || a == nil || a.Planner || a.Removed || a.Archived || a.seq != seq {
 		return elapsed, stale
 	}
 	r := s.archiveRow(a)

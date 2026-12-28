@@ -48,6 +48,7 @@ type Session struct {
 	ModelChoice                                                                                   string           `json:",omitempty"`
 	PreviousModel                                                                                 *priorModel      `json:",omitempty"`
 	Namespace, Coverage                                                                           string           `json:",omitempty"`
+	Removed, SourceArchived                                                                       bool             `json:",omitempty"`
 	Detached                                                                                      bool             `json:",omitempty"`
 	ListOrder                                                                                     int64            `json:",omitempty"`
 	NativeState                                                                                   string           `json:",omitempty"`

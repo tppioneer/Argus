@@ -70,6 +70,7 @@ func zHistory(ctx context.Context, i agent.Installation, scope []Project, target
 	for _, p := range scope {
 		var result struct {
 			Sessions []struct {
+				Archived                              *bool
 				SessionID, Title, Status, SessionKind string
 				UpdatedAt                             int64
 				Workspace                             struct{ WorkspacePath string }
@@ -93,6 +94,13 @@ func zHistory(ctx context.Context, i agent.Installation, scope []Project, target
 				continue
 			}
 			r := nativeRow{project: p, thread: v.SessionID, namespace: space, profile: space, title: v.Title, updated: time.UnixMilli(v.UpdatedAt).Local().Format(time.RFC3339Nano), coverage: "full"}
+			r.archiveKnown, r.archived = archiveSignal(v.Archived, nil)
+			if v.Status == "archived" {
+				r.archiveKnown, r.archived = true, true
+			}
+			if r.archived && !global {
+				continue
+			}
 			if target != "" {
 				snap, e := z.connect(p.Directory, target, "", "")
 				if e != nil {

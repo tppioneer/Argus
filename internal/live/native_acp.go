@@ -23,23 +23,32 @@ func init()                              { registerACP("opencode-acp", linkedACP
 
 // Keep the native profile and resolve the original workspace.
 func linkedOpen(ctx context.Context, path, _, cwd string) (*exec.Cmd, string, error) {
-	home, err := os.UserHomeDir()
+	data, err := openCodeData()
 	if err != nil {
 		return nil, "", err
+	}
+	cmd := agentCommand(ctx, path, "acp")
+	cmd.Dir = cwd
+	return cmd, digest(encode([]string{"opencode", data})), nil
+}
+
+func openCodeData() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
 	}
 	data := os.Getenv("XDG_DATA_HOME")
 	if data == "" {
 		data = filepath.Join(home, ".local", "share")
 	}
 	if !filepath.IsAbs(data) || os.Getenv("OPENCODE_DB") != "" {
-		return nil, "", errors.New("请核对 OpenCode 数据目录，目前只支持默认数据库")
+		return "", errors.New("请核对 OpenCode 数据目录，目前只支持默认数据库")
 	}
-	cmd := agentCommand(ctx, path, "acp")
-	cmd.Dir = cwd
-	return cmd, digest(encode([]string{"opencode", filepath.Clean(data)})), nil
+	return filepath.Clean(data), nil
 }
 
 type acpRecord struct {
+	Archived                         *bool
 	SessionID, Cwd, Title, UpdatedAt string
 	Meta                             map[string]json.RawMessage `json:"_meta"`
 }
@@ -112,6 +121,10 @@ func acpHistory(ctx context.Context, i agent.Installation, scope []Project, targ
 					continue
 				}
 				r := nativeRow{thread: record.SessionID, project: p, title: record.Title, updated: record.UpdatedAt, namespace: namespace, profile: namespace, coverage: "partial"}
+				r.archiveKnown, r.archived = archiveSignal(record.Archived, record.Meta)
+				if r.archived && !global {
+					continue
+				}
 				if caps.LoadSession {
 					r.coverage = "full"
 				}
@@ -268,4 +281,19 @@ func openStoredModel(ctx context.Context, path, root string, r *nativeRow) error
 	r.provider = provider
 	r.model = provider + "/" + model
 	return nil
+}
+
+// ACP does not require archive metadata. Only use an explicit boolean, never
+// a missing page, an update timestamp, or an inactive execution status.
+func archiveSignal(value *bool, meta map[string]json.RawMessage) (bool, bool) {
+	if value != nil {
+		return true, *value
+	}
+	for _, key := range []string{"archived", "isArchived"} {
+		var flag *bool
+		if json.Unmarshal(meta[key], &flag) == nil && flag != nil {
+			return true, *flag
+		}
+	}
+	return false, false
 }

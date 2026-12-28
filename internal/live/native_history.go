@@ -18,6 +18,7 @@ type NativeCandidate struct {
 	Origin                                   CodexOrigin
 }
 type nativeRow struct {
+	archiveKnown, archived                                                bool
 	sourceID                                                              string
 	origin                                                                CodexOrigin
 	project                                                               Project
@@ -85,7 +86,7 @@ func (s *Service) DiscoverNative(agentID, path, project string) ([]NativeCandida
 		}
 		if !a.Imported {
 			owned[a.Thread] = true
-		} else if a.Namespace != "" && !a.Detached {
+		} else if a.Namespace != "" && (!a.Detached || a.Removed) {
 			seen[a.Namespace+"/"+a.Thread] = true
 		}
 	}
@@ -95,6 +96,9 @@ func (s *Service) DiscoverNative(agentID, path, project string) ([]NativeCandida
 			continue
 		}
 		seen[k] = true
+		if _, e := s.checkIndex(r); e != nil {
+			continue
+		}
 		if r.title == "" {
 			r.title = r.thread
 		}
@@ -180,10 +184,18 @@ func (s *Service) bindNative(r nativeRow, id string, seq int64) (string, error) 
 	if id != "" && (a == nil || a.ID != id || a.seq != seq) {
 		return "", stale
 	}
+	idx, err := s.checkIndex(r)
+	if err != nil || (a != nil && a.Removed) {
+		return "", stale
+	}
 	fresh := a == nil
 	if fresh {
 		a = newSession()
 		a.Session = Session{ID: uid(), ProjectID: r.project.ID, Directory: r.project.Directory, Thread: r.thread, Title: r.title, State: "offline", Imported: true}
+		a.Pinned, a.ListProjectID = idx.Pinned, idx.ListProjectID
+		if idx.Alias != "" {
+			a.Title = idx.Alias
+		}
 		if a.Title == "" {
 			a.Title = r.thread
 		}
@@ -258,7 +270,7 @@ func (s *Service) DetachNative(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	a := s.sessions[id]
-	if s.closed || s.broken || a == nil || a.Namespace == "" || a.Archived || a.archiving || len(a.Queue) > 0 || a.ExecutionID != "" || a.State != "offline" && a.State != "ready" {
+	if s.closed || s.broken || a == nil || a.Namespace == "" || a.Removed || a.Archived || a.archiving || len(a.Queue) > 0 || a.ExecutionID != "" || a.State != "offline" && a.State != "ready" {
 		return stale
 	}
 	if a.State == "ready" {

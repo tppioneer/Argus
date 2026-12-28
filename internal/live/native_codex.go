@@ -73,7 +73,11 @@ func withCodexHistory(ctx context.Context, i agent.Installation, p Project, use 
 // The list is scoped to the current account. Read selected threads on the same
 // server instead of launching a separate process and relisting for every row.
 func walkCodex(call codexRPC, i agent.Installation, scope []Project, ns, profile string, catalog codexCatalog, visit func(nativeRow, string) bool) error {
+	return walkCodexState(call, i, scope, ns, profile, catalog, false, visit)
+}
+func walkCodexState(call codexRPC, i agent.Installation, scope []Project, ns, profile string, catalog codexCatalog, archived bool, visit func(nativeRow, string) bool) error {
 	params := accountThreads()
+	params["archived"] = archived
 	seen := map[string]bool{}
 	for {
 		var page struct {
@@ -98,7 +102,12 @@ func walkCodex(call codexRPC, i agent.Installation, scope []Project, ns, profile
 			if title == "" {
 				title = t.Preview
 			}
-			r := nativeRow{sourceID: t.ProjectID, origin: catalog.origin(t.ProjectID), thread: t.ID, project: p, title: title, updated: time.Unix(t.UpdatedAt, 0).Local().Format(time.RFC3339), info: i, namespace: ns, profile: profile, provider: t.ModelProvider, model: t.Model, coverage: "full"}
+			// An ignored filter must never move an active thread to the archive.
+			inArchive := (&session{Session: Session{Thread: t.ID}}).isArchivedRollout(t.Path)
+			if archived && t.Path != "" && !inArchive || !archived && inArchive {
+				continue
+			}
+			r := nativeRow{archiveKnown: true, archived: archived, sourceID: t.ProjectID, origin: catalog.origin(t.ProjectID), thread: t.ID, project: p, title: title, updated: time.Unix(t.UpdatedAt, 0).Local().Format(time.RFC3339), info: i, namespace: ns, profile: profile, provider: t.ModelProvider, model: t.Model, coverage: "full"}
 			reason := ""
 			if t.Status.Type == "active" {
 				reason = "原线程正在使用"

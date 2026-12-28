@@ -63,4 +63,13 @@ func TestZDesktopProjectHistory(t *testing.T) {
 	if r.model != "local/small" || r.title != "Desktop" || r.thread != "s1" || r.namespace != catalog[0].namespace || len(r.items) != 2 || r.items[0].Text != "hello" || r.items[1].Text != "welcome" {
 		t.Fatal("dialogue")
 	}
+	for _, stamp := range []any{456, nil} {
+		if _, err = db.Exec("UPDATE session SET time_archived=? WHERE id='s1'", stamp); err != nil {
+			t.Fatal(err)
+		}
+		state, err := zHistory(t.Context(), info, nil, "")
+		if err != nil || len(state) != 1 || !state[0].archiveKnown || state[0].archived != (stamp != nil) {
+			t.Fatal("desktop archive status", err)
+		}
+	}
 }

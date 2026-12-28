@@ -48,7 +48,7 @@ func (s *Service) RefreshSubscriptions(project string, manual bool) error {
 	if len(agents) == 0 {
 		return nil
 	}
-	b, issues := s.scanCatalog(ctx, agents, scope, prefs)
+	b, issues := s.scanCatalog(ctx, agents, scope, prefs, true)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	next, e := s.preferences()

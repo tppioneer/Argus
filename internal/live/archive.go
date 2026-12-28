@@ -86,7 +86,7 @@ func (s *Service) ArchivePreview() ([]ArchiveRow, error) {
 	var items []*session
 	for _, id := range s.order {
 		a := s.sessions[id]
-		if a.Planner {
+		if a.Planner || a.Removed {
 			continue
 		}
 		rows = append(rows, s.archiveRow(a))
@@ -107,7 +107,7 @@ func (s *Service) Archive(req []ArchiveRequest) ([]string, error) {
 	var result []string
 	for _, c := range req {
 		a := s.sessions[c.ID]
-		if a == nil || a.Planner {
+		if a == nil || a.Planner || a.Removed {
 			continue
 		}
 		r := s.archiveRow(a)
@@ -198,6 +198,9 @@ func (s *Service) RestoreArchive(id string) error {
 	a := s.sessions[id]
 	if s.closed || s.broken || a == nil || a.archiving || !a.Archived {
 		return stale
+	}
+	if a.SourceArchived || a.Removed {
+		return errors.New("请先在原客户端取消归档并同步")
 	}
 	if a.Cleaned {
 		return errors.New("已移除工作树，可查看归档记录或交接到新会话")

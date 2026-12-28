@@ -1,9 +1,19 @@
 import { RailSearch, type RailHit } from './RailSearch.js'
-import { type SyncActions, names, projectEntries } from '../client/subscriptions.js'
+import { type SyncActions, type IndexRow, names, projectEntries } from '../client/subscriptions.js'
 import { archiveOne, useArchiving } from './ArchiveFeedback.js'
 import { ThreadTools } from './WorkbenchRail.js'
 import { useEffect, useState } from 'react'
-import { Pin, PinOff, Archive, FolderInput, Eye, EyeOff, Pencil, FolderOpen } from 'lucide-react'
+import {
+  Pin,
+  PinOff,
+  Archive,
+  FolderInput,
+  Eye,
+  EyeOff,
+  Ellipsis,
+  Pencil,
+  FolderOpen,
+} from 'lucide-react'
 import { livePort, type LiveProject, type LiveSession, type Snapshot } from '../client/live.js'
 import { host } from '../client/projectBots.js'
 import { programNames } from './AgentHistory.js'
@@ -14,7 +24,7 @@ import './project-catalog.css'
 import './catalog.css'
 import './live-catalog.css'
 
-export const listProject = (s: LiveSession) =>
+export const listProject = (s: Pick<LiveSession, 'Archived' | 'ProjectID' | 'ListProjectID'>) =>
   s.Archived ? s.ProjectID : s.ListProjectID || s.ProjectID
 export function threadStatus(s: LiveSession) {
   if (s.Imported && !s.Namespace) return '只读副本'
@@ -383,15 +393,32 @@ export function ManageProjects({
 
 export function SessionActions({
   sidebar = false,
-  s,
+  s: bound,
+  index,
+  compact = false,
+  sync,
   projects,
   busy,
 }: {
   sidebar?: boolean
-  s: LiveSession
+  compact?: boolean
+  sync: SyncActions
+  index?: IndexRow
+  s?: LiveSession
   projects: LiveProject[]
   busy: boolean
 }) {
+  const s = bound ?? {
+    ID: index!.ID,
+    Title: index!.Title,
+    ProjectID: index!.Project,
+    ListProjectID: index!.ListProjectID,
+    Pinned: index!.Pinned,
+    Archived: false,
+    Directory: projects.find((p) => p.ID === index!.Project)?.Directory,
+    LocalArchiveReason: '尚未加载正文',
+    NativeState: undefined,
+  }
   const [mode, set] = useState('')
   const [name, rename] = useState(s.Title)
   const [target, move] = useState(listProject(s))
@@ -408,24 +435,27 @@ export function SessionActions({
     { icon: <Pencil size={15} />, value: 'rename', label: '重命名' },
     { icon: <FolderInput size={15} />, value: 'move', label: '移至项目' },
     { icon: <Archive size={15} />, value: 'archive', label: '归档会话' },
+    ...(!bound || bound.Imported
+      ? [{ icon: <EyeOff size={15} />, value: 'remove', label: '从 Argus 移除' }]
+      : []),
   ]
   const close = () => {
     set('')
     report('')
   }
   async function apply(action: string) {
-    if (action === 'archive') {
+    if (action === 'archive' && bound) {
       close()
-      void archiveOne(s)
+      void archiveOne(bound)
       return
     }
     lock(true)
     try {
-      await host(
-        'OrganizeSession',
+      await sync.organize(
         s.ID,
         action,
         action === 'rename' ? name : action === 'move' ? target : '',
+        !bound,
       )
       close()
     } catch (e) {
@@ -439,13 +469,13 @@ export function SessionActions({
     rename(s.Title)
     move(listProject(s))
     report('')
-    if (['rename', 'move', 'archive'].includes(action)) set(action)
+    if (['rename', 'move', 'archive', 'remove'].includes(action)) set(action)
     else void apply(action)
   }
   if (s.Archived) return <b>{s.Title}</b>
   return (
     <div className="live-session-menu">
-      {!sidebar && s.NativeState === 'deleted' && (
+      {!sidebar && !compact && s.NativeState === 'deleted' && (
         <button className="guide" disabled={pending} onClick={() => set('archive')}>
           整理本地副本
         </button>
@@ -461,9 +491,9 @@ export function SessionActions({
       ) : (
         <Dropdown
           value=""
-          triggerLabel={s.Title}
-          placement="inline"
-          label="会话菜单"
+          triggerLabel={compact ? <Ellipsis size={16} /> : s.Title}
+          placement={compact ? 'floating' : 'inline'}
+          label={compact ? '整理会话 · ' + s.Title : '会话菜单'}
           heading="整理会话"
           busy={pending}
           options={options}
@@ -512,6 +542,7 @@ export function SessionActions({
                 <p>{projects.find((p) => p.ID === target)?.Directory}</p>
               </>
             )}
+            {mode === 'remove' && <RemoveNotice title={s.Title} />}
             {mode === 'archive' && (
               <p>
                 {s.LocalArchiveReason
@@ -534,18 +565,28 @@ export function SessionActions({
                   (mode === 'move' && (!target || target === listProject(s)))
                 }
               >
-                {mode === 'archive' && pending
-                  ? '正在归档…'
-                  : mode === 'archive' && error
-                    ? '重试归档'
-                    : mode === 'archive' && s.LocalArchiveReason
-                      ? '仅归档本地副本'
-                      : '确认'}
+                {mode === 'remove'
+                  ? '确认移除'
+                  : mode === 'archive' && pending
+                    ? '正在归档…'
+                    : mode === 'archive' && error
+                      ? '重试归档'
+                      : mode === 'archive' && s.LocalArchiveReason
+                        ? '仅归档本地副本'
+                        : '确认'}
               </button>
             </footer>
           </form>
         </Dialog>
       )}
     </div>
+  )
+}
+
+export function RemoveNotice({ title }: { title: string }) {
+  return (
+    <p>
+      从 Argus 移除「{title}」后，再次同步也不会显示。保留本地记录，不会删除原端会话、文件或工作树。
+    </p>
   )
 }

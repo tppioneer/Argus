@@ -45,6 +45,7 @@ export type LiveSession = {
   Deliveries?: import('../ui/GitDelivery.js').Receipt[] | null
   Ship: import('../ui/GitDelivery.js').Receipt | null
   SubmitPlan: import('../ui/GitDelivery.js').Plan | null
+  SourceArchived?: boolean
   Archived: boolean
   Cleaned: boolean
   Origin: string
@@ -121,7 +122,10 @@ function call<T>(method: string, ...args: unknown[]) {
   return window.wails.Call.ByName<T>('argus.local/desktop/internal/live.Service.' + method, ...args)
 }
 export const livePort = {
-  snapshot: () => call<Snapshot>('Snapshot'),
+  async snapshot() {
+    const snap = await call<Snapshot>('Snapshot')
+    return { ...snap, Sessions: snap.Sessions.filter((s) => !s.Detached) }
+  },
   choose: () => call<{ Token: string; Directory: string }>('PickProjectDirectory'),
   createProject: (token: string, name: string, icon: string) =>
     call<string>('CreateProject', token, name, icon),

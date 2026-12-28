@@ -2,9 +2,13 @@ import { useState, useEffect } from 'react'
 import { host } from '../client/projectBots.js'
 import { SpaceSurface, SpaceEntry, SpaceBanner } from './SpaceSurface.js'
 import { Dropdown } from './Dropdown.js'
-import type { LiveSession } from '../client/live.js'
+import { RemoveNotice } from './LiveCatalog.js'
+import { names, type SyncActions } from '../client/subscriptions.js'
+import type { LiveProject, LiveSession } from '../client/live.js'
 import { Dialog } from './Controls.js'
 type Row = {
+  Index?: boolean
+  SourceArchived?: boolean
   LocalReason: string
   ID: string
   Title: string
@@ -25,13 +29,18 @@ const size = (n: number) =>
       : (n / 1048576).toFixed(1) + ' MB'
 export function ArchiveSpace({
   close,
+  sync,
+  projects,
   sessions,
   pickSession,
 }: {
   close: () => void
+  sync: SyncActions
+  projects: LiveProject[]
   sessions: LiveSession[]
   pickSession: (pid: string, id: string) => void
 }) {
+  const [removal, remove] = useState<Row>()
   const [filter, tab] = useState('all'),
     [project, choose] = useState(''),
     [search, find] = useState('')
@@ -86,7 +95,37 @@ export function ArchiveSpace({
     }
   }
 
-  const filtered = items.filter(
+  const indexed: Row[] = sync.past.map((r) => ({
+    ID: r.ID,
+    Title: r.Title,
+    Index: true,
+    SourceArchived: r.SourceArchived,
+    Archived: true,
+    Project: projects.find((p) => p.ID === r.Project)?.Directory || r.Project,
+    Bytes: 0,
+    Directory: '',
+    Token: '',
+    Block: '',
+    Protect: '仅索引',
+    Branch: names[r.Agent] || r.Agent,
+    LocalReason: r.SourceArchived ? '原端已归档' : '仅在 Argus 归档',
+  }))
+  const listed = [...items, ...indexed]
+  async function manage(row: Row, action: string) {
+    lock(true)
+    tell('')
+    try {
+      await sync.organize(row.ID, action, '', !!row.Index)
+      set((current) => current.filter((x) => x.ID !== row.ID))
+      pick((current) => current.filter((x) => x !== row.ID))
+      remove(undefined)
+    } catch (e) {
+      tell(String(e))
+    } finally {
+      lock(false)
+    }
+  }
+  const filtered = listed.filter(
     (r) =>
       (!project || project === r.Project) &&
       (r.Title + ' ' + r.Project + ' ' + r.Branch).toLowerCase().includes(search.toLowerCase()),
@@ -130,7 +169,7 @@ export function ArchiveSpace({
           value={project}
           options={[
             { value: '', label: '全部项目' },
-            ...Array.from(new Set(items.map((r) => r.Project))).map((value) => ({
+            ...Array.from(new Set(listed.map((r) => r.Project))).map((value) => ({
               value,
               label: value.split(/[\\/]/).pop() || value,
               description: value,
@@ -248,7 +287,12 @@ export function ArchiveSpace({
                       (r.Branch || '项目目录')
                     }
                     reason={
-                      r.Block || r.LocalReason || r.Protect || (r.Archived ? '已归档' : '可回收')
+                      session?.SourceArchived
+                        ? '原端已归档'
+                        : r.Block ||
+                          r.LocalReason ||
+                          r.Protect ||
+                          (r.Archived ? '已归档' : '可回收')
                     }
                     amount={
                       <small>
@@ -273,7 +317,11 @@ export function ArchiveSpace({
                   <details open={archived || undefined}>
                     <summary>{r.Directory || r.Project}</summary>
                     <div className="archive-detail">
-                      {r.Archived && session && !session.Cleaned ? (
+                      {session?.SourceArchived || r.SourceArchived ? (
+                        <small>请在原客户端取消归档并同步</small>
+                      ) : r.Index ? (
+                        <small>仅恢复 Argus 列表中的索引</small>
+                      ) : r.Archived && session && !session.Cleaned ? (
                         <small>
                           {r.LocalReason
                             ? r.LocalReason + '，仅恢复 Argus 副本'
@@ -291,7 +339,28 @@ export function ArchiveSpace({
                             查看会话
                           </button>
                         )}
-                        {r.Archived && session && !session.Cleaned && (
+                        {r.Index && !r.SourceArchived && (
+                          <button
+                            disabled={busy}
+                            className="guide"
+                            onClick={() => void manage(r, 'restore')}
+                          >
+                            恢复此会话
+                          </button>
+                        )}
+                        {r.Archived && (session?.Imported || r.Index) && (
+                          <button
+                            disabled={busy}
+                            className="guide"
+                            onClick={() => {
+                              tell('')
+                              remove(r)
+                            }}
+                          >
+                            从 Argus 移除
+                          </button>
+                        )}
+                        {r.Archived && session && !session.SourceArchived && !session.Cleaned && (
                           <button disabled={busy} className="guide" onClick={() => restore(r.ID)}>
                             恢复此会话
                           </button>
@@ -304,6 +373,24 @@ export function ArchiveSpace({
             })}
           </div>
         </>
+      )}
+      {removal && (
+        <Dialog title="从 Argus 移除" busy={busy} close={() => remove(undefined)}>
+          <RemoveNotice title={removal.Title} />
+          {error && <p role="alert">{error}</p>}
+          <footer>
+            <button data-initial-focus disabled={busy} onClick={() => remove(undefined)}>
+              取消
+            </button>
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => void manage(removal, 'remove')}
+            >
+              确认移除
+            </button>
+          </footer>
+        </Dialog>
       )}
       {review && (
         <Dialog
