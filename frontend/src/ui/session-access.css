@@ -3,7 +3,7 @@
   flex: 0 1 auto;
 }
 .live .session-access .dropdown-trigger,
-.live .draft footer .session-access .access-status {
+.live :is(.draft, .write-space) footer .session-access .access-status {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -18,7 +18,7 @@
   overflow: hidden;
 }
 .live .session-access[data-full] .dropdown-trigger,
-.live .draft footer .session-access[data-full] .access-status {
+.live :is(.draft, .write-space) footer .session-access[data-full] .access-status {
   color: var(--accent);
   background: var(--argus-chat-tint);
 }
@@ -27,12 +27,12 @@
   color: var(--accent);
   background: var(--argus-chat-tint);
 }
-.live .draft footer .session-access span {
+.live :is(.draft, .write-space) footer .session-access span {
   margin-left: 0;
   display: block;
   min-width: 0;
 }
-.live .draft footer .session-access .dropdown-menu {
+.live :is(.draft, .write-space) footer .session-access .dropdown-menu {
   width: min(302px, 90vw);
   white-space: normal;
 }
