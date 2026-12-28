@@ -232,3 +232,12 @@
     max-width: 10vw;
   }
 }
+.titlebar .focus-policy.compact[data-continuous] .dropdown-trigger {
+  width: auto;
+  padding-inline: 8px;
+  color: var(--accent);
+  background: var(--argus-chat-tint);
+}
+.titlebar .focus-policy.compact[data-continuous] .dropdown-trigger > .dropdown-name {
+  display: inline-block;
+}

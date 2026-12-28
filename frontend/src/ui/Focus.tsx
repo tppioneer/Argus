@@ -51,7 +51,10 @@ export function FocusPolicy({
   compact?: boolean
 }) {
   return (
-    <div className={compact ? 'focus-policy compact' : 'focus-policy'}>
+    <div
+      className={compact ? 'focus-policy compact' : 'focus-policy'}
+      data-continuous={continuous || undefined}
+    >
       <Dropdown
         triggerLabel={compact ? (continuous ? '持续摘要' : '专注中') : undefined}
         label={compact ? '专注提醒' : '摘要提醒时机'}
