@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+已关联的 ZCode 桌面会话按原 ID 刷新和续聊，保留本地历史和草稿。 [ZC-12 设计](../openspec/changes/restore-linked-zcode/design.md) · [验收](../openspec/changes/restore-linked-zcode/tasks.md)
+
 ZCode 桌面版支持在原线程恢复后核对输入，自定义模型可继续不依赖宿主凭据的请求。 [ZC-08 至 ZC-11 设计](../openspec/changes/recover-zcode-session/design.md) · [验收](../openspec/changes/recover-zcode-session/tasks.md)
 
 按实际能力统一五款 Agent 的普通会话权限管理。 [AG-29 至 AG-34 设计](../openspec/changes/unify-agent-session-access/design.md) · [验收](../openspec/changes/unify-agent-session-access/tasks.md)

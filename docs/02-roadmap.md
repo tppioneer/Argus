@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## ZC-12 · Windows 0.6.0.163
+
+分离会话发现和原线程恢复，核对工作目录和当前消息分支，明确失败原因。 [ZC-12 设计](../openspec/changes/restore-linked-zcode/design.md) · [验收](../openspec/changes/restore-linked-zcode/tasks.md)
+
 ## ZC-08 至 ZC-11 · Windows 0.6.0.162
 
 已完成占用核实和恢复、凭据请求协商、自定义模型与 MCP 依赖核对、诊断提示和主流程验证。[实施与现场复核](142-zcode-recovery.md) · [ZC-08 至 ZC-11 设计](../openspec/changes/recover-zcode-session/design.md) · [验收](../openspec/changes/recover-zcode-session/tasks.md)

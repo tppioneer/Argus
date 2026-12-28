@@ -1,5 +1,7 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+刷新和发送展示一致的 ZCode 诊断。拒绝发送时保留草稿，只有确认持有时显示占用。 [ZC-12 设计](../openspec/changes/restore-linked-zcode/design.md) · [验收](../openspec/changes/restore-linked-zcode/tasks.md)
+
 区分会话驻留、未结输入和凭据不可用，保留草稿和原生授权入口。 [ZC-08 至 ZC-11 设计](../openspec/changes/recover-zcode-session/design.md) · [验收](../openspec/changes/recover-zcode-session/tasks.md)
 
 沿用输入框权限菜单，明确当前值、待生效值、来源和作用范围。 [AG-29 至 AG-34 设计](../openspec/changes/unify-agent-session-access/design.md) · [验收](../openspec/changes/unify-agent-session-access/tasks.md)
