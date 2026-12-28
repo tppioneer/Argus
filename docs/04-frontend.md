@@ -1,5 +1,7 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+V2 以均衡 15 / 24.375 为默认值，取代 UI-CHAT-01 的固定行高。 [V2 设计](../openspec/changes/display-window-v2/design.md)
+
 [UI-CHAT-01](../openspec/changes/unify-chat-typography/design.md) · 普通聊天与 Bot 的用户消息、回复、回执和总结正文统一为 15px 字号、27px 行高。
 
 刷新和发送展示一致的 ZCode 诊断。拒绝发送时保留草稿，只有确认持有时显示占用。 [ZC-12 设计](../openspec/changes/restore-linked-zcode/design.md) · [验收](../openspec/changes/restore-linked-zcode/tasks.md)

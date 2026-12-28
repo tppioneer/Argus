@@ -126,7 +126,7 @@
 }
 
 dialog.history-drawer {
-  --rail: var(--argus-sidebar-width);
+  --rail: var(--rail-edge, var(--side));
   margin: var(--argus-titlebar-height) 0 0 auto;
   width: max(474px, calc((100vw - var(--rail)) * 0.56));
   height: calc(100dvh - var(--argus-titlebar-height));
@@ -144,7 +144,7 @@ dialog.history-drawer {
 .history-drawer::backdrop {
   background: #19213620;
   backdrop-filter: none;
-  inset: var(--argus-titlebar-height) 0 0 var(--argus-sidebar-width);
+  inset: var(--argus-titlebar-height) 0 0 var(--rail-edge, var(--side));
 }
 .history-drawer header {
   flex: none;
@@ -246,16 +246,6 @@ dialog.history-drawer {
   text-align: right;
   margin: 12px 0 18px;
   font-size: 12px;
-}
-@media (max-width: 1160px) {
-  dialog.history-drawer {
-    --rail: var(--argus-sidebar-narrow);
-  }
-}
-@media (max-width: 1160px) {
-  dialog.history-drawer::backdrop {
-    left: var(--argus-sidebar-narrow);
-  }
 }
 body:not(:has(.body > aside)) dialog.history-drawer {
   --rail: 0px;

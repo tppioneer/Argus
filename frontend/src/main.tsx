@@ -1,4 +1,5 @@
 import './ui/window.css'
+import { DisplayProvider } from './ui/Display.js'
 import { createRoot } from 'react-dom/client'
 import { nextRecovery } from './client/pool.js'
 import { desktop } from './client/desktop.js'
@@ -34,7 +35,7 @@ function unavailable() {
 }
 async function start() {
   const { local, controls } = await desktop()
-  const workspace = await openWorkspace(local)
+  const [workspace, display] = await Promise.all([openWorkspace(local), local.LoadDisplay()])
   // Only the Mock driver advances a submitted analysis. Opening a view never sends a command.
   const clocks = new Map<string, number>()
   let wake: number | undefined
@@ -81,18 +82,20 @@ async function start() {
       }
     }
     root.render(
-      <Workbench
-        workspace={workspace}
-        covers={sync.covers}
-        controls={controls}
-        state={snapshot}
-        transport={transport}
-        candidates={projects}
-        reconnect={() => {
-          sync.disconnect()
-          void sync.connect()
-        }}
-      />,
+      <DisplayProvider initial={display} local={local}>
+        <Workbench
+          workspace={workspace}
+          covers={sync.covers}
+          controls={controls}
+          state={snapshot}
+          transport={transport}
+          candidates={projects}
+          reconnect={() => {
+            sync.disconnect()
+            void sync.connect()
+          }}
+        />
+      </DisplayProvider>,
     )
   })
   window.addEventListener('pagehide', stop, { once: true })

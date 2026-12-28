@@ -1,5 +1,7 @@
 # Argus 软件设计 · V0.1.0-mock
 
+Windows 宿主在创建窗口前恢复布局，真实与 Mock 工作区共享显示偏好。 [V2 设计](../openspec/changes/display-window-v2/design.md)
+
 ZCode 单条恢复按原数据源与线程精确读取，原项目身份、有效分支和进程持有者分别校验。 [ZC-12 设计](../openspec/changes/restore-linked-zcode/design.md) · [验收](../openspec/changes/restore-linked-zcode/tasks.md)
 
 ZCode 使用恢复前和恢复后两阶段核对，原生进程独立处置待处理输入。 [ZC-08 至 ZC-11 设计](../openspec/changes/recover-zcode-session/design.md) · [验收](../openspec/changes/recover-zcode-session/tasks.md)

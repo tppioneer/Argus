@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+LocalData 增加 LoadDisplay 和 SaveDisplay，启动位置由宿主管理。 [V2 设计](../openspec/changes/display-window-v2/design.md)
+
 SYNC-09 · [会话不可用原因、归档范围与重试回执](144-local-archive.md)。
 
 沿用 RefreshNative、OpenIndexed、SendReceipt.Problem，返回脱敏的具体原因。 [ZC-12 设计](../openspec/changes/restore-linked-zcode/design.md) · [验收](../openspec/changes/restore-linked-zcode/tasks.md)

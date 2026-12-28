@@ -64,17 +64,7 @@ func main() {
 	})
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		live.OnChanges(codex, func() { app.Event.Emit("argus:live") })
-		w, h := 1340, 836
-		if screen := app.Screen.GetPrimary(); screen != nil {
-			w = min(w, screen.WorkArea.Width)
-			h = min(h, screen.WorkArea.Height)
-		}
-		app.Window.NewWithOptions(application.WebviewWindowOptions{
-			EnableFileDrop: true,
-			Name:           "workbench", Title: "Argus", URL: "/", Frameless: true,
-			InitialPosition: application.WindowCentered,
-			Width:           w, Height: h, MinWidth: min(1000, w), MinHeight: min(600, h),
-		})
+		openMainWindow(app, db)
 	})
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

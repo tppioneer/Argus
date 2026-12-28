@@ -15,7 +15,7 @@ async function verifyChatBody(locator) {
     const style = getComputedStyle(el)
     return [style.fontSize, style.lineHeight]
   })
-  assert.deepEqual(metrics, ['15px', '27px'])
+  assert.deepEqual(metrics, ['15px', '24.375px'])
 }
 
 async function verifyBotMenu(page, capture, withHistory) {
@@ -456,7 +456,19 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await tab('Agent 接入').click()
       await tab('常规').click()
       await tab('深色').click()
+      await tab('显示与窗口').click()
+      await tab('大字').click()
+      await tab('110%').click()
+      await tab('指定大小').click()
+      await capture('codex-display-dark')
+      await tab('恢复本页默认值').click()
+      await tab('常规').click()
       await tab('浅色').click()
+      await tab('显示与窗口').click()
+      assert.equal(await tab('均衡').getAttribute('aria-pressed'), 'true')
+      assert.equal(await tab('100%').getAttribute('aria-pressed'), 'true')
+      await capture('codex-display')
+      await tab('常规').click()
       for (const name of ['网页链接', 'Markdown 文档']) {
         const trigger = dialog.getByRole('combobox', { name, exact: true })
         await trigger.click()
@@ -779,6 +791,18 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await verifyChatBody(page.locator('[data-role=user] .user-message').last())
       await verifyChatBody(page.locator('[data-role=assistant] .live-rich p').last())
       await capture('codex-resume')
+      const grip = page.locator('.rail-grip')
+      const rail = await grip.boundingBox()
+      const x0 = rail.x + rail.width / 2
+      const y0 = rail.y + rail.height * 0.42
+      await page.mouse.move(x0, y0)
+      await page.mouse.down()
+      await page.mouse.move(x0 + 60, y0, { steps: 8 })
+      await capture('codex-display-drag', true)
+      await page.mouse.up()
+      await page.waitForFunction(x => document.querySelector('aside').getBoundingClientRect().width > x + 50, x0)
+      await grip.dblclick()
+      await page.waitForFunction(x => Math.abs(document.querySelector('aside').getBoundingClientRect().width - x) < 1, x0)
       const permissions = footer.getByRole('combobox', { name: '会话权限', exact: true })
       await permissions.click()
       const policies = page.getByRole('listbox', { name: '会话权限', exact: true })

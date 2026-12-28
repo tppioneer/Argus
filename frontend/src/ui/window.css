@@ -10,7 +10,7 @@
   color: var(--argus-history-ink);
   background: var(--argus-history-surface);
   --argus-chat-body-size: 15px;
-  --argus-chat-body-line-height: 27px;
+  --argus-chat-body-line-height: 24.375px;
   --rule: 1px solid var(--argus-chrome-line);
   --side: var(--argus-sidebar-width);
   --muted: var(--argus-chrome-muted);

@@ -1,0 +1,268 @@
+/* Reading preferences never change navigation or the composer. */
+.window {
+  --reading-code: 13px;
+  --reading-table: 14px;
+  --reading-ink: light-dark(#0d0d0d, #f6f6f6);
+  --reading-fill: light-dark(#f7f7f8, #272729);
+  --reading-line: light-dark(#1014181d, #ffffff23);
+  --reading-mono: ui-monospace, Consolas, 'Liberation Mono', monospace;
+}
+.window[data-reading='compact'] {
+  --argus-chat-body-size: 14px;
+  --argus-chat-body-line-height: 22.75px;
+  --reading-code: 12px;
+  --reading-table: 12.25px;
+}
+.window[data-reading='large'] {
+  --argus-chat-body-size: 16px;
+  --argus-chat-body-line-height: 26px;
+  --reading-code: 14px;
+  --reading-table: 15px;
+}
+.live .live-stream {
+  width: min(768px, 100% - 52px);
+  gap: 18px;
+}
+.conversation .reader article {
+  width: min(768px, 100% - 52px);
+}
+.live .live-stream .tool summary {
+  gap: 6px;
+  padding: 2px 0;
+  line-height: 20px;
+}
+.live-stream section[data-role='tool'] {
+  margin-bottom: -5px;
+}
+.live .live-stream .speaker,
+.bot-scroll .bot-bubble > strong {
+  font-size: 13px;
+  letter-spacing: normal;
+  font-weight: 550;
+  color: var(--reading-ink);
+  gap: 7px;
+  margin: 0 0 9px;
+  line-height: 21px;
+}
+.live .live-stream .speaker img {
+  width: 18px;
+  height: 18px;
+}
+.bot-scroll .bot-bubble {
+  padding-left: 0;
+}
+.window .bot-scroll {
+  padding-inline: max(26px, (100% - 768px) / 2);
+}
+.bot-scroll .bot-bubble > .guide {
+  margin-top: 9px;
+}
+.bot-scroll .bot-bubble > strong .relay-face {
+  transform: scale(0.8);
+  margin-left: -3px;
+}
+.live .live-stream section:is([data-role='user'], [data-role='guide']) > .user-message,
+.bot-scroll .bot-user,
+.conversation .reader .user-message {
+  border-radius: 22px;
+  padding: 10px 16px;
+  background: light-dark(#f2f2f2, #323235);
+  color: var(--reading-ink);
+  font-weight: 430;
+  letter-spacing: normal;
+}
+.bot-scroll .bot-user,
+.conversation .reader .user-message {
+  max-width: 70%;
+}
+.window :is(.live-stream, .bot-bubble, .conversation) .live-rich {
+  color: var(--reading-ink);
+  font:
+    430 var(--argus-chat-body-size)/var(--argus-chat-body-line-height) 'Segoe UI',
+    var(--argus-font-ui);
+  letter-spacing: normal;
+  line-break: strict;
+  overflow-wrap: anywhere;
+}
+.window .live-rich :is(p, li, ol, ul) {
+  margin: 0;
+}
+.window .live-rich strong {
+  font-weight: 600;
+}
+.window .live-rich p {
+  margin-bottom: 0.25em;
+}
+.window .live-rich p + p {
+  margin-top: 1em;
+}
+.window .live-rich :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 1em;
+  font-weight: 600;
+  letter-spacing: normal;
+  margin: var(--argus-chat-body-size) 0 calc(var(--argus-chat-body-size) / 4);
+  line-height: calc(var(--argus-chat-body-size) * 1.75);
+  text-wrap: pretty;
+}
+.window .live-rich h1 {
+  font-size: 1.5em;
+  line-height: 1.35;
+}
+.window .live-rich h2 {
+  font-size: 1.25em;
+}
+.window .live-rich h3 {
+  font-size: 1.125em;
+}
+.window .live-rich :is(ul, ol) {
+  padding-left: 1.625em;
+}
+.window .live-rich li {
+  padding-left: 0.375em;
+}
+.window .live-rich .task-list-item {
+  list-style: none;
+}
+.window .live-rich input[type='checkbox'] {
+  margin: 0 0.62em 0 -1.5em;
+  vertical-align: middle;
+}
+.window .live-rich hr {
+  border: 0;
+  border-top: var(--rule);
+  margin: 1.35em 0;
+}
+.window .live-rich :not(pre) > code {
+  background: light-dark(#efeff0, #333336);
+  padding: 1px 6px;
+  border-radius: 6px;
+  font: 430 0.92em/1.625 var(--reading-mono);
+  box-decoration-break: clone;
+}
+.window .live-rich code:has(.message-link) {
+  padding: 0;
+  background: none;
+}
+.live-stream .message-link {
+  gap: 2px;
+  vertical-align: baseline;
+  align-items: baseline;
+}
+.live-stream .message-link button.guide {
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 5px;
+  background: transparent;
+  color: light-dark(#1468af, #89c0f5);
+  font: 500 var(--reading-code)/20px var(--reading-mono);
+}
+.live-stream .message-link button svg {
+  width: 13px;
+  height: 13px;
+}
+.live-stream .message-link .copy-text {
+  padding: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+.window .live-rich .message-block {
+  max-width: 100%;
+  border: none;
+  border-radius: 15px;
+  overflow: hidden;
+  background: var(--reading-fill);
+  margin: 1.25em 0;
+  --keyword: light-dark(#af3255, #ff94a7);
+  --literal: light-dark(#127344, #86d7b1);
+  --name: light-dark(#7546a2, #ceb2ff);
+  --symbol: light-dark(#435270, #bfcee1);
+}
+.window .live-rich .message-block > div:first-child {
+  background: none;
+  padding: 9px 14px 3px 16px;
+  font-size: 12px;
+  line-height: 18px;
+}
+.window .live-rich .message-block > div:first-child b {
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.window .live-rich .message-block pre {
+  border: 0;
+  background: none;
+  padding: 7px 16px 16px;
+  border-radius: 0;
+  margin: 0;
+  font: 400 var(--reading-code)/max(20px, calc(var(--reading-code) * 1.55)) var(--reading-mono);
+  letter-spacing: normal;
+  white-space: pre;
+  overflow: auto;
+}
+.window .live-rich .message-block pre code {
+  font: inherit;
+}
+.window .live-rich .reply-table {
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  margin: 5px 0 15px;
+  font-size: var(--reading-table);
+  overflow: auto;
+}
+.window .live-rich .reply-table table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+.window .live-rich .reply-table :is(th, td) {
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--reading-line);
+  padding: 8.75px 21px 8.75px 0;
+  vertical-align: top;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 6em;
+}
+.window .live-rich .reply-table th {
+  font-weight: 600;
+  line-height: 1.2;
+  padding-block: 7px;
+}
+.window .live-rich .reply-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.window .live-rich .reply-table tbody tr:hover {
+  background: var(--hover);
+}
+.window .live-rich blockquote {
+  padding: 7px 0 7px 21px;
+  position: relative;
+  margin: 6px 0 7px;
+}
+.window .live-rich blockquote::before {
+  content: '';
+  position: absolute;
+  inset: 7px auto 7px 0;
+  width: 3.5px;
+  border-radius: 2px;
+  background: light-dark(#ddd, #505054);
+}
+.window .live-rich blockquote p {
+  margin: 0;
+  font-weight: 400;
+}
+.window .live-rich > :first-child {
+  margin-top: 0;
+}
+.window .live-rich > :last-child {
+  margin-bottom: 0;
+}

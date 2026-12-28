@@ -23,9 +23,12 @@ export function useMenuPosition(
       const top = (viewport?.offsetTop ?? 0) + edge
       const right = left + (viewport?.width ?? document.documentElement.clientWidth) - 2 * edge
       const bottom = top + (viewport?.height ?? document.documentElement.clientHeight) - 2 * edge
+      // Viewport measurements are in screen CSS pixels. The popover keeps
+      // the effective zoom of its DOM ancestors even in the top layer.
+      const zoom = menu.currentCSSZoom || 1
       const style = menu.style
-      style.setProperty('--trigger-width', box.width + 'px')
-      style.maxWidth = Math.max(0, right - left) + 'px'
+      style.setProperty('--trigger-width', box.width / zoom + 'px')
+      style.maxWidth = Math.max(0, right - left) / zoom + 'px'
       // Measure the unconstrained panel again when a window grows or the anchor moves.
       style.maxHeight = 'none'
       const size = menu.getBoundingClientRect()
@@ -37,9 +40,9 @@ export function useMenuPosition(
       const limit = Math.max(0, Math.min(up ? above : below, bottom - top))
       const height = Math.min(size.height, limit)
       const y = up ? box.top - gap - height : box.bottom + gap
-      style.left = Math.max(left, Math.min(x, right - size.width)) + 'px'
-      style.top = Math.max(top, Math.min(y, bottom - height)) + 'px'
-      style.maxHeight = limit + 'px'
+      style.left = Math.max(left, Math.min(x, right - size.width)) / zoom + 'px'
+      style.top = Math.max(top, Math.min(y, bottom - height)) / zoom + 'px'
+      style.maxHeight = limit / zoom + 'px'
     }
 
     reposition()

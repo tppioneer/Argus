@@ -1,4 +1,4 @@
-import type { LocalData, Preferences } from '../contracts/local.js'
+import { displayDefaults, type LocalData, type Preferences } from '../contracts/local.js'
 
 // Vite development preview only. Never bundled into the Windows client.
 const defaults: Preferences = {
@@ -10,6 +10,13 @@ const defaults: Preferences = {
   lastModelId: '',
 }
 export const previewData: LocalData = {
+  async LoadDisplay() {
+    const value = localStorage.getItem('argus.preview.display')
+    return value ? { ...displayDefaults, ...JSON.parse(value) } : displayDefaults
+  },
+  async SaveDisplay(value) {
+    localStorage.setItem('argus.preview.display', JSON.stringify(value))
+  },
   async LoadPreferences() {
     const value = localStorage.getItem('argus.preview.settings')
     return value ? { ...defaults, ...JSON.parse(value) } : defaults

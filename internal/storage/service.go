@@ -23,6 +23,9 @@ var extendSnapshot string
 //go:embed migrations/003.sql
 var addSummaryPreference string
 
+//go:embed migrations/004.sql
+var displaySettings string
+
 type Service struct{ db *sql.DB }
 
 type Preferences struct {
@@ -60,15 +63,15 @@ func openAt(root string) (*Service, error) {
 	}
 	// Logging is best-effort. No paths, prompts, identifiers, SQL or user data.
 	if f, err := os.OpenFile(filepath.Join(root, "log", "argus.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600); err == nil {
-		log.New(f, "", log.LstdFlags|log.LUTC).Print("storage ready · schema 3")
+		log.New(f, "", log.LstdFlags|log.LUTC).Print("storage ready · schema 4")
 		f.Close()
 	}
 	return &Service{db: db}, nil
 }
 
 func initialize(db *sql.DB, dir string) error {
-	_, err := profile.Upgrade(db, dir, "argus", 3, func(tx *sql.Tx, version int) error {
-		for _, script := range []string{migration, extendSnapshot, addSummaryPreference}[version:] {
+	_, err := profile.Upgrade(db, dir, "argus", 4, func(tx *sql.Tx, version int) error {
+		for _, script := range []string{migration, extendSnapshot, addSummaryPreference, displaySettings}[version:] {
 			if _, err := tx.Exec(script); err != nil {
 				return err
 			}

@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## UI-DISPLAY-01 · Windows 0.6.0.167
+
+V2 排版与窗口。先实现存储和窗口恢复，再接入两套工作区，最后复核桌面截图和发布。 [V2 设计](../openspec/changes/display-window-v2/design.md) · [工单](../openspec/changes/display-window-v2/tasks.md) · [验证](../openspec/changes/display-window-v2/verification.md)
+
 ## UI-CHAT-01 · Windows 0.6.0.166
 
 普通聊天与 Bot 对话正文统一为 15px / 27px，保留项目列表和侧边栏排版。[设计](../openspec/changes/unify-chat-typography/design.md) · [验收](../openspec/changes/unify-chat-typography/tasks.md) · [渲染复核](../openspec/changes/unify-chat-typography/verification.md)

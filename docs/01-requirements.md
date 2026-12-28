@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+显示与窗口支持三种阅读排版、四档缩放、拖动项目栏与启动窗口设置。 [V2 设计](../openspec/changes/display-window-v2/design.md)
+
 已关联的 ZCode 桌面会话按原 ID 刷新和续聊，保留本地历史和草稿。 [ZC-12 设计](../openspec/changes/restore-linked-zcode/design.md) · [验收](../openspec/changes/restore-linked-zcode/tasks.md)
 
 ZCode 桌面版支持在原线程恢复后核对输入，自定义模型可继续不依赖宿主凭据的请求。 [ZC-08 至 ZC-11 设计](../openspec/changes/recover-zcode-session/design.md) · [验收](../openspec/changes/recover-zcode-session/tasks.md)

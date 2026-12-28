@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import {
   Bell,
   Bot as AgentSymbol,
@@ -16,7 +16,9 @@ import {
   Sun,
   X,
 } from 'lucide-react'
-import type { Preferences } from '../contracts/local.js'
+import { useDisplay } from './Display.js'
+import { DisplaySettings, sizeError } from './DisplaySettings.js'
+import { displayDefaults, type Preferences } from '../contracts/local.js'
 import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
 import './settings.css'
@@ -27,6 +29,7 @@ const pages = [
     SlidersHorizontal,
     '外观 主题 浅色 深色 跟随系统 打开方式 网页 浏览器 HTTP Markdown Chrome Edge VS Code 启动 窗口 退出',
   ],
+  ['显示与窗口', Monitor, '阅读 排版 字号 界面 缩放 侧边栏 宽度 启动 窗口 大小 最大化'],
   ['通知与专注', Bell, '后台提醒 工作间隙 持续显示摘要 合并 已完成'],
   [
     'Agent 与模型',
@@ -209,6 +212,32 @@ export function SettingsFrame({
   children: ReactNode
 }) {
   const [query, search] = useState('')
+  const display = useDisplay()
+  const { preview } = display
+  const [original] = useState(display.value)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => () => preview(undefined), [preview])
+  const blocked = busy || saving
+  const problem = sizeError(display.value) || invalid || error
+  function edit(value: typeof displayDefaults) {
+    setError('')
+    preview(value)
+  }
+  async function apply() {
+    if (display.value !== original) {
+      setSaving(true)
+      try {
+        await display.save(display.value)
+      } catch {
+        setError('显示设置未保存，请重试')
+        return
+      } finally {
+        setSaving(false)
+      }
+    }
+    done()
+  }
   const visible = pages.filter(([name, , keywords]) =>
     (name + ' ' + keywords).toLowerCase().includes(query.toLowerCase().trim()),
   )
@@ -217,8 +246,8 @@ export function SettingsFrame({
     search('')
   }
   return (
-    <Dialog title="设置" custom close={close} busy={busy}>
-      <div className="settings-center">
+    <Dialog title="设置" custom close={close} busy={blocked}>
+      <div className="settings-center" data-display-page={page === '显示与窗口' || undefined}>
         <div className="pref-side">
           <h2>设置</h2>
           <label className="pref-search">
@@ -245,6 +274,7 @@ export function SettingsFrame({
               name === '个人资料' && !query ? null : (
                 <button
                   key={name}
+                  className={name === '关于 Argus' && !query ? 'pref-about-link' : undefined}
                   aria-current={name === page ? 'page' : undefined}
                   onClick={() => go(name)}
                 >
@@ -272,25 +302,37 @@ export function SettingsFrame({
         <div className="pref-main">
           <header>
             <h2>{page}</h2>
-            <button aria-label="关闭设置" disabled={busy} onClick={close}>
+            <button aria-label="关闭设置" disabled={blocked} onClick={close}>
               <X size={16} />
             </button>
           </header>
-          <div className="pref-scroll" key={page}>
-            {children}
+          <div className="pref-scroll" key={page} inert={saving}>
+            {page === '显示与窗口' ? (
+              <DisplaySettings value={display.value} change={edit} />
+            ) : (
+              children
+            )}
           </div>
           <footer>
             {reset && page !== '关于 Argus' && (
-              <button className="pref-reset" disabled={busy} onClick={reset}>
+              <button
+                className="pref-reset"
+                disabled={blocked}
+                onClick={page === '显示与窗口' ? () => edit(displayDefaults) : reset}
+              >
                 <RotateCcw size={14} />
                 {page === 'Agent 与模型' ? '重置新会话默认值' : '恢复本页默认值'}
               </button>
             )}
-            {invalid && <small role="status">{invalid}</small>}
-            <button disabled={busy} onClick={close}>
+            {problem && <small role="status">{problem}</small>}
+            <button disabled={blocked} onClick={close}>
               取消
             </button>
-            <button className="primary" disabled={busy || disabled || !!invalid} onClick={done}>
+            <button
+              className="primary"
+              disabled={blocked || disabled || !!invalid || !!sizeError(display.value)}
+              onClick={apply}
+            >
               完成
             </button>
           </footer>

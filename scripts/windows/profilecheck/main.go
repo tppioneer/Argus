@@ -79,7 +79,7 @@ func main() {
 		log.Fatal("usage: profilecheck seed|backup|upgrade|restore|live-seed|live-backup|live-current database")
 	}
 	phase := os.Args[1]
-	expected := map[string]int{"seed": 2, "backup": 2, "upgrade": 3, "restore": 3, "live-seed": 9, "live-backup": 9, "live-current": 16}[phase]
+	expected := map[string]int{"seed": 2, "backup": 2, "upgrade": 4, "restore": 4, "live-seed": 9, "live-backup": 9, "live-current": 16}[phase]
 	path, err := filepath.Abs(os.Args[2])
 	check(err)
 	// The verifier accepts only generated rehearsal profiles beneath the runner's temp area.

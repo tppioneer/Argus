@@ -108,7 +108,7 @@ func upgradeProfile(t *testing.T, from int) {
 		check(s.db.QueryRow("PRAGMA user_version").Scan(&schema))
 		var msg string
 		check(s.db.QueryRow("SELECT json_extract(?, '$.snapshot.sessions[0].messages[0].text')", body).Scan(&msg))
-		if schema != 3 || p.ContinuousSummary || p.Theme != "dark" || p.LastProjectID != "orbit" || p.LastSessionID != "s1" || msg != "分析登录" {
+		if schema != 4 || p.ContinuousSummary || p.Theme != "dark" || p.LastProjectID != "orbit" || p.LastSessionID != "s1" || msg != "分析登录" {
 			t.Fatal("upgraded profile differs from the saved session")
 		}
 	}
@@ -164,5 +164,37 @@ func TestSettingsCenterSaveAndReopen(t *testing.T) {
 	}
 	if saved.Snapshot.Desktop.DisplayName != "林晓" || saved.Snapshot.OpenWith.Web != "Google Chrome" {
 		t.Fatal("saved desktop settings do not match")
+	}
+}
+
+func TestDisplayAndWindowReopen(t *testing.T) {
+	home := t.TempDir()
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	s, err := openAt(home)
+	check(err)
+	d, err := s.Bindings().LoadDisplay()
+	check(err)
+	if d.Style != "balanced" || d.Zoom != 100 || d.Rail != 0 || d.Open != "last" {
+		t.Fatalf("display defaults: %+v", d)
+	}
+	d.Style, d.Zoom, d.Rail, d.Open = "large", 110, 326, "fixed"
+	p := WindowPosition{Screen: "1", X: 112, Y: 58, Width: 1340, Height: 836, Maximised: true}
+	check(s.SaveWindowPosition(p))
+	check(s.Bindings().SaveDisplay(d))
+	check(s.Close())
+	s, err = openAt(home)
+	check(err)
+	defer s.Close()
+	got, err := s.Bindings().LoadDisplay()
+	check(err)
+	pos, err := s.WindowPosition()
+	check(err)
+	if got != d || pos != p {
+		t.Fatalf("reopened: %+v %+v", got, pos)
 	}
 }

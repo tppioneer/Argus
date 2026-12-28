@@ -1,3 +1,4 @@
+import { useDisplay, displayStyle, RailGrip } from './Display.js'
 import { FocusPolicy } from './Focus.js'
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import './pool.css'
@@ -28,8 +29,11 @@ type HeaderProps = {
   setup: boolean
 }
 export function DesktopFrame({ children, ...header }: HeaderProps & { children: ReactNode }) {
+  const { value } = useDisplay()
   return (
     <div
+      style={displayStyle(value)}
+      data-reading={value.style}
       hidden={header.obscured}
       className={header.live ? 'window live' : 'window'}
       data-compact={header.collapsed || undefined}
@@ -39,6 +43,7 @@ export function DesktopFrame({ children, ...header }: HeaderProps & { children: 
     >
       <Titlebar {...header} />
       {children}
+      {!header.setup && !header.collapsed && <RailGrip />}
     </div>
   )
 }

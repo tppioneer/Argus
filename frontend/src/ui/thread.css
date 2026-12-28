@@ -23,9 +23,6 @@
   overflow-anchor: none;
   scrollbar-gutter: stable both-edges;
 }
-.conversation .reader article {
-  width: min(816.5px, max(68.03%, min(658px, 90%)));
-}
 .conversation .reply {
   margin: 15px 0 10px;
 }

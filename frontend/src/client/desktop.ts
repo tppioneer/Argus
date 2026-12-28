@@ -1,4 +1,4 @@
-import type { LocalData, Preferences } from '../contracts/local.js'
+import type { LocalData, Preferences, DisplayPreferences } from '../contracts/local.js'
 
 interface Runtime {
   Events?: { On(name: string, callback: () => void): () => void }
@@ -25,6 +25,8 @@ export async function desktop() {
   const call = <T>(method: keyof LocalData, ...args: unknown[]) =>
     Call.ByName<T>('argus.local/desktop/internal/storage.LocalData.' + method, ...args)
   const local: LocalData = {
+    LoadDisplay: () => call<DisplayPreferences>('LoadDisplay'),
+    SaveDisplay: (value) => call<void>('SaveDisplay', value),
     LoadPreferences: () => call<Preferences>('LoadPreferences'),
     SavePreferences: (value) => call<void>('SavePreferences', value),
     LoadWorkspace: () => call<string>('LoadWorkspace'),

@@ -1,5 +1,7 @@
 # Windows 本地存储 · SQLite v1
 
+argus.db v4 增加独立的显示偏好和窗口位置，原有工作区记录保留。 [V2 设计](../openspec/changes/display-window-v2/design.md)
+
 <a id="bt-storage"></a>
 ## BT 执行存储增量（设计）
 

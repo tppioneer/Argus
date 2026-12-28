@@ -68,10 +68,6 @@
 dialog[open]:has(> .figure-full) {
   width: min(94vw, 1220px);
 }
-.live .live-stream {
-  width: min(816.5px, max(68.03%, min(658px, 90%)));
-  gap: 20px;
-}
 .live-stream .live-rich {
   padding: 0;
 }
