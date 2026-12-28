@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+SYNC-09 · [会话不可用原因、归档范围与重试回执](144-local-archive.md)。
+
 沿用 RefreshNative、OpenIndexed、SendReceipt.Problem，返回脱敏的具体原因。 [ZC-12 设计](../openspec/changes/restore-linked-zcode/design.md) · [验收](../openspec/changes/restore-linked-zcode/tasks.md)
 
 沿用 Notice 和 SendReceipt.Problem。ZCode 反向凭据请求按原 ID 回复不支持，继续读取原请求。 [ZC-08 至 ZC-11 设计](../openspec/changes/recover-zcode-session/design.md) · [验收](../openspec/changes/recover-zcode-session/tasks.md)

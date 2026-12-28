@@ -26,13 +26,14 @@ function update(id: string, next?: Progress) {
 export function useArchiving(id: string) {
   return useSyncExternalStore(subscribe, () => entries.some((x) => x.id === id && !x.error))
 }
-export async function archiveOne(s: LiveSession) {
+export async function archiveOne(s: LiveSession, localOnly = false) {
   const id = s.ID
   if (entries.some((x) => x.id === id && !x.error)) return
   const job = {
     id,
     title: s.Title,
-    message: s.LocalArchiveReason ? '正在保存本地归档…' : '正在核对 Codex 账号与原线程…',
+    message:
+      localOnly || s.LocalArchiveReason ? '正在保存本地归档…' : '正在核对 Codex 账号与原线程…',
   }
   update(id, job)
   try {
@@ -40,7 +41,7 @@ export async function archiveOne(s: LiveSession) {
       'ArchiveOne',
       id,
       s.Seq,
-      s.LocalArchiveReason || '',
+      localOnly ? '仅在 Argus 归档' : s.LocalArchiveReason || '',
     )
     update(id, { ...job, message: '正在更新列表…', committed: performance.now(), timings })
   } catch (e) {
@@ -51,11 +52,15 @@ export function ArchiveFeedback({ sessions }: { sessions: LiveSession[] }) {
   const rows = useSyncExternalStore(subscribe, () => entries)
   useEffect(() => {
     for (const row of rows) {
-      if (row.committed !== undefined && sessions.some((s) => s.ID === row.id && s.Archived)) {
-        console.info('ArchiveOne · µs', {
-          ...row.timings,
-          refresh: Math.round((performance.now() - row.committed) * 1000),
-        })
+      if (
+        (row.error || row.committed !== undefined) &&
+        sessions.some((s) => s.ID === row.id && s.Archived)
+      ) {
+        if (row.committed !== undefined)
+          console.info('ArchiveOne · µs', {
+            ...row.timings,
+            refresh: Math.round((performance.now() - row.committed) * 1000),
+          })
         update(row.id)
       }
     }
@@ -63,13 +68,29 @@ export function ArchiveFeedback({ sessions }: { sessions: LiveSession[] }) {
   if (!rows.length) return null
   return (
     <div className="archive-progress" role="status">
-      {rows.map((row) => (
-        <div key={row.id}>
-          <b>{row.title}</b>
-          {row.message}
-          {row.error && <button onClick={() => update(row.id)}>关闭</button>}
-        </div>
-      ))}
+      {rows.map((row) => {
+        const current = sessions.find((s) => s.ID === row.id)
+        const retry =
+          row.error &&
+          current?.ArchiveFailure &&
+          !current.ArchiveBlock &&
+          current.LocalOption &&
+          current
+        return (
+          <div key={row.id}>
+            <b>{row.title}</b>
+            {retry ? retry.ArchiveFailure : row.message}
+            {retry && (
+              <div className="archive-retry">
+                <button onClick={() => void archiveOne(retry)}>重试同步</button>
+                <button onClick={() => void archiveOne(retry, true)}>仅在 Argus 归档</button>
+                <button onClick={() => update(row.id)}>取消</button>
+              </div>
+            )}
+            {row.error && !retry && <button onClick={() => update(row.id)}>关闭</button>}
+          </div>
+        )
+      })}
     </div>
   )
 }

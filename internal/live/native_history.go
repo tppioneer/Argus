@@ -272,6 +272,9 @@ func (s *Service) bindNative(r nativeRow, id string, seq int64) (string, error) 
 	a.mergeBoardAlias = legacy
 	if r.info.Agent == "codex" {
 		a.CodexProject = r.sourceID
+		if a.NativeState == "missing" || a.NativeState == "unavailable" {
+			a.NativeState, a.NativeReason, a.Notice = "", "", ""
+		}
 	}
 	a.Namespace = r.namespace
 	a.Detached = false

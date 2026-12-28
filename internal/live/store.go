@@ -49,10 +49,10 @@ type Session struct {
 	ModelChoice                                                                                   string           `json:",omitempty"`
 	PreviousModel                                                                                 *priorModel      `json:",omitempty"`
 	Namespace, Coverage                                                                           string           `json:",omitempty"`
-	Removed, SourceArchived                                                                       bool             `json:",omitempty"`
+	Removed, SourceArchived, LocalArchived                                                        bool             `json:",omitempty"`
 	Detached                                                                                      bool             `json:",omitempty"`
 	ListOrder                                                                                     int64            `json:",omitempty"`
-	NativeState                                                                                   string           `json:",omitempty"`
+	NativeState, NativeReason                                                                     string           `json:",omitempty"`
 	Automatic                                                                                     bool             `json:",omitempty"`
 	Isolated                                                                                      bool             `json:",omitempty"`
 	Pinned, History                                                                               bool             `json:",omitempty"`
@@ -81,12 +81,14 @@ type Session struct {
 	Items                                                                                         []Item `json:"-"`
 }
 type View struct {
-	AccessChoice       string        `json:",omitempty"`
-	Patch              *MessagePatch `json:",omitempty"`
-	Timing             *TurnLatency  `json:",omitempty"`
-	LatestReply        string        `json:",omitempty"`
-	LocalArchiveReason string
-	Seq                int64
+	AccessChoice                 string        `json:",omitempty"`
+	Patch                        *MessagePatch `json:",omitempty"`
+	Timing                       *TurnLatency  `json:",omitempty"`
+	LatestReply                  string        `json:",omitempty"`
+	LocalArchiveReason           string
+	ArchiveBlock, ArchiveFailure string `json:",omitempty"`
+	LocalOption                  bool   `json:",omitempty"`
+	Seq                          int64
 	Session
 	Messages []Item
 }
@@ -166,6 +168,7 @@ type session struct {
 	inventoryOK                    bool
 	checking                       bool
 	archiving                      bool
+	archiveFailedAt                int64
 	pendingAnswer                  *nativeAnswer
 	nativeGuide                    chan Item
 	attachment                     *Change
@@ -539,7 +542,10 @@ func (s *Service) readEvents(after int64, incremental bool) (Snapshot, error) {
 				offset = patch.Offset
 			}
 		}
-		v := View{AccessChoice: a.accessChoice, Patch: patch, LatestReply: a.latestReply, LocalArchiveReason: localArchiveReason(a), Seq: a.seq, Session: a.Session, Messages: slices.Clone(a.Items[offset:])}
+		v := View{ArchiveBlock: a.archiveBlock(), ArchiveFailure: a.archiveFailure(), LocalOption: a.localOption(), AccessChoice: a.accessChoice, Patch: patch, LatestReply: a.latestReply, LocalArchiveReason: localArchiveReason(a), Seq: a.seq, Session: a.Session, Messages: slices.Clone(a.Items[offset:])}
+		if a.TaskID != "" && !a.Archived && v.ArchiveBlock == "" && !a.checking {
+			v.ArchiveBlock = s.archiveRow(a).Block
+		}
 		if a.timing.FirstTextMs > 0 {
 			copy := a.timing.TurnLatency
 			v.Timing = &copy

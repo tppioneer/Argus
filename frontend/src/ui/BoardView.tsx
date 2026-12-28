@@ -1,3 +1,4 @@
+import { AvailabilityHint } from './AvailabilityHint.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   Search,
@@ -81,7 +82,7 @@ function Preview({ card: c, mini }: { card: Card; mini: boolean }) {
   const status = (
     <span className="wb-badge">
       <StatusIcon group={c.Group} />
-      {c.Phase}
+      <AvailabilityHint reason={c.UnavailableReason}>{c.Phase}</AvailabilityHint>
     </span>
   )
   return (
@@ -90,7 +91,13 @@ function Preview({ card: c, mini }: { card: Card; mini: boolean }) {
         <AgentIcon id={c.Agent} size={18} />
         {mini ? (
           <>
-            <strong>{c.Title}</strong>
+            <strong>
+              <AvailabilityHint
+                reason={c.Source === 'unavailable' ? c.UnavailableReason || 'record' : undefined}
+              >
+                {c.Title}
+              </AvailabilityHint>
+            </strong>
             {status}
           </>
         ) : (
@@ -98,7 +105,15 @@ function Preview({ card: c, mini }: { card: Card; mini: boolean }) {
         )}
         <ArrowUpRight size={16} />
       </span>
-      {!mini && <strong>{c.Title}</strong>}
+      {!mini && (
+        <strong>
+          <AvailabilityHint
+            reason={c.Source === 'unavailable' ? c.UnavailableReason || 'record' : undefined}
+          >
+            {c.Title}
+          </AvailabilityHint>
+        </strong>
+      )}
       <span className="wb-brief">{c.Summary || c.ProjectName}</span>
       <span className="wb-foot">
         {mini ? agent : status}
@@ -126,8 +141,18 @@ function Stack({ items, group, total }: { items: Card[]; group: Group; total: nu
       {items.slice(0, 2).map((c) => (
         <span key={c.Key} className="wb-preview">
           <AgentIcon id={c.Agent} size={15} />
-          <strong>{c.Title}</strong>
-          <time>{group === 'other' ? c.Phase : cardTime(c)}</time>
+          <strong>
+            <AvailabilityHint
+              reason={c.Source === 'unavailable' ? c.UnavailableReason || 'record' : undefined}
+            >
+              {c.Title}
+            </AvailabilityHint>
+          </strong>
+          <time>
+            <AvailabilityHint reason={c.UnavailableReason}>
+              {group === 'other' ? c.Phase : cardTime(c)}
+            </AvailabilityHint>
+          </time>
         </span>
       ))}
       {items.length > 2 && <small>另有 {items.length - 2} 个会话</small>}
@@ -509,14 +534,26 @@ function BoardList({ filter, cards, all, position, busy, jump }: ListProps) {
                 <StatusIcon group={c.Group} />
               </i>
               <span>
-                <strong>{c.Title}</strong>
+                <strong>
+                  <AvailabilityHint
+                    reason={
+                      c.Source === 'unavailable' ? c.UnavailableReason || 'record' : undefined
+                    }
+                  >
+                    {c.Title}
+                  </AvailabilityHint>
+                </strong>
                 <span>{c.Summary || c.ProjectName}</span>
               </span>
               <span>
                 <AgentIcon id={c.Agent} size={16} />
                 {names[c.Agent] ?? c.Agent}
               </span>
-              {(!filter || c.Phase !== '等待回复') && <em>{c.Phase}</em>}
+              {(!filter || c.Phase !== '等待回复') && (
+                <em>
+                  <AvailabilityHint reason={c.UnavailableReason}>{c.Phase}</AvailabilityHint>
+                </em>
+              )}
               <time>{cardTime(c, filter === 'wait')}</time>
               <ArrowUpRight size={16} />
             </button>

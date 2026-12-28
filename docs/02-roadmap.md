@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## SYNC-09 · Windows 0.6.0.164
+
+#63、#64 · 解释会话不可用原因，允许显式本地归档与离线恢复。[实施记录](144-local-archive.md) · [设计](../openspec/changes/explain-and-archive-unavailable-sessions/design.md) · [验收](../openspec/changes/explain-and-archive-unavailable-sessions/tasks.md)
+
 ## ZC-12 · Windows 0.6.0.163
 
 已分离会话发现和原线程恢复，核对工作目录和当前消息分支，明确失败原因。[实施与验证](143-zcode-linked-history.md) · [ZC-12 设计](../openspec/changes/restore-linked-zcode/design.md) · [验收](../openspec/changes/restore-linked-zcode/tasks.md)

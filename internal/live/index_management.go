@@ -97,7 +97,7 @@ func (s *Service) checkIndex(r nativeRow) (indexRecord, error) {
 // Only idle imported bindings can follow the source. A manual local archive
 // remains local. A confirmed Codex dual archive can follow an external restore.
 func (s *Service) followArchive(a *session, r indexRecord) error {
-	if a == nil || !a.Imported || a.Detached || a.ProjectID != r.Project || a.Profile != r.Profile || a.Program != r.Program || a.checking || a.PendingNative || a.NativeState == "deleted" || a.TaskID != "" || s.archiveRow(a).Block != "" {
+	if a == nil || a.LocalArchived || !a.Imported || a.Detached || a.ProjectID != r.Project || a.Profile != r.Profile || a.Program != r.Program || a.checking || a.PendingNative || a.NativeState == "deleted" || a.TaskID != "" || s.archiveRow(a).Block != "" {
 		return nil
 	}
 	if r.SourceArchived {
@@ -106,10 +106,10 @@ func (s *Service) followArchive(a *session, r indexRecord) error {
 		}
 		a.disconnect("原端已归档，保留本地历史")
 		a.Archived, a.SourceArchived = true, true
-		a.NativeState = "archived"
+		a.NativeState, a.NativeReason = "archived", ""
 	} else if r.SourceActive && (a.SourceArchived || a.NativeState == "archived") {
 		a.Archived, a.SourceArchived = false, false
-		a.NativeState = "available"
+		a.NativeState, a.NativeReason = "available", ""
 		a.Notice = ""
 	} else {
 		return nil

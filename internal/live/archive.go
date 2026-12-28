@@ -4,10 +4,12 @@ import (
 	"errors"
 	"io/fs"
 	"path/filepath"
+	"slices"
 )
 
 type ArchiveRow struct {
-	LocalReason                                                  string
+	LocalReason, ArchiveFailure                                  string
+	LocalOption                                                  bool
 	ID, Project, Title, Directory, Branch, Block, Protect, Token string
 	Bytes                                                        int64
 	Seq                                                          int64
@@ -18,15 +20,32 @@ type ArchiveRequest struct {
 	Clean, LocalOnly bool
 }
 
+func (a *session) archiveBlock() string {
+	switch {
+	case a.archiving:
+		return "正在归档，请等待本次操作结束"
+	case a.shipping():
+		return "正在交付，请等待交付完成"
+	case a.waiting():
+		return "有待答复的请求，请先在待处理中处理"
+	case len(a.Queue) > 0 || a.State == "waiting_model":
+		return "有排队消息，请先处理队列"
+	case a.ExecutionID != "" || a.State != "ready" && a.State != "offline":
+		return "正在执行，请先停止或等待完成"
+	case a.PendingNative || a.unconfirmed():
+		return "消息状态待确认，请先回到会话核对"
+	}
+	return ""
+}
 func (s *Service) archiveRow(a *session) ArchiveRow {
-	r := ArchiveRow{LocalReason: localArchiveReason(a), ID: a.ID, Project: a.Directory, Title: a.Title, Directory: a.Workspace, Branch: a.TaskBranch, Seq: a.seq, Archived: a.Archived}
-	if a.archiving || a.shipping() || a.ExecutionID != "" || a.waiting() || a.unconfirmed() || len(a.Queue) > 0 || a.State != "ready" && a.State != "offline" {
-		r.Block = "正在执行或有未处理的请求"
+	r := ArchiveRow{Block: a.archiveBlock(), ArchiveFailure: a.archiveFailure(), LocalOption: a.localOption(), LocalReason: localArchiveReason(a), ID: a.ID, Project: a.Directory, Title: a.Title, Directory: a.Workspace, Branch: a.TaskBranch, Seq: a.seq, Archived: a.Archived}
+	if a.checking {
+		r.Block = "正在核对原会话，请等待核对完成后重试"
 	}
 	if a.TaskID != "" {
 		b, e := batchFrom(s.db, a.BatchID)
-		if e != nil {
-			r.Block = "无法核对任务归属"
+		if e != nil || !slices.ContainsFunc(b.Tasks, func(t Task) bool { return t.ID == a.TaskID }) {
+			r.Block = "无法核对任务归属，请刷新任务列表"
 		} else {
 			for _, t := range b.Tasks {
 				if t.ID != a.TaskID {
@@ -38,7 +57,7 @@ func (s *Service) archiveRow(a *session) ArchiveRow {
 				if t.SessionID != a.ID {
 					r.Protect = "工作区由后续执行使用"
 				} else if t.State != "analyzed" && t.State != "verified" {
-					r.Block = "任务尚未结束"
+					r.Block = "Bot 任务尚未结束，请先在我的 Bot 中处理"
 				}
 			}
 		}
@@ -98,99 +117,115 @@ func (s *Service) ArchivePreview() ([]ArchiveRow, error) {
 	}
 	return rows, nil
 }
-func (s *Service) Archive(req []ArchiveRequest) ([]string, error) {
+
+type ArchiveResult struct {
+	ID, Title, Scope, Message string
+	RetrySeq                  int64
+}
+
+func (s *Service) Archive(req []ArchiveRequest) ([]ArchiveResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || s.broken {
 		return nil, unavailable
 	}
-	var result []string
+	result := make([]ArchiveResult, 0, len(req))
 	for _, c := range req {
-		a := s.sessions[c.ID]
-		if a == nil || a.Planner || a.Removed {
-			continue
+		row, err := s.archiveItem(c)
+		if err != nil {
+			return result, err
 		}
-		r := s.archiveRow(a)
-		s.inspectTree(a, &r)
-		if r.Block != "" || r.Token != c.Token {
-			result = append(result, r.Title+" · 状态有变，已保留")
-			continue
-		}
-		status := "已归档"
-		if !a.Archived {
-			if r.LocalReason != "" {
-				if !c.LocalOnly {
-					result = append(result, r.Title+" · "+r.LocalReason+"，未同步")
-					continue
-				}
-				status = "仅整理 Argus 副本"
-			} else {
-				if c.LocalOnly {
-					result = append(result, r.Title+" · 请重新核对范围")
-					continue
-				}
-				if err := s.syncArchive(a, true, nil); err != nil {
-					if s.closed || s.broken {
-						return result, err
-					}
-					result = append(result, r.Title+" · "+err.Error())
-					continue
-				}
-				status = "Argus 与 Codex 已同步归档"
-			}
-			a.disconnect(status)
-			a.Archived = true
-			if e := s.commit(a, nil); e != nil {
-				if c.LocalOnly {
-					return result, e
-				}
-				return result, errors.New("Codex 已归档，Argus 本地保存未确认，请重新核对")
-			}
-		}
-		if c.Clean {
-			// Recheck workspace identity and dirtiness after native IO.
-			r = s.archiveRow(a)
-			s.inspectTree(a, &r)
-			if r.Block != "" {
-				result = append(result, r.Title+" · "+status+"，"+r.Block+"，未清理")
-				continue
-			}
-			if r.Protect != "" {
-				result = append(result, r.Title+" · "+status+"，"+r.Protect)
-				continue
-			}
-			if _, e := s.bind(a.ProjectID, a.Directory); e != nil {
-				result = append(result, r.Title+" · "+status+"，项目已变化")
-				continue
-			}
-			if _, e := gitAt(a.Directory, "worktree", "remove", "--", a.Workspace); e != nil {
-				result = append(result, r.Title+" · "+status+"，清理未完成")
-				continue
-			}
-			a.Cleaned = true
-			if a.TaskID != "" {
-				b, e := batchFrom(s.db, a.BatchID)
-				if e != nil {
-					return result, e
-				}
-				for i, t := range b.Tasks {
-					if t.ID == a.TaskID && t.SessionID == a.ID && t.Lease != nil {
-						b.Tasks[i].Lease.State = "released"
-						if e = s.saveBatch(&b); e != nil {
-							return result, e
-						}
-					}
-				}
-			}
-			if e := s.commit(a, nil); e != nil {
-				return result, e
-			}
-			result = append(result, r.Title+" · "+status+"并移除工作树，分支保留")
-		} else {
-			result = append(result, r.Title+" · "+status+"，保留文件")
-		}
+		result = append(result, row)
 	}
 	return result, nil
+}
+
+func (s *Service) archiveItem(c ArchiveRequest) (ArchiveResult, error) {
+	a := s.sessions[c.ID]
+	row := ArchiveResult{ID: c.ID, Title: c.ID, Scope: "failed", Message: "本地记录已变化，请刷新后重新核对"}
+	if a == nil || a.Planner || a.Removed {
+		return row, nil
+	}
+	row.Title = a.Title
+	r := s.archiveRow(a)
+	if r.Block != "" {
+		row.Message = r.Block
+		return row, nil
+	}
+	s.inspectTree(a, &r)
+	if r.Token != c.Token {
+		return row, nil
+	}
+	if !a.Archived {
+		if !r.LocalOption && c.LocalOnly != (r.LocalReason != "") {
+			row.Message = "归档范围已变化，请重新核对"
+			return row, nil
+		}
+		if r.LocalOption && c.LocalOnly && c.Clean {
+			row.Message = "仅在 Argus 归档时请取消清理工作区"
+			return row, nil
+		}
+		if err := s.archiveSession(a, c.LocalOnly, nil); err != nil {
+			if s.broken || s.closed {
+				return row, err
+			}
+			row.Message = err.Error()
+			if a.archiveFailure() != "" {
+				row.RetrySeq = a.seq
+			}
+			return row, nil
+		}
+		row.Scope = "synced"
+		if c.LocalOnly {
+			row.Scope = "local"
+		}
+	} else {
+		row.Scope = "existing"
+	}
+	row.Message = "保留文件"
+	if c.Clean {
+		var err error
+		row.Message, err = s.cleanArchived(a)
+		return row, err
+	}
+	return row, nil
+}
+
+func (s *Service) cleanArchived(a *session) (string, error) {
+	// Recheck workspace identity and dirtiness after native IO.
+	r := s.archiveRow(a)
+	s.inspectTree(a, &r)
+	if r.Block != "" {
+		return r.Block + "，未清理", nil
+	}
+	if r.Protect != "" {
+		return r.Protect + "，未清理", nil
+	}
+	if _, e := s.bind(a.ProjectID, a.Directory); e != nil {
+		return "项目已变化", nil
+	}
+	if _, e := gitAt(a.Directory, "worktree", "remove", "--", a.Workspace); e != nil {
+		return "清理未完成", nil
+	}
+	a.Cleaned = true
+	if a.TaskID != "" {
+		b, e := batchFrom(s.db, a.BatchID)
+		if e != nil {
+			return "", e
+		}
+		for i, t := range b.Tasks {
+			if t.ID == a.TaskID && t.SessionID == a.ID && t.Lease != nil {
+				b.Tasks[i].Lease.State = "released"
+				if e = s.saveBatch(&b); e != nil {
+					return "", e
+				}
+			}
+		}
+	}
+	if e := s.commit(a, nil); e != nil {
+		return "", e
+	}
+	return "已移除工作树，分支保留", nil
 }
 func (s *Service) RestoreArchive(id string) error {
 	s.mu.Lock()
@@ -205,7 +240,8 @@ func (s *Service) RestoreArchive(id string) error {
 	if a.Cleaned {
 		return errors.New("已移除工作树，可查看归档记录或交接到新会话")
 	}
-	if localArchiveReason(a) == "" {
+	local := localArchiveReason(a) != ""
+	if !local {
 		if err := s.syncArchive(a, false, nil); err != nil {
 			return err
 		}
@@ -213,9 +249,9 @@ func (s *Service) RestoreArchive(id string) error {
 	} else {
 		a.Notice = localArchiveReason(a) + "，仅恢复 Argus 本地历史"
 	}
-	a.Archived = false
+	a.Archived, a.LocalArchived = false, false
 	err := s.commit(a, nil)
-	if err != nil && localArchiveReason(a) == "" {
+	if err != nil && !local {
 		return errors.New("Codex 已恢复，Argus 本地保存未确认，请重新核对")
 	}
 	return err

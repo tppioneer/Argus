@@ -6,8 +6,15 @@ import (
 	"strings"
 )
 
+func (a *session) nativeUnavailable(reason string) string {
+	msg := a.nativeStatus("unavailable")
+	a.NativeReason = reason
+	return msg
+}
+
 // Local archive membership is independent of the native thread lifecycle.
 func (a *session) nativeStatus(status string) string {
+	a.NativeReason = ""
 	a.NativeState = status
 	switch status {
 	case "archived":

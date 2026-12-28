@@ -105,3 +105,12 @@
   color: var(--accent);
   margin-left: 10px;
 }
+.archive-retry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+.archive-retry button {
+  margin: 0;
+}

@@ -23,6 +23,7 @@ export type Candidate = {
 export type Group = 'run' | 'done' | 'wait' | 'other'
 export type Counts = Record<string, Record<Group, number>>
 export type Card = Candidate & {
+  UnavailableReason?: string
   Group: Group
   Summary: string
   Phase: string

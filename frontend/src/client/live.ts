@@ -41,6 +41,11 @@ export type LiveSession = {
   Activity?: number
   LatestReply?: string
   LocalArchiveReason?: string
+  LocalArchived?: boolean
+  LocalOption?: boolean
+  ArchiveBlock?: string
+  ArchiveFailure?: string
+  NativeReason?: string
   NativeState?: 'archived' | 'deleted' | 'missing' | 'unavailable' | 'available'
   ModelChoice?: string
   Automatic?: boolean

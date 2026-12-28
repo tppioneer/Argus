@@ -1,0 +1,21 @@
+.availability-hint {
+  cursor: help;
+}
+.availability-tip {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  max-width: min(390px, calc(100vw - 16px));
+  padding: 10px 14px;
+  border: var(--rule);
+  border-radius: 10px;
+  background: var(--argus-chat-bg);
+  color: var(--argus-chat-ink);
+  box-shadow: 0 5px 18px #0002;
+  font-size: 13px;
+  line-height: 1.65;
+  white-space: normal;
+}
+.availability-tip div {
+  color: var(--muted);
+}

@@ -11,6 +11,7 @@ import (
 type BoardCard struct {
 	BoardCandidate
 	Group, Phase, Summary, Request, Source string
+	UnavailableReason                      string `json:",omitempty"`
 	Since, Observed                        int64
 	Queue                                  int
 }
@@ -112,7 +113,9 @@ func (s *Service) visitBoardMembers(id string, visit func(string, BoardCard)) er
 	}
 	defer rows.Close()
 	names := map[string]string{}
+	hidden := map[string]bool{}
 	for _, p := range s.projects {
+		hidden[p.ID] = p.Hidden
 		if !p.Hidden {
 			names[p.ID] = p.Name
 		}
@@ -140,23 +143,39 @@ func (s *Service) visitBoardMembers(id string, visit func(string, BoardCard)) er
 		c := BoardCard{Group: "other", Phase: "不可用", Source: "unavailable"}
 		c.Key = key
 		c.Title = "会话暂不可用"
-		if a != nil && !a.Planner && !a.Archived && !a.Detached && (idx.Project == "" || idx.Project == a.ProjectID) {
-			p := a.ListProjectID
-			if p == "" {
-				p = a.ProjectID
+		project := idx.ListProjectID
+		if project == "" {
+			project = idx.Project
+		}
+		if a != nil {
+			project = a.ListProjectID
+			if project == "" {
+				project = a.ProjectID
 			}
-			if names[p] != "" {
-				c = a.boardCard(key, p, names[p], idx.Updated, id != "")
-			}
-		} else if a == nil && idx.ID != "" && !idx.Removed && !idx.LocalArchive && !idx.SourceArchived && names[idx.Project] != "" {
+		}
+		switch {
+		case idx.Removed || a != nil && a.Removed:
+			c.UnavailableReason = "removed"
+		case a != nil && a.Detached:
+			c.UnavailableReason = "detached"
+		case a != nil && a.SourceArchived || a == nil && idx.SourceArchived:
+			c.UnavailableReason = "sourceArchived"
+		case a != nil && a.Archived || a == nil && idx.LocalArchive:
+			c.UnavailableReason = "archived"
+		case hidden[project]:
+			c.UnavailableReason = "hidden"
+		case names[project] == "":
+			c.UnavailableReason = "record"
+		case a != nil && !a.Planner && (idx.Project == "" || idx.Project == a.ProjectID):
+			c = a.boardCard(key, project, names[project], idx.Updated, id != "")
+		case a == nil && idx.ID != "":
 			if idx.Alias != "" {
 				idx.Title = idx.Alias
 			}
-			if idx.ListProjectID != "" {
-				idx.Project = idx.ListProjectID
-			}
-			c.BoardCandidate = BoardCandidate{key, idx.Project, names[idx.Project], idx.Title, idx.Agent, "", idx.ID, idx.Updated}
+			c.BoardCandidate = BoardCandidate{key, project, names[project], idx.Title, idx.Agent, "", idx.ID, idx.Updated}
 			c.Source = "index"
+		default:
+			c.UnavailableReason = "record"
 		}
 		if c.Source == "index" {
 			// Idle describes work in Argus only. A bound thread may already
@@ -278,7 +297,15 @@ func (a *session) boardCard(key, project, name string, indexTime int64, includeS
 			return c
 		}
 	}
-	if a.Imported && (a.NativeState == "missing" || a.NativeState == "deleted") {
+	if a.NativeState == "missing" || a.NativeState == "unavailable" {
+		c.Phase = "暂不可用"
+		c.UnavailableReason = a.NativeReason
+		if c.UnavailableReason == "" {
+			c.UnavailableReason = a.NativeState
+		}
+		return c
+	}
+	if a.Imported && a.NativeState == "deleted" {
 		c.Phase = "待核实"
 		return c
 	}

@@ -1,3 +1,4 @@
+import { AvailabilityHint } from './AvailabilityHint.js'
 import { LoaderCircle, MessageCircleMore } from 'lucide-react'
 import { RailProject } from './RailProject.js'
 import { useState, useEffect } from 'react'
@@ -131,8 +132,15 @@ export function LiveProjects({
           </span>
           <span>{s.Title}</span>
           {status && status !== '已连接' && (
-            <small className="source-tag" title={status}>
-              {status}
+            <small
+              className={'source-tag' + (status === '暂不可用' ? ' unavailable-tag' : '')}
+              title={status === '暂不可用' ? '' : status}
+            >
+              <AvailabilityHint
+                reason={status === '暂不可用' ? s.NativeReason || s.NativeState : undefined}
+              >
+                {status}
+              </AvailabilityHint>
             </small>
           )}
           {original && <small className="source-tag">{original}</small>}

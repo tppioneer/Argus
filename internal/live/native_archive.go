@@ -8,10 +8,22 @@ import (
 	"time"
 )
 
-// A local copy may be organized explicitly, never as a fallback after a
-// failed native operation.
+const localChoice = "仅在 Argus 归档"
+
+// A failed attempt grants a new choice only for its exact local revision.
+func (a *session) archiveFailure() string {
+	if a.archiveFailedAt != 0 && a.archiveFailedAt == a.seq {
+		return a.Notice
+	}
+	return ""
+}
+func (a *session) localOption() bool {
+	return !a.Archived && localArchiveReason(a) == "" && (a.NativeState == "missing" || a.NativeState == "unavailable" || a.archiveFailure() != "")
+}
 func localArchiveReason(a *session) string {
 	switch {
+	case a.LocalArchived:
+		return localChoice
 	case a.Imported && a.Namespace == "":
 		return "导入的只读副本"
 	case a.NativeState == "deleted":
@@ -47,26 +59,30 @@ func (s *Service) ArchiveOne(id string, seq int64, reason string) (ArchiveTiming
 	if r.Block != "" {
 		return elapsed, errors.New(r.Block)
 	}
-	if r.LocalReason != reason {
+	if r.LocalReason != reason && !(r.LocalOption && reason == localChoice) {
 		return elapsed, errors.New("归档范围已变化，请重新核对")
 	}
 	elapsed.mark("preview", start)
-	status := "仅整理 Argus 副本"
-	if reason == "" {
+	return elapsed, s.archiveSession(a, reason != "", elapsed)
+}
+func (s *Service) archiveSession(a *session, local bool, elapsed ArchiveTiming) error {
+	status := localChoice
+	if !local {
 		if e := s.syncArchive(a, true, elapsed); e != nil {
-			return elapsed, e
+			return e
 		}
 		status = "Argus 与 Codex 已同步归档"
 	}
-	start = time.Now()
+	start := time.Now()
+	a.LocalArchived = local
 	a.disconnect(status)
 	a.Archived = true
 	e := s.commit(a, nil)
 	elapsed.mark("commit", start)
-	if e != nil && reason == "" {
-		return elapsed, errors.New("Codex 已归档，Argus 本地保存未确认，请重新核对")
+	if e != nil && !local {
+		return errors.New("Codex 已归档，Argus 本地保存未确认，请重新核对")
 	}
-	return elapsed, e
+	return e
 }
 func (s *Service) codexArchive(a *session, archive bool, elapsed ArchiveTiming) error {
 	start := time.Now()
@@ -155,7 +171,11 @@ func (s *Service) codexArchive(a *session, archive bool, elapsed ArchiveTiming) 
 		case ok && current == archive:
 			err = nil
 		case !ok:
-			err = errors.New("Codex 结果待核对，请重试")
+			if archive {
+				err = errors.New("Agent 端归档结果未确认，请重试同步")
+			} else {
+				err = errors.New("Agent 端恢复结果未确认，请重试恢复")
+			}
 		case !accepted:
 			err = errors.New("Codex 未受理，请检查版本与线程占用后重试")
 		default:
@@ -198,20 +218,23 @@ func (s *Service) syncArchive(a *session, target bool, elapsed ArchiveTiming) er
 	if s.closed || s.broken {
 		return unavailable
 	}
+	if seq != a.seq || s.sessions[a.ID] != a {
+		return errors.New("本地记录已变化，请刷新列表并核对 Agent 端归档状态")
+	}
 	if err != nil {
 		a.Notice = err.Error() + "，Argus 归档状态未改变"
 		if e := s.commit(a, nil); e != nil {
 			return e
 		}
+		if target {
+			a.archiveFailedAt = a.seq
+		}
 		return errors.New(a.Notice)
 	}
-	if seq != a.seq || s.sessions[a.ID] != a {
-		return errors.New("Codex 已同步，Argus 记录有变化，请重新核对")
-	}
 	if target {
-		a.NativeState = "archived"
+		a.NativeState, a.NativeReason = "archived", ""
 	} else {
-		a.NativeState = "available"
+		a.NativeState, a.NativeReason = "available", ""
 	}
 	return nil
 }

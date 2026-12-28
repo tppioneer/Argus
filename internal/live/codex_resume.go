@@ -111,7 +111,7 @@ func (a *session) acceptHistory(turns []turn, cursor string) (action, bool, stri
 	}
 	a.CodexProject = r.origin
 	a.State = "ready"
-	a.NativeState = "available"
+	a.NativeState, a.NativeReason = "available", ""
 	a.Notice = "已核对原线程，未重发消息"
 	if len(actual) > len(prior) {
 		a.observation = turnObservation{}

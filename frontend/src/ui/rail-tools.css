@@ -80,7 +80,7 @@
 .tree
   .live-thread-row:is(:hover, :focus-within, :has(.dropdown-trigger[aria-expanded='true']))
   .thread
-  .source-tag {
+  .source-tag:not(.unavailable-tag) {
   display: none;
 }
 .tree :is(.project-edit, .thread-tools) .dropdown.floating .dropdown-menu {
@@ -93,4 +93,12 @@
   justify-content: flex-start;
   width: 100%;
   padding: 0 9px;
+}
+/* Anchor the label beside the Agent icon, clear of the hover actions. */
+.tree .live-thread-row .thread:has(.unavailable-tag) .thread-agent {
+  order: -2;
+}
+.tree .live-thread-row .thread .unavailable-tag {
+  order: -1;
+  flex: none;
 }

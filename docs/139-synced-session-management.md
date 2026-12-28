@@ -1,5 +1,7 @@
 # SYNC-08 · 同步会话管理 · Windows 0.6.0.159
 
+新增显式本地归档与恢复范围见 [SYNC-09](144-local-archive.md)。
+
 [OpenSpec](../openspec/changes/manage-synced-sessions/specs/session-sync/spec.md) · [项目订阅](127-project-subscriptions.md)
 
 ## 如何整理

@@ -1,3 +1,4 @@
+import { AvailabilityHint } from './AvailabilityHint.js'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -191,6 +192,7 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
     modal: edit && (
       <BoardEdit
         mode={edit}
+        cards={cards}
         current={selected}
         port={port}
         boards={boards}
@@ -248,6 +250,7 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
 }
 
 type EditProps = {
+  cards: Card[]
   mode: Edit
   current?: Board
   port: Boards
@@ -256,7 +259,7 @@ type EditProps = {
   save: (b: Board) => Promise<void>
   remove: (b: Board) => Promise<void>
 }
-function BoardEdit({ mode, current, port, boards, close, save, remove }: EditProps) {
+function BoardEdit({ cards, mode, current, port, boards, close, save, remove }: EditProps) {
   const [b] = useState<Board>(() =>
     mode === 'new' || !current
       ? { ID: '', Name: '', View: 'auto', Members: [], Revision: 0 }
@@ -346,7 +349,17 @@ function BoardEdit({ mode, current, port, boards, close, save, remove }: EditPro
           checked={checked.has(c.Key)}
           onChange={() => check(toggle(checked, c.Key))}
         />
-        <strong title={c.Title}>{c.Title}</strong>
+        <strong title={c.Title}>
+          <AvailabilityHint
+            reason={
+              !c.Project
+                ? cards.find((x) => x.Key === c.Key)?.UnavailableReason || 'record'
+                : undefined
+            }
+          >
+            {c.Title}
+          </AvailabilityHint>
+        </strong>
         {other && <small title={other.Name}>已在{other.Name}</small>}
         <span>
           <AgentIcon id={c.Agent} size={16} />

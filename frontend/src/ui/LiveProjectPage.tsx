@@ -1,3 +1,4 @@
+import { AvailabilityHint } from './AvailabilityHint.js'
 import { useState } from 'react'
 import {
   ChevronRight,
@@ -15,7 +16,6 @@ import {
   FolderOpen,
   EyeOff,
   Pencil,
-  Pin,
   CircleCheck,
 } from 'lucide-react'
 import { ProjectIcon } from './Workspace.js'
@@ -261,33 +261,22 @@ export function LiveProjectPage({
                   ) : status === '已连接' ? (
                     <CircleCheck />
                   ) : null}
-                  {status}
+                  <AvailabilityHint
+                    reason={status === '暂不可用' ? s?.NativeReason || s?.NativeState : undefined}
+                  >
+                    {status}
+                  </AvailabilityHint>
                 </span>
                 <span>{relative(x.date)}</span>
               </button>
-              {!s || s.Imported ? (
-                <SessionActions
-                  compact
-                  sync={sync}
-                  s={s}
-                  index={meta}
-                  projects={projects}
-                  busy={busy}
-                />
-              ) : (
-                <button
-                  title={s.Pinned ? '取消置顶' : '置顶会话'}
-                  aria-pressed={!!s.Pinned}
-                  disabled={busy}
-                  onClick={() =>
-                    void host('OrganizeSession', s.ID, s.Pinned ? 'unpin' : 'pin', '').catch((e) =>
-                      sync.warn(String(e)),
-                    )
-                  }
-                >
-                  <Pin />
-                </button>
-              )}
+              <SessionActions
+                compact
+                sync={sync}
+                s={s}
+                index={meta}
+                projects={projects}
+                busy={busy}
+              />
             </div>
           )
         })}

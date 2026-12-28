@@ -1153,7 +1153,7 @@ func TestCodexConversation(t *testing.T) {
 		}
 	}
 	notes, err := s.Archive([]ArchiveRequest{{ID: b, Token: token}})
-	if err != nil || len(notes) != 1 || !strings.Contains(notes[0], "已同步归档") {
+	if err != nil || len(notes) != 1 || notes[0].Scope != "synced" {
 		t.Fatal(notes, err)
 	}
 	if _, err = s.Snapshot(); err != nil {

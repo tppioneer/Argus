@@ -300,7 +300,7 @@
   .tree
   .live-thread-row:is(:hover, :focus-within, :has(.dropdown-trigger[aria-expanded='true']))
   .thread
-  > :is(svg, small, i) {
+  > :is(svg, small, i):not(.unavailable-tag) {
   display: none;
 }
 .rail-v3 .rail-draft {

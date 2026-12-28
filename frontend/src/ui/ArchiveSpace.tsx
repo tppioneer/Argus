@@ -6,7 +6,23 @@ import { RemoveNotice } from './LiveCatalog.js'
 import { names, type SyncActions } from '../client/subscriptions.js'
 import type { LiveProject, LiveSession } from '../client/live.js'
 import { Dialog } from './Controls.js'
+type Outcome = {
+  ID: string
+  Title: string
+  Scope: 'local' | 'synced' | 'failed' | 'existing'
+  Message: string
+  RetrySeq: number
+}
+const groups = {
+  synced: '已同步归档',
+  local: '仅在 Argus 归档',
+  failed: '未归档',
+  existing: '已归档工作区',
+}
 type Row = {
+  Seq?: number
+  LocalOption?: boolean
+  ArchiveFailure?: string
   Index?: boolean
   SourceArchived?: boolean
   LocalReason: string
@@ -48,7 +64,8 @@ export function ArchiveSpace({
     [selected, pick] = useState<string[]>([]),
     [clean, enable] = useState(false),
     [review, confirm] = useState(false),
-    [done, result] = useState<string[]>([]),
+    [done, result] = useState<Outcome[]>([]),
+    [localIDs, setLocal] = useState<string[]>([]),
     [error, tell] = useState(''),
     [busy, lock] = useState(true)
   useEffect(() => {
@@ -60,10 +77,17 @@ export function ArchiveSpace({
       .catch((e) => tell(String(e)))
       .finally(() => lock(false))
   }, [])
+  const retryable = (r: Row, reports: Outcome[]) =>
+    !r.Block &&
+    !r.Archived &&
+    r.LocalOption &&
+    reports.some((x) => x.ID === r.ID && x.Scope === 'failed' && x.RetrySeq === r.Seq)
+  const retryRows = items.filter((r) => retryable(r, done))
   const scope = items.filter((r) => selected.includes(r.ID))
-  const local = scope.filter((r) => !r.Archived && r.LocalReason).length
-  const syncing = scope.filter((r) => !r.Archived && !r.LocalReason).length
-  const removable = scope.filter((r) => !r.Protect && !r.Block)
+  const localOnly = (r: Row) => !!r.LocalReason || (!!r.LocalOption && localIDs.includes(r.ID))
+  const local = scope.filter((r) => !r.Archived && localOnly(r)).length
+  const syncing = scope.filter((r) => !r.Archived && !localOnly(r)).length
+  const removable = scope.filter((r) => !r.Protect && !r.Block && !(r.LocalOption && localOnly(r)))
   const removing = clean && removable.length > 0
   async function submit() {
     if (!review) {
@@ -72,22 +96,26 @@ export function ArchiveSpace({
     }
     lock(true)
     try {
-      result(
-        await host<string[]>(
-          'Archive',
-          scope.map((r) => ({
-            ID: r.ID,
-            Token: r.Token,
-            LocalOnly: !!r.LocalReason,
-            Clean: removing && !r.Protect,
-          })),
-        ),
+      tell('')
+      const report = await host<Outcome[]>(
+        'Archive',
+        scope.map((r) => ({
+          ID: r.ID,
+          Token: r.Token,
+          LocalOnly: localOnly(r),
+          Clean: removing && removable.includes(r),
+        })),
       )
+      const submitted = new Set(scope.map((r) => r.ID))
+      const all = [...done.filter((r) => !submitted.has(r.ID)), ...report]
+      result(all)
+      pick([])
+      confirm(false)
+      setLocal([])
       const latest = await host<Row[]>('ArchivePreview')
       set(latest)
-      pick(latest.filter((r) => selected.includes(r.ID) && !r.Archived).map((r) => r.ID))
+      pick(latest.filter((r) => submitted.has(r.ID) && retryable(r, all)).map((r) => r.ID))
       enable(false)
-      confirm(false)
     } catch (e) {
       tell(String(e))
     } finally {
@@ -144,6 +172,7 @@ export function ArchiveSpace({
   const archived = filter === 'past'
   function reset() {
     pick([])
+    setLocal([])
     enable(false)
     confirm(false)
     tell('')
@@ -165,7 +194,7 @@ export function ArchiveSpace({
         <Dropdown
           label="回收项目"
           heading="按项目核对"
-          busy={busy}
+          busy={busy || done.length > 0}
           value={project}
           options={[
             { value: '', label: '全部项目' },
@@ -185,6 +214,7 @@ export function ArchiveSpace({
           aria-label="搜索会话或分支"
           placeholder="搜索会话或分支"
           value={search}
+          disabled={busy || done.length > 0}
           onChange={(e) => {
             reset()
             find(e.target.value)
@@ -196,23 +226,64 @@ export function ArchiveSpace({
         <>
           <SpaceBanner title="处理结果" detail="分支和会话记录保留">
             {scope.length > 0 && (
-              <button
-                className="guide"
-                onClick={() => {
-                  result([])
-                  tell('')
-                }}
-              >
-                重试未完成项（{scope.length}）
-              </button>
+              <>
+                <button
+                  className="guide"
+                  disabled={busy}
+                  onClick={() => {
+                    setLocal([])
+                    confirm(true)
+                  }}
+                >
+                  重试同步（{scope.length}）
+                </button>
+                <button
+                  className="guide"
+                  disabled={busy}
+                  onClick={() => {
+                    setLocal([...selected])
+                    confirm(true)
+                  }}
+                >
+                  仅在 Argus 归档（{scope.length}）
+                </button>
+              </>
             )}
-            <button className="primary" onClick={close}>
-              完成
+            <button className="primary" disabled={busy} onClick={close}>
+              {retryRows.length ? '取消' : '完成'}
             </button>
           </SpaceBanner>
-          {done.map((v, i) => (
-            <p key={i}>{v}</p>
-          ))}
+          {(Object.keys(groups) as Outcome['Scope'][]).map((group) => {
+            const rows = done.filter((r) => r.Scope === group)
+            if (!rows.length) return null
+            return (
+              <section key={group} className="archive-result-group">
+                <h3>
+                  {groups[group]} · {rows.length}
+                </h3>
+                {rows.map((r) => (
+                  <p key={r.ID}>
+                    {retryRows.some((x) => x.ID === r.ID) && (
+                      <input
+                        aria-label={'重新处理 · ' + r.Title}
+                        type="checkbox"
+                        disabled={busy}
+                        checked={selected.includes(r.ID)}
+                        onChange={(e) =>
+                          pick(
+                            e.target.checked
+                              ? [...selected, r.ID]
+                              : selected.filter((id) => id !== r.ID),
+                          )
+                        }
+                      />
+                    )}
+                    {r.Title} · {r.ID.slice(0, 8)} · {r.Message}
+                  </p>
+                ))}
+              </section>
+            )
+          })}
         </>
       ) : (
         <>
@@ -399,7 +470,7 @@ export function ArchiveSpace({
           close={() => confirm(false)}
         >
           {syncing > 0 && <p>将在 Argus 和 Codex 中同时归档 {syncing} 个会话。</p>}
-          {local > 0 && <p>{local} 个会话无法同步，仅整理 Argus 本地副本。</p>}
+          {local > 0 && <p>{local} 个会话仅在 Argus 归档，不向原端写入。</p>}
           <p>
             {removing
               ? '仅移除下列标明清理的工作树，保留分支和会话记录。'
@@ -408,10 +479,40 @@ export function ArchiveSpace({
           {scope.map((r) => (
             <p key={r.ID}>
               {r.Title} · {r.ID.slice(0, 8)} ·{' '}
-              {r.Archived ? '已归档' : r.LocalReason || 'Argus 和 Codex'} ·{' '}
-              {!removing || r.Protect ? '保留文件' : '清理 ' + size(r.Bytes)}
+              {r.Archived
+                ? '已归档'
+                : r.LocalReason || (localOnly(r) ? '仅在 Argus 归档' : 'Argus 和 Codex')}{' '}
+              · {!removing || !removable.includes(r) ? '保留文件' : '清理 ' + size(r.Bytes)}
+              {r.LocalOption && !done.length && (
+                <>
+                  <br />
+                  <label>
+                    <input
+                      type="checkbox"
+                      disabled={busy}
+                      checked={localOnly(r)}
+                      onChange={(e) =>
+                        setLocal(
+                          e.target.checked
+                            ? [...localIDs, r.ID]
+                            : localIDs.filter((id) => id !== r.ID),
+                        )
+                      }
+                    />{' '}
+                    仅在 Argus 归档，保留工作树
+                  </label>
+                  <br />
+                  {r.ArchiveFailure || '原会话暂不可用。'}
+                </>
+              )}
               <br />
               {r.Directory || r.Project}
+              {!!done.length && r.ArchiveFailure && (
+                <>
+                  <br />
+                  {r.ArchiveFailure}
+                </>
+              )}
             </p>
           ))}
           {error && <p role="alert">{error}</p>}
@@ -425,7 +526,7 @@ export function ArchiveSpace({
                 : removing
                   ? '确认归档并清理'
                   : local && !syncing
-                    ? '仅归档本地副本'
+                    ? '确认仅在 Argus 归档'
                     : '确认归档'}
             </button>
           </footer>

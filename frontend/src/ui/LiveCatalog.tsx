@@ -424,7 +424,14 @@ export function SessionActions({
   const [target, move] = useState(listProject(s))
   const [error, report] = useState('')
   const [writing, lock] = useState(false)
+  const [reviewSeq, review] = useState<number>()
   const archiving = useArchiving(s.ID)
+  const block =
+    mode === 'archive' && bound
+      ? reviewSeq !== bound.Seq
+        ? '本地记录已变化，请关闭后重新核对'
+        : bound.ArchiveBlock
+      : ''
   const pending = busy || writing || archiving
   const options = [
     {
@@ -443,10 +450,11 @@ export function SessionActions({
     set('')
     report('')
   }
-  async function apply(action: string) {
+  async function apply(action: string, localOnly = false) {
+    if (pending || block) return
     if (action === 'archive' && bound) {
       close()
-      void archiveOne(bound)
+      void archiveOne(bound, localOnly)
       return
     }
     lock(true)
@@ -466,6 +474,7 @@ export function SessionActions({
     }
   }
   function choose(action: string) {
+    if (action === 'archive') review(bound?.Seq)
     rename(s.Title)
     move(listProject(s))
     report('')
@@ -476,7 +485,7 @@ export function SessionActions({
   return (
     <div className="live-session-menu">
       {!sidebar && !compact && s.NativeState === 'deleted' && (
-        <button className="guide" disabled={pending} onClick={() => set('archive')}>
+        <button className="guide" disabled={pending} onClick={() => choose('archive')}>
           整理本地副本
         </button>
       )}
@@ -552,15 +561,29 @@ export function SessionActions({
               </p>
             )}
             {mode === 'archive' && <small>会话 ID · {s.ID.slice(0, 8)}</small>}
+            {mode === 'archive' && bound?.LocalOption && !block && (
+              <p>{bound.ArchiveFailure || '原会话暂不可用。'} 也可只整理本地列表，不更改原端。</p>
+            )}
+            {block && <p role="alert">{block}</p>}
             {error && <p role="alert">{error}</p>}
             <footer className="session-actions">
               <button type="button" disabled={pending} onClick={close}>
                 取消
               </button>
+              {mode === 'archive' && bound?.LocalOption && (
+                <button
+                  type="button"
+                  disabled={pending || !!block}
+                  onClick={() => void apply(mode, true)}
+                >
+                  仅在 Argus 归档
+                </button>
+              )}
               <button
                 className="primary"
                 disabled={
                   pending ||
+                  !!block ||
                   (mode === 'rename' && !name.trim()) ||
                   (mode === 'move' && (!target || target === listProject(s)))
                 }
@@ -572,8 +595,12 @@ export function SessionActions({
                     : mode === 'archive' && error
                       ? '重试归档'
                       : mode === 'archive' && s.LocalArchiveReason
-                        ? '仅归档本地副本'
-                        : '确认'}
+                        ? '仅在 Argus 归档'
+                        : mode === 'archive' && bound?.LocalOption
+                          ? bound.ArchiveFailure
+                            ? '重试同步'
+                            : '同步归档'
+                          : '确认'}
               </button>
             </footer>
           </form>

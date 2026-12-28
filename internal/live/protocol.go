@@ -150,7 +150,7 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 				if a.NativeState != "archived" {
 					return none, false, ""
 				}
-				a.NativeState = ""
+				a.NativeState, a.NativeReason = "", ""
 				return none, true, ""
 			}
 			if f.Method == "thread/deleted" {
@@ -259,12 +259,15 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 		}
 		profile := digest(encode([]string{c.id, kind, r.UserID}))
 		if a.Profile != "" && a.Profile != profile {
-			return none, true, a.nativeStatus("unavailable")
+			if a.Namespace != "" && a.Namespace != c.id && a.Imported {
+				return none, true, a.nativeUnavailable("profile")
+			}
+			return none, true, a.nativeUnavailable("identity")
 		}
 		a.Profile = profile
 		if a.link != nil && a.link.recovery != nil {
 			if a.Namespace != c.id {
-				return none, true, a.nativeStatus("unavailable")
+				return none, true, a.nativeUnavailable("profile")
 			}
 			return action{"thread/list", "", accountThreads()}, true, ""
 		}
@@ -531,7 +534,7 @@ func (a *session) verifyInventory(c action, payload json.RawMessage) (action, bo
 		return a.page(""), false, ""
 	}
 	a.Thread = c.params["threadId"].(string)
-	a.NativeState = "available"
+	a.NativeState, a.NativeReason = "available", ""
 	a.State = "ready"
 	for _, it := range a.Items {
 		if it.State == "prepared" {
@@ -575,7 +578,7 @@ func (a *session) history(turns []turn, next string) (action, bool, string) {
 		return a.page(next), true, ""
 	}
 	a.State = "ready"
-	a.NativeState = "available"
+	a.NativeState, a.NativeReason = "available", ""
 	a.Notice = "已核对原线程，未重发消息"
 	return none, true, ""
 }

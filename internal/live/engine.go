@@ -303,7 +303,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		}
 		a.Installation = info
 		if c.Action == "resume" {
-			a.NativeState = ""
+			a.NativeState, a.NativeReason = "", ""
 		}
 		if a.State == "waiting_model" {
 			if change.Path != "" {
