@@ -1,3 +1,4 @@
+import type { Root, Element } from 'hast'
 import { MessageLink, MessageBlock, MessageImage } from './MessageParts.js'
 import { Children, isValidElement, type ReactNode } from 'react'
 const embedded = /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i
@@ -11,11 +12,59 @@ import { memo, useState } from 'react'
 export type CodePage = { Path: string; Text: string; External?: boolean }
 const link =
   /((?:https?:\/\/|(?:localhost|(?:\d{1,3}\.){3}\d{1,3}):\d+)[^\s<>"，。！？）]*|(?:[A-Za-z]:)?[\w@./\\-]+\.(?:go|tsx?|jsx?|mjs|cjs|py|java|kt|rs|c|h|cpp|hpp|cs|ps1|json|sql|sh|css|html|ya?ml|md)\b)/gi
+// Attach citations to the rendered ending, never to the Markdown source.
+// Keep links and emphasis intact, including punctuation after a formatted word.
+function attachCitations() {
+  return (tree: Root) => {
+    let parent: Root | Element = tree
+    while (true) {
+      // Lists and quotes can end in a formatting newline in the HTML tree.
+      const end: Root['children'][number] | undefined = [...parent.children]
+        .reverse()
+        .find((child) => child.type !== 'text' || child.value.trim())
+      if (end?.type !== 'element' || !['ul', 'ol', 'li', 'blockquote', 'p'].includes(end.tagName))
+        break
+      parent = end
+    }
+    const tail: Element = {
+      type: 'element',
+      tagName: 'span',
+      properties: { dataCitationTail: true },
+      children: [],
+    }
+    if (parent.type === 'element' && (parent.tagName === 'p' || parent.tagName === 'li')) {
+      const last = parent.children.at(-1)
+      if (last?.type === 'text') {
+        const suffix =
+          last.value.match(
+            /(?:[\p{Script=Han}]{1,4}|[\p{Script=Latin}\p{Number}_-]{1,14})?[\p{Punctuation}]{0,4}$/u,
+          )?.[0] ?? ''
+        if (suffix) {
+          last.value = last.value.slice(0, -suffix.length)
+          tail.children.unshift({ type: 'text', value: suffix })
+          if (!last.value) parent.children.pop()
+        }
+      }
+      const previous = parent.children.at(-1)
+      if (
+        previous?.type === 'element' &&
+        ['strong', 'em', 'code', 'a', 'del'].includes(previous.tagName)
+      ) {
+        parent.children.pop()
+        tail.children.unshift(previous)
+      }
+    }
+    parent.children.push(tail)
+  }
+}
+
 export const LiveReply = memo(function LiveReply({
   text,
   visit,
   streaming,
+  citations,
 }: {
+  citations?: ReactNode
   text: string
   visit?: (path: string) => void
   streaming?: boolean
@@ -46,7 +95,17 @@ export const LiveReply = memo(function LiveReply({
             : defaultUrlTransform(value)
         }
         remarkPlugins={[gfm]}
+        rehypePlugins={citations ? [attachCitations] : undefined}
         components={{
+          span: ({ node, children }) =>
+            node?.properties.dataCitationTail ? (
+              <span className="citation-tail">
+                {children}
+                {citations}
+              </span>
+            ) : (
+              <span>{children}</span>
+            ),
           a: ({ href, children }) =>
             href ? (
               <MessageLink value={href} visit={visit}>

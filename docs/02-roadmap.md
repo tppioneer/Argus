@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## FIX-65 · Windows 0.6.0.165
+
+#65 · 统一 Bot 回执和总结排版，句尾与来源成组换行。[渲染复核](../openspec/changes/align-bot-sources/verification.md) · [设计](../openspec/changes/align-bot-sources/design.md) · [验收](../openspec/changes/align-bot-sources/tasks.md)
+
 ## SYNC-09 · Windows 0.6.0.164
 
 #63、#64 · 解释会话不可用原因，允许显式本地归档与离线恢复。[实施记录](144-local-archive.md) · [设计](../openspec/changes/explain-and-archive-unavailable-sessions/design.md) · [验收](../openspec/changes/explain-and-archive-unavailable-sessions/tasks.md)

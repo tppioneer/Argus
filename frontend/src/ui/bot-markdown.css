@@ -184,8 +184,6 @@
 }
 .bot-bubble .bot-excerpt .live-rich {
   color: var(--muted);
-  font-size: 13px;
-  line-height: 1.65;
 }
 .bot-insight {
   border-top: var(--rule);
@@ -204,9 +202,9 @@
   color: var(--accent);
   background: color-mix(in srgb, currentColor 8%, transparent);
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 550;
-  line-height: 24px;
+  line-height: 27px;
   text-align: center;
 }
 .finding-kind[data-kind='fact'] {
@@ -217,10 +215,6 @@
 }
 .finding-kind[data-kind='inference'] {
   color: light-dark(#7352af, #c3affc);
-}
-.bot-bubble .finding-body .live-rich {
-  font-size: 14px;
-  line-height: 1.7;
 }
 .bot-bubble .receipt-title {
   display: block;
@@ -240,17 +234,29 @@
   position: relative;
   min-width: 0;
 }
-.bot-bubble .finding-body .live-rich,
-.bot-bubble .finding-body .live-rich > p:last-child {
+.citation-tail {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+}
+.finding-sources {
+  margin-left: 0.2em;
+  white-space: nowrap;
+}
+.citation-tail:has(.finding-sources button:nth-child(4)) {
   display: inline;
+}
+.finding-sources:has(button:nth-child(4)) {
+  white-space: normal;
 }
 .bot-bubble .finding-sources button {
   display: inline-block;
   color: var(--accent);
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.4;
   background: none;
-  padding: 1px 3px;
-  vertical-align: super;
+  padding: 0 3px;
+  vertical-align: baseline;
 }
 .finding-sources button:is(:hover, :focus-visible) {
   text-decoration: underline;
@@ -260,6 +266,7 @@
 }
 .finding-sources button:is(:hover, :focus-visible) .source-hint {
   display: block;
+  white-space: normal;
   position: absolute;
   left: 0;
   bottom: 100%;

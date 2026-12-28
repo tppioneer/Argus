@@ -1420,9 +1420,14 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
           return {
             offset: Math.abs(text.top - rect('.finding-kind').top),
             inline: rect('.finding-sources').top < text.bottom,
+            lines: new Set([...row.querySelectorAll('.finding-sources button')].map(b => b.offsetTop)).size,
+            lineHeight: getComputedStyle(row.querySelector('.live-rich')).lineHeight,
+            receiptHeight: getComputedStyle(row.closest('.bot-summary').querySelector('.bot-excerpt .live-rich')).lineHeight,
           }
         })
         assert.ok(layout.offset < 9 && layout.inline, JSON.stringify(layout))
+        assert.equal(layout.lines, 1)
+        assert.equal(layout.lineHeight, layout.receiptHeight)
         assert.match(await receipts.innerText(), /已核对 3 项执行回执，另有 2 项未执行/)
         assert.equal(await receipts.locator('.receipt-title').count(),3)
         assert.equal(await receipts.locator('.bot-finding:has([data-kind=inference]) .finding-sources button').count(),reviewReceipt?2:3)

@@ -359,27 +359,37 @@ export function BotTranscript({
                               }
                             </strong>
                             <div className="finding-body">
-                              <LiveReply text={f.Text} />
-                              <span className="finding-sources">
-                                {Array.from(new Map(f.Refs.map((r) => [sourceKey(r), r]))).map(
-                                  ([key, r]) => {
-                                    const hint =
-                                      r.Title + ' · 执行 ' + r.ExecutionID + ' · 结果 ' + r.ResultID
-                                    return (
-                                      <button
-                                        key={key}
-                                        aria-label={'来源 ' + number(r) + ' · ' + hint}
-                                        onClick={() => visit(r.SessionID)}
-                                      >
-                                        [{number(r)}]
-                                        <span className="source-hint" role="tooltip">
-                                          {hint}
-                                        </span>
-                                      </button>
-                                    )
-                                  },
-                                )}
-                              </span>
+                              <LiveReply
+                                text={f.Text}
+                                citations={
+                                  f.Refs.length ? (
+                                    <span className="finding-sources">
+                                      {Array.from(
+                                        new Map(f.Refs.map((r) => [sourceKey(r), r])),
+                                      ).map(([key, r]) => {
+                                        const hint =
+                                          r.Title +
+                                          ' · 执行 ' +
+                                          r.ExecutionID +
+                                          ' · 结果 ' +
+                                          r.ResultID
+                                        return (
+                                          <button
+                                            key={key}
+                                            aria-label={'来源 ' + number(r) + ' · ' + hint}
+                                            onClick={() => visit(r.SessionID)}
+                                          >
+                                            [{number(r)}]
+                                            <span className="source-hint" role="tooltip">
+                                              {hint}
+                                            </span>
+                                          </button>
+                                        )
+                                      })}
+                                    </span>
+                                  ) : undefined
+                                }
+                              />
                             </div>
                           </div>
                         ))}
