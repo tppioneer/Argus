@@ -16,3 +16,11 @@
 ## 构建
 
 npm ci、npm run verify（32 项通过，13 个契约事件一致）、go test -mod=readonly -count=1 ./... 和 Windows amd64 production 交叉编译通过。仅验证主流程，无真实用户账号操作。
+
+## Windows 复核
+
+[工作流 52566684066](https://github.com/tppioneer/Argus/actions/runs/52566684066) 的两项 Live conversation 均通过。0.172.0 和 0.179.0 的新建页分别显示 6 和 7 个轮询档位，首次探测分别耗时 72 和 82 ms。恢复的 gpt-5.4 在这两个测试目录中均未声明档位，展示原因与重查入口。返回新建页仍显示 6 和 7 档。验证使用真实 App Server 与回环服务，不代表用户机器或账号表现。
+
+[首发前](../../../docs/evidence/fix-84/codex-effort-cold.png) · [原生持续档](../../../docs/evidence/fix-84/codex-effort-native.png) · [恢复历史](../../../docs/evidence/fix-84/codex-effort-resume.png)
+
+该次工作流在 Mock 待处理返回时发现键盘焦点停在无操作的推理强度占位按钮上。保留真实会话中说明和重试入口，仅恢复静态占位的禁用状态。由 continuity 主流程检查返回输入框后的焦点、草稿、选区和阅读位置。

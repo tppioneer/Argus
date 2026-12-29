@@ -163,6 +163,7 @@ export function EffortPicker({
         ref={button}
         className="dropdown-trigger"
         aria-label="推理强度"
+        disabled={!select && !retry && !options.length}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
