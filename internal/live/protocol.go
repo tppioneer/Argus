@@ -417,8 +417,7 @@ func (a *session) notify(method string, e event) (action, bool, string) {
 			return none, true, ""
 		}
 	case "thread/tokenUsage/updated":
-		if used, capacity := e.TokenUsage.Last.TotalTokens, e.TokenUsage.ModelContextWindow; used != nil && *used >= 0 && capacity > 0 {
-			a.usage = &ContextUsage{*used, capacity}
+		if a.setUsage(e.TokenUsage.Last.TotalTokens, e.TokenUsage.ModelContextWindow) {
 			return none, true, ""
 		}
 	case "item/started", "item/completed":

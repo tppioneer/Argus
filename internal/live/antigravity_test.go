@@ -34,7 +34,7 @@ func TestAgyFlow(t *testing.T) {
 		return cmd
 	}
 	s.catalog = agent.New(agyFixture{})
-	c := Command{Access: "auto", Program: os.Args[0], Agent: "agy", ID: uid(), Action: "new", Text: "please review", Directory: s.directory, ProjectID: s.projects[0].ID, ReadPath: "sum.js"}
+	c := Command{Effort: "high", EffortModel: "fixture", Access: "auto", Program: os.Args[0], Agent: "agy", ID: uid(), Action: "new", Text: "please review", Directory: s.directory, ProjectID: s.projects[0].ID, ReadPath: "sum.js"}
 	if err := os.WriteFile(filepath.Join(s.directory, "sum.js"), []byte("// sum"), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -91,6 +91,9 @@ func TestAgyFlow(t *testing.T) {
 			if v.Messages[len(v.Messages)-1].Text == "resumed with attachment" && v.Thread == "thread" {
 				return
 			}
+			if v.Context == nil || v.Context.Used != 2400 || v.Context.Capacity != 128000 {
+				t.Fatal("ACP usage", v.Context)
+			}
 			c.ID, c.Action, c.Text, c.Turn = uid(), "close", "", ""
 			if _, e = s.Dispatch(c); e != nil {
 				t.Fatal(e)
@@ -119,7 +122,8 @@ func (agyFixture) Inspect(_ context.Context, i agent.Installation) agent.Install
 	i.Version = "fixture"
 	i.AccessModes = []string{"default", "auto"}
 	i.DefaultModel = "fixture"
-	i.Features = agent.Features{SessionAccess: true, WorkerTools: true, Resume: true, Text: true, ReadOnly: true, Steer: true, Interrupt: true, Questions: true, Permission: true, ProjectRead: true}
+	setLevels(&i, "fixture", []string{"low", "high"})
+	i.Features = agent.Features{Effort: true, SessionAccess: true, WorkerTools: true, Resume: true, Text: true, ReadOnly: true, Steer: true, Interrupt: true, Questions: true, Permission: true, ProjectRead: true}
 	return i
 }
 func agyPeer() {
@@ -150,7 +154,16 @@ func agyPeer() {
 		return
 	}
 	option := object{"id": "mode", "currentValue": "default", "options": []object{{"value": "default"}, {"value": "auto"}}}
-	reply(object{"sessionId": "thread", "configOptions": []object{{"id": "model", "currentValue": "fixture"}, option}})
+	thought := object{"id": "thought_level", "category": "thought_level", "currentValue": "low", "options": []object{{"value": "low"}, {"value": "high"}}}
+	opts := []object{{"id": "model", "currentValue": "fixture"}, option, thought}
+	reply(object{"sessionId": "thread", "configOptions": opts})
+	read()
+	var selectLevel struct{ SessionID, ConfigID, Value string }
+	if v.Method != "session/set_config_option" || json.Unmarshal(v.Params, &selectLevel) != nil || selectLevel.SessionID != "thread" || selectLevel.ConfigID != "thought_level" || selectLevel.Value != "high" {
+		os.Exit(9)
+	}
+	thought["currentValue"] = selectLevel.Value
+	reply(object{"configOptions": opts})
 	read()
 	var mode struct{ SessionID, ConfigID, Value string }
 	if v.Method != "session/set_config_option" || json.Unmarshal(v.Params, &mode) != nil || mode.SessionID != "thread" || mode.ConfigID != "mode" || mode.Value != "auto" {
@@ -182,6 +195,7 @@ func agyPeer() {
 	if dec.Decode(&guide) != nil || !strings.Contains(string(encode(guide)), "focus") {
 		os.Exit(5)
 	}
+	enc.Encode(object{"jsonrpc": "2.0", "method": "session/update", "params": object{"sessionId": "thread", "update": object{"sessionUpdate": "usage_update", "used": 2400, "size": 128000}}})
 	enc.Encode(object{"jsonrpc": "2.0", "method": "session/update", "params": object{"sessionId": "thread", "update": object{"sessionUpdate": "agent_message_chunk", "content": object{"type": "text", "text": "done"}}}})
 	reply(object{"stopReason": "end_turn"})
 }

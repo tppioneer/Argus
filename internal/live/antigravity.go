@@ -69,6 +69,8 @@ func inspectAgy(ctx context.Context, i agent.Installation) agent.Installation {
 	}
 	i.Features = agent.Features{WorkerTools: h.AgentCapabilities.MCPCapabilities.HTTP, Image: h.AgentCapabilities.PromptCapabilities.Image, ReadOnly: true, Text: true, Resume: h.resume() || h.AgentCapabilities.LoadSession, Questions: true, Permission: true, Queue: true, Interrupt: true, Steer: true, Stream: true, ProjectRead: true}
 	i.Features.ModelSwitch = i.Features.Resume && data.canSwitchModel()
+	// Reuse the empty readiness session. Never send /usage as a user turn.
+	probeACPEfforts(c, data, &i, nil)
 	_, _, i.AccessModes = data.agyModes()
 	i.SetupStage = "ready"
 	i.Reason = ""

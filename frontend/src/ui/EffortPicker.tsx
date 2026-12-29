@@ -5,6 +5,12 @@ import { Dropdown } from './Dropdown.js'
 const labels = new Map(
   Object.entries({
     none: '关闭',
+    off: '关闭',
+    disabled: '关闭',
+    enabled: '开启',
+    on: '开启',
+    extra: '极高',
+    default: '模型默认',
     minimal: '最低',
     low: '低',
     medium: '中',
@@ -24,19 +30,19 @@ export function effortOptions(
 ) {
   if (!info?.Features.Effort || !model) return []
   const automatic = model === 'auto'
-  const candidates = automatic ? rotation : [model]
+  const candidates = automatic ? [...new Set(rotation)] : [model]
   const support = new Map<string, number>()
   for (const id of candidates) {
     const levels = info.Reasoning?.[id]
     if (!Array.isArray(levels)) continue
-    for (const level of levels) support.set(level, (support.get(level) ?? 0) + 1)
+    for (const level of new Set(levels)) support.set(level, (support.get(level) ?? 0) + 1)
   }
   return Array.from(support, ([value, count]) => ({
     value,
-    label: labels.get(value) ?? value,
+    label: labels.get(value.toLowerCase()) ?? value,
     description: automatic
       ? value + ' · ' + count + '/' + candidates.length + ' 个模型支持'
-      : labels.has(value)
+      : labels.has(value.toLowerCase())
         ? value
         : undefined,
   }))

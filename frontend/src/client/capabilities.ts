@@ -30,6 +30,8 @@ export type Features = Partial<
     boolean
   >
 export type Installation = {
+  SupportsVariant?: boolean
+  ContextWindows?: Record<string, number>
   Reasoning?: Record<string, string[]>
   AccessModes?: string[]
   SessionModels?: boolean

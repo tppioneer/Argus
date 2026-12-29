@@ -186,7 +186,7 @@ export function Usage({
           transform="rotate(-90 8 8)"
         />
       </svg>
-      上下文 {percent === undefined ? '--' : percent + '%'}
+      上下文 {percent === undefined ? '--' : percent === 0 && context?.Used ? '<1%' : percent + '%'}
     </span>
   )
 }

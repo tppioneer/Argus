@@ -477,12 +477,8 @@ func (a *session) start(it Item) action {
 		}
 	}
 	params := a.input(request)
-	// A queued preference belongs to its original selection. Resolve auto only
-	// after allocation, against the capabilities of the actual turn model.
-	matches := it.EffortModel == a.Model || (it.EffortModel == "auto" && a.Automatic)
-	if matches && a.TaskID == "" && !a.Planner && a.Installation.Features.Effort &&
-		it.Effort != "" && slices.Contains(a.Installation.Reasoning[a.Model], it.Effort) {
-		params["effort"] = it.Effort
+	if level := a.declaredEffort(a.preference(it)); level != "" {
+		params["effort"] = level
 	}
 	it.Files = fileLabels(it.Files)
 	a.put(it)

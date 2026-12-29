@@ -75,6 +75,7 @@ func inspectOpenACP(ctx context.Context, i agent.Installation) agent.Installatio
 }
 
 type nativeTurn struct {
+	effort string
 	access string
 
 	nativeWorkspace                                     bool
@@ -95,7 +96,7 @@ type nativeTurn struct {
 func (s *Service) startNative(a *session, text string, files []Attachment, attempt *resumeAttempt) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	a.checkCancel = cancel
-	n := nativeTurn{nativeWorkspace: a.NativeWorkspace, attempt: attempt, worker: a.WorkerAccess != "" && !a.shipping() && a.change() == nil, write: a.WorkerWrite, version: a.Version, turn: a.Turn,
+	n := nativeTurn{effort: a.turnPreference(), nativeWorkspace: a.NativeWorkspace, attempt: attempt, worker: a.WorkerAccess != "" && !a.shipping() && a.change() == nil, write: a.WorkerWrite, version: a.Version, turn: a.Turn,
 		cwd: a.writeDir(), namespace: a.Namespace, files: files, identity: a.ExecutionID,
 		thread: a.Thread, model: a.Model, program: a.Program, agent: a.Installation.Agent,
 		root: filepath.Join(filepath.Dir(s.directory), "sessions", a.ID),
@@ -164,6 +165,9 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 			a.Installation.Reply = "已收到模型回复"
 			a.Installation.Account = "当前会话可用"
 		}
+		if errors.Is(err, errEffortReceipt) {
+			a.Notice = err.Error()
+		}
 		if errors.Is(err, errAccessReceipt) {
 			a.accessChoice = ""
 			a.Access = nil
@@ -171,7 +175,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 		}
 		if n.attempt != nil {
 			reason := "未能恢复原线程，请核对登录、模型和原安装"
-			if isZNotice(err) || errors.Is(err, errAccessReceipt) {
+			if isZNotice(err) || errors.Is(err, errAccessReceipt) || errors.Is(err, errEffortReceipt) {
 				reason = err.Error()
 			}
 			a.failRestore(reason)
@@ -326,7 +330,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	var binding agent.Installation
 	var provider string
 	if n.agent == "dsh" {
-		binding, provider, e = c.chooseDSH(data, n.thread, n.model)
+		binding, provider, e = c.chooseDSH(&data, n.thread, n.model)
 		if e != nil {
 			return "", e
 		}
@@ -334,6 +338,9 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		if e = data.selectModel(c, n.thread, n.model); e != nil {
 			return "", e
 		}
+	}
+	if e = data.selectEffort(c, n.thread, n.effort); e != nil {
+		return "", e
 	}
 	switch n.agent {
 	case "agy":
@@ -354,6 +361,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	}
 	a.Thread = n.thread
 	a.Access = access
+	setLevels(&a.Installation, n.model, data.effort().levels)
 	if n.agent == "agy" {
 		_, _, a.Installation.AccessModes = data.agyModes()
 		a.Installation.Features.SessionAccess = len(a.Installation.AccessModes) > 1
@@ -393,7 +401,10 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 			SessionID string
 			Update    struct {
 				SessionUpdate, ToolCallID, Status, Title string
-				Content                                  struct{ Type, Text string }
+				Used                                     *int64
+				Size                                     int64
+				acpSession
+				Content struct{ Type, Text string }
 			}
 		}
 		if method != "session/update" || json.Unmarshal(p, &u) != nil || u.SessionID != n.thread {
@@ -405,6 +416,17 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 			return nil
 		}
 		switch u.Update.SessionUpdate {
+		case "usage_update":
+			if !a.setUsage(u.Update.Used, u.Update.Size) {
+				return nil
+			}
+		case "config_option_update":
+			_, current, _ := u.Update.model()
+			_, expected, _ := data.model()
+			if current == "" || current != expected {
+				return nil
+			}
+			setLevels(&a.Installation, n.model, u.Update.effort().levels)
 		case "agent_message_chunk":
 			if u.Update.Content.Type != "text" {
 				return nil

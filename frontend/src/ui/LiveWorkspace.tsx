@@ -747,22 +747,34 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   }, [session?.Timing])
   const sessionSelection = session?.ModelChoice || (session?.Automatic ? 'auto' : session?.Model)
   const effortModel = session ? sessionSelection : model === 'default' ? fixed : model
+  // Older offline snapshots can predate effort discovery. Keep their model list
+  // and use the matching installation only as a hint until the session resumes.
+  const effortCatalog =
+    offline &&
+    installation &&
+    !installation.Reasoning &&
+    probe.info?.Path === installation.Path &&
+    probe.info.Version === installation.Version &&
+    probe.info.Protocol === installation.Protocol &&
+    probe.info.Agent === installation.Agent
+      ? probe.info
+      : installation
   const effortReason = session?.TaskID
     ? '子任务由 Bot 管理'
     : !connected
       ? '等待 Agent 连接'
-      : !features?.Effort
-        ? '当前 Agent 未提供推理强度设置'
+      : !effortCatalog?.Features.Effort
+        ? '当前连接未声明可选推理档位'
         : effortModel === 'auto'
-          ? '轮询模型未提供推理档位'
+          ? '轮询候选尚无可用推理档位'
           : '当前模型未提供推理档位'
   const offered = effortOptions(
-    connected && !session?.TaskID ? installation : undefined,
+    connected && !session?.TaskID ? effortCatalog : undefined,
     effortModel,
     route.models,
   )
   const [levels, setLevels] = useState<Record<string, string>>({})
-  const profileKey = JSON.stringify([key, agentId, effortModel])
+  const profileKey = JSON.stringify([key, agentId, program, effortModel])
   const effort = offered.some((option) => option.value === levels[profileKey])
     ? levels[profileKey]
     : undefined
@@ -807,7 +819,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         restore,
       )
       if (action === 'new' && effort) {
-        const nextKey = JSON.stringify([projectID + '/' + next, agentId, effortModel])
+        const nextKey = JSON.stringify([projectID + '/' + next, agentId, program, effortModel])
         setLevels((old) => ({ ...old, [nextKey]: effort }))
       }
       if (action === 'new') isolate(false)
@@ -1729,9 +1741,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   <Usage
                     context={session?.Context}
                     empty={
-                      agentId === 'codex'
-                        ? '等待 Codex 上报上下文用量'
-                        : '当前 Agent 未提供上下文用量'
+                      agentId === 'agy'
+                        ? '等待 Antigravity 上报用量。也可在原端通过 /usage 查看'
+                        : '等待 ' + agentLabel + ' 上报上下文用量和容量'
                     }
                   />
                   {offline && canResume && (

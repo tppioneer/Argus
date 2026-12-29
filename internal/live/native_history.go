@@ -284,7 +284,8 @@ func (s *Service) bindNative(r nativeRow, id string, seq int64) (string, error) 
 	a.Version = r.info.Version
 	a.Profile = r.profile
 	a.Provider = r.provider
-	if r.model != "" {
+	if r.model != "" && a.Model != r.model {
+		a.usage = nil
 		a.Model = r.model
 	}
 	a.nativeActivity = parseActivity(r.updated)

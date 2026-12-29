@@ -66,6 +66,7 @@ func inspectZDesktop(ctx context.Context, i agent.Installation) agent.Installati
 		Interrupt: true, Questions: true, Queue: true, ProjectRead: true, Propose: true, Apply: true, Verify: true,
 		WorkerTools: zWorkerSupported(i.Version, true),
 	}
+	applyCapabilities(&i, catalog)
 	i.Reason = ""
 	return i
 }

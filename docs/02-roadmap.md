@@ -9,7 +9,7 @@
 - AG-39 · Antigravity 原生选项和事件
 - AG-40 · 统一界面、轮询、主流程验证与交付
 
-按顺序推进，合并发布一个体验版。 [统一设计](../openspec/changes/unify-agent-effort/design.md)
+合并交付一个体验版。[统一设计](../openspec/changes/unify-agent-effort/design.md) · [主流程验证](../openspec/changes/unify-agent-effort/verification.md)
 
 ## UI-06 · Windows .173
 

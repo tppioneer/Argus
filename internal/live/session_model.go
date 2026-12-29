@@ -56,6 +56,12 @@ func applySessionModels(i *agent.Installation, binding agent.Installation) {
 		return
 	}
 	i.SessionModels = true
+	if i.Agent == "zcode" {
+		applyCapabilities(i, binding)
+	} else {
+		// ACP describes effort for the selected model only.
+		setLevels(i, binding.DefaultModel, binding.Reasoning[binding.DefaultModel])
+	}
 	// Several CLIs put the current model first. Retain the order of
 	// surviving options so changing the model cannot move the pool cursor.
 	available := make(map[string]bool, len(binding.Models))

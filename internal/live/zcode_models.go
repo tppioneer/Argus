@@ -21,15 +21,24 @@ func (m zModel) id() string {
 }
 
 type zOption struct {
-	Ref       zModel
-	Reasoning struct {
+	Ref           zModel
+	ContextWindow int64
+	Reasoning     struct {
 		Levels       []struct{ Value string }
 		DefaultLevel string
 	}
 	Properties struct{ InputFormat struct{ SupportsText *bool } }
 }
 
-func (o zOption) selection() (object, bool) {
+func (o zOption) levels() []string {
+	var out []string
+	for _, level := range o.Reasoning.Levels {
+		out = append(out, level.Value)
+	}
+	return out
+}
+
+func (o zOption) selection(preference string) (object, bool) {
 	if text := o.Properties.InputFormat.SupportsText; text != nil && !*text {
 		return nil, false
 	}
@@ -38,6 +47,9 @@ func (o zOption) selection() (object, bool) {
 	}
 	model := object{"providerId": o.Ref.ProviderID, "modelId": o.Ref.ModelID}
 	level := o.Reasoning.DefaultLevel
+	if preference != "" && slices.Contains(o.levels(), preference) {
+		level = preference
+	}
 	if level == "" && len(o.Reasoning.Levels) > 0 {
 		level = o.Reasoning.Levels[0].Value
 	}
@@ -55,8 +67,10 @@ func (s *zSnapshot) catalog() agent.Installation {
 	i := agent.Installation{DefaultModel: current, ModelSource: "ZCode · 会话模型", SessionModels: true}
 	for _, opt := range s.Settings.Model.Available {
 		id := opt.Ref.id()
-		if _, ok := opt.selection(); ok && !slices.Contains(i.Models, id) {
+		if _, ok := opt.selection(""); ok && !slices.Contains(i.Models, id) {
 			i.Models = append(i.Models, id)
+			setLevels(&i, id, opt.levels())
+			setWindow(&i, id, opt.ContextWindow)
 		}
 	}
 	i.Features.ModelSwitch = current != "" && len(i.Models) > 0
@@ -71,7 +85,7 @@ func (p *zPeer) switchModel(snap zSnapshot, want string) (zSnapshot, error) {
 		if opt.Ref.id() != want {
 			continue
 		}
-		model, ok := opt.selection()
+		model, ok := opt.selection(p.effort)
 		if !ok {
 			break
 		}
@@ -83,7 +97,7 @@ func (p *zPeer) switchModel(snap zSnapshot, want string) (zSnapshot, error) {
 		if errors.Is(err, errZCredential) {
 			return snap, err
 		}
-		if err != nil || updated.Settings.Model.Current.id() != want {
+		if err != nil || updated.Settings.Model.Current.id() != want || p.effort != "" && updated.Settings.Model.Current.Options.ReasoningLevel != p.effort {
 			return snap, errors.New("ZCode 未确认目标模型，请检查模型与推理档位。消息未发送")
 		}
 		return updated, nil

@@ -43,11 +43,12 @@ func dshOptions(data acpSession) (agent.Installation, map[string]dshOption, erro
 	info.ModelSource = "DSH ACP · 会话模型"
 	info.Features.ModelSwitch = true
 	info.SessionModels = true
+	setLevels(&info, info.DefaultModel, data.effort().levels)
 	return info, choices, nil
 }
 
-func (c *acpClient) chooseDSH(data acpSession, thread, want string) (agent.Installation, string, error) {
-	info, choices, err := dshOptions(data)
+func (c *acpClient) chooseDSH(data *acpSession, thread, want string) (agent.Installation, string, error) {
+	info, choices, err := dshOptions(*data)
 	if err != nil {
 		return info, "", err
 	}
@@ -59,7 +60,7 @@ func (c *acpClient) chooseDSH(data acpSession, thread, want string) (agent.Insta
 		if err = data.selectModel(c, thread, opt.value); err != nil {
 			return info, "", err
 		}
-		info, _, err = dshOptions(data)
+		info, _, err = dshOptions(*data)
 		if err != nil || info.DefaultModel != want {
 			return info, "", errors.New("DSH 未确认目标模型，消息未发送")
 		}

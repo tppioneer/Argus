@@ -62,7 +62,7 @@ func (s *acpSession) selectModel(c *acpClient, thread, want string) error {
 	if err := c.call("session/set_config_option", object{"sessionId": thread, "configId": id, "value": want}, &answer); err != nil {
 		return err
 	}
-	if _, selected, _ := answer.model(); selected != want {
+	if _, selected, _ := answer.model(); selected != want || answer.SessionID != "" && answer.SessionID != thread {
 		return errors.New("请核对 ACP 中可用的模型名称")
 	}
 	*s = answer
@@ -98,6 +98,7 @@ func (s acpSession) collectModels(i *agent.Installation) {
 	}
 	if modelID.MatchString(current) {
 		i.DefaultModel = current
+		setLevels(i, current, s.effort().levels)
 		add(current)
 	}
 	for _, v := range acpOptionValues(options) {

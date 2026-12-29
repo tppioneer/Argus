@@ -76,7 +76,10 @@ func inspectDSH(ctx context.Context, i agent.Installation) agent.Installation {
 	if c.call("session/new", object{"cwd": dir, "mcpServers": []object{}}, &data) != nil || data.SessionID == "" {
 		return i
 	}
-	catalog, _, err := dshOptions(data)
+	catalog, wire, err := dshOptions(data)
+	if err == nil {
+		probeACPEfforts(c, data, &catalog, wire)
+	}
 	if declares(h.AgentCapabilities.SessionCapabilities.Close) {
 		if c.call("session/close", object{"sessionId": data.SessionID}, nil) != nil {
 			return i
@@ -91,6 +94,7 @@ func inspectDSH(ctx context.Context, i agent.Installation) agent.Installation {
 		i.Tools = "原生权限 · 支持任务工具"
 	}
 	i.Features = agent.Features{WorkerTools: h.AgentCapabilities.MCPCapabilities.HTTP, ModelSwitch: true, Image: h.AgentCapabilities.PromptCapabilities.Image, Text: true, ReadOnly: true, ProjectRead: true, Propose: true, Apply: true, Verify: true, Resume: true, Queue: true, Stream: true, Interrupt: true}
+	applyCapabilities(&i, catalog)
 	return i
 }
 

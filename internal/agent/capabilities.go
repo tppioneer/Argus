@@ -21,8 +21,10 @@ type Features struct {
 	Text, Stream, Queue, Steer, Interrupt, Resume, Pagination, Questions, ReadOnly, StructuredEdit bool
 }
 type Installation struct {
-	Reasoning   map[string][]string `json:",omitempty"`
-	AccessModes []string            `json:",omitempty"`
+	SupportsVariant bool                `json:",omitempty"`
+	ContextWindows  map[string]int64    `json:",omitempty"`
+	Reasoning       map[string][]string `json:",omitempty"`
+	AccessModes     []string            `json:",omitempty"`
 	// A native session can have a different catalog than a newly opened one.
 	SessionModels bool `json:",omitempty"`
 	// Optional diagnostics for adapters that manage an isolated profile.

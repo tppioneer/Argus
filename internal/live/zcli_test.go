@@ -39,7 +39,7 @@ func checkZRuntime(t *testing.T, exe string, desktop bool) {
 	t.Setenv("HTTP_PROXY", "http://127.0.0.1:1")
 	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:1")
 	t.Setenv("NO_PROXY", "127.0.0.1,localhost")
-	received := make(chan string, 12)
+	received := make(chan [2]string, 12)
 	var stopping, stream atomic.Bool
 	releaseStream := make(chan struct{})
 	arrived := make(chan struct{})
@@ -48,6 +48,7 @@ func checkZRuntime(t *testing.T, exe string, desktop bool) {
 			Tools    []any
 			Model    string
 			Messages json.RawMessage
+			Effort   string `json:"reasoning_effort"`
 		}
 		if json.NewDecoder(r.Body).Decode(&q) != nil || q.Model != "tiny" && q.Model != "small" {
 			t.Error("expected the local model")
@@ -55,7 +56,7 @@ func checkZRuntime(t *testing.T, exe string, desktop bool) {
 		if bytes.Contains(q.Messages, []byte("follow-up")) && !bytes.Contains(q.Messages, []byte("local reply")) {
 			t.Error("expected earlier ZCode context")
 		}
-		received <- "local/" + q.Model
+		received <- [2]string{"local/" + q.Model, q.Effort}
 		t.Log(r.URL.Path, q.Model, len(q.Tools))
 		if len(q.Tools) == 0 {
 			t.Error("expected native ZCode tools")
@@ -119,6 +120,10 @@ func checkZRuntime(t *testing.T, exe string, desktop bool) {
 		t.Fatal(e)
 	}
 	c.Model = "local/tiny"
+	c.Effort, c.EffortModel = "disabled", c.Model
+	if !slices.Contains(info.Reasoning[c.Model], c.Effort) {
+		t.Fatal("ZCode reasoning options", info.Reasoning)
+	}
 	var thread string
 	for _, step := range []struct{ act, choice, want string }{
 		{"new", "", "local/tiny"}, {"close", "", ""}, {"resume", "", ""},
@@ -140,6 +145,7 @@ func checkZRuntime(t *testing.T, exe string, desktop bool) {
 			if e = s.SetSessionModel(c.Session, step.choice); e != nil {
 				t.Fatal(e)
 			}
+			c.EffortModel = step.choice
 			c.Text = "follow-up"
 			c.Model = ""
 		}
@@ -160,7 +166,11 @@ func checkZRuntime(t *testing.T, exe string, desktop bool) {
 				if a.Thread == "" || thread != "" && a.Thread != thread {
 					t.Fatal("session")
 				}
-				if actual := <-received; actual != step.want || a.Model != actual || a.Messages[len(a.Messages)-1].Model != actual || a.Messages[1].Model != "local/tiny" {
+				got := <-received
+				if got[1] != "none" || a.Context == nil || a.Context.Used != 6 || a.Context.Capacity != 64000 {
+					t.Fatal("ZCode effort and context", got, a.Context)
+				}
+				if actual := got[0]; actual != step.want || a.Model != actual || a.Messages[len(a.Messages)-1].Model != actual || a.Messages[1].Model != "local/tiny" {
 					t.Fatal("ZCode model", step.want, actual, a.Model)
 				}
 				wantAccess := "guarded"

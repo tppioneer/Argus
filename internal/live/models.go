@@ -43,25 +43,33 @@ func discoverModels(parent context.Context, i agent.Installation) agent.Installa
 			}
 			cmd.Args = append(cmd.Args, "--standalone")
 			cmd.Env = acp.Env
+			e = openModelNames(&i, cmd)
+			if e == nil {
+				openACPCatalog(acp, root, &i)
+			}
+			if e != nil {
+				i.ModelIssue = "OpenCode 模型检测失败"
+			}
 		} else {
-			cmd.Env = openACPCommand(ctx, i.Path, root).Env
+			if i.Agent == "opencode" {
+				// Run reads the installed provider profile; isolate the probe from the project.
+				cmd.Env = append(os.Environ(), "OPENCODE_DISABLE_PROJECT_CONFIG=1", "OPENCODE_DISABLE_AUTOUPDATE=1", "OPENCODE_DISABLE_DEFAULT_PLUGINS=1", "OPENCODE_DISABLE_MODELS_FETCH=1")
+			} else {
+				cmd.Env = openACPCommand(ctx, i.Path, root).Env
+			}
+			if openCatalog(ctx, &i, root, cmd) != nil {
+				i.ModelIssue = "OpenCode 模型检测失败"
+			}
 		}
-		cmd.WaitDelay = time.Second
-		prepare(cmd)
-		data, e := cmd.Output()
-		if e != nil {
-			i.ModelIssue = "OpenCode 模型检测失败"
-			if ctx.Err() != nil {
-				i.ModelIssue = "OpenCode 模型检测超时"
-			}
-		} else {
+		if i.ModelIssue != "" && ctx.Err() != nil {
+			i.ModelIssue = "OpenCode 模型检测超时"
+		}
+		if i.ModelIssue == "" {
 			i.ModelSource = "OpenCode models"
-			for _, line := range strings.Split(string(data), "\n") {
-				m := strings.TrimSpace(line)
-				if strings.Contains(m, "/") && modelID.MatchString(m) && !slices.Contains(i.Models, m) {
-					i.Models = append(i.Models, m)
-				}
-			}
+		}
+		if i.Agent == "opencode" && !i.SupportsVariant {
+			i.Features.Effort = false
+			i.Reasoning = nil
 		}
 	}
 	if i.DefaultModel != "" && !slices.Contains(i.Models, i.DefaultModel) {

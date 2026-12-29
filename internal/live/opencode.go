@@ -34,6 +34,7 @@ func inspectOpen(ctx context.Context, i agent.Installation) agent.Installation {
 	}
 	i.Features = agent.Features{Text: true, ReadOnly: true, Interrupt: true, Resume: strings.Contains(help, "--session")}
 	i.Features.ModelSwitch = i.Features.Resume
+	i.SupportsVariant = strings.Contains(help, "--variant") || openV2(i.Version) && strings.Contains(help, "#variant")
 	if slices.Contains(strings.Fields(help), "--auto") {
 		i.AccessModes = []string{"default", "auto"}
 	}
@@ -131,7 +132,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		}
 		if a.State == "waiting_model" {
 			a.attachment = attachment
-			return s.waitForModel(a, c, Item{ID: c.ID, ExecutionID: uid(), Role: "user", Text: instruction, Assignment: card, Files: c.Files}, text)
+			return s.waitForModel(a, c, Item{Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: uid(), Role: "user", Text: instruction, Assignment: card, Files: c.Files}, text)
 		}
 		s.sessions[a.ID] = a
 		s.order = append([]string{a.ID}, s.order...)
@@ -173,7 +174,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		if !a.Installation.Features.Queue || a.State != "running" && len(a.Queue) == 0 || strings.TrimSpace(c.Text) == "" {
 			return "", stale
 		}
-		a.Queue = append(a.Queue, Item{ID: c.ID, ExecutionID: uid(), Role: "user", Text: c.Text, Files: c.Files, State: "queued"})
+		a.Queue = append(a.Queue, Item{Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: uid(), Role: "user", Text: c.Text, Files: c.Files, State: "queued"})
 	case "remove":
 		found := false
 		for _, q := range a.Queue {
@@ -208,6 +209,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		a.accessChoice = ""
 		a.clearProcessAccess()
 		a.Installation = info
+		a.usage = nil
 		a.Notice = ""
 	case "close":
 		if a.State != "ready" {
@@ -273,7 +275,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			}
 			if a.State == "waiting_model" {
 				a.attachment = attachment
-				return s.waitForModel(a, c, Item{ID: c.ID, ExecutionID: execution, Role: "user", Text: c.Text, Files: c.Files}, text)
+				return s.waitForModel(a, c, Item{Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: execution, Role: "user", Text: c.Text, Files: c.Files}, text)
 			}
 		}
 		a.ExecutionID = execution
@@ -283,7 +285,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		a.Turn = uid()
 		a.State = "running"
 		a.Notice = ""
-		a.put(Item{ID: c.ID, ExecutionID: a.ExecutionID, Role: "user", State: "complete", Assignment: card, Text: instruction, Files: fileLabels(c.Files), Turn: a.Turn})
+		a.put(Item{Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: a.ExecutionID, Role: "user", State: "complete", Assignment: card, Text: instruction, Files: fileLabels(c.Files), Turn: a.Turn})
 		a.transition(a.ExecutionID, "running")
 	default:
 		return "", stale
@@ -300,10 +302,17 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 	}
 	return a.ID, nil
 }
-func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *session, text string, attempt *resumeAttempt, auto bool) {
+func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *session, text string, attempt *resumeAttempt, auto bool, effort string) {
 	defer s.wg.Done()
 	defer cancel()
 	args := []string{"run", "--format", "json", "--model", a.Model}
+	if effort != "" {
+		if openV2(a.Version) {
+			args[len(args)-1] += "#" + effort
+		} else {
+			args = append(args, "--variant", effort)
+		}
+	}
 	if auto {
 		args = append(args, "--auto")
 	}
@@ -343,7 +352,10 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 			for sc.Scan() {
 				var frame struct {
 					SessionID, Type string
-					Part            struct{ Text, Reason string }
+					Part            struct {
+						Text, Reason string
+						Tokens       openTokens
+					}
 				}
 				if json.Unmarshal(sc.Bytes(), &frame) != nil {
 					continue
@@ -369,6 +381,9 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 					if s.commit(a, nil) != nil {
 						cancel()
 					}
+				}
+				if frame.Type == "step_finish" {
+					a.openUsage(frame.Part.Tokens)
 				}
 				if frame.Type == "step_finish" && frame.Part.Reason == "stop" {
 					ok = true

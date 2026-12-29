@@ -118,6 +118,9 @@ func (s *Service) connectFirst(a *session) {
 }
 
 func (s *Service) sendExternal(a *session, text string, files []Attachment, attempt *resumeAttempt) {
+	if a.PreviousModel != nil && a.Model != a.PreviousModel.Model {
+		a.usage = nil
+	}
 	if a.Installation.Agent != "opencode" {
 		s.startNative(a, text, files, attempt)
 		return
@@ -126,5 +129,5 @@ func (s *Service) sendExternal(a *session, text string, files []Attachment, atte
 	a.checkCancel = cancel
 	s.wg.Add(1)
 	auto := a.accessChoice == "auto" && allowsAccess(a.Installation, "auto") && !a.Planner && a.TaskID == "" && a.BatchID == "" && a.WorkerAccess == ""
-	go s.runOpen(ctx, cancel, a, text, attempt, auto)
+	go s.runOpen(ctx, cancel, a, text, attempt, auto, a.declaredEffort(a.turnPreference()))
 }

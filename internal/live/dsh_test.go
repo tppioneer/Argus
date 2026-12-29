@@ -24,12 +24,13 @@ func TestDshAnalysis(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	received := make(chan string, 12)
+	received := make(chan [2]string, 12)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Tools    []any
 			Model    string
 			Messages json.RawMessage
+			Output   struct{ Effort string } `json:"output_config"`
 		}
 		if json.NewDecoder(r.Body).Decode(&req) != nil || len(req.Tools) == 0 || !slices.Contains([]string{"deepseek-v4-flash", "deepseek-flash", "deepseek-v4-pro"}, req.Model) {
 			t.Error("expected native DSH tool catalog")
@@ -38,7 +39,7 @@ func TestDshAnalysis(t *testing.T) {
 		if bytes.Contains(req.Messages, []byte("follow-up")) && !bytes.Contains(req.Messages, []byte("hello dsh")) {
 			t.Error("expected earlier assistant context")
 		}
-		received <- req.Model
+		received <- [2]string{req.Model, req.Output.Effort}
 		w.Write(append(bytes.ReplaceAll(frame, []byte("deepseek-v4-flash"), []byte(req.Model)), 10))
 	}))
 	defer server.Close()
@@ -63,6 +64,10 @@ func TestDshAnalysis(t *testing.T) {
 	}
 	var thread string
 	c.Model = "deepseek-v4-flash"
+	if !slices.Contains(programs[0].Reasoning[c.Model], "low") {
+		t.Fatal("DSH effort catalog")
+	}
+	c.Effort, c.EffortModel = "low", c.Model
 	for _, step := range []struct{ act, choice, want string }{
 		{"new", "", "deepseek-v4-flash"}, {"close", "", ""}, {"resume", "", ""},
 		{"send", "deepseek-v4-pro", "deepseek-v4-pro"}, {"send", "auto", "deepseek-flash"}, {"send", "", "deepseek-v4-pro"},
@@ -83,6 +88,7 @@ func TestDshAnalysis(t *testing.T) {
 			if e = s.SetSessionModel(c.Session, step.choice); e != nil {
 				t.Fatal(e)
 			}
+			c.EffortModel = step.choice
 			c.Text = "follow-up"
 			c.Model = ""
 		}
@@ -103,8 +109,15 @@ func TestDshAnalysis(t *testing.T) {
 				if thread != "" && thread != a.Thread {
 					t.Fatal("resumed another thread")
 				}
-				if actual := <-received; actual != step.want || a.Model != actual || a.Messages[len(a.Messages)-1].Model != actual || a.Messages[1].Model != "deepseek-v4-flash" {
+				got := <-received
+				if got[1] != "low" {
+					t.Fatal("DSH effort", got)
+				}
+				if actual := got[0]; actual != step.want || a.Model != actual || a.Messages[len(a.Messages)-1].Model != actual || a.Messages[1].Model != "deepseek-v4-flash" {
 					t.Fatal("DSH model", step.want, actual, a.Model)
+				}
+				if a.Context == nil || a.Context.Capacity == 0 {
+					t.Fatal("DSH context")
 				}
 				t.Log("DSH request and reply", a.Model, a.Automatic)
 				wantAccess := "workspace-write"

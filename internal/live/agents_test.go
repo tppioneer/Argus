@@ -24,13 +24,18 @@ func TestOpenCodeSession(t *testing.T) {
 		t.Setenv(key, root)
 	}
 	t.Setenv("PATH", filepath.Dir(exe)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	var effortSeen atomic.Bool
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		if strings.Contains(string(raw), `"reasoning_effort":"high"`) {
+			effortSeen.Store(true)
+		}
 		w.Header().Set("Content-Type", "text/event-stream")
 		fmt.Fprintln(w, `data: {"id":"mock","object":"chat.completion.chunk","model":"tiny","created":12345,"choices":[{"index":0,"delta":{"role":"assistant","content":"local reply"},"finish_reason":"stop"}],"usage":{"prompt_tokens":4,"completion_tokens":2,"total_tokens":6}}`)
 		fmt.Fprint(w, "\ndata: [DONE]\n\n")
 	}))
 	defer srv.Close()
-	cfg := fmt.Sprintf(`{"enabled_providers":["local"],"provider":{"local":{"npm":"@ai-sdk/openai-compatible","name":"local","options":{"baseURL":"%s/v1","apiKey":"demo"},"models":{"tiny":{"name":"tiny"},"small":{"name":"small"}}}}}`, srv.URL)
+	cfg := fmt.Sprintf(`{"enabled_providers":["local"],"provider":{"local":{"npm":"@ai-sdk/openai-compatible","name":"local","options":{"baseURL":"%s/v1","apiKey":"demo"},"models":{"tiny":{"name":"tiny","reasoning":true,"limit":{"context":64000,"output":8192},"variants":{"high":{"reasoningEffort":"high"}}},"small":{"name":"small"}}}}}`, srv.URL)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "opencode"))
 	dir := filepath.Join(root, "opencode", "opencode")
 	if e := os.MkdirAll(dir, 0700); e != nil {
@@ -47,7 +52,7 @@ func TestOpenCodeSession(t *testing.T) {
 	if e = s.SavePreferences(AgentPreferences{ModelMode: "fixed", OpenModel: "local/tiny", Products: map[string]ProductModels{"opencode": {Default: "local/tiny", Pool: []string{"local/tiny", "local/small"}, Extra: map[string]string{"local/small": "local"}}}}); e != nil {
 		t.Fatal(e)
 	}
-	c := Command{ID: uid(), Action: "new", Agent: "opencode", Program: exe, Text: "hello", Directory: s.directory, ProjectID: s.projects[0].ID}
+	c := Command{ID: uid(), Action: "new", Agent: "opencode", EffortModel: "local/tiny", Effort: "high", Program: exe, Text: "hello", Directory: s.directory, ProjectID: s.projects[0].ID}
 	origin := newSession()
 	origin.Session = Session{ID: uid(), Title: "Issue 1051", ProjectID: c.ProjectID, Directory: s.directory, State: "offline", Changes: []Change{{Path: "sum.js", Before: "previous", After: "edited", Version: 1}}}
 	origin.put(Item{ID: uid(), Role: "user", Text: "fix sum", State: "recorded"})
@@ -93,6 +98,9 @@ func TestOpenCodeSession(t *testing.T) {
 			if v.State == "ready" {
 				if v.Thread == "" || thread != "" && thread != v.Thread || v.Messages[len(v.Messages)-1].Text != "local reply" {
 					t.Fatal("open reply", v.Notice)
+				}
+				if action == "new" && (!effortSeen.Load() || v.Context == nil || v.Context.Used != 4 || v.Context.Capacity != 64000) {
+					t.Fatal("run variant and usage", v.Context, effortSeen.Load(), v.Installation.Reasoning["local/tiny"])
 				}
 				if v.Origin != origin.ID || len(v.Snapshots) != 1 {
 					t.Fatal("handoff origin")
@@ -219,10 +227,10 @@ func TestOpenCodeACP(t *testing.T) {
 	s.prepareProvider = func(root string) {
 		dir := filepath.Join(root, "config", "opencode")
 		os.MkdirAll(dir, 0700)
-		cfg := fmt.Sprintf(`{"permission":{"read":"ask"},"enabled_providers":["local"],"provider":{"local":{"npm":"@ai-sdk/openai-compatible","name":"local","options":{"baseURL":"%s/v1","apiKey":"demo"},"models":{"tiny":{"name":"tiny"},"small":{"name":"small"}}}}}`, srv.URL)
+		cfg := fmt.Sprintf(`{"permission":{"read":"ask"},"enabled_providers":["local"],"provider":{"local":{"npm":"@ai-sdk/openai-compatible","name":"local","options":{"baseURL":"%s/v1","apiKey":"demo"},"models":{"tiny":{"name":"tiny","reasoning":true,"limit":{"context":64000,"output":8192},"variants":{"high":{"reasoningEffort":"high"}}},"small":{"name":"small"}}}}}`, srv.URL)
 		os.WriteFile(filepath.Join(dir, "opencode.json"), []byte(cfg), 0600)
 	}
-	c := Command{Agent: "opencode-acp", Program: exe, Directory: s.directory, ProjectID: s.projects[0].ID}
+	c := Command{Agent: "opencode-acp", EffortModel: "local/tiny", Effort: "high", Program: exe, Directory: s.directory, ProjectID: s.projects[0].ID}
 	act := func(action, text string) {
 		c.Action = action
 		c.Text = text
@@ -259,6 +267,9 @@ func TestOpenCodeACP(t *testing.T) {
 	act("new", "read")
 	act("enqueue", "continue")
 	first := wait(4)
+	if first.Context == nil || first.Context.Used != 4 || first.Context.Capacity != 64000 {
+		t.Fatal("ACP usage", first.Context)
+	}
 	if !<-seen {
 		t.Fatal("missing attached source")
 	}

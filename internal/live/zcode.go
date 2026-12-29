@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 
 	"strings"
 	"sync"
@@ -20,6 +21,7 @@ import (
 var errZPermission = errors.New("ZCode 无法转发本次授权，未替你做出决定")
 
 type zPeer struct {
+	effort       string
 	access       string
 	native       bool
 	desktop      bool
@@ -48,7 +50,17 @@ type zSnapshot struct {
 			Available []zOption
 		}
 	}
+	Usage struct {
+		ContextWindow *struct {
+			UsedTokens *int64
+			MaxTokens  int64
+		}
+	}
 	Runtime struct {
+		ContextUsage *struct {
+			Used *int64
+			Size int64
+		}
 		EventSeq, StateRevision int64
 		ActiveTurnID            string
 	}
@@ -63,6 +75,8 @@ type zEvent struct {
 	Seq                              int64
 	Payload                          struct {
 		Kind, Delta, Field, Response, ResultType string
+		ContextWindow                            int64
+		Usage                                    struct{ TotalTokens *int64 }
 		ToolCallID, ToolName                     string
 		Error                                    json.RawMessage
 	}
@@ -258,7 +272,10 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 	if expected != "" && current != expected {
 		return snap, errors.New("ZCode 原端模型已变化，请核对后再发送")
 	}
-	if want != "" && want != current {
+	if p.effort != "" && !slices.ContainsFunc(catalog, func(o zOption) bool { return o.Ref.id() == want && slices.Contains(o.levels(), p.effort) }) {
+		p.effort = ""
+	}
+	if want != "" && (want != current || p.effort != "" && snap.Settings.Model.Current.Options.ReasoningLevel != p.effort) {
 		if p.beforeSwitch != nil {
 			if err := p.beforeSwitch(); err != nil {
 				return snap, err
@@ -321,8 +338,8 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 	if !valid() {
 		return snap, stale
 	}
-	if want != "" && snap.Settings.Model.Current.id() != want {
-		return snap, errors.New("ZCode 订阅未确认目标模型，消息未发送")
+	if want != "" && (snap.Settings.Model.Current.id() != want || p.effort != "" && snap.Settings.Model.Current.Options.ReasoningLevel != p.effort) {
+		return snap, errors.New("ZCode 订阅未确认目标模型或推理档位，消息未发送")
 	}
 	// A completed local transcript is authoritative. Ignore replay before
 	// the subscription watermark, never attribute it to the new turn.
@@ -379,6 +396,7 @@ func inspectZ(ctx context.Context, i agent.Installation) agent.Installation {
 	}
 	i.Tools = "原生权限 · 支持任务工具"
 	i.Features = agent.Features{WorkerTools: true, ModelSwitch: catalog.Features.ModelSwitch, Text: true, Stream: true, ReadOnly: true, Resume: true, Interrupt: true, Questions: true, Queue: true}
+	applyCapabilities(&i, catalog)
 	i.Reason = ""
 	return i
 }
@@ -465,7 +483,7 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	} else {
 		defer c.close()
 	}
-	z := zPeer{pipe: c, desktop: desktop, native: true, access: n.access}
+	z := zPeer{pipe: c, desktop: desktop, native: true, access: n.access, effort: n.effort}
 	if personal && n.thread != "" {
 		z.beforeSwitch = func() error { return profile.checkSession(ctx, n.thread, workspace, c.proc.Process.Pid, nil) }
 	}
@@ -503,6 +521,18 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	}
 	a.Provider = snap.Settings.Model.Current.ProviderID
 	applySessionModels(&a.Installation, snap.catalog())
+	if a.usage == nil && n.expected == n.model {
+		if w := snap.Usage.ContextWindow; w != nil {
+			a.setUsage(w.UsedTokens, w.MaxTokens)
+		} else if u := snap.Runtime.ContextUsage; u != nil {
+			// Legacy snapshots may still carry a stale projection capacity.
+			size := a.Installation.ContextWindows[n.model]
+			if size == 0 {
+				size = u.Size
+			}
+			a.setUsage(u.Used, size)
+		}
+	}
 	a.PreviousModel = nil // The native session has persisted this choice even if generation later fails.
 	if a.State == "stopping" {
 		s.mu.Unlock()
@@ -584,6 +614,10 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 		}
 		if turn != "" && turn == ev.TurnID {
 			switch ev.Type {
+			case "session.updated":
+				// Only a model step carrying its context window represents occupancy.
+				// turn.completed can report totals across several model calls.
+				a.setUsage(ev.Payload.Usage.TotalTokens, ev.Payload.ContextWindow)
 			case "tool.updated":
 				key := ev.Payload.ToolCallID
 				if key != "" {
