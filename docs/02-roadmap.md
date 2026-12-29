@@ -1,4 +1,7 @@
 # Argus 首版迭代与版本规划
+## Windows .176 · AG-41 / WIN-01 / SCENE-01
+
+依次处理 #69 引导回执、#68 Windows 后台提醒、#70 可导入的会话主题。[技术方案](../openspec/changes/attention-and-scenes/design.md)
 
 ## Windows .175 · PERF-08 / PROJ-01
 
