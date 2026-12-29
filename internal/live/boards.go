@@ -98,11 +98,11 @@ func (s *Service) boardCandidates() ([]BoardCandidate, error) {
 	seen := map[string]bool{}
 	for _, id := range s.order {
 		a := s.sessions[id]
-		if a == nil || a.Planner || a.Archived || a.Detached {
+		if a == nil || a.Planner || a.Archived || a.Detached || s.projectRemoved(a.ProjectID) {
 			continue
 		}
 		project := a.ListProjectID
-		if project == "" {
+		if project == "" || s.projectRemoved(project) {
 			project = a.ProjectID
 		}
 		key := boardKey(a)

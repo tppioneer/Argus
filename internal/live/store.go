@@ -114,6 +114,9 @@ type Command struct {
 	Effort                                                      string `json:",omitempty"`
 	EffortModel                                                 string `json:",omitempty"`
 	Access                                                      string `json:",omitempty"`
+	ClientStartMs                                               int64  `json:",omitempty"`
+	checkPath                                                   string
+	checkMs                                                     int64
 	warmSeq                                                     int64
 	ObservedSeq                                                 int64 `json:",omitempty"`
 	verified                                                    int64
@@ -160,6 +163,8 @@ type Service struct {
 	book               *programBook
 	catalog            *agent.Catalog
 	projects           []Project
+	removedProjects    map[string]Project
+	projectRevision    uint64
 	directory          string
 	sessions           map[string]*session
 	order              []string
@@ -274,15 +279,17 @@ func (s *Service) load() error {
 	if path, err := filepath.EvalSymlinks(s.directory); err == nil && samePath(path, s.directory) {
 		s.directory = path
 	}
-	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 16, migrateLive)
+	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 17, migrateLive)
 	if err != nil {
 		return err
 	}
 	if err := s.projectsLoad(); err != nil {
 		return err
 	}
-	if _, err := s.register(s.directory); err != nil {
-		return err
+	if _, removed := s.removedProject(s.directory, identity(s.directory)); !removed {
+		if _, err := s.register(s.directory); err != nil {
+			return err
+		}
 	}
 	rows, err := s.db.Query("SELECT data,seq FROM live_sessions ORDER BY seq DESC")
 	if err != nil {
@@ -552,7 +559,7 @@ func (s *Service) readEvents(after int64, incremental bool) (Snapshot, error) {
 	snap := Snapshot{Projects: slices.Clone(s.projects), Seq: s.seq, Programs: slices.Clone(s.programs), Directory: s.directory, Sessions: []View{}}
 	for _, id := range s.order {
 		a := s.sessions[id]
-		if a.Planner {
+		if a.Planner || s.projectRemoved(a.ProjectID) {
 			continue
 		}
 		if a.seq <= after && after <= s.seq {
@@ -567,6 +574,9 @@ func (s *Service) readEvents(after int64, incremental bool) (Snapshot, error) {
 			}
 		}
 		v := View{Context: a.usage, ArchiveBlock: a.archiveBlock(), ArchiveFailure: a.archiveFailure(), LocalOption: a.localOption(), AccessChoice: a.accessChoice, Patch: patch, LatestReply: a.latestReply, LatestFailed: a.latestFailed, LatestCompleted: a.latestCompleted, LocalArchiveReason: localArchiveReason(a), Seq: a.seq, Session: a.Session, Messages: slices.Clone(a.Items[offset:])}
+		if s.projectRemoved(v.ListProjectID) {
+			v.ListProjectID = ""
+		}
 		if a.ExecutionID != "" {
 			v.Steps = slices.Clone(a.steps)
 			v.StartedAt = a.startedAt
@@ -574,7 +584,7 @@ func (s *Service) readEvents(after int64, incremental bool) (Snapshot, error) {
 		if a.TaskID != "" && !a.Archived && v.ArchiveBlock == "" && !a.checking {
 			v.ArchiveBlock = s.archiveRow(a).Block
 		}
-		if a.timing.FirstTextMs > 0 {
+		if a.timing.Command != "" {
 			copy := a.timing.TurnLatency
 			v.Timing = &copy
 		}

@@ -2,7 +2,7 @@
 
 ## Windows .175 · PERF-08 / PROJ-01
 
-先处理 #67，复用连接核对压缩历史并给出前后数据。再处理 #66，区分移除与隐藏。合并发布，#39 暂缓。 [设计与验收](../openspec/changes/resume-and-remove/design.md)
+先处理 #67，复用连接核对压缩历史并给出前后数据。再处理 #66，区分移除与隐藏。合并发布，#39 暂缓。 [设计](../openspec/changes/resume-and-remove/design.md) · [性能对照和验收](../openspec/changes/resume-and-remove/verification.md)
 
 ## AG-35 至 AG-40 · Windows .174
 

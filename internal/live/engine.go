@@ -441,7 +441,11 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", err
 	}
 	if !c.entered.IsZero() && (c.Action == "new" || c.Action == "send") {
-		a.timing = turnTiming{entered: c.entered, execution: it.ExecutionID, TurnLatency: TurnLatency{Command: c.ID, PreparedMs: time.Since(c.entered).Milliseconds()}}
+		var hostMs int64
+		if c.ClientStartMs > 0 {
+			hostMs = max(0, c.entered.UnixMilli()-c.ClientStartMs)
+		}
+		a.timing = turnTiming{entered: c.entered, execution: it.ExecutionID, TurnLatency: TurnLatency{Command: c.ID, CheckPath: c.checkPath, CheckMs: c.checkMs, HostMs: hostMs, PreparedMs: time.Since(c.entered).Milliseconds()}}
 	}
 	if c.Action == "send" && a.link != nil {
 		a.link.warm = false

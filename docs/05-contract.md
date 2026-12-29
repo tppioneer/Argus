@@ -2,6 +2,8 @@
 
 RemoveProject(projectID) 成功后刷新项目集合。Timing 增加核对路径和耗时，前端只记录匿名相对时长。 [设计与验收](../openspec/changes/resume-and-remove/design.md)
 
+RemoveProject 接受项目 ID，例如 `RemoveProject("p1")`。成功后重新读取 Snapshot 和 SubscriptionState，失败保留当前详情。发送的 ClientStartMs 为可选客户端起始毫秒，仅用于抵达时间估算。Timing 新增 HostMs、CheckPath、CheckMs，示例 `{"HostMs":2,"CheckPath":"compaction","CheckMs":105}`。路径为 resume、prefix、compaction、refresh 或空，耗时为相对毫秒。
+
 五款 Agent 共用 Effort、EffortModel、Reasoning、Context，新增可选 ContextWindows，示例 `{"local/tiny":64000}`。 [统一设计](../openspec/changes/unify-agent-effort/design.md)
 
 UI-06 沿用可选字段。示例 `{"EffortModel":"auto","Effort":"high"}` 表示自动轮询偏好，固定模式将 auto 换成模型 ID。仅实际模型声明支持时传出 `{"effort":"high"}`。上下文示例 `{"Used":46512,"Capacity":258400}`。 [UI-06 设计](../openspec/changes/codex-effort-context/design.md)

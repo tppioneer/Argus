@@ -137,7 +137,7 @@ func sameStamp(a, b os.FileInfo) bool {
 	return a != nil && b != nil && a.Size() == b.Size() && a.ModTime().Equal(b.ModTime()) && os.SameFile(a, b)
 }
 
-func (s *Service) verifyConnectedCodex(a *session) (bool, error) {
+func (s *Service) verifyConnectedCodex(a *session, path *string) (bool, error) {
 	s.mu.Lock()
 	l := a.link
 	if l == nil || l.recovery == nil || a.State != "ready" || a.ExecutionID != "" {
@@ -172,11 +172,48 @@ func (s *Service) verifyConnectedCodex(a *session) (bool, error) {
 	if _, _, why := probe.receive(action{"account/read", current.Namespace, nil}, frame{Result: encode(account)}); why != "" {
 		return false, stale
 	}
-	var result struct{ Thread codexRecord }
-	if !l.query(ctx, "thread/read", object{"threadId": current.Thread, "includeTurns": false}, &result) || !r.matches(result.Thread, current) || result.Thread.Path != r.path {
+	var metadata struct{ Thread codexRecord }
+	if !l.query(ctx, "thread/read", object{"threadId": current.Thread, "includeTurns": false}, &metadata) || !r.matches(metadata.Thread, current) || metadata.Thread.Path != r.path {
 		return false, stale
 	}
-	if !r.verifyRollout(current, items) {
+	*path = "prefix"
+	if !r.verifyRollout(current, items, func() bool {
+		*path = "compaction"
+		// The on-disk projection must match independently, even if this
+		// process has a stale in-memory view of the thread.
+		if !info.Features.Pagination {
+			return false
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		history := newSession()
+		history.Thread = current.Thread
+		seen := map[string]bool{}
+		for cursor := ""; !seen[cursor]; {
+			seen[cursor] = true
+			var page result
+			if !l.query(ctx, "thread/turns/list", history.page(cursor).params, &page) {
+				return false
+			}
+			if _, _, why := history.history(page.Data, page.NextCursor); why != "" {
+				return false
+			}
+			cursor = page.NextCursor
+			if cursor == "" {
+				actual := dialogue(history.Items)
+				if len(actual) != len(items) || !prefixMatches(items, actual) {
+					return false
+				}
+				for j, it := range actual {
+					if it.Turn != items[j].Turn {
+						return false
+					}
+				}
+				return true
+			}
+		}
+		return false
+	}) {
 		return false, nil
 	}
 	s.mu.Lock()

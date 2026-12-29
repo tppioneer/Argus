@@ -155,6 +155,7 @@ func (s *Service) DiscoverSync(req DiscoverRequest) (CatalogPreview, error) {
 	prefs, e := s.preferences()
 	scope := append([]Project{}, s.projects...)
 	local := s.pendingProject
+	revision := s.projectRevision
 	s.mu.Unlock()
 	if e != nil {
 		return out, e
@@ -215,6 +216,9 @@ func (s *Service) DiscoverSync(req DiscoverRequest) (CatalogPreview, error) {
 	})
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if revision != s.projectRevision {
+		return out, stale
+	}
 	if s.scans == nil {
 		s.scans = map[string]catalogBatch{}
 	}

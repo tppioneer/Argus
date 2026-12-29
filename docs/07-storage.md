@@ -1,5 +1,7 @@
 # Windows 本地存储 · SQLite v1
 
+Windows .175 的 codex.db 升级至 v17。removed_projects(project) 以项目 ID 为主键并引用 live_projects。移除时在同一事务内记录标记、清除 project_subscriptions 和旧 CodexSync。保留目录身份、会话、索引、Bot 与工作台。显式重加相同路径和文件身份后解除标记。升级前沿用自动备份。
+
 argus.db v4 增加独立的显示偏好和窗口位置，原有工作区记录保留。 [V2 设计](../openspec/changes/display-window-v2/design.md)
 
 <a id="bt-storage"></a>

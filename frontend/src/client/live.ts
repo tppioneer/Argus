@@ -42,7 +42,15 @@ export type LiveSession = {
   AccessChoice?: string
   Access?: SessionAccess
   Patch?: { Base: number; Offset: number; Total: number }
-  Timing?: { Command: string; PreparedMs: number; SubmitMs: number; FirstTextMs: number }
+  Timing?: {
+    Command: string
+    CheckPath: string
+    CheckMs: number
+    HostMs: number
+    PreparedMs: number
+    SubmitMs: number
+    FirstTextMs: number
+  }
   Activity?: number
   LatestReply?: string
   LatestFailed?: boolean
@@ -120,6 +128,7 @@ export type Intent =
   | 'close'
   | 'review'
 type Command = {
+  ClientStartMs?: number
   Effort?: string
   EffortModel?: string
   Access?: string
@@ -218,7 +227,9 @@ export const livePort = {
           cursor < 0 ? await livePort.snapshot() : await call<Snapshot>('ReadChanges', cursor)
         if (closed) return
         let batch = merge(snap)
-        if (!batch) {
+        // Project membership may change without any message event. A fresh
+        // snapshot drops removed sessions and restores older rows on re-add.
+        if (!batch || (cursor >= 0 && projectStamp !== JSON.stringify(snap.Projects))) {
           snap = await livePort.snapshot()
           if (closed) return
           sessions.clear()

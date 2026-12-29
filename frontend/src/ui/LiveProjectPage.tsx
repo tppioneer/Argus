@@ -14,7 +14,7 @@ import {
   SlidersHorizontal,
   Ellipsis,
   FolderOpen,
-  EyeOff,
+  FolderMinus,
   Pencil,
   CircleCheck,
 } from 'lucide-react'
@@ -52,7 +52,9 @@ export function LiveProjectPage({
   const [text, search] = useState(queries.get(p.ID) || ''),
     [page, go] = useState(positions.get(p.ID) || 0),
     [agent, filter] = useState('all'),
-    [remove, confirm] = useState(false)
+    [remove, confirm] = useState(false),
+    [removing, setRemoving] = useState(false),
+    [problem, describe] = useState('')
   const config = sync.configs.find((x) => x.ID === p.ID),
     sources = config?.Sources || [],
     agents = ids(sources)
@@ -105,6 +107,7 @@ export function LiveProjectPage({
         void host('RevealProject', p.ID).catch((e) => sync.warn(String(e)))
         break
       case 'remove':
+        describe('')
         confirm(true)
     }
   }
@@ -134,7 +137,7 @@ export function LiveProjectPage({
                 ...opts,
                 { value: 'rename', label: '项目管理', icon: <Pencil /> },
                 { value: 'folder', label: '打开文件夹', icon: <FolderOpen /> },
-                { value: 'remove', label: '移除项目', icon: <EyeOff /> },
+                { value: 'remove', label: '移除项目', icon: <FolderMinus /> },
               ]}
             />
           </h1>
@@ -305,27 +308,36 @@ export function LiveProjectPage({
         </div>
       </div>
       {remove && (
-        <Dialog title="移除项目" close={() => confirm(false)}>
-          <p>停止同步并从侧栏隐藏「{p.Name}」。保留本地记录、原客户端会话和目录。</p>
+        <Dialog title={`从 Argus 移除「${p.Name}」？`} busy={removing} close={() => confirm(false)}>
+          <p style={{ overflowWrap: 'anywhere' }}>{p.Directory}</p>
+          <p>
+            移除后将停止同步。电脑上的文件、Git 仓库、工作树、已有聊天和 Agent
+            原生会话都会保留。重新添加此目录即可找回会话。
+          </p>
+          <p>关联 Bot 和任务记录会保留。移除后，Bot 无法再向此项目派发任务。</p>
+          {problem && <p role="alert">{problem}</p>}
           <div className="sc-foot">
-            <button className="sc-right" onClick={() => confirm(false)}>
+            <button className="sc-right" disabled={removing} onClick={() => confirm(false)}>
               取消
             </button>
             <button
               className="primary"
+              disabled={removing || busy}
               onClick={async () => {
+                setRemoving(true)
                 try {
-                  if (config?.Auto) await sync.toggle(config)
-                  await host('SetProjectDisplay', p.ID, p.Name, p.Icon || 'orbit', true)
-                  pick('')
-                } catch (e) {
-                  sync.warn(String(e))
-                } finally {
+                  await host('RemoveProject', p.ID)
                   confirm(false)
+                  pick('')
+                  void sync.reload().catch(() => sync.warn('项目已移除，请重新打开项目列表。'))
+                } catch (e) {
+                  describe(String(e))
+                } finally {
+                  setRemoving(false)
                 }
               }}
             >
-              移除项目
+              {removing ? '正在移除…' : '移除项目'}
             </button>
           </div>
         </Dialog>

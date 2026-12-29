@@ -138,8 +138,11 @@ func (s *Service) subscriptionView() (SubscriptionView, error) {
 		if rows.Scan(&b) != nil || json.Unmarshal(b, &r) != nil {
 			return v, unavailable
 		}
-		if r.Removed {
+		if r.Removed || s.projectRemoved(r.Project) {
 			continue
+		}
+		if s.projectRemoved(r.ListProjectID) {
+			r.ListProjectID = ""
 		}
 		if r.Alias != "" {
 			r.Title = r.Alias
@@ -169,7 +172,7 @@ func (s *Service) OpenIndexed(id string) (string, error) {
 	s.mu.Lock()
 	var b []byte
 	var r indexRecord
-	if s.closed || s.broken || s.db.QueryRow("SELECT data FROM session_index WHERE id=?", id).Scan(&b) != nil || json.Unmarshal(b, &r) != nil || r.Removed || r.LocalArchive || r.SourceArchived {
+	if s.closed || s.broken || s.db.QueryRow("SELECT data FROM session_index WHERE id=?", id).Scan(&b) != nil || json.Unmarshal(b, &r) != nil || s.projectRemoved(r.Project) || r.Removed || r.LocalArchive || r.SourceArchived {
 		s.mu.Unlock()
 		return "", stale
 	}
@@ -260,7 +263,17 @@ func (s *Service) persistPlans(plans []*catalogPlan, prefs AgentPreferences, man
 		if identity(p.Directory) != p.key || p.key == "" {
 			return stale
 		}
-		if p.ID == "" {
+		if old, restoring := s.removedProject(p.Directory, p.key); restoring {
+			if !manual || p.ID != "" {
+				return stale
+			}
+			p = old
+			p.Available, p.Hidden, p.Branch = true, false, branch(p.Directory)
+			if e = restoreProject(tx, p); e != nil {
+				return e
+			}
+			added = append(added, p)
+		} else if p.ID == "" {
 			p.ID = uid()
 			p.Available = true
 			p.Icon = "orbit"
@@ -338,6 +351,12 @@ func (s *Service) persistPlans(plans []*catalogPlan, prefs AgentPreferences, man
 		}
 	}
 	s.boardCache = boardCache{}
+	for _, p := range added {
+		delete(s.removedProjects, p.ID)
+	}
+	if len(added) > 0 {
+		s.invalidateProjectScans()
+	}
 	s.projects = append(added, s.projects...)
 	for _, r := range evidence {
 		if e = s.followArchive(bound[r.ID], r); e != nil {

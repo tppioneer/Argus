@@ -318,6 +318,8 @@ func (s *Service) DetachNative(id string) error {
 // A single explicit send may reopen its original binding. No delayed send
 // survives a failed handshake, a changed transcript, a restart or a timeout.
 func (s *Service) prepareNativeSend(c *Command) error {
+	start := time.Now()
+	defer func() { c.checkMs = time.Since(start).Milliseconds() }()
 	s.mu.Lock()
 	a := s.sessions[c.Session]
 	joining := a != nil && a.link != nil && a.link.warm && c.Agent == "codex" && (a.State == "connecting" || a.State == "ready")
@@ -351,6 +353,7 @@ func (s *Service) prepareNativeSend(c *Command) error {
 	isCodex := linked && c.Agent == "codex"
 	cold := a.State == "offline" || joining && a.State == "connecting"
 	if isCodex {
+		c.checkPath = "resume"
 		prefs, e := s.preferences()
 		if e != nil || prefs.Products["codex"].Disconnected {
 			s.mu.Unlock()
@@ -378,12 +381,13 @@ func (s *Service) prepareNativeSend(c *Command) error {
 		verified := false
 		if isCodex {
 			var err error
-			verified, err = s.verifyConnectedCodex(a)
+			verified, err = s.verifyConnectedCodex(a, &c.checkPath)
 			if err != nil {
 				return err
 			}
 		}
 		if !verified {
+			c.checkPath = "refresh"
 			if err := s.RefreshNative(c.Session); err != nil {
 				return err
 			}

@@ -33,7 +33,7 @@ func dialogueHash(items []Item) string {
 
 // This fast path is restricted to text turns with explicit completion records.
 // Unknown, partial or edited histories must go back through native pagination.
-func (r *threadRecovery) verifyRollout(s Session, items []Item) bool {
+func (r *threadRecovery) verifyRollout(s Session, items []Item, confirmCompaction func() bool) bool {
 	if len(items) == 0 || !filepath.IsAbs(r.home) || digest([]byte(filepath.Clean(r.home))) != s.Namespace || !strings.HasSuffix(filepath.Base(r.path), "-"+s.Thread+".jsonl") {
 		return false
 	}
@@ -77,7 +77,7 @@ func (r *threadRecovery) verifyRollout(s Session, items []Item) bool {
 	var turnID string
 	model := p.model
 	var metadata = p.bytes > 0
-	var seen bool
+	var seen, compacted, compactTurn bool
 	pos := p.messages
 	for stream.Scan() {
 		line := stream.Bytes()
@@ -118,7 +118,7 @@ func (r *threadRecovery) verifyRollout(s Session, items []Item) bool {
 					return false
 				}
 				turnID = v.Turn
-				seen = false
+				seen, compactTurn = false, false
 			case "item_completed":
 				var role, text string
 				switch strings.ToLower(v.Item.Type) {
@@ -137,18 +137,31 @@ func (r *threadRecovery) verifyRollout(s Session, items []Item) bool {
 				pos++
 				seen = true
 			case "task_complete":
-				if !seen || turnID == "" || turnID != v.Turn {
+				if (!seen && !compactTurn) || turnID == "" || turnID != v.Turn {
 					return false
 				}
 				turnID = ""
-			case "thread_rolled_back", "turn_aborted", "context_compacted", "user_message", "agent_message":
+			case "context_compacted":
+				if v.Turn != "" && turnID != v.Turn {
+					return false
+				}
+				compacted, compactTurn = true, true
+			case "thread_rolled_back", "turn_aborted", "user_message", "agent_message":
 				return false
 			}
 		case "compacted":
-			return false
+			// Compaction replaces model input. Reconcile the full visible thread
+			// once before admitting these bytes into the verified prefix.
+			if !metadata {
+				return false
+			}
+			compacted, compactTurn = true, true
 		}
 	}
 	if stream.Err() != nil || !metadata || turnID != "" || pos != len(items) || model != "" && s.Model != "" && model != s.Model {
+		return false
+	}
+	if compacted && !confirmCompaction() {
 		return false
 	}
 	after, e := root.Stat(rel)

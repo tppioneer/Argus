@@ -211,7 +211,12 @@ export function useSubscriptions(
     if (!indexed && action === 'remove') update(await livePort.snapshot())
     await read()
   }
+  async function reload() {
+    update(await livePort.snapshot())
+    await read()
+  }
   return {
+    reload,
     organize,
     past: state.Past ?? [],
     picker,

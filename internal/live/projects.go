@@ -68,7 +68,13 @@ func migrateLive(tx *sql.Tx, version int) error {
 	if version < 15 {
 		migrations += subscriptionSchema
 	}
-	_, err := tx.Exec(migrations + boardSchema + "PRAGMA user_version=16;")
+	if version < 16 {
+		migrations += boardSchema
+	}
+	if version < 17 {
+		migrations += removalSchema
+	}
+	_, err := tx.Exec(migrations + "PRAGMA user_version=17;")
 	return err
 }
 
@@ -120,18 +126,24 @@ func branch(dir string) string {
 	return ""
 }
 func (s *Service) projectsLoad() error {
-	rows, err := s.db.Query("SELECT p.id,p.directory,p.identity,coalesce(d.name,''),coalesce(d.icon,'orbit'),coalesce(d.hidden,0) FROM live_projects p LEFT JOIN project_display d ON d.project_id=p.id ORDER BY p.rowid DESC")
+	s.removedProjects = map[string]Project{}
+	rows, err := s.db.Query("SELECT p.id,p.directory,p.identity,coalesce(d.name,''),coalesce(d.icon,'orbit'),coalesce(d.hidden,0),r.project IS NOT NULL FROM live_projects p LEFT JOIN removed_projects r ON p.id=r.project LEFT JOIN project_display d ON d.project_id=p.id ORDER BY p.rowid DESC")
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var p Project
-		if err = rows.Scan(&p.ID, &p.Directory, &p.key, &p.Name, &p.Icon, &p.Hidden); err != nil {
+		var removed bool
+		if err = rows.Scan(&p.ID, &p.Directory, &p.key, &p.Name, &p.Icon, &p.Hidden, &removed); err != nil {
 			return err
 		}
 		if p.Name == "" {
 			p.Name = filepath.Base(p.Directory)
+		}
+		if removed {
+			s.removedProjects[p.ID] = p
+			continue
 		}
 		p.Available = p.key != "" && identity(p.Directory) == p.key
 		if p.Available {
@@ -241,18 +253,26 @@ func (s *Service) CreateProject(token, name, icon string) (string, error) {
 			return v.ID, nil
 		}
 	}
+	old, restore := s.removedProject(p.Directory, p.key)
 	p.ID, p.Name, p.Icon, p.Available, p.Branch = uid(), title, icon, true, branch(p.Directory)
+	if restore {
+		p.ID = old.ID
+	}
 	tx, err := s.db.Begin()
 	if err != nil {
 		return "", unavailable
 	}
 	defer tx.Rollback()
-	if _, err = tx.Exec("INSERT INTO live_projects VALUES(?,?,?)", p.ID, p.Directory, p.key); err != nil {
+	if restore {
+		err = restoreProject(tx, p)
+	} else if _, err = tx.Exec("INSERT INTO live_projects VALUES(?,?,?)", p.ID, p.Directory, p.key); err == nil {
+		_, err = tx.Exec("INSERT INTO project_display VALUES(?,?,?,0)", p.ID, title, icon)
+	}
+	if err != nil || tx.Commit() != nil {
 		return "", unavailable
 	}
-	if _, err = tx.Exec("INSERT INTO project_display VALUES(?,?,?,0)", p.ID, title, icon); err != nil || tx.Commit() != nil {
-		return "", unavailable
-	}
+	delete(s.removedProjects, p.ID)
+	s.invalidateProjectScans()
 	s.pendingProject = Project{}
 	s.projects = append([]Project{p}, s.projects...)
 	return p.ID, nil

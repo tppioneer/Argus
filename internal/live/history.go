@@ -108,6 +108,7 @@ func (s *Service) ImportHistoryReport(project string) (ImportResult, error) {
 	var result ImportResult
 	s.mu.Lock()
 	p, e := s.preferences()
+	revision := s.projectRevision
 	projects := append([]Project(nil), s.projects...)
 	s.mu.Unlock()
 	if e != nil || !p.Index {
@@ -141,7 +142,7 @@ func (s *Service) ImportHistoryReport(project string) (ImportResult, error) {
 			}
 			s.mu.Lock()
 			defer s.mu.Unlock()
-			if s.closed || s.broken {
+			if s.closed || s.broken || revision != s.projectRevision {
 				return unavailable
 			}
 			for _, a := range s.sessions {

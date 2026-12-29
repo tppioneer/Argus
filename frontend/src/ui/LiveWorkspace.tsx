@@ -211,6 +211,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const reader = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   const sending = useRef(false)
+  const [checkingKey, checkConversation] = useState('')
   const [recovering, recover] = useState(false)
   useEffect(() => livePort.subscribe(update, () => fail(true)), [])
   const sessions = data?.Sessions ?? []
@@ -513,14 +514,17 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     !unconfirmed &&
     !session.Decisions?.some((d) => d.State === 'pending' && d.Blocking) &&
     (!session.NativeState || session.NativeState === 'available')
-  const restoreHint = recovering
-    ? '正在恢复连接…'
-    : alert ||
-      (restoreOnSend
-        ? '当前为本地历史，发送消息时将自动恢复连接。'
-        : offline && (unconfirmed || session?.PendingNative || queue.length)
-          ? '请先核对待处理消息和队列，未自动发送。'
-          : '')
+  const restoreHint =
+    checkingKey === key
+      ? '正在核对会话…'
+      : recovering
+        ? '正在恢复连接…'
+        : alert ||
+          (restoreOnSend
+            ? '当前为本地历史，发送消息时将自动恢复连接。'
+            : offline && (unconfirmed || session?.PendingNative || queue.length)
+              ? '请先核对待处理消息和队列，未自动发送。'
+              : '')
   const isolationReason = !project?.Available
     ? '请选择可用的本地项目。'
     : !project.Branch
@@ -728,23 +732,40 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   }
   const manage = () => open('projects')
   const settings = () => open('settings')
-  const started = useRef<{ command: string; at: number } | undefined>(undefined)
+  const started = useRef<
+    { command: string; at: number; feedback?: number; visible?: number } | undefined
+  >(undefined)
   useLayoutEffect(() => {
     const timing = session?.Timing,
       start = started.current
-    if (!timing || !start || timing.Command !== start.command) return
+    if (!start) return
+    const elapsed = () => Math.round(performance.now() - start.at)
+    if (checkingKey === key) start.feedback ??= elapsed()
+    if (!timing || timing.Command !== start.command) return
+    if (
+      start.visible === undefined &&
+      historySlice.visible.some((m) => m.Role === 'user' && m.ID === start.command)
+    ) {
+      start.visible = elapsed()
+    }
+    if (!timing.FirstTextMs) return
     started.current = undefined
-    const committed = performance.now()
-    requestAnimationFrame(() => {
+    const render = elapsed()
+    requestAnimationFrame(() =>
       console.debug('Argus chat (ms)', {
+        feedback: start.feedback,
+        host: timing.HostMs,
+        userRender: start.visible,
+        path: timing.CheckPath,
+        check: timing.CheckMs,
         prepared: timing.PreparedMs,
         submitted: timing.SubmitMs,
         firstText: timing.FirstTextMs,
-        render: Math.round(committed - start.at),
-        frame: Math.round(performance.now() - start.at),
-      })
-    })
-  }, [session?.Timing])
+        render,
+        frame: elapsed(),
+      }),
+    )
+  }, [checkingKey, key, session?.Timing, historySlice.visible])
   const sessionSelection = session?.ModelChoice || (session?.Automatic ? 'auto' : session?.Model)
   const effortModel = session ? sessionSelection : model === 'default' ? fixed : model
   // Older offline snapshots can predate effort discovery. Keep their model list
@@ -781,6 +802,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const inlineApproval = !!commandApproval(pending)
   async function submit(action: Intent, target = '') {
     if (sending.current || failure) return
+    const at = performance.now(),
+      clientStart = Date.now()
     const include = ['new', 'send', 'enqueue', 'steer'].includes(action)
     const text = draft.read()
     const message = text.trim() ? text : attachments.files.length ? '请查看所附文件。' : ''
@@ -792,11 +815,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     report('')
     try {
       const command = crypto.randomUUID()
-      if (action === 'new' || action === 'send')
-        started.current = { command, at: performance.now() }
+      if (action === 'new' || action === 'send') started.current = { command, at }
+      if (action === 'send' && session?.Namespace && agentId === 'codex') checkConversation(key)
       const next = await livePort.dispatch(
         {
           ID: command,
+          ClientStartMs: action === 'send' || action === 'new' ? clientStart : undefined,
           ObservedSeq: session?.Seq,
           ProjectID: projectID,
           Isolated: action === 'new' && isolated,
@@ -838,6 +862,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     } finally {
       lock(false)
       recover(false)
+      checkConversation('')
       sending.current = false
       requestAnimationFrame(() => input.current?.focus())
     }

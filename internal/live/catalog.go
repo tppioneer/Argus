@@ -143,7 +143,7 @@ func (s *Service) SearchCatalog(query string) ([]CatalogHit, error) {
 	}
 	for _, id := range s.order {
 		a := s.sessions[id]
-		if a.Planner || a.Detached {
+		if a.Planner || a.Detached || s.projectRemoved(a.ProjectID) {
 			continue
 		}
 		if q == "" {
@@ -203,7 +203,7 @@ func (s *Service) SearchCatalog(query string) ([]CatalogHit, error) {
 			}
 			for _, t := range b.Tasks {
 				id := t.SessionID
-				if id == "" {
+				if id == "" || s.projectRemoved(b.ProjectID) {
 					continue
 				}
 				match(id, "任务", t.Title, t.Question, t.Summary, t.ResultID, b.ID)

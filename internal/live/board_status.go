@@ -144,16 +144,18 @@ func (s *Service) visitBoardMembers(id string, visit func(string, BoardCard)) er
 		c.Key = key
 		c.Title = "会话暂不可用"
 		project := idx.ListProjectID
-		if project == "" {
+		if project == "" || s.projectRemoved(project) {
 			project = idx.Project
 		}
 		if a != nil {
 			project = a.ListProjectID
-			if project == "" {
+			if project == "" || s.projectRemoved(project) {
 				project = a.ProjectID
 			}
 		}
 		switch {
+		case s.projectRemoved(idx.Project) || a != nil && s.projectRemoved(a.ProjectID):
+			c.UnavailableReason = "record"
 		case idx.Removed || a != nil && a.Removed:
 			c.UnavailableReason = "removed"
 		case a != nil && a.Detached:
