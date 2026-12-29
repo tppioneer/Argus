@@ -1,5 +1,7 @@
 # Argus 软件设计 · V0.1.0-mock
 
+调度器维持负载分配，执行器在 turn/start 前用实际模型的原生档位复核每条消息的偏好。 [UI-06 设计](../openspec/changes/codex-effort-context/design.md)
+
 共享窗口承载会话操作，状态以宿主事件为准。 [V3 设计](../openspec/changes/argus-ui-v3/design.md)
 
 Windows 宿主在创建窗口前恢复布局，真实与 Mock 工作区共享显示偏好。 [V2 设计](../openspec/changes/display-window-v2/design.md)

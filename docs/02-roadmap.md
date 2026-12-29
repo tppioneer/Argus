@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## UI-06 · Windows .173
+
+承接 .172。先更新能力发现和逐轮校验，再接入常驻控件与轮询偏好，最后以 Windows 真机宿主和回环服务验证并自动发布体验版。 [UI-06 设计](../openspec/changes/codex-effort-context/design.md)
+
 ## UI-01 至 UI-05 · Windows .168 – .172
 
 按主题、标题栏、侧栏、对话、输入区依次交付。[工单](../openspec/changes/argus-ui-v3/tasks.md) · [验证](../openspec/changes/argus-ui-v3/verification.md) [V3 设计](../openspec/changes/argus-ui-v3/design.md)

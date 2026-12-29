@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+普通会话常驻推理强度和上下文。按原生能力展示档位，自动轮询允许设置偏好，缺失用量显示 --。 [UI-06 设计](../openspec/changes/codex-effort-context/design.md)
+
 V3 窗口、会话状态、结构化阅读与执行中输入区。 [V3 设计](../openspec/changes/argus-ui-v3/design.md)
 
 显示与窗口支持三种阅读排版、四档缩放、拖动项目栏与启动窗口设置。 [V2 设计](../openspec/changes/display-window-v2/design.md)

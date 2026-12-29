@@ -1,5 +1,7 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+普通会话输入区保留推理默认值和上下文空环，轮询下拉标明支持范围。 [UI-06 设计](../openspec/changes/codex-effort-context/design.md)
+
 V3 合并导航，保留 V2 排版与缩放。 [V3 设计](../openspec/changes/argus-ui-v3/design.md)
 
 V2 以均衡 15 / 24.375 为默认值，取代 UI-CHAT-01 的固定行高。 [V2 设计](../openspec/changes/display-window-v2/design.md)
