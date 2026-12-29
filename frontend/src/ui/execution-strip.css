@@ -387,10 +387,24 @@
 .window .effort-popup .effort-reset {position:absolute;right:9px;top:7px;display:grid;place-items:center;color:var(--muted);width:28px;height:28px;border-radius:8px}
 .window .effort-popup .effort-reset:enabled:hover {background:var(--argus-chat-tint);color:var(--accent)}
 .effort-rail {position:relative;margin:3px 6px 0;height:32px;touch-action:none;user-select:none;cursor:pointer}
-.effort-rail:focus-visible {outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
+.effort-rail:focus-visible {outline:none}
+.effort-rail:focus-visible .effort-track {outline:2px solid var(--accent);outline-offset:4px}
 .effort-track,.effort-dot,.effort-thumb {position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:12px}
-.effort-track {width:100%;left:50%;height:6px;background:color-mix(in srgb,var(--muted) 24%,transparent);overflow:hidden}
-.effort-track > i {display:block;height:100%;background:color-mix(in srgb,var(--accent) 50%,transparent)}
+.effort-track {width:calc(100% + 20px);left:50%;height:20px;background:color-mix(in srgb,var(--muted) 24%,transparent);overflow:hidden}
+.effort-track > i {position:relative;display:block;height:100%;overflow:hidden;background:color-mix(in srgb,var(--accent) 84%,var(--argus-chat-surface))}
+.effort-track[data-shimmer] > i {background:linear-gradient(100deg,#2563eb,#088adf 40%,#4e67ed 76%,#775be6)}
+.effort-dot[data-filled] {background:#fffd;border-color:transparent}
+@media (prefers-reduced-motion:no-preference) {
+  .effort-track[data-shimmer] > i::after {
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(106deg,transparent 26%,#6ee7ff66 43%,#fff9 50%,#adceff73 56%,transparent 72%);
+    animation:effort-shimmer 2.65s linear infinite;
+  }
+}
+@keyframes effort-shimmer {
+  from {transform:translateX(-75%)}
+  78%,to {transform:translateX(75%)}
+}
 .effort-dot {width:7px;height:7px;background:var(--muted);border:1px solid var(--argus-chat-surface)}
 .effort-thumb {width:18px;height:18px;background:var(--accent);border:3px solid var(--argus-chat-surface);box-shadow:0 0 0 1px var(--accent),0 2px 4px #0002;pointer-events:none;cursor:grab}
 .effort-hint {display:block;margin:6px 0 1px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}

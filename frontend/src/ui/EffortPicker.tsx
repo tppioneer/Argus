@@ -82,6 +82,8 @@ export function EffortPicker({
   const marked = selected >= 0 ? selected : options.findIndex((o) => o.value === native)
   const index = preview ?? marked
   const last = options.length - 1
+  const level = options[index]?.value.toLowerCase()
+  const shimmer = level === 'ultra' || level === 'persistent' || (last > 0 && index === last)
   const title = options[index]?.label
   const ticks = JSON.stringify(options.map((o) => o.value))
   function cancel() {
@@ -227,13 +229,14 @@ export function EffortPicker({
                   if (!busy && choice) select?.(choice.value)
                 }}
               >
-                <i className="effort-track">
+                <i className="effort-track" data-shimmer={shimmer || undefined}>
                   {index >= 0 && <i style={{ width: offset(index) }} />}
                 </i>
                 {options.map((o, i) => (
                   <span
                     key={o.value}
                     className="effort-dot"
+                    data-filled={i < index || undefined}
                     data-value={o.value}
                     title={o.label}
                     style={{ left: offset(i) }}
