@@ -72,6 +72,7 @@ export function EffortPicker({
             label: '默认',
             value: '',
             description: available ? '沿用原生设置' : '推理强度 · ' + reason,
+            disabled: !available,
           },
           ...options,
         ]}

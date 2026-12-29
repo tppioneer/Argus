@@ -376,6 +376,7 @@
   text-overflow: ellipsis;
 }
 .window .composer .effort-picker .dropdown-trigger[aria-disabled='true'] {
+  opacity: 1;
   color: var(--muted);
   cursor: help;
 }
