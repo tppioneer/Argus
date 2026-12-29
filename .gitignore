@@ -4,3 +4,6 @@
 /Argus-Validation-Runs/
 Thumbs.db
 .DS_Store
+
+# Local Antigravity diagnosis reports
+Argus-AGY-82-*.json

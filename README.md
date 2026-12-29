@@ -1,6 +1,6 @@
 # Argus 实机验证场景
 
-本分支 `validation-scenarios` 单独维护 Windows 客户端的手工与 Computer Use 验收资料。它有独立的 Git 历史，目录里只有操作说明、合成输入和空白记录表。无需编译，不向 main 合并。
+本分支 `validation-scenarios` 单独维护 Windows 客户端的手工与 Computer Use 验收资料。它有独立的 Git 历史，目录中包含操作说明、合成输入、空白记录表和选用的本地诊断工具。无需编译，不向 main 合并。
 
 ## 本地使用
 
@@ -26,10 +26,11 @@ git clone --single-branch --branch validation-scenarios --depth 1 https://github
 | --- | --- | --- |
 | 默认 | [BOT-01 至 BOT-04](scenarios/bot/0.6.0.130/README.md) | 单项委派、五选三、独立执行、后台唤醒和汇总溯源 |
 | 选做 | [BOT-05 至 BOT-07](scenarios/bot/0.6.0.130/README.md) | 按钮对照、执行中追问、定稿后重启恢复 |
+| 待实机复核 | [AGY-82](planned/AGY-82/README.md) | Windows .183 起，Antigravity 普通会话中断时手动导出脱敏回执 |
 | 暂不执行 | [READ-01](planned/READ-01.md) | 后续版本的只读代码检索与证据验证 |
 | 每轮填写 | [验收记录](templates/report.md) | 时间线、会话绑定、证据和结论 |
 
-当前基线为 [Windows 0.6.0.130](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.130) · [产品提交 ed2fab7](https://github.com/tppioneer/Argus/commit/ed2fab7da3d5ac5f8c56937991c5916e782892af) · [设计与受控演练记录](https://github.com/tppioneer/Argus/blob/v0.6.0.130/docs/121-bot-mcp-delivery.md)。本地在线模型的结果必须另行记录。
+Bot 默认套件基线为 [Windows 0.6.0.130](https://github.com/tppioneer/Argus/releases/tag/v0.6.0.130) · [产品提交 ed2fab7](https://github.com/tppioneer/Argus/commit/ed2fab7da3d5ac5f8c56937991c5916e782892af) · [设计与受控演练记录](https://github.com/tppioneer/Argus/blob/v0.6.0.130/docs/121-bot-mcp-delivery.md)。本地在线模型的结果必须另行记录。
 
 ## 后续维护
 
