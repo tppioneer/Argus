@@ -41,32 +41,25 @@
   z-index: 1;
 }
 
-/* Share the appearance row on short screens. Expand only for the live preview. */
-@media (max-height: 740px) and (min-width: 900px) {
-  .scene-appearance:not(:has(.scene-preview)) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 212px;
-    gap: 16px;
-    align-items: start;
-  }
+/* Keep decoration controls below the colour choices, including at 1000 × 600. */
+@media (max-height: 740px) {
   .scene-appearance .scene-picker {
-    margin-top: 0;
+    margin-top: 8px;
   }
-  .scene-appearance:not(:has(.scene-preview)) .scene-picker .pref-row {
-    padding: 10px 13px;
-    gap: 8px;
+  .scene-picker .pref-row small {
+    display: inline;
+    margin-left: 10px;
   }
-  .scene-appearance:not(:has(.scene-preview)) .scene-picker .pref-row small {
-    display: none;
+  .scene-picker .pref-row {
+    min-height: 43px;
+    padding: 4px 15px;
   }
-  .scene-appearance .scene-picker .dropdown,
-  .scene-appearance .scene-picker .dropdown-trigger {
-    width: 100%;
+}
+@media (max-height: 640px) {
+  .scene-appearance .theme-frame {
+    height: 42px;
   }
-  .scene-appearance:has(.scene-preview) .scene-picker {
-    margin-top: 10px;
-  }
-  .scene-appearance .scene-picker .dropdown {
-    max-width: 213px;
+  .scene-appearance .pref-themes button {
+    gap: 4px;
   }
 }
