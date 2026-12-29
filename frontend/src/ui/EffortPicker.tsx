@@ -194,7 +194,6 @@ export function EffortPicker({
             <RotateCcw size={15} />
           </button>
           <strong aria-live="polite">{caption}</strong>
-          <small title={model}>{automatic ? '自动轮询' : model || '本机默认模型'}</small>
           {last >= 0 ? (
             <>
               <div

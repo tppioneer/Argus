@@ -1,6 +1,6 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
-推理滑条支持拖动预览、点击和键盘。Bot 卡片菜单对齐，删除确认默认保留子会话，后台进度独立于已移除的 Bot。 [Windows .185 设计](../openspec/changes/session-and-bot-185/design.md)
+推理浮层仅显示档位、恢复默认和滑条，移除模型名行，轮询提示按需展示。推理滑条支持拖动预览、点击和键盘。Bot 卡片菜单对齐，删除确认默认保留子会话，后台进度独立于已移除的 Bot。 [Windows .185 设计](../openspec/changes/session-and-bot-185/design.md)
 
 Bot 台面左上角切换最近五段活跃对话，保留全部历史跳转和跨段提醒。单段进度独立，浏览不重排，后台不抢焦点。 [Bot 工作台 V3](../openspec/changes/bot-board-v3/design.md)
 

@@ -430,7 +430,11 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
     const button = page.getByRole('button', { name: '推理强度', exact: true })
     await button.click()
     const rail = page.getByRole('slider', { name: '选择推理强度' })
-    await rail.waitFor()
+    // The restored fixture is pinned to gpt-5.4. A CLI may keep it as
+    // the configured default without including it in its public catalog.
+    if (label === 'resume') {
+      await rail.or(page.getByText('当前模型未提供推理档位', { exact: true })).waitFor()
+    } else await rail.waitFor()
     const readyMs = await page.evaluate(() => Math.round(performance.now()))
     const ticks = await rail.locator('.effort-dot').count()
     await capture('codex-effort-' + label)
@@ -439,10 +443,11 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       const rows = await window.wails.Call.ByName(
         'argus.local/desktop/internal/live.Service.ScanAgent', 'codex', '', force,
       )
-      return rows[0]?.ModelProbe
+      return { ...rows[0]?.ModelProbe, fixedLevels: rows[0]?.Reasoning?.['gpt-5.4']?.length ?? 0 }
     }, force)
     console.log('Effort catalog', label, JSON.stringify({ readyMs, ticks, probe }))
-    assert(ticks > 0)
+    if (label === 'resume') assert.equal(ticks, probe.fixedLevels)
+    else assert(ticks > 0)
   }
   const enter = async (page, capture) => {
     page.setDefaultTimeout(30000)
@@ -871,11 +876,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await history.click()
       await page.locator('[data-role=guide]').getByText(guide).waitFor()
       await inspectEffort(page, capture, 'resume')
-      const project = page.locator('aside .project-row').filter({
-        has: page.locator('button.project-create:enabled'),
-      }).first()
-      await project.hover()
-      await project.locator('.project-create').click()
+      await startSession(page)
       await page.locator('.draft .fixed-agent').waitFor()
       await inspectEffort(page, capture, 'after-history', true)
       await history.click()
