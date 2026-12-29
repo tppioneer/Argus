@@ -1,4 +1,8 @@
 # Argus 首版迭代与版本规划
+## Windows .179 · FIX-78
+
+修复 #78 ZCode 续聊占用核验提示和 #77 Windows 首次启动位置。[方案](../openspec/changes/diagnose-zcode-restore-window/design.md) · [验收](../openspec/changes/diagnose-zcode-restore-window/verification.md)
+
 ## Windows .178 · FIX-75
 
 按 #75 独立会话、#71 ZCode 归档、#76 文件预览、#74 续聊进度、#73 台面操作、#72 会话行对齐交付。[方案](../openspec/changes/fix-session-workspace/design.md) · [验收](../openspec/changes/fix-session-workspace/verification.md)

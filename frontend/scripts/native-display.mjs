@@ -150,4 +150,80 @@ export async function nativeDisplay(run) {
     await screens('approval', ['.review .confirm', '.review .reject', '.write-space textarea'])
     console.log('Native WebView2 checks complete', record.measurements.length, 'scale', scale)
   })
+  await verifyStartup(run)
+}
+
+// Read the native window before any resize or drag on each relaunch. Keep
+// all writes in the walkthrough's disposable Windows user profile.
+async function verifyStartup(run) {
+  const sample = async (page, scene) => {
+    const row = await page.evaluate(async () => {
+      const w = window.wails.Window
+      const screen = await w.GetScreen()
+      return {
+        ...(await w.Position()),
+        ...(await w.Size()),
+        maximised: await w.IsMaximised(),
+        screen: screen.ID,
+        work: screen.WorkArea,
+      }
+    })
+    console.log('Window placement', scene, JSON.stringify(row))
+    return row
+  }
+  const setMode = (page, open) =>
+    page.evaluate(async (mode) => {
+      const api = 'argus.local/desktop/internal/storage.LocalData.'
+      const call = window.wails.Call
+      const settings = await call.ByName(api + 'LoadDisplay')
+      await call.ByName(api + 'SaveDisplay', { ...settings, open: mode, width: 1120, height: 680 })
+    }, open)
+  const closeTo = (actual, expected, tolerance = 2) =>
+    assert(Math.abs(actual - expected) <= tolerance, 'placement ' + actual + ' vs ' + expected)
+  const checkMax = (row) => {
+    assert(row.maximised)
+    // Native maximised frames can extend past the work area by the resize border.
+    closeTo(row.x, row.work.X, 18)
+    closeTo(row.y, row.work.Y, 18)
+    closeTo(row.x + row.width, row.work.X + row.work.Width, 18)
+    closeTo(row.y + row.height, row.work.Y + row.work.Height, 18)
+  }
+  let normal
+  function checkNormal(row) {
+    assert(!row.maximised)
+    assert.equal(row.screen, normal.screen)
+    for (const k of ['x', 'y', 'width', 'height']) closeTo(row[k], normal[k])
+  }
+  await run(async (page) => {
+    await setMode(page, 'last')
+    await page.evaluate(async () => {
+      const w = window.wails.Window
+      const area = (await w.GetScreen()).WorkArea
+      const width = Math.min(1060, area.Width), height = Math.min(646, area.Height)
+      await w.SetSize(width, height)
+      await w.SetPosition(area.X + Math.min(57, area.Width - width), area.Y + Math.min(33, area.Height - height))
+    })
+    normal = await sample(page, 'before close')
+  })
+  await run(async (page, click) => {
+    checkNormal(await sample(page, 'reopen normal'))
+    await click('最大化或还原')
+    await page.waitForFunction(() => window.wails.Window.IsMaximised())
+    checkMax(await sample(page, 'before maximised close'))
+  })
+  await run(async (page, click) => {
+    checkMax(await sample(page, 'reopen maximised'))
+    await click('最大化或还原')
+    await page.waitForFunction(async () => !(await window.wails.Window.IsMaximised()))
+    checkNormal(await sample(page, 'restored'))
+    await setMode(page, 'fixed')
+  })
+  await run(async (page) => {
+    const fixed = await sample(page, 'fixed')
+    assert(!fixed.maximised)
+    closeTo(fixed.width, Math.min(1120, fixed.work.Width))
+    closeTo(fixed.height, Math.min(680, fixed.work.Height))
+    await setMode(page, 'max')
+  })
+  await run(async (page) => checkMax(await sample(page, 'max')))
 }

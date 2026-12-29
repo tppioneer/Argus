@@ -869,6 +869,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     const message = text.trim() ? text : attachments.files.length ? '请查看所附文件。' : ''
     if (include && (!message || (action !== 'steer' && !canSend))) return
     const restore = action === 'send' && !!restoreOnSend
+    // A ready ZCode desktop thread still has to acquire its native runtime on each turn.
+    const awaitDesktop =
+      action === 'send' &&
+      ready &&
+      agentId === 'zcode' &&
+      !!session?.Namespace &&
+      /[\\/]ZCode\.exe$/i.test(program)
     recover(restore)
     sending.current = true
     lock(true)
@@ -904,7 +911,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           Program: program,
           Directory: directory,
         },
-        restore,
+        restore || awaitDesktop,
       )
       if (action === 'new' && effort) {
         const nextKey = JSON.stringify([projectID + '/' + next, agentId, program, effortModel])

@@ -301,7 +301,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 	if c.Action == "new" || c.Action == "send" {
 		a.attachment = attachment
 		if c.attempt != nil {
-			c.attempt.receipt = make(chan string, 1)
+			c.attempt.receipt = make(chan sendOutcome, 1)
 		}
 		s.sendExternal(a, text, c.Files, c.attempt)
 	}

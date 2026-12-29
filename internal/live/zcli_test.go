@@ -151,9 +151,18 @@ func checkZRuntime(t *testing.T, exe string, desktop bool) {
 		}
 		c.ID = uid()
 		c.Action = act
-		id, e := s.Dispatch(c)
-		if e != nil {
-			t.Fatal(act, e)
+		var id string
+		if desktop && act == "send" {
+			receipt := s.ResumeAndSend(c)
+			if receipt.Problem != "" {
+				t.Fatal(act, receipt.Problem)
+			}
+			id = receipt.ID
+		} else {
+			id, e = s.Dispatch(c)
+			if e != nil {
+				t.Fatal(act, e)
+			}
 		}
 		c.Session = id
 		if act == "close" || act == "resume" {

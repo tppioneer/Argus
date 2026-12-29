@@ -185,7 +185,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 			}
 			a.failRestore(reason)
 			s.commit(a, nil)
-			n.attempt.resolve(a.Notice)
+			n.attempt.resolve(reason) // ResumeAndSend adds the draft and delivery status.
 			return
 		}
 		// A refused restore or pre-send ownership check must not extend

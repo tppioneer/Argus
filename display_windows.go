@@ -33,9 +33,10 @@ func openMainWindow(app *application.App, db *storage.Service) {
 	} else if d.Open == "fixed" {
 		opts.Width, opts.Height = d.Width, d.Height
 	}
-	if d.Open == "max" || (restore && p.Maximised) {
-		opts.StartState = application.WindowStateMaximised
-	}
+	// Wails 3.1 applies StartState before its final screen positioning.
+	// Establish the normal placement first, before Windows saves the restore rect.
+	maximise := d.Open == "max" || (restore && p.Maximised)
+	opts.Hidden = maximise
 	if screen != nil {
 		opts.Screen = screen
 		area := screen.WorkArea
@@ -49,8 +50,22 @@ func openMainWindow(app *application.App, db *storage.Service) {
 	}
 	opts.MinWidth, opts.MinHeight = min(1000, opts.Width), min(600, opts.Height)
 	p.X, p.Y, p.Width, p.Height = opts.X, opts.Y, opts.Width, opts.Height
-	p.Maximised = opts.StartState == application.WindowStateMaximised
+	p.Maximised = maximise
 	win := app.Window.NewWithOptions(opts)
+	// ApplicationStarted runs after the window manager is active. NewWithOptions
+	// completes native placement synchronously. Correct any rounding from creation
+	// on a monitor with a different DPI while the window is still normal.
+	if screen != nil {
+		normal := application.Rect{X: screen.WorkArea.X + opts.X, Y: screen.WorkArea.Y + opts.Y, Width: opts.Width, Height: opts.Height}
+		if win.Bounds() != normal && !win.IsMaximised() {
+			win.SetBounds(normal)
+		}
+	}
+	if maximise {
+		win.Maximise()
+		// Show also enables WebView2 visibility when navigation completes.
+		win.Show()
+	}
 	// WebView visibility does not always track the native window on minimise.
 	for _, event := range []events.WindowEventType{events.Common.WindowMinimise, events.Common.WindowUnMinimise, events.Common.WindowRestore, events.Common.WindowMaximise} {
 		win.OnWindowEvent(event, func(*application.WindowEvent) { app.Event.Emit("argus:minimised", win.IsMinimised()) })

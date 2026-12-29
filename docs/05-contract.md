@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+ResumeAndSend 沿用 SendReceipt 的 ID 和 Problem 字段。ZCode 桌面原会话在就绪或离线状态均可使用。仅同一线程明确接受本轮才返回成功，未提交与结果待核对分别提示。 [Windows .179 设计](../openspec/changes/diagnose-zcode-restore-window/design.md)
+
 Desktop 新增 ArchiveBoardSession(board,revision,id,seq,reason)，沿用 ArchiveOne 的归档范围与时序回执。宿主在命令执行期间发送 argus:send-stage，载荷示例 `{"command":"op-00123","stage":"restore"}`，阶段为 check、history、restore、submit。前端仅使用进行中的命令 ID，收到结果后清空。 [Windows .178 设计](../openspec/changes/fix-session-workspace/design.md)
 
 LiveItem 可选 ACPReceipt 示例 `{"Request":5,"Stage":"receipt","Reason":"end_turn","ElapsedMs":312}`，进程提前退出且可得时附 ExitCode。attention.Service 暴露 Badge(count) 和 Pending(id, project, title)。argus:decision 传待决定 ID，argus:minimised 传布尔值。 [Windows .176 设计](../openspec/changes/attention-and-scenes/design.md)

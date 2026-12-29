@@ -325,7 +325,9 @@ func (s *Service) prepareNativeSend(c *Command) error {
 	a := s.sessions[c.Session]
 	joining := a != nil && a.link != nil && a.link.warm && c.Agent == "codex" && (a.State == "connecting" || a.State == "ready")
 	if c.attempt != nil {
-		if a == nil || a.Planner || (!joining && a.State != "offline") || a.NativeState == "deleted" || a.NativeState == "archived" || a.NativeState == "missing" || a.NativeState == "unavailable" || a.Imported && a.Namespace == "" || a.archiving || a.ExecutionID != "" {
+		// A ready desktop binding still launches a fresh ZCode runtime per turn.
+		readyDesktop := a != nil && a.State == "ready" && c.Agent == "zcode" && a.Namespace != "" && a.Program == c.Program && zDesktopLayout(a.Program)
+		if a == nil || a.Planner || (!joining && !readyDesktop && a.State != "offline") || a.NativeState == "deleted" || a.NativeState == "archived" || a.NativeState == "missing" || a.NativeState == "unavailable" || a.Imported && a.Namespace == "" || a.archiving || a.ExecutionID != "" {
 			s.mu.Unlock()
 			return errors.New("请先核对原线程状态")
 		}
@@ -374,7 +376,7 @@ func (s *Service) prepareNativeSend(c *Command) error {
 		if profile.space() != namespace {
 			return errZSource
 		}
-		if err = profile.checkSession(ctx, thread, c.Directory, 0, nil); err != nil {
+		if err = s.checkZ(ctx, profile, "续聊预检", thread, c.Directory, 0, nil); err != nil {
 			return err
 		}
 	}

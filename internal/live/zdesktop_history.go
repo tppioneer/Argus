@@ -26,7 +26,6 @@ func (n zNotice) Error() string { return string(n) }
 const (
 	errZLocal      zNotice = "Argus 正在处理同一 ZCode 会话，请等当前任务结束后重试"
 	errZBusy       zNotice = "其他 ZCode 进程仍持有此会话，请在原端释放该会话后重试"
-	errZOwner      zNotice = "无法核实 ZCode 会话的持有进程，请检查进程状态和访问权限后重试"
 	errZPending    zNotice = "ZCode 恢复后仍有待处理输入，请先在原端核对消息队列"
 	errZActive     zNotice = "ZCode 原会话仍有执行中或待处理的任务，请在原端核对后继续"
 	errZChanged    zNotice = "原会话已更新，请同步并核对最新消息后再发送"
@@ -44,11 +43,20 @@ func (i zDesktop) dbPath() string { return filepath.Join(i.base, ".zcode", "cli"
 // does not migrate, repair or insert rows in a ZCode database.
 func (i zDesktop) readDB(ctx context.Context, fn func(*sql.Tx) error) error {
 	if !regularProgram(i.dbPath()) {
-		return zNotice("未找到 ZCode 原生会话库，请核对桌面版数据目录")
+		f := &zCheckFailure{step: "database.stat", source: "os", kind: "missing", notice: "未找到 ZCode 原生会话库，请核对桌面版数据目录"}
+		if path := i.dbPath(); filepath.IsAbs(path) && !strings.HasPrefix(path, `\\`) {
+			if _, err := os.Lstat(path); err != nil {
+				f.code = zSystemCode(err)
+				if !errors.Is(err, os.ErrNotExist) {
+					f.kind, f.notice = "read", "无法访问 ZCode 原生会话库，请核对桌面版数据目录和读取权限"
+				}
+			}
+		}
+		return f
 	}
 	err := readNativeDB(ctx, i.dbPath(), fn)
 	if err != nil && !isZNotice(err) {
-		return errZRecord
+		return zDBFailure(ctx, "database.open", err)
 	}
 	return err
 }
@@ -218,13 +226,13 @@ func (i zDesktop) checkSession(ctx context.Context, thread, dir string, own int,
 		}
 		rows, e := tx.QueryContext(ctx, "SELECT process_id FROM session_runtime_presence WHERE session_id=?", thread)
 		if e != nil {
-			return errZOwner
+			return zDBFailure(ctx, "presence.query", e)
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var pid int
-			if rows.Scan(&pid) != nil || pid <= 0 || uint64(pid) > 1<<32-1 {
-				return errZOwner
+			if err := rows.Scan(&pid); err != nil || pid <= 0 || uint64(pid) > 1<<32-1 {
+				return zDBFailure(ctx, "presence.pid", err)
 			}
 			if pid == own {
 				continue
@@ -233,13 +241,13 @@ func (i zDesktop) checkSession(ctx context.Context, thread, dir string, own int,
 				return err
 			}
 		}
-		if rows.Err() != nil {
-			return errZOwner
+		if err := rows.Err(); err != nil {
+			return zDBFailure(ctx, "presence.rows", err)
 		}
 		if own > 0 {
 			var held bool
-			if tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM session_input WHERE session_id=? AND status='admitted')", thread).Scan(&held) != nil {
-				return errZRecord
+			if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM session_input WHERE session_id=? AND status='admitted')", thread).Scan(&held); err != nil {
+				return zDBFailure(ctx, "input.query", err)
 			}
 			if held {
 				return errZPending
@@ -248,6 +256,9 @@ func (i zDesktop) checkSession(ctx context.Context, thread, dir string, own int,
 		if prior != nil {
 			r := nativeRow{thread: thread}
 			if e = zReadDialogue(ctx, tx, &r, link.revert); e != nil {
+				if !isZNotice(e) {
+					return zDBFailure(ctx, "history.read", e)
+				}
 				return e
 			}
 			if len(prior) != len(r.items) {

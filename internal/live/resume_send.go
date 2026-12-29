@@ -9,13 +9,19 @@ import (
 // The attempt and revision are host-only and never serialized to SQLite.
 type resumeAttempt struct {
 	revision int64
-	receipt  chan string
+	receipt  chan sendOutcome
 }
 
-func (r *resumeAttempt) resolve(problem string) {
+type sendOutcome struct {
+	problem   string
+	uncertain bool
+}
+
+func (r *resumeAttempt) resolve(problem string) { r.finish(sendOutcome{problem: problem}) }
+func (r *resumeAttempt) finish(outcome sendOutcome) {
 	if r != nil && r.receipt != nil {
 		select {
-		case r.receipt <- problem:
+		case r.receipt <- outcome:
 		default:
 		}
 	}
@@ -49,9 +55,12 @@ func (s *Service) ResumeAndSend(c Command) SendReceipt {
 	}
 	if c.attempt.receipt != nil {
 		select {
-		case why := <-c.attempt.receipt:
-			if why != "" {
-				return unsent(why)
+		case result := <-c.attempt.receipt:
+			if result.uncertain {
+				return uncertain
+			}
+			if result.problem != "" {
+				return unsent(result.problem)
 			}
 		case <-time.After(60 * time.Second):
 			return uncertain

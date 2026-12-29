@@ -13,7 +13,7 @@ func zDesktopVersion(string) string { return "" }
 func checkZProcess(pid int) error {
 	p, err := os.FindProcess(pid)
 	if err != nil {
-		return errZOwner
+		return zProcessFailure("process.open", err)
 	}
 	defer p.Release()
 	err = p.Signal(syscall.Signal(0))
@@ -21,7 +21,7 @@ func checkZProcess(pid int) error {
 	case errors.Is(err, os.ErrProcessDone), errors.Is(err, syscall.ESRCH):
 		return nil
 	case err != nil:
-		return errZOwner
+		return zProcessFailure("process.state", err)
 	default:
 		return errZBusy
 	}

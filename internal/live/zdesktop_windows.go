@@ -14,25 +14,33 @@ import (
 // Hold one handle for both checks. A PID from a previous desktop
 // instance may now refer to a completely different Windows program.
 func checkZProcess(pid int) error {
-	h, err := windows.OpenProcess(windows.SYNCHRONIZE|windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
 	if err == windows.ERROR_INVALID_PARAMETER {
 		return nil
 	}
 	if err != nil {
-		return errZOwner
+		return zProcessFailure("process.open", err)
 	}
 	defer windows.CloseHandle(h)
-	state, err := windows.WaitForSingleObject(h, 0)
-	if err != nil {
-		return errZOwner
+	// SYNCHRONIZE is unnecessary for GetExitCodeProcess and may be denied
+	// even when the runtime permits the limited query access we actually need.
+	const stillActive = 259
+	var exit uint32
+	if err = windows.GetExitCodeProcess(h, &exit); err != nil {
+		return zProcessFailure("process.state", err)
 	}
-	if state == windows.WAIT_OBJECT_0 {
+	if exit != stillActive {
 		return nil
 	}
 	var buf [32768]uint16
 	size := uint32(len(buf))
-	if windows.QueryFullProcessImageName(h, 0, &buf[0], &size) != nil || size == 0 {
-		return errZOwner
+	err = windows.QueryFullProcessImageName(h, 0, &buf[0], &size)
+	// A runtime may exit between the state check and the image query.
+	if again := windows.GetExitCodeProcess(h, &exit); again == nil && exit != stillActive {
+		return nil
+	}
+	if err != nil || size == 0 {
+		return zProcessFailure("process.image", err)
 	}
 	image := strings.ToLower(filepath.Base(windows.UTF16ToString(buf[:size])))
 	// Retain the exclusion for all supported native hosts, including

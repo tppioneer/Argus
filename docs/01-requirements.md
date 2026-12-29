@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+重开时恢复窗口位置与最大化状态。ZCode 桌面续聊核验失败时区分占用、记录读取和进程查询，并保护未发送的输入。 [Windows .179 设计](../openspec/changes/diagnose-zcode-restore-window/design.md)
+
 选中 worktree 后，首轮请求就使用实际独立检出。ZCode 同步尊重桌面归档。预览支持行号，侧栏对齐并显示续聊进度，台面单卡可直接取消关联或归档。 [Windows .178 设计](../openspec/changes/fix-session-workspace/design.md)
 
 Antigravity 引导应等待独立回执。后台完成按未读会话计数，新决定失焦时通知。主会话可独立装扮，默认关闭。 [Windows .176 设计](../openspec/changes/attention-and-scenes/design.md)

@@ -25,7 +25,7 @@ type zPeer struct {
 	access       string
 	native       bool
 	desktop      bool
-	beforeSwitch func() error
+	beforeSwitch func(string) error
 	worker       object
 	permit       func(json.RawMessage, json.RawMessage) any
 	pipe         *acpClient
@@ -277,7 +277,7 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 	}
 	if want != "" && (want != current || p.effort != "" && snap.Settings.Model.Current.Options.ReasoningLevel != p.effort) {
 		if p.beforeSwitch != nil {
-			if err := p.beforeSwitch(); err != nil {
+			if err := p.beforeSwitch("切换模型前"); err != nil {
 				return snap, err
 			}
 		}
@@ -294,7 +294,7 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 	// it on the sending connection and verify that connection's subscription.
 	if p.access != "" && p.access != permission {
 		if p.beforeSwitch != nil {
-			if err := p.beforeSwitch(); err != nil {
+			if err := p.beforeSwitch("切换权限前"); err != nil {
 				return snap, err
 			}
 		}
@@ -436,7 +436,7 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 					return "", errZLocal
 				}
 				defer zThreadOwners.Delete(key)
-				if err = profile.checkSession(ctx, n.thread, workspace, 0, n.prior); err != nil {
+				if err = s.checkZ(ctx, profile, "恢复原会话前", n.thread, workspace, 0, n.prior); err != nil {
 					return "", err
 				}
 			}
@@ -485,7 +485,9 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	}
 	z := zPeer{pipe: c, desktop: desktop, native: true, access: n.access, effort: n.effort}
 	if personal && n.thread != "" {
-		z.beforeSwitch = func() error { return profile.checkSession(ctx, n.thread, workspace, c.proc.Process.Pid, nil) }
+		z.beforeSwitch = func(phase string) error {
+			return s.checkZ(ctx, profile, phase, n.thread, workspace, c.proc.Process.Pid, nil)
+		}
 	}
 	if n.worker {
 		if !zWorkerSupported(n.version, desktop) || n.namespace != "" {
@@ -509,7 +511,7 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 		return "", e
 	}
 	if personal && n.thread != "" {
-		if e = profile.checkSession(ctx, n.thread, workspace, c.proc.Process.Pid, n.prior); e != nil {
+		if e = s.checkZ(ctx, profile, "提交消息前", n.thread, workspace, c.proc.Process.Pid, n.prior); e != nil {
 			return "", e
 		}
 	}
@@ -704,14 +706,17 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	}
 	// After this point a transport failure cannot prove non-delivery.
 	n.promptSent = true
-	n.submitPrompt()
+	attempt := n.attempt
+	n.attempt = nil
 	e = z.call("session/send", object{"sessionId": n.thread, "content": n.text, "inputId": n.identity}, &ack)
-	if e != nil {
-		return "", e
-	}
-	if !ack.Accepted || ack.SessionID != n.thread {
+	if e != nil || !ack.Accepted || ack.SessionID != n.thread {
+		attempt.finish(sendOutcome{uncertain: true})
+		if e != nil {
+			return "", e
+		}
 		return "", stale
 	}
+	attempt.resolve("")
 	for terminal == "" {
 		if e = z.read("", nil); e != nil {
 			return "", e

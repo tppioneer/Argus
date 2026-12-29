@@ -48,7 +48,7 @@ func (i zDesktop) lookupZSession(ctx context.Context, tx *sql.Tx, thread string,
 	case errors.Is(err, sql.ErrNoRows):
 		return r, errZMissing
 	case err != nil:
-		return r, errZRecord
+		return r, zDBFailure(ctx, "session.lookup", err)
 	case deleted:
 		return r, errZDeleted
 	case archived:
