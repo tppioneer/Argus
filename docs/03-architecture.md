@@ -1,5 +1,7 @@
 # Argus 软件设计 · V0.1.0-mock
 
+压缩历史证明限于已验证连接。项目移除原子解除同步，保留原 ID 与外键。 [设计与验收](../openspec/changes/resume-and-remove/design.md)
+
 按实际模型和当前会话的原生声明校验偏好。ACP 共享事件适配，Run 与 ZCode 独立核对窗口。 [统一设计](../openspec/changes/unify-agent-effort/design.md)
 
 调度器维持负载分配，执行器在 turn/start 前用实际模型的原生档位复核每条消息的偏好。 [UI-06 设计](../openspec/changes/codex-effort-context/design.md)

@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+RemoveProject(projectID) 成功后刷新项目集合。Timing 增加核对路径和耗时，前端只记录匿名相对时长。 [设计与验收](../openspec/changes/resume-and-remove/design.md)
+
 五款 Agent 共用 Effort、EffortModel、Reasoning、Context，新增可选 ContextWindows，示例 `{"local/tiny":64000}`。 [统一设计](../openspec/changes/unify-agent-effort/design.md)
 
 UI-06 沿用可选字段。示例 `{"EffortModel":"auto","Effort":"high"}` 表示自动轮询偏好，固定模式将 auto 换成模型 ID。仅实际模型声明支持时传出 `{"effort":"high"}`。上下文示例 `{"Used":46512,"Capacity":258400}`。 [UI-06 设计](../openspec/changes/codex-effort-context/design.md)
