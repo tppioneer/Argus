@@ -141,3 +141,13 @@ export type Conversation = {
   Batches: string[] | null
   Messages: BotMessage[] | null
 }
+
+export type BotReference = {
+  BotID: string
+  ConversationID: string
+  MessageID: string
+  Part: 'body' | 'receipt' | 'finding'
+  Index: number
+  Ref: string
+  SessionID: string
+}

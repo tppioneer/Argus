@@ -1122,3 +1122,34 @@ dialog[open]:has(> .bot-editor) {
 .cleanup-progress summary,.cleanup-progress button {cursor:pointer;color:var(--accent)}
 .cleanup-progress details > div {display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:10px 0 0;border-top:var(--rule);margin-top:10px;overflow-wrap:anywhere}
 .cleanup-progress small {color:var(--muted)}
+
+.project-bots[data-reading='true'] {
+  --drawer: min(46%, 560px);
+}
+.bot-source-preview {
+  position: absolute;
+  inset: 59px 0 0 auto;
+  width: var(--drawer);
+  z-index: 3;
+  display: flex;
+  background: var(--argus-chat-bg);
+}
+.bot-source-preview > .inspector.live-diff { flex: 1; width: 100%; }
+@media (max-width: 1080px) {
+  .project-bots[data-reading='true'] { padding-right: 0; }
+  .project-bots[data-reading='true'] > .review-bar { margin-right: 0; }
+  .bot-source-preview { width: min(100%, 520px); box-shadow: -8px 0 28px #0001; }
+}
+.project-bots .bot-scroll .message-link .guide {
+  padding: 1px 3px;
+  border-radius: 4px;
+  background: transparent;
+  font-size: inherit;
+  color: var(--accent);
+  gap: 4px;
+}
+.project-bots .bot-scroll .message-link .guide:hover {
+  background: var(--argus-chat-tint);
+  text-decoration: underline;
+}
+.project-bots .bot-scroll .message-link .guide svg { flex: none; }

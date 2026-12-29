@@ -105,6 +105,7 @@ func TestTaskWorkspace(t *testing.T) {
 			t.Fatal("preview", e)
 		}
 	}
+	verifyBotReferences(t, s, b, a, x)
 	if e = os.Remove(pathRef); e != nil {
 		t.Fatal(e)
 	}
@@ -215,4 +216,39 @@ func TestStandaloneWorkspace(t *testing.T) {
 	if err != nil || string(original) != "local edit" || git("branch", "--show-current") != "main" {
 		t.Fatal("preserve original")
 	}
+}
+
+// The discussion and the task cite the same name. Read the original project
+// for the discussion and the checked-out task revision for the receipt/report.
+func verifyBotReferences(t *testing.T, s *Service, b Batch, a *session, change Change) {
+	t.Helper()
+	check := func(e error) {
+		t.Helper()
+		if e != nil {
+			t.Fatal(e)
+		}
+	}
+	q := BotReference{BotID: b.BotID, ConversationID: b.ConversationID, MessageID: uid(), Part: "body", Ref: "sum.js#L1"}
+	_, err := s.db.Exec("INSERT INTO bot_messages(id,conversation,kind,body) VALUES(?,?,'discussion',?)", q.MessageID, q.ConversationID, "[实现](sum.js#L1)")
+	check(err)
+	read := func(want string) {
+		t.Helper()
+		page, e := s.OpenBotReference(q)
+		check(e)
+		if page.Text != want || page.Line != 1 || page.Path != "sum.js" {
+			t.Fatal("incorrect Bot source", page)
+		}
+	}
+	read(change.Before)
+	q.MessageID = uid()
+	refs := []Evidence{{SessionID: a.ID, TaskID: a.TaskID, Title: "登录回调", ExecutionID: uid(), ResultID: uid()}}
+	report := citedReport{Sources: refs, Findings: []Finding{{Kind: "fact", Text: "见 sum.js#L1", Refs: refs}}}
+	_, err = s.db.Exec("INSERT INTO bot_messages(id,conversation,kind,body,ref) VALUES(?,?,'summary',?,?)", q.MessageID, q.ConversationID, "已核对 1 项执行回执。\n• 登录回调 · Codex · 已分析\n见 sum.js#L1", b.ID)
+	check(err)
+	_, err = s.db.Exec("INSERT INTO bot_wakes(id,batch,conversation,condition,selection,state,summary) VALUES(?,?,?,'results','[]','complete',?)", q.MessageID, b.ID, q.ConversationID, string(encode(report)))
+	check(err)
+	q.Part = "receipt"
+	read(change.After)
+	q.Part = "finding"
+	read(change.After)
 }

@@ -1,3 +1,4 @@
+import { useBotReferences } from './BotReferences.js'
 import { DraftActions, DraftInput, useComposerDraft } from './ComposerDraft.js'
 import { CleanupProgress, RemoveBotDialog } from './BotCleanup.js'
 import { useBotPort } from './BotPort.js'
@@ -296,6 +297,9 @@ export function ProjectBots(props: Props) {
     batch?.State,
     jump,
   ])
+  const references = useBotReferences(
+    visible && bot ? bot.ID : '', thread, drawer, () => panel(''), report,
+  )
   if (!visible) return null
   const options = programs.map((value, i) => ({
     value,
@@ -506,7 +510,8 @@ export function ProjectBots(props: Props) {
   }
   return (
     <main
-      data-panel={drawer === '项目任务'}
+      data-panel={drawer === '项目任务' || references.reading}
+      data-reading={references.reading}
       className={bot ? 'project-bots ' + (!chatting ? 'bot-home' : '') : 'wb-gallery bot-gallery'}
     >
       {!bot && (
@@ -704,6 +709,7 @@ export function ProjectBots(props: Props) {
           }}
         />
       )}
+      {bot && references.content}
       {bot && drawer && (
         <BotDrawer
           mode={drawer}
@@ -752,6 +758,7 @@ export function ProjectBots(props: Props) {
               onScroll={(e) => rememberPosition(e.currentTarget)}
             >
               <BotTranscript
+                link={references.visit}
                 visit={(sid) => props.pick(bot.ProjectID, sid)}
                 name={bot.Name}
                 messages={conversation?.Messages}

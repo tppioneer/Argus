@@ -1,4 +1,5 @@
-import { LiveReply } from './LiveReply.js'
+import type { OpenLink } from './BotReferences.js'
+import { LiveReply, linkedText } from './LiveReply.js'
 import { CopyText } from './MessageParts.js'
 import './bot-markdown.css'
 import { BotChanges } from './BotChanges.js'
@@ -186,7 +187,15 @@ export function BotDrawer({
 }
 import type { BotMessage } from '../client/projectBots.js'
 import { Mascot } from './BotHome.js'
-import { Fragment, type ReactNode, useState } from 'react'
+import {
+  Fragment,
+  type ReactNode,
+  useState,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  type ComponentProps,
+} from 'react'
 type Source = NonNullable<BotMessage['Sources']>[number]
 const sourceKey = (r: Source) => JSON.stringify([r.TaskID, r.ExecutionID, r.ResultID, r.SessionID])
 function sourceIndex(message: BotMessage) {
@@ -200,7 +209,19 @@ function sourceIndex(message: BotMessage) {
   }
   return (r: Source) => numbers.get(sourceKey(r))
 }
+// The journal refreshes while tasks run. Keep the Markdown parser memoized
+// for unchanged replies, but dispatch clicks against the latest evidence.
+function BotReply({ visit, ...props }: ComponentProps<typeof LiveReply>) {
+  const latest = useRef(visit)
+  useLayoutEffect(() => {
+    latest.current = visit
+  }, [visit])
+  const follow = useCallback((path: string) => latest.current?.(path), [])
+  return <LiveReply {...props} visit={visit ? follow : undefined} />
+}
+
 export function BotTranscript({
+  link,
   visit,
   name,
   messages,
@@ -211,6 +232,7 @@ export function BotTranscript({
   batchID,
   children,
 }: {
+  link: OpenLink
   batchID?: string
   children: ReactNode
   name: string
@@ -255,7 +277,7 @@ export function BotTranscript({
           <Fragment key={m.ID}>
             {m.Kind === 'user' ? (
               <div className="bot-user" key={m.ID}>
-                {m.Body}
+                {linkedText(m.Body, (path) => link(m, path))}
               </div>
             ) : (
               <div className="bot-bubble" key={m.ID}>
@@ -335,7 +357,10 @@ export function BotTranscript({
                           )}
                           {row.includes('\n') && (
                             <div className="bot-excerpt">
-                              <LiveReply text={row.split('\n').slice(1).join('\n')} />
+                              <BotReply
+                                visit={(path) => link(m, path, 'receipt', i)}
+                                text={row.split('\n').slice(1).join('\n')}
+                              />
                             </div>
                           )}
                         </div>
@@ -359,7 +384,8 @@ export function BotTranscript({
                               }
                             </strong>
                             <div className="finding-body">
-                              <LiveReply
+                              <BotReply
+                                visit={(path) => link(m, path, 'finding', i)}
                                 text={f.Text}
                                 citations={
                                   f.Refs.length ? (
@@ -407,7 +433,17 @@ export function BotTranscript({
                   </div>
                 ) : (
                   <div className={streaming ? 'bot-text bot-stream' : 'bot-text'}>
-                    {discussion ? <LiveReply text={m.Body} streaming={streaming} /> : m.Body}
+                    {discussion ? (
+                      <BotReply
+                        text={m.Body}
+                        streaming={streaming}
+                        visit={streaming ? undefined : (path) => link(m, path)}
+                      />
+                    ) : m.Kind === 'query' ? (
+                      linkedText(m.Body, (path) => link(m, path))
+                    ) : (
+                      m.Body
+                    )}
                   </div>
                 )}
                 {m.Kind === 'clarify' && before && m === visible.at(-1) && (

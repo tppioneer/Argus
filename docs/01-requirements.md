@@ -1,5 +1,9 @@
 # Argus 首版需求与验收清单
 
+## BV5-18 · Windows .186 · Bot 对话链接
+
+Bot 主对话、回执及汇总可点击代码、网页和 Markdown 引用，保留复制与来源跳转。 [技术设计](../openspec/changes/bot-references/design.md)
+
 新建与续聊可在输入框就地检测并选择推理档位。删除 Bot 可选后台归档历史子会话。 [Windows .185 设计](../openspec/changes/session-and-bot-185/design.md)
 
 创建 Bot 自动建同名台面。只在我的 Bot 新开对话。最近五段参与首页统计，全部主对话参与待回复提醒。 [Bot 工作台 V3](../openspec/changes/bot-board-v3/design.md)

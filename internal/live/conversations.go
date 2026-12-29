@@ -141,14 +141,7 @@ func (s *Service) BotConversations(bot string) ([]Conversation, error) {
 			return nil, e
 		}
 		c := &out[index[id]]
-		if findings != "" {
-			var report citedReport
-			if strings.HasPrefix(findings, "[") { // BV5-15 retained cited findings only.
-				_ = json.Unmarshal([]byte(findings), &m.Findings)
-			} else if json.Unmarshal([]byte(findings), &report) == nil {
-				m.Sources, m.Findings = report.Sources, report.Findings
-			}
-		}
+		m.readFindings(findings)
 		c.Messages = append(c.Messages, m)
 	}
 	// Planner sessions are private. Expose only the current visible answer,
@@ -238,4 +231,16 @@ func (s *Service) DeleteBotConversation(project, bot, id string, revision, batch
 		return errors.New("对话已变化，或仍有任务、决定或汇总未结束，请稍后重试")
 	}
 	return nil
+}
+
+func (m *BotMessage) readFindings(findings string) {
+	if findings == "" {
+		return
+	}
+	var report citedReport
+	if strings.HasPrefix(findings, "[") { // BV5-15 retained cited findings only.
+		_ = json.Unmarshal([]byte(findings), &m.Findings)
+	} else if json.Unmarshal([]byte(findings), &report) == nil {
+		m.Sources, m.Findings = report.Sources, report.Findings
+	}
 }

@@ -461,6 +461,13 @@ export function botFixture(scene: number) {
           if (i >= 0) threads.splice(i, 1)
           break
         }
+        case 'OpenBotReference': {
+          const { Ref } = args[0] as import('../client/projectBots.js').BotReference
+          if (/^(https?:|localhost:|[0-9.]+:)|\.md(?:$|#)/i.test(Ref))
+            throw new Error('本地演示不会启动外部应用，可复制链接。')
+          result = { Path: Ref.split('#')[0], Text: '// 模拟预览 · 未读取本机文件\nexport const ready = true', Line: 2 }
+          break
+        }
         case 'BotConversations':
           result = threads.filter((c) => c.BotID === args[0])
           break

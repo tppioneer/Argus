@@ -1,5 +1,9 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+## BV5-18 · Windows .186 · Bot 对话链接
+
+OpenBotReference({BotID,ConversationID,MessageID,Part,Index,SessionID,Ref}) 返回 Reference{External,Path,Text,Line?}。Part 为 body、receipt 或 finding，Index 从零开始。SessionID 仅用于已引用的子会话。服务端回查原文和归属。 [技术设计](../openspec/changes/bot-references/design.md)
+
 ScanAgent 增加目录诊断和可确认的默认档位。PreviewBotCleanup 返回确认范围，DeleteBotAndArchive 提交预览令牌，BotCleanups 返回逐批结果，RetryBotCleanup 仅重试本批失败项。 [Windows .185 设计](../openspec/changes/session-and-bot-185/design.md)
 
 ProjectBots 和 SaveBot 返回关联的 BoardID，Board 增加 BotID、ProjectName。EnsureBotBoard(botID) 显式补建或取回台面 ID。ReadBotBoard(boardID, conversationID) 返回最近五段 Recent、选中段 Current、该段 Cards 与跨段 Waiting。未指定段时默认选最近一段。空台面返回 `{"Recent":[],"Current":null,"Cards":[],"Waiting":[]}`。Cards 可附显式 DTS 编号 Ticket。Waiting 按 Topic 和子会话 Key 定位，BotDecisions 按 BotID、Topic、TopicTitle 补充派发前的业务请求，使用原决定 ID 跳转。BoardCounts 的 Bot 项增加 recent 数量，四组状态按最近五段去重。 [Bot 工作台 V3](../openspec/changes/bot-board-v3/design.md)

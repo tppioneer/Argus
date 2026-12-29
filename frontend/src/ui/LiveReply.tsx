@@ -58,6 +58,24 @@ function attachCitations() {
   }
 }
 
+export function linkedText(value: ReactNode, visit?: (path: string) => void): ReactNode {
+  if (!visit) return value
+  if (typeof value === 'string') {
+    return value.split(link).map((t, i) =>
+      i % 2 ? (
+        <MessageLink key={i} value={t} visit={visit}>
+          {t}
+        </MessageLink>
+      ) : (
+        t
+      ),
+    )
+  }
+  return Array.isArray(value)
+    ? value.map((x, i) => (typeof x === 'string' ? <span key={i}>{linkedText(x, visit)}</span> : x))
+    : value
+}
+
 export const LiveReply = memo(function LiveReply({
   text,
   visit,
@@ -69,22 +87,7 @@ export const LiveReply = memo(function LiveReply({
   visit?: (path: string) => void
   streaming?: boolean
 }) {
-  const pieces = (v: React.ReactNode): React.ReactNode =>
-    !visit
-      ? v
-      : typeof v === 'string'
-        ? v.split(link).map((t, i) =>
-            i % 2 ? (
-              <MessageLink key={i} value={t} visit={visit}>
-                {t}
-              </MessageLink>
-            ) : (
-              t
-            ),
-          )
-        : Array.isArray(v)
-          ? v.map((x, i) => <span key={i}>{typeof x === 'string' ? pieces(x) : x}</span>)
-          : v
+  const pieces = (value: ReactNode) => linkedText(value, visit)
   return (
     <article className="live-rich">
       <Markdown
@@ -134,6 +137,8 @@ export const LiveReply = memo(function LiveReply({
             </div>
           ),
           p: ({ children }) => <p>{pieces(children)}</p>,
+          li: ({ node: _node, children, ...props }) => <li {...props}>{pieces(children)}</li>,
+          td: ({ node: _node, children, ...props }) => <td {...props}>{pieces(children)}</td>,
           code: ({ children }) => <code>{pieces(String(children))}</code>,
           pre: ({ node, children }) => {
             const child = node?.children[0]

@@ -52,13 +52,19 @@ func (s *Service) OpenReference(id, ref string) (Reference, error) {
 	if e != nil {
 		return Reference{}, errors.New("无法读取链接打开设置，请稍后重试")
 	}
+	return openReference(ref, p, root, valid && err == nil)
+}
+
+// The caller has verified the original reference and selected the owning root.
+// Never hold the service mutex while reading contents or launching an app.
+func openReference(ref string, p AgentPreferences, root string, valid bool) (Reference, error) {
 	if rawAddress.MatchString(ref) {
 		ref = "http://" + ref
 	}
 	if u, e := url.Parse(ref); e == nil && u.Hostname() != "" && u.User == nil && (u.Scheme == "http" || u.Scheme == "https") {
 		return Reference{External: true}, launchReference(u.String(), p.Web == "chrome", true)
 	}
-	if !valid || err != nil {
+	if !valid {
 		return Reference{}, errors.New("会话工作区或分支已变化，请核对原目录后再预览")
 	}
 	name, line, e := referenceLocation(ref)

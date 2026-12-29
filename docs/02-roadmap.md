@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## BV5-18 · Windows .186 · Bot 对话链接
+
+复用普通会话打开器，按消息与工作区核对来源并交付 Windows .186。 [技术设计](../openspec/changes/bot-references/design.md)
+
 ## Windows .185 · FIX-84 · #84、#85、#86
 
 先修复模型发现与分档滑条，再完成 Bot 卡片菜单与批量本地归档，共用一次主流程验收和体验版发布。 [Windows .185 设计](../openspec/changes/session-and-bot-185/design.md)
