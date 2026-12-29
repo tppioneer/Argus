@@ -27,7 +27,7 @@ const pages = [
   [
     '常规',
     SlidersHorizontal,
-    '外观 主题 浅色 深色 跟随系统 打开方式 网页 浏览器 HTTP Markdown Chrome Edge VS Code 启动 窗口 退出',
+    '外观 主题 装扮 雪景 ZIP 浅色 深色 跟随系统 打开方式 网页 浏览器 HTTP Markdown Chrome Edge VS Code 启动 窗口 退出',
   ],
   ['显示与窗口', Monitor, '阅读 排版 字号 界面 缩放 侧边栏 宽度 启动 窗口 大小 最大化'],
   ['通知与专注', Bell, '后台提醒 工作间隙 持续显示摘要 合并 已完成'],
@@ -110,25 +110,27 @@ export function GeneralSettings({
   return (
     <>
       <h3>外观</h3>
-      <div className="pref-themes">
-        {themes.map(([id, title, Icon]) => (
-          <button key={id} aria-pressed={theme === id} onClick={() => preview(id)}>
-            <span className={'theme-frame ' + id}>
-              <span className="theme-demo">
-                <i />
-                <i />
-                <i />
+      <div className="scene-appearance">
+        <div className="pref-themes">
+          {themes.map(([id, title, Icon]) => (
+            <button key={id} aria-pressed={theme === id} onClick={() => preview(id)}>
+              <span className={'theme-frame ' + id}>
+                <span className="theme-demo">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                {theme === id && <Check size={18} />}
               </span>
-              {theme === id && <Check size={18} />}
-            </span>
-            <span>
-              <Icon size={15} />
-              {title}
-            </span>
-          </button>
-        ))}
+              <span>
+                <Icon size={15} />
+                {title}
+              </span>
+            </button>
+          ))}
+        </div>
+        {decoration}
       </div>
-      {decoration}
       <h3>
         默认打开方式 <small>仅在 Argus 中生效</small>
       </h3>

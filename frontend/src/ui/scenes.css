@@ -40,3 +40,33 @@
   user-select: none;
   z-index: 1;
 }
+
+/* Share the appearance row on short screens. Expand only for the live preview. */
+@media (max-height: 740px) and (min-width: 900px) {
+  .scene-appearance:not(:has(.scene-preview)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 212px;
+    gap: 16px;
+    align-items: start;
+  }
+  .scene-appearance .scene-picker {
+    margin-top: 0;
+  }
+  .scene-appearance:not(:has(.scene-preview)) .scene-picker .pref-row {
+    padding: 10px 13px;
+    gap: 8px;
+  }
+  .scene-appearance:not(:has(.scene-preview)) .scene-picker .pref-row small {
+    display: none;
+  }
+  .scene-appearance .scene-picker .dropdown,
+  .scene-appearance .scene-picker .dropdown-trigger {
+    width: 100%;
+  }
+  .scene-appearance:has(.scene-preview) .scene-picker {
+    margin-top: 10px;
+  }
+  .scene-appearance .scene-picker .dropdown {
+    max-width: 213px;
+  }
+}
