@@ -7,8 +7,10 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Use only a service launched by this operation, never an existing user
@@ -21,7 +23,7 @@ func (r renameTarget) renameOpenCode(ctx context.Context, version, title string)
 	secret := uid()
 	cmd := agentCommand(ctx, r.Program, "serve", "--hostname", "127.0.0.1", "--port", "0")
 	cmd.Dir = r.Directory
-	cmd.Env = append(isolatedEnv("OPENCODE_", "NODE_OPTIONS=", "NODE_PATH="),
+	cmd.Env = append(isolatedEnv("OPENCODE_", "NODE_OPTIONS=", "NODE_PATH=", "PWD="), "PWD="+r.Directory,
 		"OPENCODE_SERVER_PASSWORD="+secret, "OPENCODE_PASSWORD="+secret,
 		"OPENCODE_DISABLE_AUTOUPDATE=1", "OPENCODE_DISABLE_MODELS_FETCH=1", "OPENCODE_DISABLE_PROJECT_CONFIG=1", "OPENCODE_DISABLE_DEFAULT_PLUGINS=1")
 	prepare(cmd)
@@ -60,25 +62,49 @@ func (r renameTarget) renameOpenCode(ctx context.Context, version, title string)
 	}
 	endpoint += "/session/" + r.Thread
 	client := http.Client{Transport: &http.Transport{Proxy: nil, DisableKeepAlives: true}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	request := func(method string, body []byte) ([]byte, bool) {
+	request := func(method string, body []byte) ([]byte, int) {
 		req, err := http.NewRequestWithContext(ctx, method, endpoint, bytes.NewReader(body))
 		if err != nil {
-			return nil, false
+			return nil, 0
+		}
+		if !openV2(version) {
+			// v1 routes workspace requests by the SDK directory header.
+			req.Header.Set("x-opencode-directory", url.PathEscape(r.Directory))
 		}
 		req.SetBasicAuth("opencode", secret)
 		req.Header.Set("Content-Type", "application/json")
 		res, err := client.Do(req)
 		if err != nil {
-			return nil, false
+			return nil, 0
 		}
 		defer res.Body.Close()
 		b, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
-		return b, err == nil && res.StatusCode/100 == 2
+		if err != nil {
+			return nil, 0
+		}
+		return b, res.StatusCode
 	}
-	read := func() (string, bool) {
-		b, ok := request(http.MethodGet, nil)
-		if !ok {
-			return "", false
+	// Only a read may be retried while the local server and store become
+	// available. Never repeat PATCH, even on a lost response.
+	read := func() (string, string) {
+		var b []byte
+		var status int
+		for _, delay := range []time.Duration{0, 150 * time.Millisecond, 350 * time.Millisecond, 750 * time.Millisecond, 1500 * time.Millisecond} {
+			select {
+			case <-ctx.Done():
+				return "", "OpenCode 读取超时"
+			case <-time.After(delay):
+			}
+			b, status = request(http.MethodGet, nil)
+			if status != 0 && status != 404 && status != 503 && status != 500 {
+				break
+			}
+		}
+		if status == 0 {
+			return "", "无法连接到本机 OpenCode 服务"
+		}
+		if status/100 != 2 {
+			return "", "OpenCode 未返回原会话（HTTP " + strconv.Itoa(status) + "）"
 		}
 		var record struct {
 			ID, Title, Directory, ParentID string
@@ -88,32 +114,38 @@ func (r renameTarget) renameOpenCode(ctx context.Context, version, title string)
 		if openV2(version) {
 			var wrapper struct{ Data json.RawMessage }
 			if json.Unmarshal(b, &wrapper) != nil {
-				return "", false
+				return "", "OpenCode 返回的会话格式无法识别"
 			}
 			b = wrapper.Data
 		}
 		if json.Unmarshal(b, &record) != nil {
-			return "", false
+			return "", "OpenCode 返回的会话格式无法识别"
 		}
 		dir := record.Directory
 		if dir == "" {
 			dir = record.Location.Directory
 		}
-		return record.Title, record.ID == r.Thread && record.ParentID == "" && record.Time.Archived == 0 && samePath(dir, r.Directory)
+		if record.ID != r.Thread || record.ParentID != "" || record.Time.Archived != 0 {
+			return "", "OpenCode 原会话身份或归档状态不符"
+		}
+		if !samePath(dir, r.Directory) {
+			return "", "OpenCode 原会话的工作目录与绑定项目不一致"
+		}
+		return record.Title, ""
 	}
-	old, ok := read()
-	if !ok {
-		return RenameReceipt{Message: "未能在原目录核对 OpenCode 会话，请检查会话状态"}
+	old, reason := read()
+	if reason != "" {
+		return RenameReceipt{Message: reason + "，未向原端提交"}
 	}
 	if old == title {
 		return renameConfirmed
 	}
-	_, accepted := request(http.MethodPatch, encode(object{"title": title}))
-	saved, ok := read()
-	if ok && saved == title {
+	_, status := request(http.MethodPatch, encode(object{"title": title}))
+	saved, reason := read()
+	if reason == "" && saved == title {
 		return renameConfirmed
 	}
-	if ok && !accepted {
+	if reason == "" && status/100 != 2 {
 		return RenameReceipt{Message: "OpenCode 未确认改名，原端仍显示其他标题"}
 	}
 	return renameUnknown

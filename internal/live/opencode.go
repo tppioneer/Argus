@@ -333,6 +333,9 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 	prepare(cmd)
 	cmd.WaitDelay = 2 * time.Second
 	cmd.Dir = a.writeDir()
+	// OpenCode Run constructs its internal SDK with PWD before consulting cwd.
+	// Windows may inherit the launching shell's directory even with cmd.Dir set.
+	cmd.Env = append(cmd.Environ(), "PWD="+cmd.Dir)
 	var e error
 	cmd.Stdin = strings.NewReader(text)
 	parts, ok, failed, limited := 0, false, false, false

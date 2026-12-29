@@ -22,3 +22,7 @@
 - 仅本地路径保持原 OrganizeSession / OrganizeIndex，不请求模型或读取原端正文。同步时调用 RenameSession(id, indexed, title, token)。本地提交失败或选中目标发生变化时返回错误，不向原端写入。成功返回结构表示本地保存已完成，Confirmed 仅表示同一原生线程的目标标题已回读，Message 给出原端结果。只允许单行 1–100 个字符。
 - 更新前复核登记的原安装。OpenCode、ZCode 跳过可能创建探测会话的模型发现。Codex 额外核对实际安装导出的 ThreadSetNameParams。原端操作有独立的 25 秒上下文，不阻塞其他会话的流式接收。
 - 沿用 SQLite 现有 JSON 记录。新建 OpenCode 线程的 RenameSpace 存数据目录摘要，不改变续聊与绑定含义。同步成功在索引记录 TitleConfirmedAt，早于本次确认的扫描不得用旧标题覆盖它。该时间不参与排序，不把改名当成新消息。
+
+### OpenCode Run 目录一致性
+
+[1.19.6 的 Run 实现](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/cli/cmd/run.ts#L334) 优先读取 PWD。[Serve](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/cli/cmd/serve.ts) 按请求头解析工作区。启动 Run 时将子进程 PWD 对齐实际工作目录，v1 服务请求显式携带编码后的 x-opencode-directory。启动期仅对临时连接及读取错误做有限次 GET，最多提交一次 PATCH。未拿到有效原端记录时显示连接、HTTP、格式、身份或目录核验结果，绝不按会话名回退匹配。
