@@ -119,8 +119,22 @@ func agyLoginHint(ctx context.Context, i agent.Installation, profileLogin bool) 
 }
 
 func agyTurnNotice(ctx context.Context, err error, linked bool) string {
+	if ctx.Err() == context.DeadlineExceeded {
+		return "已到 10 分钟执行上限，请核对部分回复后继续。"
+	}
+	switch agyReason(err) {
+	case "cancelled":
+		return "Antigravity 已取消本轮，请核对原会话后继续。"
+	case "empty":
+		return "未收到正文，请核对模型后继续。"
+	case "network":
+		return "网络连接中断，请检查网络与代理后继续。"
+	case "exit":
+		return "ACP 进程提前退出，请核对原会话后恢复连接。"
+	case "guide":
+		return "引导未获确认，请核对原会话，可改用排队。"
+	}
 	switch {
-
 	case agyNeedsAuth(err) && linked:
 		return "原生会话需要授权，请检查 agy login --status 后重试。"
 	case agyNeedsAuth(err):
@@ -128,7 +142,7 @@ func agyTurnNotice(ctx context.Context, err error, linked bool) string {
 	case ctx.Err() != nil:
 		return "Antigravity 会话已中断，请检查连接。"
 	default:
-		return agyProblem(ctx, agent.Installation{}, err, "未取得完整回执，请在设置中重新检测 Antigravity。").Reason
+		return agyProblem(ctx, agent.Installation{}, err, "ACP 回执异常，请核对原会话后重新检测 Antigravity。").Reason
 	}
 }
 

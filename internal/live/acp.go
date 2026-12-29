@@ -98,6 +98,22 @@ func (c *acpClient) call(method string, p object, out any) error {
 	if method == "session/prompt" && c.promptSent != nil {
 		c.promptSent()
 	}
+	return c.readReplies(func(id string, raw json.RawMessage, rpc *rpcFailure) (bool, error) {
+		if id != strconv.Itoa(c.serial) {
+			return false, nil
+		}
+		if rpc != nil {
+			return true, rpc
+		}
+		if out != nil {
+			return true, json.Unmarshal(raw, out)
+		}
+		return true, nil
+	})
+}
+
+// One owner drains stdout, including while a second prompt is outstanding.
+func (c *acpClient) readReplies(receive func(string, json.RawMessage, *rpcFailure) (bool, error)) error {
 	for c.out.Scan() {
 		var f struct {
 			JSONRPC, Method    string
@@ -131,16 +147,12 @@ func (c *acpClient) call(method string, p object, out any) error {
 			}
 			continue
 		}
-		if string(f.ID) != strconv.Itoa(c.serial) {
-			continue
+		if done, err := receive(string(f.ID), f.Result, f.Error); done || err != nil {
+			return err
 		}
-		if f.Error != nil {
-			return f.Error
-		}
-		if out != nil {
-			return json.Unmarshal(f.Result, out)
-		}
-		return nil
+	}
+	if e := c.out.Err(); e != nil {
+		return e
 	}
 	return io.ErrUnexpectedEOF
 }

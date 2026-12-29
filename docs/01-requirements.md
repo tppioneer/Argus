@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+Antigravity 引导应等待独立回执。后台完成按未读会话计数，新决定失焦时通知。主会话可独立装扮，默认关闭。 [Windows .176 设计](../openspec/changes/attention-and-scenes/design.md)
+
 空闲的 Codex 历史续聊应及时反馈并保持原生校验。移除项目停止管理与同步，保留目录、已有会话和 Bot 记录。 [设计与验收](../openspec/changes/resume-and-remove/design.md)
 
 普通会话在五款 Agent 中都按模型动态显示推理选项。轮询、排队与原线程续聊保留逐条消息偏好。 [统一设计](../openspec/changes/unify-agent-effort/design.md)

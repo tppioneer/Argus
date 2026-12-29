@@ -141,6 +141,9 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 	}
 	switch c.Action {
 	case "steer", "promote":
+		if a.Installation.Agent == "agy" && a.nativeGuide == nil {
+			return "", errors.New("当前轮次无法继续引导，请选择排队")
+		}
 		if a.State != "running" || !a.Installation.Features.Steer || a.nativeGuide == nil || a.Turn != c.Turn || a.waiting() {
 			return "", stale
 		}
@@ -167,7 +170,9 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		if e := s.commit(a, &c); e != nil {
 			return "", e
 		}
-		a.nativeGuide <- outgoing
+		a.nativeGuide.item = guide
+		a.nativeGuide.sent = time.Now()
+		a.nativeGuide.offer <- outgoing
 		a.nativeGuide = nil
 		return a.ID, nil
 	case "enqueue":

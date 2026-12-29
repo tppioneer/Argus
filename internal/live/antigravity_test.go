@@ -17,6 +17,11 @@ func TestAgyFlow(t *testing.T) {
 		agyPeer()
 		os.Exit(0)
 	}
+	for _, action := range []string{"steer", "promote"} {
+		t.Run(action, func(t *testing.T) { runAgyConversation(t, action) })
+	}
+}
+func runAgyConversation(t *testing.T, action string) {
 	root := t.TempDir()
 	for _, k := range []string{"HOME", "USERPROFILE"} {
 		t.Setenv(k, root)
@@ -68,12 +73,20 @@ func TestAgyFlow(t *testing.T) {
 		snap, _ := s.Snapshot()
 		v := snap.Sessions[0]
 		if v.Decisions[1].State == "delivered" {
-			c.Action = "steer"
+			c.Action = action
 			c.Turn = v.Turn
 			c.ID = uid()
 			c.Text = "focus"
 			c.Session = id
 			c.ReadPath = ""
+			if action == "promote" {
+				queued := c
+				queued.Action = "enqueue"
+				if _, e = s.Dispatch(queued); e != nil {
+					t.Fatal(e)
+				}
+				c.Target, c.ID, c.Text = queued.ID, uid(), ""
+			}
 			if _, e = s.Dispatch(c); e != nil {
 				t.Fatal(e)
 			}
@@ -90,6 +103,15 @@ func TestAgyFlow(t *testing.T) {
 		if v.State == "ready" && v.Notice == "" {
 			if v.Messages[len(v.Messages)-1].Text == "resumed with attachment" && v.Thread == "thread" {
 				return
+			}
+			var confirmed bool
+			for _, it := range v.Messages {
+				if it.Role == "guide" && it.State == "recorded" && it.ACPReceipt != nil && it.ACPReceipt.Reason == "end_turn" {
+					confirmed = true
+				}
+			}
+			if !confirmed || v.Messages[len(v.Messages)-1].Text != "done" {
+				t.Fatal("missing guide receipt or continuation")
 			}
 			if v.Context == nil || v.Context.Used != 2400 || v.Context.Capacity != 128000 {
 				t.Fatal("ACP usage", v.Context)
@@ -123,7 +145,7 @@ func (agyFixture) Inspect(_ context.Context, i agent.Installation) agent.Install
 	i.AccessModes = []string{"default", "auto"}
 	i.DefaultModel = "fixture"
 	setLevels(&i, "fixture", []string{"low", "high"})
-	i.Features = agent.Features{Effort: true, SessionAccess: true, WorkerTools: true, Resume: true, Text: true, ReadOnly: true, Steer: true, Interrupt: true, Questions: true, Permission: true, ProjectRead: true}
+	i.Features = agent.Features{Effort: true, SessionAccess: true, WorkerTools: true, Resume: true, Text: true, ReadOnly: true, Queue: true, Steer: true, Interrupt: true, Questions: true, Permission: true, ProjectRead: true}
 	return i
 }
 func agyPeer() {
@@ -195,6 +217,8 @@ func agyPeer() {
 	if dec.Decode(&guide) != nil || !strings.Contains(string(encode(guide)), "focus") {
 		os.Exit(5)
 	}
+	reply(object{"stopReason": "cancelled"})
+	v.ID = int(guide["id"].(float64))
 	enc.Encode(object{"jsonrpc": "2.0", "method": "session/update", "params": object{"sessionId": "thread", "update": object{"sessionUpdate": "usage_update", "used": 2400, "size": 128000}}})
 	enc.Encode(object{"jsonrpc": "2.0", "method": "session/update", "params": object{"sessionId": "thread", "update": object{"sessionUpdate": "agent_message_chunk", "content": object{"type": "text", "text": "done"}}}})
 	reply(object{"stopReason": "end_turn"})

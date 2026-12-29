@@ -4,12 +4,18 @@ import type { LiveSession } from '../client/live.js'
 // Keep read cursors in the workspace, including while the rail is collapsed.
 // Restoring the initial snapshot or importing history is not a new reply.
 export function useUnreadReplies(sessions: LiveSession[] | undefined, displayed: string) {
-  const [visible, setVisible] = useState(!document.hidden)
+  const [visible, setVisible] = useState(!document.hidden && document.hasFocus())
   const [read, setRead] = useState<Map<string, string>>()
   useEffect(() => {
-    const changed = () => setVisible(!document.hidden)
+    const changed = () => setVisible(!document.hidden && document.hasFocus())
     document.addEventListener('visibilitychange', changed)
-    return () => document.removeEventListener('visibilitychange', changed)
+    window.addEventListener('focus', changed)
+    window.addEventListener('blur', changed)
+    return () => {
+      document.removeEventListener('visibilitychange', changed)
+      window.removeEventListener('focus', changed)
+      window.removeEventListener('blur', changed)
+    }
   }, [])
   const current = visible ? displayed : ''
   useLayoutEffect(() => {

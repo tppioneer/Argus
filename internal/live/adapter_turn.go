@@ -88,7 +88,8 @@ type nativeTurn struct {
 	files                                               []Attachment
 	identity, thread, model, root, program, agent, text string
 	attachment                                          *Change
-	guide                                               chan Item
+	guide                                               guideSlot
+	trace                                               promptTrace
 	stop                                                chan struct{}
 	promptSent                                          bool
 }
@@ -100,7 +101,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 		cwd: a.writeDir(), namespace: a.Namespace, files: files, identity: a.ExecutionID,
 		thread: a.Thread, model: a.Model, program: a.Program, agent: a.Installation.Agent,
 		root: filepath.Join(filepath.Dir(s.directory), "sessions", a.ID),
-		text: text, attachment: a.attachment, guide: make(chan Item, 1), stop: make(chan struct{}),
+		text: text, attachment: a.attachment, guide: guideSlot{offer: make(chan Item, 1)}, stop: make(chan struct{}),
 	}
 	if !a.Planner && a.TaskID == "" && a.BatchID == "" && a.WorkerAccess == "" && !a.shipping() && a.change() == nil && allowsAccess(a.Installation, a.accessChoice) {
 		n.access = a.accessChoice
@@ -130,6 +131,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 		if n.agent == "zcode" {
 			speak = s.speakZ
 		}
+		started := time.Now()
 		state, err := speak(ctx, cancel, a, &n)
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -142,6 +144,9 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 		a.pendingAnswer = nil
 		a.NativeRequest = ""
 		a.stopNative = nil
+		if n.agent == "agy" {
+			state, err = a.finishAgy(ctx, &n, state, err, started)
+		}
 		if err != nil || state == "" {
 			state = "failed"
 			if n.agent == "agy" {
@@ -282,7 +287,13 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	if e != nil {
 		return "", e
 	}
-	defer c.close()
+	defer func() {
+		c.close()
+		if state := c.proc.ProcessState; state != nil && state.Exited() {
+			code := state.ExitCode()
+			n.trace.exit = &code
+		}
+	}()
 	c.forms = n.agent == "agy"
 	h, e := c.initialize()
 	if e != nil {
@@ -457,31 +468,14 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		c.cancel(n.thread)
 		<-done
 	}()
-	if n.agent == "agy" && n.namespace == "" {
-		c.promptSent = func() { s.mu.Lock(); a.nativeGuide = n.guide; s.mu.Unlock() }
-		go func() {
-			select {
-			case <-done:
-				return
-			case it := <-n.guide:
-				err := c.send(object{"id": it.ID, "method": "session/prompt", "params": object{"sessionId": n.thread, "prompt": promptParts(withTextFiles(it.Text, it.Files), it.Files, false)}})
-				s.mu.Lock()
-				defer s.mu.Unlock()
-				if a.ExecutionID == n.identity && !s.closed && !s.broken {
-					it.Files = fileLabels(it.Files)
-					it.State = "recorded"
-					if err != nil {
-						it.State = "unconfirmed"
-					}
-					a.put(it)
-					s.commit(a, nil)
-				}
-			}
-		}()
-	}
 	var result struct{ StopReason string }
 	n.submitPrompt()
-	e = c.call("session/prompt", object{"sessionId": n.thread, "prompt": promptParts(n.text, n.files, false)}, &result)
+	params = object{"sessionId": n.thread, "prompt": promptParts(n.text, n.files, false)}
+	if n.agent == "agy" {
+		result.StopReason, e = s.agyPrompts(ctx, c, a, n, params)
+	} else {
+		e = c.call("session/prompt", params, &result)
+	}
 	if e != nil {
 		return "", e
 	}
@@ -494,6 +488,9 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	}
 	if result.StopReason == "cancelled" {
 		return "stopped", nil
+	}
+	if n.agent == "agy" && result.StopReason == "end_turn" && b.Len() == 0 {
+		return "", errAgyEmpty
 	}
 	if result.StopReason != "end_turn" || b.Len() == 0 {
 		return "", errors.New("未收到完整模型答复")

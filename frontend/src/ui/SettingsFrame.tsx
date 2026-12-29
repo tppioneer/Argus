@@ -97,12 +97,14 @@ export function GeneralSettings({
   apps,
   preview,
   change,
+  decoration,
   live = false,
 }: {
   theme: Theme
   apps: { web: string; md: string }
   preview: (t: Theme) => void
   change: (key: 'web' | 'md', value: string) => void
+  decoration?: ReactNode
   live?: boolean
 }) {
   return (
@@ -126,6 +128,7 @@ export function GeneralSettings({
           </button>
         ))}
       </div>
+      {decoration}
       <h3>
         默认打开方式 <small>仅在 Argus 中生效</small>
       </h3>

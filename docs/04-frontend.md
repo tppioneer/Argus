@@ -1,5 +1,7 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+完成游标只在会话可见且聚焦时清除。通知点击进入待处理详情。设置与主会话复用同一套声明式画布，动效不参与消息排版。 [装扮制作规范](scenes/README.md) [Windows .176 设计](../openspec/changes/attention-and-scenes/design.md)
+
 普通发送即时反馈核对状态。项目移除确认显示完整路径与可恢复范围。 [设计与验收](../openspec/changes/resume-and-remove/design.md)
 
 五款 Agent 共用推理下拉、轮询支持数和上下文环。未获得能力时保留入口，禁用项跳过 Tab。 [统一设计](../openspec/changes/unify-agent-effort/design.md)

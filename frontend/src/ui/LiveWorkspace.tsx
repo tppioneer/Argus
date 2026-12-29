@@ -1,3 +1,5 @@
+import { ConversationScene } from './ScenePicker.js'
+import { useAttention } from './useAttention.js'
 import { EffortPicker, effortOptions } from './EffortPicker.js'
 import {
   ExecutionStrip,
@@ -83,6 +85,7 @@ const label: Record<string, string> = {
   running: '运行中',
   stopping: '正在停止',
   recorded: '已记录',
+  unconfirmed: '未确认，可改用排队',
   sending: '发送中',
   accepted: '已受理',
   streaming: '正在回复',
@@ -134,6 +137,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   }, [])
   const [id, select] = useState(memory.session)
   const [projectID, selectProject] = useState(memory.project)
+  const [rulesLoaded, setRulesLoaded] = useState(false)
   const [rules, updateRules] = useState<
     { Title: string; Directory: string; Decisions: LiveDecision[] }[]
   >([])
@@ -144,6 +148,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     const read = async () => {
       try {
         const items = await host<typeof rules>('BotDecisions')
+        if (!closed) setRulesLoaded(true)
         if (!closed)
           updateRules((previous) => (!previous.length && !items.length ? previous : items))
       } catch {
@@ -261,6 +266,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const project = projects.find((p) => p.ID === projectID)
   const local = projects.find((p) => p.Directory === data?.Directory)
   const unread = useUnreadReplies(data?.Sessions, wb.page || bots || catalog || dialog ? '' : id)
+  useAttention(unread.size, data, rulesLoaded ? rules : undefined, (request) => {
+    targetInbox(request)
+    open('inbox')
+  })
   const requestedWarm = useRef('')
   // Preparing is tied to explicit navigation, never startup, polling or a
   // change of state such as the user's manual Disconnect.
@@ -665,6 +674,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       />
     )
   }
+  const queueOnly =
+    agentId === 'agy' &&
+    (!!session?.Namespace ||
+      !!session?.Messages?.some((m) => m.Turn === session.Turn && m.Role === 'guide'))
   const canGuide =
     !planning &&
     !pending?.Blocking &&
@@ -995,6 +1008,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         />
         {dialog === 'inbox' && (
           <DecisionInbox
+            key={inboxTarget}
             initial={inboxTarget}
             list={[...rules, ...sessions]}
             close={back}
@@ -1071,6 +1085,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             </main>
           ) : (
             <main className={'conversation ' + (!id ? 'live-draft' : '')}>
+              {!code && !reviewing && <ConversationScene />}
               {session && !code && !reviewing && (
                 <LiveWheel
                   sessions={sessions}
@@ -1499,7 +1514,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                             {q.Text}
                             {q.Files?.map((file) => ' · ' + file.Name)}
                           </span>
-                          {active && !inlineApproval && features?.Steer && (
+                          {active && !inlineApproval && features?.Steer && !queueOnly && (
                             <button
                               disabled={!canGuide || q.State !== 'queued'}
                               onClick={() => submit('promote', q.ID)}
@@ -1696,12 +1711,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                             <button
                               disabled={!canSend || !message}
                               className="add-next"
+                              title={queueOnly ? '本轮无法继续引导，请排队' : undefined}
                               onClick={send}
                             >
                               <ListPlus size={14} />
                               排队
                             </button>
-                            {active && !inlineApproval && features?.Steer && (
+                            {active && !inlineApproval && features?.Steer && !queueOnly && (
                               <button
                                 className="guide"
                                 disabled={!canGuide || !message}

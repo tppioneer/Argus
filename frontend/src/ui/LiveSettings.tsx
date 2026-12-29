@@ -1,3 +1,4 @@
+import { useSceneDraft, ScenePicker } from './ScenePicker.js'
 import { useState } from 'react'
 import type { Preferences } from '../contracts/local.js'
 import { SettingsFrame, GeneralSettings, Timing, Row, type Page } from './SettingsFrame.js'
@@ -26,6 +27,7 @@ export function LiveSettings({
   reminder: (t: string) => void
   close: () => void
 }) {
+  const decoration = useSceneDraft()
   const [page, choose] = useState<Page>(initial ?? 'Agent 与模型')
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState(theme)
@@ -45,6 +47,7 @@ export function LiveSettings({
     setBusy(true)
     try {
       await host('SavePreferences', form)
+      if (!decoration.commit()) return
       save(form)
       localStorage.setItem('argus-focus', when)
       reminder(when)
@@ -63,6 +66,7 @@ export function LiveSettings({
         edit({ ...form, DefaultAgent: '', ModelMode: 'auto' })
         break
       case '常规':
+        decoration.reset()
         preview('system')
         edit({ ...form, Web: 'system', Markdown: 'system' })
         break
@@ -85,7 +89,7 @@ export function LiveSettings({
         report('')
       }}
       displayName={form.DisplayName}
-      busy={busy}
+      busy={busy || decoration.loading}
       close={cancel}
       done={done}
       reset={reset}
@@ -97,6 +101,7 @@ export function LiveSettings({
       )}
       {page === '常规' && (
         <GeneralSettings
+          decoration={<ScenePicker model={decoration} />}
           live
           theme={mode}
           preview={preview}
@@ -162,7 +167,7 @@ export function LiveSettings({
           <div className="pref-about">
             <img src={brand} width="72" alt="" />
             <h2>Argus</h2>
-            <small>Windows x64 · 0.6.0.175</small>
+            <small>Windows x64 · 0.6.0.176</small>
           </div>
           <div className="pref-group">
             <Row title="本机工作区" note="本机 Agent 独立运行，使用本机账号和授权。">

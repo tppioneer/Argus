@@ -1,5 +1,7 @@
 # Argus 软件设计 · V0.1.0-mock
 
+Antigravity 单读循环按数字 ID 汇合主请求与引导回执。Windows 通过 Wails 托管任务栏叠加图标和 WinRT 通知。装扮通过只读 ZIP 解码后交由前端画布渲染。 [Windows .176 设计](../openspec/changes/attention-and-scenes/design.md)
+
 压缩历史证明限于已验证连接。项目移除原子解除同步，保留原 ID 与外键。 [设计与验收](../openspec/changes/resume-and-remove/design.md)
 
 按实际模型和当前会话的原生声明校验偏好。ACP 共享事件适配，Run 与 ZCode 独立核对窗口。 [统一设计](../openspec/changes/unify-agent-effort/design.md)

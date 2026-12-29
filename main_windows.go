@@ -3,6 +3,7 @@
 package main
 
 import (
+	"argus.local/desktop/internal/attention"
 	"argus.local/desktop/internal/live"
 	"argus.local/desktop/internal/storage"
 	"embed"
@@ -48,12 +49,13 @@ func main() {
 	live.ConfigureExport(codex, func() (string, error) {
 		return application.Get().Dialog.SaveFile().SetFilename("results.md").AddFilter("Markdown", "*.md").PromptForSingleSelection()
 	})
+	alerts := attention.New()
 	app := application.New(application.Options{
 		Windows:        windowsOptions,
 		Name:           "Argus",
 		Description:    "Argus Windows · Codex",
 		SingleInstance: &application.SingleInstanceOptions{UniqueID: "com.tppioneer.argus.windows"},
-		Services:       []application.Service{application.NewService(db.Bindings()), application.NewService(codex)},
+		Services:       []application.Service{application.NewService(db.Bindings()), application.NewService(codex), application.NewService(alerts)},
 		Assets:         application.AssetOptions{Handler: application.BundledAssetFileServer(assets)},
 		OnShutdown: func() {
 			live.Close(codex)
@@ -64,6 +66,7 @@ func main() {
 	})
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		live.OnChanges(codex, func() { app.Event.Emit("argus:live") })
+		attention.Start(alerts, app)
 		openMainWindow(app, db)
 	})
 	if err := app.Run(); err != nil {

@@ -51,6 +51,10 @@ func openMainWindow(app *application.App, db *storage.Service) {
 	p.X, p.Y, p.Width, p.Height = opts.X, opts.Y, opts.Width, opts.Height
 	p.Maximised = opts.StartState == application.WindowStateMaximised
 	win := app.Window.NewWithOptions(opts)
+	// WebView visibility does not always track the native window on minimise.
+	for _, event := range []events.WindowEventType{events.Common.WindowMinimise, events.Common.WindowUnMinimise, events.Common.WindowRestore, events.Common.WindowMaximise} {
+		win.OnWindowEvent(event, func(*application.WindowEvent) { app.Event.Emit("argus:minimised", win.IsMinimised()) })
+	}
 	// Retain the last normal bounds when maximising. Do not write SQLite for every
 	// movement. The closing hook runs before Wails destroys the native window.
 	var mu sync.Mutex

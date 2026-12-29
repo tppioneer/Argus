@@ -17,6 +17,7 @@ export type DispatchCard = {
   Decision: string
 }
 export type LiveItem = {
+  ACPReceipt?: { Request: number; Stage: string; Reason: string; ElapsedMs: number; ExitCode?: number }
   ReceivedAt?: number
   ElapsedMs?: number
   Model?: string

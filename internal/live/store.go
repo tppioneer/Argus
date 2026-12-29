@@ -29,13 +29,14 @@ type DispatchCard struct {
 	Decision                      string
 }
 type Item struct {
-	ReceivedAt                                       int64        `json:",omitempty"`
-	ElapsedMs                                        int64        `json:",omitempty"`
-	Effort                                           string       `json:",omitempty"`
-	EffortModel                                      string       `json:",omitempty"`
-	NativeTextHash                                   string       `json:",omitempty"`
-	Model                                            string       `json:",omitempty"`
-	Files                                            []Attachment `json:",omitempty"`
+	ACPReceipt                                       *promptReceipt `json:",omitempty"`
+	ReceivedAt                                       int64          `json:",omitempty"`
+	ElapsedMs                                        int64          `json:",omitempty"`
+	Effort                                           string         `json:",omitempty"`
+	EffortModel                                      string         `json:",omitempty"`
+	NativeTextHash                                   string         `json:",omitempty"`
+	Model                                            string         `json:",omitempty"`
+	Files                                            []Attachment   `json:",omitempty"`
 	ID, Native, Turn, Role, Text, State, ExecutionID string
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
@@ -193,7 +194,7 @@ type session struct {
 	archiving                      bool
 	archiveFailedAt                int64
 	pendingAnswer                  *nativeAnswer
-	nativeGuide                    chan Item
+	nativeGuide                    *guideSlot
 	attachment                     *Change
 	stopNative                     chan struct{}
 	assignment, limited, limitNote string

@@ -1,3 +1,4 @@
+import { useSceneDraft, ScenePicker } from './ScenePicker.js'
 import { NativeHistory } from './NativeHistory.js'
 import { ProductCenter, type Product } from './ProductCenter.js'
 import { useState } from 'react'
@@ -262,6 +263,7 @@ function AgentSettings({
 export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t: Theme) => void }) {
   const [original] = useState(() => settingsDraft(nav.state, nav.prefs))
   const [draft, set] = useState(original)
+  const decoration = useSceneDraft()
   const [page, choose] = useState<Page>(nav.panel === 'profile' ? '个人资料' : '常规')
   const { desktop, apps, continuousSummary } = draft
   const { busy, close } = nav
@@ -282,6 +284,7 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
     const initial = desktopDefaults()
     switch (page) {
       case '常规':
+        decoration.reset()
         update({
           theme: 'system',
           apps: defaults,
@@ -314,16 +317,19 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
       page={page}
       choose={choose}
       displayName={desktop.displayName}
-      busy={busy}
+      busy={busy || decoration.loading}
       close={close}
       reset={reset}
       invalid={invalid}
       disabled={nav.disabled}
-      done={() => nav.applySettings(original, draft)}
+      done={() => {
+        if (decoration.commit()) nav.applySettings(original, draft)
+      }}
     >
       {page === '常规' && (
         <>
           <GeneralSettings
+            decoration={<ScenePicker model={decoration} />}
             theme={draft.theme}
             apps={apps}
             preview={(theme) => update({ theme })}
@@ -458,7 +464,7 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
           <div className="pref-about">
             <img src={brand} width="72" alt="" />
             <h2>Argus</h2>
-            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.175'} · Mock</small>
+            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.176'} · Mock</small>
           </div>
           <div className="pref-group">
             <Row title="本地演示" note="使用预设数据演示对话、工具记录与代码变更。">

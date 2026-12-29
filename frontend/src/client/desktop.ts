@@ -1,7 +1,7 @@
 import type { LocalData, Preferences, DisplayPreferences } from '../contracts/local.js'
 
 interface Runtime {
-  Events?: { On(name: string, callback: () => void): () => void }
+  Events?: { On(name: string, callback: (event: { data: unknown }) => void): () => void }
   Clipboard: { SetText(text: string): Promise<void> }
   Call: { ByName<T>(method: string, ...args: unknown[]): Promise<T> }
   Window: { Minimise(): void; ToggleMaximise(): void; Close(): void }

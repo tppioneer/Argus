@@ -1,3 +1,4 @@
+import { ConversationScene } from './ScenePicker.js'
 import { useTranscript, UserMessage, ReplyActions } from './Transcript.js'
 import { InCaption } from './WindowSlots.js'
 import { SessionMenu } from './SessionMenu.js'
@@ -138,6 +139,7 @@ export function Thread({
   const live = (
     <div className="thread-split" inert={!!past}>
       <div className="conversation">
+        <ConversationScene />
         <InCaption>
           <header className="toolbar thread-title">
             {back}

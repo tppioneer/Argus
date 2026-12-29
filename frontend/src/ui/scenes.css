@@ -1,0 +1,42 @@
+.scene-picker {
+  margin-top: 14px;
+}
+.scene-picker .pref-row {
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+}
+.scene-picker .pref-row > button {
+  color: var(--accent);
+}
+.scene-picker [role='alert'] {
+  padding: 12px 18px;
+  color: var(--muted);
+}
+.scene-preview,
+.conversation:has(> .argus-scene) {
+  position: relative;
+}
+.scene-preview {
+  height: 145px;
+  background: var(--argus-chat-bg);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.scene-preview span {
+  font-size: 12px;
+  color: var(--muted);
+  max-width: 45%;
+  text-align: center;
+  z-index: 1;
+}
+.argus-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+}
