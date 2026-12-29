@@ -375,17 +375,24 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.window .composer .effort-picker .dropdown-trigger[aria-disabled='true'] {
-  opacity: 1;
-  color: var(--muted);
-  cursor: help;
+.window .composer .effort-picker > .dropdown-trigger {width:auto;display:inline-flex;align-items:center;gap:5px;border-radius:7px;min-height:28px}
+.window .effort-popup {
+  position:fixed;inset:auto;margin:0;width:272px;overflow:auto;overscroll-behavior:contain;
+  text-align:center;color:var(--argus-chat-ink);background:var(--argus-chat-surface);
+  border:var(--rule);border-radius:16px;box-shadow:0 10px 32px #09182b24,0 2px 5px #09182b10;
+  padding:17px 18px 13px;white-space:normal;line-height:1.5
 }
-.window .composer .effort-picker .dropdown.floating .dropdown-menu {
-  --menu-width: 268px;
-}
-.window .composer .effort-picker .dropdown.floating [role='listbox'] {
-  max-height: min(408px, 55vh);
-}
-.window .effort-picker .dropdown-menu [role='listbox'] [role='option'] {
-  height: 48px;
-}
+.window .effort-popup strong,.window .effort-popup small {display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.window .effort-popup strong {font-size:17px;padding:0 23px}
+.window .effort-popup small {font-size:12px;color:var(--muted);margin-top:2px}
+.window .effort-popup .effort-reset {position:absolute;right:10px;top:10px;display:grid;place-items:center;color:var(--muted);width:28px;height:28px;border-radius:8px}
+.window .effort-popup .effort-reset:enabled:hover {background:var(--argus-chat-tint);color:var(--accent)}
+.effort-rail {position:relative;margin:11px 6px 0;height:32px;touch-action:none;user-select:none;cursor:pointer}
+.effort-rail:focus-visible {outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
+.effort-track,.effort-dot,.effort-thumb {position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:12px}
+.effort-track {width:100%;left:50%;height:6px;background:color-mix(in srgb,var(--muted) 24%,transparent);overflow:hidden}
+.effort-track > i {display:block;height:100%;background:color-mix(in srgb,var(--accent) 50%,transparent)}
+.effort-dot {width:7px;height:7px;background:var(--muted);border:1px solid var(--argus-chat-surface)}
+.effort-thumb {width:18px;height:18px;background:var(--accent);border:3px solid var(--argus-chat-surface);box-shadow:0 0 0 1px var(--accent),0 2px 4px #0002;pointer-events:none;cursor:grab}
+.effort-hint {display:block;margin:6px 0 1px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.window .effort-hint button {color:var(--accent);margin-left:6px;font-size:12px}

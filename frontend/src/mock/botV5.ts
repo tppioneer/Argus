@@ -439,6 +439,9 @@ export function botFixture(scene: number) {
             }),
           )
           break
+        case 'PreviewBotCleanup':
+          result = {Count: 0,Skipped: 0,Token: '',Block: ''}
+          break
         case 'DeleteBot': {
           const i = bots.findIndex((b) => b.ID === args[1])
           if (batches.some((b) => b.BotID === args[1] && !['done', 'cancelled'].includes(b.State)))

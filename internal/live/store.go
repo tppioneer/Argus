@@ -195,6 +195,7 @@ type session struct {
 	inventoryOK                    bool
 	checking                       bool
 	archiving                      bool
+	cleanupBot                     string
 	archiveFailedAt                int64
 	pendingAnswer                  *nativeAnswer
 	nativeGuide                    *guideSlot
@@ -283,8 +284,11 @@ func (s *Service) load() error {
 	if path, err := filepath.EvalSymlinks(s.directory); err == nil && samePath(path, s.directory) {
 		s.directory = path
 	}
-	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 18, migrateLive)
+	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 19, migrateLive)
 	if err != nil {
+		return err
+	}
+	if _, err = s.db.Exec("UPDATE bot_cleanup SET state='failed',reason='上次退出时归档中断，可重试' WHERE state='pending'"); err != nil {
 		return err
 	}
 	if err := s.projectsLoad(); err != nil {
@@ -446,6 +450,12 @@ func (s *Service) commitSession(a *session, c *Command, unlinkBoard string) (err
 		if err = mergeBoardSubject(tx, a); err != nil {
 			return err
 		}
+	}
+	if a.cleanupBot != "" && a.Archived && a.LocalArchived {
+		if err = finishCleanup(tx, a); err != nil {
+			return err
+		}
+		s.boardCache = boardCache{}
 	}
 	if unlinkBoard != "" {
 		if _, err = tx.Exec("DELETE FROM board_members WHERE board=? AND subject=?", unlinkBoard, boardKey(a)); err != nil {

@@ -147,6 +147,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			}
 		}
 	}
+	if a != nil && a.TaskID == "" && c.Effort != "" && (c.Action == "send" || c.Action == "enqueue" || c.Action == "steer") && s.catalog != nil {
+		s.catalog.RefreshEfforts(&a.Installation)
+	}
 	if a != nil && a.archiving {
 		return "", errors.New("正在同步会话信息，请稍后重试")
 	}

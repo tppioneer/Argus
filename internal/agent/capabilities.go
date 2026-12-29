@@ -20,7 +20,17 @@ type Features struct {
 	ProjectRead, Propose, Apply, Verify, Permission                                                bool
 	Text, Stream, Queue, Steer, Interrupt, Resume, Pagination, Questions, ReadOnly, StructuredEdit bool
 }
+
+// Durations and stages only. Never expose raw configuration or RPC errors.
+type ModelProbe struct {
+	Config, List              string
+	ConfigMs, ListMs, TotalMs int64
+	Cached                    bool
+}
 type Installation struct {
+	ModelProbe   *ModelProbe `json:",omitempty"`
+	NativeEffort string      `json:",omitempty"`
+
 	SupportsVariant bool                `json:",omitempty"`
 	ContextWindows  map[string]int64    `json:",omitempty"`
 	Reasoning       map[string][]string `json:",omitempty"`
@@ -186,14 +196,22 @@ func (c *Catalog) inspect(a Adapter, item Installation, force bool) Installation
 		return changed(id, path)
 	}
 	c.mu.Lock()
-	if old, ok := c.cache[key]; !force && ok && sameFile(old.identity, before) && (old.info.Reason == "" && old.info.ModelIssue == "" || time.Since(old.checked) < 10*time.Second) {
+	if old, ok := c.cache[key]; !force && ok && sameFile(old.identity, before) && reusable(old) {
 		c.mu.Unlock()
 		old.info.Source = item.Source
+		if trace := old.info.ModelProbe; trace != nil {
+			data := *trace
+			data.Cached = true
+			old.info.ModelProbe = &data
+		}
 		return old.info
 	}
 	delete(c.cache, key)
 	c.mu.Unlock()
 	budget := 15 * time.Second
+	if id == "codex" {
+		budget += 10 * time.Second
+	}
 	if id == "opencode" || id == "opencode-acp" {
 		budget += 15 * time.Second
 	}
@@ -240,4 +258,27 @@ func (c *Catalog) Restrict(i Installation) {
 	f.Resume = f.Resume && i.Features.Resume
 	f.Pagination = f.Pagination && i.Features.Pagination && f.Resume
 	c.cache[key] = old
+}
+
+func reusable(old entry) bool {
+	if old.info.Agent == "codex" && old.info.ModelIssue != "" {
+		return time.Since(old.checked) < 2*time.Second
+	}
+	return old.info.Reason == "" && old.info.ModelIssue == "" || time.Since(old.checked) < 10*time.Second
+}
+
+// Supply only declarations from the very same CLI to the next admitted turn.
+// No subprocess, settings change, or modification of an in-flight request.
+func (c *Catalog) RefreshEfforts(i *Installation) {
+	if i.Agent != "codex" || !i.Features.Effort {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	entry, ok := c.cache[i.Agent+"\x00"+i.Path]
+	next := entry.info
+	if ok && next.Version == i.Version && next.Protocol == i.Protocol && next.Usable() && next.Features.Effort && next.ModelIssue == "" && next.ModelSource == "Codex model/list" {
+		i.Reasoning = next.Reasoning
+		i.NativeEffort = next.NativeEffort
+	}
 }

@@ -1,6 +1,7 @@
 package live
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"strings"
@@ -146,6 +147,9 @@ func (s *Service) SaveBot(input ProjectBot) (ProjectBot, error) {
 // Keep foreign keys and audit receipts. Only the owner and its conversations
 // leave navigation, atomically with removing the drafts.
 func (s *Service) DeleteBot(project, id string, revision int) error {
+	return s.removeBot(project, id, revision, "", nil)
+}
+func (s *Service) removeBot(project, id string, revision int, token string, preview *BotCleanupPreview) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || s.broken {
@@ -160,6 +164,60 @@ func (s *Service) DeleteBot(project, id string, revision int) error {
 		return e
 	}
 	defer tx.Rollback()
+	if e = s.checkBotRemoval(tx, id); e != nil {
+		if preview != nil {
+			preview.Block = e.Error()
+			return nil
+		}
+		return e
+	}
+	var items []cleanupItem
+	if preview != nil || token != "" {
+		scope, plan, err := s.cleanupScope(tx, b)
+		if err != nil {
+			return err
+		}
+		if preview != nil {
+			*preview = plan
+			return nil
+		}
+		if token != plan.Token || plan.Block != "" || plan.Count == 0 {
+			return errors.New("子会话范围已变化，请重新打开删除确认")
+		}
+		items = scope
+		var board string
+		if e = tx.QueryRow("SELECT coalesce((SELECT board FROM bot_boards WHERE bot=?),'')", id).Scan(&board); e != nil {
+			return e
+		}
+		for _, it := range items {
+			state := "pending"
+			if it.Skip {
+				state = "skipped"
+			}
+			if _, e = tx.Exec("INSERT INTO bot_cleanup(bot,session,batch,task,board,state) VALUES(?,?,?,?,?,?)", id, it.ID, it.Batch, it.Task, board, state); e != nil {
+				return e
+			}
+		}
+	}
+	if e = s.detachBotBoard(tx, id); e != nil {
+		return e
+	}
+	b.Removed = true
+	b.Revision++
+	if _, e = tx.Exec("UPDATE bot_conversations SET removed=1,draft='',revision=revision+1 WHERE bot=?", id); e != nil {
+		return e
+	}
+	if _, e = tx.Exec("UPDATE project_bots SET revision=?, data=? WHERE id=?", b.Revision, string(encode(b)), id); e != nil {
+		return e
+	}
+	if e = tx.Commit(); e != nil {
+		return e
+	}
+	s.startCleanup(id, items)
+	return nil
+}
+
+func (s *Service) checkBotRemoval(tx *sql.Tx, id string) error {
 	rows, e := tx.Query("SELECT id FROM bot_conversations WHERE bot=?", id)
 	if e != nil {
 		return e
@@ -202,16 +260,5 @@ func (s *Service) DeleteBot(project, id string, revision int) error {
 	if wakes > 0 {
 		return errors.New("主控正在等待汇总，请完成汇总后再删除")
 	}
-	if e = s.detachBotBoard(tx, id); e != nil {
-		return e
-	}
-	b.Removed = true
-	b.Revision++
-	if _, e = tx.Exec("UPDATE bot_conversations SET removed=1,draft='',revision=revision+1 WHERE bot=?", id); e != nil {
-		return e
-	}
-	if _, e = tx.Exec("UPDATE project_bots SET revision=?, data=? WHERE id=?", b.Revision, string(encode(b)), id); e != nil {
-		return e
-	}
-	return tx.Commit()
+	return nil
 }

@@ -1,4 +1,5 @@
 import { DraftActions, DraftInput, useComposerDraft } from './ComposerDraft.js'
+import { CleanupProgress, RemoveBotDialog } from './BotCleanup.js'
 import { useBotPort } from './BotPort.js'
 import { encodeFiles, useAttachments } from './LiveAttachments.js'
 import { Mascot, BotExamples } from './BotHome.js'
@@ -301,13 +302,14 @@ export function ProjectBots(props: Props) {
     label: 'Codex' + (programs.length > 1 ? ' ' + (i + 1) : ''),
     description: value,
   }))
-  async function deleteBot(b: ProjectBot) {
+  async function deleteBot(b: ProjectBot, token?: string) {
     if (busy) return
     lock(true)
     report('')
     try {
       await serial.current
-      await host('DeleteBot', b.ProjectID, b.ID, b.Revision)
+      if (token) await host('DeleteBotAndArchive', b.ProjectID, b.ID, b.Revision, token)
+      else await host('DeleteBot', b.ProjectID, b.ID, b.Revision)
       for (const map of [drafts, fileDrafts]) {
         for (const k of map.keys()) if (k.startsWith(b.ProjectID + '/' + b.ID + '/')) map.delete(k)
       }
@@ -517,6 +519,7 @@ export function ProjectBots(props: Props) {
               新建 Bot
             </button>
           </header>
+          {props.board && <CleanupProgress generation={all.length} />}
           {!all.length ? (
             <div className="wb-empty">
               <i>
@@ -682,41 +685,24 @@ export function ProjectBots(props: Props) {
         </div>
       )}
       {removing && (
-        <Dialog
-          title="删除 Bot"
+        <RemoveBotDialog
+          key={removing.ID}
+          bot={removing}
+          project={projects.find((p) => p.ID === removing.ProjectID)?.Name || removing.ProjectID}
+          busy={busy}
+          error={error}
           close={() => {
             remove(undefined)
             report('')
           }}
-          busy={busy}
-        >
-          <section className="topic-confirm">
-            <strong>
-              {removing.Name} ·{' '}
-              {projects.find((p) => p.ID === removing.ProjectID)?.Name || removing.ProjectID}
-            </strong>
-            <p>
-              移除 Bot
-              和全部主对话，清空草稿，无法在界面恢复。项目任务、执行回执、子会话和项目文件保留。排队、执行、待确认或汇总中的任务须先结束。
-              {removing.BoardID && '关联台面将保留为普通台面。'}
-            </p>
-            {error && <p role="alert">{error}</p>}
-            <footer>
-              <button
-                disabled={busy}
-                onClick={() => {
-                  remove(undefined)
-                  report('')
-                }}
-              >
-                取消
-              </button>
-              <button disabled={busy} className="primary" onClick={() => void deleteBot(removing)}>
-                确认删除
-              </button>
-            </footer>
-          </section>
-        </Dialog>
+          confirm={(token) => void deleteBot(removing, token)}
+          visit={() => {
+            choose(removing.ID)
+            remove(undefined)
+            report('')
+            panel('项目任务')
+          }}
+        />
       )}
       {bot && drawer && (
         <BotDrawer

@@ -8,6 +8,7 @@ export function useMenuPosition(
   open: boolean,
   trigger: RefObject<HTMLElement | null>,
   panel: RefObject<HTMLElement | null>,
+  preferAbove = false,
 ) {
   useLayoutEffect(() => {
     const anchor = trigger.current
@@ -34,7 +35,7 @@ export function useMenuPosition(
       const size = menu.getBoundingClientRect()
       const below = bottom - box.bottom - gap
       const above = box.top - gap - top
-      const up = size.height > below && above > below
+      const up = (preferAbove && above >= size.height) || (size.height > below && above > below)
       const alignEnd = box.left + box.width / 2 > (left + right) / 2
       const x = alignEnd ? box.right - size.width : box.left
       const limit = Math.max(0, Math.min(up ? above : below, bottom - top))
@@ -67,5 +68,5 @@ export function useMenuPosition(
       viewport?.removeEventListener('scroll', reposition)
       if (menu.isConnected) menu.hidePopover?.()
     }
-  }, [open, trigger, panel])
+  }, [open, trigger, panel, preferAbove])
 }

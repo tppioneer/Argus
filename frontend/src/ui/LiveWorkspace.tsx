@@ -419,7 +419,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     agentId,
     session?.Program,
     session
-      ? offline
+      ? offline ||
+          (agentId === 'codex' &&
+            !session.TaskID &&
+            !!session.Program &&
+            (!session.Installation.Reasoning || !!session.Installation.ModelIssue))
       : isOpen && agentId !== 'opencode' && dialog !== 'settings' && dialog !== 'profile',
   )
   const probe = session ? native : !isOpen ? codex : agentId === 'opencode' ? openCode : native
@@ -860,27 +864,34 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const effortModel = session ? sessionSelection : model === 'default' ? fixed : model
   // Older offline snapshots can predate effort discovery. Keep their model list
   // and use the matching installation only as a hint until the session resumes.
+  const fresh = probe.info
   const effortCatalog =
-    offline &&
     installation &&
-    !installation.Reasoning &&
-    probe.info?.Path === installation.Path &&
-    probe.info.Version === installation.Version &&
-    probe.info.Protocol === installation.Protocol &&
-    probe.info.Agent === installation.Agent
-      ? probe.info
+    fresh &&
+    fresh.Path === installation.Path &&
+    fresh.Version === installation.Version &&
+    fresh.Protocol === installation.Protocol &&
+    fresh.Agent === installation.Agent &&
+    (!installation.Reasoning || installation.ModelIssue) &&
+    !installation.SessionModels
+      ? fresh
       : installation
   const effortReason = session?.TaskID
     ? '子任务由 Bot 管理'
-    : !connected
-      ? '等待 Agent 连接'
-      : !effortCatalog?.Features.Effort
-        ? '当前连接未声明可选推理档位'
-        : effortModel === 'auto'
-          ? '轮询候选尚无可用推理档位'
-          : '当前模型未提供推理档位'
+    : probe.loading
+      ? '正在检测模型与推理档位…'
+      : profile.Disconnected
+        ? '请在设置中接入 Agent'
+        : !connected
+          ? probe.error || probe.info?.Reason || '等待 Agent 连接'
+          : effortCatalog?.ModelIssue ||
+            (!effortCatalog?.Features.Effort
+              ? '当前连接未声明可选推理档位'
+              : effortModel === 'auto'
+                ? '轮询候选尚无可用推理档位'
+                : '当前模型未提供推理档位')
   const offered = effortOptions(
-    connected && !session?.TaskID ? effortCatalog : undefined,
+    connected && !session?.TaskID && !effortCatalog?.ModelIssue ? effortCatalog : undefined,
     effortModel,
     route.models,
   )
@@ -1761,6 +1772,20 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     )}
                     <EffortPicker
                       options={offered}
+                      model={effortModel}
+                      native={
+                        effortModel === effortCatalog?.DefaultModel
+                          ? effortCatalog?.NativeEffort
+                          : undefined
+                      }
+                      retry={
+                        !session?.TaskID &&
+                        !probe.loading &&
+                        !profile.Disconnected &&
+                        (!session || offline || agentId === 'codex')
+                          ? () => void probe.scan(true)
+                          : undefined
+                      }
                       automatic={effortModel === 'auto'}
                       reason={effortReason}
                       value={effort}

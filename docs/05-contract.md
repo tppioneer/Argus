@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+ScanAgent 增加目录诊断和可确认的默认档位。PreviewBotCleanup 返回确认范围，DeleteBotAndArchive 提交预览令牌，BotCleanups 返回逐批结果，RetryBotCleanup 仅重试本批失败项。 [Windows .185 设计](../openspec/changes/session-and-bot-185/design.md)
+
 ProjectBots 和 SaveBot 返回关联的 BoardID，Board 增加 BotID、ProjectName。EnsureBotBoard(botID) 显式补建或取回台面 ID。ReadBotBoard(boardID, conversationID) 返回最近五段 Recent、选中段 Current、该段 Cards 与跨段 Waiting。未指定段时默认选最近一段。空台面返回 `{"Recent":[],"Current":null,"Cards":[],"Waiting":[]}`。Cards 可附显式 DTS 编号 Ticket。Waiting 按 Topic 和子会话 Key 定位，BotDecisions 按 BotID、Topic、TopicTitle 补充派发前的业务请求，使用原决定 ID 跳转。BoardCounts 的 Bot 项增加 recent 数量，四组状态按最近五段去重。 [Bot 工作台 V3](../openspec/changes/bot-board-v3/design.md)
 
 ACPReceipt 主请求新增可选进度和来源字段。示例 `{"Request":3,"Stage":"receipt","Reason":"end_turn","ElapsedMs":510,"TotalMs":703,"FirstTextMs":290,"LastTextMs":702,"LastActivityMs":702,"TextChunks":3,"ToolEvents":2,"StopReason":"end_turn","Source":"remote","Process":"cleanup"}`。进度相对本轮执行起点计时，ElapsedMs 仍相对请求，ExitCode 仅在提前结束且可核实时附加。 [Windows .183 方案](../openspec/changes/agy-turn-progress/design.md)

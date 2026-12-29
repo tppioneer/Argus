@@ -194,6 +194,13 @@ export function InstallationPanel({ product, name, probe, expanded = false, busy
             </p>
             {info.Tools && <p>{info.Tools}</p>}
             <FeatureList info={info} />
+            {info.ModelProbe && (
+              <p>
+                Codex · {info.ModelProbe.Cached ? '缓存命中' : '本次检测'} · 配置
+                {info.ModelProbe.Config} {info.ModelProbe.ConfigMs} ms · 目录{info.ModelProbe.List}{' '}
+                {info.ModelProbe.ListMs} ms · 合计 {info.ModelProbe.TotalMs} ms
+              </p>
+            )}
           </details>
         </>
       )}

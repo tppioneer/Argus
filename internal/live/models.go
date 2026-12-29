@@ -18,6 +18,9 @@ func discoverModels(parent context.Context, i agent.Installation) agent.Installa
 		return i
 	}
 	budget := 5 * time.Second
+	if i.Agent == "codex" {
+		budget = 10 * time.Second
+	}
 	if i.Agent == "opencode" || i.Agent == "opencode-acp" {
 		budget = 15 * time.Second
 	}
@@ -79,17 +82,47 @@ func discoverModels(parent context.Context, i agent.Installation) agent.Installa
 }
 
 func codexModels(ctx context.Context, i *agent.Installation) {
+	start := time.Now()
+	trace := &agent.ModelProbe{Config: "未读取", List: "未读取"}
+	i.ModelProbe = trace
+	i.ModelIssue = "Codex 模型目录未取得，请重试检测"
+	defer func() {
+		trace.TotalMs = time.Since(start).Milliseconds()
+		if i.ModelIssue != "" && ctx.Err() != nil {
+			i.ModelIssue = "Codex 模型目录检测超时，请重试检测"
+		}
+	}()
 	dir, e := os.MkdirTemp("", "argus-models-")
 	if e != nil {
 		return
 	}
 	defer os.RemoveAll(dir)
 	withCodex(ctx, i.Path, dir, func(_ result, call codexRPC) {
-		var cfg struct{ Config struct{ Model string } }
-		if call("config", "config/read", object{"includeLayers": false, "cwd": dir}, &cfg) && modelID.MatchString(cfg.Config.Model) {
-			i.DefaultModel = cfg.Config.Model
-			i.ModelSource = "Codex 当前配置"
+		var cfg struct {
+			Config struct {
+				Model  string
+				Effort string `json:"model_reasoning_effort"`
+			}
 		}
+		t := time.Now()
+		trace.Config = "读取失败"
+		if call("config", "config/read", object{"includeLayers": false, "cwd": dir}, &cfg) {
+			trace.Config = "已读取"
+			if modelID.MatchString(cfg.Config.Model) {
+				i.DefaultModel = cfg.Config.Model
+				i.ModelSource = "Codex 当前配置"
+			}
+		}
+		trace.ConfigMs = time.Since(t).Milliseconds()
+		t = time.Now()
+		defer func() { trace.ListMs = time.Since(t).Milliseconds() }()
+		trace.List = "读取失败"
+		// Publish the catalog as a whole. Never route against only the first page.
+		target := i
+		next := *target
+		next.Models = nil
+		next.Reasoning = nil
+		i = &next
 		cursor := ""
 		seen := map[string]bool{}
 		for !seen[cursor] {
@@ -134,10 +167,22 @@ func codexModels(ctx context.Context, i *agent.Installation) {
 					i.DefaultModel = name
 				}
 			}
-			if len(i.Models) > 0 {
-				i.ModelSource = "Codex model/list"
-			}
 			cursor = page.NextCursor
+			if cursor == "" {
+				if len(i.Models) == 0 {
+					trace.List = "目录为空"
+					target.ModelIssue = "Codex 模型列表为空，请核对登录状态后重试"
+					return
+				}
+				trace.List = "已读取"
+				i.ModelSource = "Codex model/list"
+				i.ModelIssue = ""
+				if slices.Contains(i.Reasoning[i.DefaultModel], cfg.Config.Effort) {
+					i.NativeEffort = cfg.Config.Effort
+				}
+				*target = *i
+				return
+			}
 		}
 	})
 }

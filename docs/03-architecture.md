@@ -1,5 +1,7 @@
 # Argus 软件设计 · V0.1.0-mock
 
+Codex 模型目录不完整时有限补查。SQLite v19 持久化按任务核验、按子会话去重的 Bot 清理队列。 [Windows .185 设计](../openspec/changes/session-and-bot-185/design.md)
+
 台面关联独立于执行，使用 Bot ID、主对话与批次定位子会话。SQLite v18 迁移保留普通台面与用户数据。 [Bot 工作台 V3](../openspec/changes/bot-board-v3/design.md)
 
 Antigravity 普通轮次独立监测进展，区分计时器、原端回执与进程清理。 [Windows .183 方案](../openspec/changes/agy-turn-progress/design.md)

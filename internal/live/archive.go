@@ -22,8 +22,16 @@ type ArchiveRequest struct {
 
 func (a *session) archiveBlock() string {
 	switch {
+	case a.cleanupBot != "":
+		return "正在归档，请稍后"
 	case a.archiving:
 		return "正在同步会话信息，请等待本次操作结束"
+	}
+	return a.executionArchiveBlock()
+}
+
+func (a *session) executionArchiveBlock() string {
+	switch {
 	case a.shipping():
 		return "正在交付，请等待交付完成"
 	case a.waiting():

@@ -424,6 +424,26 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
     assert.equal(content.replaceAll('\r\n', '\n'), expected)
     if (product === 'codex') assert.match(expected, /^npm install -g @openai\/codex$/m)
   }
+  // Observe the loaded composer *before* asking for a cached/forced probe.
+  // Log only durations, response stages and counts from the isolated runner.
+  const inspectEffort = async (page, capture, label, force = false) => {
+    const button = page.getByRole('button', { name: '推理强度', exact: true })
+    await button.click()
+    const rail = page.getByRole('slider', { name: '选择推理强度' })
+    await rail.waitFor()
+    const readyMs = await page.evaluate(() => Math.round(performance.now()))
+    const ticks = await rail.locator('.effort-dot').count()
+    await capture('codex-effort-' + label)
+    await page.keyboard.press('Escape')
+    const probe = await page.evaluate(async (force) => {
+      const rows = await window.wails.Call.ByName(
+        'argus.local/desktop/internal/live.Service.ScanAgent', 'codex', '', force,
+      )
+      return rows[0]?.ModelProbe
+    }, force)
+    console.log('Effort catalog', label, JSON.stringify({ readyMs, ticks, probe }))
+    assert(ticks > 0)
+  }
   const enter = async (page, capture) => {
     page.setDefaultTimeout(30000)
     if (await page.locator('[data-source=mock]').count()) await page.locator('button.mock').click()
@@ -619,14 +639,13 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await picker.press('Enter')
       await picker.click()
       await models.getByRole('option', { name: /自动轮询/ }).click()
-      const effort = page.getByRole('combobox', { name: '推理强度', exact: true })
-      const levels = page.getByRole('listbox', { name: '推理强度' })
+      const effort = page.getByRole('button', { name: '推理强度', exact: true })
+      const levels = page.getByRole('dialog', { name: '下一轮推理强度' })
       const usage = page.locator('.turn-usage')
       assert.equal(await usage.innerText(), '上下文 --')
       await effort.click()
       await levels.getByTitle('高', { exact: true }).click()
       assert.equal(await effort.innerText(), '高')
-      await effort.click()
       await levels.getByText(/个模型支持/).first().waitFor()
       await capture('codex-effort-auto')
       await effort.press('Escape')
@@ -635,8 +654,20 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       if (await astra.count()) {
         await astra.click()
         await effort.click()
-        await levels.getByText('persistent', { exact: true }).waitFor()
+        await levels.locator('[data-value="persistent"]').waitFor()
+        const slider = levels.getByRole('slider')
+        await slider.press('Home')
+        await slider.press('ArrowRight')
+        const first = await levels.locator('.effort-dot').first().boundingBox()
+        const last = await levels.locator('.effort-dot').last().boundingBox()
+        await page.mouse.move(first.x+first.width/2,first.y+first.height/2)
+        await page.mouse.down()
+        await page.mouse.move(last.x+last.width/2,last.y+last.height/2,{steps:16})
+        await page.mouse.up()
+        assert.equal(await effort.innerText(),'持续')
         await capture('codex-effort-native')
+        await levels.getByRole('button',{name:'恢复默认'}).click()
+        assert.equal(await effort.innerText(),'默认')
         await effort.press('Escape')
         await picker.click()
       }
@@ -830,8 +861,24 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
     })
     if (checkArchive) await fixtureArchive(true)
     await run(async (page, click, capture) => {
-      const input = await enter(page)
-      await page.locator('.live-history button').first().click()
+      page.setDefaultTimeout(30000)
+      if (await page.locator('[data-source=mock]').count()) await page.locator('button.mock').click()
+      await click('使用默认目录')
+      await page.locator('.draft .fixed-agent').waitFor()
+      await inspectEffort(page, capture, 'cold')
+      const input = page.getByRole('textbox', { name: 'Codex 消息' })
+      const history = page.locator('.live-history button').first()
+      await history.click()
+      await page.locator('[data-role=guide]').getByText(guide).waitFor()
+      await inspectEffort(page, capture, 'resume')
+      const project = page.locator('aside .project-row').filter({
+        has: page.locator('button.project-create:enabled'),
+      }).first()
+      await project.hover()
+      await project.locator('.project-create').click()
+      await page.locator('.draft .fixed-agent').waitFor()
+      await inspectEffort(page, capture, 'after-history', true)
+      await history.click()
       await page.locator('[data-role=guide]').getByText(guide).waitFor()
       const footer = page.locator('.write-space footer')
       const recover = footer.getByRole('button', { name: '恢复连接', exact: true })

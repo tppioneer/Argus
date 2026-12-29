@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+新建与续聊可在输入框就地检测并选择推理档位。删除 Bot 可选后台归档历史子会话。 [Windows .185 设计](../openspec/changes/session-and-bot-185/design.md)
+
 创建 Bot 自动建同名台面。只在我的 Bot 新开对话。最近五段参与首页统计，全部主对话参与待回复提醒。 [Bot 工作台 V3](../openspec/changes/bot-board-v3/design.md)
 
 Antigravity 普通对话持续生成时保持执行。提前结束时保留正文，显示原因，不自动重发。 [Windows .183 方案](../openspec/changes/agy-turn-progress/design.md)

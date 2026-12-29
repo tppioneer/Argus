@@ -995,6 +995,8 @@ dialog[open]:has(.bot-deliver) {
   color: white;
   padding: 8px 12px;
 }
+.bot-gallery .bot-options > button,
+.bot-gallery .bot-options > .dropdown > .dropdown-trigger,
 .project-bots > .review-bar .bot-options button {
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr) 16px;
@@ -1106,3 +1108,17 @@ dialog[open]:has(> .bot-editor) {
   flex: none;
   padding-top: 14px;
 }
+
+.bot-gallery .bot-options > button.delete-tile {color:var(--argus-danger,#da454e)}
+.bot-gallery .bot-options > button:is(:hover,:focus-visible),
+.bot-gallery .bot-options > .dropdown > .dropdown-trigger:is(:hover,:focus-visible,[aria-expanded=true]){
+ background:var(--argus-chat-tint);
+}
+.bot-gallery .bot-options .dropdown-trigger > svg:last-child {justify-self:end}
+.topic-confirm .cleanup-choice {display:flex;gap:8px;align-items:center}
+.topic-confirm .cleanup-choice input {width:16px;height:16px;accent-color:var(--accent)}
+.topic-confirm small {color:var(--muted)}
+.bot-gallery .cleanup-progress {margin:4px 36px 6px;padding:10px 14px;max-height:26vh;overflow:auto;background:var(--paper);border:1px solid var(--border);border-radius:12px;font-size:13px;flex:none}
+.cleanup-progress summary,.cleanup-progress button {cursor:pointer;color:var(--accent)}
+.cleanup-progress details > div {display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:10px 0 0;border-top:var(--rule);margin-top:10px;overflow-wrap:anywhere}
+.cleanup-progress small {color:var(--muted)}

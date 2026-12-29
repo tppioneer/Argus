@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## Windows .185 · FIX-84 · #84、#85、#86
+
+先修复模型发现与分档滑条，再完成 Bot 卡片菜单与批量本地归档，共用一次主流程验收和体验版发布。 [Windows .185 设计](../openspec/changes/session-and-bot-185/design.md)
+
 ## Windows .184 · WB-13 · #83
 
 已实现 Bot 与台面一对一绑定、最近五段切换、全量待办、单中心画布和双向导航。[验证记录](../openspec/changes/bot-board-v3/verification.md) · [Bot 工作台 V3](../openspec/changes/bot-board-v3/design.md)

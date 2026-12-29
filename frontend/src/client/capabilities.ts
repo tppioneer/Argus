@@ -41,6 +41,15 @@ export type Installation = {
   Account?: string
   ModelSource?: string
   ModelIssue?: string
+  NativeEffort?: string
+  ModelProbe?: {
+    Config: string
+    List: string
+    ConfigMs: number
+    ListMs: number
+    TotalMs: number
+    Cached: boolean
+  }
   DefaultModel?: string
   Models?: string[] | null
   Reply?: string
@@ -79,12 +88,13 @@ export function useInstallation(agent: string, pinned = '', enabled = true, port
   const [error, report] = useState('')
   const generation = useRef(0)
   const selected = useRef('')
+  const autoRetry = useRef(false)
   const waitingForLogin = useRef(false)
   const scan = useCallback(
-    async (force = false) => {
+    async (force = false, background = false) => {
       const ticket = ++generation.current
       waitingForLogin.current = false
-      start(true)
+      if (!background) start(true)
       report('')
       try {
         const candidates = await port.scan(agent, pinned, force)
@@ -92,7 +102,7 @@ export function useInstallation(agent: string, pinned = '', enabled = true, port
         setList(candidates)
         // Only an explicit dropdown choice overrides automatic selection.
         // Rechecking restores source priority, including a newly saved path.
-        const requested = force ? '' : selected.current
+        const requested = force && !background ? '' : selected.current
         const explicit = candidates.find((i) => i.Path === requested && usable(i))
         selected.current = explicit?.Path ?? ''
         const chosen = explicit ?? candidates[0]
@@ -112,7 +122,7 @@ export function useInstallation(agent: string, pinned = '', enabled = true, port
           report('指定的程序暂不可用，已自动选择兼容版本。原路径仍保留。')
         }
       } catch {
-        if (ticket === generation.current) {
+        if (!background && ticket === generation.current) {
           setList([])
           setCurrent(undefined)
           report('读取本机安装信息失败，请重新检测。')
@@ -124,6 +134,7 @@ export function useInstallation(agent: string, pinned = '', enabled = true, port
     [agent, pinned, port],
   )
   useEffect(() => {
+    autoRetry.current = false
     selected.current = ''
     setList([])
     setCurrent(undefined)
@@ -140,6 +151,19 @@ export function useInstallation(agent: string, pinned = '', enabled = true, port
       window.removeEventListener('focus', refresh)
     }
   }, [scan, enabled])
+  useEffect(() => {
+    if (!enabled || agent !== 'codex' || !current || loading) return
+    if (!current.ModelIssue) {
+      autoRetry.current = false
+      return
+    }
+    if (autoRetry.current || !usable(current)) return
+    const timer = window.setTimeout(() => {
+      autoRetry.current = true
+      void scan(false, true)
+    }, 2300)
+    return () => window.clearTimeout(timer)
+  }, [agent, enabled, current, loading, scan])
   return {
     list,
     info: current?.Agent === agent && (!pinned || current.Path === pinned) ? current : undefined,
