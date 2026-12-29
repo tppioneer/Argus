@@ -14,6 +14,7 @@ $client = go run -mod=readonly -buildvcs=false ./scripts/windows/resources -veri
 if ($client -ne $version -or ($frontend -replace '-live\.', '.') -ne $version) {
     throw 'Ticket, Windows client and frontend versions must match.'
 }
+$notes = & "$PSScriptRoot/release-notes.ps1" -Version $version
 $out = New-Item -ItemType Directory -Path build/preview
 $files = @(
     'build/installer/Argus-Setup-Windows-x64.exe'
@@ -27,5 +28,6 @@ $checks = foreach ($file in $files) {
     "$hash  $(Split-Path $file -Leaf)"
 }
 $checks | Set-Content "$out/SHA256SUMS.txt" -Encoding ascii
+$notes | Set-Content "$out/changes.md" -Encoding utf8NoBOM
 $ticket | Set-Content "$out/ticket.txt" -Encoding utf8
 "version=$version" >> $env:GITHUB_OUTPUT

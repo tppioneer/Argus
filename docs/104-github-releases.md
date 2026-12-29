@@ -9,6 +9,17 @@
 3. 在 [Windows CI](https://github.com/tppioneer/Argus/actions/workflows/contracts.yml) 检查安装升级、便携启动、WebView2、两版 Codex 和适配器联验。主流程从本次构建打包，校验安装版与免安装版主程序一致。适配器沿用原有本地模型夹具，实机及外部服务验证单独记录。
 4. 发布作业在全部检查通过后取得写权限，从本次运行的 Argus-Preview 读取验证过的文件。用四段版本建立 v 标签，指向交付提交。先上传到草稿，核对 GitHub 返回的四份文件摘要后才公开。交付记录链接到源码和该次 Actions 运行。
 
+## 版本说明
+
+从 .177 之后的体验版开始，每次交付在 `docs/release-notes/` 增加以四段版本命名的 Markdown 文件。参考 [.177 示例](release-notes/0.6.0.177.md)，该示例不回写历史 Release。每次发布由交付者根据实际工单填写，不从提交标题推测分类。
+
+1. [产品基础功能](release-notes/product.md) 由脚本放在开头。只有产品能力变化时才更新这份共用简介。
+2. `## 本版新增功能` 下用 `- ` 逐项说明使用场景、入口和能完成的操作。没有新增时写「本版没有新增功能。」
+3. `## 本版修复范围` 下用 `- ` 逐项说明受影响的模块、Agent 或平台、原先的现象和本次改善，相关 Issue 可附链接。没有修复时写「本版没有问题修复。」需要实机确认的效果应单独注明。
+4. 安装条件、签名状态、下载选择、验收链接及工单由发布流程追加。版本说明随构建保存在 Actions 内，不增加 Release 下载附件。
+
+在仓库根目录执行 `pwsh -File scripts/windows/release-notes.ps1 -Version 0.6.0.177` 可本地预览前三段。发布时以工单版本为准。
+
 ## 下载与维护
 
 - 安装程序 Argus-Setup-Windows-x64.exe，免安装 Argus-Windows-x64.zip，现场工具 Argus-Device-Check.zip。SHA256SUMS.txt 收录前三项。GitHub 另附的 Source code 只含源码。截图、日志和验收记录保留在 Actions 或文档。

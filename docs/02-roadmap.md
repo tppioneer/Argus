@@ -1,4 +1,8 @@
 # Argus 首版迭代与版本规划
+## REL-03 · GitHub 体验版说明
+
+从下一版开始，发布页先介绍基础功能，再列出新增功能和修复范围。仅调整发布流程，不单独发布客户端。[编写规范](104-github-releases.md#版本说明)
+
 ## Windows .177 · SCENE-02
 
 改善自然降雪、推雪与回落，修复任务栏数字锯齿，使用黑底白字。[设计](../openspec/changes/refine-snow-and-badge/design.md) · [验证记录](../openspec/changes/refine-snow-and-badge/verification.md)

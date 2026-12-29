@@ -22,7 +22,13 @@ release=$(jq -c '.[0]' <<<"$releases")
 if [[ "$release" == null ]]; then
     [[ -z "$existing" ]]
     {
-        printf '## %s\n\n' "$(cat ticket.txt)"
+        if [[ -f changes.md ]]; then
+            tr -d '\r' < changes.md
+            printf '\n## 安装与验证\n\n'
+        else
+            # Replays of old builds only carry the original ticket title.
+            printf '## %s\n\n' "$(tr -d '\r' < ticket.txt)"
+        fi
         echo 'Windows 10/11 x64，需要 WebView2 Runtime。请先退出旧版。程序未签名，请使用 SHA256SUMS.txt 核对文件。'
         echo
         echo "[Code signing policy · 未签名]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/126-signing-preparation.md)"
@@ -32,6 +38,9 @@ if [[ "$release" == null ]]; then
         echo '- Argus-Device-Check.zip　可选的现场验收工具'
         echo
         echo "[安装和恢复]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/21-windows-release.md) · [Windows 验收]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+        if [[ -f changes.md ]]; then
+            printf '\n[交付工单 · %s](%s/%s/commit/%s)\n' "$(tr -d '\r' < ticket.txt)" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+        fi
         if [[ $(cut -d' ' -f1 ticket.txt) == SYNC-07 ]]; then
             link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag"
             echo "[从 Agent 同步项目 · 操作说明与覆盖范围]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/127-project-subscriptions.md)"
