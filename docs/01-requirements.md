@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+主会话支持按用户提问连续前后翻阅，跨折叠历史，保留草稿与阅读位置。 [Windows .181 方案](../openspec/changes/navigate-question-history/design.md)
+
 会话重命名默认只改 Argus。显式选择后仅同步可核验的原线程，区分本地与原端结果。 [Windows .180 方案](../openspec/changes/sync-session-title/design.md)
 
 重开时恢复窗口位置与最大化状态。ZCode 桌面续聊核验失败时区分占用、记录读取和进程查询，并保护未发送的输入。 [Windows .179 设计](../openspec/changes/diagnose-zcode-restore-window/design.md)

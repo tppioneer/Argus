@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## Windows .181 · FIX-80
+
+#80 主会话提问导航，覆盖逐条跳转、手动滚动和恢复跟随。 [Windows .181 方案](../openspec/changes/navigate-question-history/design.md) · [验证记录](../openspec/changes/navigate-question-history/verification.md)
+
 ## Windows .180 · FIX-79
 
 #79 统一已打开会话和同步索引的重命名范围。 [Windows .180 方案](../openspec/changes/sync-session-title/design.md) · [验证记录](../openspec/changes/sync-session-title/verification.md)

@@ -30,6 +30,12 @@ export function useTranscript<T>(
     set({ ...windows, [id]: 0 })
   }
   return {
+    turns,
+    hidden: count,
+    reveal(index: number) {
+      if (index < offset)
+        set((current) => ({ ...current, [id]: Math.min(current[id] ?? offset, index) }))
+    },
     offset,
     visible: offset ? items.slice(offset) : items,
     earlier:

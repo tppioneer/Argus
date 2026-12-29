@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+翻阅使用已有 Messages 的 Role 与 ID。只展开已加载的本地记录，宿主接口和存储格式保持不变。 [Windows .181 方案](../openspec/changes/navigate-question-history/design.md)
+
 PreviewRename(id,indexed) 返回 Agent、Token 和 Reason。RenameSession(id,indexed,title,token) 先保存本地，再返回原端 Confirmed、Message。仅本地沿用 OrganizeSession 和 OrganizeIndex。 [Windows .180 方案](../openspec/changes/sync-session-title/design.md)
 
 ResumeAndSend 沿用 SendReceipt 的 ID 和 Problem 字段。ZCode 桌面原会话在就绪或离线状态均可使用。仅同一线程明确接受本轮才返回成功，未提交与结果待核对分别提示。 [Windows .179 设计](../openspec/changes/diagnose-zcode-restore-window/design.md)

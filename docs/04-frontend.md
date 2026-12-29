@@ -1,5 +1,7 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+时间线上下箭头独立于列表，悬停提示方向，首末禁用，跳转同步高亮并暂停跟随。 [Windows .181 方案](../openspec/changes/navigate-question-history/design.md)
+
 重命名弹窗显示仅本地与同步到原 Agent 两种范围，默认仅本地，能力不足时说明原因。 [Windows .180 方案](../openspec/changes/sync-session-title/design.md)
 
 ZCode 桌面原会话即使已就绪也要等待提交回执。核验未通过时保留输入，提交状态待核对时不自动重发。 [Windows .179 设计](../openspec/changes/diagnose-zcode-restore-window/design.md)

@@ -1,5 +1,7 @@
 # Argus 软件设计 · V0.1.0-mock
 
+时间线复用完整用户轮次索引，按消息 ID 展开定位，导航状态限定在当前会话。 [Windows .181 方案](../openspec/changes/navigate-question-history/design.md)
+
 先提交本地标题，再以原安装和原线程更新、回读。明确排除数据库直写与对话代发。 [Windows .180 方案](../openspec/changes/sync-session-title/design.md)
 
 先完成普通窗口原生定位再最大化。ZCode 运行时用同一句柄核对存活与映像，失败时仅记脱敏阶段、类别、步骤、错误码、耗时和提交状态。 [Windows .179 设计](../openspec/changes/diagnose-zcode-restore-window/design.md)

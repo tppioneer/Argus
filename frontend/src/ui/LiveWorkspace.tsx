@@ -1336,14 +1336,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
               )}
               {id && (
                 <div className="reading-area">
-                  <div
-                    className="live-reader"
-                    ref={reader}
-                    onScroll={(e) => {
-                      const el = e.currentTarget
-                      follow.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 3
-                    }}
-                  >
+                  <div className="live-reader" ref={reader}>
                     <div className="live-stream">
                       {session?.Coverage === 'partial' && (
                         <small className="history-coverage">
@@ -1495,7 +1488,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     key={id}
                     reader={reader}
                     follow={follow}
-                    messages={historySlice.visible}
+                    messages={messages}
+                    turns={historySlice.turns}
+                    hidden={historySlice.hidden}
+                    reveal={historySlice.reveal}
                   />
                 </div>
               )}
