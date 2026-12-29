@@ -137,6 +137,7 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	sendStage        func(string, string)
 	changed          chan struct{}
 	boardCache       boardCache
 	scans            map[string]catalogBatch
@@ -414,7 +415,10 @@ func (a *session) put(it Item) {
 	a.dirty[i] = true
 }
 func encode(v any) []byte { b, _ := json.Marshal(v); return b }
-func (s *Service) commit(a *session, c *Command) (err error) {
+func (s *Service) commit(a *session, c *Command) error {
+	return s.commitSession(a, c, "")
+}
+func (s *Service) commitSession(a *session, c *Command, unlinkBoard string) (err error) {
 	defer func() {
 		if err != nil {
 			s.broken = true
@@ -440,6 +444,15 @@ func (s *Service) commit(a *session, c *Command) (err error) {
 		if err = mergeBoardSubject(tx, a); err != nil {
 			return err
 		}
+	}
+	if unlinkBoard != "" {
+		if _, err = tx.Exec("DELETE FROM board_members WHERE board=? AND subject=?", unlinkBoard, boardKey(a)); err != nil {
+			return err
+		}
+		if _, err = tx.Exec("UPDATE boards SET revision=revision+1 WHERE id=?", unlinkBoard); err != nil {
+			return err
+		}
+		s.boardCache = boardCache{}
 	}
 	if err = a.persistDecisions(tx); err != nil {
 		return err

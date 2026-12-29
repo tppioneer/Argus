@@ -270,10 +270,10 @@
   border-left: var(--rule);
   pointer-events: none;
 }
-.rail-v3 .tree .rail-sessions button.thread,
+.rail-v3 .tree .rail-sessions .live-thread-row button.thread,
 .rail-v3 .tree .rail-draft {
-  height: 36px;
-  padding-left: 10px;
+  height: 33px;
+  padding-left: 27px;
   gap: 9px;
   font-size: 13.5px;
 }
@@ -659,4 +659,50 @@ dialog:has(.rail-finder)::backdrop {
   to {
     opacity: 0;
   }
+}
+
+.rail-v3 .tree .live-thread-row button.thread.sending-stage:disabled {
+  opacity: 1;
+  padding-right: 4px;
+  color: var(--text);
+}
+.rail-v3 .tree .live-thread-row:has(.sending-stage) .thread-tools {
+  display: none;
+}
+.thread .thread-progress {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 12px;
+  line-height: 15px;
+  text-align: left;
+}
+.thread .thread-progress [role='status'] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--accent);
+}
+.thread-progress svg {
+  flex: none;
+  animation: rail-send 1s linear infinite;
+}
+@keyframes rail-send {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thread-progress svg { animation: none; }
+}
+.rail-v3 .tree .rail-sessions .live-thread-row:is(:hover, :focus-within, :has(.dropdown-trigger[aria-expanded="true"])) button.thread {
+  gap: 9px;
+}
+.rail-v3 .tree .rail-sessions .thread-agent {
+  display: flex;
+  align-items: center;
+  flex: 0 0 16px;
+  width: 16px;
+}
+.rail-v3 .tree .rail-sessions .thread .unavailable-tag {
+  order: 0;
 }

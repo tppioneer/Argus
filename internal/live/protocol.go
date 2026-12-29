@@ -552,6 +552,9 @@ func (a *session) verifyInventory(c action, payload json.RawMessage) (action, bo
 	a.State = "ready"
 	for _, it := range a.Items {
 		if it.State == "prepared" {
+			if err := a.checkIsolation(); err != nil {
+				return none, true, err.Error()
+			}
 			return a.start(it), true, ""
 		}
 	}

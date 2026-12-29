@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, SquarePen } from 'lucide-react'
 import { ProjectRow } from './WorkbenchRail.js'
 
 const limit = 10
-const rowHeight = 36
+const rowHeight = 33
 const overscan = 6
 
 // Each group lives in the same scrollport. A preceding group changing height
@@ -108,8 +108,10 @@ export function RailProject<T>({
           <div className="rail-sessions live-history">
             {drafting && (
               <div className="rail-draft">
-                <SquarePen size={15} />
-                新建会话
+                <span className="thread-agent">
+                  <SquarePen size={16} />
+                </span>
+                <span>新建会话</span>
               </div>
             )}
             <ThreadWindow items={visible} render={render} />

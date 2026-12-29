@@ -30,13 +30,14 @@ const (
 // A thread can disappear from discovery without being deleted. Resolve its
 // identity in the original store before applying eligibility checks.
 type zLinkedSession struct {
-	project Project
-	title   string
-	updated int64
-	revert  string
+	project      Project
+	title        string
+	updated      int64
+	revert       string
+	archiveKnown bool
 }
 
-func lookupZSession(ctx context.Context, tx *sql.Tx, thread string, scope []Project) (zLinkedSession, error) {
+func (i zDesktop) lookupZSession(ctx context.Context, tx *sql.Tx, thread string, scope []Project) (zLinkedSession, error) {
 	var r zLinkedSession
 	var task, parent, workspace, dir, path string
 	var deleted, archived bool
@@ -71,6 +72,11 @@ func lookupZSession(ctx context.Context, tx *sql.Tx, thread string, scope []Proj
 	}
 	for _, p := range scope {
 		if samePath(p.Directory, path) {
+			known, archived := i.taskIndex(ctx, thread)[thread].status(dir)
+			if archived {
+				return r, errZArchived
+			}
+			r.archiveKnown = known
 			r.project = p
 			return r, nil
 		}
@@ -79,12 +85,12 @@ func lookupZSession(ctx context.Context, tx *sql.Tx, thread string, scope []Proj
 }
 
 func (i zDesktop) linkedRow(ctx context.Context, tx *sql.Tx, scope []Project, thread string) (nativeRow, error) {
-	link, err := lookupZSession(ctx, tx, thread, scope)
+	link, err := i.lookupZSession(ctx, tx, thread, scope)
 	if err != nil {
 		return nativeRow{}, err
 	}
 	space := i.space()
-	r := nativeRow{archiveKnown: true, thread: thread, title: link.title, project: link.project, namespace: space, profile: space, coverage: "full", updated: time.UnixMilli(link.updated).Local().Format(time.RFC3339Nano)}
+	r := nativeRow{archiveKnown: link.archiveKnown, thread: thread, title: link.title, project: link.project, namespace: space, profile: space, coverage: "full", updated: time.UnixMilli(link.updated).Local().Format(time.RFC3339Nano)}
 	if err = zReadDialogue(ctx, tx, &r, link.revert); err != nil {
 		return nativeRow{}, err
 	}

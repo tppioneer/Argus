@@ -9,9 +9,9 @@ import { sourceLanguage } from '../client/sources.js'
 import { SourceLines } from './Inspector.js'
 import { Dialog } from './Controls.js'
 import { memo, useState } from 'react'
-export type CodePage = { Path: string; Text: string; External?: boolean }
+export type CodePage = { Path: string; Text: string; Line?: number; External?: boolean }
 const link =
-  /((?:https?:\/\/|(?:localhost|(?:\d{1,3}\.){3}\d{1,3}):\d+)[^\s<>"，。！？）]*|(?:[A-Za-z]:)?[\w@./\\-]+\.(?:go|tsx?|jsx?|mjs|cjs|py|java|kt|rs|c|h|cpp|hpp|cs|ps1|json|sql|sh|css|html|ya?ml|md)\b)/gi
+  /((?:https?:\/\/|(?:localhost|(?:\d{1,3}\.){3}\d{1,3}):\d+)[^\s<>"，。！？）]*|(?:[A-Za-z]:)?[\w\p{L}\p{N}@./\\-]+\.(?:go|tsx?|jsx?|mjs|cjs|py|java|kt|rs|c|h|cpp|hpp|cs|ps1|json|sql|sh|css|html|ya?ml|md)\b(?:#L\d+(?:-L?\d+)?|:\d+(?::\d+)?)?)/giu
 // Attach citations to the rendered ending, never to the Markdown source.
 // Keep links and emphasis intact, including punctuation after a formatted word.
 function attachCitations() {
@@ -90,9 +90,11 @@ export const LiveReply = memo(function LiveReply({
       <Markdown
         skipHtml
         urlTransform={(value, key) =>
-          key === 'src' && value.length < 4000000 && embedded.test(value)
-            ? value
-            : defaultUrlTransform(value)
+          key === 'href' && /^[a-z]:(?:[\\/]|%5c)/i.test(value)
+            ? value.replace(/%5c/gi, '\\')
+            : key === 'src' && value.length < 4000000 && embedded.test(value)
+              ? value
+              : defaultUrlTransform(value)
         }
         remarkPlugins={[gfm]}
         rehypePlugins={citations ? [attachCitations] : undefined}
@@ -184,7 +186,12 @@ export function CodePreview({
       <div className="source-path">
         {page.Path} · {sourceLanguage(page.Path)}
       </div>
-      <SourceLines text={page.Text} language={sourceLanguage(page.Path)} />
+      <SourceLines
+        key={page.Path + '#' + page.Line}
+        initialLine={page.Line}
+        text={page.Text}
+        language={sourceLanguage(page.Path)}
+      />
     </section>
   )
   return wide ? (

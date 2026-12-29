@@ -762,6 +762,14 @@ export function useNavigation(
     postBot,
     applySettings,
     commit,
+    archiveBoardCard: (projectId: string, id: string) =>
+      dispatch({
+        type: 'manageSpace',
+        projectId,
+        ids: [id],
+        action: 'archive',
+        commandId: crypto.randomUUID(),
+      }),
     manageSpace,
     organize,
     editSession,

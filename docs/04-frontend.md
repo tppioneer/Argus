@@ -1,4 +1,6 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
+
+项目会话行使用 33 px 行高，图标起点 27 px，标题起点 52 px。历史续聊期间保留标题，副行显示当前阶段。单卡悬停或键盘聚焦显示取消关联与归档，聚合卡仅下钻。 [Windows .178 设计](../openspec/changes/fix-session-workspace/design.md)
 直接复用主题包 v1。SCENE-02 调整雪花景深、推雪回落和黑底白字角标，配色与主题装扮保持独立。[设计与运行记录](../openspec/changes/refine-snow-and-badge/verification.md)
 
 

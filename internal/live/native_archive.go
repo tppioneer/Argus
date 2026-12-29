@@ -47,6 +47,19 @@ func (m ArchiveTiming) mark(name string, start time.Time) {
 	}
 }
 func (s *Service) ArchiveOne(id string, seq int64, reason string) (ArchiveTiming, error) {
+	return s.archiveOne(id, seq, reason, "", 0)
+}
+
+// ArchiveBoardSession uses the existing archive scope and confirmation revision.
+// Only the selected board is unlinked, in the final local archive transaction.
+func (s *Service) ArchiveBoardSession(board string, revision int, id string, seq int64, reason string) (ArchiveTiming, error) {
+	if board == "" {
+		return nil, changedBoard
+	}
+	return s.archiveOne(id, seq, reason, board, revision)
+}
+
+func (s *Service) archiveOne(id string, seq int64, reason, board string, revision int) (ArchiveTiming, error) {
 	elapsed := ArchiveTiming{}
 	start := time.Now()
 	s.mu.Lock()
@@ -54,6 +67,12 @@ func (s *Service) ArchiveOne(id string, seq int64, reason string) (ArchiveTiming
 	a := s.sessions[id]
 	if s.closed || s.broken || a == nil || a.Planner || a.Removed || a.Archived || a.seq != seq {
 		return elapsed, stale
+	}
+	if board != "" {
+		var present int
+		if s.db.QueryRow("SELECT 1 FROM boards b JOIN board_members m ON m.board=b.id WHERE b.id=? AND b.revision=? AND m.subject=?", board, revision, boardKey(a)).Scan(&present) != nil {
+			return elapsed, changedBoard
+		}
 	}
 	r := s.archiveRow(a)
 	if r.Block != "" {
@@ -63,9 +82,9 @@ func (s *Service) ArchiveOne(id string, seq int64, reason string) (ArchiveTiming
 		return elapsed, errors.New("归档范围已变化，请重新核对")
 	}
 	elapsed.mark("preview", start)
-	return elapsed, s.archiveSession(a, reason != "", elapsed)
+	return elapsed, s.archiveSession(a, reason != "", elapsed, board)
 }
-func (s *Service) archiveSession(a *session, local bool, elapsed ArchiveTiming) error {
+func (s *Service) archiveSession(a *session, local bool, elapsed ArchiveTiming, board string) error {
 	status := localChoice
 	if !local {
 		if e := s.syncArchive(a, true, elapsed); e != nil {
@@ -77,7 +96,7 @@ func (s *Service) archiveSession(a *session, local bool, elapsed ArchiveTiming) 
 	a.LocalArchived = local
 	a.disconnect(status)
 	a.Archived = true
-	e := s.commit(a, nil)
+	e := s.commitSession(a, nil, board)
 	elapsed.mark("commit", start)
 	if e != nil && !local {
 		return errors.New("Codex 已归档，Argus 本地保存未确认，请重新核对")

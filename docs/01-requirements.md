@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+选中 worktree 后，首轮请求就使用实际独立检出。ZCode 同步尊重桌面归档。预览支持行号，侧栏对齐并显示续聊进度，台面单卡可直接取消关联或归档。 [Windows .178 设计](../openspec/changes/fix-session-workspace/design.md)
+
 Antigravity 引导应等待独立回执。后台完成按未读会话计数，新决定失焦时通知。主会话可独立装扮，默认关闭。 [Windows .176 设计](../openspec/changes/attention-and-scenes/design.md)
 
 空闲的 Codex 历史续聊应及时反馈并保持原生校验。移除项目停止管理与同步，保留目录、已有会话和 Bot 记录。 [设计与验收](../openspec/changes/resume-and-remove/design.md)

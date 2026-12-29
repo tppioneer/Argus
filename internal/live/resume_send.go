@@ -38,6 +38,7 @@ func (s *Service) ResumeAndSend(c Command) SendReceipt {
 	if err := s.prepareNativeSend(&c); err != nil {
 		return unsent(err.Error())
 	}
+	s.reportStage(&c, "submit")
 	id, err := s.dispatch(c, nil)
 	uncertain := SendReceipt{Problem: "消息提交状态待核对，请先查看原会话，勿重复发送。"}
 	if err != nil {
@@ -83,4 +84,14 @@ func (a *session) failRestore(why string) {
 	a.Turn = ""
 	a.State = "offline"
 	a.Notice = why + "，消息未发送"
+}
+
+// OnSendStage is installed by the desktop host before opening its first window.
+// The ephemeral hint carries no message content and never advances a session revision.
+func OnSendStage(s *Service, emit func(string, string)) { s.sendStage = emit }
+
+func (s *Service) reportStage(c *Command, stage string) {
+	if s.sendStage != nil && c.Session != "" && c.Action == "send" {
+		s.sendStage(c.ID, stage)
+	}
 }

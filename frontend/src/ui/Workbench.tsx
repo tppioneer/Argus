@@ -1,3 +1,4 @@
+import { archiveReason } from '../client/space.js'
 import { useBoards } from './Boards.js'
 import { mockBoards } from '../client/boards.js'
 import { MockReview } from './MockReview.js'
@@ -90,6 +91,18 @@ export function Workbench({
     enter: () => {
       nav.close()
       nav.openBot(false)
+    },
+    prepareArchive: async (c, board) => {
+      const target = state.sessions.find((s) => s.id === c.Session)
+      if (!target) throw Error('会话不可用')
+      return {
+        block: target.history ? '请先移入项目' : archiveReason(target) || undefined,
+        scope: '将在模拟工作区归档',
+        apply: async () => {
+          await nav.archiveBoardCard(target.projectId, target.id)
+          await port.save({ ...board, Members: board.Members.filter((k) => k !== c.Key) })
+        },
+      }
     },
     visit: async (c) => {
       const target = state.sessions.find((s) => s.id === c.Session)

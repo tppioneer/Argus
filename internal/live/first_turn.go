@@ -45,6 +45,9 @@ func (s *Service) releaseFirstTurns() {
 		}
 		_, err := s.bind(a.ProjectID, a.Directory)
 		if err == nil {
+			err = a.checkIsolation()
+		}
+		if err == nil {
 			err = s.allocate(a, "auto", a.Installation, false)
 		}
 		if err != nil {
@@ -111,7 +114,7 @@ func (s *Service) connectFirst(a *session) {
 	a.link = l
 	s.wg.Add(1)
 	dir := a.Directory
-	if a.WorkerAccess != "" {
+	if a.WorkerAccess != "" || a.Isolated {
 		dir = a.writeDir()
 	}
 	go s.run(ctx, a, l, a.Program, dir)

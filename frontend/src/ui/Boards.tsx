@@ -22,14 +22,22 @@ import { BoardView, initialPosition } from './BoardView.js'
 import './boards.css'
 
 type Edit = 'new' | 'link' | 'manage'
+type ArchivePlan = {
+  block?: string
+  scope: string
+  localOption?: boolean
+  apply: (local: boolean) => Promise<void>
+}
 type Options = {
+  prepareArchive: (card: Card, board: Board) => Promise<ArchivePlan>
   port: Boards
   enter: () => void
   visit: (c: Card) => Promise<() => void>
   disabled: boolean
 }
 
-export function useBoards({ port, enter, visit, disabled }: Options) {
+export function useBoards({ prepareArchive, port, enter, visit, disabled }: Options) {
+  const [review, confirm] = useState<{ plan: ArchivePlan; card: Card; board: Board }>()
   const [boards, setBoards] = useState<Board[]>([])
   // undefined outside 工作台, empty string for the gallery, board ID for detail.
   const [active, show] = useState<string>()
@@ -159,6 +167,44 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
       if (serial.current === id) lock(false)
     }
   }
+  async function action(fn: () => Promise<void>) {
+    if (busy || disabled) return
+    lock(true)
+    warn('')
+    try {
+      await fn()
+    } catch (e) {
+      warn(e instanceof Error ? e.message : String(e))
+    } finally {
+      lock(false)
+    }
+  }
+  function without(b: Board, c: Card) {
+    return { ...b, Members: b.Members.filter((k) => k !== c.Key) }
+  }
+  function requestArchive(card: Card) {
+    if (!selected) return
+    void action(async () => {
+      if (card.Source === 'unavailable') throw Error('会话暂不可用，仍可单独取消关联')
+      const serialAtStart = serial.current
+      const plan = await prepareArchive(card, selected)
+      if (serialAtStart !== serial.current) return
+      confirm({ plan, card, board: selected })
+    })
+  }
+  function finish(local: boolean) {
+    if (!review) return
+    void action(async () => {
+      const { board, plan, card } = review
+      confirm(undefined)
+      await plan.apply(local)
+      setBoards((all) =>
+        all.map((b) =>
+          b.ID === board.ID ? { ...without(board, card), Revision: board.Revision + 1 } : b,
+        ),
+      )
+    })
+  }
   const board = !origin ? selected : undefined
   const page =
     active !== undefined && !origin
@@ -189,17 +235,49 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
       lock(false)
       setOrigin('sidebar')
     },
-    modal: edit && (
-      <BoardEdit
-        mode={edit}
-        cards={cards}
-        current={selected}
-        port={port}
-        boards={boards}
-        close={() => dialog(undefined)}
-        save={save}
-        remove={remove}
-      />
+    modal: review ? (
+      <Dialog title="归档会话" close={() => confirm(undefined)} busy={busy}>
+        <div className="board-archive">
+          <p>
+            {review.plan.scope}「{review.card.Title}」。归档成功后同时解除与「{review.board.Name}
+            」的关联，可从「归档与回收」恢复会话。保留历史、文件和工作树。
+          </p>
+          {boards.some((b) => b.ID !== review.board.ID && b.Members.includes(review.card.Key)) && (
+            <p>其他台面仍保留关联，但归档期间无法打开该会话。</p>
+          )}
+          {review.plan.block && <p role="alert">{review.plan.block}。仍可单独取消关联。</p>}
+          <footer className="session-actions">
+            <button disabled={busy} onClick={() => confirm(undefined)}>
+              取消
+            </button>
+            {review.plan.localOption && (
+              <button disabled={busy || !!review.plan.block} onClick={() => finish(true)}>
+                仅在 Argus 归档
+              </button>
+            )}
+            <button
+              className="primary"
+              disabled={busy || !!review.plan.block}
+              onClick={() => finish(false)}
+            >
+              {review.plan.localOption ? '同步归档' : '确认归档'}
+            </button>
+          </footer>
+        </div>
+      </Dialog>
+    ) : (
+      edit && (
+        <BoardEdit
+          mode={edit}
+          cards={cards}
+          current={selected}
+          port={port}
+          boards={boards}
+          close={() => dialog(undefined)}
+          save={save}
+          remove={remove}
+        />
+      )
     ),
     back: origin && selected && (
       <button className="wb-back" disabled={disabled} onClick={() => open(selected.ID)}>
@@ -234,6 +312,8 @@ export function useBoards({ port, enter, visit, disabled }: Options) {
               cards={cards}
               position={position}
               jump={jump}
+              unlink={(c) => void action(() => save(without(board, c)))}
+              archive={requestArchive}
               edit={dialog}
               busy={busy || disabled}
               save={(b) => {

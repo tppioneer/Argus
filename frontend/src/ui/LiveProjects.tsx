@@ -1,4 +1,5 @@
 import { AvailabilityHint } from './AvailabilityHint.js'
+import { LoaderCircle } from 'lucide-react'
 import { RailState } from './RailState.js'
 import { RailProject } from './RailProject.js'
 import { useState, useEffect } from 'react'
@@ -10,6 +11,7 @@ import { AgentIcon } from './Agent.js'
 import { ManageProjects, SessionActions, threadStatus, listProject, source } from './LiveCatalog.js'
 import { type SyncActions, type Entry, projectEntries } from '../client/subscriptions.js'
 type Props = {
+  progress?: string
   boardRail: React.ReactNode
   sync: SyncActions
   section?: 'inbox' | 'archive'
@@ -36,6 +38,7 @@ type Props = {
   settings: () => void
 }
 export function LiveProjects({
+  progress,
   boardRail,
   sync,
   section,
@@ -103,12 +106,17 @@ export function LiveProjects({
   function thread(s: LiveSession) {
     const agent = source(s)
     const status = threadStatus(s)
+    const stage = s.ID === active && progress
     const original =
       s.ProjectID !== listProject(s) ? projects.find((x) => x.ID === s.ProjectID)?.Name : ''
     return (
       <ThreadRow key={s.ID} busy={busy}>
         <button
-          className={'thread ' + (!section && !botPage && s.ID === active ? 'active' : '')}
+          className={
+            'thread ' +
+            (stage ? 'sending-stage ' : '') +
+            (!section && !botPage && s.ID === active ? 'active' : '')
+          }
           onClick={() => {
             const r = sync.rows.find((x) => x.Session === s.ID)
             if (r)
@@ -130,32 +138,44 @@ export function LiveProjects({
             {unread.has(s.ID) && <span role="img" aria-label="有新回复" className="reply-dot" />}
             <AgentIcon id={s.Installation?.Agent || 'codex'} size={16} />
           </span>
-          <span>{s.Title}</span>
-          {status && status !== '已连接' && (
-            <small
-              className={'source-tag' + (status === '暂不可用' ? ' unavailable-tag' : '')}
-              title={status === '暂不可用' ? '' : status}
-            >
-              <AvailabilityHint
-                reason={status === '暂不可用' ? s.NativeReason || s.NativeState : undefined}
-              >
-                {status}
-              </AvailabilityHint>
-            </small>
+          {stage ? (
+            <span className="thread-progress">
+              <span>{s.Title}</span>
+              <span role="status">
+                <LoaderCircle size={12} />
+                {stage}
+              </span>
+            </span>
+          ) : (
+            <>
+              <span>{s.Title}</span>
+              {status && status !== '已连接' && (
+                <small
+                  className={'source-tag' + (status === '暂不可用' ? ' unavailable-tag' : '')}
+                  title={status === '暂不可用' ? '' : status}
+                >
+                  <AvailabilityHint
+                    reason={status === '暂不可用' ? s.NativeReason || s.NativeState : undefined}
+                  >
+                    {status}
+                  </AvailabilityHint>
+                </small>
+              )}
+              {original && <small className="source-tag">{original}</small>}
+              <RailState
+                state={s.LatestFailed && !s.ExecutionID ? 'failed' : s.State}
+                pending={
+                  waiting.has(s.ID)
+                    ? s.Decisions?.some((d) => d.State === 'pending' && d.Permission)
+                      ? 'permission'
+                      : 'reply'
+                    : undefined
+                }
+                count={s.Queue?.length}
+                completion={s.LatestReply}
+              />
+            </>
           )}
-          {original && <small className="source-tag">{original}</small>}
-          <RailState
-            state={s.LatestFailed && !s.ExecutionID ? 'failed' : s.State}
-            pending={
-              waiting.has(s.ID)
-                ? s.Decisions?.some((d) => d.State === 'pending' && d.Permission)
-                  ? 'permission'
-                  : 'reply'
-                : undefined
-            }
-            count={s.Queue?.length}
-            completion={s.LatestReply}
-          />
         </button>
         <SessionActions sidebar sync={sync} s={s} projects={projects} busy={busy} />
       </ThreadRow>

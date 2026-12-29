@@ -4,6 +4,7 @@ import (
 	"argus.local/desktop/internal/agent"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -92,6 +93,21 @@ func TestTaskWorkspace(t *testing.T) {
 	if err != nil || ref.Text != x.After {
 		t.Fatal("read changed source", err)
 	}
+	large := strings.Repeat("// source line\n", 7500)
+	pathRef := filepath.Join(a.Workspace, "example.ts")
+	if e = os.WriteFile(pathRef, []byte(large), 0600); e != nil {
+		t.Fatal(e)
+	}
+	a.put(Item{ID: uid(), Role: "assistant", Text: "example.ts#L12-L20 " + pathRef + ":12"})
+	for _, link := range []string{"example.ts#L12-L20", pathRef + ":12"} {
+		page, e := s.OpenReference(a.ID, link)
+		if e != nil || page.Line != 12 || page.Text != large || page.Path != "example.ts" {
+			t.Fatal("preview", e)
+		}
+	}
+	if e = os.Remove(pathRef); e != nil {
+		t.Fatal(e)
+	}
 	rows, e := s.ArchivePreview()
 	if e != nil {
 		t.Fatal(e)
@@ -168,12 +184,19 @@ func TestStandaloneWorkspace(t *testing.T) {
 	a.ProjectID = project.ID
 	a.ID = uid()
 	info := agent.Installation{Features: agent.Features{Worktree: true}}
-	if e := a.requestTree(info, nil, nil); e != nil {
+	if e := os.WriteFile(path, []byte("local edit"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	if e := s.requestTree(a, info, nil, nil); e != nil {
 		t.Fatal(e)
 	}
 	x, e := a.proposedChange("sum.js", uid(), uid())
-	if e != nil || x.Commit != git("rev-parse", "HEAD") || a.Workspace != "" || git("branch", "--list", a.TaskBranch) != "" {
-		t.Fatal("expected a pinned proposal before creating a worktree", e)
+	if e != nil || a.checkIsolation() != nil || a.protocolDirectory() != a.Workspace || x.Branch != a.TaskBranch || x.Before != "module.exports = 1\n" {
+		t.Fatal("first request must use a checked out branch", e)
+	}
+	a.Thread = "local-thread"
+	if a.threadCall(nil).params["cwd"] != a.Workspace || a.start(Item{ID: uid(), Text: "check", Role: "user"}).params["cwd"] != a.Workspace {
+		t.Fatal("resume and turn cwd")
 	}
 	x.After = "module.exports = 2\n"
 	if e = s.apply(a, &x); e != nil {
@@ -189,7 +212,7 @@ func TestStandaloneWorkspace(t *testing.T) {
 		t.Fatal("apply to dedicated checkout", err)
 	}
 	original, err := os.ReadFile(path)
-	if err != nil || string(original) != x.Before {
+	if err != nil || string(original) != "local edit" || git("branch", "--show-current") != "main" {
 		t.Fatal("preserve original")
 	}
 }

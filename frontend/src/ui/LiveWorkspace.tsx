@@ -217,6 +217,23 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const follow = useRef(true)
   const sending = useRef(false)
   const [checkingKey, checkConversation] = useState('')
+  const [sendStage, setSendStage] = useState('')
+  const stageCommand = useRef('')
+  useEffect(() => {
+    const labels: Record<string, string> = {
+      check: '正在核对会话与目录…',
+      history: '正在检查新消息…',
+      restore: '正在恢复连接…',
+      submit: '正在发送消息…',
+    }
+    const off = window.wails?.Events?.On('argus:send-stage', ({ data }) => {
+      const item = Array.isArray(data) ? data[0] : data
+      if (!item || !stageCommand.current || item.command !== stageCommand.current) return
+      const label = labels[item.stage]
+      if (label) setSendStage(label)
+    })
+    return () => off?.()
+  }, [])
   const [recovering, recover] = useState(false)
   useEffect(() => livePort.subscribe(update, () => fail(true)), [])
   const sessions = data?.Sessions ?? []
@@ -241,6 +258,30 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       readCode(undefined)
       showCatalog(false)
       showBots(false)
+    },
+    prepareArchive: async (c, board) => {
+      const id = c.Session || (c.Index && (await host<string>('OpenIndexed', c.Index)))
+      if (!id) throw Error('会话不可用，仍可取消关联')
+      const snap = await livePort.snapshot()
+      const target = snap.Sessions.find((v) => v.ID === id && !v.Archived && !v.Detached)
+      if (!target) throw Error('请先核对原会话状态，仍可取消关联')
+      return {
+        block: target.ArchiveBlock,
+        scope: target.LocalArchiveReason
+          ? target.LocalArchiveReason + '，仅在 Argus 归档'
+          : '将在 Argus 和 Codex 中同时归档',
+        localOption: target.LocalOption,
+        apply: async (local) => {
+          await host(
+            'ArchiveBoardSession',
+            board.ID,
+            board.Revision,
+            id,
+            target.Seq,
+            local ? '仅在 Argus 归档' : target.LocalArchiveReason || '',
+          )
+        },
+      }
     },
     visit: async (c) => {
       let sessionID = c.Session,
@@ -525,7 +566,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     (!session.NativeState || session.NativeState === 'available')
   const restoreHint =
     checkingKey === key
-      ? '正在核对会话…'
+      ? sendStage || '正在准备续聊…'
       : recovering
         ? '正在恢复连接…'
         : alert ||
@@ -534,6 +575,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             : offline && (unconfirmed || session?.PendingNative || queue.length)
               ? '请先核对待处理消息和队列，未自动发送。'
               : '')
+  const activeBranch =
+    session?.Isolated && session.Cleaned
+      ? '工作树已清理'
+      : session?.Isolated && !session.Workspace
+        ? '工作树未创建'
+        : session?.TaskBranch || project?.Branch
   const isolationReason = !project?.Available
     ? '请选择可用的本地项目。'
     : !project.Branch
@@ -829,7 +876,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     try {
       const command = crypto.randomUUID()
       if (action === 'new' || action === 'send') started.current = { command, at }
-      if (action === 'send' && session?.Namespace && agentId === 'codex') checkConversation(key)
+      if (action === 'send' && (restore || session?.Namespace)) {
+        stageCommand.current = command
+        checkConversation(key)
+        setSendStage('正在准备续聊…')
+      }
       const next = await livePort.dispatch(
         {
           ID: command,
@@ -875,6 +926,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     } finally {
       lock(false)
       recover(false)
+      stageCommand.current = ''
+      setSendStage('')
       checkConversation('')
       sending.current = false
       requestAnimationFrame(() => input.current?.focus())
@@ -968,6 +1021,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         {wb.modal}
         <ArchiveFeedback sessions={sessions} />
         <LiveProjects
+          progress={checkingKey === key ? sendStage : undefined}
           compact={collapsed}
           boardRail={wb.rail}
           sync={sync}
@@ -1769,14 +1823,20 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 )}
                 <footer>
                   <FolderOpen size={14} />
-                  <button className="live-path" title={directory} onClick={manage}>
+                  <button
+                    className="live-path"
+                    title={session?.Workspace || directory}
+                    onClick={manage}
+                  >
                     {project?.Name || '本地环境'}
                   </button>
-                  {(session?.TaskBranch || project?.Branch) && (
+                  {activeBranch && (
                     <>
                       <em className="branch-slash">/</em>
                       <GitBranch size={14} />
-                      <b className="branch-name">{session?.TaskBranch || project?.Branch}</b>
+                      <b className="branch-name" title={session?.Workspace || directory}>
+                        {activeBranch}
+                      </b>
                     </>
                   )}
                   <Usage
@@ -1881,7 +1941,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           session={session}
           close={back}
           project={project?.Name || directory}
-          branch={session.TaskBranch || project?.Branch}
+          branch={session.Workspace ? session.TaskBranch : project?.Branch}
           task={messages.find((m) => m.Role === 'user')?.Text || session.Title}
           agent={agentId}
           name={agentLabel}

@@ -107,6 +107,9 @@ func (s *Service) checkSource(a *session, x *Change, expected string) (*os.Root,
 
 // A same-directory replacement is staged only after the approval is durable.
 func (s *Service) apply(a *session, x *Change) error {
+	if err := a.checkIsolation(); err != nil {
+		return err
+	}
 	fresh := a.treeOwner() != "" && a.Workspace == ""
 	if err := s.createTree(a, x); err != nil {
 		return err

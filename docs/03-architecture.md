@@ -1,5 +1,7 @@
 # Argus 软件设计 · V0.1.0-mock
 
+独立会话保留项目绑定，执行时验证工作树、分支与 Git 公共目录。ZCode 同源双库只读比对。单卡归档在原生确认后以同一笔 SQLite 事务写入本地归档和当前台面成员变更。 [Windows .178 设计](../openspec/changes/fix-session-workspace/design.md)
+
 Antigravity 单读循环按数字 ID 汇合主请求与引导回执。Windows 通过 Wails 托管任务栏叠加图标和 WinRT 通知。装扮通过只读 ZIP 解码后交由前端画布渲染。 [Windows .176 设计](../openspec/changes/attention-and-scenes/design.md)
 
 压缩历史证明限于已验证连接。项目移除原子解除同步，保留原 ID 与外键。 [设计与验收](../openspec/changes/resume-and-remove/design.md)

@@ -288,7 +288,6 @@
 }
 .tree > div:not(.label) .project-row .project-edit button.dropdown-trigger{height:24px}
 .tree > div:not(.label) .live-thread-row button.thread{height:33px}
-.tree .live-history .live-thread-row button.thread {padding-left:27px}
 .tree .project-row:hover {background:var(--hover)}
 .tree .project-row.current:hover {background:color-mix(in srgb,var(--argus-chrome-active),var(--accent) 9%)}
 .tree > div .project-row:hover > button:hover,

@@ -51,10 +51,25 @@ function LineNumber({ value, active, mark }: { value: number; active: boolean; m
     </span>
   )
 }
-export function SourceLines({ text, language }: { text?: string; language: string }) {
-  const [marked, mark] = useState(0)
+export function SourceLines({
+  text,
+  language,
+  initialLine = 0,
+}: {
+  text?: string
+  language: string
+  initialLine?: number
+}) {
+  const viewport = useRef<HTMLDivElement>(null)
+  const [marked, mark] = useState(initialLine)
+  useLayoutEffect(() => {
+    if (initialLine)
+      viewport.current
+        ?.querySelector('.line-mark[aria-pressed="true"]')
+        ?.scrollIntoView({ block: 'center' })
+  }, [initialLine])
   return (
-    <div className="source-viewport" tabIndex={0}>
+    <div ref={viewport} className="source-viewport" tabIndex={0}>
       {text === undefined ? (
         <p role="status">本条消息只提供了路径，没有可预览的代码。</p>
       ) : text ? (

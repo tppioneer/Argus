@@ -52,6 +52,21 @@ func TestZDesktopProjectHistory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	indexDir := filepath.Join(home, ".zcode", "v2")
+	if err = os.MkdirAll(indexDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	index, err := sql.Open("sqlite", filepath.Join(indexDir, "tasks-index.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer index.Close()
+	if _, err = index.Exec("CREATE TABLE tasks(task_id TEXT,working_directory TEXT,archived INTEGER)"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = index.Exec("INSERT INTO tasks VALUES('s1',?,0)", home); err != nil {
+		t.Fatal(err)
+	}
 	info := agent.Installation{Agent: "zcode", Path: exe}
 	catalog, err := zHistory(t.Context(), info, nil, "")
 	if err != nil || len(catalog) != 1 || catalog[0].project.Directory != home {
@@ -84,6 +99,19 @@ func TestZDesktopProjectHistory(t *testing.T) {
 		}
 	}
 
+	for _, archived := range []bool{true, false} {
+		if _, err = index.Exec("UPDATE tasks SET archived=? WHERE task_id='s1'", archived); err != nil {
+			t.Fatal(err)
+		}
+		global, err := zHistory(t.Context(), info, nil, "")
+		if err != nil || len(global) != 1 || !global[0].archiveKnown || global[0].archived != archived {
+			t.Fatal("desktop task status", err)
+		}
+		scoped, err := zHistory(t.Context(), info, []Project{{ID: "p1", Directory: home}}, "")
+		if err != nil || (len(scoped) == 0) != archived {
+			t.Fatal("project candidates", err)
+		}
+	}
 	// A normal desktop edit retains the already synchronized pair. The
 	// active suffix follows the cut in the append-only message store.
 	_, err = db.Exec(`

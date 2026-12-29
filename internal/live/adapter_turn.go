@@ -223,6 +223,11 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 	}()
 }
 func (s *Service) nextNative(a *session) error {
+	if err := a.checkIsolation(); err != nil {
+		a.Paused = true
+		a.Notice = err.Error()
+		return s.commit(a, nil)
+	}
 	it := a.Queue[0]
 	a.Queue = a.Queue[1:]
 	a.Paused = false

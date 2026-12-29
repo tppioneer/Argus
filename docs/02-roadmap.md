@@ -1,4 +1,8 @@
 # Argus 首版迭代与版本规划
+## Windows .178 · FIX-75
+
+按 #75 独立会话、#71 ZCode 归档、#76 文件预览、#74 续聊进度、#73 台面操作、#72 会话行对齐交付。[方案](../openspec/changes/fix-session-workspace/design.md) · [验收](../openspec/changes/fix-session-workspace/verification.md)
+
 ## REL-03 · GitHub 体验版说明
 
 从下一版开始，发布页先介绍基础功能，再列出新增功能和修复范围。仅调整发布流程，不单独发布客户端。[编写规范](104-github-releases.md#版本说明)

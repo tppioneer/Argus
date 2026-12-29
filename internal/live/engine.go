@@ -29,6 +29,7 @@ func (s *Service) Dispatch(c Command) (string, error) {
 			return "", err
 		}
 	}
+	s.reportStage(&c, "submit")
 	return s.dispatch(c, nil)
 }
 func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
@@ -177,6 +178,14 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	if a != nil && (a.Imported && (a.Namespace == "" || a.Detached || a.Thread == "" || c.Action == "new" || c.EditPath != "" || c.ReadPath != "") || a.Archived) {
 		return "", stale
 	}
+	if a != nil && a.Isolated {
+		switch c.Action {
+		case "resume", "send", "enqueue", "steer", "promote", "continue":
+			if err := a.checkIsolation(); err != nil {
+				return "", err
+			}
+		}
+	}
 	if external(c.Agent) || a != nil && external(a.Installation.Agent) {
 		if batch != nil && batch.launch == 0 || !external(c.Agent) {
 			return "", stale
@@ -200,13 +209,13 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 
 		a.inherit(source)
 		a.requestFull = c.Access == "full"
-		if c.Isolated {
-			if err := a.requestTree(info, batch, source); err != nil {
-				return "", err
-			}
-		}
 		if err = s.allocate(a, c.Model, info, batch != nil); err != nil {
 			return "", err
+		}
+		if c.Isolated {
+			if err := s.requestTree(a, info, batch, source); err != nil {
+				return "", err
+			}
 		}
 		if batch != nil {
 			if batch.launch == 0 && !batch.discussion && !info.Features.StructuredEdit {
@@ -481,6 +490,9 @@ func (a *session) start(it Item) action {
 		}
 	}
 	params := a.input(request)
+	if a.Isolated {
+		params["cwd"] = a.protocolDirectory()
+	}
 	if level := a.declaredEffort(a.preference(it)); level != "" {
 		params["effort"] = level
 	}
@@ -515,6 +527,11 @@ func (a *session) dropQueue(id string) {
 }
 func (a *session) claim() action {
 	if len(a.Queue) == 0 || a.Paused || a.State != "ready" || a.unconfirmed() {
+		return action{}
+	}
+	if err := a.checkIsolation(); err != nil {
+		a.Paused = true
+		a.Notice = err.Error()
 		return action{}
 	}
 	it := a.Queue[0]

@@ -62,21 +62,8 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 	var attachment *Change
 	native := c.Agent != "opencode"
 	if c.ReadPath != "" {
-		f := info.Features
-		if a != nil {
-			f = a.Installation.Features
-		}
-		if !f.ProjectRead || !native || c.Action != "new" && c.Action != "send" || a != nil && a.TaskID != "" {
+		if !features.ProjectRead || !native || c.Action != "new" && c.Action != "send" || a != nil && a.TaskID != "" {
 			return "", stale
-		}
-		ref, e := loadChange(c.Directory, c.ReadPath, "", "")
-		if e != nil {
-			return "", e
-		}
-		if c.Agent == "agy" {
-			attachment = &ref
-		} else {
-			text += "\n指定文件（仅供阅读） " + ref.Path + "\n" + ref.Before
 		}
 	}
 	if c.Action == "new" {
@@ -87,15 +74,15 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		a.accessChoice = c.Access
 		a.Session = Session{ID: uid(), Profile: info.Agent, Program: info.Path, ProjectID: c.ProjectID, Directory: c.Directory, Installation: info, Version: info.Version, Title: string([]rune(c.Text)[:min(32, len([]rune(c.Text)))]), State: "ready"}
 		a.inherit(source)
-		if c.Isolated {
-			if err := a.requestTree(info, batch, source); err != nil {
-				return "", err
-			}
-		}
 		if err := s.allocate(a, c.Model, info, batch != nil); err != nil {
 			return "", err
 		}
 		a.Provider = strings.Split(a.Model, "/")[0]
+		if c.Isolated {
+			if err := s.requestTree(a, info, batch, source); err != nil {
+				return "", err
+			}
+		}
 		if batch != nil {
 			current, e := batchFrom(s.db, batch.ID)
 			if e != nil || current.Revision != batch.Revision {
@@ -127,6 +114,21 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			t.State = "running"
 			t.SessionID = a.ID
 		}
+	} else if a == nil || a.Installation.Agent != c.Agent || a.ProjectID != c.ProjectID || a.Directory != c.Directory || a.Program != c.Program {
+		return "", stale
+	}
+	if c.ReadPath != "" {
+		ref, e := loadChange(a.writeDir(), c.ReadPath, "", "")
+		if e != nil {
+			return "", e
+		}
+		if c.Agent == "agy" {
+			attachment = &ref
+		} else {
+			text += "\n指定文件（仅供阅读） " + ref.Path + "\n" + ref.Before
+		}
+	}
+	if c.Action == "new" {
 		if c.Agent == "agy" {
 			a.Provider = "Google"
 		}
@@ -136,8 +138,6 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		}
 		s.sessions[a.ID] = a
 		s.order = append([]string{a.ID}, s.order...)
-	} else if a == nil || a.Installation.Agent != c.Agent || a.ProjectID != c.ProjectID || a.Directory != c.Directory || a.Program != c.Program {
-		return "", stale
 	}
 	switch c.Action {
 	case "steer", "promote":

@@ -19,7 +19,7 @@
 | --- | --- |
 | Codex | 同一 App Server 分页读取活动及归档线程，结合返回的原生路径核对 |
 | OpenCode | ACP 明确的归档标记，另为已有索引只读核对默认 opencode.db 中同一目录主线程的 time_archived |
-| ZCode | 桌面版只读核对原生库 time_archived，独立版读取 session/list 的 archived 布尔值或 archived 状态 |
+| ZCode | 桌面版只读核对 CLI 库 time_archived 和同源 v2/tasks-index.sqlite 中同任务 ID、同工作目录的 tasks.archived，任一明确归档优先，缺失索引不推断恢复，独立版读取 session/list 的 archived 布尔值或 archived 状态 |
 | DeepSeek Harness、Antigravity | 读取 ACP 列表提供的 archived 布尔值或 _meta 中的 archived、isArchived |
 
 归档跟随依赖原端实际提供的字段。来源暂不可用、列表缺项或未给出明确状态时保留本地记录，仍可手工移除。仅同步已有范围内的原端归档变化，首次选项目不批量导入已归档历史。空闲后在下一次可核实的同步中处理忙碌期间的变化。

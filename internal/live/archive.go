@@ -165,7 +165,7 @@ func (s *Service) archiveItem(c ArchiveRequest) (ArchiveResult, error) {
 			row.Message = "仅在 Argus 归档时请取消清理工作区"
 			return row, nil
 		}
-		if err := s.archiveSession(a, c.LocalOnly, nil); err != nil {
+		if err := s.archiveSession(a, c.LocalOnly, nil, ""); err != nil {
 			if s.broken || s.closed {
 				return row, err
 			}

@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+Desktop 新增 ArchiveBoardSession(board,revision,id,seq,reason)，沿用 ArchiveOne 的归档范围与时序回执。宿主在命令执行期间发送 argus:send-stage，载荷示例 `{"command":"op-00123","stage":"restore"}`，阶段为 check、history、restore、submit。前端仅使用进行中的命令 ID，收到结果后清空。 [Windows .178 设计](../openspec/changes/fix-session-workspace/design.md)
+
 LiveItem 可选 ACPReceipt 示例 `{"Request":5,"Stage":"receipt","Reason":"end_turn","ElapsedMs":312}`，进程提前退出且可得时附 ExitCode。attention.Service 暴露 Badge(count) 和 Pending(id, project, title)。argus:decision 传待决定 ID，argus:minimised 传布尔值。 [Windows .176 设计](../openspec/changes/attention-and-scenes/design.md)
 
 RemoveProject(projectID) 成功后刷新项目集合。Timing 增加核对路径和耗时，前端只记录匿名相对时长。 [设计与验收](../openspec/changes/resume-and-remove/design.md)
@@ -654,7 +656,7 @@ ArchivePreview 按会话返回归档限制、工作树保护原因、预计字�
 
 ### GIT-01
 
-OpenReference(sessionID,reference) 处理会话正文或已提议变更出现的项目文件与 HTTP(S) 链接。返回 External 或 Path、Text。代码读取限项目目录内普通 UTF-8 文件，最多 512 KiB，不提供全局浏览。AgentPreferences 增加 Web、Markdown、DisplayName、ExpandHistory，默认跟随 Windows、历史折叠。接入、模型池有独立保存按钮，常规偏好以完成提交。
+OpenReference(sessionID,reference) 处理会话正文或已提议变更出现的项目文件与 HTTP(S) 链接。返回 External 或 Path、Text 及可选 Line（从 1 开始，如 `src/app.ts#L12` 返回 `Line: 12`）。代码读取限项目目录内普通 UTF-8 文件，最多 512 KiB，不提供全局浏览。AgentPreferences 增加 Web、Markdown、DisplayName、ExpandHistory，默认跟随 Windows、历史折叠。接入、模型池有独立保存按钮，常规偏好以完成提交。
 
 ### GIT-02
 
@@ -746,7 +748,7 @@ BatchReport 与 SaveBatchPreview 沿用现有参数。首段记录批次修订�
 
 ### UI-RE-04 · 预览与工作树
 
-`ModelPool` 返回 Cursor 与 Loads。预览仅读取，提交 `Dispatch({Action:"new",Model:"auto",Isolated:true,…})` 时在宿主锁内重新分配并保存。独立 Codex 会话在 Git 项目上显式勾选后记录 Isolated，分支 argus/会话ID。首次写入批准前仍使用项目的只读快照，写入时核对基线、创建工作树，后续验证与回收使用会话专属目录。旧会话默认 false，Bot 仍使用任务 ID。
+`ModelPool` 返回 Cursor 与 Loads。预览仅读取，提交 `Dispatch({Action:"new",Model:"auto",Isolated:true,…})` 时在宿主锁内重新分配并保存。独立 Codex 会话在 Git 项目上显式勾选后记录 Isolated，分支 argus/会话ID。首发前基于当前 HEAD 创建并核实工作树，进程、线程、续发、验证与回收均使用会话专属目录。旧版仅记录意图且没有工作树的会话需新建后继续。旧会话默认 false，Bot 仍使用任务 ID。
 
 ### UI-RE-05 · 消息展示
 Markdown 围栏 mermaid 使用隔离的渲染线程，chart 支持 JSON 数值数组或带 labels 和 values 的折线数据。summary 围栏只展示 Agent 提供的工作摘要。内联图片限消息携带的 PNG、JPEG、GIF、WebP 数据。外部资源只能点击后走既有 OpenReference 核对。Mock 只提供预览提示。普通代码保留原文和复制操作。

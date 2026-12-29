@@ -4,6 +4,8 @@ import {
   Search,
   ArrowDownWideNarrow,
   ArrowLeft,
+  Archive,
+  Unlink,
   ArrowUpRight,
   CheckCircle2,
   ChevronRight,
@@ -48,6 +50,8 @@ export type ViewProps = {
   position: Position
   edit: (v: 'link' | 'manage') => void
   save: (b: Board) => void
+  unlink: (c: Card) => void
+  archive: (c: Card) => void
   jump: (c: Card) => void
 }
 const options = [
@@ -160,7 +164,17 @@ function Stack({ items, group, total }: { items: Card[]; group: Group; total: nu
   )
 }
 
-export function BoardView({ board, cards, busy, edit, jump, position, save }: ViewProps) {
+export function BoardView({
+  board,
+  unlink,
+  archive,
+  cards,
+  busy,
+  edit,
+  jump,
+  position,
+  save,
+}: ViewProps) {
   const root = useRef<HTMLDivElement>(null),
     viewport = useRef<HTMLDivElement>(null)
   const [size, resize] = useState({ width: 0, height: 0 })
@@ -336,7 +350,8 @@ export function BoardView({ board, cards, busy, edit, jump, position, save }: Vi
                   {nodes.map((n) => {
                     const c = n.card
                     return (
-                      <button
+                      <div
+                        className="wb-node"
                         key={c?.Key ?? n.group}
                         style={{
                           left: n.side === 1 ? w - inset - cardWidth : inset,
@@ -344,40 +359,53 @@ export function BoardView({ board, cards, busy, edit, jump, position, save }: Vi
                           width: cardWidth,
                           height: cardHeight,
                         }}
-                        className={
-                          'wb-card wb-' +
-                          n.group +
-                          (mini ? ' mini' : '') +
-                          (n.stack ? ' stack' : '') +
-                          dim(n.group) +
-                          (c?.Key === position.anchor ? ' returned' : '')
-                        }
-                        disabled={busy || c?.Source === 'unavailable'}
-                        onClick={() => (c ? jump(c) : drill(n.group))}
-                        title={
-                          c
-                            ? [
-                                c.ProjectName,
-                                c.Title,
-                                c.Source === 'index'
-                                  ? '仅同步会话'
-                                  : c.Source === 'local'
-                                    ? 'Argus 本端'
-                                    : '',
-                                c.Phase,
-                                cardTime(c),
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')
-                            : undefined
-                        }
                       >
-                        {c ? (
-                          <Preview card={c} mini={mini} />
-                        ) : (
-                          <Stack items={n.stack!} group={n.group} total={split[n.group].length} />
+                        <button
+                          className={
+                            'wb-card wb-' +
+                            n.group +
+                            (mini ? ' mini' : '') +
+                            (n.stack ? ' stack' : '') +
+                            dim(n.group) +
+                            (c?.Key === position.anchor ? ' returned' : '')
+                          }
+                          disabled={busy || c?.Source === 'unavailable'}
+                          onClick={() => (c ? jump(c) : drill(n.group))}
+                          title={
+                            c
+                              ? [
+                                  c.ProjectName,
+                                  c.Title,
+                                  c.Source === 'index'
+                                    ? '仅同步会话'
+                                    : c.Source === 'local'
+                                      ? 'Argus 本端'
+                                      : '',
+                                  c.Phase,
+                                  cardTime(c),
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')
+                              : undefined
+                          }
+                        >
+                          {c ? (
+                            <Preview card={c} mini={mini} />
+                          ) : (
+                            <Stack items={n.stack!} group={n.group} total={split[n.group].length} />
+                          )}
+                        </button>
+                        {c && (
+                          <div className="wb-card-actions">
+                            <button disabled={busy} aria-label="取消关联" onClick={() => unlink(c)}>
+                              <Unlink size={15} />
+                            </button>
+                            <button disabled={busy} aria-label="归档" onClick={() => archive(c)}>
+                              <Archive size={15} />
+                            </button>
+                          </div>
                         )}
-                      </button>
+                      </div>
                     )
                   })}
                   {filter && !nodes.length && <span className="wb-no-group">当前分组已清空</span>}

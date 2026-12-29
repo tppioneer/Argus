@@ -621,3 +621,65 @@ button.wb-back {
     width: 68px;
   }
 }
+
+.wb-node {
+  position: absolute;
+}
+.wb-node button.wb-card {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wb-card-actions {
+  display: flex;
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  gap: 2px;
+  opacity: 0;
+  pointer-events: none;
+}
+.mini + .wb-card-actions {
+  bottom: 5px;
+  right: 10px;
+}
+.wb-node:is(:hover, :focus-within) .wb-card-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+.wb-node:has(.wb-card-actions):is(:hover, :focus-within) .wb-foot time {
+  visibility: hidden;
+}
+.wb-page .wb-card-actions button {
+  position: relative;
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  border-radius: 7px;
+  color: var(--muted);
+}
+.wb-card-actions button:is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: var(--hover);
+}
+.wb-card-actions button:is(:hover, :focus-visible)::after {
+  content: attr(aria-label);
+  position: absolute;
+  bottom: 0;
+  right: 61px;
+  white-space: nowrap;
+  font-size: 12px;
+  background: var(--argus-history-ink);
+  color: var(--paper);
+  border-radius: 5px;
+  padding: 4px 7px;
+  pointer-events: none;
+}
+.wb-card-actions button:first-child::after { right: 32px; }
+.wb-node:is(:hover, :focus-within) { z-index: 2; }
+.board-archive {
+  max-width: 420px;
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}

@@ -80,6 +80,10 @@ func zDesktopRows(ctx context.Context, info agent.Installation, scope []Project,
 	}
 	space := i.space()
 	var out []nativeRow
+	var tasks map[string]desktopTask
+	if target == "" {
+		tasks = i.taskIndex(ctx, "")
+	}
 	e = i.readDB(ctx, func(tx *sql.Tx) error {
 		if target != "" {
 			r, err := i.linkedRow(ctx, tx, scope, target)
@@ -120,7 +124,11 @@ func zDesktopRows(ctx context.Context, info agent.Installation, scope []Project,
 					continue
 				}
 			}
-			out = append(out, nativeRow{archiveKnown: true, archived: archived, thread: id, title: title, project: project, namespace: space, profile: space, coverage: "full", updated: time.UnixMilli(updated).Local().Format(time.RFC3339Nano)})
+			known, desktopArchived := tasks[id].status(dir)
+			if scope != nil && desktopArchived {
+				continue
+			}
+			out = append(out, nativeRow{archiveKnown: archived || known, archived: archived || desktopArchived, thread: id, title: title, project: project, namespace: space, profile: space, coverage: "full", updated: time.UnixMilli(updated).Local().Format(time.RFC3339Nano)})
 		}
 		return rows.Err()
 	})
@@ -204,7 +212,7 @@ func zReadDialogue(ctx context.Context, tx *sql.Tx, r *nativeRow, revert string)
 // On the sending connection (own > 0), require the queue to be settled.
 func (i zDesktop) checkSession(ctx context.Context, thread, dir string, own int, prior []Item) error {
 	return i.readDB(ctx, func(tx *sql.Tx) error {
-		link, e := lookupZSession(ctx, tx, thread, []Project{{Directory: dir}})
+		link, e := i.lookupZSession(ctx, tx, thread, []Project{{Directory: dir}})
 		if e != nil {
 			return e
 		}

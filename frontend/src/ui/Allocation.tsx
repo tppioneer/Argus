@@ -23,7 +23,7 @@ export function IsolationChoice({
 }) {
   const hintId = useId()
   const hint =
-    reason || (simulation ? '发送时创建模拟分支和目录。' : '批准首次修改后创建独立分支和工作树。')
+    reason || (simulation ? '发送时创建模拟分支和目录。' : '首发前从当前提交创建独立工作树，不包含未提交改动。')
   const locked = disabled || (!!reason && !checked)
   return (
     <label

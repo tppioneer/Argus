@@ -42,6 +42,17 @@ func TestBoardMembership(t *testing.T) {
 	if len(boards) != 1 || boards[0].View != "compact" || !slices.Equal(boards[0].Members, keys) || s.sessions[a.ID].Title != "发布计划" {
 		t.Fatal(boards)
 	}
+	second, e := s.SaveBoard(Board{Name: "产品研发", View: "full", Members: keys})
+	check(e)
+	a = s.sessions[a.ID]
+	_, e = s.ArchiveBoardSession(second.ID, second.Revision, a.ID, a.seq, localArchiveReason(a))
+	check(e)
+	boards, e = s.ListBoards()
+	check(e)
+	if !a.Archived || len(boards) != 2 || !slices.Equal(boards[0].Members, keys) || len(boards[1].Members) != 0 || boards[1].Revision != second.Revision+1 {
+		t.Fatal("archive and unlink only the selected board", boards)
+	}
+
 }
 
 func TestBoardTurnFlow(t *testing.T) {
