@@ -1,3 +1,5 @@
+import { type BotNavigation } from './BotBoard.js'
+import type { BotBoardData } from '../client/boards.js'
 import { AvailabilityHint } from './AvailabilityHint.js'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -29,6 +31,9 @@ type ArchivePlan = {
   apply: (local: boolean) => Promise<void>
 }
 type Options = {
+  navigateBot?: (v: BotNavigation) => void
+  decisions?: (BotBoardData['Waiting'][number] & { BotID: string })[]
+  inbox?: (request?: string) => void
   prepareArchive: (card: Card, board: Board) => Promise<ArchivePlan>
   port: Boards
   enter: () => void
@@ -36,7 +41,16 @@ type Options = {
   disabled: boolean
 }
 
-export function useBoards({ prepareArchive, port, enter, visit, disabled }: Options) {
+export function useBoards({
+  navigateBot,
+  decisions,
+  inbox,
+  prepareArchive,
+  port,
+  enter,
+  visit,
+  disabled,
+}: Options) {
   const [review, confirm] = useState<{ plan: ArchivePlan; card: Card; board: Board }>()
   const [boards, setBoards] = useState<Board[]>([])
   // undefined outside 工作台, empty string for the gallery, board ID for detail.
@@ -50,7 +64,16 @@ export function useBoards({ prepareArchive, port, enter, visit, disabled }: Opti
   const positions = useRef(new Map<string, ReturnType<typeof initialPosition>>())
   const serial = useRef(0)
   const selected = boards.find((b) => b.ID === active)
-  const position = selected ? positions.current.get(selected.ID) : undefined
+  const [scope, setScope] = useState<{ id: string; topic: string; data?: BotBoardData }>()
+  const forBot = selected?.BotID && scope?.id === selected.ID ? scope : undefined
+  const posKey = selected ? selected.ID + (forBot ? '/' + forBot.topic : '') : ''
+  if (selected && !positions.current.has(posKey)) positions.current.set(posKey, initialPosition())
+  const position = selected ? positions.current.get(posKey) : undefined
+  const last = (id: string) => 'argus.board.topic.' + id
+  function switchTopic(id: string, topic: string) {
+    setCards([])
+    setScope({ id, topic })
+  }
   useEffect(() => {
     if (active !== '') return
     let disposed = false
@@ -73,6 +96,31 @@ export function useBoards({ prepareArchive, port, enter, visit, disabled }: Opti
       timer = 0,
       cursor = ''
     const map = new Map<string, Card>()
+    let requested = forBot?.topic || ''
+    if (selected.BotID && port.bot) {
+      const load = port.bot,
+        board = selected
+      async function poll() {
+        try {
+          const data = await load(board.ID, requested)
+          if (disposed) return
+          requested = data.Current?.ID || ''
+          if (requested && localStorage.getItem(last(board.ID)) !== requested)
+            localStorage.setItem(last(board.ID), requested)
+          setScope({ id: board.ID, topic: requested, data })
+          setCards(data.Cards)
+          warn('')
+        } catch (e) {
+          if (!disposed) warn(String(e))
+        }
+        if (!disposed) timer = window.setTimeout(poll, document.hidden ? 4000 : 850)
+      }
+      void poll()
+      return () => {
+        disposed = true
+        clearTimeout(timer)
+      }
+    }
     async function read(b: Board) {
       try {
         const d = await port.read(b, cursor)
@@ -103,7 +151,7 @@ export function useBoards({ prepareArchive, port, enter, visit, disabled }: Opti
       disposed = true
       clearTimeout(timer)
     }
-  }, [port, selected])
+  }, [port, selected, forBot?.topic])
   function leave() {
     serial.current++
     show(undefined)
@@ -112,7 +160,18 @@ export function useBoards({ prepareArchive, port, enter, visit, disabled }: Opti
     warn('')
     lock(false)
   }
-  function open(id: string) {
+  async function fromBot(bot: string, topic?: string) {
+    if (!port.ensure) return
+    const ticket = ++serial.current
+    const id = await port.ensure(bot)
+    const rows = await port.list()
+    if (serial.current !== ticket) return
+    setBoards(rows)
+    open(id, topic)
+  }
+  function open(id: string, topic?: string) {
+    if (id && (id !== active || topic !== undefined))
+      switchTopic(id, topic || localStorage.getItem(last(id)) || '')
     if (active !== id) setCards([])
     if (id) {
       gallery.current.focus = id
@@ -225,6 +284,7 @@ export function useBoards({ prepareArchive, port, enter, visit, disabled }: Opti
   )
   return {
     rail,
+    fromBot,
     receipt: !!origin && cards.some((c) => c.Key === origin && c.Phase === '等待回执'),
     page,
     leave,
@@ -235,50 +295,75 @@ export function useBoards({ prepareArchive, port, enter, visit, disabled }: Opti
       lock(false)
       setOrigin('sidebar')
     },
-    modal: review ? (
-      <Dialog title="归档会话" close={() => confirm(undefined)} busy={busy}>
-        <div className="board-archive">
-          <p>
-            {review.plan.scope}「{review.card.Title}」。归档成功后同时解除与「{review.board.Name}
-            」的关联，可从「归档与回收」恢复会话。保留历史、文件和工作树。
-          </p>
-          {boards.some((b) => b.ID !== review.board.ID && b.Members.includes(review.card.Key)) && (
-            <p>其他台面仍保留关联，但归档期间无法打开该会话。</p>
-          )}
-          {review.plan.block && <p role="alert">{review.plan.block}。仍可单独取消关联。</p>}
-          <footer className="session-actions">
-            <button disabled={busy} onClick={() => confirm(undefined)}>
-              取消
-            </button>
-            {review.plan.localOption && (
-              <button disabled={busy || !!review.plan.block} onClick={() => finish(true)}>
-                仅在 Argus 归档
+    modal:
+      edit === 'manage' && selected?.BotID ? (
+        <Dialog title="管理台面" busy={busy} close={() => dialog(undefined)}>
+          <section className="topic-confirm">
+            <strong>
+              {selected.Name} · {selected.ProjectName}
+            </strong>
+            <p>
+              主控派发的子会话自动加入。删除台面后停止关联，Bot、任务和原会话均保留。可从「我的
+              Bot」重新创建。
+            </p>
+            <footer>
+              <button disabled={busy} onClick={() => dialog(undefined)}>
+                取消
               </button>
-            )}
-            <button
-              className="primary"
-              disabled={busy || !!review.plan.block}
-              onClick={() => finish(false)}
-            >
-              {review.plan.localOption ? '同步归档' : '确认归档'}
-            </button>
-          </footer>
-        </div>
-      </Dialog>
-    ) : (
-      edit && (
-        <BoardEdit
-          mode={edit}
-          cards={cards}
-          current={selected}
-          port={port}
-          boards={boards}
-          close={() => dialog(undefined)}
-          save={save}
-          remove={remove}
-        />
-      )
-    ),
+              <button
+                className="danger"
+                disabled={busy}
+                onClick={() => void action(() => remove(selected))}
+              >
+                删除台面
+              </button>
+            </footer>
+          </section>
+        </Dialog>
+      ) : review ? (
+        <Dialog title="归档会话" close={() => confirm(undefined)} busy={busy}>
+          <div className="board-archive">
+            <p>
+              {review.plan.scope}「{review.card.Title}」。归档成功后同时解除与「{review.board.Name}
+              」的关联，可从「归档与回收」恢复会话。保留历史、文件和工作树。
+            </p>
+            {boards.some(
+              (b) => b.ID !== review.board.ID && b.Members.includes(review.card.Key),
+            ) && <p>其他台面仍保留关联，但归档期间无法打开该会话。</p>}
+            {review.plan.block && <p role="alert">{review.plan.block}。仍可单独取消关联。</p>}
+            <footer className="session-actions">
+              <button disabled={busy} onClick={() => confirm(undefined)}>
+                取消
+              </button>
+              {review.plan.localOption && (
+                <button disabled={busy || !!review.plan.block} onClick={() => finish(true)}>
+                  仅在 Argus 归档
+                </button>
+              )}
+              <button
+                className="primary"
+                disabled={busy || !!review.plan.block}
+                onClick={() => finish(false)}
+              >
+                {review.plan.localOption ? '同步归档' : '确认归档'}
+              </button>
+            </footer>
+          </div>
+        </Dialog>
+      ) : (
+        edit && (
+          <BoardEdit
+            mode={edit}
+            cards={cards}
+            current={selected}
+            port={port}
+            boards={boards}
+            close={() => dialog(undefined)}
+            save={save}
+            remove={remove}
+          />
+        )
+      ),
     back: origin && selected && (
       <button className="wb-back" disabled={disabled} onClick={() => open(selected.ID)}>
         <ArrowLeft size={15} />
@@ -306,23 +391,46 @@ export function useBoards({ prepareArchive, port, enter, visit, disabled }: Opti
                 <X size={15} />
               </button>
             )}
-            <BoardView
-              key={board.ID}
-              board={board}
-              cards={cards}
-              position={position}
-              jump={jump}
-              unlink={(c) => void action(() => save(without(board, c)))}
-              archive={requestArchive}
-              edit={dialog}
-              busy={busy || disabled}
-              save={(b) => {
-                lock(true)
-                save(b)
-                  .catch((e) => warn(String(e)))
-                  .finally(() => lock(false))
-              }}
-            />
+            {(!board.BotID || forBot?.data) && (
+              <BoardView
+                key={posKey}
+                bot={
+                  board.BotID && forBot?.data
+                    ? {
+                        data: {
+                          ...forBot.data,
+                          Waiting: [
+                            ...forBot.data.Waiting,
+                            ...(decisions || []).filter((item) => item.BotID === board.BotID),
+                          ],
+                        },
+                        select: (t) => switchTopic(board.ID, t),
+                        visit: (history = false) =>
+                          navigateBot?.({
+                            bot: board.BotID!,
+                            topic: forBot.data?.Current?.Deleted ? '' : forBot.topic,
+                            history,
+                          }),
+                        inbox: (request) => inbox?.(request),
+                      }
+                    : undefined
+                }
+                board={board.BotID ? { ...board, Members: cards.map((c) => c.Key) } : board}
+                cards={cards}
+                position={position}
+                jump={jump}
+                unlink={(c) => void action(() => save(without(board, c)))}
+                archive={requestArchive}
+                edit={dialog}
+                busy={busy || disabled}
+                save={(b) => {
+                  lock(true)
+                  save(b)
+                    .catch((e) => warn(String(e)))
+                    .finally(() => lock(false))
+                }}
+              />
+            )}
           </main>
         )
       ),

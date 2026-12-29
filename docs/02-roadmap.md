@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## Windows .184 · WB-13 · #83
+
+已实现 Bot 与台面一对一绑定、最近五段切换、全量待办、单中心画布和双向导航。[验证记录](../openspec/changes/bot-board-v3/verification.md) · [Bot 工作台 V3](../openspec/changes/bot-board-v3/design.md)
+
 ## Windows .183 · FIX-82
 
 #82 处理 Antigravity 普通会话持续输出的时限和中断诊断。 [Windows .183 方案](../openspec/changes/agy-turn-progress/design.md) · [验证记录](../openspec/changes/agy-turn-progress/verification.md)

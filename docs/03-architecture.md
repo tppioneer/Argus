@@ -1,5 +1,7 @@
 # Argus 软件设计 · V0.1.0-mock
 
+台面关联独立于执行，使用 Bot ID、主对话与批次定位子会话。SQLite v18 迁移保留普通台面与用户数据。 [Bot 工作台 V3](../openspec/changes/bot-board-v3/design.md)
+
 Antigravity 普通轮次独立监测进展，区分计时器、原端回执与进程清理。 [Windows .183 方案](../openspec/changes/agy-turn-progress/design.md)
 
 时间线复用完整用户轮次索引，按消息 ID 展开定位，导航状态限定在当前会话。 [Windows .181 方案](../openspec/changes/navigate-question-history/design.md)

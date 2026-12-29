@@ -283,7 +283,7 @@ func (s *Service) load() error {
 	if path, err := filepath.EvalSymlinks(s.directory); err == nil && samePath(path, s.directory) {
 		s.directory = path
 	}
-	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 17, migrateLive)
+	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 18, migrateLive)
 	if err != nil {
 		return err
 	}
@@ -476,6 +476,20 @@ func (s *Service) commitSession(a *session, c *Command, unlinkBoard string) (err
 		a.nativeActivity = 0
 	} else if a.Activity == 0 || c != nil || len(a.dirty) > 0 {
 		a.Activity = time.Now().UnixMilli()
+	}
+	if a.BatchID != "" && a.TaskID != "" && !a.Planner {
+		stamp := a.observation.At
+		if c != nil {
+			stamp = max(stamp, a.Activity)
+		}
+		for _, d := range a.Decisions {
+			stamp = max(stamp, d.WaitingSince)
+		}
+		if stamp > 0 {
+			if _, err = tx.Exec("UPDATE bot_conversations SET active=? WHERE id=(SELECT conversation FROM bot_links WHERE batch=?) AND active<?", stamp, a.BatchID, stamp); err != nil {
+				return err
+			}
+		}
 	}
 	r, err := tx.Exec("INSERT INTO live_events(session) VALUES(?)", a.ID)
 	if err != nil {

@@ -9,6 +9,7 @@ import (
 )
 
 type BoardCard struct {
+	Ticket string `json:",omitempty"`
 	BoardCandidate
 	Group, Phase, Summary, Request, Source string
 	UnavailableReason                      string `json:",omitempty"`
@@ -94,7 +95,40 @@ func (s *Service) BoardCounts() (map[string]map[string]int, error) {
 		}
 		totals[id][c.Group]++
 	})
-	return totals, err
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.db.Query("SELECT board FROM bot_boards")
+	if err != nil {
+		return nil, err
+	}
+	var ids []string
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		if err = rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	for _, id := range ids {
+		v, e := s.botBoard(id, "", false)
+		if e != nil {
+			return nil, e
+		}
+		groups := map[string]int{"done": 0, "run": 0, "wait": 0, "other": 0, "recent": len(v.Recent)}
+		for _, t := range v.Recent {
+			groups["done"] += t.Done
+			groups["run"] += t.Running
+			groups["wait"] += t.Waiting
+			groups["other"] += t.Total - t.Done - t.Running - t.Waiting
+		}
+		totals[id] = groups
+	}
+	return totals, nil
 }
 
 func (s *Service) visitBoardMembers(id string, visit func(string, BoardCard)) error {

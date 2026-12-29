@@ -1,5 +1,7 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+Bot 台面左上角切换最近五段活跃对话，保留全部历史跳转和跨段提醒。单段进度独立，浏览不重排，后台不抢焦点。 [Bot 工作台 V3](../openspec/changes/bot-board-v3/design.md)
+
 Antigravity 部分回复在历史中保留未完成标记，当前轮提示具体恢复方式。 [Windows .183 方案](../openspec/changes/agy-turn-progress/design.md)
 
 主会话气泡下方预留固定操作行。按钮与气泡之间有连续悬停区域，键盘聚焦时同样可见。 [Windows .182 方案](../openspec/changes/align-prompt-tools/design.md)

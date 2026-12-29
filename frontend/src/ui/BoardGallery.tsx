@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowUpRight, LayoutDashboard, Plus } from 'lucide-react'
+import { Bot, Folder, ArrowUpRight, LayoutDashboard, Plus } from 'lucide-react'
 import type { Board, Boards, Counts } from '../client/boards.js'
 import { groups, titles } from './boardLayout.js'
 
@@ -74,8 +74,9 @@ export function BoardGallery({ boards, port, position, disabled, error, open, cr
           }}
         >
           {boards.map((b) => {
-            const total = b.Members.length
             const stats = counts[b.ID]
+            const total =
+              b.BotID && stats ? groups.reduce((n, g) => n + stats[g], 0) : b.Members.length
             return (
               <button
                 className="wb-tile"
@@ -92,10 +93,31 @@ export function BoardGallery({ boards, port, position, disabled, error, open, cr
                     <LayoutDashboard size={19} />
                   </i>
                   <strong>{b.Name}</strong>
+                  {b.BotID && (
+                    <em className="bb-flag">
+                      <Bot size={14} />
+                      Bot
+                    </em>
+                  )}
                   <ArrowUpRight size={17} />
                 </span>
                 <span className="wb-tile-body" id={'wb-stats-' + b.ID}>
-                  <span>{total} 个会话</span>
+                  {b.BotID ? (
+                    <span className="bb-meta">
+                      {stats && (
+                        <>
+                          最近 {stats.recent} 段主对话
+                          <i />
+                          {total} 个子会话
+                          <i />
+                        </>
+                      )}
+                      <Folder size={14} />
+                      {b.ProjectName}
+                    </span>
+                  ) : (
+                    <span>{total} 个会话</span>
+                  )}
                   <span className="wb-track" aria-hidden>
                     {stats &&
                       groups.map(
@@ -107,7 +129,11 @@ export function BoardGallery({ boards, port, position, disabled, error, open, cr
                   </span>
                   <span className="wb-stats">
                     {!total
-                      ? '进入台面关联会话'
+                      ? b.BotID
+                        ? stats
+                          ? '暂无子会话'
+                          : '正在更新状态…'
+                        : '进入台面关联会话'
                       : !stats
                         ? '正在更新状态…'
                         : groups.map(

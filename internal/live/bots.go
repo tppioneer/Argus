@@ -16,7 +16,8 @@ type BotExample struct {
 	Hidden            bool
 }
 type ProjectBot struct {
-	Removed                      bool `json:",omitempty"`
+	BoardID                      string `json:",omitempty"` // hydrated for navigation, not stored with the settings
+	Removed                      bool   `json:",omitempty"`
 	Limit                        int
 	ID, Name, ProjectID, Program string
 	Host, Worker                 BotRole
@@ -47,7 +48,7 @@ func (s *Service) ProjectBots() ([]ProjectBot, error) {
 	if s.closed || s.broken {
 		return nil, unavailable
 	}
-	rows, err := s.db.Query("SELECT data FROM project_bots ORDER BY rowid DESC")
+	rows, err := s.db.Query("SELECT p.data,coalesce(x.board,'') FROM project_bots p LEFT JOIN bot_boards x ON x.bot=p.id ORDER BY p.rowid DESC")
 	if err != nil {
 		return nil, err
 	}
@@ -56,9 +57,11 @@ func (s *Service) ProjectBots() ([]ProjectBot, error) {
 	for rows.Next() {
 		var raw []byte
 		var b ProjectBot
-		if rows.Scan(&raw) != nil || json.Unmarshal(raw, &b) != nil {
+		var board string
+		if rows.Scan(&raw, &board) != nil || json.Unmarshal(raw, &b) != nil {
 			return nil, unavailable
 		}
+		b.BoardID = board
 		if b.Removed {
 			continue
 		}
@@ -83,6 +86,7 @@ func (s *Service) SaveBot(input ProjectBot) (ProjectBot, error) {
 		return ProjectBot{}, unavailable
 	}
 	b := input
+	b.BoardID = ""
 	if input.Revision != 0 {
 		current, err := s.bot(input.ID)
 		if err != nil || current.Revision != input.Revision {
@@ -114,14 +118,29 @@ func (s *Service) SaveBot(input ProjectBot) (ProjectBot, error) {
 		}
 	}
 	b.Revision++
-	result, err := s.db.Exec("INSERT INTO project_bots VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,data=excluded.data WHERE project_bots.revision=excluded.revision-1", b.ID, b.ProjectID, b.Revision, string(encode(b)))
+	tx, err := s.db.Begin()
+	if err != nil {
+		return ProjectBot{}, err
+	}
+	defer tx.Rollback()
+	result, err := tx.Exec("INSERT INTO project_bots VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,data=excluded.data WHERE project_bots.revision=excluded.revision-1", b.ID, b.ProjectID, b.Revision, string(encode(b)))
 	if err != nil {
 		return ProjectBot{}, unavailable
 	}
 	if n, _ := result.RowsAffected(); n != 1 {
 		return ProjectBot{}, stale
 	}
-	return b, nil
+	if input.Revision == 0 {
+		if b.BoardID, err = ensureBotBoard(tx, b); err != nil {
+			return ProjectBot{}, err
+		}
+	}
+	if input.Revision != 0 {
+		if err = tx.QueryRow("SELECT coalesce((SELECT board FROM bot_boards WHERE bot=?),'')", b.ID).Scan(&b.BoardID); err != nil {
+			return ProjectBot{}, err
+		}
+	}
+	return b, tx.Commit()
 }
 
 // Keep foreign keys and audit receipts. Only the owner and its conversations
@@ -182,6 +201,9 @@ func (s *Service) DeleteBot(project, id string, revision int) error {
 	}
 	if wakes > 0 {
 		return errors.New("主控正在等待汇总，请完成汇总后再删除")
+	}
+	if e = s.detachBotBoard(tx, id); e != nil {
+		return e
 	}
 	b.Removed = true
 	b.Revision++

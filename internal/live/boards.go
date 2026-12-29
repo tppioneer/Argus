@@ -14,9 +14,10 @@ CREATE INDEX board_subject ON board_members(subject);
 `
 
 type Board struct {
-	ID, Name, View string
-	Revision       int
-	Members        []string
+	ID, Name, View     string
+	BotID, ProjectName string
+	Revision           int
+	Members            []string
 }
 type BoardCandidate struct {
 	Key, Project, ProjectName, Title, Agent, Session, Index string
@@ -53,7 +54,7 @@ func (s *Service) ListBoards() ([]Board, error) {
 	if s.closed || s.broken {
 		return nil, unavailable
 	}
-	rows, err := s.db.Query(`SELECT b.id,b.name,b.view,b.revision,coalesce(m.subject,'') FROM boards b
+	rows, err := s.db.Query(`SELECT b.id,b.name,b.view,b.revision,coalesce(m.subject,''),coalesce(x.bot,''),coalesce(p.project,'') FROM boards b LEFT JOIN bot_boards x ON x.board=b.id LEFT JOIN project_bots p ON p.id=x.bot
  LEFT JOIN board_members m ON m.board=b.id ORDER BY b.rowid,m.slot`)
 	if err != nil {
 		return nil, err
@@ -63,10 +64,18 @@ func (s *Service) ListBoards() ([]Board, error) {
 	for rows.Next() {
 		var b Board
 		var key string
-		if err = rows.Scan(&b.ID, &b.Name, &b.View, &b.Revision, &key); err != nil {
+		if err = rows.Scan(&b.ID, &b.Name, &b.View, &b.Revision, &key, &b.BotID, &b.ProjectName); err != nil {
 			return nil, err
 		}
 		if len(result) == 0 || result[len(result)-1].ID != b.ID {
+			if b.BotID != "" {
+				for _, p := range s.projects {
+					if p.ID == b.ProjectName {
+						b.ProjectName = p.Name
+						break
+					}
+				}
+			}
 			b.Members = []string{}
 			result = append(result, b)
 		}
@@ -134,8 +143,31 @@ func (s *Service) SaveBoard(b Board) (Board, error) {
 	if s.closed || s.broken {
 		return Board{}, unavailable
 	}
+	b.BotID, b.ProjectName = "", ""
+	if b.ID != "" {
+		var owner string
+		err := s.db.QueryRow("SELECT bot FROM bot_boards WHERE board=?", b.ID).Scan(&owner)
+		if err == nil {
+			if len(b.Members) > 0 {
+				return Board{}, changedBoard
+			}
+			bot, e := s.bot(owner)
+			if e != nil {
+				return Board{}, e
+			}
+			b.BotID = owner
+			b.Name = bot.Name
+			for _, p := range s.projects {
+				if p.ID == bot.ProjectID {
+					b.ProjectName = p.Name
+				}
+			}
+		} else if err != sql.ErrNoRows {
+			return Board{}, err
+		}
+	}
 	b.Name = strings.TrimSpace(b.Name)
-	if b.Name == "" || len([]rune(b.Name)) > 40 || !slices.Contains([]string{"auto", "full", "compact", "group", "list"}, b.View) {
+	if b.Name == "" || b.BotID == "" && len([]rune(b.Name)) > 40 || !slices.Contains([]string{"auto", "full", "compact", "group", "list"}, b.View) {
 		return Board{}, errors.New("请核对台面名称和视图")
 	}
 	allowed := map[string]bool{}
@@ -204,6 +236,9 @@ func (s *Service) DeleteBoard(id string, revision int) error {
 		return err
 	}
 	defer tx.Rollback()
+	if _, err = tx.Exec("DELETE FROM bot_boards WHERE board=?", id); err != nil {
+		return err
+	}
 	if _, err = tx.Exec("DELETE FROM board_members WHERE board=?", id); err != nil {
 		return err
 	}

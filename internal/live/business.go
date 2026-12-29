@@ -23,8 +23,9 @@ func (b *Batch) requestRule(t *Task) {
 }
 
 type BusinessRequest struct {
-	Title, Directory string
-	Decisions        []Decision
+	BotID, Topic, TopicTitle string
+	Title, Directory         string
+	Decisions                []Decision
 }
 
 func (s *Service) BotDecisions() ([]BusinessRequest, error) {
@@ -33,7 +34,7 @@ func (s *Service) BotDecisions() ([]BusinessRequest, error) {
 	if s.closed || s.broken {
 		return nil, unavailable
 	}
-	rows, err := s.db.Query("SELECT data FROM bot_batches WHERE json_extract(data,'$.State') IN ('approved','running','paused') ORDER BY rowid")
+	rows, err := s.db.Query("SELECT b.data,coalesce(c.id,''),coalesce(c.title,'') FROM bot_batches b LEFT JOIN bot_links l ON l.batch=b.id LEFT JOIN bot_conversations c ON l.conversation=c.id WHERE json_extract(b.data,'$.State') IN ('approved','running','paused') ORDER BY b.rowid")
 	if err != nil {
 		return nil, err
 	}
@@ -42,13 +43,14 @@ func (s *Service) BotDecisions() ([]BusinessRequest, error) {
 	for rows.Next() {
 		var b Batch
 		var raw []byte
-		if rows.Scan(&raw) != nil || json.Unmarshal(raw, &b) != nil {
+		var topic, title string
+		if rows.Scan(&raw, &topic, &title) != nil || json.Unmarshal(raw, &b) != nil {
 			return nil, unavailable
 		}
 		if b.ReadScope != nil {
 			for _, p := range s.projects {
 				if p.ID == b.ProjectID {
-					out = append(out, BusinessRequest{Title: p.Name, Directory: p.Directory, Decisions: []Decision{*b.ReadScope}})
+					out = append(out, BusinessRequest{BotID: b.BotID, Topic: topic, TopicTitle: title, Title: p.Name, Directory: p.Directory, Decisions: []Decision{*b.ReadScope}})
 				}
 			}
 		}
@@ -58,7 +60,7 @@ func (s *Service) BotDecisions() ([]BusinessRequest, error) {
 			}
 			for _, p := range s.projects {
 				if p.ID == b.ProjectID {
-					out = append(out, BusinessRequest{Title: t.Title, Directory: p.Directory, Decisions: []Decision{*t.Rule}})
+					out = append(out, BusinessRequest{BotID: b.BotID, Topic: topic, TopicTitle: title, Title: t.Title, Directory: p.Directory, Decisions: []Decision{*t.Rule}})
 					break
 				}
 			}

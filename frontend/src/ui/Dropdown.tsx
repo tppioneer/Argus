@@ -6,6 +6,7 @@ export type Option = {
   value: string
   label: string
   description?: string
+  content?: ReactNode
   hint?: string
   icon?: ReactNode
   disabled?: boolean
@@ -215,33 +216,37 @@ export function Dropdown({
             data-icons={options.some((o) => !!o.icon) || undefined}
             onMouseLeave={() => setPointerAway(true)}
           >
-            {options.map(({ value: name, label, description, icon, hint, disabled }, index) => (
-              <div
-                title={hint ? undefined : label}
-                aria-description={hint}
-                key={name}
-                id={id + '-' + index}
-                role="option"
-                aria-selected={value === name}
-                aria-disabled={disabled || undefined}
-                className={rowIndex === index ? 'highlighted' : undefined}
-                onMouseEnter={() => {
-                  if (disabled) return
-                  setPointerAway(false)
-                  setCursor(name)
-                }}
-                onClick={() => !disabled && confirm(name)}
-              >
-                {icon}
-                <span className="option-label">
-                  {label}
-                  {description && (
-                    <small title={hint ? undefined : description}>{description}</small>
+            {options.map(
+              ({ value: name, label, description, icon, hint, disabled, content }, index) => (
+                <div
+                  title={hint ? undefined : label}
+                  aria-description={hint}
+                  key={name}
+                  id={id + '-' + index}
+                  role="option"
+                  aria-selected={value === name}
+                  aria-disabled={disabled || undefined}
+                  className={rowIndex === index ? 'highlighted' : undefined}
+                  onMouseEnter={() => {
+                    if (disabled) return
+                    setPointerAway(false)
+                    setCursor(name)
+                  }}
+                  onClick={() => !disabled && confirm(name)}
+                >
+                  {icon}
+                  <span className="option-label">
+                    {content ?? label}
+                    {description && (
+                      <small title={hint ? undefined : description}>{description}</small>
+                    )}
+                  </span>
+                  {value === name && (
+                    <Check className="option-check" size={16} aria-hidden="true" />
                   )}
-                </span>
-                {value === name && <Check className="option-check" size={16} aria-hidden="true" />}
-              </div>
-            ))}
+                </div>
+              ),
+            )}
           </div>
           {enabled[active]?.hint && (
             <div

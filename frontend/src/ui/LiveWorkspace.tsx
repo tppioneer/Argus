@@ -139,7 +139,14 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const [projectID, selectProject] = useState(memory.project)
   const [rulesLoaded, setRulesLoaded] = useState(false)
   const [rules, updateRules] = useState<
-    { Title: string; Directory: string; Decisions: LiveDecision[] }[]
+    {
+      Title: string
+      Directory: string
+      Decisions: LiveDecision[]
+      BotID: string
+      Topic: string
+      TopicTitle: string
+    }[]
   >([])
   const [epoch, bump] = useState(0)
   useEffect(() => {
@@ -203,6 +210,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     wb.leave()
     showCatalog(true)
   }
+  const [botTarget, setBotTarget] = useState<import('./BotBoard.js').BotNavigation>()
   const [botEntry, enterBots] = useState(0)
   const [bots, showBots] = useState(false)
   const [inboxTarget, targetInbox] = useState('')
@@ -249,6 +257,28 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   }, [id, session, memory])
   const projects = data?.Projects ?? []
   const wb = useBoards({
+    navigateBot: (target) => {
+      wb.leave()
+      open('')
+      showCatalog(false)
+      setBotTarget(target)
+      enterBots((k) => k + 1)
+      showBots(true)
+    },
+    decisions: rules.flatMap((r) =>
+      r.Decisions.filter((d) => d.State === 'pending').map((d) => ({
+        BotID: r.BotID,
+        Topic: r.Topic,
+        Title: r.TopicTitle || r.Title,
+        Summary: r.Title,
+        Key: 'rule/' + d.ID,
+        Decision: d.ID,
+      })),
+    ),
+    inbox: (request) => {
+      targetInbox(request || '')
+      open('inbox')
+    },
     port: liveBoards,
     disabled: busy || failure,
     enter: () => {
@@ -1049,6 +1079,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             inspect('')
             readCode(undefined)
             showCatalog(false)
+            setBotTarget(undefined)
             enterBots((k) => k + 1)
             showBots(true)
           }}
@@ -1092,6 +1123,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         )}{' '}
         <ProjectBots
           entry={botEntry}
+          target={botTarget}
+          board={wb.fromBot}
           displayName={preferences.DisplayName || '本地用户'}
           navigate={navigateBot}
           space={() => open('space')}

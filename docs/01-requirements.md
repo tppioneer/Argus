@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+创建 Bot 自动建同名台面。只在我的 Bot 新开对话。最近五段参与首页统计，全部主对话参与待回复提醒。 [Bot 工作台 V3](../openspec/changes/bot-board-v3/design.md)
+
 Antigravity 普通对话持续生成时保持执行。提前结束时保留正文，显示原因，不自动重发。 [Windows .183 方案](../openspec/changes/agy-turn-progress/design.md)
 
 主会话的复制、编辑操作依次位于气泡外下方靠右，保留悬停与键盘访问。 [Windows .182 方案](../openspec/changes/align-prompt-tools/design.md)

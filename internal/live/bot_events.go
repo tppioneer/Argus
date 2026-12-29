@@ -23,6 +23,13 @@ func (b Batch) journal(tx *sql.Tx) error {
 			return e
 		}
 	}
+	// Only a new request, dispatch or receipt changes the activity clock.
+	// Ordinary batch saves and polling leave the current ordering intact.
+	if b.State == "running" && previous.State != b.State || boardDecisionChanged(previous, b) {
+		if _, err := tx.Exec("UPDATE bot_conversations SET active=max(active,cast(unixepoch('subsec')*1000 AS integer)) WHERE id=?", b.ConversationID); err != nil {
+			return err
+		}
+	}
 	event := func(kind, key, body string) error {
 		_, e := tx.Exec("INSERT OR IGNORE INTO bot_messages(id,conversation,kind,body,ref) VALUES(?,?,?,?,?)", digest(encode([]string{b.ID, kind, key})), b.ConversationID, kind, body, b.ID)
 		return e

@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -317,6 +318,10 @@ func TestCodexConversation(t *testing.T) {
 	bot, e := s.SaveBot(ProjectBot{Name: "巡检助手", Program: exe, ProjectID: s.projects[0].ID, Examples: []BotExample{{Title: "分析", Text: "分析上传"}}})
 	if e != nil {
 		t.Fatal(e)
+	}
+	boards, boardErr := s.ListBoards()
+	if boardErr != nil || bot.BoardID == "" || !slices.ContainsFunc(boards, func(b Board) bool { return b.BotID == bot.ID && b.ID == bot.BoardID && b.Name == bot.Name }) {
+		t.Fatal("automatic bot board", boardErr)
 	}
 	spare, e := s.SaveBot(ProjectBot{Name: "临时助手", Program: exe, ProjectID: bot.ProjectID, Limit: 2})
 	if e != nil || spare.Limit != 2 {

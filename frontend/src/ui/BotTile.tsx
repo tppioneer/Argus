@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bot, Ellipsis, Folder, Gauge, Trash2 } from 'lucide-react'
+import { LayoutDashboard, Bot, Ellipsis, Folder, Gauge, Trash2 } from 'lucide-react'
 import type { ProjectBot } from '../client/projectBots.js'
 import { Dropdown } from './Dropdown.js'
 import { useMenuPosition } from './useMenuPosition.js'
@@ -28,6 +28,7 @@ export const limits = Array.from({ length: 8 }, (_, i) => ({
 
 export function BotTile({
   bot,
+  board,
   project,
   stats,
   busy,
@@ -36,6 +37,7 @@ export function BotTile({
   change,
   remove,
 }: {
+  board?: () => void
   bot: ProjectBot
   project: string
   stats?: Counts
@@ -154,6 +156,18 @@ export function BotTile({
             select={(v) => change(Number(v))}
           />
           {stats?.Active && <small>当前有活动批次，结束后可调整并发数</small>}
+          {board && (
+            <button
+              disabled={busy}
+              onClick={() => {
+                toggle(false)
+                board()
+              }}
+            >
+              <LayoutDashboard size={15} />
+              {bot.BoardID ? '查看台面' : '创建台面'}
+            </button>
+          )}
           <hr />
           <button
             className="delete-tile"

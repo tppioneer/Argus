@@ -1,6 +1,8 @@
+import { TopicSwitch, BotBoardLink, type BotControls } from './BotBoard.js'
 import { AvailabilityHint } from './AvailabilityHint.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
+  MessagesSquare,
   Search,
   ArrowDownWideNarrow,
   ArrowLeft,
@@ -44,6 +46,7 @@ export function initialPosition() {
 }
 export type Position = ReturnType<typeof initialPosition>
 export type ViewProps = {
+  bot?: BotControls
   board: Board
   cards: Card[]
   busy: boolean
@@ -81,7 +84,7 @@ function cardTime(c: Card, wait = false) {
   if (c.Source === 'index') return c.Observed ? '同步 · ' + relative(c.Observed) : '仅索引'
   return relative(wait ? c.Since : c.Activity)
 }
-function Preview({ card: c, mini }: { card: Card; mini: boolean }) {
+function Preview({ card: c, mini, worker }: { card: Card; mini: boolean; worker?: boolean }) {
   const agent = names[c.Agent] || c.Agent
   const status = (
     <span className="wb-badge">
@@ -107,6 +110,7 @@ function Preview({ card: c, mini }: { card: Card; mini: boolean }) {
         ) : (
           agent
         )}
+        {worker && !mini && <span className="bb-worker">子 Agent</span>}
         <ArrowUpRight size={16} />
       </span>
       {!mini && (
@@ -118,6 +122,7 @@ function Preview({ card: c, mini }: { card: Card; mini: boolean }) {
           </AvailabilityHint>
         </strong>
       )}
+      {worker && !mini && c.Ticket && <small className="bb-ticket">{c.Ticket}</small>}
       <span className="wb-brief">{c.Summary || c.ProjectName}</span>
       <span className="wb-foot">
         {mini ? agent : status}
@@ -166,6 +171,7 @@ function Stack({ items, group, total }: { items: Card[]; group: Group; total: nu
 
 export function BoardView({
   board,
+  bot,
   unlink,
   archive,
   cards,
@@ -191,7 +197,7 @@ export function BoardView({
     return () => ob.disconnect()
   }, [])
   const total = board.Members.length
-  const boardData = layout(size.width, size.height, cards, board.View)
+  const boardData = layout(size.width, size.height, cards, board.View, !!bot)
   const { split, mode } = boardData
   const filtered = filter ? split[filter] : cards
   const geometry =
@@ -203,7 +209,7 @@ export function BoardView({
   const mini = geometry.mode === 'compact'
   const current = options.find((o) => mode === o.value)!
   const ready = !!size.width && cards.length === total
-  const link = (
+  const link = !bot && (
     <button className="wb-btn blue" disabled={busy} onClick={() => edit('link')}>
       <Plus size={17} />
       关联会话
@@ -234,19 +240,50 @@ export function BoardView({
   function change(view: string) {
     magnify(1)
     drill('')
-    save({ ...board, View: view as Layout })
+    save({ ...board, Members: bot ? [] : board.Members, View: view as Layout })
   }
+  const topic = bot?.data.Current
   const dim = (group: Group) => (highlight && group !== highlight ? ' dim' : '')
   return (
-    <div className="wb-stage" ref={root}>
+    <div className={'wb-stage' + (bot ? ' bb-stage' : '')} ref={root}>
+      {bot && !filter && <TopicSwitch control={bot} busy={busy} />}
       <div className="wb-tools">
+        {bot && !!total && !filter && (
+          <Dropdown
+            busy={busy}
+            label="台面视图"
+            heading=""
+            value={board.View}
+            options={options.map((o) => (o.value === 'auto' ? { ...o, icon: current.icon } : o))}
+            placement="below"
+            select={change}
+            triggerLabel={current.label}
+          />
+        )}
+        {bot && <BotBoardLink control={bot} busy={busy} />}
         <button className="wb-btn" disabled={busy} onClick={() => edit('manage')}>
           <SlidersHorizontal size={16} />
           管理台面
         </button>
         {!!total && link}
       </div>
-      {!total ? (
+      {bot && !total ? (
+        <div className="wb-empty bb-empty">
+          <i>
+            <MessagesSquare size={32} />
+          </i>
+          <h2>当前主对话还没有子会话</h2>
+          <p>
+            {topic ? '「' + topic.Title + '」还在讨论中。' : ''}主控派发任务后，
+            <br />
+            对应的子会话会自动出现在这里。
+          </p>
+          <button className="wb-btn blue" disabled={busy} onClick={() => bot.visit()}>
+            前往主对话
+            <ArrowUpRight size={16} />
+          </button>
+        </div>
+      ) : !total ? (
         <div className="wb-empty">
           <i>
             <LayoutDashboard size={34} />
@@ -257,36 +294,38 @@ export function BoardView({
         </div>
       ) : !ready ? null : (
         <>
-          <div className="wb-switch">
-            {filter ? (
-              <>
-                <button className="wb-btn" onClick={() => drill('')}>
-                  <ArrowLeft size={16} />
-                  返回总览
-                </button>
-                <strong>
-                  {filter === 'wait' ? '等待回复' : titles[filter]} · {filtered.length} 个会话
-                </strong>
-              </>
-            ) : (
-              <>
-                <Dropdown
-                  busy={busy}
-                  label="台面视图"
-                  heading=""
-                  value={board.View}
-                  options={options.map((o) =>
-                    o.value === 'auto' ? { ...o, icon: current.icon } : o,
-                  )}
-                  placement="below"
-                  select={change}
-                  triggerLabel={current.label}
-                />
-                {board.View === 'auto' && <span>自动</span>}
-                {total} 个会话
-              </>
-            )}
-          </div>
+          {(!bot || filter) && (
+            <div className="wb-switch">
+              {filter ? (
+                <>
+                  <button className="wb-btn" onClick={() => drill('')}>
+                    <ArrowLeft size={16} />
+                    返回总览
+                  </button>
+                  <strong>
+                    {filter === 'wait' ? '等待回复' : titles[filter]} · {filtered.length} 个会话
+                  </strong>
+                </>
+              ) : (
+                <>
+                  <Dropdown
+                    busy={busy}
+                    label="台面视图"
+                    heading=""
+                    value={board.View}
+                    options={options.map((o) =>
+                      o.value === 'auto' ? { ...o, icon: current.icon } : o,
+                    )}
+                    placement="below"
+                    select={change}
+                    triggerLabel={current.label}
+                  />
+                  {board.View === 'auto' && <span>自动</span>}
+                  {total} 个会话
+                </>
+              )}
+            </div>
+          )}
           {list ? (
             <BoardList
               key={filter}
@@ -317,8 +356,8 @@ export function BoardView({
                     {nodes.map((n) => {
                       const x = n.side === 1 ? w - inset - cardWidth : inset + cardWidth
                       const angle = Math.atan2(n.y - h / 2, Math.abs(x - w / 2) * 1.15)
-                      const start = w / 2 + n.side * 88 * Math.cos(angle),
-                        sy = h / 2 + 88 * Math.sin(angle)
+                      const start = w / 2 + n.side * (bot ? 111 : 88) * Math.cos(angle),
+                        sy = h / 2 + (bot ? 111 : 88) * Math.sin(angle)
                       const dx = (x - start) * 0.53
                       return (
                         <g key={n.card?.Key ?? n.group} className={'wb-' + n.group + dim(n.group)}>
@@ -341,11 +380,22 @@ export function BoardView({
                         strokeDasharray={(100 * split.done.length) / total + ' 100'}
                       />
                     </svg>
-                    <strong title={board.Name}>{board.Name}</strong>
+                    {bot && (
+                      <span className="bb-owner">
+                        <AgentIcon id="codex" size={16} />
+                        主控 · Codex
+                      </span>
+                    )}
+                    <strong title={topic?.Title || board.Name}>{topic?.Title || board.Name}</strong>
                     <div>
                       <b>{split.done.length}</b> / {total}
                     </div>
-                    <small>已完成</small>
+                    <small>{bot ? '子会话已完成' : '已完成'}</small>
+                    {bot && !topic?.Deleted && (
+                      <button className="bb-enter" disabled={busy} onClick={() => bot.visit()}>
+                        进入主对话 <ArrowUpRight size={13} />
+                      </button>
+                    )}
                   </div>
                   {nodes.map((n) => {
                     const c = n.card
@@ -390,12 +440,12 @@ export function BoardView({
                           }
                         >
                           {c ? (
-                            <Preview card={c} mini={mini} />
+                            <Preview card={c} mini={mini} worker={!!bot} />
                           ) : (
                             <Stack items={n.stack!} group={n.group} total={split[n.group].length} />
                           )}
                         </button>
-                        {c && (
+                        {c && !bot && (
                           <div className="wb-card-actions">
                             <button disabled={busy} aria-label="取消关联" onClick={() => unlink(c)}>
                               <Unlink size={15} />
@@ -431,7 +481,7 @@ export function BoardView({
           </div>
           {list ? (
             <div className="wb-total">
-              {board.Name}　|　共 {total} 个会话
+              {topic?.Title || board.Name}　|　共 {total} 个会话
             </div>
           ) : (
             <div className="wb-zoom">

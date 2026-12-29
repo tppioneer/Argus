@@ -2,7 +2,25 @@ import { host } from './projectBots.js'
 import type { Snapshot } from '../contracts/argus.js'
 
 export type Layout = 'auto' | 'full' | 'compact' | 'group' | 'list'
+export type BoardTopic = {
+  ID: string
+  Title: string
+  Activity: number
+  Total: number
+  Done: number
+  Waiting: number
+  Running: number
+  Deleted: boolean
+}
+export type BotBoardData = {
+  Recent: BoardTopic[]
+  Current?: BoardTopic | null
+  Waiting: { Topic: string; Title: string; Key: string; Summary: string; Decision?: string }[]
+  Cards: Card[]
+}
 export type Board = {
+  BotID?: string
+  ProjectName?: string
   ID: string
   Name: string
   View: Layout
@@ -21,11 +39,13 @@ export type Candidate = {
 }
 
 export type Group = 'run' | 'done' | 'wait' | 'other'
-export type Counts = Record<string, Record<Group, number>>
+export type Counts = Record<string, Record<Group, number> & { recent?: number }>
 export type Card = Candidate & {
+  Ticket?: string
   UnavailableReason?: string
   Group: Group
   Summary: string
+  Decision?: string
   Phase: string
   Since: number
   Observed: number
@@ -43,6 +63,8 @@ type Delta = {
 }
 
 export interface Boards {
+  bot?: (id: string, topic: string) => Promise<BotBoardData>
+  ensure?: (bot: string) => Promise<string>
   read(board: Board, cursor: string): Promise<Delta>
   list(): Promise<Board[]>
   counts(boards: Board[]): Promise<Counts>
@@ -52,6 +74,8 @@ export interface Boards {
 }
 
 export const liveBoards: Boards = {
+  bot: (id, topic) => host('ReadBotBoard', id, topic),
+  ensure: (bot) => host('EnsureBotBoard', bot),
   read: (b, cursor) => host('ReadBoard', b.ID, cursor),
   list: () => host('ListBoards'),
   counts: () => host('BoardCounts'),

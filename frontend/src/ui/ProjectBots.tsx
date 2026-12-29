@@ -8,6 +8,7 @@ import { enterToSend } from './enterToSend.js'
 import type { Batch } from '../client/projectBots.js'
 import { BotDrawer, BotTranscript } from './BotJournal.js'
 import {
+  LayoutDashboard,
   ArrowLeft,
   Bot,
   Trash2,
@@ -32,6 +33,8 @@ import './project-bots.css'
 
 type Props = {
   entry?: number
+  target?: import('./BotBoard.js').BotNavigation
+  board?: (bot: string, topic?: string) => Promise<void>
   sceneBot?: string
   displayName: string
   navigate: (info: { project?: string; name?: string }) => void
@@ -68,8 +71,9 @@ export function ProjectBots(props: Props) {
   const anchor = useRef('')
   useLayoutEffect(() => {
     if (props.entry) {
-      choose('')
-      panel('')
+      choose(props.target?.bot || '')
+      switchTo(props.target?.topic || '')
+      panel(props.target?.history ? '历史对话' : '')
       selectBatch('')
       edit(undefined)
       remove(undefined)
@@ -122,6 +126,7 @@ export function ProjectBots(props: Props) {
     report('')
     try {
       const updated = await host<ProjectBot>('BotLimit', row.ID, value)
+      updated.BoardID = row.BoardID
       list((rows) => rows.map((b) => (b.ID === updated.ID ? updated : b)))
     } catch (e) {
       report(String(e))
@@ -323,6 +328,17 @@ export function ProjectBots(props: Props) {
     tab('Host')
     edit(newBot(initial || projects.find((p) => p.Available)?.ID || '', programs[0] ?? ''))
   }
+  async function viewBoard(row: ProjectBot, thread?: string) {
+    if (!props.board || busy) return
+    lock(true)
+    try {
+      await props.board(row.ID, thread)
+    } catch (e) {
+      report(String(e))
+    } finally {
+      lock(false)
+    }
+  }
   async function save() {
     if (!form || busy) return
     lock(true)
@@ -516,6 +532,7 @@ export function ProjectBots(props: Props) {
                 <BotTile
                   key={b.ID}
                   bot={b}
+                  board={props.board ? () => void viewBoard(b) : undefined}
                   project={projects.find((p) => p.ID === b.ProjectID)?.Name || b.ProjectID}
                   busy={busy}
                   stats={counts[b.ID]}
@@ -580,6 +597,20 @@ export function ProjectBots(props: Props) {
           {bot && (
             <>
               <span className="bot-topic">{conversation?.Title || '新对话'}</span>
+              {props.board && (
+                <button
+                  className="bot-project bb-jump"
+                  disabled={busy}
+                  onClick={() => void viewBoard(bot, conversation?.ID)}
+                >
+                  <LayoutDashboard size={15} />
+                  {!bot.BoardID
+                    ? '创建台面'
+                    : props.target?.topic === conversation?.ID && props.target?.bot === bot.ID
+                      ? '返回台面'
+                      : '查看台面'}
+                </button>
+              )}
               <button
                 className="bot-project"
                 onClick={() => panel(drawer === '项目任务' ? '' : '项目任务')}
@@ -667,6 +698,7 @@ export function ProjectBots(props: Props) {
             <p>
               移除 Bot
               和全部主对话，清空草稿，无法在界面恢复。项目任务、执行回执、子会话和项目文件保留。排队、执行、待确认或汇总中的任务须先结束。
+              {removing.BoardID && '关联台面将保留为普通台面。'}
             </p>
             {error && <p role="alert">{error}</p>}
             <footer>
@@ -1057,6 +1089,15 @@ export function ProjectBots(props: Props) {
                     </p>
                   </div>
                 </div>
+                {props.board && !form.ID && (
+                  <div className="bb-auto">
+                    <LayoutDashboard size={18} />
+                    <span>
+                      <strong>自动创建同名台面</strong>
+                      <small>子会话自动加入台面，默认展示最近活跃的 5 段主对话。</small>
+                    </span>
+                  </div>
+                )}
                 <details>
                   <summary>高级选项</summary>
                   <div className="review-row">

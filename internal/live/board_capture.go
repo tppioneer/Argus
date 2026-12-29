@@ -170,3 +170,66 @@ func (s *Service) CaptureBoardPulse(active bool) (int64, error) {
 	}
 	return 0, stale
 }
+
+// Reuse the isolated board walkthrough's sessions after its ordinary board
+// journey. No agent, program or scheduler is started by this capture.
+func (s *Service) CaptureBotBoard() (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.directory != filepath.Join(os.Getenv("ARGUS_BOARD_CAPTURE_HOME"), ".argus", "conversation") || len(s.order) < 42 {
+		return "", stale
+	}
+	b := ProjectBot{ID: uid(), Name: "研发问题跟进", ProjectID: s.sessions[s.order[0]].ProjectID, Revision: 1, Limit: 3}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback()
+	if _, err = tx.Exec("INSERT INTO project_bots VALUES(?,?,1,?)", b.ID, b.ProjectID, string(encode(b))); err != nil {
+		return "", err
+	}
+	board, err := ensureBotBoard(tx, b)
+	if err != nil {
+		return "", err
+	}
+	now := time.Now().UnixMilli()
+	for i, topic := range []struct {
+		title    string
+		children []int
+	}{
+		{"上线准备", []int{0, 1, 2, 3, 5}},
+		{"桌面端体验优化", []int{6, 7, 8}},
+		{"灰度策略讨论", nil},
+		{"版本回归巡检", []int{9, 10, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29}},
+		{"登录体验", []int{4}},
+		{"历史工单清理", []int{30, 41}},
+	} {
+		stamp := now - int64(i)*600000
+		id, batch := uid(), uid()
+		if _, err = tx.Exec("INSERT INTO bot_conversations(id,bot,title,active) VALUES(?,?,?,?)", id, b.ID, topic.title, stamp); err != nil {
+			return "", err
+		}
+		if len(topic.children) == 0 {
+			continue
+		}
+		record := Batch{ID: batch, BotID: b.ID, ConversationID: id, ProjectID: b.ProjectID, Revision: 1, State: "completed"}
+		if _, err = tx.Exec("INSERT INTO bot_batches VALUES(?,?,1,?)", batch, b.ID, string(encode(record))); err != nil {
+			return "", err
+		}
+		if _, err = tx.Exec("INSERT INTO bot_links VALUES(?,?)", batch, id); err != nil {
+			return "", err
+		}
+		for _, index := range topic.children {
+			a := s.sessions[s.order[index]]
+			a.BatchID, a.TaskID = batch, uid()
+			a.Activity = stamp
+			if a.observation.At > 0 {
+				a.observation.At = stamp
+			}
+			for j := range a.Decisions {
+				a.Decisions[j].WaitingSince = stamp
+			}
+		}
+	}
+	return board, tx.Commit()
+}

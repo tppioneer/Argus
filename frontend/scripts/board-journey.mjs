@@ -11,7 +11,7 @@ export async function boardJourney(run) {
     await page.evaluate(() => localStorage.setItem('argus-agents', '["codex"]'))
     const direct = process.argv[2] === '--boards-direct'
     const record = async (name, hover, png) => {
-      if (!direct || ['wb-pick6', 'wb-sent', 'wb-after'].includes(name))
+      if (!direct || name.startsWith('wb-bot-') || ['wb-pick6', 'wb-sent', 'wb-after'].includes(name))
         await capture(name, hover, png)
     }
     await walk(page, click, record, direct, cdp)
@@ -118,6 +118,39 @@ export async function walk(page, click, capture, direct = false, cdp) {
     await page.locator('.wb-card.wb-run').filter({ hasText: '登录方案确认' }).waitFor()
     await checks(2, 3, 1)
     await capture('wb-after')
+    if (cdp) {
+      const board = await call('CaptureBotBoard')
+      const view = await call('ReadBotBoard', board, '')
+      assert.equal(view.Recent.length, 5)
+      assert.equal(view.Cards.length, 5)
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 1580, height: 926, deviceScaleFactor: 1, mobile: false,
+      })
+      await click('返回台面列表')
+      const bot = tile('研发问题跟进')
+      await bot.locator('.wb-stats b').first().waitFor()
+      await capture('wb-bot-gallery')
+      await bot.click()
+      await page.locator('.bb-enter').waitFor()
+      await capture('wb-bot-canvas')
+      const menu = page.locator('.bb-switch > .dropdown .dropdown-trigger')
+      await menu.click()
+      await page.getByRole('option').filter({ hasText: '查看全部对话' }).waitFor()
+      await capture('wb-bot-menu')
+      await page.keyboard.press('Escape')
+      await page.locator('.bb-alert button').first().click()
+      const older = page.getByRole('option').filter({ hasText: '历史工单清理' }).first()
+      await older.waitFor()
+      await capture('wb-bot-wait')
+      await older.click()
+      await page.locator('.bb-out').waitFor()
+      await capture('wb-bot-older')
+      await menu.click()
+      await page.getByRole('option').filter({hasText: '版本回归巡检'}).click()
+      await page.locator('.bb-switch .dropdown-trigger').filter({hasText:'版本回归巡检'}).waitFor()
+      await page.emulateMedia({colorScheme:'dark'})
+      await capture('wb-bot-group')
+    }
     return
   }
   await click('返回台面')
