@@ -1,4 +1,8 @@
 # Argus 首版迭代与版本规划
+## Windows .177 · SCENE-02
+
+改善自然降雪、推雪与回落，修复任务栏数字锯齿，使用黑底白字。[设计](../openspec/changes/refine-snow-and-badge/design.md) · [验证记录](../openspec/changes/refine-snow-and-badge/verification.md)
+
 ## Windows .176 · AG-41 / WIN-01 / SCENE-01
 
 依次处理 #69 引导回执、#68 Windows 后台提醒、#70 可导入的会话主题。[技术方案](../openspec/changes/attention-and-scenes/design.md) · [验收](../openspec/changes/attention-and-scenes/verification.md) · [装扮制作](scenes/README.md)

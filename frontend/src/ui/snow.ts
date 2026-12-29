@@ -1,3 +1,4 @@
+import { snowfall } from './snowfall.js'
 import type { Scene } from './scenes.js'
 
 // Logical pixels follow Argus zoom. Pointer coordinates arrive in viewport pixels.
@@ -18,8 +19,8 @@ export function paintScene(
     clock = 0,
     visible = false
   let minimised = false
-  let ground = new Float32Array()
-  let previous: { x: number; y: number } | undefined
+  let weather: ReturnType<typeof snowfall> | undefined
+  let previous: { x: number; y: number; time: number } | undefined
   const layers = scene.layers.map((layer) => ({
     ...layer,
     start: -Infinity,
@@ -28,11 +29,6 @@ export function paintScene(
     shown: false,
     mask: document.createElement('canvas'),
     transform: new DOMMatrix(),
-  }))
-  const flakes = Array.from({ length: Math.ceil(scene.density) }, () => ({
-    x: Math.random(),
-    y: Math.random(),
-    r: 0.65 + Math.random() * 1.75,
   }))
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const still = () => reduced || motion.matches
@@ -56,13 +52,19 @@ export function paintScene(
       const size = Math.min(
         (side ? Math.min(176, edge * 0.86) : w) * layer.scale,
         side ? edge - 6 : w,
+        // Leave the quick action hub (248 px above the bottom) clear.
+        side && !preview ? (208 * img.width) / img.height : w,
         ((h - top) * (layer.anchor === 'bottom' ? 0.14 : 0.85) * img.width) / img.height,
       )
       if (size < 1) continue
       const height = (size * img.height) / img.width
       const x = (side ? (layer.anchor === 'left' ? edge / 2 : w - edge / 2) : w / 2) + layer.offsetX
       const y =
-        (layer.anchor === 'background' ? (h + height + top) / 2 : h - cap * 0.22) + layer.offsetY
+        (layer.anchor === 'background'
+          ? (h + height + top) / 2
+          : side
+            ? h + Math.min(cap * 0.24, height * 0.045)
+            : h) + layer.offsetY
       const age = ((clock - layer.start) * 1000) / scene.returnMs
       const angle =
         age < 1
@@ -91,49 +93,7 @@ export function paintScene(
       }
       ctx.restore()
     }
-    ctx.fillStyle = night ? '#dfedff' : '#74a8d9'
-    for (const f of flakes) {
-      f.y = (f.y + (dt * scene.speed * (0.4 + f.r * 0.45)) / h) % 1
-      const x = f.x * w + Math.sin(clock * 0.85 + f.y * 6 + f.x * 20) * 10
-      if (x > edge && x < w - edge) continue
-      ctx.globalAlpha = 0.18 + f.r * 0.21
-      const y = f.y * h
-      ctx.beginPath()
-      ctx.arc(x, y, f.r, 0, Math.PI * 2)
-      ctx.fill()
-      if (f.r > 1.9) {
-        ctx.fillRect(x - 4, y - 0.5, 8, 1)
-        ctx.fillRect(x - 0.5, y - 4, 1, 8)
-      }
-    }
-    ctx.globalAlpha = 1
-    if (cap) {
-      const fill = ctx.createLinearGradient(0, h - cap, 0, h)
-      fill.addColorStop(0, night ? '#a9c7e7' : '#c2ddf9')
-      fill.addColorStop(1, night ? '#466383' : '#edf6ff')
-      ctx.fillStyle = fill
-      ctx.beginPath()
-      ctx.moveTo(0, h)
-      for (let x = 0; x < w; x++) {
-        const inset = Math.min(x, w - 1 - x)
-        if (inset >= edge) {
-          ctx.lineTo(x, h)
-          continue
-        }
-        const peak =
-          cap *
-          (0.67 + 0.19 * Math.sin(x / 43) + 0.12 * Math.cos(x / 21)) *
-          Math.min(1, (edge - inset) / 36)
-        const v = ground[x]!
-        ground[x] = Math.min(
-          peak,
-          v < 0 ? peak * (still() ? 1 : 0.46) : v + (dt * scene.density) / 95,
-        )
-        ctx.lineTo(x, h - ground[x]!)
-      }
-      ctx.lineTo(w, h)
-      ctx.fill()
-    }
+    weather?.draw(ctx, dt, clock, night)
     ctx.restore()
   }
   function move(e: PointerEvent) {
@@ -141,23 +101,17 @@ export function paintScene(
     const bounds = canvas.getBoundingClientRect()
     const x = ((e.clientX - bounds.left) * w) / bounds.width,
       y = ((e.clientY - bounds.top) * h) / bounds.height
-    const prev = previous ?? { x, y }
-    previous = { x, y }
-    // Erase only the capsule swept by this pointer segment, never a whole bank.
-    const r = scene.radius,
-      dx = x - prev.x,
-      dy = y - prev.y
-    if (Math.max(y, prev.y) > h - scene.height - r) {
-      const steps = Math.ceil(Math.hypot(dx, dy) / 4) || 1
-      for (let k = 0; k <= steps; k++) {
-        const px = prev.x + (dx * k) / steps,
-          py = prev.y + (dy * k) / steps
-        for (let i = Math.max(0, Math.ceil(px - r)); i < Math.min(w, px + r); i++) {
-          const cut = h - py - Math.sqrt(Math.max(0, r * r - (px - i) ** 2))
-          ground[i] = Math.min(ground[i]!, Math.max(0, cut))
-        }
-      }
+    const dx = x - (previous?.x ?? x)
+    const current = { x, y, time: e.timeStamp }
+    if (
+      previous &&
+      (preview ||
+        Math.min(x, previous.x) < edge + scene.radius ||
+        Math.max(x, previous.x) > w - edge - scene.radius)
+    ) {
+      weather?.brush(previous, current, current.time - previous.time)
     }
+    previous = current
     for (const layer of layers) {
       if (!layer.shown) continue
       const p = layer.transform.transformPoint(
@@ -175,6 +129,7 @@ export function paintScene(
       if (hit && !layer.over) {
         layer.direction = dx < 0 ? -1 : 1
         layer.start = clock
+        if (scene.density > 0) weather?.puff(x, y, layer.direction * 42, 0.38, 9)
       }
       layer.over = hit
     }
@@ -215,7 +170,7 @@ export function paintScene(
       Math.min(w * 0.68, 838),
     )
     edge = preview ? w / 2 : Math.max(0, Math.floor((w - center) / 2) - 16)
-    ground = new Float32Array(w).fill(-1)
+    weather = edge > 0 ? snowfall(scene, w, h, edge, top, preview) : undefined
     resume()
   }
   const off = window.wails?.Events?.On('argus:minimised', ({ data }) => {

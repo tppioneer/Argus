@@ -6,19 +6,15 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
-	"image"
-	"image/color"
 	"image/png"
-	"strconv"
+	"runtime"
 	"strings"
 	"sync"
+	"unsafe"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 	"github.com/wailsapp/wails/v3/pkg/w32"
-	"golang.org/x/image/font"
-	"golang.org/x/image/font/basicfont"
-	"golang.org/x/image/math/fixed"
 )
 
 // Optional OS integrations must never block startup or affect the inbox.
@@ -91,40 +87,25 @@ func (s *Service) Badge(count int) error {
 		if count <= 0 {
 			return s.badge.SetOverlayIcon(hwnd, 0, nil)
 		}
-		label := strconv.Itoa(count)
-		if count > 99 {
-			label = "99+"
-		}
-		mask := image.NewAlpha(image.Rect(0, 0, len(label)*7, 13))
-		drawer := font.Drawer{Dst: mask, Src: image.White, Face: basicfont.Face7x13, Dot: fixed.P(0, 11)}
-		drawer.DrawString(label)
-		img := image.NewRGBA(image.Rect(0, 0, 64, 64))
-		scale := 4
-		if len(label) > 1 {
-			scale = 3
-		}
-		if len(label) > 2 {
-			scale = 2
-		}
-		for y := 0; y < 64; y++ {
-			for x := 0; x < 64; x++ {
-				r := (x-32)*(x-32) + (y-32)*(y-32)
-				if r > 31*31 {
-					continue
-				}
-				ink := color.RGBA{209, 36, 62, 255}
-				u, v := x-(64-mask.Rect.Dx()*scale)/2, y-(64-mask.Rect.Dy()*scale)/2
-				if r > 29*29 || u >= 0 && v >= 0 && (mask.AlphaAt(u/scale, v/scale).A > 0 || mask.AlphaAt((u-1)/scale, v/scale).A > 0) {
-					ink = color.RGBA{255, 255, 255, 255}
-				}
-				img.SetRGBA(x, y, ink)
+		size := w32.GetSystemMetrics(w32.SM_CXSMICON)
+		if w32.HasGetDpiForWindowFunc() && w32.HasGetSystemMetricsForDpiFunc() {
+			if dpi := w32.GetDpiForWindow(hwnd); dpi > 0 {
+				size = w32.GetSystemMetricsForDpi(w32.SM_CXSMICON, dpi)
 			}
+		}
+		size = max(16, size)
+		img, err := badgeImage(count, size)
+		if err != nil {
+			return err
 		}
 		var buf bytes.Buffer
 		if e := png.Encode(&buf, img); e != nil {
 			return e
 		}
-		h, e := w32.CreateSmallHIconFromImage(buf.Bytes())
+		data := buf.Bytes()
+		// Do not let USER32 resample our glyphs to the primary monitor's DPI.
+		h, e := w32.CreateIconFromResourceEx(uintptr(unsafe.Pointer(&data[0])), uint32(len(data)), true, 0x00030000, size, size, w32.LR_DEFAULTSIZE)
+		runtime.KeepAlive(data)
 		if e != nil {
 			return e
 		}

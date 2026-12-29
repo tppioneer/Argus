@@ -1,4 +1,6 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
+直接复用主题包 v1。SCENE-02 调整雪花景深、推雪回落和黑底白字角标，配色与主题装扮保持独立。[设计与运行记录](../openspec/changes/refine-snow-and-badge/verification.md)
+
 
 完成游标只在会话可见且聚焦时清除。通知点击进入待处理详情。设置与主会话复用同一套声明式画布，动效不参与消息排版。 [装扮制作规范](scenes/README.md) [Windows .176 设计](../openspec/changes/attention-and-scenes/design.md)
 
