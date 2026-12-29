@@ -1,3 +1,5 @@
+import { EffortPicker } from './EffortPicker.js'
+import { Usage } from './ExecutionStrip.js'
 import { IsolationChoice } from './Allocation.js'
 import { AgentIcon } from './Agent.js'
 import {
@@ -270,6 +272,7 @@ export function Draft({
               change={nav.setIsolated}
             />
           )}
+          <EffortPicker />
           <button className="send" aria-label="发送" disabled={!canSend} onClick={submit}>
             <ArrowUp size={19} />
           </button>
@@ -293,6 +296,7 @@ export function Draft({
             )}
           </span>
         )}
+        <Usage />
       </footer>
     </div>
   )

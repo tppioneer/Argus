@@ -149,13 +149,24 @@ export function ExecutionStrip({
   )
 }
 
-export function Usage({ context }: { context?: LiveSession['Context'] }) {
-  if (!context?.Capacity) return null
-  const percent = Math.min(100, Math.round((100 * context.Used) / context.Capacity))
+export function Usage({
+  context,
+  empty = '本地演示没有上下文用量',
+}: {
+  context?: LiveSession['Context']
+  empty?: string
+}) {
+  const percent = context?.Capacity
+    ? Math.min(100, Math.round((100 * context.Used) / context.Capacity))
+    : undefined
   return (
     <span
       className="turn-usage"
-      title={context.Used.toLocaleString() + ' / ' + context.Capacity.toLocaleString() + ' tokens'}
+      title={
+        context?.Capacity
+          ? context.Used.toLocaleString() + ' / ' + context.Capacity.toLocaleString() + ' tokens'
+          : empty
+      }
     >
       <svg
         width="15"
@@ -171,19 +182,11 @@ export function Usage({ context }: { context?: LiveSession['Context'] }) {
           cy="8"
           r="6"
           pathLength="100"
-          strokeDasharray={percent + ' 100'}
+          strokeDasharray={(percent ?? 0) + ' 100'}
           transform="rotate(-90 8 8)"
         />
       </svg>
-      上下文 {percent}%
+      上下文 {percent === undefined ? '--' : percent + '%'}
     </span>
   )
-}
-export const effortNames: Record<string, string> = {
-  none: '关闭',
-  minimal: '最低',
-  low: '低',
-  medium: '中',
-  high: '高',
-  xhigh: '极高',
 }

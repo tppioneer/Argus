@@ -78,3 +78,18 @@ func TestConversationProgress(t *testing.T) {
 		t.Fatal("live progress")
 	}
 }
+
+func TestAutomaticQueuedEffort(t *testing.T) {
+	a := newSession()
+	a.ID, a.Thread, a.State = uid(), "thread", "ready"
+	a.Installation.Agent = "codex"
+	a.Installation.Features.Effort = true
+	a.Installation.Reasoning = map[string][]string{"gpt-6.3-astra": {"high", "max", "ultra", "persistent"}}
+	a.Automatic = true
+	a.Queue = []Item{{ID: uid(), Role: "user", Text: "继续核对分页", State: "queued", EffortModel: "auto", Effort: "ultra"}}
+	a.Model = "gpt-6.3-astra"
+	cmd := a.claim()
+	if cmd.params["effort"] != "ultra" || len(a.Queue) != 0 {
+		t.Fatal("expected queued preference for assigned model")
+	}
+}

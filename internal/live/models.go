@@ -112,16 +112,14 @@ func codexModels(ctx context.Context, i *agent.Installation) {
 				i.Models = append(i.Models, name)
 				if i.Features.Effort {
 					for _, option := range m.SupportedReasoningEfforts {
-						level := option.ReasoningEffort
-						switch level {
-						case "none", "minimal", "low", "medium", "high", "xhigh":
-							if i.Reasoning == nil {
-								i.Reasoning = make(map[string][]string)
-							}
-							if !slices.Contains(i.Reasoning[name], level) {
-								i.Reasoning[name] = append(i.Reasoning[name], level)
-							}
+						level := strings.TrimSpace(option.ReasoningEffort)
+						if level == "" || slices.Contains(i.Reasoning[name], level) {
+							continue
 						}
+						if i.Reasoning == nil {
+							i.Reasoning = make(map[string][]string)
+						}
+						i.Reasoning[name] = append(i.Reasoning[name], level)
 					}
 				}
 				if m.IsDefault && i.DefaultModel == "" {

@@ -1,10 +1,10 @@
+import { EffortPicker, effortOptions } from './EffortPicker.js'
 import {
   ExecutionStrip,
   Usage,
   TurnSteps,
   CommandApproval,
   commandApproval,
-  effortNames,
 } from './ExecutionStrip.js'
 import { useTranscript, UserMessage, ReplyActions } from './Transcript.js'
 import { Sun, Moon } from 'lucide-react'
@@ -745,18 +745,27 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       })
     })
   }, [session?.Timing])
-  const effortModel = session
-    ? session.ModelChoice || (session.Automatic ? 'auto' : session.Model)
-    : model === 'default'
-      ? fixed
-      : model
-  const offered =
-    effortModel && !session?.TaskID && features?.Effort
-      ? installation?.Reasoning?.[effortModel]
-      : undefined
+  const sessionSelection = session?.ModelChoice || (session?.Automatic ? 'auto' : session?.Model)
+  const effortModel = session ? sessionSelection : model === 'default' ? fixed : model
+  const effortReason = session?.TaskID
+    ? '子任务由 Bot 管理'
+    : !connected
+      ? '等待 Agent 连接'
+      : !features?.Effort
+        ? '当前 Agent 未提供推理强度设置'
+        : effortModel === 'auto'
+          ? '轮询模型未提供推理档位'
+          : '当前模型未提供推理档位'
+  const offered = effortOptions(
+    connected && !session?.TaskID ? installation : undefined,
+    effortModel,
+    route.models,
+  )
   const [levels, setLevels] = useState<Record<string, string>>({})
   const profileKey = JSON.stringify([key, agentId, effortModel])
-  const effort = offered?.includes(levels[profileKey] || '') ? levels[profileKey] : undefined
+  const effort = offered.some((option) => option.value === levels[profileKey])
+    ? levels[profileKey]
+    : undefined
   const inlineApproval = !!commandApproval(pending)
   async function submit(action: Intent, target = '') {
     if (sending.current || failure) return
@@ -843,7 +852,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           : profile.Disconnected || !choicesForProduct.length
             ? '请先在设置中接入 Agent 并启用模型'
             : ''
-  const sessionSelection = session?.ModelChoice || (session?.Automatic ? 'auto' : session?.Model)
   async function switchModel(value: string) {
     if (!id) {
       chooseModel(value)
@@ -1604,21 +1612,14 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         reason={isolationReason}
                       />
                     )}
-                    {offered?.length && connected ? (
-                      <Dropdown
-                        label="推理强度"
-                        heading="下一轮推理强度"
-                        placement="floating"
-                        prefix={<Gauge size={15} />}
-                        options={[
-                          { label: '默认', value: 'default' },
-                          ...offered.map((v) => ({ value: v, label: effortNames[v] || v })),
-                        ]}
-                        value={effort || 'default'}
-                        busy={busy}
-                        select={(v) => setLevels({ ...levels, [profileKey]: v })}
-                      />
-                    ) : null}
+                    <EffortPicker
+                      options={offered}
+                      automatic={effortModel === 'auto'}
+                      reason={effortReason}
+                      value={effort}
+                      busy={busy}
+                      select={(v) => setLevels((old) => ({ ...old, [profileKey]: v }))}
+                    />
                     <SessionAccessPicker
                       key={accessKey}
                       session={session}
@@ -1725,7 +1726,14 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                       <b className="branch-name">{session?.TaskBranch || project?.Branch}</b>
                     </>
                   )}
-                  <Usage context={session?.Context} />
+                  <Usage
+                    context={session?.Context}
+                    empty={
+                      agentId === 'codex'
+                        ? '等待 Codex 上报上下文用量'
+                        : '当前 Agent 未提供上下文用量'
+                    }
+                  />
                   {offline && canResume && (
                     <button
                       className="guide resume-session"

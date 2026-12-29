@@ -329,6 +329,15 @@ export async function liveJourney(run) {
     emit('response.output_item.done', { item: message, output_index: 0 })
     response.status = 'completed'
     response.output = [message]
+    // Only the loopback provider supplies sample counts. The CLI reports
+    // the model's context capacity and the app consumes its usage event.
+    response.usage = {
+      input_tokens: 46000,
+      output_tokens: 512,
+      total_tokens: 46512,
+      input_tokens_details: { cached_tokens: 0 },
+      output_tokens_details: { reasoning_tokens: 0 },
+    }
     emit('response.completed', { response })
     res.end()
   })
@@ -610,8 +619,30 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await picker.press('Enter')
       await picker.click()
       await models.getByRole('option', { name: /自动轮询/ }).click()
+      const effort = page.getByRole('combobox', { name: '推理强度', exact: true })
+      const levels = page.getByRole('listbox', { name: '推理强度' })
+      const usage = page.locator('.turn-usage')
+      assert.equal(await usage.innerText(), '上下文 --')
+      await effort.click()
+      await levels.getByTitle('高', { exact: true }).click()
+      assert.equal(await effort.innerText(), '高')
+      await effort.click()
+      await levels.getByText(/个模型支持/).first().waitFor()
+      await capture('codex-effort-auto')
+      await effort.press('Escape')
       await picker.click()
+      const astra = models.getByTitle('gpt-6.3-astra', { exact: true })
+      if (await astra.count()) {
+        await astra.click()
+        await effort.click()
+        await levels.getByText('persistent', { exact: true }).waitFor()
+        await capture('codex-effort-native')
+        await effort.press('Escape')
+        await picker.click()
+      }
       await models.getByTitle('gpt-5.4', { exact: true }).click()
+      assert.equal(await effort.innerText(), '默认')
+      await capture('codex-context-waiting')
       assert.equal(await picker.innerText(), 'gpt-5.4')
 
       await page.getByRole('combobox', { name: '添加项目' }).click()
@@ -692,6 +723,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('[data-role=user]').getByText(queued).waitFor()
       await page.locator('.live-bar[data-state="ready"]').waitFor()
       assert.equal(calls, 3)
+      await usage.filter({ hasText: /上下文 \d+%/ }).waitFor()
       await capture('codex-queued')
       const state = await page.evaluate(() =>
         window.wails.Call.ByName('argus.local/desktop/internal/live.Service.Snapshot'),
@@ -700,6 +732,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       fixtureThread = current.Thread
       assert.equal(current.ProjectID, state.Projects[0].ID)
       assert.equal(current.Model, 'gpt-5.4')
+      assert.equal(current.Context.Used, 46512)
+      assert.ok(current.Context.Capacity > 0)
       const execution = (value) => current.Messages.find((m) => m.Text === value).ExecutionID
       assert.ok(execution(title))
       assert.equal(execution(title), execution(guide))

@@ -303,6 +303,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		}
 		a.Installation = info
 		if c.Action == "resume" {
+			a.usage = nil
 			a.NativeState, a.NativeReason = "", ""
 		}
 		if a.State == "waiting_model" {
@@ -476,8 +477,11 @@ func (a *session) start(it Item) action {
 		}
 	}
 	params := a.input(request)
-	// Never forward an earlier model's choice to another assignment.
-	if a.Installation.Features.Effort && it.Effort != "" && it.EffortModel == a.Model && slices.Contains(a.Installation.Reasoning[a.Model], it.Effort) {
+	// A queued preference belongs to its original selection. Resolve auto only
+	// after allocation, against the capabilities of the actual turn model.
+	matches := it.EffortModel == a.Model || (it.EffortModel == "auto" && a.Automatic)
+	if matches && a.TaskID == "" && !a.Planner && a.Installation.Features.Effort &&
+		it.Effort != "" && slices.Contains(a.Installation.Reasoning[a.Model], it.Effort) {
 		params["effort"] = it.Effort
 	}
 	it.Files = fileLabels(it.Files)
@@ -486,6 +490,9 @@ func (a *session) start(it Item) action {
 		params["environments"] = []string{}
 	}
 	if a.PreviousModel != nil && a.Model != "" {
+		if a.Model != a.PreviousModel.Model {
+			a.usage = nil
+		}
 		params["model"] = a.Model
 	}
 	if x := a.change(); x != nil && x.State == "planning" {

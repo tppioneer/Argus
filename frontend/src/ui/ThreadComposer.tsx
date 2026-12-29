@@ -1,3 +1,5 @@
+import { EffortPicker } from './EffortPicker.js'
+import { Usage } from './ExecutionStrip.js'
 import { ExecutionStrip } from './ExecutionStrip.js'
 import { FocusSummary } from './Focus.js'
 import { AgentIcon } from './Agent.js'
@@ -154,6 +156,7 @@ export function ThreadComposer({
             {agentName(session.agentId)} <i />
             {modelName(session.modelId)}
           </span>
+          <EffortPicker />
           {running ? (
             <>
               {!preparing && (
@@ -218,6 +221,7 @@ export function ThreadComposer({
             </>
           )}
         </span>
+        <Usage />
       </footer>
     </div>
   )
