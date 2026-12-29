@@ -2,7 +2,6 @@ import { useState, useEffect, type ReactNode } from 'react'
 import {
   Bell,
   Bot as AgentSymbol,
-  Check,
   FolderKanban,
   Globe2,
   Info,
@@ -13,7 +12,6 @@ import {
   RotateCcw,
   Search,
   SlidersHorizontal,
-  Sun,
   X,
 } from 'lucide-react'
 import { useDisplay } from './Display.js'
@@ -43,9 +41,9 @@ const pages = [
 export type Page = (typeof pages)[number][0]
 type Theme = Preferences['theme']
 const themes = [
-  ['light', '浅色', Sun],
-  ['dark', '深色', Moon],
-  ['system', '跟随系统', Monitor],
+  ['light', '浅色'],
+  ['dark', '深色'],
+  ['system', '跟随系统'],
 ] as const
 export function Row({
   title,
@@ -111,22 +109,18 @@ export function GeneralSettings({
     <>
       <h3>外观</h3>
       <div className="scene-appearance">
-        <div className="pref-themes">
-          {themes.map(([id, title, Icon]) => (
-            <button key={id} aria-pressed={theme === id} onClick={() => preview(id)}>
-              <span className={'theme-frame ' + id}>
-                <span className="theme-demo">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                {theme === id && <Check size={18} />}
-              </span>
-              <span>
-                <Icon size={15} />
-                {title}
-              </span>
-            </button>
+        <div className="pref-themes" role="radiogroup" aria-label="外观">
+          {themes.map(([id, title]) => (
+            <label key={id}>
+              <input
+                type="radio"
+                name="argus-appearance"
+                value={id}
+                checked={theme === id}
+                onChange={() => preview(id)}
+              />
+              {title}
+            </label>
           ))}
         </div>
         {decoration}

@@ -90,7 +90,7 @@ export async function checkPerformance(run) {
     await capture('results-prose')
     previous = await checkpoint(page)
     await click('设置')
-    await click('深色')
+    await page.getByRole('radio', { name: '深色', exact: true }).check()
     await page
       .getByRole('dialog', { name: '设置', exact: true })
       .getByRole('button', { name: '完成', exact: true })

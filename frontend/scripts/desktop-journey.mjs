@@ -211,7 +211,7 @@ export async function walkthrough(run) {
     assert.equal(await composer.inputValue(), '我还想确认超时后的重试逻辑。')
     assert.equal(await page.locator('article h3 small').innerText(), model)
     await click('设置')
-    await click('深色')
+    await page.getByRole('radio', { name: '深色', exact: true }).check()
     await capture('appearance')
     await click('显示与窗口')
     await click('紧凑')

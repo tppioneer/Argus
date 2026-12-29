@@ -455,7 +455,7 @@ export async function worktreeJourney(run) {
     assert(await receiptVisible())
     await page.setViewportSize({ width: 1340, height: 836 })
     await click('设置')
-    await click('深色')
+    await page.getByRole('radio', { name: '深色', exact: true }).check()
     await page
       .getByRole('dialog', { name: '设置', exact: true })
       .getByRole('button', { name: '完成', exact: true })

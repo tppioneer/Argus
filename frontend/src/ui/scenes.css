@@ -55,11 +55,3 @@
     padding: 4px 15px;
   }
 }
-@media (max-height: 640px) {
-  .scene-appearance .theme-frame {
-    height: 42px;
-  }
-  .scene-appearance .pref-themes button {
-    gap: 4px;
-  }
-}
