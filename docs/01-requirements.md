@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+主会话的复制、编辑操作依次位于气泡外下方靠右，保留悬停与键盘访问。 [Windows .182 方案](../openspec/changes/align-prompt-tools/design.md)
+
 主会话支持按用户提问连续前后翻阅，跨折叠历史，保留草稿与阅读位置。 [Windows .181 方案](../openspec/changes/navigate-question-history/design.md)
 
 会话重命名默认只改 Argus。显式选择后仅同步可核验的原线程，区分本地与原端结果。 [Windows .180 方案](../openspec/changes/sync-session-title/design.md)

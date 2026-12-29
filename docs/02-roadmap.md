@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## Windows .182 · FIX-81
+
+#81 调整用户消息和立即引导的操作行，保留完整原文和草稿。 [Windows .182 方案](../openspec/changes/align-prompt-tools/design.md) · [验证记录](../openspec/changes/align-prompt-tools/verification.md)
+
 ## Windows .181 · FIX-80
 
 #80 主会话提问导航，覆盖逐条跳转、手动滚动和恢复跟随。 [Windows .181 方案](../openspec/changes/navigate-question-history/design.md) · [验证记录](../openspec/changes/navigate-question-history/verification.md)

@@ -326,6 +326,19 @@
   opacity: 0;
   padding: 4px;
 }
+/* Keep the hover path continuous from the bubble to its actions. */
+.live-stream .user-message:has(> .prompt-tools) {
+  margin-bottom: 29px;
+}
+.live-stream .user-message > .prompt-tools {
+  top: 100%;
+  right: 0;
+  bottom: auto;
+  width: max-content;
+  padding: 4px 0 0;
+  line-height: 17px;
+  white-space: nowrap;
+}
 .user-message:is(:hover, :focus-within) .prompt-tools {
   opacity: 1;
 }
