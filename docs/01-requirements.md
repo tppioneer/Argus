@@ -1,5 +1,7 @@
 # Argus 首版需求与验收清单
 
+Antigravity 普通对话持续生成时保持执行。提前结束时保留正文，显示原因，不自动重发。 [Windows .183 方案](../openspec/changes/agy-turn-progress/design.md)
+
 主会话的复制、编辑操作依次位于气泡外下方靠右，保留悬停与键盘访问。 [Windows .182 方案](../openspec/changes/align-prompt-tools/design.md)
 
 主会话支持按用户提问连续前后翻阅，跨折叠历史，保留草稿与阅读位置。 [Windows .181 方案](../openspec/changes/navigate-question-history/design.md)

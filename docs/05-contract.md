@@ -1,5 +1,7 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+ACPReceipt 主请求新增可选进度和来源字段。示例 `{"Request":3,"Stage":"receipt","Reason":"end_turn","ElapsedMs":510,"TotalMs":703,"FirstTextMs":290,"LastTextMs":702,"LastActivityMs":702,"TextChunks":3,"ToolEvents":2,"StopReason":"end_turn","Source":"remote","Process":"cleanup"}`。进度相对本轮执行起点计时，ElapsedMs 仍相对请求，ExitCode 仅在提前结束且可核实时附加。 [Windows .183 方案](../openspec/changes/agy-turn-progress/design.md)
+
 翻阅使用已有 Messages 的 Role 与 ID。只展开已加载的本地记录，宿主接口和存储格式保持不变。 [Windows .181 方案](../openspec/changes/navigate-question-history/design.md)
 
 PreviewRename(id,indexed) 返回 Agent、Token 和 Reason。RenameSession(id,indexed,title,token) 先保存本地，再返回原端 Confirmed、Message。仅本地沿用 OrganizeSession 和 OrganizeIndex。 [Windows .180 方案](../openspec/changes/sync-session-title/design.md)

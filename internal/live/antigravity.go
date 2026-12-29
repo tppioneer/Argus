@@ -83,7 +83,7 @@ func agyNeedsAuth(err error) bool {
 		return false
 	}
 	msg := strings.ToLower(rpc.Message)
-	return rpc.Code == 401 || strings.Contains(msg, "authentication required") || strings.Contains(msg, "not signed in") || strings.Contains(msg, "unauthenticated") || strings.Contains(msg, "login required")
+	return rpc.Code == -32000 || rpc.Code == 401 || strings.Contains(msg, "authentication required") || strings.Contains(msg, "not signed in") || strings.Contains(msg, "unauthenticated") || strings.Contains(msg, "login required")
 }
 
 func agyLoginHint(ctx context.Context, i agent.Installation, profileLogin bool) agent.Installation {
@@ -123,6 +123,16 @@ func agyTurnNotice(ctx context.Context, err error, linked bool) string {
 		return "已到 10 分钟执行上限，请核对部分回复后继续。"
 	}
 	switch agyReason(err) {
+	case "idle_timeout":
+		return "本轮连续 10 分钟未收到进展，已停止等待。请核对原会话和工具执行结果后再继续。"
+	case "max_tokens":
+		return "模型达到输出长度上限，请核对已有回复后分段继续。"
+	case "max_turn_requests":
+		return "本轮达到原端请求次数上限，请先核对已执行的工具，再继续剩余步骤。"
+	case "refusal":
+		return "模型拒绝继续本轮，请核对请求内容后调整提问。"
+	case "other":
+		return "Antigravity 返回未识别的停止原因，请核对原会话后继续。"
 	case "cancelled":
 		return "Antigravity 已取消本轮，请核对原会话后继续。"
 	case "empty":
@@ -130,7 +140,7 @@ func agyTurnNotice(ctx context.Context, err error, linked bool) string {
 	case "network":
 		return "网络连接中断，请检查网络与代理后继续。"
 	case "exit":
-		return "ACP 进程提前退出，请核对原会话后恢复连接。"
+		return "ACP 输出流在回执前关闭，请核对原会话后恢复连接。"
 	case "guide":
 		return "引导未获确认，请核对原会话，可改用排队。"
 	}

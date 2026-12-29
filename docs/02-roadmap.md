@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## Windows .183 · FIX-82
+
+#82 处理 Antigravity 普通会话持续输出的时限和中断诊断。 [Windows .183 方案](../openspec/changes/agy-turn-progress/design.md) · [验证记录](../openspec/changes/agy-turn-progress/verification.md)
+
 ## Windows .182 · FIX-81
 
 #81 调整用户消息和立即引导的操作行，保留完整原文和草稿。 [Windows .182 方案](../openspec/changes/align-prompt-tools/design.md) · [验证记录](../openspec/changes/align-prompt-tools/verification.md)

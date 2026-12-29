@@ -24,6 +24,7 @@ type acpClient struct {
 	serial     int
 	written    func(string)
 	forms      bool
+	eof        bool
 	event      func(string, json.RawMessage, json.RawMessage) any
 }
 type acpHello struct {
@@ -154,6 +155,7 @@ func (c *acpClient) readReplies(receive func(string, json.RawMessage, *rpcFailur
 	if e := c.out.Err(); e != nil {
 		return e
 	}
+	c.eof = true
 	return io.ErrUnexpectedEOF
 }
 func (c *acpClient) initialize() (acpHello, error) {

@@ -1,5 +1,7 @@
 # Argus 软件设计 · V0.1.0-mock
 
+Antigravity 普通轮次独立监测进展，区分计时器、原端回执与进程清理。 [Windows .183 方案](../openspec/changes/agy-turn-progress/design.md)
+
 时间线复用完整用户轮次索引，按消息 ID 展开定位，导航状态限定在当前会话。 [Windows .181 方案](../openspec/changes/navigate-question-history/design.md)
 
 先提交本地标题，再以原安装和原线程更新、回读。明确排除数据库直写与对话代发。 [Windows .180 方案](../openspec/changes/sync-session-title/design.md)

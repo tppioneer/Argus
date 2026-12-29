@@ -1428,6 +1428,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                                   visit={visit}
                                   streaming={m.State === 'streaming'}
                                 />
+                                {agentId === 'agy' && m.State === 'partial' && (
+                                  <small className="partial-reply">
+                                    回复未完成 · 已保留部分输出，请核对工具执行结果后再继续
+                                  </small>
+                                )}
                                 {m.Text &&
                                   m.State !== 'streaming' &&
                                   !(active && index === messages.length - 1) && (

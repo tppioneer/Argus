@@ -1,5 +1,7 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+Antigravity 部分回复在历史中保留未完成标记，当前轮提示具体恢复方式。 [Windows .183 方案](../openspec/changes/agy-turn-progress/design.md)
+
 主会话气泡下方预留固定操作行。按钮与气泡之间有连续悬停区域，键盘聚焦时同样可见。 [Windows .182 方案](../openspec/changes/align-prompt-tools/design.md)
 
 时间线上下箭头独立于列表，悬停提示方向，首末禁用，跳转同步高亮并暂停跟随。 [Windows .181 方案](../openspec/changes/navigate-question-history/design.md)

@@ -541,3 +541,8 @@
     min-height: 68px;
   }
 }
+.live-stream .partial-reply {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+}

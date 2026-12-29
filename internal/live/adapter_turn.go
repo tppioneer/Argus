@@ -95,15 +95,16 @@ type nativeTurn struct {
 }
 
 func (s *Service) startNative(a *session, text string, files []Attachment, attempt *resumeAttempt) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-	a.checkCancel = cancel
 	n := nativeTurn{effort: a.turnPreference(), nativeWorkspace: a.NativeWorkspace, attempt: attempt, worker: a.WorkerAccess != "" && !a.shipping() && a.change() == nil, write: a.WorkerWrite, version: a.Version, turn: a.Turn,
 		cwd: a.writeDir(), namespace: a.Namespace, files: files, identity: a.ExecutionID,
 		thread: a.Thread, model: a.Model, program: a.Program, agent: a.Installation.Agent,
 		root: filepath.Join(filepath.Dir(s.directory), "sessions", a.ID),
 		text: text, attachment: a.attachment, guide: guideSlot{offer: make(chan Item, 1)}, stop: make(chan struct{}),
 	}
-	if !a.Planner && a.TaskID == "" && a.BatchID == "" && a.WorkerAccess == "" && !a.shipping() && a.change() == nil && allowsAccess(a.Installation, a.accessChoice) {
+	ordinary := !a.Planner && a.TaskID == "" && a.BatchID == "" && a.WorkerAccess == "" && !a.shipping() && a.change() == nil
+	ctx, cancel := n.trace.turnContext(n.agent == "agy" && ordinary)
+	a.checkCancel = cancel
+	if ordinary && allowsAccess(a.Installation, a.accessChoice) {
 		n.access = a.accessChoice
 	}
 	if n.agent == "zcode" {
@@ -131,7 +132,6 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 		if n.agent == "zcode" {
 			speak = s.speakZ
 		}
-		started := time.Now()
 		state, err := speak(ctx, cancel, a, &n)
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -145,7 +145,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 		a.NativeRequest = ""
 		a.stopNative = nil
 		if n.agent == "agy" {
-			state, err = a.finishAgy(ctx, &n, state, err, started)
+			state, err = a.finishAgy(ctx, &n, state, err)
 		}
 		if err != nil || state == "" {
 			state = "failed"
@@ -293,14 +293,12 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	if e != nil {
 		return "", e
 	}
-	defer func() {
-		c.close()
-		if state := c.proc.ProcessState; state != nil && state.Exited() {
-			code := state.ExitCode()
-			n.trace.exit = &code
-		}
-	}()
 	c.forms = n.agent == "agy"
+	if n.agent == "agy" {
+		defer n.trace.closeACP(ctx, c)
+	} else {
+		defer c.close()
+	}
 	h, e := c.initialize()
 	if e != nil {
 		return "", e
@@ -407,6 +405,9 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	c.event = func(method string, id, p json.RawMessage) any {
 		if len(id) > 0 && (method == "session/request_permission" || method == "elicitation/create") {
 			reply := s.nativeRequest(ctx, a, n, method, id, p)
+			if n.agent == "agy" && reply != nil {
+				n.trace.progress("answer")
+			}
 			if reply == nil && method == "session/request_permission" {
 				s.mu.Lock()
 				if !s.closed && !s.broken && a.ExecutionID == n.identity {
@@ -429,6 +430,18 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		}
 		if method != "session/update" || json.Unmarshal(p, &u) != nil || u.SessionID != n.thread {
 			return nil
+		}
+		if n.agent == "agy" {
+			switch u.Update.SessionUpdate {
+			case "agent_message_chunk", "agent_thought_chunk":
+				if u.Update.Content.Type == "text" && u.Update.Content.Text != "" {
+					n.trace.progress(u.Update.SessionUpdate)
+				}
+			case "tool_call", "tool_call_update":
+				if u.Update.ToolCallID != "" {
+					n.trace.progress(u.Update.SessionUpdate)
+				}
+			}
 		}
 		s.mu.Lock()
 		defer s.mu.Unlock()

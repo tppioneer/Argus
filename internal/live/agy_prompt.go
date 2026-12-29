@@ -18,15 +18,26 @@ type guideSlot struct {
 	sent  time.Time
 }
 type promptReceipt struct {
-	Request       int
-	Stage, Reason string
-	ElapsedMs     int64
-	ExitCode      *int `json:",omitempty"`
+	Request                     int
+	Stage, Reason               string
+	ElapsedMs                   int64
+	TotalMs                     int64  `json:",omitempty"`
+	FirstTextMs, LastTextMs     *int64 `json:",omitempty"`
+	LastActivityMs              int64  `json:",omitempty"`
+	TextChunks, ToolEvents      int    `json:",omitempty"`
+	StopReason, Source, Process string `json:",omitempty"`
+	ExitCode                    *int   `json:",omitempty"`
 }
 type promptTrace struct {
-	main, guide promptReceipt
-	exit        *int
+	started, submitted time.Time
+	idle               *time.Timer
+	main, guide        promptReceipt
+	exit               *int
 }
+
+type agyStop string
+
+func (e agyStop) Error() string { return string(e) }
 
 var errAgyCancel = errors.New("原端取消")
 var errAgyEmpty = errors.New("原端空回复")
@@ -34,7 +45,14 @@ var errAgyGuide = errors.New("引导未确认")
 
 func agyReason(e error) string {
 	var rpc *rpcFailure
+	var stop agyStop
 	switch {
+	case errors.As(e, &stop):
+		return string(stop)
+	case errors.Is(e, errAgyIdle):
+		return "idle_timeout"
+	case errors.Is(e, context.Canceled):
+		return "local_cancel"
 	case errors.Is(e, context.DeadlineExceeded):
 		return "timeout"
 	case errors.Is(e, errAgyCancel):
@@ -65,13 +83,15 @@ func agyReason(e error) string {
 func (s *Service) agyPrompts(ctx context.Context, c *acpClient, a *session, n *nativeTurn, params object) (string, error) {
 	t := &n.trace
 	start := time.Now()
+	t.submitted = start
 	c.serial++
-	t.main = promptReceipt{Request: c.serial, Stage: "submit"}
+	t.main.Request, t.main.Stage = c.serial, "submit"
 	if err := c.send(object{"id": c.serial, "method": "session/prompt", "params": params}); err != nil {
 		return "", err
 	}
 	n.promptSent = true
 	t.main.Stage = "waiting"
+	t.progress("submit")
 	done := make(chan struct{})
 	defer close(done)
 	if n.namespace == "" {
@@ -120,18 +140,26 @@ func (s *Service) agyPrompts(ctx context.Context, c *acpClient, a *session, n *n
 		}
 		rec.ElapsedMs = time.Since(since).Milliseconds()
 		rec.Stage = "receipt"
+		rec.Source = "remote"
 		var reply struct{ StopReason string }
 		switch {
 		case rpc != nil:
 			*problem = rpc
 		case json.Unmarshal(raw, &reply) != nil || reply.StopReason == "":
 			*problem = errors.New("invalid ACP receipt")
-		case reply.StopReason == "end_turn":
-			rec.Reason = "end_turn"
-		case reply.StopReason == "cancelled":
-			*problem = errAgyCancel
 		default:
-			*problem = errors.New("unexpected ACP stop")
+			switch reply.StopReason {
+			case "end_turn":
+				rec.Reason = "end_turn"
+			case "cancelled":
+				*problem = errAgyCancel
+			case "max_tokens", "max_turn_requests", "refusal":
+				*problem = agyStop(reply.StopReason)
+			default:
+				reply.StopReason = "other"
+				*problem = agyStop("other")
+			}
+			rec.StopReason = reply.StopReason
 		}
 		if *problem != nil {
 			rec.Reason = agyReason(*problem)
@@ -172,15 +200,23 @@ func (s *Service) agyPrompts(ctx context.Context, c *acpClient, a *session, n *n
 	return "end_turn", primary
 }
 
-func (a *session) finishAgy(ctx context.Context, n *nativeTurn, state string, e error, start time.Time) (string, error) {
+func (a *session) finishAgy(ctx context.Context, n *nativeTurn, state string, e error) (string, error) {
 	t := &n.trace
+	start := t.started
+	if t.main.TotalMs == 0 {
+		t.main.TotalMs = time.Since(start).Milliseconds()
+	}
 	if t.main.Stage == "" {
 		t.main.Stage = "connect"
 	}
 	if a.State == "stopping" {
 		state, e = "stopped", nil
-	} else if ctx.Err() == context.DeadlineExceeded {
-		e = ctx.Err()
+		t.main.Source = "user_stop"
+	} else if ctx.Err() != nil && (t.main.Stage != "receipt" || e != nil) {
+		e = context.Cause(ctx)
+		t.main.Source = "local"
+	} else if t.main.Source == "" {
+		t.main.Source = "transport"
 	}
 	for j := len(a.Items) - 1; j >= 0; j-- {
 		it := &a.Items[j]
@@ -195,7 +231,10 @@ func (a *session) finishAgy(ctx context.Context, n *nativeTurn, state string, e 
 		if it.Role != "user" && it.Role != "guide" {
 			continue
 		}
-		r, at := t.main, start
+		r, at := t.main, t.submitted
+		if at.IsZero() {
+			at = start
+		}
 		if it.Role == "guide" {
 			r, at = t.guide, n.guide.sent
 			r.Request = t.main.Request + 1
@@ -207,7 +246,12 @@ func (a *session) finishAgy(ctx context.Context, n *nativeTurn, state string, e 
 			}
 		}
 		if r.Stage != "receipt" || r.Reason == "end_turn" && errors.Is(e, errAgyEmpty) {
-			r.ElapsedMs = time.Since(at).Milliseconds()
+			if r.Stage != "receipt" {
+				r.ElapsedMs = max(0, r.TotalMs-at.Sub(start).Milliseconds())
+				if it.Role == "guide" {
+					r.ElapsedMs = time.Since(at).Milliseconds()
+				}
+			}
 			if state == "stopped" {
 				r.Reason = "stopped"
 			} else {

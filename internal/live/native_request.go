@@ -90,6 +90,9 @@ func (s *Service) nativeRequest(ctx context.Context, a *session, n *nativeTurn, 
 	if len(id) == 0 || json.Unmarshal(p, &r) != nil || r.SessionID != n.thread {
 		return nil
 	}
+	if n.agent == "agy" {
+		n.trace.progress("request")
+	}
 	switch method {
 	case "elicitation/create":
 		decline := object{"action": "decline"}
