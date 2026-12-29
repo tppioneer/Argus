@@ -296,6 +296,7 @@ func checkZLinked(t *testing.T, thread string) {
 	if err != nil || len(state.Rows) != 1 {
 		t.Fatal("ZCode index", err)
 	}
+	checkTitleSync(t, peer, state.Rows[0].ID, true, "桌面联调")
 	id, err := peer.OpenIndexed(state.Rows[0].ID)
 	if err != nil {
 		t.Fatal(err)
@@ -313,6 +314,9 @@ func checkZLinked(t *testing.T, thread string) {
 		t.Fatal("linked conversation", err)
 	}
 	before := snapshot.Sessions[0]
+	if before.Title != "桌面联调" {
+		t.Fatal("reopened title", before.Title)
+	}
 	if !before.Imported || before.State != "offline" || before.Thread != thread || before.ProjectID != pid {
 		t.Fatal("restored binding")
 	}

@@ -120,6 +120,7 @@ func TestOpenCodeSession(t *testing.T) {
 			time.Sleep(100 * time.Millisecond)
 		}
 	}
+	checkTitleSync(t, s, c.Session, false, "本地模型联调")
 	checkWorker(t, s, c)
 }
 func checkWorker(t *testing.T, s *Service, c Command) {
@@ -316,6 +317,7 @@ func TestOpenCodeACP(t *testing.T) {
 	if first.Thread != last.Thread || last.Notice != "已确认停止" {
 		t.Fatal(last.Notice)
 	}
+	checkTitleSync(t, s, last.ID, false, "原会话联调")
 }
 
 func TestImportCurrentCodexHistory(t *testing.T) {

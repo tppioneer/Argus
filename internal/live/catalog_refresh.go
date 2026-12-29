@@ -91,7 +91,7 @@ func (s *Service) RefreshSubscriptions(project string, manual bool) error {
 		}
 		c.Revision = uid()
 		c.Issues = nil
-		plan := &catalogPlan{p: p}
+		plan := &catalogPlan{started: b.started, p: p}
 		anyOK := false
 		warned := map[string]bool{}
 		for i, v := range c.Sources {

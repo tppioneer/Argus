@@ -255,6 +255,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	}
 	// Execution keeps the native profile. Discovery and prompt-free probes
 	// may use temporary environments, never a replacement permission policy.
+	newOpenThread := n.thread == ""
 	spec, ok := linkedAgents[n.agent]
 	if !ok {
 		return "", stale
@@ -376,6 +377,9 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		return "", stale
 	}
 	a.Thread = n.thread
+	if n.agent == "opencode-acp" && a.Namespace == "" && a.RenameSpace == "" && newOpenThread {
+		a.RenameSpace = space
+	}
 	a.Access = access
 	setLevels(&a.Installation, n.model, data.effort().levels)
 	if n.agent == "agy" {

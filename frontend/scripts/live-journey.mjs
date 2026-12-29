@@ -731,6 +731,18 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.equal(calls, 3)
       await usage.filter({ hasText: /上下文 \d+%/ }).waitFor()
       await capture('codex-queued')
+      // Inspect the native scope without renaming this fixture used by later journeys.
+      await page.getByRole('combobox', { name: '会话菜单' }).click()
+      await page.getByRole('option', { name: '重命名' }).click()
+      const renameDialog = page.getByRole('dialog')
+      const mirrorTitle = renameDialog.getByRole('checkbox', { name: /同步到原 Agent.*Codex/ })
+      await renameDialog.getByText('仅在 Argus 重命名，原端标题保持不变。').waitFor()
+      assert.equal(await mirrorTitle.isChecked(), false)
+      await mirrorTitle.check()
+      await renameDialog.getByRole('button', { name: '保存并同步' }).waitFor()
+      await capture('codex-rename-scope')
+      await renameDialog.getByRole('button', { name: '取消', exact: true }).click()
+      assert.equal(calls, 3)
       const state = await page.evaluate(() =>
         window.wails.Call.ByName('argus.local/desktop/internal/live.Service.Snapshot'),
       )

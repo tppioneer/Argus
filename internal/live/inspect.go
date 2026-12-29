@@ -101,6 +101,7 @@ func (c codexAdapter) Inspect(ctx context.Context, info agent.Installation) agen
 	req := loadSchema(root, "ClientRequest")
 	notes := loadSchema(root, "ServerNotification")
 	reverse := loadSchema(root, "ServerRequest")
+	info.DeclaresRename = req.method("thread/name/set", "threadId", "name")
 	info.DeclaresQuestions = reverse.method("item/tool/requestUserInput", "threadId", "questions")
 	response := func(name string) bool {
 		return loadSchema(root, "v2/"+name+"Response").Properties.has("sandbox", "model", "modelProvider", "cwd", "approvalPolicy", "thread")

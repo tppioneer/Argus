@@ -38,6 +38,7 @@ type Installation struct {
 	Agent, Path, Source, Version, Transport string
 	Features                                Features
 	// Declared denotes native support that the product may not yet expose.
+	DeclaresRename    bool `json:",omitempty"`
 	DeclaresQuestions bool
 	Reason            string
 }
@@ -80,6 +81,29 @@ func (i Installation) Usable() bool {
 	return i.Version != "" && i.Reason == "" && i.Features.Text && i.Features.ReadOnly
 }
 
+// Recognizes checks a stored binding without running protocol or model probes.
+// Some ACP probes open a temporary session, which metadata operations must avoid.
+func (c *Catalog) Recognizes(id, path string) bool {
+	for _, a := range c.adapters {
+		if a.ID() != id {
+			continue
+		}
+		for _, i := range candidates(a, path) {
+			if i.Path == path && path != "" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func candidates(a Adapter, pinned string) []Installation {
+	if old, ok := a.(interface{ WithLegacy() []Installation }); pinned != "" && ok {
+		return old.WithLegacy()
+	}
+	return a.Discover()
+}
+
 // Scan keeps source priority within each group. A pinned thread must never
 // probe an alternative install, even if the original has disappeared.
 func (c *Catalog) Scan(id, pinned string, force bool) []Installation {
@@ -89,12 +113,7 @@ func (c *Catalog) Scan(id, pinned string, force bool) []Installation {
 		if a.ID() != id {
 			continue
 		}
-		discover := a.Discover
-		// Old sessions may still be bound to the native executable behind a package shim.
-		if old, ok := a.(interface{ WithLegacy() []Installation }); pinned != "" && ok {
-			discover = old.WithLegacy
-		}
-		for _, item := range discover() {
+		for _, item := range candidates(a, pinned) {
 			if pinned != "" && item.Path != pinned {
 				continue
 			}

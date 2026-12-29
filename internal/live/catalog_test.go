@@ -175,3 +175,16 @@ func TestEditLocalProject(t *testing.T) {
 	}
 	t.Fatal("edited project")
 }
+
+func checkTitleSync(t *testing.T, s *Service, id string, indexed bool, title string) {
+	t.Helper()
+	p := s.PreviewRename(id, indexed)
+	if p.Token == "" {
+		t.Fatal("rename preview", p.Agent, p.Reason)
+	}
+	result, e := s.RenameSession(id, indexed, title, p.Token)
+	if e != nil || !result.Confirmed {
+		t.Fatal("rename", p.Agent, result.Message, e)
+	}
+	t.Log("native title confirmed", p.Agent, indexed)
+}

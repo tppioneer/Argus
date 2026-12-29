@@ -523,9 +523,24 @@ func TestCodexConversation(t *testing.T) {
 	if len(activeIndex.Rows) != 2 || len(activeIndex.Past) != 0 {
 		t.Fatal("external restore", activeIndex)
 	}
+	checkTitleSync(t, indexer, key, true, "索引联调")
+	if e = indexer.RefreshSubscriptions(subscribed, true); e != nil {
+		t.Fatal(e)
+	}
+	renamed, e := indexer.indexed(key)
+	if e != nil || renamed.Alias != "" || renamed.Title != "索引联调" || renamed.Thread != other.Thread {
+		t.Fatal("native title after scan", e, renamed.Title)
+	}
 	linkedID, linkErr := indexer.OpenIndexed(key)
 	if linkErr != nil || len(indexer.sessions) != 1 || calls.Load() != before {
 		t.Fatal("lazy open", linkErr)
+	}
+	checkTitleSync(t, indexer, linkedID, false, "回归计划")
+	if e = indexer.OrganizeSession(linkedID, "rename", "本地回归计划"); e != nil {
+		t.Fatal(e)
+	}
+	if calls.Load() != before {
+		t.Fatal("rename should only touch metadata")
 	}
 	follow(true)
 	saved, _ := indexer.Snapshot()
@@ -536,6 +551,12 @@ func TestCodexConversation(t *testing.T) {
 	resumed, _ := indexer.Snapshot()
 	if len(resumed.Sessions) != 1 || resumed.Sessions[0].Archived || resumed.Sessions[0].ID != linkedID || len(saved.Sessions[0].Messages) != len(resumed.Sessions[0].Messages) {
 		t.Fatal("bound restore")
+	}
+	if resumed.Sessions[0].Title != "本地回归计划" {
+		t.Fatal("local title after refresh")
+	}
+	if native, e := indexer.indexed(key); e != nil || native.Title != "回归计划" {
+		t.Fatal("source title", e)
 	}
 	t.Log("SYNC-08 followed native archive and restoration before and after first open without inference")
 	if err := indexer.PrepareConversation(linkedID, resumed.Sessions[0].Seq); err != nil {

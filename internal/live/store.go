@@ -41,6 +41,7 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	RenameSpace                                                                                   string           `json:",omitempty"`
 	Access                                                                                        *SessionAccess   `json:",omitempty"`
 	NativeWorkspace                                                                               bool             `json:",omitempty"`
 	ConnectionIssue                                                                               *ConnectionIssue `json:",omitempty"`
@@ -137,6 +138,7 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	renaming         map[string]bool
 	sendStage        func(string, string)
 	changed          chan struct{}
 	boardCache       boardCache

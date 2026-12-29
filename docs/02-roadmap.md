@@ -1,4 +1,9 @@
 # Argus 首版迭代与版本规划
+
+## Windows .180 · FIX-79
+
+#79 统一已打开会话和同步索引的重命名范围。 [Windows .180 方案](../openspec/changes/sync-session-title/design.md) · [验证记录](../openspec/changes/sync-session-title/verification.md)
+
 ## Windows .179 · FIX-78
 
 修复 #78 ZCode 续聊占用核验提示和 #77 Windows 首次启动位置。[方案](../openspec/changes/diagnose-zcode-restore-window/design.md) · [验收](../openspec/changes/diagnose-zcode-restore-window/verification.md)

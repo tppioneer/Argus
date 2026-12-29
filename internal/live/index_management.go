@@ -23,6 +23,12 @@ func (s *Service) indexed(id string) (indexRecord, error) {
 func (s *Service) OrganizeIndex(id, action, value string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.organizeIndex(id, action, value)
+}
+func (s *Service) organizeIndex(id, action, value string) error {
+	if s.renaming[id] {
+		return stale
+	}
 	if s.closed || s.broken {
 		return unavailable
 	}
@@ -84,7 +90,11 @@ func (s *Service) removeSynced(a *session) error {
 }
 
 func (s *Service) checkIndex(r nativeRow) (indexRecord, error) {
-	idx, e := s.indexed(indexKey(r.info.Agent, r.namespace, r.thread))
+	key := indexKey(r.info.Agent, r.namespace, r.thread)
+	if s.renaming[key] {
+		return indexRecord{}, stale
+	}
+	idx, e := s.indexed(key)
 	if e == sql.ErrNoRows {
 		return indexRecord{}, nil
 	}

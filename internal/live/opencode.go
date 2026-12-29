@@ -73,6 +73,11 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		a = newSession()
 		a.accessChoice = c.Access
 		a.Session = Session{ID: uid(), Profile: info.Agent, Program: info.Path, ProjectID: c.ProjectID, Directory: c.Directory, Installation: info, Version: info.Version, Title: string([]rune(c.Text)[:min(32, len([]rune(c.Text)))]), State: "ready"}
+		if info.Agent == "opencode" {
+			if data, err := openCodeData(); err == nil {
+				a.RenameSpace = digest(encode([]string{"opencode", data}))
+			}
+		}
 		a.inherit(source)
 		if err := s.allocate(a, c.Model, info, batch != nil); err != nil {
 			return "", err

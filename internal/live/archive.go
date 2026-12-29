@@ -23,7 +23,7 @@ type ArchiveRequest struct {
 func (a *session) archiveBlock() string {
 	switch {
 	case a.archiving:
-		return "正在归档，请等待本次操作结束"
+		return "正在同步会话信息，请等待本次操作结束"
 	case a.shipping():
 		return "正在交付，请等待交付完成"
 	case a.waiting():

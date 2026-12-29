@@ -104,7 +104,7 @@ func (b catalogBatch) collect(raw []nativeRow, scope []Project, ag string) {
 // Scan each installation once per cycle, irrespective of the number of projects.
 // No native project path supplied by the renderer is passed to a process.
 func (s *Service) scanCatalog(ctx context.Context, agents []string, scope []Project, prefs AgentPreferences, refresh bool) (catalogBatch, map[string]string) {
-	b := catalogBatch{groups: map[string]*catalogGroup{}}
+	b := catalogBatch{started: time.Now().UnixNano(), groups: map[string]*catalogGroup{}}
 	issues := map[string]string{}
 	wanted := map[string]bool{}
 	for _, ag := range agents {
@@ -253,7 +253,7 @@ func (s *Service) ApplySync(req ApplyRequest) (string, error) {
 		key := projectKey(p)
 		plan := byDir[key]
 		if plan == nil {
-			plan = &catalogPlan{p: p, cfg: subscription{Revision: uid(), Auto: req.Auto, Updated: time.Now().UnixMilli()}}
+			plan = &catalogPlan{started: b.started, p: p, cfg: subscription{Revision: uid(), Auto: req.Auto, Updated: time.Now().UnixMilli()}}
 			if req.Project == "" {
 				if prev, ok := saved[p.ID]; ok {
 					plan.cfg.Sources = prev.Sources

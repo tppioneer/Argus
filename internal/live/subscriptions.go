@@ -45,6 +45,7 @@ type IndexItem struct {
 	Fresh                                                       bool
 }
 type indexRecord struct {
+	TitleConfirmedAt int64 `json:",omitempty"`
 	IndexItem
 	Source, Thread, Namespace, Program, Profile, OriginID string
 }
@@ -64,13 +65,15 @@ type catalogGroup struct {
 	rows   []indexRecord
 }
 type catalogBatch struct {
-	at     time.Time
-	groups map[string]*catalogGroup
+	started int64
+	at      time.Time
+	groups  map[string]*catalogGroup
 }
 type catalogPlan struct {
-	p    Project
-	cfg  subscription
-	rows []indexRecord
+	started int64
+	p       Project
+	cfg     subscription
+	rows    []indexRecord
 }
 
 func loadSubscriptions(db *sql.DB) (map[string]subscription, error) {
@@ -310,6 +313,12 @@ func (s *Service) persistPlans(plans []*catalogPlan, prefs AgentPreferences, man
 				}
 				r.Fresh = old.Fresh
 				r.Pinned, r.Alias, r.ListProjectID, r.LocalArchive = old.Pinned, old.Alias, old.ListProjectID, old.LocalArchive
+				// A preview or background scan started before the native write
+				// may arrive late. Renaming need not change the agent's activity time.
+				r.TitleConfirmedAt = old.TitleConfirmedAt
+				if old.TitleConfirmedAt > plan.started {
+					r.Title = old.Title
+				}
 				if old.Updated > r.Updated {
 					r.Updated, r.Title = old.Updated, old.Title
 				}

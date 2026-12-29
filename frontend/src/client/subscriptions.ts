@@ -211,6 +211,29 @@ export function useSubscriptions(
     if (!indexed && action === 'remove') update(await livePort.snapshot())
     await read()
   }
+  async function renameBoth(
+    id: string,
+    indexed: boolean,
+    title: string,
+    token: string,
+    agent: string,
+  ) {
+    const receipt = await host<{ Confirmed: boolean; Message: string }>(
+      'RenameSession',
+      id,
+      indexed,
+      title,
+      token,
+    )
+    let message =
+      'Argus 已保存 · ' + agent + (receipt.Confirmed ? ' 已同步。' : ' 未确认。') + receipt.Message
+    try {
+      await reload()
+    } catch {
+      message += ' 请刷新本地列表。'
+    }
+    warn(message)
+  }
   async function reload() {
     update(await livePort.snapshot())
     await read()
@@ -218,6 +241,7 @@ export function useSubscriptions(
   return {
     reload,
     organize,
+    renameBoth,
     past: state.Past ?? [],
     picker,
     edit,

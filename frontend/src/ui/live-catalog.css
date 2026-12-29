@@ -114,3 +114,19 @@
 .archive-retry button {
   margin: 0;
 }
+
+.catalog-form .rename-scope {
+  margin-block: 16px;
+}
+.catalog-form .rename-scope label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.catalog-form .rename-scope input {
+  accent-color: var(--accent);
+  margin: 0;
+}
+.catalog-form .rename-scope small {
+  margin-left: 21px;
+}

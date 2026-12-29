@@ -391,6 +391,8 @@ export function ManageProjects({
   )
 }
 
+type RenamePreview = { Agent: string; Reason: string; Token: string }
+
 export function SessionActions({
   sidebar = false,
   s: bound,
@@ -421,6 +423,27 @@ export function SessionActions({
   }
   const [mode, set] = useState('')
   const [name, rename] = useState(s.Title)
+  const [scope, setScope] = useState<RenamePreview>()
+  const [mirror, setMirror] = useState(false)
+  const indexed = !bound
+  const source =
+    names[scope?.Agent || bound?.Installation?.Agent || index?.Agent || ''] || '原 Agent'
+  useEffect(() => {
+    if (mode !== 'rename') return
+    let active = true
+    setMirror(false)
+    setScope(undefined)
+    void host<RenamePreview>('PreviewRename', s.ID, indexed)
+      .then((preview) => {
+        if (active) setScope(preview)
+      })
+      .catch(() => {
+        if (active) setScope({ Agent: '', Token: '', Reason: '暂时无法核对原会话' })
+      })
+    return () => {
+      active = false
+    }
+  }, [mode, s.ID, indexed])
   const [target, move] = useState(listProject(s))
   const [error, report] = useState('')
   const [writing, lock] = useState(false)
@@ -459,6 +482,12 @@ export function SessionActions({
     }
     lock(true)
     try {
+      if (action === 'rename' && mirror) {
+        if (!scope?.Token) return
+        await sync.renameBoth(s.ID, indexed, name, scope.Token, source)
+        close()
+        return
+      }
       await sync.organize(
         s.ID,
         action,
@@ -523,15 +552,38 @@ export function SessionActions({
             }}
           >
             {mode === 'rename' && (
-              <label>
-                会话名称
-                <input
-                  autoFocus
-                  maxLength={100}
-                  value={name}
-                  onChange={(e) => rename(e.target.value)}
-                />
-              </label>
+              <>
+                <label>
+                  会话名称
+                  <input
+                    autoFocus
+                    maxLength={100}
+                    value={name}
+                    disabled={pending}
+                    onChange={(e) => rename(e.target.value)}
+                  />
+                </label>
+                <div className="rename-scope">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={mirror}
+                      disabled={pending || !scope?.Token}
+                      onChange={(e) => setMirror(e.target.checked)}
+                    />
+                    同步到原 Agent · {source}
+                  </label>
+                  <small role="status">
+                    {!scope
+                      ? '正在核对同步范围…'
+                      : scope.Reason
+                        ? scope.Reason + '，仅在 Argus 重命名。'
+                        : mirror
+                          ? '同时修改原会话标题。同步失败时仍保留本地名称。'
+                          : '仅在 Argus 重命名，原端标题保持不变。'}
+                  </small>
+                </div>
+              </>
             )}
             {mode === 'move' && (
               <>
@@ -584,23 +636,31 @@ export function SessionActions({
                 disabled={
                   pending ||
                   !!block ||
-                  (mode === 'rename' && !name.trim()) ||
+                  (mode === 'rename' && (!name.trim() || (mirror && !scope?.Token))) ||
                   (mode === 'move' && (!target || target === listProject(s)))
                 }
               >
-                {mode === 'remove'
-                  ? '确认移除'
-                  : mode === 'archive' && pending
-                    ? '正在归档…'
-                    : mode === 'archive' && error
-                      ? '重试归档'
-                      : mode === 'archive' && s.LocalArchiveReason
-                        ? '仅在 Argus 归档'
-                        : mode === 'archive' && bound?.LocalOption
-                          ? bound.ArchiveFailure
-                            ? '重试同步'
-                            : '同步归档'
-                          : '确认'}
+                {mode === 'rename'
+                  ? pending
+                    ? mirror
+                      ? '正在同步…'
+                      : '正在保存…'
+                    : mirror
+                      ? '保存并同步'
+                      : '确认'
+                  : mode === 'remove'
+                    ? '确认移除'
+                    : mode === 'archive' && pending
+                      ? '正在归档…'
+                      : mode === 'archive' && error
+                        ? '重试归档'
+                        : mode === 'archive' && s.LocalArchiveReason
+                          ? '仅在 Argus 归档'
+                          : mode === 'archive' && bound?.LocalOption
+                            ? bound.ArchiveFailure
+                              ? '重试同步'
+                              : '同步归档'
+                            : '确认'}
               </button>
             </footer>
           </form>

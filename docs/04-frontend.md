@@ -1,5 +1,7 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+重命名弹窗显示仅本地与同步到原 Agent 两种范围，默认仅本地，能力不足时说明原因。 [Windows .180 方案](../openspec/changes/sync-session-title/design.md)
+
 ZCode 桌面原会话即使已就绪也要等待提交回执。核验未通过时保留输入，提交状态待核对时不自动重发。 [Windows .179 设计](../openspec/changes/diagnose-zcode-restore-window/design.md)
 
 项目会话行使用 33 px 行高，图标起点 27 px，标题起点 52 px。历史续聊期间保留标题，副行显示当前阶段。单卡悬停或键盘聚焦显示取消关联与归档，聚合卡仅下钻。 [Windows .178 设计](../openspec/changes/fix-session-workspace/design.md)
