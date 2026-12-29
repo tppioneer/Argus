@@ -1,5 +1,16 @@
 # Argus 首版迭代与版本规划
 
+## AG-35 至 AG-40 · Windows .174
+
+- AG-35 · 公共契约、逐条消息和执行身份
+- AG-36 · ACP 公共实现与 OpenCode 双通道
+- AG-37 · DSH 模型元组与推理档位
+- AG-38 · ZCode 同模型调档与容量校准
+- AG-39 · Antigravity 原生选项和事件
+- AG-40 · 统一界面、轮询、主流程验证与交付
+
+按顺序推进，合并发布一个体验版。 [统一设计](../openspec/changes/unify-agent-effort/design.md)
+
 ## UI-06 · Windows .173
 
 承接 .172。先更新能力发现和逐轮校验，再接入常驻控件与轮询偏好，最后以 Windows 真机宿主和回环服务验证并自动发布体验版。 [UI-06 设计](../openspec/changes/codex-effort-context/design.md)

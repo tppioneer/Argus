@@ -1,5 +1,7 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+五款 Agent 共用推理下拉、轮询支持数和上下文环。未获得能力时保留入口，禁用项跳过 Tab。 [统一设计](../openspec/changes/unify-agent-effort/design.md)
+
 普通会话输入区保留推理默认值和上下文空环，轮询下拉标明支持范围。 [UI-06 设计](../openspec/changes/codex-effort-context/design.md)
 
 V3 合并导航，保留 V2 排版与缩放。 [V3 设计](../openspec/changes/argus-ui-v3/design.md)
