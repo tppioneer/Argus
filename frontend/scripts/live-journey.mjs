@@ -433,7 +433,14 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
     // The restored fixture is pinned to gpt-5.4. A CLI may keep it as
     // the configured default without including it in its public catalog.
     if (label === 'resume') {
-      await rail.or(page.getByText('当前模型未提供推理档位', { exact: true })).waitFor()
+      // The hint contains a nested retry button, included in Playwright's text.
+      const hint = page
+        .getByRole('dialog', { name: '下一轮推理强度' })
+        .getByText(/^当前模型未提供推理档位/)
+      await rail.or(hint).waitFor()
+      if (await hint.isVisible()) {
+        await hint.getByRole('button', { name: '重新检测' }).waitFor()
+      }
     } else await rail.waitFor()
     const readyMs = await page.evaluate(() => Math.round(performance.now()))
     const ticks = await rail.locator('.effort-dot').count()
