@@ -642,6 +642,12 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       }
       await models.getByTitle('gpt-5.4', { exact: true }).click()
       assert.equal(await effort.innerText(), '默认')
+      // Check rendered width too. A clipped label still has the expected innerText.
+      assert(
+        await effort.locator('.dropdown-name').evaluate(
+          (el) => el.clientWidth > 0 && el.scrollWidth <= el.clientWidth,
+        ),
+      )
       await capture('codex-context-waiting')
       assert.equal(await picker.innerText(), 'gpt-5.4')
 
