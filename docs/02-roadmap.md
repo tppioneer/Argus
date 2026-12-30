@@ -2,7 +2,9 @@
 
 ## FIX-102 · 0.6.0.216
 
-[工作台与会话页顶栏跳动](https://github.com/tppioneer/Argus/issues/102) · 统一使用 46px 顶栏。Chromium 模拟工作区从工作台依次切到已有会话、新建会话再返回，覆盖 1000×600、1340×836、明暗主题、项目栏展开和收起以及长标题。四组切换中，分隔线、导航起点和窗口按钮中心均无纵向偏移。新增浏览器显示回归检查，Windows 原生窗口仍需实机确认。
+[工作台与会话页顶栏跳动](https://github.com/tppioneer/Argus/issues/102) · 统一使用 46px 顶栏。Chromium 模拟工作区从工作台依次切到已有会话、新建会话再返回，覆盖 1000×600、1340×836、明暗主题、项目栏展开和收起以及长标题。四组切换中，分隔线、导航起点和窗口按钮中心均无纵向偏移。[PR #103 的 Windows CI](https://github.com/tppioneer/Argus/actions/runs/52794045572) 已通过窗口 DPI、WebView2 工作台与会话重开检查。逐帧位置测量来自 Chromium 模拟工作区。
+
+[合并提交](https://github.com/tppioneer/Argus/commit/ced5c7b29f114fc4ad7821931ef5566aa4efb426) 的标题沿用了最初的 .211，客户端、前端和发布说明均为 .216。以本条验收记录的提交触发 .216 体验版构建。
 
 ## SCENE-03 · 0.6.0.215
 
