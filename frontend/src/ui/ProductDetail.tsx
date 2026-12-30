@@ -1,4 +1,6 @@
-import { ArrowLeft, History, Info, RefreshCw, Star, Unplug } from 'lucide-react'
+import { ToolNavigation } from './ToolNavigation.js'
+import { useContext } from 'react'
+import { Puzzle, ArrowLeft, History, Info, RefreshCw, Star, Unplug } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { AgentIcon } from './Agent.js'
 import './products.css'
@@ -46,6 +48,7 @@ export function ProductDetail({
   disconnect?: () => void
   children?: ReactNode
 }) {
+  const jump = useContext(ToolNavigation)
   const enabled = models.filter((m) => !profile.Disabled?.includes(m))
   const chosen = [profile.Default, current].find((m) => m && enabled.includes(m))
   return (
@@ -57,6 +60,16 @@ export function ProductDetail({
         <AgentIcon id={id} size={24} />
         <strong>{title}</strong>
         {defaultAgent && <small>默认 Agent</small>}
+        {jump && (
+          <button
+            className="product-tools"
+            aria-label={title + ' 的工具与技能'}
+            onClick={() => jump(id)}
+          >
+            <Puzzle size={14} />
+            工具与技能
+          </button>
+        )}
         {disconnect && (
           <button className="unlink" onClick={disconnect}>
             <Unplug size={14} />

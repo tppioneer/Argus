@@ -36,7 +36,7 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
   function start(history = false) {
     browse(false)
     list(history)
-    choose(agent || targets[0]?.ID || '')
+    choose(agent || (targets.length === 1 || mock ? targets[0]?.ID : '') || '')
     label('')
     edit('')
     select(kind === 'plugin' ? 'plugin' : kind === 'skill' ? 'folder' : 'https')
@@ -187,9 +187,17 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
           }}
         >
           <div className="install-form">
+            {!t && (
+              <small role="status">
+                {targets.length
+                  ? '请选择要操作的原生安装实例。'
+                  : '尚未发现可用安装实例，请先核对 Agent 接入。'}
+              </small>
+            )}
             {!plan && (
               <Dropdown
                 label="安装目标"
+                triggerLabel={!t ? '选择安装实例' : undefined}
                 heading="安装目标"
                 value={id}
                 options={targets.map((a) => ({
@@ -214,9 +222,7 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
                   browse(false)
                 }}
               />
-            ) : !t ? (
-              <p>请先在 Agent 与模型中接入目标客户端。</p>
-            ) : recent ? (
+            ) : !t ? null : recent ? (
               <>
                 <button
                   onClick={() =>

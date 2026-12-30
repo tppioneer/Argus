@@ -111,13 +111,26 @@ func zcodePeer() {
 	reply := func(r object) { enc.Encode(object{"id": f.ID, "result": r}) }
 	// Normal host negotiation interleaved with a model call. Nothing
 	// from the cipher service should become a user approval or a message.
+	// The stop writer and the callback responder run concurrently. Keep
+	// both messages and verify each by identity, regardless of arrival order.
+	var pendingStop json.RawMessage
 	negotiate := func(id string) {
 		enc.Encode(object{"id": id, "method": "interaction/requestCredentialCipher", "params": object{}})
 		var x struct {
-			ID    string
-			Error struct{ Code int }
+			ID, Method string
+			Error      struct{ Code int }
 		}
-		if dec.Decode(&x) != nil || x.ID != id || x.Error.Code != -32601 {
+		if dec.Decode(&x) != nil {
+			os.Exit(10)
+		}
+		if id == "host-tools" && x.Method == "session/stop" && x.ID != "" {
+			pendingStop = encode(x.ID)
+			x.Method = ""
+			if dec.Decode(&x) != nil {
+				os.Exit(10)
+			}
+		}
+		if x.Method != "" || x.ID != id || x.Error.Code != -32601 {
 			os.Exit(10)
 		}
 	}
@@ -170,7 +183,11 @@ func zcodePeer() {
 	event(cursor+1, "turn.started", object{})
 	negotiate("host-tools")
 	if resume {
-		read()
+		if pendingStop != nil {
+			f = frame{ID: pendingStop, Method: "session/stop"}
+		} else {
+			read()
+		}
 		if f.Method != "session/stop" {
 			os.Exit(5)
 		}

@@ -468,3 +468,13 @@ dialog[open]:has(> .product-form) {
 .native-choices label { display: flex; align-items: center; gap: 10px; padding: 9px 0; cursor: pointer; }
 .native-choices span { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .native-choices small, .native-history > small { display: block; opacity: .76; margin-top: 4px; overflow-wrap: anywhere; }
+.product-title .product-tools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
+  color: var(--accent);
+}
+.product-title .product-tools + .unlink {
+  margin-left: 0;
+}

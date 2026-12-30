@@ -1,3 +1,4 @@
+import { ToolNavigation } from './ToolNavigation.js'
 import { useState, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import {
   Bell,
@@ -222,7 +223,7 @@ export function SettingsFrame({
   const { preview } = display
   const [original, baseline] = useState(display.value)
   const [leaving, ask] = useState(false)
-  const [target, jump] = useState({ tab: 0, key: 0 })
+  const [target, jump] = useState({ tab: 0, key: 0, product: '' })
   const [actions, place] = useState<HTMLDivElement | null>(null)
   const [visited, visit] = useState(false)
   const scroll = useRef<HTMLDivElement>(null)
@@ -296,12 +297,13 @@ export function SettingsFrame({
   const visible = pages.filter(([name, , keywords]) =>
     (name + ' ' + keywords).toLowerCase().includes(query.toLowerCase().trim()),
   )
-  function go(name: Page) {
+  function go(name: Page, product = '') {
     if (scroll.current) positions.current.set(page, scroll.current.scrollTop)
     if (name === '工具与技能') {
       visit(true)
-      if (query)
+      if (query || product)
         jump({
+          product,
           tab: /skill|技能/i.test(query) ? 1 : /插件|plugin/i.test(query) ? 2 : 0,
           key: target.key + 1,
         })
@@ -388,7 +390,9 @@ export function SettingsFrame({
             {page === '显示与窗口' ? (
               <DisplaySettings value={display.value} change={edit} />
             ) : (
-              children
+              <ToolNavigation.Provider value={(agent) => go('工具与技能', agent)}>
+                {children}
+              </ToolNavigation.Provider>
             )}
           </div>
           {(changed || problem) && (

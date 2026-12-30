@@ -33,7 +33,10 @@ export function ToolCenter({
   actions,
   projects,
   jump,
-}: { actions: HTMLDivElement | null; jump: { key: number; tab: number } } & ToolProps) {
+}: {
+  actions: HTMLDivElement | null
+  jump: { key: number; tab: number; product: string }
+} & ToolProps) {
   const mock = !projects
   const [tab, choose] = useState(jump.tab)
   const [project, scope] = useState('')
@@ -53,6 +56,8 @@ export function ToolCenter({
   }
   useEffect(() => {
     go(jump.tab)
+    select(jump.product ? 'product:' + jump.product : '')
+    if (jump.product) scope('')
   }, [jump])
   useEffect(() => {
     let active = true
@@ -71,12 +76,18 @@ export function ToolCenter({
     }
   }, [project, index, mock])
   const targets = data?.Targets ?? []
+  const product = agent.startsWith('product:') ? agent.slice(8) : ''
+  const scoped = product
+    ? targets.filter(
+        (t) => t.Agent === product || (product === 'opencode' && t.Agent === 'opencode-acp'),
+      )
+    : targets
   const target = (i: ToolItem) => targets.find((t) => t.ID === i.TargetID)
   const current = detail && target(detail)
   const rows = (data?.Items ?? []).filter((i) => i.Kind === kinds[tab])
   const items = rows.filter(
     (i) =>
-      (!agent || agent === i.TargetID) &&
+      (!agent || (product ? scoped.some((t) => t.ID === i.TargetID) : agent === i.TargetID)) &&
       (!provider || provider === i.Provider) &&
       i.Name.toLowerCase().includes(q.toLowerCase().trim()),
   )
@@ -149,10 +160,10 @@ export function ToolCenter({
       {actions &&
         createPortal(
           <ToolInstall
-            targets={targets}
+            targets={scoped}
             mock={mock}
             project={project}
-            agent={agent}
+            agent={product ? '' : agent}
             kind={kinds[tab]!}
             reload={() => refresh(index + 1)}
           />,
@@ -178,10 +189,13 @@ export function ToolCenter({
         {dropdown(
           '全部 Agent',
           agent,
-          targets.map((t) => ({
-            value: t.ID,
-            label: agentNames[t.Agent] + ' · ' + t.Source + ' · ' + t.ID.slice(0, 5),
-          })),
+          [
+            ...(product ? [{ value: agent, label: agentNames[product] + ' · 全部实例' }] : []),
+            ...targets.map((t) => ({
+              value: t.ID,
+              label: agentNames[t.Agent] + ' · ' + t.Source + ' · ' + t.ID.slice(0, 5),
+            })),
+          ],
           select,
         )}
         {dropdown(
@@ -196,13 +210,13 @@ export function ToolCenter({
             project,
             projects.map((p) => ({ value: p.ID, label: p.Name })),
             (v) => {
-              select('')
+              if (!product) select('')
               scope(v)
             },
           )}
         <button
           onClick={() => {
-            select('')
+            if (!product) select('')
             filter('')
             refresh(index + 1)
           }}
@@ -245,7 +259,16 @@ export function ToolCenter({
             </button>
           )
         })}
-        {!items.length && <p>{note || (!data ? '正在发现…' : '暂无匹配项')}</p>}
+        {!items.length && (
+          <p>
+            {note ||
+              (!data
+                ? '正在发现…'
+                : product && !scoped.length
+                  ? '未发现该 Agent 的安装实例，请在「Agent 与模型」核对接入。'
+                  : '暂无匹配项')}
+          </p>
+        )}
       </div>
       <p>
         <Info size={15} /> {mock ? 'Mock · 模拟数据。' : ''}
