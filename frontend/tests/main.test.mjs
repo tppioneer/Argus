@@ -1279,3 +1279,34 @@ test('新建会话默认权限继承、单次覆盖与各 Agent 能力判定', a
   assert.equal(overridden.commandAccess, 'native')
   assert.equal(overridden.overridden, true)
 })
+
+test('主题装扮清单同时解析 v2 圣诞雪景与 v1 兼容示例包', async () => {
+  const { unzipSync, strFromU8 } = await import('fflate')
+  const { parseSceneManifest } = await import('../dist/client/sceneManifest.js')
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+
+  const loadManifest = (file) => {
+    const files = unzipSync(readFileSync(new URL('../public/scenes/' + file, import.meta.url)))
+    const raw = JSON.parse(strFromU8(files['manifest.json']))
+    return parseSceneManifest(raw, pkg.version, (assetPath) => {
+      assert(files[assetPath], 'missing asset ' + assetPath)
+      return assetPath
+    })
+  }
+
+  const christmas = loadManifest('christmas.zip')
+  assert.equal(christmas.schemaVersion, 2)
+  assert.equal(christmas.id, 'christmas')
+  assert.equal(christmas.layers.some((l) => l.anchor === 'top-right'), true)
+  assert.equal(christmas.layers.some((l) => l.flipX && l.anchor === 'top-left'), true)
+  assert.equal(christmas.layers.some((l) => l.blendMode === 'screen' && l.motion.type === 'pulse'), true)
+  assert.equal(christmas.effects.some((e) => e.type === 'flyby' && e.preset === 'santa-sleigh'), true)
+  assert.equal(christmas.effects.some((e) => e.type === 'snow' && e.flakeStyle === 'crystalline'), true)
+  assert.equal(christmas.effects.some((e) => e.type === 'ground' && e.height > 0), true)
+
+  const minimal = loadManifest('minimal.zip')
+  assert.equal(minimal.schemaVersion, 1)
+  assert.equal(minimal.id, 'minimal')
+  assert.equal(minimal.layers[0].anchor, 'bottom-left')
+  assert.equal(minimal.effects.some((e) => e.type === 'snow'), true)
+})

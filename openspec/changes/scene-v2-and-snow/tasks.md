@@ -1,0 +1,5 @@
+- [x] 输出现状分析、规范 v2 草案与圣诞雪景重做提案（PR #100）
+- [x] 确认风格方向（极简冬日风）、补充低频圣诞老人天际划过且严格位于正文层级之下（`z-index: -1`）
+- [x] 实现 v2 Schema、v1 兼容归一化与渲染引擎升级（`sceneManifest.ts`、`scenes.ts`、`snowfall.ts`、`snow.ts`、`scenes.css`）
+- [x] 重做内置 `christmas.zip`（v2 资源包）并完成内置装扮注册表化（`ScenePicker.tsx`）
+- [x] 主流程校验、明暗双模式与正文底层划过实机截图验收、同步版本与发布说明（`0.6.0.215`）

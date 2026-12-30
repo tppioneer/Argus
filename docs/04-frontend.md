@@ -1,6 +1,6 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
-## FIX-102 · Windows .214 · 统一窗口顶栏高度
+## FIX-102 · Windows .216 · 统一窗口顶栏高度
 
 工作台、已有会话、新建会话和设置页共用 `tokens.css` 中的 `--argus-titlebar-height`（46px）。会话标题和连接状态在 38px 高的容器内垂直居中，长标题沿用省略显示。切换页面只替换标题与操作，保持分隔线、侧栏导航起点和窗口按钮中心的纵向位置不变。
 
@@ -80,6 +80,8 @@ Antigravity 部分回复在历史中保留未完成标记，当前轮提示具�
 ZCode 桌面原会话即使已就绪也要等待提交回执。核验未通过时保留输入，提交状态待核对时不自动重发。 [Windows .179 设计](../openspec/changes/diagnose-zcode-restore-window/design.md)
 
 项目会话行使用 33 px 行高，图标起点 27 px，标题起点 52 px。历史续聊期间保留标题，副行显示当前阶段。单卡悬停或键盘聚焦显示取消关联与归档，聚合卡仅下钻。 [Windows .178 设计](../openspec/changes/fix-session-workspace/design.md)
+SCENE-03 将主题装扮规范演进至 v2（同时兼容 v1），补齐七向锚点、镜像/混合模式、常驻微动效、自定义贴图粒子与低频天际划过 `flyby`，重做圣诞雪景渲染（多态雪晶、浅色冷雾衬纯白雪花、无硬边积雪、60fps 平滑驱动与底层 `z-index: -1` 隔离不遮正文）及内置资源包。[设计与验收](../openspec/changes/scene-v2-and-snow/verification.md) · [v2 Schema](scenes/manifest.v2.schema.json)
+
 直接复用主题包 v1。SCENE-02 调整雪花景深、推雪回落和黑底白字角标，配色与主题装扮保持独立。[设计与运行记录](../openspec/changes/refine-snow-and-badge/verification.md)
 
 

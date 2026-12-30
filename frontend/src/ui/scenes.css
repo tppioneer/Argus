@@ -16,6 +16,7 @@
 .scene-preview,
 .conversation:has(> .argus-scene) {
   position: relative;
+  isolation: isolate;
 }
 .scene-preview {
   height: 145px;
@@ -38,7 +39,20 @@
   height: 100%;
   pointer-events: none;
   user-select: none;
-  z-index: 1;
+  z-index: -1;
+}
+/* Keep sky flyby and scene canvas strictly behind user bubbles and agent message blocks. */
+@media (forced-colors: none) {
+  .conversation:has(> .argus-scene)
+    :is(
+      .live-stream > section[data-role='assistant'],
+      .live-stream > section[data-role='tool'],
+      .live-stream > section[data-role='result'],
+      .reader article > :is(.reply, .question, .proposal, .command, .result, .sources)
+    ) {
+    background: var(--argus-chat-bg);
+    border-radius: 12px;
+  }
 }
 
 /* Keep decoration controls below the colour choices, including at 1000 × 600. */
