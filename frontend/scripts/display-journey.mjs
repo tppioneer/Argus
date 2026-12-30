@@ -73,8 +73,21 @@ export async function displayJourney({ page, ready, click, step, snapshot, captu
   assert.equal(await page.locator('.session-row').count(), 0)
   assert.match(await page.locator('.project-page h1').innerText(), /Nova API/)
   await capture('project-restored')
+  const framePositions = () =>
+    page.evaluate(() => ({
+      divider: document.querySelector('.titlebar').getBoundingClientRect().bottom,
+      navigation: document.querySelector('.rail-v3 nav').getBoundingClientRect().top,
+      buttons: Array.from(document.querySelectorAll('.caption button'), (button) => {
+        const { top, height } = button.getBoundingClientRect()
+        return top + height / 2
+      }),
+    }))
+  await click('工作台')
+  await page.locator('.wb-gallery').waitFor()
+  const boardFrame = await framePositions()
   await page.locator('aside .thread').first().click()
   await page.locator('.thread-title .waiting').waitFor()
+  assert.deepEqual(await framePositions(), boardFrame, '切换到已有会话时窗口顶栏和侧栏应保持原位')
   await page.getByRole('radio').first().check()
   await screens('conversation', ['.question .confirm', '.write-space textarea'])
   await page.locator('nav button').filter({ hasText: '待处理' }).click()

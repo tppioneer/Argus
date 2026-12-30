@@ -519,9 +519,6 @@ dialog[open]:has(> .settings-center) {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.window:has(> .settings-page) {
-  --argus-titlebar-height: 46px;
-}
 .window:has(> .settings-page) > .titlebar > :not(.brand, .caption, .mock),
 .window:has(> .settings-page) > .titlebar .brand button {
   display: none;
