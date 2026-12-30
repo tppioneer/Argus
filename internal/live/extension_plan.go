@@ -58,6 +58,9 @@ func cleanEndpoint(value string) bool {
 }
 func planNative(t ToolTarget, r ToolRequest) (ToolPlan, error) {
 	p := ToolPlan{ID: uid(), Name: r.Name, Kind: r.Kind, Mode: r.Mode, Action: r.Action, Expires: time.Now().Add(10 * time.Minute).Unix(), target: t, request: r, Destination: physical(t.Config), Route: "原端引导", Notice: t.Guide}
+	if r.Kind == "skill" && r.Action == "install" {
+		return skillPlan(p)
+	}
 	if !toolName.MatchString(r.Name) || r.Kind != "mcp" || r.Action != "install" {
 		return p, errors.New("请核对名称和操作")
 	}
@@ -195,6 +198,10 @@ func (s *Service) ConfirmNativeChange(id, revision string) (ToolReceipt, error) 
 	if e = s.saveToolReceipt(r); e != nil {
 		return ToolReceipt{}, e
 	}
+	if p.Kind == "skill" {
+		r.Status, r.After = installSkill(p)
+		return r, s.saveToolReceipt(r)
+	}
 	if strings.HasPrefix(p.Route, "Codex CLI ") {
 		r.Status = registerCodex(p, r)
 		r.After = configStamp(t.Config)
@@ -224,7 +231,9 @@ func (s *Service) RecheckNativeChange(target, id string) (ToolReceipt, error) {
 				r.Status = "原端已发现同名项 · " + item.State
 			}
 		}
-		r.After = configStamp(t.Config)
+		if r.Kind != "skill" {
+			r.After = configStamp(t.Config)
+		}
 		r.Checked = time.Now().Unix()
 		return r, s.saveToolReceipt(r)
 	}

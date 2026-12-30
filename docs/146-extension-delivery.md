@@ -39,3 +39,9 @@ PreviewNativeChange({Target, Project, Kind, Action, Name, Mode, Source}) → Con
 支持 MCP Registry、skills.sh、GitHub 与本机插件清单检索，区分远程服务和软件包。浏览不会启动安装，离线缓存明确标出时间，额外参数或授权转原端核对。
 
 SearchToolSources(market, q, target, project) 仅查询固定公开来源，最多缓存 32 组一小时。实际 HTTPS 查询 github 和 react 获得 Registry 与 skills.sh 响应，Go 样本验证双发行方式。未实测 Windows 代理、私有源或组织授权。
+
+## EXT-07 · 完整技能目录安装 · [0.6.0.193](release-notes/0.6.0.193.md)
+
+支持选择本机目录、ZIP 或公开 GitHub 子目录，预览技能资源、提交和共享影响。按内容核对后一次复制到原生根，再逐文件复核。隔离测试使用的 CODEX_HOME。
+
+Go 临时目录包含 SKILL.md 及相对资源，一次安装后从 Codex、ZCode 两个目标回读。早期清单测试曾继承云端 CODEX_HOME 并生成 docs 示例配置，已核对清除，现显式使用 t.TempDir。仅复制完整目录，不创建链接。公开仓库使用 owner/repo#子目录，Windows 端加载和组织网络待验。

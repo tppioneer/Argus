@@ -21,6 +21,7 @@ func TestNativeToolProfiles(t *testing.T) {
 	}
 }
 func TestNativeCatalog(t *testing.T) {
+	t.Setenv("CODEX_HOME", t.TempDir())
 	home := t.TempDir()
 	u := nativeTarget(agent.Installation{Agent: "codex"}, home, "")
 	dir := filepath.Join(u.Skills, "review")
@@ -134,5 +135,27 @@ func TestExtensionMarket(t *testing.T) {
 	rows, e := parseMarket("mcp", []byte(`{"servers":[{"server":{"name":"org.example/service","version":"1.0.0","remotes":[{"type":"streamable-http","url":"https://example.org/mcp"}],"packages":[{"registryType":"npm","identifier":"package","version":"1.0.0"}]}}]}`))
 	if e != nil || len(rows) != 2 || rows[1].Source != "package@1.0.0" {
 		t.Fatal(rows, e)
+	}
+}
+func TestSharedSkillInstall(t *testing.T) {
+	t.Setenv("CODEX_HOME", t.TempDir())
+	home := t.TempDir()
+	dir := t.TempDir()
+	if e := os.Mkdir(filepath.Join(dir, "assets"), 0700); e != nil {
+		t.Fatal(e)
+	}
+	for name, text := range map[string]string{"SKILL.md": "# sample", "assets/info.txt": "test"} {
+		if e := os.WriteFile(filepath.Join(dir, name), []byte(text), 0600); e != nil {
+			t.Fatal(e)
+		}
+	}
+	a, b := nativeTarget(agent.Installation{Agent: "codex"}, home, ""), nativeTarget(agent.Installation{Agent: "zcode"}, home, "")
+	p, e := planNative(a, ToolRequest{Kind: "skill", Name: "sample", Source: dir, Mode: "folder", Action: "install"})
+	if e != nil {
+		t.Fatal(e)
+	}
+	status, stamp := installSkill(p)
+	if stamp == "" || len(toolCatalog([]ToolTarget{a, b}).Items) != 2 {
+		t.Fatal(status, stamp, toolCatalog([]ToolTarget{a, b}).Items)
 	}
 }
