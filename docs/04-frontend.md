@@ -1,5 +1,9 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+## FIX-102 · Windows .211 · 统一窗口顶栏高度
+
+工作台、已有会话、新建会话和设置页共用 `tokens.css` 中的 `--argus-titlebar-height`（46px）。会话标题和连接状态在 38px 高的容器内垂直居中，长标题沿用省略显示。切换页面只替换标题与操作，保持分隔线、侧栏导航起点和窗口按钮中心的纵向位置不变。
+
 ## FIX-92.2 · Windows .210 · 初次设置确认弹窗居中
 
 初次设置页的一键完全访问 / YOLO 确认弹窗通过 `createPortal(..., document.body)` 挂载，同时 `.sync-form > :not(dialog)` 避免覆盖 `<dialog>` 默认居中外边距。

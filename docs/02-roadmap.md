@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## FIX-102 · 0.6.0.211
+
+[工作台与会话页顶栏跳动](https://github.com/tppioneer/Argus/issues/102) · 统一使用 46px 顶栏。Chromium 模拟工作区从工作台依次切到已有会话、新建会话再返回，覆盖 1000×600、1340×836、明暗主题、项目栏展开和收起以及长标题。四组切换中，分隔线、导航起点和窗口按钮中心均无纵向偏移。新增浏览器显示回归检查，Windows 原生窗口仍需实机确认。
+
 ## FIX-92.2 · 0.6.0.210
 
 修复初次设置「为所选 Agent 一键开启完全访问 / YOLO」确认弹窗被 `.sync-form > *` 覆盖 `margin-inline` 导致偏左的问题，改为通过 `createPortal` 挂载到 `document.body` 并收窄选择器为 `.sync-form > :not(dialog)`。

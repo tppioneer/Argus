@@ -1,6 +1,3 @@
-.window:has(.conversation) {
-  --argus-titlebar-height: 60px;
-}
 .window .titlebar {
   flex: none;
   background: var(--argus-history-surface);
