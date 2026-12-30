@@ -38,7 +38,7 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
     choose(agent || targets[0]?.ID || '')
     label('')
     edit('')
-    select(kind === 'skill' ? 'folder' : 'https')
+    select(kind === 'plugin' ? 'plugin' : kind === 'skill' ? 'folder' : 'https')
     preview(undefined)
     report('')
     open(true)
@@ -112,19 +112,24 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
     })
   }
   const modes =
-    kind === 'skill'
+    kind === 'plugin'
       ? [
-          { value: 'folder', label: '本机文件夹' },
-          { value: 'zip', label: 'ZIP' },
-          { value: 'github', label: 'GitHub · 公开仓库' },
+          { value: 'plugin', label: '插件 · 已有市场' },
+          { value: 'marketplace', label: '添加本机市场' },
         ]
-      : [
-          { value: 'json', label: '导入 JSON' },
-          { value: 'command', label: '命令 · npx -y' },
-          { value: 'https', label: '远程 · HTTPS' },
-          { value: 'npx', label: '按需运行 · npx' },
-          { value: 'npm', label: '软件包 · 预装' },
-        ]
+      : kind === 'skill'
+        ? [
+            { value: 'folder', label: '本机文件夹' },
+            { value: 'zip', label: 'ZIP' },
+            { value: 'github', label: 'GitHub · 公开仓库' },
+          ]
+        : [
+            { value: 'json', label: '导入 JSON' },
+            { value: 'command', label: '命令 · npx -y' },
+            { value: 'https', label: '远程 · HTTPS' },
+            { value: 'npx', label: '按需运行 · npx' },
+            { value: 'npm', label: '软件包 · 预装' },
+          ]
   return (
     <div className="tool-actions">
       <button
@@ -139,16 +144,24 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
         <History size={15} />
         操作记录
       </button>
-      {kind !== 'plugin' && (
+      {
         <button className="primary" onClick={() => start()}>
           <Plus size={16} />
-          {kind === 'skill' ? '安装技能' : '添加服务'}
+          {kind === 'plugin' ? '添加插件' : kind === 'skill' ? '安装技能' : '添加服务'}
         </button>
-      )}
+      }
       {visible && (
         <Dialog
           title={
-            market ? '工具市场' : recent ? '操作记录' : kind === 'skill' ? '安装技能' : '添加服务'
+            market
+              ? '工具市场'
+              : recent
+                ? '操作记录'
+                : kind === 'plugin'
+                  ? '添加插件'
+                  : kind === 'skill'
+                    ? '安装技能'
+                    : '添加服务'
           }
           busy={busy}
           close={() => {
@@ -263,17 +276,21 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
                     value={source}
                     onChange={(e) => edit(e.target.value)}
                     placeholder={
-                      kind === 'skill'
-                        ? mode === 'github'
-                          ? 'owner/repo#skills/name'
-                          : '包含 SKILL.md 的目录或 ZIP'
-                        : mode === 'json'
-                          ? '单个服务定义'
-                          : mode === 'command'
-                            ? 'npx -y package@1.2.3'
-                            : mode === 'https'
-                              ? 'https://example.org/mcp'
-                              : 'package@1.2.3'
+                      kind === 'plugin'
+                        ? mode === 'marketplace'
+                          ? '本机市场根目录'
+                          : '市场名称'
+                        : kind === 'skill'
+                          ? mode === 'github'
+                            ? 'owner/repo#skills/name'
+                            : '包含 SKILL.md 的目录或 ZIP'
+                          : mode === 'json'
+                            ? '单个服务定义'
+                            : mode === 'command'
+                              ? 'npx -y package@1.2.3'
+                              : mode === 'https'
+                                ? 'https://example.org/mcp'
+                                : 'package@1.2.3'
                     }
                   />
                 </label>

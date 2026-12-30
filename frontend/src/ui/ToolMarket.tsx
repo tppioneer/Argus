@@ -96,7 +96,8 @@ export function ToolMarket({
           <small>{r.Notice}</small>
           {!result.Cached &&
             !r.Notice.includes('原端配置') &&
-            ((kind === 'mcp' && ['https', 'npx'].includes(r.Mode)) ||
+            ((kind === 'plugin' && r.Mode === 'plugin') ||
+              (kind === 'mcp' && ['https', 'npx'].includes(r.Mode)) ||
               (kind === 'skill' && r.Mode === 'github')) && (
               <button onClick={() => pick(r)}>选用此发行方式</button>
             )}

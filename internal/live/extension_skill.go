@@ -128,7 +128,7 @@ func readSkill(r ToolRequest) (skillFiles, string, error) {
 		out[path] = data
 		return nil
 	})
-	if e != nil || len(bytes.TrimSpace(out["SKILL.md"])) == 0 {
+	if e != nil || r.Kind != "plugin" && len(bytes.TrimSpace(out["SKILL.md"])) == 0 {
 		return nil, "", errors.New("请核对技能根目录、SKILL.md 和资源")
 	}
 	return out, summary, nil

@@ -110,6 +110,26 @@ func (s *Service) SearchToolSources(market, q, target, project string) (MarketPa
 		if e != nil {
 			return page, e
 		}
+		if t.Agent == "codex" && t.Scope == "user" {
+			checked, err := s.CheckToolTarget(project, target)
+			if err == nil && checked.has("plugin list") {
+				rows, err := pluginList(t, true)
+				if err != nil {
+					return page, err
+				}
+				for _, item := range rows {
+					if !toolName.MatchString(item.Name) || !toolName.MatchString(item.MarketplaceName) || !strings.Contains(strings.ToLower(item.Name), strings.ToLower(q)) {
+						continue
+					}
+					mode := "plugin"
+					if item.Installed {
+						mode = "installed"
+					}
+					page.Items = append(page.Items, ToolRelease{item.Name, item.MarketplaceName, item.Version, mode, item.MarketplaceName, "插件及附带能力 · " + item.InstallPolicy})
+				}
+				return page, nil
+			}
+		}
 		for _, v := range toolCatalog([]ToolTarget{t}).Items {
 			if v.Kind == "plugin" && strings.Contains(strings.ToLower(v.Name), strings.ToLower(q)) {
 				page.Items = append(page.Items, ToolRelease{v.Name, t.Agent, "本机", "plugin", v.Name, v.State + " · 插件、钩子和授权由原端核实"})

@@ -58,6 +58,9 @@ func cleanEndpoint(value string) bool {
 }
 func planNative(t ToolTarget, r ToolRequest) (ToolPlan, error) {
 	p := ToolPlan{ID: uid(), Name: r.Name, Kind: r.Kind, Mode: r.Mode, Action: r.Action, Expires: time.Now().Add(10 * time.Minute).Unix(), target: t, request: r, Destination: physical(t.Config), Route: "原端引导", Notice: t.Guide}
+	if r.Kind == "plugin" {
+		return pluginPlan(p)
+	}
 	if r.Kind == "skill" && r.Action == "install" {
 		return skillPlan(p)
 	}
@@ -190,6 +193,8 @@ func (s *Service) ConfirmNativeChange(id, revision string) (ToolReceipt, error) 
 	if e != nil {
 		return ToolReceipt{}, e
 	}
+	t.Commands = p.target.Commands
+	t.Version = p.target.Version
 	fresh, e := planNative(t, p.request)
 	if e != nil || fresh.Revision != revision {
 		return ToolReceipt{}, reviewAgain
@@ -197,6 +202,11 @@ func (s *Service) ConfirmNativeChange(id, revision string) (ToolReceipt, error) 
 	r := ToolReceipt{ID: id, Target: t.ID, Project: p.request.Project, Name: p.Name, Kind: p.Kind, Action: p.Action, Before: configStamp(t.Config), Checked: time.Now().Unix(), Status: "待原端操作"}
 	if e = s.saveToolReceipt(r); e != nil {
 		return ToolReceipt{}, e
+	}
+	if p.Kind == "plugin" && p.Route != "原端引导" {
+		r.Status = installPlugin(p)
+		r.After = configStamp(t.Config)
+		return r, s.saveToolReceipt(r)
 	}
 	if p.Kind == "skill" {
 		r.Status, r.After = installSkill(p)
@@ -227,7 +237,7 @@ func (s *Service) RecheckNativeChange(target, id string) (ToolReceipt, error) {
 		}
 		r.Status = "原端未识别"
 		for _, item := range toolCatalog([]ToolTarget{t}).Items {
-			if item.Name == r.Name && item.Kind == r.Kind {
+			if (item.Name == r.Name || r.Kind == "plugin" && strings.HasPrefix(item.Name, r.Name+"@")) && item.Kind == r.Kind {
 				r.Status = "原端已发现同名项 · " + item.State
 			}
 		}

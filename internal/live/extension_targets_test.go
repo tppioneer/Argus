@@ -159,3 +159,44 @@ func TestSharedSkillInstall(t *testing.T) {
 		t.Fatal(status, stamp, toolCatalog([]ToolTarget{a, b}).Items)
 	}
 }
+func TestNativeCodexPlugin(t *testing.T) {
+	bin := os.Getenv("ARGUS_EXT_CODEX")
+	if bin == "" {
+		t.Skip("local official binary")
+	}
+	home := t.TempDir()
+	t.Setenv("CODEX_HOME", home)
+	dir := t.TempDir()
+	for file, b := range map[string]string{
+		".agents/plugins/marketplace.json":       `{"name":"samples","plugins":[{"name":"demo","source":{"source":"local","path":"./plugins/demo"},"policy":{"installation":"AVAILABLE","authentication":"ON_INSTALL"}}]}`,
+		"plugins/demo/.codex-plugin/plugin.json": `{"name":"demo","version":"1.0.0","description":"example","skills":"./skills/"}`,
+		"plugins/demo/skills/demo/SKILL.md":      "# example"} {
+		path := filepath.Join(dir, file)
+		if e := os.MkdirAll(filepath.Dir(path), 0700); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.WriteFile(path, []byte(b), 0600); e != nil {
+			t.Fatal(e)
+		}
+	}
+	db, e := sql.Open("sqlite", filepath.Join(home, "test.db"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer db.Close()
+	s := &Service{db: db, catalog: agent.New(codexAdapter{paths: []string{bin}})}
+	all, e := s.ListToolTargets("")
+	if e != nil || len(all) == 0 {
+		t.Fatal(e)
+	}
+	for _, step := range []struct{ mode, name, source, status string }{{"marketplace", "samples", dir, "市场已登记"}, {"plugin", "demo", "samples", "已安装并启用"}} {
+		p, e := s.PreviewNativeChange(ToolRequest{Target: all[0].ID, Name: step.name, Mode: step.mode, Source: step.source, Kind: "plugin", Action: "install"})
+		if e != nil {
+			t.Fatal(e)
+		}
+		r, e := s.ConfirmNativeChange(p.ID, p.Revision)
+		if e != nil || !strings.HasPrefix(r.Status, step.status) {
+			t.Fatal(e, p.Route, r.Status)
+		}
+	}
+}

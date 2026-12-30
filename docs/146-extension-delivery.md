@@ -45,3 +45,9 @@ SearchToolSources(market, q, target, project) 仅查询固定公开来源，最�
 支持选择本机目录、ZIP 或公开 GitHub 子目录，预览技能资源、提交和共享影响。按内容核对后一次复制到原生根，再逐文件复核。隔离测试使用的 CODEX_HOME。
 
 Go 临时目录包含 SKILL.md 及相对资源，一次安装后从 Codex、ZCode 两个目标回读。早期清单测试曾继承云端 CODEX_HOME 并生成 docs 示例配置，已核对清除，现显式使用 t.TempDir。仅复制完整目录，不创建链接。公开仓库使用 owner/repo#子目录，Windows 端加载和组织网络待验。
+
+## EXT-08 · 原生插件与本机市场 · [0.6.0.194](release-notes/0.6.0.194.md)
+
+从原端查询插件，Codex 支持单独添加本机市场、预览组件、安装并核对启用状态。插件附带技能和钩子保持原端归属，安装前重新核对来源及文件内容。
+
+TestNativeCodexPlugin 使用官方 Codex 0.179.0 与自建本机市场，在临时目录依次添加 samples、发现并安装 demo@samples、读取 enabled。只直接安装可核对的本地来源，远程和组织策略由原端管理。
