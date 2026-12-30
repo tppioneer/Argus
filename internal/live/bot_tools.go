@@ -140,7 +140,7 @@ func (s *Service) BotToolCatalog(project, id, program, server string) ([]BotTool
 	}
 	var t ToolTarget
 	for _, v := range targets {
-		if v.Agent == id && (v.ID == program || samePath(v.program, program)) {
+		if v.Agent == id && (v.ID == program || sameHostProgram(v.program, program)) {
 			t = v
 			break
 		}
@@ -340,4 +340,15 @@ func (m *coordinator) logTool(server, name, status string) {
 		status = "已结束"
 	}
 	_, _ = m.host.db.Exec("INSERT INTO bot_messages(id,conversation,kind,body,ref) VALUES(?,?,'activity',?,?)", uid(), m.conversation, server+" · "+name+" · "+status, "mcp-tool/"+m.run)
+}
+
+// samePath is intentionally directory-only on Windows. Host bindings refer to
+// files, including the native executable behind an installation alias.
+func sameHostProgram(p, q string) bool {
+	if !localPath(p) || !localPath(q) {
+		return false
+	}
+	x, ex := os.Stat(p)
+	y, ey := os.Stat(q)
+	return ex == nil && ey == nil && x.Mode().IsRegular() && y.Mode().IsRegular() && os.SameFile(x, y)
 }

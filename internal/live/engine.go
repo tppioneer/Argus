@@ -60,7 +60,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	if batch != nil && batch.controller != nil {
 		m := batch.controller
 		b, e := s.bot(m.bot)
-		if e != nil || b.ToolRevision != m.owner.ToolRevision || b.hostID() != info.Agent || !samePath(info.Path, b.Program) {
+		if e != nil || b.ToolRevision != m.owner.ToolRevision || b.hostID() != info.Agent || !sameHostProgram(info.Path, b.Program) {
 			return "", stale
 		}
 	}

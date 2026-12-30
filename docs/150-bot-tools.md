@@ -15,9 +15,9 @@
 | --- | --- | --- |
 | Codex | 每轮私有 App Server，按原生服务覆盖 enabled_tools，禁用其余服务，分页复核实际清单。只读汇总仅挂结果工具 | Linux 官方 0.172.0、0.179.0，回环 Responses 与 HTTP MCP。读取三项、选两项、调用一项、改为一项、再发消息，配置文件保持一致。Windows 工作流另跑 Wails 与截图。真实账号待验 |
 | ZCode | 独立数据库，受控服务加 toolAllowlist，动态工作流关闭。沿用原生程序识别和 WorkerTools 版本门槛 | 既有独立协议实验不等同于 Argus 桌面测试。Windows 桌面凭据、实际工具调用和冷恢复待验 |
-| OpenCode | 仅 ACP，1.x 使用 pure 和临时权限配置，2.x 核对独立配置来源。按名称开放内部服务工具 | 既有 1.x 协议实验。两代版本在真实提供方上的凭据、工具选择及回传待验，隔离环境不复制用户自定义提供方配置 |
+| OpenCode | 仅 ACP，1.x 使用 pure 和临时权限配置，2.x 核对独立配置来源。按名称开放内部服务工具 | 临时回环适配测试使用官方 1.19.6 和 2.6.7，两款均完成单项工具调用并记录回执。真实提供方凭据与派发待验，隔离环境不复制用户自定义提供方配置 |
 | Antigravity | 独立 ACP 进程和数据目录、自定义主控工具表、关闭默认定制，沙箱开启，服务按选项转发 | 1.6.2 CLI 初始化成功，session/new 返回 Authentication required。未验证已登录的自定义主控能力和调用，不能作为已证实的工程隔离 |
-| DSH | ACP 临时 profile 和补丁，复用已核验的插件清单，透过内置端点转发。独立于原端 enabledTools | 真实 DSH 及回环模型请求中观察到内置编排和一个已选工具。转发层使用回环 HTTP 另验。真实模型派发与汇总待验 |
+| DSH | ACP 临时 profile 和补丁，复用已核验的插件清单，透过内置端点转发。独立于原端 enabledTools | 真实 DSH 及回环模型请求中观察到内置编排和一个已选工具。临时测试使用回环模型触发一次受控转发，HTTP 服务和对话记录均收到一次调用。真实模型派发与汇总待验 |
 
 四款适配器按主对话记录重建每轮临时主控，不恢复旧进程或沿用旧凭据。仅转发用户已选的精确服务与工具组合。客户端可直接连接本机 stdio、HTTPS 和本机回环 HTTP 服务。依赖原端私有 OAuth、插件或交互授权的服务可能不可用。主控不自动批准原生交互请求。外部业务副作用由上游限制。
 
@@ -26,3 +26,5 @@
 - 前端运行 npm run verify，后端运行 go test -mod=readonly -count=1 ./...。新增主流程 TestControllerRelay 使用临时 DSH 清单与 HTTP 端点。
 - 指定 ARGUS_TEST_CODEX 运行 TestBotNativeGrants。指定 ARGUS_TEST_DSH_BIN 运行 TestDshController。模型和业务数据均由回环服务提供。Windows CI 的两个 Codex 任务上传 codex-bot-tool-picker、codex-bot-tool-selected、codex-bot-tool-manage 三张截图。
 - 现场分别记录 Agent 版本、模型来源、原端登录、实际加载名称、派发与回传、撤权后重连和原生配置未改动的证据。禁止上传凭据和业务正文。未完成现场验证的行保留待验。
+
+Windows 复核时发现目录比较函数在 Windows 上拒绝程序文件。主控选择和启动分别核验本机常规文件身份，继续沿用原有目录校验。首轮运行未发布附件，以修正后的运行结果为准。

@@ -262,7 +262,7 @@ func (m *coordinator) currentQuery(g *dtsGrant, ready bool) bool {
 		return true
 	}
 	a := s.sessions[m.run]
-	return m.ready.Load() && a != nil && a.coordinator == m && a.ExecutionID != "" && m.identified && a.Profile == g.policy.Profile && a.Installation.Version == g.policy.CodexVersion && samePath(a.Installation.Path, g.bot.Program) && a.Model == g.policy.Model && a.Provider == g.policy.Provider
+	return m.ready.Load() && a != nil && a.coordinator == m && a.ExecutionID != "" && m.identified && a.Profile == g.policy.Profile && a.Installation.Version == g.policy.CodexVersion && sameHostProgram(a.Installation.Path, g.bot.Program) && a.Model == g.policy.Model && a.Provider == g.policy.Provider
 }
 func (m *coordinator) queryTools() map[string]object {
 	if len(m.grants) == 0 {

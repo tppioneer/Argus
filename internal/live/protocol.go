@@ -629,7 +629,7 @@ func (a *session) verifyInventory(c action, payload json.RawMessage) (action, bo
 			return none, true, "本机 Codex 未连接 Argus 内置 MCP，请检查能力"
 		}
 		for name, g := range m.grants {
-			if m.tools[name] != nil && (!m.identified || a.Profile != g.policy.Profile || a.Model != g.policy.Model || a.Provider != g.policy.Provider || a.Installation.Version != g.policy.CodexVersion || !samePath(a.Installation.Path, g.bot.Program)) {
+			if m.tools[name] != nil && (!m.identified || a.Profile != g.policy.Profile || a.Model != g.policy.Model || a.Provider != g.policy.Provider || a.Installation.Version != g.policy.CodexVersion || !sameHostProgram(a.Installation.Path, g.bot.Program)) {
 				m.host.dropQuery(g)
 				return none, true, "主控只读查询的接收身份或模型已变化，请重新核对授权"
 			}
