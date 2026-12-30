@@ -11,6 +11,11 @@
   border-right: var(--rule);
   font-size: 18px;
 }
+.window[data-setup] .titlebar .brand {
+  background: transparent;
+  border-right: 0;
+  height: 100%;
+}
 .window .titlebar .crumbs {
   flex: 1;
   white-space: nowrap;
@@ -148,6 +153,12 @@
 }
 .titlebar .caption-tools {
   flex: none;
+}
+.window .titlebar:not(:has(> .crumbs)) .caption-tools {
+  margin-left: auto;
+}
+.window .titlebar .caption-tools + .rehearsal-toggle {
+  margin-left: 0;
 }
 .session-controls > small {
   font-size: 12px;

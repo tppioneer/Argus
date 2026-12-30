@@ -65,6 +65,7 @@ export function DesktopFrame({ children, ...header }: HeaderProps & { children: 
       hidden={header.obscured}
       className={header.live ? 'window live' : 'window'}
       data-compact={header.collapsed || undefined}
+      data-setup={header.setup || undefined}
       aria-busy={header.busy}
       data-host={header.controls ? 'windows' : 'preview'}
       data-source={header.live ? 'live' : 'mock'}

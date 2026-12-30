@@ -1,6 +1,6 @@
 {
   "name": "@argus/windows-client",
-  "version": "0.6.0-live.207",
+  "version": "0.6.0-live.208",
   "private": true,
   "type": "module",
   "engines": {

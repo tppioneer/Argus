@@ -369,23 +369,50 @@ dialog:has(.sc-first)::backdrop {
   display: block;
   margin-top: 2px;
 }
-.sc-switch {
+.sc-switch.sc-switch {
   background: var(--muted);
   padding: 3px;
+  gap: 0;
   display: flex;
+  align-items: center;
+  justify-content: flex-start;
   border-radius: 15px;
-  width: 35px;
+  width: 36px;
   height: 20px;
+  flex-shrink: 0;
 }
-.sc-switch[aria-checked='true'] {
-  background: #0874ed;
-  justify-content: flex-end;
+:is(:root[data-theme='dark'], [data-argus-theme='dark']) .sc-switch.sc-switch:not([aria-checked='true']) {
+  background: #4b5260;
+}
+.sc-switch.sc-switch:enabled:hover {
+  background: var(--argus-chat-secondary);
+}
+:is(:root[data-theme='dark'], [data-argus-theme='dark']) .sc-switch.sc-switch:not([aria-checked='true']):enabled:hover {
+  background: #5c6576;
+}
+.sc-switch.sc-switch[aria-checked='true'] {
+  background: var(--argus-action-fill);
+}
+.sc-switch.sc-switch[aria-checked='true']:enabled:hover {
+  background: var(--argus-action-hover);
 }
 .sc-switch i {
+  display: block;
+  flex: none;
   background: white;
   width: 14px;
   height: 14px;
   border-radius: 50%;
+  box-shadow: 0 1px 2px #0d294133;
+  transition: transform 0.15s ease;
+}
+.sc-switch[aria-checked='true'] i {
+  transform: translateX(16px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-switch i {
+    transition: none;
+  }
 }
 .sync-form .sc-foot,
 .sc-foot {
