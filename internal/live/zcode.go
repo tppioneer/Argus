@@ -21,6 +21,7 @@ import (
 var errZPermission = errors.New("ZCode 无法转发本次授权，未替你做出决定")
 
 type zPeer struct {
+	botTask      bool
 	effort       string
 	access       string
 	native       bool
@@ -232,7 +233,7 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 			args["mcpServers"] = []object{p.worker}
 		}
 	}
-	if p.worker != nil {
+	if p.botTask || p.worker != nil {
 		args["dynamicWorkflowEnabled"] = false
 	}
 	if len(p.hostTools) > 0 {
@@ -540,7 +541,7 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	} else {
 		defer c.close()
 	}
-	z := zPeer{pipe: c, desktop: desktop, native: true, access: n.access, effort: n.effort}
+	z := zPeer{pipe: c, botTask: n.botTask, desktop: desktop, native: true, access: n.access, effort: n.effort}
 	if personal && n.thread != "" {
 		z.beforeSwitch = func(phase string) error {
 			return s.checkZ(ctx, profile, phase, n.thread, workspace, c.proc.Process.Pid, nil)

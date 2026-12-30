@@ -360,6 +360,9 @@ func (b *Batch) workerInput(a *session, original string) (*DispatchCard, string)
 		return nil, original
 	}
 	const role = "你是本项唯一执行者。直接完成，不调用子代理、不再委派。任务调度和汇总由 Argus 负责。\n"
+	if t := b.Tasks[b.launch-1]; t.MaterialOnly && t.Mode == "read" {
+		return c, role + "仅依据下列材料直接分析，不查外部系统或仓库，不执行命令，不重复主控查询。\n" + original
+	}
 	if a.WorkerAccess == "" {
 		return c, role + original
 	}

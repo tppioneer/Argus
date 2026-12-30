@@ -57,4 +57,10 @@ func TestProductRotation(t *testing.T) {
 	s.sessions["active"] = active
 	assign("opencode-acp", "auto", "two", true)
 	assign("codex", "auto", "one", false)
+	pref.ModelMode = "fixed"
+	pref.Products["opencode"] = ProductModels{Default: "one", Pool: []string{"one", "two"}}
+	if err = s.SavePreferences(pref); err != nil {
+		t.Fatal(err)
+	}
+	assign("opencode-acp", "", "one", true)
 }

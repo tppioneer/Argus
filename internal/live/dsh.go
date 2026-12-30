@@ -25,11 +25,15 @@ func dshLayout(p string) bool {
 }
 
 func dshCommand(ctx context.Context, path, root string) (*exec.Cmd, error) {
-	patch := filepath.Join(root, "argus.yml")
 	rows, err := dshProfiles()
 	if err != nil {
 		return nil, err
 	}
+	return dshProfileCommand(ctx, path, root, rows)
+}
+
+func dshProfileCommand(ctx context.Context, path, root string, rows []object) (*exec.Cmd, error) {
+	patch := filepath.Join(root, "argus.yml")
 	rows = append(rows, disableDshDelegation()...)
 	for _, id := range strings.Fields("plugin-manager tool-plugin-manager remote-access typert-gateway llm-retry tool-bash tool-pwsh tool-jobs tool-fs tool-fs-search agent-instructions skill-filesystem tool-skill upstream-skills tool-todo tool-goal web web-search-deepseek web-deepseek-api web-fetch-http tool-web mcp-resources") {
 		rows = append(rows, object{"id": id, "disabled": true})
@@ -50,7 +54,12 @@ func inspectDSH(ctx context.Context, i agent.Installation) agent.Installation {
 		return i
 	}
 	defer os.RemoveAll(dir)
-	cmd, e := dshCommand(ctx, i.Path, dir)
+	routes, routeErr := dshProfiles()
+	if routeErr != nil {
+		i.Reason = routeErr.Error()
+		return i
+	}
+	cmd, e := dshProfileCommand(ctx, i.Path, dir, routes)
 	if e != nil || i.Version == "" {
 		return i
 	}
@@ -67,10 +76,8 @@ func inspectDSH(ctx context.Context, i agent.Installation) agent.Installation {
 	i.Tools = "原生权限 · 会话内确认"
 	i.Account = "DSH 使用 DEEPSEEK_API_KEY"
 	i.Reason = "请在本机为 DSH 配置 DEEPSEEK_API_KEY 后重启 Argus"
-	routes, routeErr := dshProfiles()
-	if routeErr != nil {
-		i.Reason = routeErr.Error()
-		return i
+	if len(routes) > 0 {
+		i.Account = "DSH 使用原生 ACP 模型配置"
 	}
 	if os.Getenv("DEEPSEEK_API_KEY") == "" && len(routes) == 0 {
 		return i

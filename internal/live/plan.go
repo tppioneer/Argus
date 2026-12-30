@@ -650,7 +650,8 @@ func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 			}
 		}
 		if input != nil {
-			b.Tasks[i].MaterialOnly = includes(input.Text, "仅根据材料", "只看材料", "不要读仓", "不读仓", "仅整理材料", "仅基于材料")
+			b.Tasks[i].MaterialOnly = includes(input.Text, "仅根据材料", "只看材料", "不要读仓", "不读仓", "仅整理材料", "仅基于材料") ||
+				b.Mode == "read" && includes(input.Text, "材料只读分析", "仅依据材料", "仅看材料")
 		}
 		b.Tasks[i].Mode = b.Mode
 		if readOnly(b.Tasks[i].Agent) {

@@ -96,23 +96,27 @@ func dshProfiles() ([]object, error) {
 		var rows []struct {
 			ID       string
 			Disabled bool
-			Config   struct {
-				Provider, Model string
-				Providers       map[string]dshRoute
-			}
+			Config   yaml.Node
 		}
 		if yaml.Unmarshal(data, &rows) != nil {
 			return nil, errBotRoute
 		}
 		for _, r := range rows {
+			if r.ID != "acp" && r.ID != "llm-pi-ai" {
+				continue
+			}
+			var cfg struct {
+				Provider, Model string
+				Providers       map[string]dshRoute
+			}
+			if !r.Disabled && r.Config.Kind != 0 && r.Config.Decode(&cfg) != nil {
+				return nil, errBotRoute
+			}
 			switch r.ID {
 			case "llm-pi-ai":
-				routes = r.Config.Providers
-				if r.Disabled {
-					routes = nil
-				}
+				routes = cfg.Providers
 			case "acp":
-				provider, model = r.Config.Provider, r.Config.Model
+				provider, model = cfg.Provider, cfg.Model
 			}
 		}
 	}

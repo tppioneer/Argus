@@ -126,9 +126,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 				a.WorkerWrite = t.Mode != "read" && t.Lease != nil && t.Lease.State == "ready"
 			}
 			card, instruction = batch.workerInput(a, c.Text)
-			if a.WorkerAccess != "" {
-				text = instruction
-			}
+			text = withTextFiles(referenceText(instruction, c.References), c.Files)
 			a.initialBatch = batch
 			t.State = "running"
 			t.SessionID = a.ID
