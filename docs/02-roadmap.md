@@ -2,7 +2,7 @@
 
 ## BS-01 至 BS-04 · Bot 稳定性
 
-按 BS-01 派发收口 → BS-02 单层委派 → BS-03 统一模型选择 → BS-04 定向检测与复测推进，基于 .207 一次合发。 [设计与验收](../openspec/changes/bot-stability/design.md)
+按 BS-01 派发收口 → BS-02 单层委派 → BS-03 统一模型选择 → BS-04 定向检测与复测推进，在 .208 基础上合发 .209。[云端复测](151-bot-stability.md) · [设计与验收](../openspec/changes/bot-stability/design.md)
 
 ## FIX-92.1 · 0.6.0.208
 
