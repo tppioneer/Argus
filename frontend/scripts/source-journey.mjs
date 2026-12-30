@@ -1,3 +1,4 @@
+import { finishSettings } from './finish-settings.mjs'
 import { checkPerformance } from './performance-journey.mjs'
 // Continue from the ordinary two-project journey. Never open a file on the host.
 import assert from 'node:assert/strict'
@@ -93,10 +94,7 @@ export async function checkMessageSources(run) {
       await page.getByRole('option', { name: tool }).click()
     }
     await capture('links-tools')
-    await page
-      .getByRole('dialog', { name: '设置', exact: true })
-      .getByRole('button', { name: '完成', exact: true })
-      .click()
+    await finishSettings(page)
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
     const box = page.getByRole('textbox', { name: '消息草稿' })
     await box.fill('只发链接就好。')

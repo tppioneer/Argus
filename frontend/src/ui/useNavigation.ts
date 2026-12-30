@@ -727,8 +727,9 @@ export function useNavigation(
       await dispatch({ type: 'resumeAuto', sessionId, commandId: crypto.randomUUID() })
     })
   }
-  function applySettings(original: SettingsDraft, draft: SettingsDraft) {
-    void change(async () => {
+  async function applySettings(original: SettingsDraft, draft: SettingsDraft, leave: boolean) {
+    let ok = false
+    await change(async () => {
       const patch = { theme: draft.theme, continuousSummary: draft.continuousSummary }
       const commands = settingsChanges(original, draft)
       if (commands.length) {
@@ -745,7 +746,9 @@ export function useNavigation(
           ),
         )
       }
-    })
+      ok = true
+    }, !leave)
+    return ok
   }
   function resumeBot() {
     void change(async () => {

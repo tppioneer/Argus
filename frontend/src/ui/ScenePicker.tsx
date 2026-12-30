@@ -118,6 +118,7 @@ export function useSceneDraft() {
     select,
     add,
     error: error || failure,
+    dirty: draft !== saved,
     commit,
     loading,
     reset: () => {

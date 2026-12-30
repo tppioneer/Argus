@@ -1,3 +1,4 @@
+import { finishSettings } from './finish-settings.mjs'
 import { startSession } from './project-create.mjs'
 import assert from 'node:assert/strict'
 // Inspect the same read-only checkpoint consumed at startup. Preview runs
@@ -219,10 +220,7 @@ export async function walkthrough(run) {
     await page.getByLabel('窗口宽度').fill('1180')
     await page.getByLabel('窗口高度').fill('700')
     await capture('display-fixed')
-    await page
-      .getByRole('dialog', { name: '设置', exact: true })
-      .getByRole('button', { name: '完成', exact: true })
-      .click()
+    await finishSettings(page)
     await page.locator('html[data-theme=dark]').waitFor({ state: 'attached' })
     previous = await checkpoint(page)
     assert.equal(previous.sessions.filter((s) => s.pending).length, 1)
@@ -254,8 +252,8 @@ export async function walkthrough(run) {
     assert.equal(await page.getByLabel('窗口宽度').inputValue(), '1180')
     assert.equal(await page.getByLabel('窗口高度').inputValue(), '700')
     await click('恢复本页默认值')
-    const dialog = page.getByRole('dialog', { name: '设置', exact: true })
-    await dialog.getByRole('button', { name: '完成', exact: true }).click()
+    const dialog = page.getByRole('region', { name: '设置', exact: true })
+    await finishSettings(page)
     await dialog.waitFor({ state: 'hidden' })
     await page.setViewportSize(size)
     await click('展开项目栏')
@@ -611,10 +609,7 @@ export async function walkthrough(run) {
     await click('轮询池')
     await page.getByRole('switch').first().waitFor()
     await capture('pool-settings')
-    await page
-      .getByRole('dialog', { name: '设置', exact: true })
-      .getByRole('button', { name: '完成', exact: true })
-      .click()
+    await finishSettings(page)
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
     await click('我的 Bot')
     const box = page.getByRole('textbox', { name: '向小汐发送消息' })
@@ -684,10 +679,7 @@ export async function walkthrough(run) {
     await page.locator('.library-settings input').check()
     await capture('agent-add')
     await click('接入 OpenCode')
-    await page
-      .getByRole('dialog', { name: '设置', exact: true })
-      .getByRole('button', { name: '完成', exact: true })
-      .click()
+    await finishSettings(page)
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
     await click('Orbit Web ' + orbit)
     await settled(page)
@@ -769,10 +761,7 @@ export async function walkthrough(run) {
     await combo(page, 'Markdown 文档').click()
     await page.getByRole('option', { name: 'Visual Studio Code' }).click()
     await capture('tools')
-    await page
-      .getByRole('dialog', { name: '设置', exact: true })
-      .getByRole('button', { name: '完成', exact: true })
-      .click()
+    await finishSettings(page)
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
     await settled(page)
     const box = page.getByRole('textbox', { name: '消息草稿' })

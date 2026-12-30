@@ -261,9 +261,10 @@ function AgentSettings({
 }
 
 export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t: Theme) => void }) {
-  const [original] = useState(() => settingsDraft(nav.state, nav.prefs))
+  const [original, baseline] = useState(() => settingsDraft(nav.state, nav.prefs))
   const [draft, set] = useState(original)
   const decoration = useSceneDraft()
+  const [seenAgent, rememberAgent] = useState(false)
   const [page, choose] = useState<Page>(nav.panel === 'profile' ? '个人资料' : '常规')
   const { desktop, apps, continuousSummary } = draft
   const { busy, close } = nav
@@ -314,16 +315,22 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
   }
   return (
     <SettingsFrame
+      dirty={changed || decoration.dirty}
       page={page}
-      choose={choose}
+      choose={(p) => {
+        if (p === 'Agent 与模型') rememberAgent(true)
+        choose(p)
+      }}
       displayName={desktop.displayName}
       busy={busy || decoration.loading}
       close={close}
       reset={reset}
       invalid={invalid}
       disabled={nav.disabled}
-      done={() => {
-        if (decoration.commit()) nav.applySettings(original, draft)
+      done={async (leave) => {
+        if (!decoration.commit() || !(await nav.applySettings(original, draft, leave))) return false
+        baseline(draft)
+        return true
       }}
     >
       {page === '常规' && (
@@ -403,7 +410,11 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
           </p>
         </>
       )}
-      {page === 'Agent 与模型' && <AgentSettings nav={nav} draft={draft} update={update} />}
+      {(seenAgent || page === 'Agent 与模型') && (
+        <div hidden={page !== 'Agent 与模型'}>
+          <AgentSettings nav={nav} draft={draft} update={update} />
+        </div>
+      )}
       {page === '项目与会话' && (
         <>
           <h3>会话偏好</h3>
@@ -464,7 +475,7 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
           <div className="pref-about">
             <img src={brand} width="72" alt="" />
             <h2>Argus</h2>
-            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.187'} · Mock</small>
+            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.188'} · Mock</small>
           </div>
           <div className="pref-group">
             <Row title="本地演示" note="使用预设数据演示对话、工具记录与代码变更。">

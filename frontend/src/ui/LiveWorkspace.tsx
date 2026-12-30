@@ -2018,6 +2018,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       )}
       {(dialog === 'settings' || dialog === 'profile') && (
         <LiveSettings
+          projects={projects.filter((p) => !p.Hidden)}
           initial={dialog === 'profile' ? '个人资料' : undefined}
           preferences={preferences}
           save={(p) => {

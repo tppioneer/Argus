@@ -1,3 +1,4 @@
+import { finishSettings } from './finish-settings.mjs'
 import { checkSessionMenu } from './session-menu-journey.mjs'
 import { checkCatalog } from './catalog-journey.mjs'
 import { checkSettings } from './settings-journey.mjs'
@@ -21,10 +22,7 @@ export async function historyPreview(run) {
     await page.getByRole('button', { name: /Agent 与模型/ }).click()
     await page.locator('.library-settings input').check()
     await click('接入 OpenCode')
-    await page
-      .getByRole('dialog', { name: '设置', exact: true })
-      .getByRole('button', { name: '完成', exact: true })
-      .click()
+    await finishSettings(page)
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
     await page.locator('.category button').last().click()
     const original = (await checkpoint(page)).sessions

@@ -44,7 +44,7 @@ export function DesktopFrame({ children, ...header }: HeaderProps & { children: 
         !e.altKey &&
         !e.repeat &&
         !e.isComposing &&
-        !document.querySelector('dialog[open]') &&
+        !document.querySelector('dialog[open], .settings-page') &&
         !frame.current?.hidden
       ) {
         const button = frame.current?.querySelector<HTMLButtonElement>('.rail-search:enabled')

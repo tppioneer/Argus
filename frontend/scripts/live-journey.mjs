@@ -1,3 +1,4 @@
+import { finishSettings } from './finish-settings.mjs'
 import { startSession } from './project-create.mjs'
 import { createInterface } from 'node:readline'
 import { execFileSync, spawn } from 'node:child_process'
@@ -11,7 +12,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 
 async function verifyChatBody(locator) {
-  const metrics = await locator.evaluate(el => {
+  const metrics = await locator.evaluate((el) => {
     const style = getComputedStyle(el)
     return [style.fontSize, style.lineHeight]
   })
@@ -22,11 +23,15 @@ async function verifyBotMenu(page, capture, withHistory) {
   const parent = page.locator('.project-bots .bot-options')
   const buttons = parent.locator('button')
   await buttons.last().waitFor()
-  const rows = await buttons.evaluateAll((items) => items.map((item) => {
-    const { width, height } = item.getBoundingClientRect()
-    const { left } = item.querySelector('.dropdown-name, span:not(.divider)').getBoundingClientRect()
-    return [width, height, left]
-  }))
+  const rows = await buttons.evaluateAll((items) =>
+    items.map((item) => {
+      const { width, height } = item.getBoundingClientRect()
+      const { left } = item
+        .querySelector('.dropdown-name, span:not(.divider)')
+        .getBoundingClientRect()
+      return [width, height, left]
+    }),
+  )
   assert.equal(rows.length, withHistory ? 3 : 2)
   for (const row of rows) assert.deepEqual(row, rows[0])
   await capture(withHistory ? 'codex-bot-actions' : 'codex-bot-actions-empty')
@@ -54,8 +59,10 @@ export async function liveJourney(run) {
   const botGate = new Promise((done) => {
     finishDiscussion = done
   })
-  const opening = "## 两张单可以合并排查\n\n共同点是**从详情返回列表**后，原有的筛选条件丢失。"
-  const reply = opening + "\n\n| 问题单 | 复现路径 | 需要核对 |\n| --- | --- | --- |\n| 25761001 | 查看详情后返回 | 筛选条件是否恢复 |\n| 25761006 | 搜索后进入详情再返回 | 搜索词是否保留 |\n\n### 建议先看这两处\n\n1. 进入详情前，记录列表的 `filter` 和 `page`。\n2. 返回列表后，对比地址栏参数与首次请求的参数。\n\n> 两张单的现象相似，是否同一根因还需要验证。\n\n```ts\nconst query = new URLSearchParams(location.search)\nconst filter = query.get('filter')\n```"
+  const opening = '## 两张单可以合并排查\n\n共同点是**从详情返回列表**后，原有的筛选条件丢失。'
+  const reply =
+    opening +
+    "\n\n| 问题单 | 复现路径 | 需要核对 |\n| --- | --- | --- |\n| 25761001 | 查看详情后返回 | 筛选条件是否恢复 |\n| 25761006 | 搜索后进入详情再返回 | 搜索词是否保留 |\n\n### 建议先看这两处\n\n1. 进入详情前，记录列表的 `filter` 和 `page`。\n2. 返回列表后，对比地址栏参数与首次请求的参数。\n\n> 两张单的现象相似，是否同一根因还需要验证。\n\n```ts\nconst query = new URLSearchParams(location.search)\nconst filter = query.get('filter')\n```"
   let finishBatch
   const lastTwo = new Promise((done) => {
     finishBatch = done
@@ -66,7 +73,8 @@ export async function liveJourney(run) {
 25761013 附件预览。文件下载正常，内嵌预览空白，浏览器提示 X-Frame-Options 为 DENY。
 25761014 消息通知。同一条业务消息出现两次，两个通知的事件编号相同。
 25761015 报表排序。金额 100 排在 20 前面，接口返回的金额字段是字符串。`
-  const selectedRequest = '我勾着的三件现在就分头查吧，剩下两件留到下次。每件只根据现有描述给出证据、可能原因和一个验证办法，不改文件。'
+  const selectedRequest =
+    '我勾着的三件现在就分头查吧，剩下两件留到下次。每件只根据现有描述给出证据、可能原因和一个验证办法，不改文件。'
   const analyses = [
     ['SameSite 被拒', '浏览器未保存会话 Cookie', '对照登录响应和刷新请求的 Cookie'],
     ['请求缺少 page', '返回时未恢复页码', '对比返回前后请求参数'],
@@ -110,9 +118,18 @@ export async function liveJourney(run) {
     const arrange = payload.includes('本次：25761011 登录回跳')
     const chosen = payload.includes('本次：' + selectedRequest)
     const checking = payload.includes('本次：现在还有哪些任务在执行')
-    const inquiry = checking || single || arrange || chosen || report || follow || dispatch || payload.includes('本次：前一批的分析进度')
+    const inquiry =
+      checking ||
+      single ||
+      arrange ||
+      chosen ||
+      report ||
+      follow ||
+      dispatch ||
+      payload.includes('本次：前一批的分析进度')
     const n = inquiry ? 0 : ++calls
-    const groups = n === 17 ? [[1, 2]] : n === 9 ? [[1, 6], [2], [3], [4, 5]] : [[1, 6], [2], [3], [4], [5]]
+    const groups =
+      n === 17 ? [[1, 2]] : n === 9 ? [[1, 6], [2], [3], [4, 5]] : [[1, 6], [2], [3], [4], [5]]
     let sample =
       n === 9 || n === 10 || n === 17
         ? JSON.stringify({
@@ -126,139 +143,211 @@ export async function liveJourney(run) {
               Reason: '按复现路径分组',
             })),
           })
-        : n === 16 ? reply : n >= 11
-          ? [
-              '已核对来源并完成只读分析。',
-              '',
-              '## 核对结果',
-              '',
-              '| 操作 | 预期 |',
-              '| --- | --- |',
-              '| 返回列表 | 保留原筛选条件 |',
-              '',
-              '### 复现步骤',
-              '',
-              '1. 打开详情',
-              '2. 返回列表',
-              '',
-              '```js',
-              'restore(filter)',
-              '```',
-              '',
-              '回归样例 · 每轮通过的检查项',
-              '',
-              '```chart',
-              '[2, 4, 3, 5, 6, 7]',
-              '```',
-            ].join('\n')
-          : n >= 7
-            ? JSON.stringify({
-                summary: '将误用的减法改成加法，保留两个参数。',
-                verification: '运行项目中的求和测试。',
-                content: 'module.exports = (a,b) => a+b;\n',
-              })
-            : [
-                '正在整理登录超时的排查步骤',
-                '先检查网关响应时间，再核对登录服务的超时设置。',
-                '验证登录超时后的重试提示',
-                '补充检查重试次数和用户提示是否一致。',
-              ][n - 1] || '已收到。'
+        : n === 16
+          ? reply
+          : n >= 11
+            ? [
+                '已核对来源并完成只读分析。',
+                '',
+                '## 核对结果',
+                '',
+                '| 操作 | 预期 |',
+                '| --- | --- |',
+                '| 返回列表 | 保留原筛选条件 |',
+                '',
+                '### 复现步骤',
+                '',
+                '1. 打开详情',
+                '2. 返回列表',
+                '',
+                '```js',
+                'restore(filter)',
+                '```',
+                '',
+                '回归样例 · 每轮通过的检查项',
+                '',
+                '```chart',
+                '[2, 4, 3, 5, 6, 7]',
+                '```',
+              ].join('\n')
+            : n >= 7
+              ? JSON.stringify({
+                  summary: '将误用的减法改成加法，保留两个参数。',
+                  verification: '运行项目中的求和测试。',
+                  content: 'module.exports = (a,b) => a+b;\n',
+                })
+              : [
+                  '正在整理登录超时的排查步骤',
+                  '先检查网关响应时间，再核对登录服务的超时设置。',
+                  '验证登录超时后的重试提示',
+                  '补充检查重试次数和用户提示是否一致。',
+                ][n - 1] || '已收到。'
     const message = { id: 'msg_' + n, type: 'message', role: 'assistant', content: [] }
     const response = { id: 'resp_' + n, status: 'in_progress', output: [] }
     res.writeHead(200, { 'Content-Type': 'text/event-stream' })
     const emit = (type, fields) =>
       res.write('event: ' + type + '\ndata: ' + JSON.stringify({ type, ...fields }) + '\n\n')
     emit('response.created', { response })
-    const callMCP=(name,args)=>{
-      const tool = {type:'function_call',namespace:'mcp__argus',name,call_id:'call_'+name,arguments:JSON.stringify(args)}
-      emit('response.output_item.done',{output_index:0,item:tool})
-      emit('response.completed',{response:{...response,status:'completed',output:[tool]}})
+    const callMCP = (name, args) => {
+      const tool = {
+        type: 'function_call',
+        namespace: 'mcp__argus',
+        name,
+        call_id: 'call_' + name,
+        arguments: JSON.stringify(args),
+      }
+      emit('response.output_item.done', { output_index: 0, item: tool })
+      emit('response.completed', { response: { ...response, status: 'completed', output: [tool] } })
       if (!inquiry) calls--
       res.end()
     }
-    if(checking) {
-      if (!payload.includes('call_get_task_status')) return callMCP('get_task_status',{})
-      sample='已按当前快照核对进度。'
+    if (checking) {
+      if (!payload.includes('call_get_task_status')) return callMCP('get_task_status', {})
+      sample = '已按当前快照核对进度。'
     } else if (single || arrange || chosen) {
       const input = JSON.parse(payload).input
-      const prompt = input.flatMap(it=>it.content||[]).find(x=>x.text?.includes('本轮输入与快照：')).text
+      const prompt = input
+        .flatMap((it) => it.content || [])
+        .find((x) => x.text?.includes('本轮输入与快照：')).text
       const view = JSON.parse(prompt.split('本轮输入与快照：').at(-1).split('\n本次：')[0])
       const instruction = prompt.split('\n本次：').at(-1)
-      const toolResponse = name => input.find(x=>x.type==='function_call_output' && x.call_id==='call_'+name)
+      const toolResponse = (name) =>
+        input.find((x) => x.type === 'function_call_output' && x.call_id === 'call_' + name)
       if (!chosen && !toolResponse('create_tasks')) {
-        const names = single ? ['导出超时'] : ['登录回跳','列表分页','附件预览','消息通知','报表排序']
-        const Tasks = names.map((Title,i)=>({Title,Reason:'独立问题',Sources:[i+1],Facts:single ? [] : [fiveIssues.split('\n')[i].split('请把这五单')[0]],Checks:['核对'+Title],Depends:[],Options:[],Question:''}))
-        return callMCP('create_tasks',{source:'current',Tasks})
+        const names = single
+          ? ['导出超时']
+          : ['登录回跳', '列表分页', '附件预览', '消息通知', '报表排序']
+        const Tasks = names.map((Title, i) => ({
+          Title,
+          Reason: '独立问题',
+          Sources: [i + 1],
+          Facts: single ? [] : [fiveIssues.split('\n')[i].split('请把这五单')[0]],
+          Checks: ['核对' + Title],
+          Depends: [],
+          Options: [],
+          Question: '',
+        }))
+        return callMCP('create_tasks', { source: 'current', Tasks })
       }
       if (arrange) {
-        sample='分工已拟好，勾选要先看的问题。'
+        sample = '分工已拟好，勾选要先看的问题。'
       } else if (!toolResponse('dispatch_tasks')) {
         // Codex serializes structured MCP results as a single timing-prefixed
         // string and plain content as input_text blocks. Read the actual reply.
         let plan = view.plan
         if (single) {
           const { output } = toolResponse('create_tasks')
-          const text = typeof output === 'string' ? output : output.map(x => x.text).join('\n')
+          const text = typeof output === 'string' ? output : output.map((x) => x.text).join('\n')
           plan = JSON.parse(text.slice(text.indexOf('{')))
         }
         if (single) assert.ok(plan.directReadEligible)
         assert.equal(plan.selectedTaskIds.length, single ? 1 : 3)
-        return callMCP('dispatch_tasks',{instruction,analysisRequest:chosen ? selectedRequest.split('。')[1] : '',intentRef:view.intentRef,selectedTaskIds:plan.selectedTaskIds,
-          batchId:single ? plan.batchId : plan.id,planRevision:plan.revision})
+        return callMCP('dispatch_tasks', {
+          instruction,
+          analysisRequest: chosen ? selectedRequest.split('。')[1] : '',
+          intentRef: view.intentRef,
+          selectedTaskIds: plan.selectedTaskIds,
+          batchId: single ? plan.batchId : plan.id,
+          planRevision: plan.revision,
+        })
       } else {
-        sample='已收到派发回执。'
+        sample = '已收到派发回执。'
       }
     } else if (report) {
       // Reference only indices in this wake. The instructions describe all possible states.
-      const reportPrompt = JSON.parse(payload).input.flatMap(it => it.content || [])
-        .find(part => part.text?.includes('ARGUS_EVIDENCE_V1')).text
-      if (reportPrompt.includes('消息通知') && reportPrompt.includes('报表排序')) assert.match(reportPrompt,/用户主动排除/)
-      const sources = JSON.parse(reportPrompt.split('\n').find(line => line.startsWith('[{')))
-      const refs = sources.filter(item => item.state !== 'needs_review').map(item => item.index)
+      const reportPrompt = JSON.parse(payload)
+        .input.flatMap((it) => it.content || [])
+        .find((part) => part.text?.includes('ARGUS_EVIDENCE_V1')).text
+      if (reportPrompt.includes('消息通知') && reportPrompt.includes('报表排序'))
+        assert.match(reportPrompt, /用户主动排除/)
+      const sources = JSON.parse(reportPrompt.split('\n').find((line) => line.startsWith('[{')))
+      const refs = sources.filter((item) => item.state !== 'needs_review').map((item) => item.index)
       assert.ok(sources.length)
       const findings = refs.length
         ? [{ kind: 'inference', text: '现有线索可作为**排查起点**，尚不足以确认根因。', refs }]
         : []
-      sample = JSON.stringify({ findings: [
-        ...findings,
-        { kind: 'gap', text: '尚无修复后的回归结果。', refs: [1] },
-        { kind: 'next', text: '先核对复现步骤，再确定修改范围。', refs: [1] },
-      ] })
+      sample = JSON.stringify({
+        findings: [
+          ...findings,
+          { kind: 'gap', text: '尚无修复后的回归结果。', refs: [1] },
+          { kind: 'next', text: '先核对复现步骤，再确定修改范围。', refs: [1] },
+        ],
+      })
     } else if (follow) {
       if (!payload.includes('call_continue_task')) {
-        const text=JSON.parse(payload).input.flatMap(it=>it.content||[]).find(x=>x.text?.includes('本轮输入与快照：')).text
-        const {intentRef,plan}=JSON.parse(text.split('本轮输入与快照：').at(-1).split('\n本次：')[0])
-        const task=plan.tasks[0]
-        return callMCP('continue_task',{messageRef:intentRef,batchId:plan.id,revision:plan.revision,taskId:task.id,executionId:task.executionId,sessionId:task.sessionId})
+        const text = JSON.parse(payload)
+          .input.flatMap((it) => it.content || [])
+          .find((x) => x.text?.includes('本轮输入与快照：')).text
+        const { intentRef, plan } = JSON.parse(
+          text.split('本轮输入与快照：').at(-1).split('\n本次：')[0],
+        )
+        const task = plan.tasks[0]
+        return callMCP('continue_task', {
+          messageRef: intentRef,
+          batchId: plan.id,
+          revision: plan.revision,
+          taskId: task.id,
+          executionId: task.executionId,
+          sessionId: task.sessionId,
+        })
       }
-      sample='复现条件已关联。'
+      sample = '复现条件已关联。'
     } else if (dispatch) {
       if (!payload.includes('call_dispatch_tasks')) {
-        const text=JSON.parse(payload).input.flatMap(it=>it.content||[]).find(x=>x.text?.includes('本轮输入与快照：')).text
-        const {intentRef,plan}=JSON.parse(text.split('本轮输入与快照：').at(-1).split('\n本次：')[0])
-        return callMCP('dispatch_tasks',{intentRef,selectedTaskIds:plan.selectedTaskIds,batchId:plan.id,planRevision:plan.revision,instruction:'照刚刚那份安排去查吧'})
+        const text = JSON.parse(payload)
+          .input.flatMap((it) => it.content || [])
+          .find((x) => x.text?.includes('本轮输入与快照：')).text
+        const { intentRef, plan } = JSON.parse(
+          text.split('本轮输入与快照：').at(-1).split('\n本次：')[0],
+        )
+        return callMCP('dispatch_tasks', {
+          intentRef,
+          selectedTaskIds: plan.selectedTaskIds,
+          batchId: plan.id,
+          planRevision: plan.revision,
+          instruction: '照刚刚那份安排去查吧',
+        })
       }
       if (!payload.includes('call_wait_for_tasks')) {
-        const text=JSON.parse(payload).input.flatMap(it=>it.content||[]).find(x=>x.text?.includes('本轮输入与快照：')).text
-        const {plan}=JSON.parse(text.split('本轮输入与快照：').at(-1).split('\n本次：')[0])
-        return callMCP('wait_for_tasks',{batchId:plan.id,planRevision:plan.version,condition:'results',taskIds:plan.selectedTaskIds})
+        const text = JSON.parse(payload)
+          .input.flatMap((it) => it.content || [])
+          .find((x) => x.text?.includes('本轮输入与快照：')).text
+        const { plan } = JSON.parse(text.split('本轮输入与快照：').at(-1).split('\n本次：')[0])
+        return callMCP('wait_for_tasks', {
+          batchId: plan.id,
+          planRevision: plan.version,
+          condition: 'results',
+          taskIds: plan.selectedTaskIds,
+        })
       }
       assert.ok(payload.includes('subscriptionId'))
-      sample='已提交给独立执行队列。'
+      sample = '已提交给独立执行队列。'
     } else if (inquiry) {
       if (!payload.includes('call_get_task_status')) return callMCP('get_task_status', {})
-      sample='已核对任务记录。'
+      sample = '已核对任务记录。'
     }
-    if ([9,10,17].includes(n)) {
-      if (!payload.includes('call_create_tasks')) return callMCP('create_tasks',{source:n===17?'previous':n===10?'plan':'current',...JSON.parse(sample)})
-      sample='建议分工已生成，请核对所选任务。'
+    if ([9, 10, 17].includes(n)) {
+      if (!payload.includes('call_create_tasks'))
+        return callMCP('create_tasks', {
+          source: n === 17 ? 'previous' : n === 10 ? 'plan' : 'current',
+          ...JSON.parse(sample),
+        })
+      sample = '建议分工已生成，请核对所选任务。'
     }
-    if (n===16) {
+    if (n === 16) {
       if (!payload.includes('call_workers')) {
         assert.ok(payload.includes('mcp__argus'))
-        const tool = {type:'function_call',namespace:'mcp__argus',name:'list_agents',call_id:'call_workers',arguments:'{}'}
-        emit('response.output_item.done',{output_index:0,item:tool})
-        emit('response.completed',{response:{...response,status:'completed',output:[tool]}})
+        const tool = {
+          type: 'function_call',
+          namespace: 'mcp__argus',
+          name: 'list_agents',
+          call_id: 'call_workers',
+          arguments: '{}',
+        }
+        emit('response.output_item.done', { output_index: 0, item: tool })
+        emit('response.completed', {
+          response: { ...response, status: 'completed', output: [tool] },
+        })
         calls--
         res.end()
         return
@@ -302,12 +391,19 @@ export async function liveJourney(run) {
         if (expectRequest) assert.ok(payload.includes('每件只根据现有描述'))
         assigned.push(ids[0])
         const [fact, cause, check] = analyses[index]
-        sample = '证据：' + fact + '\n可能原因：' + cause + '\n验证办法：' + check +
+        sample =
+          '证据：' +
+          fact +
+          '\n可能原因：' +
+          cause +
+          '\n验证办法：' +
+          check +
           (reviewReceipt && index === 0
             ? '\n只完成了分工规划，等待确认后再推进。\n分析状态：待核对'
             : '\n分析状态：已分析')
       } else {
-        sample += '\n\n证据：返回后筛选丢失\n可能原因：状态未恢复\n验证办法：对照返回参数\n分析状态：已分析'
+        sample +=
+          '\n\n证据：返回后筛选丢失\n可能原因：状态未恢复\n验证办法：对照返回参数\n分析状态：已分析'
       }
     }
     emit('response.output_item.added', { item: message, output_index: 0 })
@@ -448,7 +544,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
     await page.keyboard.press('Escape')
     const probe = await page.evaluate(async (force) => {
       const rows = await window.wails.Call.ByName(
-        'argus.local/desktop/internal/live.Service.ScanAgent', 'codex', '', force,
+        'argus.local/desktop/internal/live.Service.ScanAgent',
+        'codex',
+        '',
+        force,
       )
       return { ...rows[0]?.ModelProbe, fixedLevels: rows[0]?.Reasoning?.['gpt-5.4']?.length ?? 0 }
     }, force)
@@ -462,6 +561,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
     const button = (name) => page.getByRole('button', { name, exact: true })
     await button('使用默认目录').waitFor()
     await button('设置').click()
+    await button('Agent 与模型').click()
     const access = page.getByRole('button', { name: 'Codex 详情', exact: true })
     await access.waitFor()
     await page
@@ -477,7 +577,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await diagnostics.locator('summary').first().click()
     await detected(page)
     if (capture) {
-      const dialog = page.getByRole('dialog', { name: '设置', exact: true })
+      const dialog = page.getByRole('region', { name: '设置', exact: true })
       const tab = (name) => dialog.getByRole('button', { name, exact: true })
       await tab('指定 CLI 路径').waitFor()
       await capture('codex-live-agents')
@@ -517,6 +617,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         const fits = await dialog.evaluate((el) => {
           const body = el.querySelector('.pref-scroll')
           const button = el.querySelector('footer .primary')
+          if (!button)
+            return body.scrollWidth === body.clientWidth && el.getBoundingClientRect().top === 46
           const gap = el.getBoundingClientRect().bottom - button.getBoundingClientRect().bottom
           return body.scrollWidth === body.clientWidth && gap > 0 && gap <= 20
         })
@@ -562,6 +664,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       )
     }
     await page.keyboard.press('Escape')
+    if (await button('放弃修改').isVisible()) await button('放弃修改').click()
     await button('使用默认目录').click()
     await page.locator('.draft .fixed-agent').waitFor()
     assert.equal(await page.locator('.agent-device').count(), 0)
@@ -616,10 +719,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.equal(await page.locator('.agent-device').count(), 0)
       assert.equal(calls, 0)
       await capture('codex-settings')
-      await page
-        .getByRole('dialog', { name: '设置', exact: true })
-        .getByRole('button', { name: '完成', exact: true })
-        .click()
+      await finishSettings(page)
       await page.getByRole('dialog').waitFor({ state: 'hidden' })
       const input = await enter(page, capture)
       await capture('codex-start')
@@ -658,7 +758,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await effort.click()
       await levels.getByTitle('高', { exact: true }).click()
       assert.equal(await effort.innerText(), '高')
-      await levels.getByText(/个模型支持/).first().waitFor()
+      await levels
+        .getByText(/个模型支持/)
+        .first()
+        .waitFor()
       await capture('codex-effort-auto')
       await effort.press('Escape')
       await picker.click()
@@ -672,14 +775,14 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         await slider.press('ArrowRight')
         const first = await levels.locator('.effort-dot').first().boundingBox()
         const last = await levels.locator('.effort-dot').last().boundingBox()
-        await page.mouse.move(first.x+first.width/2,first.y+first.height/2)
+        await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2)
         await page.mouse.down()
-        await page.mouse.move(last.x+last.width/2,last.y+last.height/2,{steps:16})
+        await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2, { steps: 16 })
         await page.mouse.up()
-        assert.equal(await effort.innerText(),'持续')
+        assert.equal(await effort.innerText(), '持续')
         await capture('codex-effort-native')
-        await levels.getByRole('button',{name:'恢复默认'}).click()
-        assert.equal(await effort.innerText(),'默认')
+        await levels.getByRole('button', { name: '恢复默认' }).click()
+        assert.equal(await effort.innerText(), '默认')
         await effort.press('Escape')
         await picker.click()
       }
@@ -687,9 +790,9 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.equal(await effort.innerText(), '默认')
       // Check rendered width too. A clipped label still has the expected innerText.
       assert(
-        await effort.locator('.dropdown-name').evaluate(
-          (el) => el.clientWidth > 0 && el.scrollWidth <= el.clientWidth,
-        ),
+        await effort
+          .locator('.dropdown-name')
+          .evaluate((el) => el.clientWidth > 0 && el.scrollWidth <= el.clientWidth),
       )
       await capture('codex-context-waiting')
       assert.equal(await picker.innerText(), 'gpt-5.4')
@@ -700,7 +803,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await capture('codex-sync-projects')
       await click('取消')
       await click('项目管理')
-      await page.getByRole('dialog', { name: '项目管理' }).getByRole('button', { name: '打开本地项目' }).click()
+      await page
+        .getByRole('dialog', { name: '项目管理' })
+        .getByRole('button', { name: '打开本地项目' })
+        .click()
       const form = page.getByRole('dialog', { name: '新建项目', exact: true })
       await form.getByRole('textbox', { name: '名称' }).fill('Slate Desktop')
       await form.getByRole('button', { name: '六边形' }).click()
@@ -821,7 +927,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.equal(await input.inputValue(), '核对登录超时提示\n' + queued)
       await input.fill('核对登录超时提示')
       await page.locator('.question-ticks').hover()
-      await page.locator('.question-panel [aria-current=true]').filter({ hasText: queued }).waitFor()
+      await page
+        .locator('.question-panel [aria-current=true]')
+        .filter({ hasText: queued })
+        .waitFor()
       await page.locator('.back-latest').click()
       assert.equal(await input.inputValue(), '核对登录超时提示')
       assert.equal(calls, 3)
@@ -843,7 +952,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('.project-page .session-row').first().waitFor()
       const columns = page.locator('.project-page .columns > span')
       assert.equal(await columns.count(), 5)
-      assert.equal(await columns.last().innerText(),'操作')
+      assert.equal(await columns.last().innerText(), '操作')
       await capture('codex-project-page')
       await page.locator('.project-page .session-row').first().click()
       await click('项目管理')
@@ -858,7 +967,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await capture('codex-system')
       await page.emulateMedia({ forcedColors: 'none', colorScheme: 'light' })
       await click('设置')
-      const dialog = page.getByRole('dialog', { name: '设置' })
+      await click('Agent 与模型')
+      const dialog = page.getByRole('region', { name: '设置' })
       await click('Codex 详情')
       await dialog.locator('.product-diagnostics > summary').click()
       await dialog.getByText('流式回复', { exact: true }).waitFor()
@@ -869,12 +979,14 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await dialog.getByText('服务商限流', { exact: true }).waitFor()
       await capture('codex-focus-settings')
       await page.keyboard.press('Escape')
+      await click('返回工作区')
       await dialog.waitFor({ state: 'hidden' })
     })
     if (checkArchive) await fixtureArchive(true)
     await run(async (page, click, capture) => {
       page.setDefaultTimeout(30000)
-      if (await page.locator('[data-source=mock]').count()) await page.locator('button.mock').click()
+      if (await page.locator('[data-source=mock]').count())
+        await page.locator('button.mock').click()
       await click('使用默认目录')
       await page.locator('.draft .fixed-agent').waitFor()
       await inspectEffort(page, capture, 'cold')
@@ -892,7 +1004,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       const recover = footer.getByRole('button', { name: '恢复连接', exact: true })
       await page.locator('.composer').getByText('权限待核对', { exact: true }).waitFor()
       await recover.waitFor()
-      await page.getByText('当前为本地历史，发送消息时将自动恢复连接。',{exact:true}).waitFor()
+      await page.getByText('当前为本地历史，发送消息时将自动恢复连接。', { exact: true }).waitFor()
       await capture('codex-before-resume')
       if (checkArchive) {
         await recover.click()
@@ -902,8 +1014,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         await fixtureArchive(false)
         await click('重新核对')
         await page.locator('.live-bar[data-state="ready"]').waitFor()
-        await page.getByRole('combobox', {name:'更多会话操作'}).click()
-        await page.getByRole('option',{name:'断开连接'}).click()
+        await page.getByRole('combobox', { name: '更多会话操作' }).click()
+        await page.getByRole('option', { name: '断开连接' }).click()
         await recover.waitFor()
       }
       assert.equal(calls, 3)
@@ -938,10 +1050,18 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.mouse.move(x0 + 60, y0, { steps: 8 })
       await capture('codex-display-drag', true)
       await page.mouse.up()
-      await page.waitForFunction(x => document.querySelector('aside').getBoundingClientRect().width > x + 50, x0)
+      await page.waitForFunction(
+        (x) => document.querySelector('aside').getBoundingClientRect().width > x + 50,
+        x0,
+      )
       await grip.dblclick()
-      await page.waitForFunction(x => Math.abs(document.querySelector('aside').getBoundingClientRect().width - x) < 1, x0)
-      const permissions = page.locator('.composer').getByRole('combobox', { name: '会话权限', exact: true })
+      await page.waitForFunction(
+        (x) => Math.abs(document.querySelector('aside').getBoundingClientRect().width - x) < 1,
+        x0,
+      )
+      const permissions = page
+        .locator('.composer')
+        .getByRole('combobox', { name: '会话权限', exact: true })
       await permissions.click()
       const policies = page.getByRole('listbox', { name: '会话权限', exact: true })
       await policies.getByRole('option', { name: /默认权限/ }).waitFor()
@@ -1133,7 +1253,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       const captureBot = async (name) => {
         for (const colorScheme of ['dark', 'light']) {
           await page.emulateMedia({ colorScheme })
-          await page.waitForFunction((theme) => document.documentElement.dataset.theme === theme, colorScheme)
+          await page.waitForFunction(
+            (theme) => document.documentElement.dataset.theme === theme,
+            colorScheme,
+          )
           if (name === 'codex-bot-scope') {
             const fits = await page.locator('.delivery-approval').evaluate((form) => {
               const footer = form.nextElementSibling
@@ -1144,9 +1267,14 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
               form.scrollTop = form.scrollHeight
               const last = bounds(form.querySelector('.task-executor:last-child code'))
               form.scrollTop = 0
-              return form.scrollWidth <= form.clientWidth && last.bottom <= panel.bottom + 1 &&
-                last.top >= panel.top && panel.bottom <= note.top + 1 &&
-                note.bottom <= action.top && action.bottom <= innerHeight
+              return (
+                form.scrollWidth <= form.clientWidth &&
+                last.bottom <= panel.bottom + 1 &&
+                last.top >= panel.top &&
+                panel.bottom <= note.top + 1 &&
+                note.bottom <= action.top &&
+                action.bottom <= innerHeight
+              )
             })
             assert.ok(fits, 'All branches and the authorization note must remain readable')
           }
@@ -1157,13 +1285,16 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('新建 Bot')
       await page.getByLabel('Bot 名称').fill('巡检助手')
       await page.getByText('高级选项', { exact: true }).click()
-      assert.ok(await page.locator('.bot-editor + .review-actions').evaluate(el => {
-        const area = el.closest('dialog').getBoundingClientRect()
-        return [...el.querySelectorAll('button')].every(b => {
-          const r = b.getBoundingClientRect()
-          return r.top >= area.top && r.bottom <= area.bottom && r.right <= area.right
-        })
-      }), 'Bot form actions must remain visible when advanced options expand')
+      assert.ok(
+        await page.locator('.bot-editor + .review-actions').evaluate((el) => {
+          const area = el.closest('dialog').getBoundingClientRect()
+          return [...el.querySelectorAll('button')].every((b) => {
+            const r = b.getBoundingClientRect()
+            return r.top >= area.top && r.bottom <= area.bottom && r.right <= area.right
+          })
+        }),
+        'Bot form actions must remain visible when advanced options expand',
+      )
       await capture('codex-bot-create')
       await page.getByRole('button', { name: /固定规则/ }).click()
       await capture('codex-bot-permissions')
@@ -1183,7 +1314,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.equal(await page.locator('aside .active').count(), 1)
       assert.match(await page.locator('aside .active').innerText(), /我的 Bot/)
       await capture('codex-bot-home')
-      await page.locator('.project-bots > .review-bar').getByRole('button', { name: '历史对话', exact: true }).click()
+      await page
+        .locator('.project-bots > .review-bar')
+        .getByRole('button', { name: '历史对话', exact: true })
+        .click()
       await capture('codex-bot-history')
       await click('关闭面板')
       await click('更多操作')
@@ -1191,26 +1325,55 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('更多操作')
       await click('返回全部 Bot')
       await page.getByText('并发 0/3').waitFor()
-      assert.ok(await page.locator('.bot-more').first().evaluate(el => {
-        const tile = el.parentElement.querySelector('.wb-tile').getBoundingClientRect()
-        const r = el.getBoundingClientRect()
-        return r.right <= tile.right && r.left > tile.left && r.top >= tile.top && r.bottom <= tile.bottom
-      }), 'More actions must stay inside the Bot card')
+      assert.ok(
+        await page
+          .locator('.bot-more')
+          .first()
+          .evaluate((el) => {
+            const tile = el.parentElement.querySelector('.wb-tile').getBoundingClientRect()
+            const r = el.getBoundingClientRect()
+            return (
+              r.right <= tile.right &&
+              r.left > tile.left &&
+              r.top >= tile.top &&
+              r.bottom <= tile.bottom
+            )
+          }),
+        'More actions must stay inside the Bot card',
+      )
       await capture('codex-bot-gallery')
       await click('巡检助手 更多')
       const concurrency = page.getByRole('combobox', { name: '任务并发数' })
       await concurrency.click()
       const concurrencyMenu = page.locator('.bot-options .dropdown-menu')
       await concurrencyMenu.waitFor()
-      assert.deepEqual(await concurrencyMenu.getByRole('option').allTextContents(), ['1','2','3','4','5','6','7','8'])
-      assert.equal(await concurrencyMenu.locator('.dropdown-heading').count(),0)
-      assert(await concurrencyMenu.evaluate((el) => {
-        const panel = el.getBoundingClientRect()
-        const trigger = el.parentElement.querySelector('.dropdown-trigger').getBoundingClientRect()
-        return Math.min(Math.abs(panel.right - trigger.right), Math.abs(panel.left - trigger.left)) < 1 &&
-          Math.abs(panel.top - trigger.bottom - 6) < 1 &&
-          panel.left >= 7.5 && panel.right <= innerWidth - 7.5 && panel.bottom <= innerHeight - 7.5
-      }))
+      assert.deepEqual(await concurrencyMenu.getByRole('option').allTextContents(), [
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
+        '7',
+        '8',
+      ])
+      assert.equal(await concurrencyMenu.locator('.dropdown-heading').count(), 0)
+      assert(
+        await concurrencyMenu.evaluate((el) => {
+          const panel = el.getBoundingClientRect()
+          const trigger = el.parentElement
+            .querySelector('.dropdown-trigger')
+            .getBoundingClientRect()
+          return (
+            Math.min(Math.abs(panel.right - trigger.right), Math.abs(panel.left - trigger.left)) <
+              1 &&
+            Math.abs(panel.top - trigger.bottom - 6) < 1 &&
+            panel.left >= 7.5 &&
+            panel.right <= innerWidth - 7.5 &&
+            panel.bottom <= innerHeight - 7.5
+          )
+        }),
+      )
       await capture('codex-concurrency')
       await concurrency.press('End')
       await concurrencyMenu.locator('[role=option].highlighted').filter({ hasText: '8' }).waitFor()
@@ -1219,11 +1382,14 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await concurrency.click()
       for (const limit of ['2', '5', '3']) {
         await concurrencyMenu.getByRole('option', { name: limit, exact: true }).click()
-        await concurrency.filter({hasText: '任务并发数 ' + limit}).waitFor()
+        await concurrency.filter({ hasText: '任务并发数 ' + limit }).waitFor()
         if (limit !== '3') {
           await concurrency.click()
           await concurrencyMenu.waitFor()
-          assert.deepEqual(await concurrencyMenu.locator('[aria-selected=true]').allTextContents(), [limit])
+          assert.deepEqual(
+            await concurrencyMenu.locator('[aria-selected=true]').allTextContents(),
+            [limit],
+          )
         }
       }
       await concurrency.filter({ hasText: '任务并发数 3' }).waitFor()
@@ -1231,6 +1397,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('打开 巡检助手')
       assert.match(await draft.inputValue(), /^原草稿/)
       await click('设置')
+      await click('Agent 与模型')
       await click('轮询池')
       const pool = page.locator('.rotation-list')
       await pool.getByRole('switch', { name: 'gpt-5.4', exact: true }).waitFor()
@@ -1244,10 +1411,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       })
       await capture('codex-agent-pool')
       await capture('codex-bot-pool')
-      await page
-        .getByRole('dialog', { name: '设置', exact: true })
-        .getByRole('button', { name: '完成', exact: true })
-        .click()
+      await finishSettings(page)
       await page.getByRole('dialog').waitFor({ state: 'detached' })
       await draft.fill('#1050 搜索\n#1051 上传\n#1052 分页\n#1053 订单\n#1054 提交\n#1055 返回搜索')
       const beforeFiles = await draft.inputValue()
@@ -1280,23 +1444,26 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.equal(await draft.inputValue(), '拆分订单和提交')
       await draft.press('Enter')
       await page.getByText('6 条来源 · 5 项任务').waitFor()
-      await page.getByRole('button',{name:'派发 5 项分析'}).waitFor()
+      await page.getByRole('button', { name: '派发 5 项分析' }).waitFor()
       await capture('codex-bot-proposal')
       await click('核对授权')
-      const goals = page.getByRole('group', {name:'本次目标'})
-      assert.equal(await goals.getByRole('button',{name:'只分析'}).getAttribute('aria-pressed'),'true')
-      await goals.getByRole('button',{name:'修复并验证'}).click()
+      const goals = page.getByRole('group', { name: '本次目标' })
+      assert.equal(
+        await goals.getByRole('button', { name: '只分析' }).getAttribute('aria-pressed'),
+        'true',
+      )
+      await goals.getByRole('button', { name: '修复并验证' }).click()
       const ceiling = page.getByRole('combobox', { name: '交付去向' })
       assert.match(await ceiling.innerText(), /保留在工作树/)
       await ceiling.click()
       await capture('codex-scope-menu')
       await page.getByRole('option', { name: '创建 MR', exact: true }).click()
-      await page.getByRole('textbox',{name:'目标分支',exact:true}).fill('release/next')
+      await page.getByRole('textbox', { name: '目标分支', exact: true }).fill('release/next')
       await page.locator('.delivery-origin').filter({ hasText: 'origin.git' }).waitFor()
       await captureBot('codex-bot-scope')
-      assert.equal(await page.locator('.delivery-sources code').count(),5)
+      assert.equal(await page.locator('.delivery-sources code').count(), 5)
       await click('确认并派发 5 项')
-      await page.locator('.delegate-overview').filter({hasText:'按任务授权'}).waitFor()
+      await page.locator('.delegate-overview').filter({ hasText: '按任务授权' }).waitFor()
       await capture('codex-bot-plan')
       await page.locator('.bot-question').getByText('人工审核').waitFor()
       await captureBot('codex-bot-question')
@@ -1319,13 +1486,13 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         .getByText(/退款方式.*人工审核/)
         .first()
         .waitFor({ state: 'attached' })
-      assert.equal(await page.getByRole('button',{name:'开始分析'}).count(),0)
+      assert.equal(await page.getByRole('button', { name: '开始分析' }).count(), 0)
       await page.locator('.bot-waiting').waitFor()
       await captureBot('codex-bot-waiting')
-      const followProgress=page.getByLabel('任务目标',{exact:true})
+      const followProgress = page.getByLabel('任务目标', { exact: true })
       await followProgress.fill('现在还有哪些任务在执行？')
       await followProgress.press('Enter')
-      await page.locator('.bot-text').filter({hasText:'已按当前快照核对进度'}).last().waitFor()
+      await page.locator('.bot-text').filter({ hasText: '已按当前快照核对进度' }).last().waitFor()
       await capture('codex-bot-live-progress')
       await click('查看全部结果')
       const waitReports = async (count) =>
@@ -1358,15 +1525,18 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('.bot-insight').last().scrollIntoViewIfNeeded()
       await captureBot('codex-bot-summary')
       await click('核对交付结果')
-      const editTasks = page.getByRole('dialog', { name:'交付结果',exact:true })
-      await editTasks.getByText('release/next',{exact:false}).first().waitFor()
-      assert.equal(await editTasks.locator('.bt-result').count(),5)
-      assert.equal(await editTasks.getByRole('textbox').count(),0)
+      const editTasks = page.getByRole('dialog', { name: '交付结果', exact: true })
+      await editTasks.getByText('release/next', { exact: false }).first().waitFor()
+      assert.equal(await editTasks.locator('.bt-result').count(), 5)
+      assert.equal(await editTasks.getByRole('textbox').count(), 0)
       await captureBot('codex-bot-modifications')
       await page.keyboard.press('Escape')
-      await editTasks.waitFor({state:'detached'})
-      await page.locator('.project-bots > .review-bar').getByRole('button', {name:'项目任务'}).click()
-      await page.locator('.bot-drawer').getByRole('button', { name:'活动记录' }).click()
+      await editTasks.waitFor({ state: 'detached' })
+      await page
+        .locator('.project-bots > .review-bar')
+        .getByRole('button', { name: '项目任务' })
+        .click()
+      await page.locator('.bot-drawer').getByRole('button', { name: '活动记录' }).click()
       await page.locator('.bot-events article').first().waitFor()
       await capture('codex-bot-activity')
       await click('关闭面板')
@@ -1505,36 +1675,46 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('.project-bots .bot-options').getByText('回收空间').waitFor()
       await verifyBotMenu(page, capture, true)
       await click('更多操作')
-      await page.locator('.project-bots > .review-bar').getByRole('button',{name:'新对话',exact:true}).click()
+      await page
+        .locator('.project-bots > .review-bar')
+        .getByRole('button', { name: '新对话', exact: true })
+        .click()
       await page.locator('.project-bots .relay-welcome').waitFor()
-      await page.getByLabel('任务目标', {exact:true}).fill('前一批的分析进度如何？')
-      await page.getByLabel('任务目标', {exact:true}).press('Enter')
-      await page.locator('.bot-text').filter({hasText:'项目任务记录'}).first().waitFor()
+      await page.getByLabel('任务目标', { exact: true }).fill('前一批的分析进度如何？')
+      await page.getByLabel('任务目标', { exact: true }).press('Enter')
+      await page.locator('.bot-text').filter({ hasText: '项目任务记录' }).first().waitFor()
       const progress = page.locator('.bot-query-results').last()
       assert.equal(await progress.locator(':scope > div').count(), 5)
       assert.doesNotMatch(await progress.innerText(), /```|## 核对结果/)
-      const positions = await progress.locator(':scope > div').evaluateAll((items) =>
-        items.map((item) => item.getBoundingClientRect().top),
-      )
+      const positions = await progress
+        .locator(':scope > div')
+        .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top))
       assert.ok(positions.every((y, i) => i === 0 || y > positions[i - 1]))
       await capture('codex-bot-progress')
-      await page.locator('.project-bots > .review-bar').getByRole('button',{name:'新对话',exact:true}).click()
+      await page
+        .locator('.project-bots > .review-bar')
+        .getByRole('button', { name: '新对话', exact: true })
+        .click()
       await page.locator('.project-bots .relay-welcome').waitFor()
       const botSend = async (text) => {
-        const prompt = page.getByLabel('任务目标', {exact:true})
+        const prompt = page.getByLabel('任务目标', { exact: true })
         await prompt.fill(text)
         await prompt.press('Enter')
       }
-      await botSend('先看看这两张单有没有重复，告诉我有哪些可用执行者，暂时别派任务。\n25761001 从详情返回列表丢失筛选条件\n25761006 返回列表后搜索条件清空')
+      await botSend(
+        '先看看这两张单有没有重复，告诉我有哪些可用执行者，暂时别派任务。\n25761001 从详情返回列表丢失筛选条件\n25761006 返回列表后搜索条件清空',
+      )
       const fragment = page.locator('.bot-text.bot-stream')
       await fragment.getByRole('heading', { name: '两张单可以合并排查' }).waitFor()
       assert.equal(await fragment.locator('strong').innerText(), '从详情返回列表')
-      await page.locator('.bot-tool-trace').filter({hasText:'list_agents'}).first().waitFor()
+      await page.locator('.bot-tool-trace').filter({ hasText: 'list_agents' }).first().waitFor()
       await verifyChatBody(page.locator('.bot-user').last())
       await verifyChatBody(fragment.locator('strong'))
       await capture('codex-bot-stream')
       finishDiscussion()
-      const answerMD = page.locator('.bot-text:not(.bot-stream)').filter({ hasText: '两张单可以合并排查' })
+      const answerMD = page
+        .locator('.bot-text:not(.bot-stream)')
+        .filter({ hasText: '两张单可以合并排查' })
       await answerMD.locator('.message-block').waitFor()
       assert.equal(await answerMD.count(), 1)
       assert.equal(await answerMD.locator('tbody tr').count(), 2)
@@ -1545,26 +1725,32 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       const bubble = page.locator('.bot-bubble').filter({ has: answerMD })
       await bubble.getByRole('button', { name: '复制 Markdown' }).click()
       await bubble.getByRole('button', { name: '已复制' }).waitFor()
-      assert.equal((await page.evaluate(() => window.wails.Clipboard.Text())).replaceAll('\r\n','\n'), reply)
+      assert.equal(
+        (await page.evaluate(() => window.wails.Clipboard.Text())).replaceAll('\r\n', '\n'),
+        reply,
+      )
       await bubble.getByRole('button', { name: '复制 Markdown' }).waitFor()
-      await answerMD.locator('h2').evaluate(el => el.scrollIntoView({ block: 'start' }))
+      await answerMD.locator('h2').evaluate((el) => el.scrollIntoView({ block: 'start' }))
       await capture('codex-bot-markdown')
-      await answerMD.locator('.message-block').evaluate(el => el.scrollIntoView({ block: 'end' }))
+      await answerMD.locator('.message-block').evaluate((el) => el.scrollIntoView({ block: 'end' }))
       await capture('codex-bot-markdown-code')
       await botSend('确认下发')
       await page.locator('.bot-plan').getByText('2 条来源 · 1 项任务').waitFor()
       await botSend('照刚刚那份安排去查吧')
-      await page.locator('.bot-plan').getByText('已完成分析', { exact:true }).first().waitFor()
+      await page.locator('.bot-plan').getByText('已完成分析', { exact: true }).first().waitFor()
       await page.locator('.bot-summary').last().waitFor()
       assert.equal(calls, 18)
-      await page.locator('.bot-tool-trace').filter({hasText:'dispatch_tasks'}).last().waitFor()
+      await page.locator('.bot-tool-trace').filter({ hasText: 'dispatch_tasks' }).last().waitFor()
       await capture('codex-bot-text-dispatch')
       await botSend('再补一个复现条件，25761001 在第二页返回也能复现')
-      await page.locator('.bot-tool-trace').filter({hasText:'continue_task'}).last().waitFor()
-      await page.locator('.bot-text').filter({hasText:'已关联原任务'}).last().waitFor()
+      await page.locator('.bot-tool-trace').filter({ hasText: 'continue_task' }).last().waitFor()
+      await page.locator('.bot-text').filter({ hasText: '已关联原任务' }).last().waitFor()
       await capture('codex-bot-follow')
       const freshTopic = async () => {
-        await page.locator('.project-bots > .review-bar').getByRole('button',{name:'新对话',exact:true}).click()
+        await page
+          .locator('.project-bots > .review-bar')
+          .getByRole('button', { name: '新对话', exact: true })
+          .click()
         await page.locator('.project-bots .relay-welcome').waitFor()
       }
       await freshTopic()
@@ -1572,49 +1758,67 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('.bot-insight').last().waitFor()
       await page.locator('.bot-insight button').first().scrollIntoViewIfNeeded()
       await capture('codex-bot-independent')
-      for (const method of ['button','text','review']) {
+      for (const method of ['button', 'text', 'review']) {
         await freshTopic()
         assigned.length = 0
         reviewReceipt = method === 'review'
         expectRequest = method !== 'button'
         await botSend(fiveIssues)
         const card = page.locator('.bot-plan').last()
-        await card.getByRole('button',{name:'调整分工',exact:true}).click()
+        await card.getByRole('button', { name: '调整分工', exact: true }).click()
         assert.equal(assigned.length, 0)
         await card.getByLabel('选择消息通知').uncheck()
         await card.getByLabel('选择报表排序').uncheck()
-        const send = card.getByRole('button',{name:'派发 3 项分析',exact:true})
+        const send = card.getByRole('button', { name: '派发 3 项分析', exact: true })
         await send.waitFor()
         if (method === 'button') await send.click()
         else await botSend(selectedRequest)
         const receipts = page.locator('.bot-summary').last()
-        await receipts.locator('.bot-insight .live-rich strong').filter({ hasText: '排查起点' }).waitFor()
-        const layout = await receipts.locator('.bot-finding').first().evaluate(row => {
-          const rect = selector => row.querySelector(selector).getBoundingClientRect()
-          const text = rect('.live-rich p')
-          return {
-            offset: Math.abs(text.top - rect('.finding-kind').top),
-            inline: rect('.finding-sources').top < text.bottom,
-            lines: new Set([...row.querySelectorAll('.finding-sources button')].map(b => b.offsetTop)).size,
-            lineHeight: getComputedStyle(row.querySelector('.live-rich')).lineHeight,
-            receiptHeight: getComputedStyle(row.closest('.bot-summary').querySelector('.bot-excerpt .live-rich')).lineHeight,
-          }
-        })
+        await receipts
+          .locator('.bot-insight .live-rich strong')
+          .filter({ hasText: '排查起点' })
+          .waitFor()
+        const layout = await receipts
+          .locator('.bot-finding')
+          .first()
+          .evaluate((row) => {
+            const rect = (selector) => row.querySelector(selector).getBoundingClientRect()
+            const text = rect('.live-rich p')
+            return {
+              offset: Math.abs(text.top - rect('.finding-kind').top),
+              inline: rect('.finding-sources').top < text.bottom,
+              lines: new Set(
+                [...row.querySelectorAll('.finding-sources button')].map((b) => b.offsetTop),
+              ).size,
+              lineHeight: getComputedStyle(row.querySelector('.live-rich')).lineHeight,
+              receiptHeight: getComputedStyle(
+                row.closest('.bot-summary').querySelector('.bot-excerpt .live-rich'),
+              ).lineHeight,
+            }
+          })
         assert.ok(layout.offset < 9 && layout.inline, JSON.stringify(layout))
         assert.equal(layout.lines, 1)
         assert.equal(layout.lineHeight, layout.receiptHeight)
         await verifyChatBody(receipts.locator('.bot-finding .live-rich p').first())
         await verifyChatBody(receipts.locator('.bot-excerpt .live-rich p').first())
         assert.match(await receipts.innerText(), /已核对 3 项执行回执，另有 2 项未执行/)
-        assert.equal(await receipts.locator('.receipt-title').count(),3)
-        assert.equal(await receipts.locator('.bot-finding:has([data-kind=inference]) .finding-sources button').count(),reviewReceipt?2:3)
-        assert.match(await receipts.innerText(),/用户暂缓 2 项/)
-        assert.deepEqual(assigned.slice().sort(), ['25761011','25761012','25761013'])
+        assert.equal(await receipts.locator('.receipt-title').count(), 3)
+        assert.equal(
+          await receipts
+            .locator('.bot-finding:has([data-kind=inference]) .finding-sources button')
+            .count(),
+          reviewReceipt ? 2 : 3,
+        )
+        assert.match(await receipts.innerText(), /用户暂缓 2 项/)
+        assert.deepEqual(assigned.slice().sort(), ['25761011', '25761012', '25761013'])
         if (reviewReceipt) {
-          assert.match(await card.locator('.delegate-overview').textContent(), /已分析 2 · 暂缓 2 · 分析待核对 1/)
+          assert.match(
+            await card.locator('.delegate-overview').textContent(),
+            /已分析 2 · 暂缓 2 · 分析待核对 1/,
+          )
           assert.match(await receipts.locator('.bot-insight').innerText(), /分析待核对/)
           await card.getByRole('button', { name: '查看全部结果' }).click()
-          await page.locator('.bot-export').filter({hasText:'分析待核对'}).waitFor()
+          await page.locator('.bot-export').filter({ hasText: '分析待核对' }).waitFor()
           await capture('codex-analysis-preview')
           await page.keyboard.press('Escape')
           await page.getByRole('dialog').waitFor({ state: 'detached' })
@@ -1622,30 +1826,36 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
           assert.match(await card.locator('.delegate-overview').textContent(), /已分析 3 · 暂缓 2/)
         }
         await receipts.locator('.bot-insight').scrollIntoViewIfNeeded()
-        await capture('codex-bot-selected-'+method)
+        await capture('codex-bot-selected-' + method)
       }
-      await page.locator('.project-bots > .review-bar').getByRole('button',{name:'历史对话',exact:true}).click()
-      await page.locator('.bot-drawer button').filter({hasText:'#1050'}).last().waitFor()
+      await page
+        .locator('.project-bots > .review-bar')
+        .getByRole('button', { name: '历史对话', exact: true })
+        .click()
+      await page.locator('.bot-drawer button').filter({ hasText: '#1050' }).last().waitFor()
       await capture('codex-bot-reopen')
-      await page.locator('.bot-drawer button').filter({hasText:'#1050'}).last().click()
+      await page.locator('.bot-drawer button').filter({ hasText: '#1050' }).last().click()
       await page.locator('.bot-summary').last().waitFor()
       await freshTopic()
-      await page.locator('.project-bots > .review-bar').getByRole('button',{name:'历史对话',exact:true}).click()
+      await page
+        .locator('.project-bots > .review-bar')
+        .getByRole('button', { name: '历史对话', exact: true })
+        .click()
       const topics = page.locator('.bot-drawer .topic-row')
-      const remove = topics.first().getByRole('button',{name:'删除对话 · 新对话',exact:true})
+      const remove = topics.first().getByRole('button', { name: '删除对话 · 新对话', exact: true })
       await remove.waitFor()
       const countBeforeRemoval = await topics.count()
       await remove.click()
-      const removeDialog = page.getByRole('dialog',{name:'删除对话',exact:true})
+      const removeDialog = page.getByRole('dialog', { name: '删除对话', exact: true })
       await removeDialog.waitFor()
       await capture('codex-bot-delete')
-      await removeDialog.getByRole('button',{name:'取消',exact:true}).click()
-      assert.equal(await topics.count(),countBeforeRemoval)
+      await removeDialog.getByRole('button', { name: '取消', exact: true }).click()
+      assert.equal(await topics.count(), countBeforeRemoval)
       await remove.click()
-      await removeDialog.getByRole('button',{name:'确认删除',exact:true}).click()
-      await removeDialog.waitFor({state:'detached'})
-      assert.equal(await topics.count(),countBeforeRemoval-1)
-      await page.locator('.bot-drawer').getByRole('button',{name:'关闭面板'}).click()
+      await removeDialog.getByRole('button', { name: '确认删除', exact: true }).click()
+      await removeDialog.waitFor({ state: 'detached' })
+      assert.equal(await topics.count(), countBeforeRemoval - 1)
+      await page.locator('.bot-drawer').getByRole('button', { name: '关闭面板' }).click()
       await click('更多操作')
       await page.locator('.project-bots').getByText('回收空间', { exact: true }).click()
       await page.locator('.archive-project .storage-entry').first().waitFor()
@@ -1654,9 +1864,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('.space-page').waitFor({ state: 'hidden' })
       await startSession(page)
       await click('设置')
-      const settings = page.getByRole('dialog', { name: '设置', exact: true })
+      await click('Agent 与模型')
+      const settings = page.getByRole('region', { name: '设置', exact: true })
       const save = async () => {
-        await settings.getByRole('button', { name: '完成', exact: true }).click()
+        await finishSettings(page)
         await settings.waitFor({ state: 'hidden' })
       }
       await click('模型目录')
@@ -1667,6 +1878,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await save()
       await page.locator('.fixed-agent .model-name').waitFor()
       await click('设置')
+      await click('Agent 与模型')
       await click('模型目录')
       await modelSwitches.nth(1).click()
       await save()
@@ -1712,6 +1924,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         records.map((r) => JSON.stringify(r)).join('\n'),
       )
       await click('设置')
+      await click('Agent 与模型')
       await click('Codex 详情')
       const indexHistory = settings.getByRole('switch', { name: '在本机建立会话索引' })
       await indexHistory.waitFor()

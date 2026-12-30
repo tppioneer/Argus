@@ -1,0 +1,131 @@
+.tool-tabs,
+.tool-filters,
+.tool-filters label,
+.tool-center p,
+.tool-row > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tool-tabs {
+  gap: 30px;
+  border-bottom: var(--rule);
+  margin: -13px 0 24px;
+}
+.tool-tabs button {
+  height: 57px;
+  padding: 0;
+  color: var(--muted);
+  border-radius: 0;
+}
+.tool-tabs button[aria-pressed='true'] {
+  color: var(--accent);
+  border-bottom: 3px solid;
+  font-weight: 600;
+}
+.tool-filters {
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.tool-filters label,
+.tool-filters > button,
+.tool-filters .dropdown-trigger,
+.tool-detail button {
+  border: var(--rule);
+  padding: 0 12px;
+  border-radius: 8px;
+  height: 36px;
+  font-size: 13px;
+  gap: 8px;
+}
+.tool-filters label {
+  width: min(282px, 100%);
+  color: var(--muted);
+}
+.tool-filters input {
+  background: none;
+  border: 0;
+  min-width: 0;
+  flex: 1;
+  color: inherit;
+  font: inherit;
+}
+.tool-filters > button {
+  margin-left: auto;
+}
+.tool-list {
+  border: var(--rule);
+  border-radius: 13px;
+  overflow: hidden;
+}
+.tool-list .tool-row {
+  display: grid;
+  grid-template-columns: 2.1fr 1fr 1.43fr 1.02fr 22px;
+  gap: 12px;
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  min-height: 76px;
+  padding: 10px 18px;
+  border-radius: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.tool-list .tool-row:first-child {
+  background: var(--argus-chrome-bg);
+  min-height: 39px;
+  color: var(--muted);
+}
+.tool-list button.tool-row {
+  border-top: var(--rule);
+}
+.tool-row > span:first-child {
+  gap: 13px;
+}
+button.tool-row > span:first-child {
+  font-size: 14px;
+  font-weight: 600;
+}
+.tool-row i {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  flex: none;
+  color: #1f6bda;
+  background: #eaf3ff;
+  border-radius: 10px;
+}
+.tool-row:nth-child(3n) i {
+  color: #bd5a19;
+  background: #fff1e6;
+}
+.tool-row:nth-child(4n) i {
+  color: #118265;
+  background: #e4f6f1;
+}
+.tool-row:nth-child(5n) i {
+  color: #8054c4;
+  background: #f3eeff;
+}
+.tool-center p,
+.tool-detail p {
+  margin: 17px 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.tool-list p {
+  justify-content: center;
+}
+.tool-center {
+  container-type: inline-size;
+}
+@container (max-width:590px) {
+  .tool-list .tool-row {
+    grid-template-columns: 2fr 1fr 18px;
+  }
+  .tool-row > span:is(:nth-child(2), :nth-child(4)) {
+    display: none;
+  }
+}

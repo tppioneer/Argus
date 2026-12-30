@@ -1,3 +1,4 @@
+import { finishSettings } from './finish-settings.mjs'
 import { startSession } from './project-create.mjs'
 import assert from 'node:assert/strict'
 import { checkpoint } from './desktop-journey.mjs'
@@ -94,10 +95,7 @@ export async function focusJourney(run) {
     await click('通知与专注')
     await page.getByRole('button', { name: /持续显示摘要/, pressed: true }).waitFor()
     await capture('focus-settings')
-    await page
-      .getByRole('dialog', { name: '设置', exact: true })
-      .getByRole('button', { name: '完成', exact: true })
-      .click()
+    await finishSettings(page)
     await ready(page)
     previous = await checkpoint(page)
   })

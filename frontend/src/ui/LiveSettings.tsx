@@ -7,6 +7,7 @@ import { host } from '../client/projectBots.js'
 import type { AgentSettings } from './AgentHistory.js'
 type Theme = Preferences['theme']
 export function LiveSettings({
+  projects,
   initial,
   children,
   preferences,
@@ -17,6 +18,7 @@ export function LiveSettings({
   reminder,
   close,
 }: {
+  projects: { ID: string; Name: string }[]
   initial?: Page
   children: (draft: AgentSettings, edit: (value: AgentSettings) => void) => React.ReactNode
   preferences: AgentSettings
@@ -28,7 +30,8 @@ export function LiveSettings({
   close: () => void
 }) {
   const decoration = useSceneDraft()
-  const [page, choose] = useState<Page>(initial ?? 'Agent 与模型')
+  const [seenAgent, rememberAgent] = useState(false)
+  const [page, choose] = useState<Page>(initial ?? '常规')
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState(theme)
   const [when, setWhen] = useState(timing)
@@ -43,18 +46,20 @@ export function LiveSettings({
     preview(theme)
     close()
   }
-  async function done() {
+  async function done(leave: boolean) {
     setBusy(true)
     try {
       await host('SavePreferences', form)
-      if (!decoration.commit()) return
+      if (!decoration.commit()) return false
       save(form)
       localStorage.setItem('argus-focus', when)
       reminder(when)
       apply(mode)
-      close()
+      if (leave) close()
+      return true
     } catch (e) {
       report(String(e))
+      return false
     } finally {
       setBusy(false)
     }
@@ -83,8 +88,16 @@ export function LiveSettings({
   }
   return (
     <SettingsFrame
+      tools={{ projects }}
+      dirty={
+        decoration.dirty ||
+        mode !== theme ||
+        when !== timing ||
+        JSON.stringify(form) !== JSON.stringify(preferences)
+      }
       page={page}
       choose={(p) => {
+        if (p === 'Agent 与模型') rememberAgent(true)
         choose(p)
         report('')
       }}
@@ -119,7 +132,11 @@ export function LiveSettings({
           }
         />
       )}
-      {page === 'Agent 与模型' && <div className="live-agents">{children(form, edit)}</div>}
+      {(seenAgent || page === 'Agent 与模型') && (
+        <div hidden={page !== 'Agent 与模型'}>
+          <div className="live-agents">{children(form, edit)}</div>
+        </div>
+      )}
       {page === '通知与专注' && (
         <>
           <Timing
@@ -167,7 +184,7 @@ export function LiveSettings({
           <div className="pref-about">
             <img src={brand} width="72" alt="" />
             <h2>Argus</h2>
-            <small>Windows x64 · 0.6.0.187</small>
+            <small>Windows x64 · 0.6.0.188</small>
           </div>
           <div className="pref-group">
             <Row title="本机工作区" note="本机 Agent 独立运行，使用本机账号和授权。">

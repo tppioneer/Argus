@@ -518,3 +518,82 @@ dialog[open]:has(> .settings-center) {
 .live-agents .history-config {
   grid-template-columns: minmax(0, 1fr);
 }
+
+.window:has(> .settings-page) {
+  --argus-titlebar-height: 46px;
+  --rail-size: min(266px, max(204px, 100vw / var(--ui-zoom) - 630px));
+}
+.window:has(> .settings-page) > .titlebar > :not(.brand, .caption, span.mock),
+.window:has(> .settings-page) > .rail-grip,
+.window:has(> .settings-page) > .titlebar .brand button {
+  display: none;
+}
+.window:has(> .settings-page) > .titlebar .brand {
+  flex-basis: var(--rail-edge);
+  margin-right: auto;
+}
+.settings-page {
+  position: absolute;
+  inset: 46px 0 0;
+  outline: none;
+  z-index: 30;
+  background: var(--argus-history-surface);
+  color: var(--argus-history-ink);
+}
+.settings-crumb {
+  position: absolute;
+  left: calc(var(--rail-edge) + 26px);
+  top: -46px;
+  line-height: 46px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.settings-crumb b {
+  color: var(--argus-chrome-text);
+}
+.settings-page .settings-center {
+  zoom: var(--ui-zoom);
+  grid-template-columns: var(--rail-size) minmax(0, 1fr);
+}
+.settings-page .pref-side {
+  padding: 16px 15px 0;
+  background: var(--argus-chrome-bg);
+}
+.pref-side .pref-back {
+  margin: 0;
+}
+.settings-page .pref-search {
+  margin: 16px 4px;
+}
+.settings-page .pref-user {
+  height: 71px;
+  border-top: var(--rule);
+  border-radius: 0;
+}
+.settings-page .pref-main {
+  width: 100%;
+  max-width: 956px;
+  margin: 0 auto;
+}
+.settings-page .pref-main > header {
+  height: 111px;
+  padding-top: 17px;
+}
+.settings-page h2 {
+  font-size: 26px;
+}
+.settings-page .pref-main > footer {
+  justify-content: flex-end;
+}
+.settings-page .pref-scroll {
+  overflow-x: hidden;
+}
+.settings-page .pref-main:has(.tool-center:not([hidden])) > header {
+  position: relative;
+}
+@media (max-height: 740px) {
+  .settings-page .pref-main > header {
+    height: 65px;
+    padding-top: 0;
+  }
+}

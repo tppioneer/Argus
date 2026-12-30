@@ -18,3 +18,68 @@ export const nativeTools = {
   targets: (project = '') => host<ToolTarget[]>('ListToolTargets', project),
   check: (project: string, id: string) => host<ToolTarget>('CheckToolTarget', project, id),
 }
+
+export type ToolItem = {
+  TargetID: string
+  Kind: string
+  Name: string
+  Detail: string
+  Provider: string
+  State: string
+}
+export type Catalog = {
+  Targets: ToolTarget[]
+  Items: ToolItem[]
+  Revision: string
+  Checked: number
+  Warnings: string[]
+}
+export const readCatalog = (project: string) => host<Catalog>('ReadNativeCatalog', project)
+export const agentNames: Record<string, string> = {
+  codex: 'Codex',
+  zcode: 'ZCode',
+  opencode: 'OpenCode',
+  'opencode-acp': 'OpenCode ACP',
+  agy: 'Antigravity',
+  dsh: 'DSH',
+}
+export function demoTools(): Catalog {
+  const Targets = Object.keys(agentNames).map((Agent) => ({
+    ID: Agent,
+    Agent,
+    Source: 'Mock',
+    Channel: '模拟',
+    Scope: 'user' as const,
+    Config: '模拟配置',
+    Skills: '模拟目录',
+    Shared: '模拟共享目录',
+    Guide: '仅模拟，未调用本机 Agent',
+    Version: '',
+    Commands: [],
+  }))
+  const Items: ToolItem[] = []
+  ;[
+    ['DTS 问题单', 'GitLab', '企业知识库', 'Context7', '测试数据库'],
+    ['问题单分析', '合并请求检视', '前端界面设计', '单元测试生成'],
+    ['文档助手', '项目工具'],
+  ].forEach((names, index) =>
+    names.forEach((Name, i) =>
+      Items.push({
+        TargetID: ['codex', 'zcode', 'dsh', 'opencode', 'agy'][i]!,
+        Name,
+        Kind: ['mcp', 'skill', 'plugin'][index]!,
+        Detail:
+          index === 0
+            ? i < 3
+              ? '远程 · HTTP'
+              : '本地 · stdio'
+            : index === 1
+              ? 'SKILL.md'
+              : '原生插件',
+        Provider: i === 3 ? '插件提供' : '原生配置',
+        State: '模拟',
+      }),
+    ),
+  )
+  return { Targets, Items, Checked: Date.now() / 1000, Revision: 'mock', Warnings: [] }
+}

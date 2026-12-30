@@ -1,3 +1,4 @@
+import { finishSettings } from './finish-settings.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { checkpoint } from './desktop-journey.mjs'
@@ -91,10 +92,7 @@ export async function checkPerformance(run) {
     previous = await checkpoint(page)
     await click('设置')
     await page.getByRole('radio', { name: '深色', exact: true }).check()
-    await page
-      .getByRole('dialog', { name: '设置', exact: true })
-      .getByRole('button', { name: '完成', exact: true })
-      .click()
+    await finishSettings(page)
     await page.locator('html[data-theme=dark]').waitFor({ state: 'attached' })
   })
   await run(async (page, click, capture) => {

@@ -9,3 +9,9 @@
 按安装实例、通道和范围识别配置与技能根，增加按需核对命令能力的宿主接口。避免将协议握手或新版文档当作本机安装能力。
 
 ListToolTargets(projectID) 静态发现，CheckToolTarget(projectID, targetID) 仅在临时目录用固定参数查版本和帮助。样例为用户范围 codex → config.toml、.agents/skills。Go 临时用户及项目覆盖六条通道。Linux CLI 取证包括 Codex 0.179.0 的 mcp add/get/list 和 plugin marketplace，OpenCode 1.19.6 的 mcp add 与 plugin <module>，ZCode 0.18.4 的 /mcp status，agy 1.6.2 的 mcp 管理及 plugin install，DSH 0.3.0-rc.4 的 profile。CLI 帮助不证明登录、写入或线程可用。Windows 原端待验。
+
+## EXT-02 · 整窗设置与原生清单 · [0.6.0.188](release-notes/0.6.0.188.md)
+
+设置导航切换至原窗口，工具与技能支持 MCP、技能与插件清单、项目范围和重新发现。保存偏好后留在当前页，返回时保留工作区草稿，区分静态配置与实际连接。
+
+ReadNativeCatalog(projectID) 只读 TOML、JSON、JSONC 和 SKILL.md，未识别的 profile 交原端核对。Chromium 1340 × 836 实跑 Mock，从设置进入技能，切换深色并保存，返回核对页签和原项目。[运行截图](assets/extensions/settings.png)。Go 临时目录读取 Codex 服务及技能。

@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import {
   Bell,
   Bot as AgentSymbol,
@@ -12,13 +12,15 @@ import {
   RotateCcw,
   Search,
   SlidersHorizontal,
-  X,
+  Puzzle,
+  ArrowLeft,
 } from 'lucide-react'
 import { useDisplay } from './Display.js'
 import { DisplaySettings, sizeError } from './DisplaySettings.js'
 import { displayDefaults, type Preferences } from '../contracts/local.js'
 import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
+import { ToolCenter, type ToolProps } from './ToolCenter.js'
 import './settings.css'
 
 const pages = [
@@ -34,6 +36,7 @@ const pages = [
     AgentSymbol,
     '安装 指引 DeepSeek Harness DSH Antigravity agy ZCode 接入 Codex OpenCode 模型池 429 限流 登录 自动轮询 并发 名额 调度 历史索引',
   ],
+  ['工具与技能', Puzzle, 'MCP 服务 Skill 技能 Plugin 插件 市场'],
   ['项目与会话', FolderKanban, '默认工作模式 导入历史 折叠 工作树 归档 回收'],
   ['关于 Argus', Info, '版本 Windows 本地 模拟'],
   ['个人资料', Pencil, '用户 显示名称 昵称 账户'],
@@ -188,6 +191,8 @@ export function Timing({
 }
 
 export function SettingsFrame({
+  dirty,
+  tools,
   page,
   choose,
   displayName,
@@ -199,12 +204,14 @@ export function SettingsFrame({
   invalid,
   children,
 }: {
+  dirty: boolean
+  tools?: ToolProps
   page: Page
   choose: (p: Page) => void
   displayName?: string
   busy: boolean
   close: () => void
-  done: () => void
+  done: (leave: boolean) => Promise<boolean>
   disabled?: boolean
   reset?: () => void
   invalid?: string
@@ -213,7 +220,34 @@ export function SettingsFrame({
   const [query, search] = useState('')
   const display = useDisplay()
   const { preview } = display
-  const [original] = useState(display.value)
+  const [original, baseline] = useState(display.value)
+  const [leaving, ask] = useState(false)
+  const [target, jump] = useState({ tab: 0, key: 0 })
+  const [visited, visit] = useState(false)
+  const scroll = useRef<HTMLDivElement>(null)
+  const positions = useRef(new Map<string, number>())
+  const root = useRef<HTMLElement>(null)
+  const changed = dirty || JSON.stringify(display.value) !== JSON.stringify(original)
+  useLayoutEffect(() => {
+    const prev = document.activeElement as HTMLElement | null
+    const body = root.current?.closest('.window')?.querySelector<HTMLElement>(':scope > .body')
+    if (body) body.inert = true
+    root.current?.focus()
+    return () => {
+      if (body) body.inert = false
+      prev?.focus({ preventScroll: true })
+    }
+  }, [])
+  useLayoutEffect(() => {
+    if (scroll.current) scroll.current.scrollTop = positions.current.get(page) ?? 0
+  }, [page])
+  function back() {
+    if (!blocked) {
+      if (changed) ask(true)
+      else close()
+    }
+  }
+
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => () => preview(undefined), [preview])
@@ -223,32 +257,67 @@ export function SettingsFrame({
     setError('')
     preview(value)
   }
-  async function apply() {
-    if (display.value !== original) {
-      setSaving(true)
-      try {
+  async function apply(leave = false) {
+    if (blocked || invalid || disabled || sizeError(display.value)) return
+    setSaving(true)
+    ask(false)
+    try {
+      if (display.value !== original) {
         await display.save(display.value)
-      } catch {
-        setError('显示设置未保存，请重试')
-        return
-      } finally {
-        setSaving(false)
+        baseline(display.value)
       }
+      if (!(await done(leave))) setError('设置未保存，请检查当前内容')
+      else setError('')
+    } catch {
+      setError('设置未保存，请重试')
+    } finally {
+      setSaving(false)
     }
-    done()
   }
   const visible = pages.filter(([name, , keywords]) =>
     (name + ' ' + keywords).toLowerCase().includes(query.toLowerCase().trim()),
   )
   function go(name: Page) {
+    if (scroll.current) positions.current.set(page, scroll.current.scrollTop)
+    if (name === '工具与技能') {
+      visit(true)
+      if (query)
+        jump({
+          tab: /skill|技能/i.test(query) ? 1 : /插件|plugin/i.test(query) ? 2 : 0,
+          key: target.key + 1,
+        })
+    }
     choose(name)
     search('')
   }
   return (
-    <Dialog title="设置" custom close={close} busy={blocked}>
+    <section
+      className="settings-page"
+      ref={root}
+      tabIndex={-1}
+      aria-label="设置"
+      onKeyDown={(e) => {
+        if (
+          e.key !== 'Escape' ||
+          e.defaultPrevented ||
+          e.nativeEvent.isComposing ||
+          document.querySelector('dialog[open]')
+        )
+          return
+        e.preventDefault()
+        if (query) search('')
+        else back()
+      }}
+    >
+      <div className="settings-crumb">
+        设置　/　<b>{page}</b>
+      </div>
       <div className="settings-center" data-display-page={page === '显示与窗口' || undefined}>
         <div className="pref-side">
-          <h2>设置</h2>
+          <button className="pref-back" onClick={back} disabled={blocked}>
+            <ArrowLeft size={18} />
+            返回工作区
+          </button>
           <label className="pref-search">
             <Search size={16} />
             <input
@@ -260,11 +329,6 @@ export function SettingsFrame({
               onKeyDown={(e) => {
                 if (e.nativeEvent.isComposing) return
                 if (e.key === 'Enter' && visible[0]) go(visible[0][0])
-                // WebView2 otherwise consumes Escape to clear a non-empty search field.
-                if (e.key === 'Escape') {
-                  e.preventDefault()
-                  if (!busy) close()
-                }
               }}
             />
           </label>
@@ -301,42 +365,63 @@ export function SettingsFrame({
         <div className="pref-main">
           <header>
             <h2>{page}</h2>
-            <button aria-label="关闭设置" disabled={blocked} onClick={close}>
-              <X size={16} />
-            </button>
+            {reset && page !== '关于 Argus' && page !== '工具与技能' && (
+              <button
+                title="恢复本页默认值"
+                aria-label={page === 'Agent 与模型' ? '重置新会话默认值' : '恢复本页默认值'}
+                disabled={blocked}
+                onClick={page === '显示与窗口' ? () => edit(displayDefaults) : reset}
+              >
+                <RotateCcw size={15} />
+              </button>
+            )}
           </header>
-          <div className="pref-scroll" key={page} inert={saving}>
+          <div className="pref-scroll" ref={scroll} inert={saving}>
+            {visited && (
+              <div hidden={page !== '工具与技能'}>
+                <ToolCenter {...tools} jump={target} />
+              </div>
+            )}
             {page === '显示与窗口' ? (
               <DisplaySettings value={display.value} change={edit} />
             ) : (
               children
             )}
           </div>
-          <footer>
-            {reset && page !== '关于 Argus' && (
-              <button
-                className="pref-reset"
-                disabled={blocked}
-                onClick={page === '显示与窗口' ? () => edit(displayDefaults) : reset}
-              >
-                <RotateCcw size={14} />
-                {page === 'Agent 与模型' ? '重置新会话默认值' : '恢复本页默认值'}
+          {(changed || problem) && (
+            <footer>
+              {' '}
+              {problem && <small role="status">{problem}</small>}
+              <button disabled={blocked} onClick={close}>
+                取消
               </button>
-            )}
-            {problem && <small role="status">{problem}</small>}
-            <button disabled={blocked} onClick={close}>
-              取消
-            </button>
+              <button
+                className="primary"
+                disabled={blocked || disabled || !!invalid || !!sizeError(display.value)}
+                onClick={() => void apply()}
+              >
+                完成
+              </button>
+            </footer>
+          )}
+        </div>
+      </div>
+      {leaving && (
+        <Dialog title="保存设置？" close={() => ask(false)}>
+          <p>偏好设置尚未保存。已确认的原生操作独立生效。</p>
+          <footer>
+            <button onClick={() => ask(false)}>继续编辑</button>
+            <button onClick={close}>放弃修改</button>
             <button
               className="primary"
               disabled={blocked || disabled || !!invalid || !!sizeError(display.value)}
-              onClick={apply}
+              onClick={() => void apply(true)}
             >
-              完成
+              保存并返回
             </button>
           </footer>
-        </div>
-      </div>
-    </Dialog>
+        </Dialog>
+      )}
+    </section>
   )
 }

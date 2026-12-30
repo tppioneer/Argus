@@ -1,0 +1,236 @@
+import { useState, useEffect } from 'react'
+import {
+  Search,
+  RefreshCw,
+  ChevronRight,
+  Info,
+  Tickets,
+  BookOpen,
+  GitMerge,
+  Database,
+  FileCode2,
+  ArrowLeft,
+} from 'lucide-react'
+import {
+  readCatalog,
+  demoTools,
+  nativeTools,
+  agentNames,
+  type Catalog,
+  type ToolItem,
+  type ToolTarget,
+} from '../client/extensions.js'
+import { Dropdown } from './Dropdown.js'
+import './tool-center.css'
+
+export type ToolProps = { projects?: { ID: string; Name: string }[] }
+const kinds = ['mcp', 'skill', 'plugin']
+const tabs = ['MCP 服务', '技能', '插件']
+const icons = [Tickets, GitMerge, BookOpen, FileCode2, Database]
+export function ToolCenter({ projects, jump }: { jump: { key: number; tab: number } } & ToolProps) {
+  const mock = !projects
+  const [tab, choose] = useState(jump.tab)
+  const [project, scope] = useState('')
+  const [agent, select] = useState('')
+  const [provider, filter] = useState('')
+  const [q, query] = useState('')
+  const [index, refresh] = useState(0)
+  const [data, load] = useState<Catalog>()
+  const [detail, open] = useState<ToolItem>()
+  const [check, show] = useState<ToolTarget>()
+  const [note, report] = useState('')
+  function go(n: number) {
+    choose(n)
+    filter('')
+    query('')
+    open(undefined)
+  }
+  useEffect(() => {
+    go(jump.tab)
+  }, [jump])
+  useEffect(() => {
+    let active = true
+    open(undefined)
+    load(undefined)
+    report('')
+    ;(mock ? Promise.resolve(demoTools()) : readCatalog(project))
+      .then((r) => {
+        if (active) load(r)
+      })
+      .catch(() => {
+        if (active) report('清单不可用，请重新发现')
+      })
+    return () => {
+      active = false
+    }
+  }, [project, index, mock])
+  const targets = data?.Targets ?? []
+  const target = (i: ToolItem) => targets.find((t) => t.ID === i.TargetID)
+  const current = detail && target(detail)
+  const rows = (data?.Items ?? []).filter((i) => i.Kind === kinds[tab])
+  const items = rows.filter(
+    (i) =>
+      (!agent || agent === i.TargetID) &&
+      (!provider || provider === i.Provider) &&
+      i.Name.toLowerCase().includes(q.toLowerCase().trim()),
+  )
+  function dropdown(
+    label: string,
+    value: string,
+    options: { value: string; label: string }[],
+    set: (v: string) => void,
+  ) {
+    return (
+      <Dropdown
+        label={label}
+        heading={label}
+        value={value}
+        select={set}
+        options={[{ value: '', label }, ...options]}
+        busy={false}
+      />
+    )
+  }
+  if (detail && current)
+    return (
+      <div
+        className="tool-detail"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.stopPropagation()
+            open(undefined)
+          }
+        }}
+      >
+        <button onClick={() => open(undefined)}>
+          <ArrowLeft size={16} />
+          返回{tabs[tab]}
+        </button>
+        <h3>{detail.Name}</h3>
+        <p>
+          {agentNames[current.Agent]} · {current.Source} · {current.Channel} · {detail.State}
+        </p>
+        <p>
+          {detail.Kind === 'skill'
+            ? detail.Provider === '共享目录'
+              ? current.Shared
+              : current.Skills
+            : current.Config}
+        </p>
+        <p>{current.Guide}</p>
+        <button
+          onClick={async () => {
+            try {
+              show(mock ? current : await nativeTools.check(project, current.ID))
+            } catch {
+              report('请重新发现')
+            }
+          }}
+        >
+          检查版本与命令
+        </button>
+        <p>
+          {check?.ID === current.ID &&
+            (check.Version || '未核实') + ' · ' + check.Commands.join('、')}
+          {note}
+        </p>
+      </div>
+    )
+  return (
+    <div className="tool-center">
+      <div className="tool-tabs">
+        {tabs.map((x, i) => (
+          <button key={x} aria-pressed={tab === i} onClick={() => go(i)}>
+            {x}
+          </button>
+        ))}
+      </div>
+      <div className="tool-filters">
+        <label>
+          <Search size={16} />
+          <input
+            type="search"
+            placeholder={'搜索' + tabs[tab]}
+            value={q}
+            onChange={(e) => query(e.target.value)}
+          />
+        </label>
+        {dropdown(
+          '全部 Agent',
+          agent,
+          targets.map((t) => ({
+            value: t.ID,
+            label: agentNames[t.Agent] + ' · ' + t.Source + ' · ' + t.ID.slice(0, 5),
+          })),
+          select,
+        )}
+        {dropdown(
+          '全部来源',
+          provider,
+          [...new Set(rows.map((i) => i.Provider))].map((value) => ({ value, label: value })),
+          filter,
+        )}
+        {!!projects?.length &&
+          dropdown(
+            '用户级',
+            project,
+            projects.map((p) => ({ value: p.ID, label: p.Name })),
+            (v) => {
+              select('')
+              scope(v)
+            },
+          )}
+        <button
+          onClick={() => {
+            select('')
+            filter('')
+            refresh(index + 1)
+          }}
+        >
+          <RefreshCw size={15} />
+          重新发现
+        </button>
+      </div>
+      <div className="tool-list">
+        <div className="tool-row">
+          <span>{['服务', '技能', '插件'][tab]}名称</span>
+          <span>来源</span>
+          <span>提供方</span>
+          <span>适用范围</span>
+        </div>
+        {items.map((i, n) => {
+          const Icon = icons[n % icons.length]!
+          const t = target(i)
+          return (
+            <button key={n} className="tool-row" onClick={() => open(i)}>
+              <span>
+                <i>
+                  <Icon size={20} />
+                </i>
+                <span>
+                  {i.Name}
+                  <small>{i.Detail}</small>
+                </span>
+              </span>
+              <span>{i.Provider}</span>
+              <span>
+                {t && agentNames[t.Agent]}
+                <small>{t?.Source}</small>
+              </span>
+              <span>{project ? '当前项目' : '用户级'}</span>
+              <ChevronRight size={15} />
+            </button>
+          )
+        })}
+        {!items.length && <p>{note || (!data ? '正在发现…' : '暂无匹配项')}</p>}
+      </div>
+      <p>
+        <Info size={15} /> {mock ? 'Mock · 模拟数据。' : ''}
+        清单仅反映原生配置。会话实际可用性需另行核对。
+      </p>
+      {data?.Warnings.map((w, i) => (
+        <small key={i}>{w}</small>
+      ))}
+    </div>
+  )
+}

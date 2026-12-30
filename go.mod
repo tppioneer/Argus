@@ -5,6 +5,11 @@ go 1.26.0
 require modernc.org/sqlite v1.64.0
 
 require (
+	github.com/pelletier/go-toml/v2 v2.2.4
+	github.com/tidwall/jsonc v0.3.2
+)
+
+require (
 	github.com/coder/websocket v1.8.14 // indirect
 	github.com/ebitengine/purego v0.11.1 // indirect
 	github.com/go-ole/go-ole v1.3.0 // indirect
