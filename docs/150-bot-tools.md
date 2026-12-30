@@ -24,7 +24,7 @@
 ## 复验
 
 - 前端运行 npm run verify，后端运行 go test -mod=readonly -count=1 ./...。新增主流程 TestControllerRelay 使用临时 DSH 清单与 HTTP 端点。
-- 指定 ARGUS_TEST_CODEX 运行 TestBotNativeGrants。指定 ARGUS_TEST_DSH_BIN 运行 TestDshController。模型和业务数据均由回环服务提供。Windows CI 的两个 Codex 任务上传 codex-bot-tool-picker、codex-bot-tool-selected、codex-bot-tool-manage 三张截图。
+- 指定 ARGUS_TEST_CODEX 运行 TestBotNativeGrants。指定 ARGUS_TEST_DSH_BIN 运行 TestDshController。模型和业务数据均由回环服务提供。后续 Windows CI 由 Codex 0.179.0 任务上传 codex-bot-tool-picker、codex-bot-tool-selected、codex-bot-tool-manage 三张截图。
 - 现场分别记录 Agent 版本、模型来源、原端登录、实际加载名称、派发与回传、撤权后重连和原生配置未改动的证据。禁止上传凭据和业务正文。未完成现场验证的行保留待验。
 
 Windows 复核时发现目录比较函数在 Windows 上拒绝程序文件。主控选择和启动分别核验本机常规文件身份，继续沿用原有目录校验。首轮运行未发布附件，以修正后的运行结果为准。

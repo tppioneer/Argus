@@ -37,8 +37,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - cli: '0.172.0'
-            integrity: '48pULjlTwpBZ/TfbOnpnmloHaTQAYELbaiKHEX7qmrtLFIcnPigaNN3omyetPdAuvrRXrmNFRlKfvQme19ZmRA=='
           - cli: '0.179.0'
             integrity: '+5PWoSzczP4pq5IiBTSSyQme0kbpYBRYqKbpZ8lxkH3InEa93WlHhYEAJ/yWem1zE2/YboHeF4hgoSC8Aj+mdg=='
     name: Live conversation (Codex ${{ matrix.cli }})
