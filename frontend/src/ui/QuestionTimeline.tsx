@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState, useRef, type RefObject } from 'react'
+import { codexReply } from '../client/codexReply.js'
 import type { LiveItem } from '../client/live.js'
 import { ArrowDown, ChevronDown, ChevronUp } from 'lucide-react'
 
@@ -11,6 +12,7 @@ function distance(el: HTMLElement, target: HTMLElement) {
 }
 
 export function QuestionTimeline({
+  agent,
   reader,
   follow,
   messages,
@@ -20,6 +22,7 @@ export function QuestionTimeline({
 }: {
   reader: RefObject<HTMLDivElement | null>
   follow: RefObject<boolean>
+  agent: string
   messages: LiveItem[]
   turns: number[]
   hidden: number
@@ -210,7 +213,9 @@ export function QuestionTimeline({
                     }
                   }}
                 >
-                  {m.Text.split(/\r?\n/, 1)[0] || m.Files?.[0]?.Name || '…'}
+                  {(codexReply(agent, m)?.[0]?.question ?? m.Text).split(/\r?\n/, 1)[0] ||
+                    m.Files?.[0]?.Name ||
+                    '…'}
                 </button>
               )
             })}

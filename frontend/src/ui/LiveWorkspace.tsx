@@ -1,3 +1,4 @@
+import { codexReply } from '../client/codexReply.js'
 import { ReferenceInput } from './ReferenceInput.js'
 import type { ToolReference } from '../client/extensions.js'
 import { ConversationScene } from './ScenePicker.js'
@@ -1441,6 +1442,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                               <DispatchSummary card={assignment} text={m.Text} />
                             </div>
                           )
+                        const answers = codexReply(agentId, m)
                         return m.Role === 'answer' ? (
                           <AnswerReceipt
                             key={m.ID}
@@ -1473,14 +1475,27 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                             {m.Role === 'tool' ? (
                               <ToolTrace text={m.Text} more={extra} />
                             ) : m.Role === 'user' || m.Role === 'guide' ? (
-                              <UserMessage text={m.Text} edit={() => putInDraft(m.Text)}>
+                              <UserMessage
+                                text={
+                                  answers
+                                    ?.map(({ question, answer }) => question + '\n' + answer)
+                                    .join('\n\n') ?? m.Text
+                                }
+                                structured={!!answers}
+                                edit={answers ? undefined : () => putInDraft(m.Text)}
+                              >
                                 {m.Role === 'guide' && (
                                   <small>
                                     <Zap size={14} />
                                     立即引导
                                   </small>
                                 )}
-                                <SentContent session={id} item={m} visit={visit} />
+                                <SentContent
+                                  session={id}
+                                  item={m}
+                                  visit={visit}
+                                  answers={answers}
+                                />
                                 {m.State !== 'recorded' && label[m.State] && (
                                   <small>{label[m.State]}</small>
                                 )}
@@ -1505,7 +1520,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                                       elapsed={m.ElapsedMs}
                                       text={m.Text}
                                       reuse={
-                                        prompt?.Text ? () => putInDraft(prompt.Text) : undefined
+                                        prompt?.Text && !codexReply(agentId, prompt)
+                                          ? () => putInDraft(prompt.Text)
+                                          : undefined
                                       }
                                     />
                                   )}
@@ -1555,6 +1572,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     </div>
                   </div>
                   <QuestionTimeline
+                    agent={agentId}
                     key={id}
                     reader={reader}
                     follow={follow}

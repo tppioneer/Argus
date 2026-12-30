@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom'
 import { host } from '../client/projectBots.js'
+import type { QuestionReply } from '../client/codexReply.js'
 import type { LiveItem } from '../client/live.js'
 import { useState, useEffect, useRef, type ClipboardEvent, type DragEvent } from 'react'
 import { FileText, Plus, X } from 'lucide-react'
@@ -210,16 +211,38 @@ function SentImage({
   )
 }
 
+function AnsweredQuestions({ answers, text }: { answers: QuestionReply[]; text: string }) {
+  const [expanded, setExpanded] = useState(false)
+  return (
+    <span className="recorded-answers" role="group" aria-label="已回答的提问">
+      {answers.map(({ question, answer }, i) => (
+        <span className="recorded-pair" key={i}>
+          <span>{question}</span>
+          <strong>{answer}</strong>
+        </span>
+      ))}
+      <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {expanded ? '收起原文' : '查看原文'}
+      </button>
+      {expanded && <code>{text}</code>}
+    </span>
+  )
+}
+
 export function SentContent({
+  answers,
   session,
   item,
   visit,
 }: {
   session: string
+  answers?: QuestionReply[]
   item: LiveItem
   visit: (ref: string) => void
 }) {
-  const parts = item.Text.split(/(https?:\/\/[^\s<>"'，。！？、；：”“‘’（）【】《》]+)/gi)
+  const parts = answers
+    ? []
+    : item.Text.split(/(https?:\/\/[^\s<>"'，。！？、；：”“‘’（）【】《》]+)/gi)
   return (
     <>
       {!!item.References?.length && (
@@ -231,6 +254,9 @@ export function SentContent({
             </span>
           ))}
         </span>
+      )}
+      {answers && (
+        <AnsweredQuestions key={session + '/' + item.ID} answers={answers} text={item.Text} />
       )}
       {parts.map((text, i) => {
         if (i % 2 === 0) return text

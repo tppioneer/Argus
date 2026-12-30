@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { openWorkspace } from '../dist/client/workspace.js'
+import { codexReply } from '../dist/client/codexReply.js'
 import { createSync } from '../dist/client/sync.js'
 
 const example = JSON.parse(readFileSync(new URL('../examples/walkthrough.json', import.meta.url)))
@@ -1187,4 +1188,17 @@ test('整理独立会话，按新列表检索时保留原工作项目和线程',
     title: '登录改进',
     listProjectId: target.id,
   })
+})
+
+test('Codex 续聊按原顺序显示多项问答并保留原始记录', () => {
+  const rows = [
+    { question: '希望使用哪种展示方式？', answer: '列表', questionItemId: 'q1' },
+    { question: '需要显示哪些信息？', answer: '名称和更新时间\n含 "待处理" 标识', questionItemId: 'q2' },
+  ]
+  const Text = '<send_user_message_question_reply>\n' + JSON.stringify(rows) + '\n</send_user_message_question_reply>'
+  const item = { ID: 'user-1', Role: 'user', Text }
+  const expected = rows.map(({ question, answer }) => ({ question, answer }))
+  assert.deepEqual(codexReply('codex', item), expected)
+  assert.deepEqual(codexReply('codex', JSON.parse(JSON.stringify(item))), expected)
+  assert.equal(item.Text, Text)
 })

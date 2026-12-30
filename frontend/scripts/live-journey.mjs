@@ -84,7 +84,14 @@ export async function liveJourney(run) {
   let reviewReceipt = false
   let expectRequest = false
   const queued = '再给出一个简短的测试标题。'
-  const more = '继续上次会话，补充检查项。'
+  const more = [
+    '<send_user_message_question_reply>',
+    JSON.stringify([
+      { question: '接下来怎么处理？', answer: '继续上次会话', questionItemId: 'q1' },
+      { question: '需要补充哪些检查项？', answer: '重试次数和用户提示', questionItemId: 'q2' },
+    ]),
+    '</send_user_message_question_reply>',
+  ].join('\n')
   const title = '帮我整理登录超时的排查思路。'
   const server = createServer(async (req, res) => {
     if (req.url.startsWith('/mcp')) mcpCalls++
@@ -1032,7 +1039,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await input.fill(more)
       await page.locator('.write-space .composer .send[aria-label="发送"]:enabled').waitFor()
       await input.press('Enter')
-      await page.locator('[data-role=user]').getByText(more).waitFor()
+      const recorded = page.locator('[data-role=user] .recorded-answers')
+      await recorded.getByText('重试次数和用户提示', { exact: true }).waitFor()
       await page
         .locator('[data-role=assistant]')
         .getByText('补充检查重试次数和用户提示是否一致。')
@@ -1046,6 +1054,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.emulateMedia({ colorScheme: 'dark' })
       await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark')
       await capture('codex-resume-dark')
+      assert.deepEqual(await recorded.locator('strong').allTextContents(), ['继续上次会话', '重试次数和用户提示'])
+      await recorded.getByRole('button', { name: '查看原文' }).click()
+      assert.equal(await recorded.locator('code').textContent(), more)
+      await recorded.getByRole('button', { name: '收起原文' }).click()
       await page.emulateMedia({ colorScheme: 'light' })
       await page.waitForFunction(() => document.documentElement.dataset.theme === 'light')
       const grip = page.locator('.rail-grip')
@@ -1147,6 +1159,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('.live-bar[data-state="ready"]').waitFor()
       assert.equal(calls, 6)
       assert.equal(await page.locator('.live-receipt').count(), 1)
+      assert.equal(await page.locator('[data-role=user] .recorded-answers').count(), 1)
       await capture('codex-decision-reopen')
       const { Directory } = await page.evaluate(() =>
         window.wails.Call.ByName('argus.local/desktop/internal/live.Service.Snapshot'),

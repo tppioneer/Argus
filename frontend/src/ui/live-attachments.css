@@ -100,3 +100,43 @@ dialog:has(.attachment-preview) {
   border-radius: 7px;
   background: #0001;
 }
+
+.recorded-answers,
+.recorded-pair {
+  display: grid;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.recorded-answers {
+  gap: 9px;
+}
+.recorded-pair + .recorded-pair {
+  border-top: 1px solid var(--reading-line);
+  padding-top: 9px;
+}
+.recorded-pair > span {
+  color: var(--muted);
+  font-size: 0.9em;
+  line-height: 1.55;
+}
+.recorded-pair > strong {
+  font-weight: 600;
+}
+.recorded-answers > button {
+  justify-self: end;
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.recorded-answers > code {
+  display: block;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--reading-fill);
+  font: 12px/1.6 var(--reading-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

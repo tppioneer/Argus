@@ -50,16 +50,18 @@ export function useTranscript<T>(
 }
 
 export function UserMessage({
+  structured = false,
   text,
   children,
   edit,
 }: {
   text: string
   children: ReactNode
+  structured?: boolean
   edit?: () => void
 }) {
   const [full, show] = useState(false)
-  const long = text.length > 300 || text.split('\n', 7).length > 6
+  const long = !structured && (text.length > 300 || text.split('\n', 7).length > 6)
   return (
     <p className="user-message">
       <span className={long && !full ? 'trim-prompt' : undefined}>{children}</span>

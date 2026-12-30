@@ -2,6 +2,7 @@ package live
 
 import (
 	"argus.local/desktop/internal/agent"
+	"encoding/json"
 	"testing"
 )
 
@@ -29,5 +30,31 @@ func TestNativeHistoryLink(t *testing.T) {
 	got, e := s.bindNative(r, "", 0)
 	if e != nil || got != id || len(s.sessions[id].Items) != 2 || s.sessions[id].Detached {
 		t.Fatal(got, e)
+	}
+}
+
+// A native answered question is one ordinary user record, even when delivered in chunks.
+func TestCodexRecordedReplyImportAndResume(t *testing.T) {
+	row := nativeRow{project: Project{Directory: t.TempDir()}, thread: "thread", sourceID: "project", provider: "local", info: agent.Installation{Agent: "codex"}}
+	start := "<send_user_message_question_reply>\n"
+	body := `[{"question":"希望使用哪种展示方式？","answer":"列表","questionItemId":"q1"}]` + "\n</send_user_message_question_reply>"
+	msg := nativeItem{ID: "message", Type: "userMessage", Content: []struct{ Type, Text string }{{"text", start}, {"text", body}}}
+	turns := []turn{{ID: "turn", Status: "completed", Items: []nativeItem{msg}}}
+	call := func(_ string, method string, _ object, out any) bool {
+		thread := codexRecord{ID: row.thread, ProjectID: row.sourceID, Cwd: row.project.Directory, ModelProvider: row.provider, Turns: turns}
+		return method == "thread/read" && json.Unmarshal(encode(object{"thread": thread}), out) == nil
+	}
+	if why := readCodex(call, &row); why != "" || len(row.items) != 1 {
+		t.Fatal(why, row.items)
+	}
+	a := newSession()
+	a.Thread = row.thread
+	a.put(row.items[0])
+	a.link = &link{recovery: &threadRecovery{}}
+	if _, _, why := a.acceptHistory(turns, ""); why != "" {
+		t.Fatal(why)
+	}
+	if len(a.Items) != 1 || a.Items[0].Role != "user" || a.Items[0].Text != start+body || a.Items[0].Turn != "turn" || a.waiting() || a.link.added {
+		t.Fatal(a.Items)
 	}
 }

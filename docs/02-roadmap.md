@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## HIST-88 · 0.6.0.204
+
+[Codex 用户问答回放 #88](../openspec/changes/render-codex-question-replies/design.md) · 普通对话实时、导入和恢复共用只读展示，保留原文和附件。验收覆盖多项问答、查看原文及重启后继续同一会话。
+
 ## 对话输入 V1 · INPUT-01–08
 
 INPUT-01 → 02（文件优先）→ 03 Codex → 04 OpenCode → 05 ZCode → 06 DSH → 07 Antigravity → 08 统一交互与验收。合发 .203。 [实现与验证](149-conversation-input.md) · [设计](../openspec/changes/unify-conversation-input/design.md) · [验收](../openspec/changes/unify-conversation-input/tasks.md)
