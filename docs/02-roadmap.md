@@ -1,8 +1,12 @@
 # Argus 首版迭代与版本规划
 
-## FIX-102 · 0.6.0.213
+## FIX-102 · 0.6.0.214
 
 [工作台与会话页顶栏跳动](https://github.com/tppioneer/Argus/issues/102) · 统一使用 46px 顶栏。Chromium 模拟工作区从工作台依次切到已有会话、新建会话再返回，覆盖 1000×600、1340×836、明暗主题、项目栏展开和收起以及长标题。四组切换中，分隔线、导航起点和窗口按钮中心均无纵向偏移。新增浏览器显示回归检查，Windows 原生窗口仍需实机确认。
+
+## LIC-01 · 0.6.0.213
+
+[#39](https://github.com/tppioneer/Argus/issues/39) 第一阶段：根目录 MIT `LICENSE`（© 2026 tppioneer），三种发布包附带 `LICENSE.txt`；`frontend/scripts/notices.mjs` 在构建时按锁文件重新生成前端第三方声明；README、发布页与 [Code signing policy 与隐私说明](126-signing-preparation.md) 说明未签名状态和首次运行提示；安装程序默认目录改为 `Argus`，已有安装沿用原目录。本地 `npm run verify` 通过；打包、安装升级与发布附件以 Windows CI 为准。SignPath 申请待维护者递交。
 
 ## FIX-92.2 · 0.6.0.210
 

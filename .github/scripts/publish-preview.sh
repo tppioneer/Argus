@@ -29,11 +29,11 @@ if [[ "$release" == null ]]; then
             # Replays of old builds only carry the original ticket title.
             printf '## %s\n\n' "$(tr -d '\r' < ticket.txt)"
         fi
-        echo 'Windows 10/11 x64，需要 WebView2 Runtime。请先退出旧版。程序未签名，请使用 SHA256SUMS.txt 核对文件。'
+        echo 'Windows 10/11 x64，需要 WebView2 Runtime。请先退出旧版。程序未签名，首次运行可能出现「Windows 已保护你的电脑」；请先使用 SHA256SUMS.txt 核对文件，确认无误后点击「更多信息 → 仍要运行」，不要为此关闭系统防护。'
         echo
-        echo "[Code signing policy · 未签名]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/126-signing-preparation.md)"
+        echo "[MIT 许可证]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/LICENSE) · [Code signing policy 与隐私说明 · 未签名]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/126-signing-preparation.md)"
         echo
-        echo '- Argus-Setup-Windows-x64.exe　安装或覆盖升级'
+        echo '- Argus-Setup-Windows-x64.exe　推荐普通用户：安装或覆盖升级（安装后从开始菜单启动不再提示）'
         echo '- Argus-Windows-x64.zip　免安装，解压到新目录运行 Argus.exe'
         echo '- Argus-Device-Check.zip　可选的现场验收工具'
         echo

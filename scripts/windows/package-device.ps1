@@ -23,7 +23,7 @@ try {
         exeSha256 = (Get-FileHash -LiteralPath $exe).Hash.ToLowerInvariant()
         portableSha256 = $digest
     }
-    $files = @('Argus.exe','GO-NOTICES.txt','THIRD-PARTY-NOTICES.txt')
+    $files = @('Argus.exe','LICENSE.txt','GO-NOTICES.txt','THIRD-PARTY-NOTICES.txt')
     $scripts = @('Check-Argus.ps1','Reading.ps1','Window.cs','Reading.cs','README.txt')
     $expected = foreach ($file in $files) { Join-Path $source $file }
     $expected += foreach ($file in $scripts) { Join-Path "$PSScriptRoot/device" $file }

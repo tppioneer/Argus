@@ -85,7 +85,7 @@
 2. **接入本机 Agent**　打开「设置 → Agent 与模型」，选择已安装的 Agent，核对登录状态和可用模型。尚未安装时，可在这里复制安装提示词。
 3. **同步项目**　点击侧栏「项目」旁的 **＋**，选择「从 Agent 同步项目」，勾选项目和会话来源。打开项目即可查看会话。
 
-> 体验版尚未签名，建议使用同一版本的 `SHA256SUMS.txt` 核对文件。安装版和免安装版共用 `%USERPROFILE%\.argus` 下的本地数据。
+> 体验版尚未签名，首次运行可能出现「Windows 已保护你的电脑」。请先用同一版本的 `SHA256SUMS.txt` 核对文件，确认无误后点击「更多信息 → 仍要运行」。推荐使用安装程序：只在安装时可能提示，之后从开始菜单启动不再提示。不要为此关闭系统防护。详见 [Code signing policy](docs/126-signing-preparation.md)。安装版和免安装版共用 `%USERPROFILE%\.argus` 下的本地数据。
 
 ### Agent 接入指南
 
@@ -130,5 +130,9 @@ go test -mod=readonly -count=1 ./...
 [本地存储](docs/07-storage.md) · [设计基线](docs/06-baseline.md) · [OpenSpec](openspec/changes) · [Windows CI](https://github.com/tppioneer/Argus/actions/workflows/contracts.yml) · [打包与发布](docs/104-github-releases.md) · [早期交付记录与文档索引](https://github.com/tppioneer/Argus/blob/8e904a87cfd9740748b6c18795264a475fe63092/README.md)
 
 </details>
+
+### 许可与隐私
+
+Argus 以 [MIT 许可证](LICENSE) 开源，版权所有 © 2026 tppioneer。第三方组件保留各自许可，发布包附带 `LICENSE.txt`、`GO-NOTICES.txt` 和 `THIRD-PARTY-NOTICES.txt`。签名规则与数据流向见 [Code signing policy 与隐私说明](docs/126-signing-preparation.md)。
 
 [版本记录](https://github.com/tppioneer/Argus/releases) · [提交问题](https://github.com/tppioneer/Argus/issues) · [返回顶部 ↑](#top)

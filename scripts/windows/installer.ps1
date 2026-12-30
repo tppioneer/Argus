@@ -46,7 +46,10 @@ function Invoke-ArgusInstaller([string]$file, [string]$options) {
 }
 function Confirm-ArgusInstall([string]$installer, [string]$expected) {
     Invoke-ArgusInstaller $installer "/NOICONS /DIR=`"$target`""
-    foreach ($file in @('Argus.exe','GO-NOTICES.txt','THIRD-PARTY-NOTICES.txt')) {
+    $files = @('Argus.exe','GO-NOTICES.txt','THIRD-PARTY-NOTICES.txt')
+    # Packages before LIC-01 (such as M01) have no licence file.
+    if (Test-Path (Join-Path $expected 'LICENSE.txt')) { $files += 'LICENSE.txt' }
+    foreach ($file in $files) {
         if ((Get-FileHash (Join-Path $target $file)).Hash -ne (Get-FileHash (Join-Path $expected $file)).Hash) {
             throw "Unexpected file after installation: $file"
         }
