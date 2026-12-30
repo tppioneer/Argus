@@ -32,7 +32,7 @@ async function verifyBotMenu(page, capture, withHistory) {
       return [width, height, left]
     }),
   )
-  assert.equal(rows.length, withHistory ? 3 : 2)
+  assert.equal(rows.length, withHistory ? 5 : 4)
   for (const row of rows) assert.deepEqual(row, rows[0])
   await capture(withHistory ? 'codex-bot-actions' : 'codex-bot-actions-empty')
 }
@@ -95,6 +95,39 @@ export async function liveJourney(run) {
   const title = '帮我整理登录超时的排查思路。'
   const server = createServer(async (req, res) => {
     if (req.url.startsWith('/mcp')) mcpCalls++
+    if (req.url === '/mcp/notes' && req.method === 'POST') {
+      const chunks = []
+      for await (const chunk of req) chunks.push(chunk)
+      const { id, method, params } = JSON.parse(Buffer.concat(chunks).toString())
+      if (id == null) {
+        res.writeHead(202)
+        res.end()
+        return
+      }
+      const tools = [
+        ['list_tickets', '查询问题单列表', '按负责人、状态和时间筛选'],
+        ['show_details', '查看问题单详情', '按单号读取描述和处理进展'],
+        ['list_mrs', '查询合并请求', '按项目和状态列出合并请求'],
+      ].map(([name, title, description]) => ({
+        name,
+        title,
+        description,
+        inputSchema: { type: 'object', properties: {} },
+      }))
+      const result =
+        method === 'initialize'
+          ? {
+              protocolVersion: params.protocolVersion,
+              capabilities: { tools: {} },
+              serverInfo: { name: 'notes', version: '1.0' },
+            }
+          : method === 'tools/list'
+            ? { tools }
+            : {}
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ id, jsonrpc: '2.0', result }))
+      return
+    }
     if (!req.url.endsWith('/responses')) {
       res.writeHead(404)
       res.end()
@@ -1071,7 +1104,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.emulateMedia({ colorScheme: 'dark' })
       await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark')
       await capture('codex-resume-dark')
-      assert.deepEqual(await recorded.locator('strong').allTextContents(), ['继续上次会话', '重试次数和用户提示'])
+      assert.deepEqual(await recorded.locator('strong').allTextContents(), [
+        '继续上次会话',
+        '重试次数和用户提示',
+      ])
       await recorded.getByRole('button', { name: '查看原文' }).click()
       assert.equal(await recorded.locator('code').textContent(), more)
       await recorded.getByRole('button', { name: '收起原文' }).click()
@@ -1104,8 +1140,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       const adjusted = sharedWidth - 30
       await page.waitForFunction((x) => {
         const frame = document.querySelector('.window.live')
-        return !frame.style.getPropertyValue('--drag-rail') &&
+        return (
+          !frame.style.getPropertyValue('--drag-rail') &&
           Math.abs(frame.querySelector('.pref-side').getBoundingClientRect().width - x) < 1
+        )
       }, adjusted)
       await click('返回工作区')
       await settingsRail.waitFor({ state: 'hidden' })
@@ -1115,7 +1153,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert(Math.abs((await settingsRail.boundingBox()).width - adjusted) < 1)
       await grip.dblclick()
       await page.waitForFunction(
-        (x) => Math.abs(document.querySelector('.settings-page .pref-side').getBoundingClientRect().width - x) < 1,
+        (x) =>
+          Math.abs(
+            document.querySelector('.settings-page .pref-side').getBoundingClientRect().width - x,
+          ) < 1,
         x0,
       )
       await click('返回工作区')
@@ -1373,9 +1414,13 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         await choices.waitFor()
         assert.ok((await choices.boundingBox()).width >= (await trigger.boundingBox()).width)
         assert.ok(
-          await choices.locator('.option-label, small').evaluateAll((items) =>
-            items.every((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight),
-          ),
+          await choices
+            .locator('.option-label, small')
+            .evaluateAll((items) =>
+              items.every(
+                (e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight,
+              ),
+            ),
         )
         await capture(shot)
         await trigger.press('Escape')
@@ -1393,12 +1438,23 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         'Bot form actions must remain visible when advanced options expand',
       )
       await capture('codex-bot-create')
+      await page.getByRole('button', { name: '选择工具', exact: true }).click()
+      const grants = page.getByRole('dialog', { name: '选择主控 MCP 工具' })
+      await grants.getByRole('button', { name: '读取 notes 工具清单' }).click()
+      const tools = grants.getByRole('checkbox')
+      await tools.nth(2).waitFor()
+      await tools.first().click()
+      await tools.nth(2).click()
+      await capture('codex-bot-tool-picker')
+      await grants.getByRole('button', { name: '完成选择' }).click()
+      await grants.waitFor({ state: 'detached' })
+      await capture('codex-bot-tool-selected')
       await page.getByRole('button', { name: /固定规则/ }).click()
       await capture('codex-bot-permissions')
       await click('返回创建')
       await click('子 Agent')
       await capture('codex-bot-role')
-      await click('创建')
+      await click('创建并授权')
       const draft = page.getByLabel('任务目标', { exact: true })
       await draft.fill('原草稿')
       await page.locator('.bot-cards button').first().click()
@@ -1419,7 +1475,18 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('关闭面板')
       await click('更多操作')
       await verifyBotMenu(page, capture, false)
-      await click('更多操作')
+      await page
+        .locator('.bot-options')
+        .getByText(/主控 MCP 工具/)
+        .click()
+      const manage = page.getByRole('dialog', { name: '管理主控 MCP 工具' })
+      await manage.getByRole('button', { name: '读取 notes 工具清单' }).click()
+      await manage.locator('section [role=checkbox]').nth(2).waitFor()
+      assert.equal(await manage.locator('section [aria-checked=true]').count(), 2)
+      await capture('codex-bot-tool-manage')
+      await manage.getByRole('button', { name: '清空选择' }).click()
+      await manage.getByRole('button', { name: '保存更改' }).click()
+      await manage.waitFor({ state: 'detached' })
       await click('返回全部 Bot')
       await page.getByText('并发 0/3').waitFor()
       assert.ok(

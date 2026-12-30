@@ -88,7 +88,18 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 				return "", err
 			}
 		}
-		if batch != nil {
+		if batch != nil && batch.discussion {
+			if !native || batch.controller == nil || source != nil || c.ReadPath != "" || c.Isolated || a.State == "waiting_model" {
+				return "", errors.New("主控不可用或暂无空闲模型")
+			}
+			a.Planner = true
+			a.Discussion = batch.ConversationID
+			a.coordinator = batch.controller
+			a.coordinator.run = a.ID
+			a.Directory = ""
+			a.initialBatch = batch
+			batch.PlannerID = a.ID
+		} else if batch != nil {
 			current, e := batchFrom(s.db, batch.ID)
 			if e != nil || current.Revision != batch.Revision {
 				return "", stale
@@ -292,7 +303,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			}
 		}
 		a.ExecutionID = execution
-		if batch != nil {
+		if batch != nil && batch.launch > 0 {
 			batch.Tasks[batch.launch-1].ExecutionID = a.ExecutionID
 		}
 		a.Turn = uid()

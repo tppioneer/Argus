@@ -123,8 +123,13 @@ func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
 		r := []rune(history)
 		history = string(r[max(0, len(r)-12000):])
 	}
+	cmd.Agent = bot.hostID()
 	cmd.ID, cmd.ProjectID, cmd.Program, cmd.Directory = c.ID, p.ID, bot.Program, p.Directory
-	m := &coordinator{grants: grants, done: done, host: s, bot: owner, project: p.ID, conversation: c.ConversationID, input: c}
+	allowed, grantErr := bot.allowed()
+	if grantErr != nil {
+		return "", grantErr
+	}
+	m := &coordinator{allowed: allowed, owner: bot, grants: grants, done: done, host: s, bot: owner, project: p.ID, conversation: c.ConversationID, input: c}
 	m.sources = botSources(c.Text)
 	if len(sources) > 0 {
 		m.prior = sources

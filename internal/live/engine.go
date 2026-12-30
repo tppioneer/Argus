@@ -57,6 +57,13 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	if s.closed || s.broken {
 		return "", unavailable
 	}
+	if batch != nil && batch.controller != nil {
+		m := batch.controller
+		b, e := s.bot(m.bot)
+		if e != nil || b.ToolRevision != m.owner.ToolRevision || b.hostID() != info.Agent || !samePath(info.Path, b.Program) {
+			return "", stale
+		}
+	}
 	if len(c.ID) < 8 || len(c.ID) > 100 || len(c.Text) > 256000 {
 		return "", errors.New("消息过长或操作标识无效")
 	}
@@ -196,7 +203,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		}
 	}
 	if external(c.Agent) || a != nil && external(a.Installation.Agent) {
-		if batch != nil && batch.launch == 0 || !external(c.Agent) {
+		if batch != nil && batch.launch == 0 && (!batch.discussion || batch.controller == nil) || !external(c.Agent) {
 			return "", stale
 		}
 		return s.openCommand(c, a, info, source, batch)

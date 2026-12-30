@@ -10,7 +10,7 @@ import {
 import { Dialog } from './Controls.js'
 
 const permissions = [
-  [MessagesSquare, '讨论与查询', '读取用户材料和项目任务记录', true, '本任务'],
+  [MessagesSquare, '讨论与查询', '用户材料、项目任务和已勾选的外部工具', true, '本任务'],
   [Layers, '规划与委派', '向 Argus 提交分工建议', true, '—'],
   [Search, '源码检索与根因排查', '单项只读分析也需要委派', false, '按任务'],
   [Terminal, '修改与验证', '修改任务使用独立工作树，原生权限由执行者判断', false, '按原生配置'],
@@ -41,8 +41,8 @@ export function BotRoles({ close }: { close: () => void }) {
           </div>
         ))}
         <p className="role-tip">
-          主控与子 Agent 即使都选
-          Codex，也使用独立会话。批次授权不替代原生确认。仅分析是任务要求，未额外启用只读沙箱。
+          主控和子 Agent
+          使用独立会话。外部工具可能改变业务数据。需要强制只读时，请在服务端限制权限。批次授权不替代原生确认。
         </p>
         <div className="review-actions">
           <button className="primary" onClick={close}>

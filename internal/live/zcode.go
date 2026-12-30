@@ -27,6 +27,7 @@ type zPeer struct {
 	desktop      bool
 	beforeSwitch func(string) error
 	worker       object
+	hostTools    []string
 	permit       func(json.RawMessage, json.RawMessage) any
 	pipe         *acpClient
 	event        func(zEvent) error
@@ -229,6 +230,14 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 		args = object{"workspace": args["workspace"]}
 		if p.worker != nil {
 			args["mcpServers"] = []object{p.worker}
+		}
+	}
+	if len(p.hostTools) > 0 {
+		args["toolAllowlist"] = p.hostTools
+		args["dynamicWorkflowEnabled"] = false
+		args["offPeakToolEnabled"] = false
+		if thread == "" {
+			args["mode"] = "guarded"
 		}
 	}
 	if thread == "" {
@@ -489,6 +498,14 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 			return s.checkZ(ctx, profile, phase, n.thread, workspace, c.proc.Process.Pid, nil)
 		}
 	}
+	if m := n.controller; m != nil {
+		z.worker = m.server()
+		z.worker["isolation"] = "session"
+		z.worker["alwaysLoad"] = true
+		for name := range m.tools {
+			z.hostTools = append(z.hostTools, "mcp__argus__"+name)
+		}
+	}
 	if n.worker {
 		if !zWorkerSupported(n.version, desktop) || n.namespace != "" {
 			return "", stale
@@ -504,6 +521,9 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 
 	}
 	snap, e := z.connect(workspace, n.thread, n.expected, n.model)
+	if e == nil && n.controller != nil {
+		n.controller.ready.Store(true)
+	}
 	if e != nil {
 		if personal && n.thread != "" && errors.Is(e, stale) {
 			return "", errZSnapshot
@@ -579,6 +599,9 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 			}
 		}
 		if json.Unmarshal(raw, &q) != nil || q.SessionID != n.thread || q.TurnID != "" && q.TurnID != turn || turn == "" || q.ToolCallID == "" {
+			return nil
+		}
+		if n.controller != nil {
 			return nil
 		}
 		opts := permissionPrompt("授权 "+q.ToolName, q.Reason+"\n"+permissionInput(q.Input))

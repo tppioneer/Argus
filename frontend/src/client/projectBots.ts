@@ -1,6 +1,17 @@
 export type Role = { Prompt: string; MCP: string }
 export type Example = { Title: string; Text: string; Icon: string; Hidden: boolean }
+export type BotTool = { Server: string; Source: string; Name: string }
+export type BotToolService = {
+  Server: string
+  Source: string
+  Scope: string
+  Transport: string
+  Issue: string
+  Tools: { Name: string; Title: string; Description: string }[]
+}
 export type ProjectBot = {
+  HostAgent?: string
+  Tools?: BotTool[]
   BoardID?: string
   Limit?: number
   ID: string
@@ -38,9 +49,35 @@ export const newBot = (project: string, program: string): ProjectBot => ({
 })
 export type BotTask = {
   Stage?: string
-  Review?: { Edited?: boolean; Version: number; Result: string; Validation: string; Delivery: string; Pending: string; Attempts: string[] | null; Commit: string; Push: string; MR: string; Note: string }
-  Evidence?: { ExecutionID: string; Tool: string; Path: string; Destination?: string; Check: string; Snapshot: string; Exit: number }[]
-  Lease?: { Owner: string; State: 'preparing' | 'ready' | 'released'; Path: string; Branch: string; Baseline: string }
+  Review?: {
+    Edited?: boolean
+    Version: number
+    Result: string
+    Validation: string
+    Delivery: string
+    Pending: string
+    Attempts: string[] | null
+    Commit: string
+    Push: string
+    MR: string
+    Note: string
+  }
+  Evidence?: {
+    ExecutionID: string
+    Tool: string
+    Path: string
+    Destination?: string
+    Check: string
+    Snapshot: string
+    Exit: number
+  }[]
+  Lease?: {
+    Owner: string
+    State: 'preparing' | 'ready' | 'released'
+    Path: string
+    Branch: string
+    Baseline: string
+  }
   Mandate?: {
     ID: string
     Source: string
@@ -51,7 +88,13 @@ export type BotTask = {
     Branch: string
     Target: string
   }
-  Context?: { ExecutionID: string; SessionID: string; MandateID: string; Model: string; Thread: string }
+  Context?: {
+    ExecutionID: string
+    SessionID: string
+    MandateID: string
+    Model: string
+    Thread: string
+  }
   Facts?: string[]
   IntentRef?: string
   Requirement?: string

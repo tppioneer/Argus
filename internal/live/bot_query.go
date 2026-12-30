@@ -122,6 +122,9 @@ func (s *Service) queryPolicy(bot, thread string) (*dtsGrant, bool) {
 	if e != nil {
 		return nil, false
 	}
+	if b.ToolRevision != 0 || b.hostID() != "codex" {
+		return nil, false
+	}
 	g, ok := readDTS(b, thread)
 	if !ok {
 		return nil, false

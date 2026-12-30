@@ -1,4 +1,6 @@
-import { BotQuery } from './BotQuery.js'
+import { ToolPicker, ToolHistory } from './BotTools.js'
+import { Settings2, History, Database } from 'lucide-react'
+import { agentNames } from '../client/extensions.js'
 import { useBotReferences } from './BotReferences.js'
 import { DraftActions, DraftInput, useComposerDraft } from './ComposerDraft.js'
 import { CleanupProgress, RemoveBotDialog } from './BotCleanup.js'
@@ -60,6 +62,22 @@ const icons = { 任务: ListChecks, 分析: Search, 资料: FileText }
 export function ProjectBots(props: Props) {
   const host = useBotPort()
   const { visible, projects, initial, programs, folder } = props
+  const [picker, showTools] = useState<'' | 'create' | 'manage' | 'history'>('')
+  const [hosts, setHosts] = useState<{ Agent: string; Path: string }[]>([])
+  useEffect(() => {
+    let live = true
+    if (visible)
+      host<{ Agent: string; Path: string }[]>('BotHosts')
+        .then((rows) => {
+          if (live) setHosts(rows ?? [])
+        })
+        .catch(() => {
+          if (live) setHosts([])
+        })
+    return () => {
+      live = false
+    }
+  }, [visible, host])
   const [simulated, second] = useState<string[]>([])
   useEffect(() => {
     if (props.visible && !props.channels)
@@ -311,6 +329,15 @@ export function ProjectBots(props: Props) {
     label: 'Codex' + (programs.length > 1 ? ' ' + (i + 1) : ''),
     description: value,
   }))
+  const hostChoices = [
+    ...options.map((o) => ({ ...o, agent: 'codex' })),
+    ...hosts.map((x) => ({
+      value: x.Path,
+      label: agentNames[x.Agent] || x.Agent,
+      description: x.Path,
+      agent: x.Agent,
+    })),
+  ]
   async function deleteBot(b: ProjectBot, token?: string) {
     if (busy) return
     lock(true)
@@ -337,7 +364,13 @@ export function ProjectBots(props: Props) {
   const create = () => {
     report('')
     tab('Host')
-    edit(newBot(initial || projects.find((p) => p.Available)?.ID || '', programs[0] ?? ''))
+    edit({
+      ...newBot(
+        initial || projects.find((p) => p.Available)?.ID || '',
+        hostChoices[0]?.value ?? '',
+      ),
+      HostAgent: hostChoices[0]?.agent ?? 'codex',
+    })
   }
   async function viewBoard(row: ProjectBot, thread?: string) {
     if (!props.board || busy) return
@@ -481,9 +514,11 @@ export function ProjectBots(props: Props) {
   const chosenWorker = workers[key] || ''
   const workerReady =
     !chosenWorker || programs.includes(chosenWorker) || candidate.includes(chosenWorker)
-  const controllerReady = !!bot && programs.includes(bot.Program)
+  const controllerReady =
+    !!bot &&
+    hostChoices.some((o) => o.value === bot.Program && o.agent === (bot.HostAgent || 'codex'))
   const assignmentHint = !controllerReady
-    ? '请前往设置 → Agent 与模型接入原主控 Codex'
+    ? '请前往设置 → Agent 与模型接入原主控 ' + (agentNames[bot?.HostAgent || 'codex'] || '')
     : !workerReady
       ? '所选子 Agent 不可用，请重新选择。'
       : ''
@@ -509,7 +544,7 @@ export function ProjectBots(props: Props) {
       selection.current.version === batch.Version
         ? { Workers: selection.current.workers, Deferred: selection.current.deferred }
         : {}),
-      Program: workers[key] ?? bot.Program,
+      Program: workers[key] || programs[0] || candidate[0] || '',
       Text: !text.trim() ? message : local.join('\n'),
     })
   }
@@ -660,6 +695,28 @@ export function ProjectBots(props: Props) {
               popover={bot ? 'manual' : undefined}
               className={bot ? 'bot-options' : 'review-row'}
             >
+              {bot && (
+                <>
+                  <button
+                    onClick={() => {
+                      expand(false)
+                      showTools('manage')
+                    }}
+                  >
+                    <Settings2 size={16} />
+                    <span>主控 MCP 工具 · {bot.Tools?.length ?? 0} 项</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      expand(false)
+                      showTools('history')
+                    }}
+                  >
+                    <History size={16} />
+                    <span>工具调用记录</span>
+                  </button>
+                </>
+              )}
               {active.length > 0 && (
                 <button
                   onClick={() => {
@@ -906,7 +963,6 @@ export function ProjectBots(props: Props) {
             <div className="review-row">
               {attachments.add}
               <button onClick={() => show(true)}>{project?.Name}</button>
-              {bot && thread && <BotQuery key={thread} bot={bot.ID} thread={thread} />}
 
               <AgentChoice
                 worker
@@ -936,7 +992,8 @@ export function ProjectBots(props: Props) {
           </div>
           <div className="bot-meta">
             <Monitor size={14} />
-            本地环境　｜　主控 Codex <span>Enter 发送　 Shift + Enter 换行</span>
+            本地环境　｜　主控 {agentNames[bot?.HostAgent || 'codex']}{' '}
+            <span>Enter 发送　 Shift + Enter 换行</span>
           </div>
           {!chatting && conversation && (
             <BotExamples
@@ -962,18 +1019,6 @@ export function ProjectBots(props: Props) {
       {form && (
         <Dialog title={form.ID ? '编辑示例' : '创建 Bot'} close={() => edit(undefined)} busy={busy}>
           <div className="bot-form bot-editor">
-            {!form.ID && (
-              <div className="bot-intro">
-                <Mascot />
-                <span>
-                  <b>项目助手</b>
-                  <small>
-                    负责 {projects.find((p) => p.ID === form.ProjectID)?.Name}{' '}
-                    的任务协调与结果汇总。
-                  </small>
-                </span>
-              </div>
-            )}
             {form.ID ? (
               <>
                 {form.Examples.map((x, i) => {
@@ -1052,7 +1097,7 @@ export function ProjectBots(props: Props) {
                         .filter((p) => p.Available)
                         .map((p) => ({ value: p.ID, label: p.Name, description: p.Directory }))}
                       busy={busy}
-                      select={(ProjectID) => edit({ ...form, ProjectID })}
+                      select={(ProjectID) => edit({ ...form, ProjectID, Tools: [] })}
                     />
                   </div>
                   <div>
@@ -1061,9 +1106,16 @@ export function ProjectBots(props: Props) {
                       label="主控 Agent"
                       heading="本机 Agent"
                       value={form.Program}
-                      options={options}
+                      options={hostChoices}
                       busy={busy}
-                      select={(Program) => edit({ ...form, Program })}
+                      select={(Program) =>
+                        edit({
+                          ...form,
+                          Program,
+                          HostAgent: hostChoices.find((h) => h.value === Program)?.agent,
+                          Tools: [],
+                        })
+                      }
                     />
                   </div>
                 </div>
@@ -1082,18 +1134,15 @@ export function ProjectBots(props: Props) {
                   <ShieldCheck size={18} />
                   <div>
                     <button onClick={() => explain(true)}>固定规则 ›</button>
-                    <strong>工程任务始终委派给子 Agent</strong>
-                    <p>
-                      主控只负责讨论、规划、派发和汇总。即使只有一项只读分析，也由独立子会话执行。
-                    </p>
+                    <strong>主控与子 Agent 分工</strong>
+                    <p>主控查询与汇总。工程执行和业务变更始终委派给子 Agent。</p>
                   </div>
                 </div>
                 {props.board && !form.ID && (
                   <div className="bb-auto">
                     <LayoutDashboard size={18} />
                     <span>
-                      <strong>自动创建同名台面</strong>
-                      <small>子会话自动加入台面，默认展示最近活跃的 5 段主对话。</small>
+                      <strong>自动创建同名台面，子会话自动加入。</strong>
                     </span>
                   </div>
                 )}
@@ -1119,17 +1168,32 @@ export function ProjectBots(props: Props) {
                       }
                     />
                   </label>
-                  <label>
-                    外部 MCP 引用
-                    <input
-                      value={form[role].MCP}
-                      placeholder="可选，填写服务名称"
-                      onChange={(e) =>
-                        edit({ ...form, [role]: { ...form[role], MCP: e.target.value } })
-                      }
-                    />
-                  </label>
-                  <small>这里只保存引用。子 Agent 沿用本机原生工具和权限。</small>
+                  {role === 'Host' ? (
+                    <>
+                      <div className="grant-summary">
+                        <Database size={18} />
+                        <div>
+                          <b>主控 MCP 工具</b>
+                          <small>
+                            {form.Tools?.length
+                              ? form.Tools.slice(0, 2)
+                                  .map((t) => t.Name)
+                                  .join('、') +
+                                ' · ' +
+                                form.Tools.length +
+                                ' 项'
+                              : '未选择 · 仅使用内置编排工具'}
+                          </small>
+                        </div>
+                        <button disabled={!form.Program} onClick={() => showTools('create')}>
+                          {form.Tools?.length ? '管理工具' : '选择工具'}
+                        </button>
+                      </div>
+                      <small>仅影响此 Bot 的主对话，不更改原生配置。</small>
+                    </>
+                  ) : (
+                    <small>子 Agent 沿用本机原生权限，不继承主控工具授权。</small>
+                  )}
                 </details>
               </>
             )}
@@ -1144,10 +1208,37 @@ export function ProjectBots(props: Props) {
               disabled={busy || !form.Name.trim() || !form.Program}
               onClick={save}
             >
-              {form.ID ? '保存' : '创建'}
+              {form.ID ? '保存' : form.Tools?.length ? '创建并授权' : '创建'}
             </button>
           </div>
         </Dialog>
+      )}
+      {picker === 'create' && form && (
+        <ToolPicker
+          bot={form}
+          project={projects.find((p) => p.ID === form.ProjectID)?.Name ?? ''}
+          close={() => showTools('')}
+          save={async (Tools) => {
+            edit({ ...form, Tools })
+            showTools('')
+          }}
+        />
+      )}
+      {picker === 'manage' && bot && (
+        <ToolPicker
+          key={bot.ID}
+          bot={bot}
+          project={projects.find((p) => p.ID === bot.ProjectID)?.Name ?? ''}
+          close={() => showTools('')}
+          save={async (tools) => {
+            const updated = await host<ProjectBot>('SaveBotTools', bot.ID, bot.Revision, tools)
+            list((rows) => rows.map((b) => (b.ID === updated.ID ? updated : b)))
+            showTools('')
+          }}
+        />
+      )}
+      {picker === 'history' && (
+        <ToolHistory messages={conversation?.Messages ?? []} close={() => showTools('')} />
       )}
       {form && permissions && <BotRoles close={() => explain(false)} />}
     </main>

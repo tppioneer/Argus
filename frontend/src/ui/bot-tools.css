@@ -1,0 +1,221 @@
+dialog[open]:has(> .grant-editor) {
+  width: min(664px, 94vw);
+  max-height: 94vh;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 25px;
+  border-radius: 17px;
+  overflow: auto;
+}
+.grant-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 140px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--argus-chrome-text);
+  text-align: left;
+}
+.grant-editor svg,
+.grant-summary svg {
+  flex: none;
+}
+.grant-crumb,
+.grant-note b,
+.grant-head,
+.grant-search,
+.grant-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.grant-crumb,
+.grant-list p,
+.grant-summary small,
+.grant-tool small,
+.grant-head span,
+.grant-footer span {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0;
+}
+.grant-note {
+  background: var(--argus-history-selected);
+  border: 1px solid var(--argus-history-selected-border);
+  border-radius: 11px;
+  padding: 12px 15px;
+}
+.grant-note div {
+  margin-top: 4px;
+  color: var(--muted);
+}
+.grant-search {
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--argus-field-border);
+  min-height: 38px;
+}
+.grant-search input {
+  background: none;
+  color: inherit;
+  border: 0;
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+}
+.grant-search span,
+.grant-head button,
+.grant-summary button {
+  color: var(--accent);
+}
+.grant-list {
+  overflow-y: auto;
+  min-height: 75px;
+}
+.grant-list section,
+.grant-summary {
+  border: 1px solid var(--argus-chrome-line);
+  border-radius: 11px;
+  overflow: hidden;
+}
+.grant-list section + section {
+  margin-top: 12px;
+}
+.grant-head,
+.grant-list p {
+  padding: 9px 14px;
+  background: var(--argus-chrome-bg);
+}
+.grant-head span,
+.grant-summary button {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.grant-head button {
+  font-size: 13px;
+  gap: 5px;
+  padding: 3px;
+}
+.grant-list button.grant-tool {
+  border-top: 1px solid var(--argus-chrome-line);
+  display: grid;
+  width: 100%;
+  grid-template-columns: 17px 1fr 45%;
+  text-align: left;
+  gap: 12px;
+  align-items: center;
+  min-height: 60px;
+  padding: 10px 14px;
+  font-size: 14px;
+  border-radius: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.grant-tool code {
+  display: block;
+  font:
+    12px Consolas,
+    monospace;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.grant-tool i {
+  height: 17px;
+  width: 17px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--argus-field-border);
+}
+.grant-tool[aria-checked='true'] {
+  background: color-mix(in srgb, var(--argus-history-selected) 60%, transparent);
+}
+.grant-tool[aria-checked='true'] i {
+  background: var(--accent);
+  color: white;
+  border: 0;
+}
+.grant-list .grant-tool:hover {
+  background: var(--hover);
+}
+.grant-summary {
+  padding: 12px 14px;
+  gap: 12px;
+  font-size: 14px;
+  margin: 12px 0 8px;
+}
+.grant-summary small {
+  display: block;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.grant-summary button {
+  border: 1px solid var(--argus-field-border);
+  padding: 7px 12px;
+  border-radius: 9px;
+  flex: none;
+}
+.grant-footer {
+  flex: none;
+  margin-top: 16px;
+}
+.grant-footer span {
+  margin-right: auto;
+}
+.bot-editor:has(.bot-pair) .bb-auto {
+  margin-block: 6px;
+  padding: 4px 0;
+  background: transparent;
+  color: var(--muted);
+}
+.bot-editor .bb-auto strong {
+  font-size: 12px;
+  font-weight: 400;
+}
+.bot-editor .role-policy p {
+  font-size: 13px;
+  line-height: 20px;
+  margin-top: 2px;
+}
+.bot-editor .role-policy {
+  padding: 10px 12px;
+}
+.bot-editor details .review-row > button {
+  flex: 1;
+  justify-content: center;
+}
+.bot-editor details .review-row {
+  gap: 3px;
+}
+.bot-editor details textarea {
+  min-height: 56px;
+  height: 60px;
+}
+.project-bots .bot-options:popover-open {
+  width: 218px;
+}
+.grant-list .grant-head button {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+}
+.bot-source-list {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 10px 0;
+}
+.bot-source-list summary {
+  cursor: pointer;
+}
+.bot-source-list > div {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: 10px;
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+.bot-source-list time {
+  font-variant-numeric: tabular-nums;
+}

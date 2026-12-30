@@ -75,9 +75,10 @@ func inspectOpenACP(ctx context.Context, i agent.Installation) agent.Installatio
 }
 
 type nativeTurn struct {
-	command string
-	effort  string
-	access  string
+	controller *coordinator
+	command    string
+	effort     string
+	access     string
 
 	nativeWorkspace                                     bool
 	private                                             bool
@@ -96,7 +97,7 @@ type nativeTurn struct {
 }
 
 func (s *Service) startNative(a *session, text string, files []Attachment, attempt *resumeAttempt) {
-	n := nativeTurn{effort: a.turnPreference(), nativeWorkspace: a.NativeWorkspace, attempt: attempt, worker: a.WorkerAccess != "" && !a.shipping() && a.change() == nil, write: a.WorkerWrite, version: a.Version, turn: a.Turn,
+	n := nativeTurn{controller: a.coordinator, effort: a.turnPreference(), nativeWorkspace: a.NativeWorkspace, attempt: attempt, worker: a.WorkerAccess != "" && !a.shipping() && a.change() == nil, write: a.WorkerWrite, version: a.Version, turn: a.Turn,
 		cwd: a.writeDir(), namespace: a.Namespace, files: files, identity: a.ExecutionID,
 		thread: a.Thread, model: a.Model, program: a.Program, agent: a.Installation.Agent,
 		root: filepath.Join(filepath.Dir(s.directory), "sessions", a.ID),
@@ -139,6 +140,14 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 			n.expected = a.PreviousModel.Model
 		}
 	}
+	if m := n.controller; m != nil {
+		p := object{}
+		m.instructions(p)
+		n.text = p["baseInstructions"].(string) + "\n" + p["developerInstructions"].(string) + "\n" + n.text
+		if m.report != nil {
+			n.text += "\nReturn JSON only, matching this schema: " + string(encode(summarySchema()))
+		}
+	}
 	a.attachment = nil
 	a.stopNative = n.stop
 	s.wg.Add(1)
@@ -149,7 +158,10 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 		if n.agent == "zcode" {
 			speak = s.speakZ
 		}
-		state, err := speak(ctx, cancel, a, &n)
+		if m := n.controller; m != nil {
+			defer s.controllerCleanup(a, m)()
+		}
+		state, err := n.runController(ctx, func() (string, error) { return speak(ctx, cancel, a, &n) })
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		if s.closed || s.broken || a.ExecutionID != n.identity {
@@ -282,7 +294,14 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	if !ok {
 		return "", stale
 	}
-	cmd, space, e := spec.command(ctx, n.program, n.root, n.cwd)
+	var cmd *exec.Cmd
+	var space string
+	var e error
+	if n.controller != nil {
+		cmd, e = n.controller.command(ctx, n)
+	} else {
+		cmd, space, e = spec.command(ctx, n.program, n.root, n.cwd)
+	}
 	if e != nil {
 		return "", e
 	}
@@ -290,7 +309,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		return "", stale
 	}
 	cmd.Dir = n.cwd
-	if s.prepareProvider != nil && n.agent == "opencode-acp" {
+	if n.controller == nil && s.prepareProvider != nil && n.agent == "opencode-acp" {
 		cmd.Env = append(isolatedEnv("XDG_CONFIG_HOME="), "XDG_CONFIG_HOME="+filepath.Join(n.root, "config"))
 	}
 	if n.agent == "agy" && n.attachment != nil {
@@ -302,7 +321,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		n.text += "\n用户选择的源码 " + n.attachment.Path + "（本次附带副本 " + name + "）"
 	}
 	var access *SessionAccess
-	if n.agent == "dsh" {
+	if n.controller == nil && n.agent == "dsh" {
 		access, e = dshAccess(ctx, cmd, n.program, n.access)
 		if e != nil {
 			return "", e
@@ -326,6 +345,12 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		return "", e
 	}
 	params := object{"cwd": n.cwd, "mcpServers": []object{}}
+	if m := n.controller; m != nil {
+		if !h.AgentCapabilities.MCPCapabilities.HTTP || !strings.EqualFold(h.AgentInfo.Name, spec.name) {
+			return "", stale
+		}
+		params["mcpServers"] = []object{m.server()}
+	}
 	if n.worker && h.AgentCapabilities.MCPCapabilities.HTTP {
 		server, closeTools, err := s.workerEndpoint(ctx, a, n)
 		if err != nil {
@@ -377,6 +402,9 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	}
 	if n.thread == "" || data.SessionID != "" && data.SessionID != n.thread {
 		return "", stale
+	}
+	if n.controller != nil {
+		n.controller.ready.Store(true)
 	}
 	if n.access != "" && !strings.EqualFold(h.AgentInfo.Name, spec.name) {
 		return "", errAccessReceipt
@@ -446,6 +474,9 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	c.written = func(key string) { s.nativeWritten(a, key) }
 	c.event = func(method string, id, p json.RawMessage) any {
 		if len(id) > 0 && (method == "session/request_permission" || method == "elicitation/create") {
+			if n.controller != nil {
+				return nil
+			}
 			reply := s.nativeRequest(ctx, a, n, method, id, p)
 			if n.agent == "agy" && reply != nil {
 				n.trace.progress("answer")

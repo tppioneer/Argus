@@ -163,7 +163,7 @@ func (s *Service) scheduleReports() {
 			s.db.Exec("UPDATE bot_wakes SET state='review' WHERE id=?", w.key)
 			continue
 		}
-		cmd := Command{ID: uid(), ProjectID: p.ID, Directory: p.Directory, Program: bot.Program, Text: text, Action: "new"}
+		cmd := Command{Agent: bot.hostID(), ID: uid(), ProjectID: p.ID, Directory: p.Directory, Program: bot.Program, Text: text, Action: "new"}
 		r, e := s.db.Exec("UPDATE bot_wakes SET state='started',run=? WHERE id=? AND state='ready'", cmd.ID, w.key)
 		if e != nil {
 			continue
@@ -172,7 +172,7 @@ func (s *Service) scheduleReports() {
 			continue
 		}
 		_, done := s.reserveTurn(w.conversation)
-		m := &coordinator{host: s, project: p.ID, bot: bot.ID, conversation: w.conversation, done: done, report: w}
+		m := &coordinator{owner: bot, host: s, project: p.ID, bot: bot.ID, conversation: w.conversation, done: done, report: w}
 		temp := Batch{BotID: b.BotID, ProjectID: p.ID, ConversationID: w.conversation, discussion: true, controller: m}
 		s.wg.Add(1)
 		go func() {

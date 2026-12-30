@@ -255,6 +255,9 @@ export function BotTranscript({
         const streaming = m.Kind === 'stream'
         const discussion = streaming || m.Kind === 'discussion'
         const progress = m.Kind === 'query' && m.Body.startsWith('项目任务记录 · ')
+        const sources = discussion
+          ? messages?.filter((x) => x.Kind === 'activity' && x.Ref === 'mcp-tool/' + m.ID)
+          : undefined
         const number = sourceIndex(m)
         const rows = progress || m.Kind === 'summary' ? m.Body.split('\n• ').slice(1) : []
         const limited = progress && !expanded.includes(m.ID)
@@ -294,6 +297,17 @@ export function BotTranscript({
                   </small>
                   {m.Kind === 'discussion' && <CopyText value={m.Body} label="复制 Markdown" />}
                 </strong>
+                {!!sources?.length && (
+                  <details className="bot-source-list">
+                    <summary>工具来源 · {sources.length} 次调用</summary>
+                    {sources.map((x) => (
+                      <div key={x.ID}>
+                        <time>{new Date(x.Stamp * 1000).toLocaleTimeString()}</time>
+                        {x.Body}
+                      </div>
+                    ))}
+                  </details>
+                )}
                 {m.Ref === 'private-query' && (
                   <small>本轮仅限当前对话展示，不加入后续模型上下文</small>
                 )}

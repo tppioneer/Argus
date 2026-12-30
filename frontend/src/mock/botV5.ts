@@ -1,3 +1,4 @@
+import { sampleToolCatalog } from '../client/extensions.js'
 import {
   newBot,
   type Conversation,
@@ -404,6 +405,22 @@ export function botFixture(scene: number) {
       const b = batches.find((x) => x.ID === input?.BatchID) ?? batch
       let result: unknown
       switch (method) {
+        case 'BotHosts':
+          result = ['zcode', 'opencode-acp', 'agy', 'dsh'].map((Agent) => ({
+            Agent,
+            Path: 'sample-' + Agent,
+          }))
+          break
+        case 'SaveBotTools': {
+          const bot = bots.find((b) => b.ID === args[0])!
+          bot.Tools = args[2] as ProjectBot['Tools']
+          bot.Revision++
+          result = { ...bot }
+          break
+        }
+        case 'BotToolCatalog':
+          result = sampleToolCatalog()
+          break
         case 'WorkerPrograms':
           result = ['dsh', 'opencode-acp'].map((Agent) => ({ Agent }))
           break
@@ -440,7 +457,7 @@ export function botFixture(scene: number) {
           )
           break
         case 'PreviewBotCleanup':
-          result = {Count: 0,Skipped: 0,Token: '',Block: ''}
+          result = { Count: 0, Skipped: 0, Token: '', Block: '' }
           break
         case 'DeleteBot': {
           const i = bots.findIndex((b) => b.ID === args[1])
@@ -465,7 +482,11 @@ export function botFixture(scene: number) {
           const { Ref } = args[0] as import('../client/projectBots.js').BotReference
           if (/^(https?:|localhost:|[0-9.]+:)|\.md(?:$|#)/i.test(Ref))
             throw new Error('本地演示不会启动外部应用，可复制链接。')
-          result = { Path: Ref.split('#')[0], Text: '// 模拟预览 · 未读取本机文件\nexport const ready = true', Line: 2 }
+          result = {
+            Path: Ref.split('#')[0],
+            Text: '// 模拟预览 · 未读取本机文件\nexport const ready = true',
+            Line: 2,
+          }
           break
         }
         case 'BotConversations':

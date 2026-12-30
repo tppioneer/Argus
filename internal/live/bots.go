@@ -17,8 +17,11 @@ type BotExample struct {
 	Hidden            bool
 }
 type ProjectBot struct {
-	BoardID                      string `json:",omitempty"` // hydrated for navigation, not stored with the settings
-	Removed                      bool   `json:",omitempty"`
+	HostAgent                    string    `json:",omitempty"`
+	Tools                        []BotTool `json:",omitempty"`
+	ToolRevision                 int       `json:",omitempty"`
+	BoardID                      string    `json:",omitempty"` // hydrated for navigation, not stored with the settings
+	Removed                      bool      `json:",omitempty"`
 	Limit                        int
 	ID, Name, ProjectID, Program string
 	Host, Worker                 BotRole
@@ -75,11 +78,16 @@ func (s *Service) ProjectBots() ([]ProjectBot, error) {
 }
 func (s *Service) SaveBot(input ProjectBot) (ProjectBot, error) {
 	if input.Revision == 0 {
-		info, err := s.InspectAgent("codex", input.Program, false)
-		if err != nil || info.Path == "" || !info.Features.ReadOnly || !info.Features.Text {
-			return ProjectBot{}, errors.New("请先在设置中核对 Codex 连接能力")
+		info, err := s.InspectAgent(input.hostID(), input.Program, false)
+		if err != nil || info.Path == "" || !controllerSupported(info.Agent, info.Version) || info.Agent == "codex" && (!info.Features.ReadOnly || !info.Features.Text) || info.Agent != "codex" && (!info.Usable() || !info.Features.WorkerTools) {
+			return ProjectBot{}, errors.New("请先在设置中核对主控 Agent 的连接与隔离能力")
 		}
 		input.Program = info.Path
+		input.ToolRevision = 1
+		input.Host.MCP = ""
+		if _, err := input.allowed(); err != nil {
+			return ProjectBot{}, err
+		}
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

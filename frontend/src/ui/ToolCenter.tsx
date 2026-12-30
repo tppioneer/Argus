@@ -1,3 +1,4 @@
+import { host, type BotToolService } from '../client/projectBots.js'
 import { createPortal } from 'react-dom'
 import { ToolInstall } from './ToolInstall.js'
 import { useState, useEffect } from 'react'
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react'
 import {
   readCatalog,
+  sampleToolCatalog,
   demoTools,
   nativeTools,
   agentNames,
@@ -137,6 +139,14 @@ export function ToolCenter({
               : current.Config}
         </p>
         <p>{current.Guide}</p>
+        {detail.Kind === 'mcp' && current.Scope === 'user' && (
+          <NativeInventory
+            key={current.ID + detail.Name}
+            mock={mock}
+            target={current}
+            name={detail.Name}
+          />
+        )}
         <button
           onClick={async () => {
             try {
@@ -274,9 +284,59 @@ export function ToolCenter({
         <Info size={15} /> {mock ? 'Mock · 模拟数据。' : ''}
         清单仅反映原生配置。会话实际可用性需另行核对。
       </p>
-      {data?.Warnings.map((w, i) => (
-        <small key={i}>{w}</small>
-      ))}
+      {data?.Warnings.map((w, i) => <small key={i}>{w}</small>)}
     </div>
+  )
+}
+
+function NativeInventory({
+  mock,
+  target,
+  name,
+}: {
+  mock: boolean
+  target: ToolTarget
+  name: string
+}) {
+  const [busy, lock] = useState(false)
+  const [rows, set] = useState<BotToolService[]>()
+  async function read() {
+    lock(true)
+    try {
+      const data = mock
+        ? sampleToolCatalog()
+        : await host<BotToolService[]>('BotToolCatalog', '', target.Agent, target.ID, name)
+      set(data.filter((r) => r.Server === name))
+    } catch {
+      set([])
+    } finally {
+      lock(false)
+    }
+  }
+  const service = rows?.[0]
+  return (
+    <section className="native-inventory">
+      <div>
+        <strong>服务工具 {service?.Tools.length || ''}</strong>
+        <button onClick={read} disabled={busy}>
+          <RefreshCw size={14} />
+          {busy ? '正在连接…' : rows ? '刷新清单' : '读取工具'}
+        </button>
+      </div>
+      <p>
+        {rows
+          ? service?.Issue ||
+            (service?.Tools.length
+              ? '已连接 · 在「我的 Bot」中按工具授权。'
+              : '暂无清单，请核对原生配置与登录。')
+          : '读取可能启动本机程序，请确认来源可信。'}
+      </p>
+      {service?.Tools.map((t) => (
+        <div key={t.Name}>
+          <code>{t.Name}</code>
+          <span>{t.Description || t.Title}</span>
+        </div>
+      ))}
+    </section>
   )
 }

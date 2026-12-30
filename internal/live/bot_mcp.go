@@ -20,6 +20,11 @@ import (
 
 // Each coordinator owns a fresh endpoint. No MCP identity is deserialized from the UI.
 type coordinator struct {
+	routes         map[string]toolRoute
+	peers          []*botPeer
+	owner          ProjectBot
+	allowed        map[string][]string
+	loaded         map[string]bool
 	grants         map[string]*dtsGrant
 	identified     bool
 	query          dtsTurn
@@ -72,9 +77,17 @@ func (m *coordinator) listen(ctx context.Context, cmd *exec.Cmd) (func(), error)
 		return nil, e
 	}
 	m.defineTools()
+	if cmd == nil {
+		if e := m.mount(ctx); e != nil {
+			ln.Close()
+			return nil, e
+		}
+	}
 	m.url = "http://" + ln.Addr().String() + "/mcp"
 	m.token = uid() + uid()
-	cmd.Env = append(isolatedEnv("ARGUS_MCP_TOKEN=", "NODE_OPTIONS=", "NODE_PATH="), "ARGUS_MCP_TOKEN="+m.token)
+	if cmd != nil {
+		cmd.Env = isolatedEnv("ARGUS_MCP_TOKEN=", "NODE_OPTIONS=", "NODE_PATH=")
+	}
 	srv := &http.Server{ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 10 * time.Second, IdleTimeout: 15 * time.Second, Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if ctx.Err() != nil || r.Host != ln.Addr().String() || r.URL.RequestURI() != "/mcp" || r.Header.Get("Origin") != "" || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+m.token)) != 1 {
 			http.NotFound(w, r)
@@ -91,7 +104,7 @@ func (m *coordinator) listen(ctx context.Context, cmd *exec.Cmd) (func(), error)
 	return func() { m.ready.Store(false); srv.Close(); m.calls.Lock(); m.calls.Unlock() }, nil
 }
 func (m *coordinator) config() object {
-	return object{"url": m.url, "enabled": true, "required": true, "bearer_token_env_var": "ARGUS_MCP_TOKEN", "default_tools_approval_mode": "approve"}
+	return object{"url": m.url, "enabled": true, "required": true, "http_headers": object{"Authorization": "Bearer " + m.token}, "default_tools_approval_mode": "approve"}
 }
 func (m *coordinator) rpc(w http.ResponseWriter, r *http.Request) {
 	serveTools(w, r, m.queryTools(), &m.calls, m.call, m)
@@ -207,6 +220,9 @@ func (m *coordinator) call(name string, args json.RawMessage) (object, error) {
 	if json.Unmarshal(args, &values) != nil || values == nil {
 		return nil, stale
 	}
+	if route, ok := m.routes[name]; ok {
+		return m.forward(route, args)
+	}
 	props := m.tools[name]["inputSchema"].(object)["properties"].(object)
 	for key := range values {
 		if props[key] == nil {
@@ -267,7 +283,17 @@ func (m *coordinator) execute(name string, args json.RawMessage) (object, error)
 		if e != nil {
 			return nil, e
 		}
-		ids := []string{"codex"}
+		ids := []string{}
+		if m.owner.hostID() == "codex" {
+			ids = append(ids, "codex")
+		} else if s.catalog != nil {
+			for _, i := range s.catalog.Preferred(func(id string) bool { return id == "codex" }) {
+				if i.Usable() {
+					ids = append(ids, "codex")
+					break
+				}
+			}
+		}
 		for _, w := range workers {
 			if w.Usable() && !slices.Contains(ids, w.Agent) {
 				ids = append(ids, w.Agent)

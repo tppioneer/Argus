@@ -2,6 +2,8 @@
 
 ## Bot 工具授权 V3.1
 
+[0.6.0.206 开发和现场验证记录](150-bot-tools.md)
+
 MCP-01 至 MCP-04 完成 Codex，05 抽离主控，06 至 09 分别接入 ZCode、OpenCode、Antigravity、DSH，10 联合验收。按本次指令合发一个体验版本。 [技术方案](../openspec/changes/bot-tool-grants/design.md) · [验收](../openspec/changes/bot-tool-grants/tasks.md)
 
 ## UI-FIX-89 · 0.6.0.205

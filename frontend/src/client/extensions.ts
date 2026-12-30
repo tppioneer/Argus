@@ -65,7 +65,8 @@ export function demoTools(): Catalog {
   ].forEach((names, index) =>
     names.forEach((Name, i) =>
       Items.push({
-        TargetID: ['codex', 'zcode', 'dsh', 'opencode', 'agy'][i]!,
+        TargetID:
+          index === 0 && i === 1 ? 'codex' : ['codex', 'zcode', 'dsh', 'opencode', 'agy'][i]!,
         Name,
         Kind: ['mcp', 'skill', 'plugin'][index]!,
         Detail:
@@ -158,3 +159,34 @@ export const references = {
 }
 
 export type InputScope = { ProjectID: string; Session: string; Agent: string; Program: string }
+
+export function sampleToolCatalog() {
+  return [
+    [
+      'DTS 问题单',
+      [
+        ['查询问题单列表', 'query_dts_list', '按负责人、状态和时间筛选'],
+        ['查看问题单详情', 'query_dts_detail', '按单号读取问题描述及处理进展'],
+        ['关闭问题单', 'close_ticket', '关闭指定问题单并填写处理意见'],
+      ],
+    ],
+    [
+      'GitLab',
+      [
+        ['查询合并请求', 'list_merge_requests', '按项目和状态列出合并请求'],
+        ['查看代码差异', 'get_merge_request_diff', '读取指定合并请求的文件差异'],
+      ],
+    ],
+  ].map(([server, tools]) => ({
+    Server: String(server),
+    Source: 'sample-' + server,
+    Scope: 'user',
+    Transport: 'HTTP',
+    Issue: '',
+    Tools: (tools as [string, string, string][]).map(([Title, Name, Description]) => ({
+      Title,
+      Name,
+      Description,
+    })),
+  }))
+}

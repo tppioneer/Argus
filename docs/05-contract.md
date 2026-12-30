@@ -2,7 +2,14 @@
 
 ## Bot 工具授权 V3.1
 
+[0.6.0.206 开发和现场验证记录](150-bot-tools.md)
+
 主控工具发现按 Agent 与项目查询。选择随 ProjectBot 持久化，变更使用修订号，主控调用记录按对话读取。 [技术方案](../openspec/changes/bot-tool-grants/design.md) · [验收](../openspec/changes/bot-tool-grants/tasks.md)
+
+- BotHosts() 补充具备主控能力的非 Codex 安装。原 Codex 使用已连接程序列表。ProjectBot.HostAgent 为空时按 Codex 解释。
+- BotToolCatalog(project, agent, programOrTargetID, server) 返回 Server、Source、Scope、Transport、Issue、Tools。空服务只读元数据，指定单项才连接。Tools 仅返回 Name、Title、Description。
+- 新建通过 SaveBot 一并提交 Tools。SaveBotTools(id, revision, tools) 用 Bot 修订号进行并发校验，返回更新后的 ProjectBot。工具项为 Server、Name、Source。ToolRevision 只在授权调整或创建时更新。传空数组清空。
+- BotConversations 的 activity 用 mcp-tool/主控回合ID 关联来源。正文仅含服务、工具、结果状态。展示时使用消息时间，不采信模型自述。
 
 ## 对话输入 V1 · INPUT-01–08
 

@@ -19,9 +19,16 @@ func openV2(version string) bool {
 	return strings.HasPrefix(strings.TrimPrefix(version, "opencode v"), "2.")
 }
 
-func openPolicyCommand(ctx context.Context, path, root, version string, worker bool) (*exec.Cmd, error) {
+func openPolicyCommand(ctx context.Context, path, root, version string, worker bool, hostTools ...string) (*exec.Cmd, error) {
 	if !openV2(version) {
 		cmd := openACPCommand(ctx, path, root)
+		if len(hostTools) > 0 {
+			perm := object{"*": "deny"}
+			for _, name := range hostTools {
+				perm["argus_"+name] = "allow"
+			}
+			cmd.Env[len(cmd.Env)-1] = "OPENCODE_CONFIG_CONTENT=" + string(encode(object{"permission": perm, "mcp": object{}, "share": "disabled", "autoupdate": false}))
+		}
 		if worker {
 			cmd.Env[len(cmd.Env)-1] = `OPENCODE_CONFIG_CONTENT={"permission":{"*":"deny","bash":"deny","task":"deny","external_directory":"deny","argus_repo_*":"allow"},"mcp":{},"share":"disabled","autoupdate":false}`
 		}
@@ -33,6 +40,9 @@ func openPolicyCommand(ctx context.Context, path, root, version string, worker b
 	}
 	if worker {
 		rules = append(rules, object{"action": "argus_repo_*", "resource": "*", "effect": "allow"})
+	}
+	for _, name := range hostTools {
+		rules = append(rules, object{"action": "argus_" + name, "resource": "*", "effect": "allow"})
 	}
 	file := filepath.Join(root, "opencode.json")
 	if st, e := os.Lstat(file); e == nil && !st.Mode().IsRegular() {
