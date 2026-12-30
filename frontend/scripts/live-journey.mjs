@@ -32,7 +32,17 @@ async function verifyBotMenu(page, capture, withHistory) {
       return [width, height, left]
     }),
   )
-  assert.equal(rows.length, withHistory ? 5 : 4)
+  assert.deepEqual(
+    (await buttons.allTextContents()).map((name) => name.trim().split(' · ')[0]),
+    [
+      'Bot 模型设置',
+      '主控 MCP 工具',
+      '工具调用记录',
+      ...(withHistory ? ['回收空间'] : []),
+      '创建 Bot',
+      '删除 Bot',
+    ],
+  )
   for (const row of rows) assert.deepEqual(row, rows[0])
   await capture(withHistory ? 'codex-bot-actions' : 'codex-bot-actions-empty')
 }
@@ -1475,6 +1485,14 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('关闭面板')
       await click('更多操作')
       await verifyBotMenu(page, capture, false)
+      await page.locator('.bot-options').getByRole('button', { name: 'Bot 模型设置' }).click()
+      const modelSettings = page.getByRole('dialog', { name: 'Bot 模型设置' })
+      await modelSettings.getByRole('combobox', { name: '主控模型', exact: true }).waitFor()
+      await modelSettings.getByRole('combobox', { name: '子 Agent 轮询池', exact: true }).waitFor()
+      await capture('codex-bot-models')
+      await modelSettings.getByRole('button', { name: '取消', exact: true }).click()
+      await modelSettings.waitFor({ state: 'detached' })
+      await click('更多操作')
       await page
         .locator('.bot-options')
         .getByText(/主控 MCP 工具/)
