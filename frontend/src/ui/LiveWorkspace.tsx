@@ -1,3 +1,5 @@
+import { ReferenceInput } from './ReferenceInput.js'
+import type { ToolReference } from '../client/extensions.js'
 import { ConversationScene } from './ScenePicker.js'
 import { useAttention } from './useAttention.js'
 import { EffortPicker, effortOptions } from './EffortPicker.js'
@@ -25,7 +27,7 @@ import {
 import { SessionAccessPicker } from './SessionAccess.js'
 import { useBoards } from './Boards.js'
 import { liveBoards } from '../client/boards.js'
-import { DraftActions, DraftInput, useComposerDraft } from './ComposerDraft.js'
+import { DraftActions, useComposerDraft } from './ComposerDraft.js'
 import { useUnreadReplies } from './useUnreadReplies.js'
 import { ArchiveFeedback } from './ArchiveFeedback.js'
 import { AgentChoice } from './AgentChoice.js'
@@ -219,6 +221,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const [busy, lock] = useState(false)
   const [error, report] = useState('')
   const [failure, fail] = useState(false)
+  const picked = useRef(new Map<string, ToolReference[]>())
+  if (!picked.current.has(key)) picked.current.set(key, [])
+  const refs = picked.current.get(key)!
   const draft = useComposerDraft(drafts, key)
   const input = useRef<HTMLTextAreaElement>(null)
   const reader = useRef<HTMLDivElement>(null)
@@ -933,6 +938,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         {
           ID: command,
           ClientStartMs: action === 'send' || action === 'new' ? clientStart : undefined,
+          References: include && refs.length ? [...refs] : undefined,
           ObservedSeq: session?.Seq,
           ProjectID: projectID,
           Isolated: action === 'new' && isolated,
@@ -960,6 +966,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       }
       if (action === 'new') isolate(false)
       if (include) {
+        refs.splice(0)
         draft.set('')
         attachments.clear()
         memory.positions.delete(key)
@@ -1660,7 +1667,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 {pending && !inlineApproval && renderDecision(pending)}
                 <section className="composer" {...attachments.events}>
                   {attachments.tray}
-                  <DraftInput
+                  <ReferenceInput
+                    key={key}
+                    session={session && !session.InstallAdvice && !session.BatchID ? id : ''}
+                    selected={refs}
                     draft={draft}
                     minimum={44}
                     aria-label={agentLabel + ' 消息'}

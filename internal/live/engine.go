@@ -72,6 +72,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", unavailable
 	}
 	a := s.sessions[c.Session]
+	if len(c.References) > 0 && (a == nil || len(c.References) > 12 || !a.validRefs(c.References) || (c.Action != "send" && c.Action != "enqueue")) {
+		return "", errors.New("请核对引用，当前连接或目录已变化")
+	}
 	if a != nil && a.link != nil && a.link.accessReply != nil {
 		return "", errors.New("正在核对权限，请稍候")
 	}
@@ -294,7 +297,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	text := strings.TrimSpace(c.Text)
 	idx := slices.IndexFunc(a.Queue, func(it Item) bool { return it.ID == c.Target })
 	card, instruction := batch.workerInput(a, c.Text)
-	it := Item{Effort: c.Effort, EffortModel: c.EffortModel, Files: c.Files, ID: c.ID, Role: "user", Text: instruction, Assignment: card}
+	it := Item{References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, Files: c.Files, ID: c.ID, Role: "user", Text: instruction, Assignment: card}
 	if c.Action == "new" || c.Action == "send" || c.Action == "enqueue" {
 		it.ExecutionID = uid()
 		if batch != nil && batch.launch != 0 {
@@ -419,6 +422,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			if idx < 0 || a.Queue[idx].State != "queued" {
 				return "", stale
 			}
+			if len(a.Queue[idx].References) > 0 {
+				return "", errors.New("包含原生引用，请使用排队发送")
+			}
 			a.Queue[idx].State = "sending"
 			it = a.Queue[idx]
 			a.transition(it.ExecutionID, "promoted")
@@ -482,7 +488,11 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 }
 
 func (a *session) input(it Item) object {
-	return object{"threadId": a.Thread, "clientUserMessageId": it.ID, "input": promptParts(withTextFiles(it.Text, it.Files), it.Files, true)}
+	parts := promptParts(withTextFiles(it.Text, it.Files), it.Files, true)
+	for _, r := range it.References {
+		parts = append(parts, object{"type": r.Kind, "name": r.Name, "path": r.Path})
+	}
+	return object{"threadId": a.Thread, "clientUserMessageId": it.ID, "input": parts}
 }
 func (a *session) start(it Item) action {
 	if it.ExecutionID == "" {
@@ -549,6 +559,11 @@ func (a *session) claim() action {
 	}
 	it := a.Queue[0]
 	if it.State != "queued" {
+		return action{}
+	}
+	if !a.validRefs(it.References) {
+		a.Paused = true
+		a.Notice = "队列中的引用已变化，请重新选择"
 		return action{}
 	}
 	a.Queue = a.Queue[1:]

@@ -10,6 +10,8 @@ import (
 )
 
 type Features struct {
+	SkillInput                                                                                     bool `json:",omitempty"`
+	MentionInput                                                                                   bool `json:",omitempty"`
 	Effort                                                                                         bool `json:",omitempty"`
 	SessionAccess                                                                                  bool `json:",omitempty"`
 	WorkerTools                                                                                    bool `json:",omitempty"`

@@ -63,3 +63,9 @@ Go 样本读取三个原端清单。真实 agy 1.6.2 临时 HOME 通过 mcp add/
 支持只复制安装提示词，或选择 Codex 为其他 Agent 创建独立、只读、无工具的规划会话。规划与执行分离。只允许宿主执行原预览中经再次确认的步骤，模型输出仅供阅读。
 
 BuildInstallPrompt(planID)、StartInstallSession(planID, executor)、ReadInstallAdvice(sessionID)。复用真实普通消息通道、隔离临时目录和只读握手。会话只规划一次，原端复查独立。Go 检查跨端提示与隔离标识。其他执行者仅支持复制，账号实测待验。
+
+## EXT-11 · 会话工具与原生引用 · [0.6.0.197](release-notes/0.6.0.197.md)
+
+普通对话显示连接报告的 MCP 状态，已核实能力的 Codex 在线程内支持 $ 和 / 查找技能、@ 引用相对路径。按线程、原生路径与内容核对标签，队列取出前重查。修复 Windows TEMP 短路径在技能安装时的误判。
+
+ReadSessionTools 返回握手清单，SuggestReferences(sessionID, trigger, query) 使用原生 skills/list 和实际工作区。仅 schema 确认的引用按 skill 或 mention 投递，未验证命令不自动执行。Go 主流程核对来源及提交结构。离线、新建前和其他通道仅提供状态说明。Windows 和实际模型引用待验。

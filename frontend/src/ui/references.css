@@ -1,0 +1,54 @@
+.composer:has(.native-status) {
+  position: relative;
+}
+.composer .native-status {
+  position: absolute;
+  right: 10px;
+  top: 9px;
+  color: var(--muted);
+  padding: 5px;
+}
+.composer:has(.native-status) textarea {
+  padding-right: 34px;
+}
+.reference-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.reference-chips button {
+  border-radius: 8px;
+  background: var(--argus-chat-tint);
+  color: var(--accent);
+  font-size: 13px;
+  gap: 7px;
+  padding: 4px 8px;
+  overflow-wrap: anywhere;
+}
+.reference-options {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  max-height: 238px;
+  overflow: auto;
+  padding: 7px;
+  width: min(400px, 100%);
+  background: var(--argus-history-surface);
+  border: var(--rule);
+  border-radius: 12px;
+  box-shadow: 0 6px 26px #0002;
+  z-index: 6;
+  color: var(--muted);
+  font-size: 13px;
+}
+.reference-options button {
+  padding: 8px;
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.reference-options button[aria-pressed='true'] {
+  background: var(--argus-chrome-active);
+  color: var(--accent);
+}

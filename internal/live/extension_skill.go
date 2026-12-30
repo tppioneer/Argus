@@ -138,8 +138,8 @@ func skillPlan(p ToolPlan) (ToolPlan, error) {
 	if !toolName.MatchString(r.Name) || !filepath.IsLocal(r.Name) || strings.HasSuffix(r.Name, ".") {
 		return p, unavailable
 	}
-	dest := filepath.Join(t.Skills, r.Name)
-	if _, e := os.Lstat(dest); !os.IsNotExist(e) || physical(t.Skills) != t.Skills {
+	dest := filepath.Join(physical(t.Skills), r.Name)
+	if _, e := os.Lstat(dest); !os.IsNotExist(e) || !straightRoot(t.Skills) {
 		return p, reviewAgain
 	}
 	files, summary, e := readSkill(r)
@@ -166,7 +166,7 @@ func installSkill(p ToolPlan) (string, string) {
 func copySkill(dest string, files skillFiles) (string, string) {
 	root := filepath.Dir(dest)
 	fail := "未完成复制 · 请复查"
-	if physical(root) != root || os.MkdirAll(root, 0700) != nil {
+	if !straightRoot(root) || os.MkdirAll(root, 0700) != nil {
 		return fail, ""
 	}
 	stage, e := os.MkdirTemp(root, ".argus-")
@@ -188,4 +188,22 @@ func copySkill(dest string, files skillFiles) (string, string) {
 		return "已复制 · 请核对资源", ""
 	}
 	return "已逐文件核对 · 原端加载待确认", read.stamp()
+}
+
+// Windows may expand the 8.3 form of TEMP. Reject links/junctions on the
+// existing prefix, then bind the resolved destination into the preview.
+func straightRoot(path string) bool {
+	if !localPath(path) {
+		return false
+	}
+	for dir := path; filepath.Dir(dir) != dir; dir = filepath.Dir(dir) {
+		f, e := os.Lstat(dir)
+		if os.IsNotExist(e) {
+			continue
+		}
+		if e != nil || !f.IsDir() || f.Mode()&os.ModeSymlink != 0 {
+			return false
+		}
+	}
+	return true
 }

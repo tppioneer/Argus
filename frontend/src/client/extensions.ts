@@ -137,3 +137,10 @@ export const advisor = {
   start: (id: string, executor: string) => host<string>('StartInstallSession', id, executor),
   reply: (session: string) => host<{ State: string; Text: string }>('ReadInstallAdvice', session),
 }
+export type ToolReference = { ID: string; Name: string; Kind: string; Path: string }
+export const references = {
+  list: (id: string, key: string, search: string) =>
+    host<ToolReference[]>('SuggestReferences', id, key, search),
+  status: (id: string) =>
+    host<{ Name: string; State: string; Count: number }[]>('ReadSessionTools', id),
+}

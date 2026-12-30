@@ -29,14 +29,15 @@ type DispatchCard struct {
 	Decision                      string
 }
 type Item struct {
-	ACPReceipt                                       *promptReceipt `json:",omitempty"`
-	ReceivedAt                                       int64          `json:",omitempty"`
-	ElapsedMs                                        int64          `json:",omitempty"`
-	Effort                                           string         `json:",omitempty"`
-	EffortModel                                      string         `json:",omitempty"`
-	NativeTextHash                                   string         `json:",omitempty"`
-	Model                                            string         `json:",omitempty"`
-	Files                                            []Attachment   `json:",omitempty"`
+	References                                       []ToolReference `json:",omitempty"`
+	ACPReceipt                                       *promptReceipt  `json:",omitempty"`
+	ReceivedAt                                       int64           `json:",omitempty"`
+	ElapsedMs                                        int64           `json:",omitempty"`
+	Effort                                           string          `json:",omitempty"`
+	EffortModel                                      string          `json:",omitempty"`
+	NativeTextHash                                   string          `json:",omitempty"`
+	Model                                            string          `json:",omitempty"`
+	Files                                            []Attachment    `json:",omitempty"`
 	ID, Native, Turn, Role, Text, State, ExecutionID string
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
@@ -114,6 +115,7 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	References                                                  []ToolReference `json:",omitempty"`
 	advice                                                      bool
 	Effort                                                      string `json:",omitempty"`
 	EffortModel                                                 string `json:",omitempty"`
@@ -180,6 +182,8 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	candidates   map[string]ToolReference
+	toolStatus   []sessionTool
 	usage        *ContextUsage
 	steps        []StepProgress
 	startedAt    int64

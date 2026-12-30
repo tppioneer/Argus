@@ -242,6 +242,10 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 		return a.threadCall(r.Config.Servers), false, ""
 	}
 	if c.method == "mcpServerStatus/list" {
+		if c.params["cursor"] == nil {
+			a.toolStatus = nil
+			a.candidates = nil
+		}
 		return a.verifyInventory(c, f.Result)
 	}
 	var r result
@@ -520,6 +524,9 @@ func (a *session) verifyInventory(c action, payload json.RawMessage) (action, bo
 		return none, true, "无法核对当前会话的 MCP 状态，未发送消息"
 	}
 	for _, server := range r.Data {
+		if nativeLabel.MatchString(server.Name) && !a.restrictedContext() {
+			a.toolStatus = append(a.toolStatus, sessionTool{server.Name, server.RuntimeStatus, len(server.Tools)})
+		}
 		if m := a.coordinator; m != nil && server.Name == "argus" {
 			if a.inventoryOK || server.RuntimeStatus != "connected" || !m.verify(server.HTTPOrigin, server.HTTPURL, server.Tools) {
 				return none, true, "内置 MCP 服务身份或工具不匹配"

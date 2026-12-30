@@ -52,6 +52,8 @@ export type SessionAccess = {
   Native: string
 }
 export type LiveSession = {
+  InstallAdvice?: boolean
+  BatchID?: string
   Context?: { Used: number; Capacity: number }
   Steps?: { Step: string; Status: string }[]
   StartedAt?: number
@@ -144,6 +146,7 @@ export type Intent =
   | 'close'
   | 'review'
 type Command = {
+  References?: import('./extensions.js').ToolReference[]
   ClientStartMs?: number
   Effort?: string
   EffortModel?: string

@@ -235,3 +235,25 @@ func TestInstallAdvicePrompt(t *testing.T) {
 		t.Fatal("restricted session")
 	}
 }
+
+func TestExtensionWorkspaceMention(t *testing.T) {
+	dir := t.TempDir()
+	if e := os.WriteFile(filepath.Join(dir, "sample.go"), []byte("package sample"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	a := newSession()
+	a.Directory = dir
+	a.Thread = "native"
+	a.Installation.Agent = "codex"
+	a.Installation.Features.MentionInput = true
+	a.link = &link{}
+	s := Service{sessions: map[string]*session{"current": a}}
+	refs := s.SuggestReferences("current", "@", "sample")
+	if len(refs) != 1 || !a.validRefs(refs) {
+		t.Fatal(refs)
+	}
+	parts := a.input(Item{Text: "review", References: refs})["input"].([]object)
+	if parts[len(parts)-1]["type"] != "mention" {
+		t.Fatal(parts)
+	}
+}
