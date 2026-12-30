@@ -1,5 +1,9 @@
 # Argus 首版需求与验收清单
 
+## BS-05 至 BS-07 · Bot 模型与编排
+
+固定主控模型，分产品配置子 Agent 轮询池。精简仅材料分析请求和明确只读委派往返，保持权限和回执链。 [设计与验收](../openspec/changes/bot-model-routing/design.md)
+
 ## BS-01 至 BS-04 · Bot 稳定性
 
 派发后主控可结束回合，后台凭回执唤醒汇总。子任务独立执行并沿用所属产品的模型设置。 [设计与验收](../openspec/changes/bot-stability/design.md)

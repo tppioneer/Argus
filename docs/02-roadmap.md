@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## BS-05 至 BS-07 · Bot 模型与编排
+
+在 .210 上依次完成 BS-05 固定主控和子池 → BS-06 减少材料输入 → BS-07 缩短编排及四模型复测，合发一个 Windows 体验版。 [设计与验收](../openspec/changes/bot-model-routing/design.md)
+
 ## FIX-92.2 · 0.6.0.210
 
 修复初次设置「为所选 Agent 一键开启完全访问 / YOLO」确认弹窗被 `.sync-form > *` 覆盖 `margin-inline` 导致偏左的问题，改为通过 `createPortal` 挂载到 `document.body` 并收窄选择器为 `.sync-form > :not(dialog)`。

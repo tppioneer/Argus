@@ -1,5 +1,9 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+## BS-05 至 BS-07 · Bot 模型与编排
+
+ProjectBot 新增可选 HostModel 和 WorkerPools，按产品映射模型列表。SaveBotModels 按版本更新。create_tasks 可携带显式只读委派请求，保留原分步接口。 [设计与验收](../openspec/changes/bot-model-routing/design.md)
+
 ## BS-01 至 BS-04 · Bot 稳定性
 
 dispatch_tasks 成功返回 status=accepted、terminal=true、completion=event。终止标记只描述本轮编排，任务完成以独立执行回执为准。用户下一轮可继续交互。 [设计与验收](../openspec/changes/bot-stability/design.md)

@@ -1,5 +1,9 @@
 # Argus 软件设计 · V0.1.0-mock
 
+## BS-05 至 BS-07 · Bot 模型与编排
+
+主控和汇总共享 Bot 选模，执行池独立轮转并计入全局负载。材料分析缩小原生上下文。明确只读分工可复用原有派发入口在同一工具调用完成。 [设计与验收](../openspec/changes/bot-model-routing/design.md)
+
 ## BS-01 至 BS-04 · Bot 稳定性
 
 主控使用回合内派发回执和持久化唤醒。宿主负责子任务归属及产品模型选择，探测按选定执行者收窄。 [设计与验收](../openspec/changes/bot-stability/design.md)
