@@ -4,7 +4,10 @@
   --rail-size: min(var(--layout-rail), max(200px, 100vw / var(--ui-zoom) - 600px));
   --rail-edge: calc(var(--ui-zoom) * var(--rail-size));
 }
-.window[data-compact] {
+.window[data-compact]:not(:has(> .settings-page)) > .rail-grip {
+  display: none;
+}
+.window[data-compact]:not(:has(> .settings-page)) {
   --rail-size: 64px;
 }
 .window > .body {

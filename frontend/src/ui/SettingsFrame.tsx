@@ -221,7 +221,6 @@ export function SettingsFrame({
   const [query, search] = useState('')
   const display = useDisplay()
   const { preview } = display
-  const [original, baseline] = useState(display.value)
   const [leaving, ask] = useState(false)
   const [target, jump] = useState({ tab: 0, key: 0, product: '' })
   const [actions, place] = useState<HTMLDivElement | null>(null)
@@ -229,7 +228,8 @@ export function SettingsFrame({
   const scroll = useRef<HTMLDivElement>(null)
   const positions = useRef(new Map<string, number>())
   const root = useRef<HTMLElement>(null)
-  const changed = dirty || JSON.stringify(display.value) !== JSON.stringify(original)
+  const displayChanged = JSON.stringify(display.value) !== JSON.stringify(display.saved)
+  const changed = dirty || displayChanged
   useLayoutEffect(() => {
     const prev = document.activeElement as HTMLElement | null
     const body = root.current?.closest('.window')?.querySelector<HTMLElement>(':scope > .body')
@@ -282,10 +282,7 @@ export function SettingsFrame({
     setSaving(true)
     ask(false)
     try {
-      if (display.value !== original) {
-        await display.save(display.value)
-        baseline(display.value)
-      }
+      if (displayChanged) await display.save(display.value)
       if (!(await done(leave))) setError('设置未保存，请检查当前内容')
       else setError('')
     } catch {

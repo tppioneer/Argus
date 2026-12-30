@@ -14,6 +14,8 @@ import './display.css'
 
 const DisplayContext = createContext({
   value: displayDefaults,
+  saved: displayDefaults,
+  saveRail: async (_rail: number) => {},
   preview: (_draft?: DisplayPreferences) => {},
   save: async (_value: DisplayPreferences) => {},
 })
@@ -30,19 +32,28 @@ export function DisplayProvider({
   const [saved, commit] = useState(initial)
   const [draft, preview] = useState<DisplayPreferences>()
   // Serialize quick successive releases so an older write cannot win.
-  const writes = useRef(Promise.resolve())
-  function save(value: DisplayPreferences) {
-    const task = writes.current
-      .then(() => local.SaveDisplay(value))
-      .then(() => {
-        commit(value)
-        preview(undefined)
-      })
-    writes.current = task.catch(() => {})
-    return task
+  const writes = useRef(Promise.resolve(initial))
+  function persist(update: DisplayPreferences | number) {
+    const previous = writes.current
+    const task = previous.then(async (last) => {
+      // A divider release commits only the width, even during a settings preview.
+      const next = typeof update === 'number' ? { ...last, rail: update } : update
+      await local.SaveDisplay(next)
+      commit(next)
+      if (typeof update !== 'number') preview(undefined)
+      else
+        preview((current) =>
+          current && current.rail === draft?.rail ? { ...current, rail: update } : current,
+        )
+      return next
+    })
+    writes.current = task.catch(() => previous)
+    return task.then(() => {})
   }
   return (
-    <DisplayContext.Provider value={{ value: draft ?? saved, preview, save }}>
+    <DisplayContext.Provider
+      value={{ value: draft ?? saved, saved, preview, save: persist, saveRail: persist }}
+    >
       {children}
     </DisplayContext.Provider>
   )
@@ -57,7 +68,7 @@ export function displayStyle(p: DisplayPreferences): CSSProperties {
 }
 
 export function RailGrip() {
-  const { value, save } = useDisplay()
+  const { value, saveRail } = useDisplay()
   const [error, report] = useState(false)
   const active = useRef<
     { start: number; left: number; width: number; pointer: number } | undefined
@@ -65,8 +76,10 @@ export function RailGrip() {
   const hint = useRef<HTMLElement>(null)
   const scale = value.zoom / 100
   function width(el: HTMLElement) {
+    // The separator is centred on the shared boundary outside the zoomed content.
+    const rect = el.getBoundingClientRect()
     return Math.round(
-      el.parentElement!.querySelector('aside')!.getBoundingClientRect().width / scale,
+      (rect.left + rect.width / 2 - el.parentElement!.getBoundingClientRect().left) / scale,
     )
   }
   function place(e: PointerEvent<HTMLDivElement>) {
@@ -90,7 +103,7 @@ export function RailGrip() {
     const frame = el.parentElement!
     report(false)
     try {
-      await save({ ...value, rail })
+      await saveRail(rail)
     } catch {
       report(true)
     } finally {

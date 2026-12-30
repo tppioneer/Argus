@@ -521,12 +521,13 @@ dialog[open]:has(> .settings-center) {
 
 .window:has(> .settings-page) {
   --argus-titlebar-height: 46px;
-  --rail-size: min(266px, max(204px, 100vw / var(--ui-zoom) - 630px));
 }
 .window:has(> .settings-page) > .titlebar > :not(.brand, .caption, .mock),
-.window:has(> .settings-page) > .rail-grip,
 .window:has(> .settings-page) > .titlebar .brand button {
   display: none;
+}
+.window:has(> .settings-page) > :is(.rail-grip, .rail-save-error) {
+  z-index: 31;
 }
 .window:has(> .settings-page) > .titlebar .brand {
   flex-basis: var(--rail-edge);

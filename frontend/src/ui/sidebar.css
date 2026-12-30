@@ -1,16 +1,16 @@
 /* SB-01. Windows title bar and rail share one width, including compact mode. */
-.window[data-compact] {
+.window[data-compact]:not(:has(> .settings-page)) {
   --side: 64px;
 }
-.window[data-compact] .brand {
+.window[data-compact]:not(:has(> .settings-page)) .brand {
   padding: 0;
   justify-content: center;
   gap: 0;
 }
-.window[data-compact] .brand > span {
+.window[data-compact]:not(:has(> .settings-page)) .brand > span {
   display: none;
 }
-.window[data-compact] .brand button {
+.window[data-compact]:not(:has(> .settings-page)) .brand button {
   position: absolute;
   top: 55px;
   left: 11px;

@@ -71,7 +71,7 @@ export function DesktopFrame({ children, ...header }: HeaderProps & { children: 
     >
       <Titlebar {...header} titleRef={setTitle} toolsRef={setTools} />
       <WindowSlots.Provider value={{ title, tools }}>{children}</WindowSlots.Provider>
-      {!header.setup && !header.collapsed && <RailGrip />}
+      {!header.setup && <RailGrip />}
     </div>
   )
 }

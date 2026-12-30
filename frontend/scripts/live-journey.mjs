@@ -1061,7 +1061,36 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         (x) => document.querySelector('aside').getBoundingClientRect().width > x + 50,
         x0,
       )
+      // The same separator must work across the two settings entry points.
+      const workspaceRail = page.locator('.window.live .body > aside')
+      const sharedWidth = (await workspaceRail.boundingBox()).width
+      await click('设置')
+      const settingsRail = page.locator('.settings-page .pref-side')
+      await settingsRail.waitFor()
+      assert(Math.abs((await settingsRail.boundingBox()).width - sharedWidth) < 1)
+      await page.mouse.move(sharedWidth, y0)
+      await page.mouse.down()
+      await page.mouse.move(sharedWidth - 30, y0, { steps: 6 })
+      await page.mouse.up()
+      const adjusted = sharedWidth - 30
+      await page.waitForFunction((x) => {
+        const frame = document.querySelector('.window.live')
+        return !frame.style.getPropertyValue('--drag-rail') &&
+          Math.abs(frame.querySelector('.pref-side').getBoundingClientRect().width - x) < 1
+      }, adjusted)
+      await click('返回工作区')
+      await settingsRail.waitFor({ state: 'hidden' })
+      assert(Math.abs((await workspaceRail.boundingBox()).width - adjusted) < 1)
+      await click('个人资料')
+      await settingsRail.waitFor()
+      assert(Math.abs((await settingsRail.boundingBox()).width - adjusted) < 1)
       await grip.dblclick()
+      await page.waitForFunction(
+        (x) => Math.abs(document.querySelector('.settings-page .pref-side').getBoundingClientRect().width - x) < 1,
+        x0,
+      )
+      await click('返回工作区')
+      await settingsRail.waitFor({ state: 'hidden' })
       await page.waitForFunction(
         (x) => Math.abs(document.querySelector('aside').getBoundingClientRect().width - x) < 1,
         x0,
