@@ -69,3 +69,9 @@ BuildInstallPrompt(planID)、StartInstallSession(planID, executor)、ReadInstall
 普通对话显示连接报告的 MCP 状态，已核实能力的 Codex 在线程内支持 $ 和 / 查找技能、@ 引用相对路径。按线程、原生路径与内容核对标签，队列取出前重查。修复 Windows TEMP 短路径在技能安装时的误判。
 
 ReadSessionTools 返回握手清单，SuggestReferences(sessionID, trigger, query) 使用原生 skills/list 和实际工作区。仅 schema 确认的引用按 skill 或 mention 投递，未验证命令不自动执行。Go 主流程核对来源及提交结构。离线、新建前和其他通道仅提供状态说明。Windows 和实际模型引用待验。
+
+## EXT-12 · 按归属维护与还原原生扩展 · [0.6.0.198](release-notes/0.6.0.198.md)
+
+已回读的技能支持备份更新、移除和有条件还原，Codex 和 agy 支持移除本次登记的服务，agy 可启停。按安装记录和当前指纹重新核对。清除市场缓存不会卸载工具，插件与外部管理的对象保留原端管理。
+
+通过操作记录的 Previous 生成新的确认计划。技能备份放在技能根同级 .argus-skill-backups 下，保留原文件和依赖。TestSkillBackupRestore 在临时目录完成安装、移除、还原及原端回读。旧版无归属证据的记录不自动接管。

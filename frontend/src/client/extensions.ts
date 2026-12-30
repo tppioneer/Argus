@@ -84,6 +84,7 @@ export function demoTools(): Catalog {
   return { Targets, Items, Checked: Date.now() / 1000, Revision: 'mock', Warnings: [] }
 }
 export type ToolRequest = {
+  Previous?: string
   Target: string
   Name: string
   Kind: string
@@ -106,6 +107,7 @@ export type ToolPlan = {
   Expires: number
 }
 export type ToolReceipt = {
+  Owned?: boolean
   ID: string
   Target: string
   Name: string
@@ -115,6 +117,7 @@ export type ToolReceipt = {
   Checked: number
 }
 export const changes = {
+  clear: () => host<void>('ClearToolCache'),
   preview: (r: ToolRequest) => host<ToolPlan>('PreviewNativeChange', r),
   confirm: (p: ToolPlan) => host<ToolReceipt>('ConfirmNativeChange', p.ID, p.Revision),
   history: (id: string) => host<ToolReceipt[]>('ReadNativeOperation', id),

@@ -17,7 +17,7 @@ type extensionState struct {
 	plans  map[string]ToolPlan
 	market map[string]MarketPage
 }
-type ToolRequest struct{ Project, Target, Action, Kind, Name, Source, Mode string }
+type ToolRequest struct{ Previous, Project, Target, Action, Kind, Name, Source, Mode string }
 type ToolPlan struct {
 	assisted                                                                    bool
 	ID, Revision, Name, Kind, Action, Mode, Summary, Destination, Route, Notice string
@@ -26,6 +26,8 @@ type ToolPlan struct {
 	target                                                                      ToolTarget
 }
 type ToolReceipt struct {
+	Owned                                                          bool
+	Backup                                                         string
 	ID, Target, Project, Name, Kind, Action, Status, Before, After string
 	Checked                                                        int64
 }
@@ -133,7 +135,7 @@ func (s *Service) PreviewNativeChange(r ToolRequest) (ToolPlan, error) {
 			return ToolPlan{}, e
 		}
 	}
-	p, e := planNative(t, r)
+	p, e := s.prepareChange(t, r)
 	if e != nil {
 		return ToolPlan{}, e
 	}
@@ -202,13 +204,17 @@ func (s *Service) ConfirmNativeChange(id, revision string) (ToolReceipt, error) 
 	}
 	t.Commands = p.target.Commands
 	t.Version = p.target.Version
-	fresh, e := planNative(t, p.request)
+	fresh, e := s.prepareChange(t, p.request)
 	if e != nil || fresh.Revision != revision {
 		return ToolReceipt{}, reviewAgain
 	}
 	r := ToolReceipt{ID: id, Target: t.ID, Project: p.request.Project, Name: p.Name, Kind: p.Kind, Action: p.Action, Before: configStamp(t.Config), Checked: time.Now().Unix(), Status: "待原端操作"}
 	if e = s.saveToolReceipt(r); e != nil {
 		return ToolReceipt{}, e
+	}
+	if p.Action != "install" {
+		maintainNative(p, &r)
+		return r, s.saveToolReceipt(r)
 	}
 	if p.Kind == "plugin" && p.Route != "原端引导" {
 		r.Status = installPlugin(p)
@@ -217,15 +223,18 @@ func (s *Service) ConfirmNativeChange(id, revision string) (ToolReceipt, error) 
 	}
 	if p.Kind == "skill" {
 		r.Status, r.After = installSkill(p)
+		r.Owned = r.After != ""
 		return r, s.saveToolReceipt(r)
 	}
 	if strings.HasPrefix(p.Route, "agy CLI ") {
 		r.Status = registerAgy(p, r)
+		r.Owned = strings.HasPrefix(r.Status, "agy 已回读")
 		r.After = configStamp(t.Config)
 		return r, s.saveToolReceipt(r)
 	}
 	if strings.HasPrefix(p.Route, "Codex CLI ") {
 		r.Status = registerCodex(p, r)
+		r.Owned = strings.HasPrefix(r.Status, "Codex 已回读")
 		r.After = configStamp(t.Config)
 		return r, s.saveToolReceipt(r)
 	}
@@ -253,8 +262,8 @@ func (s *Service) RecheckNativeChange(target, id string) (ToolReceipt, error) {
 				r.Status = "原端已发现同名项 · " + item.State
 			}
 		}
-		if r.Kind != "skill" {
-			r.After = configStamp(t.Config)
+		if r.Owned && r.Kind == "mcp" && r.After != configStamp(t.Config) {
+			r.Status = "原端已变化 · 转原端管理"
 		}
 		r.Checked = time.Now().Unix()
 		return r, s.saveToolReceipt(r)

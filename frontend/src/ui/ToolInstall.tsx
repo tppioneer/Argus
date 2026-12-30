@@ -101,6 +101,22 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
       )
     })
   }
+  function maintain(r: ToolReceipt, action: string) {
+    void run(async () => {
+      const p = await changes.preview({
+        Name: r.Name,
+        Target: r.Target,
+        Project: project,
+        Kind: r.Kind,
+        Mode: 'folder',
+        Source: source,
+        Previous: r.ID,
+        Action: action,
+      })
+      preview(p)
+      list(false)
+    })
+  }
   function confirm() {
     if (!t || !plan) return
     void run(async () => {
@@ -202,6 +218,16 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
               <p>请先在 Agent 与模型中接入目标客户端。</p>
             ) : recent ? (
               <>
+                <button
+                  onClick={() =>
+                    void run(async () => {
+                      if (!mock) await changes.clear()
+                      report('市场缓存已清除，原端未改变')
+                    })
+                  }
+                >
+                  清除市场缓存
+                </button>
                 {!records.length && <p>此目标暂无记录</p>}
                 {records
                   .filter((r) => r.Target === id)
@@ -221,6 +247,48 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
                       >
                         复查
                       </button>
+                      {r.Owned &&
+                        records.find((v) => v.Owned && v.Name === r.Name && v.Kind === r.Kind)
+                          ?.ID === r.ID && (
+                          <details>
+                            <summary>维护</summary>
+                            {r.Kind === 'skill' && r.Action !== 'remove' && (
+                              <>
+                                <input
+                                  placeholder="新版技能目录的绝对路径"
+                                  value={source}
+                                  onChange={(e) => edit(e.target.value)}
+                                />
+                                <button
+                                  disabled={!source || busy}
+                                  onClick={() => maintain(r, 'update')}
+                                >
+                                  预览更新
+                                </button>
+                              </>
+                            )}
+                            {r.Kind === 'skill' && ['remove', 'update'].includes(r.Action) && (
+                              <button disabled={busy} onClick={() => maintain(r, 'restore')}>
+                                预览还原
+                              </button>
+                            )}
+                            {r.Kind === 'mcp' && t.Agent === 'agy' && (
+                              <>
+                                <button disabled={busy} onClick={() => maintain(r, 'enable')}>
+                                  启用
+                                </button>
+                                <button disabled={busy} onClick={() => maintain(r, 'disable')}>
+                                  停用
+                                </button>
+                              </>
+                            )}
+                            {r.Action !== 'remove' && (
+                              <button disabled={busy} onClick={() => maintain(r, 'remove')}>
+                                预览移除
+                              </button>
+                            )}
+                          </details>
+                        )}
                     </div>
                   ))}
                 <p>{t.Guide}</p>
@@ -239,15 +307,23 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
                   {plan.Destination}
                 </p>
                 <p>{plan.Notice}</p>
-                <InstallAdvice id={plan.ID} targets={targets} mock={mock} />
-                <small>仅新增，不覆盖同名项。原端可见性与会话运行需分别复查。十分钟内有效。</small>
+                {plan.Action === 'install' && (
+                  <InstallAdvice id={plan.ID} targets={targets} mock={mock} />
+                )}
+                <small>
+                  确认前会重新核对原端状态。原端可见性与会话运行需分别复查。十分钟内有效。
+                </small>
                 <footer>
                   <button disabled={busy} onClick={() => preview(undefined)}>
                     <ArrowLeft size={14} />
                     返回
                   </button>
                   <button className="primary" disabled={busy} onClick={confirm}>
-                    {plan.Route === '原端引导' ? '登记并查看引导' : '确认安装'}
+                    {plan.Route === '原端引导'
+                      ? '登记并查看引导'
+                      : plan.Action === 'install'
+                        ? '确认安装'
+                        : '确认变更'}
                   </button>
                 </footer>
               </>

@@ -257,3 +257,39 @@ func TestExtensionWorkspaceMention(t *testing.T) {
 		t.Fatal(parts)
 	}
 }
+
+func TestSkillBackupRestore(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	dir := t.TempDir()
+	if e := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("# demo"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	db, e := sql.Open("sqlite", filepath.Join(home, "test.db"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer db.Close()
+	s := &Service{db: db, catalog: agent.New(zFixture{})}
+	targets, e := s.ListToolTargets("")
+	if e != nil {
+		t.Fatal(e)
+	}
+	request := ToolRequest{Target: targets[0].ID, Name: "demo", Kind: "skill", Source: dir, Mode: "folder"}
+	for _, action := range []string{"install", "remove", "restore"} {
+		request.Action = action
+		p, e := s.PreviewNativeChange(request)
+		if e != nil {
+			t.Fatal(action, e)
+		}
+		r, e := s.ConfirmNativeChange(p.ID, p.Revision)
+		if e != nil || !r.Owned {
+			t.Fatal(action, r.Status, e)
+		}
+		request.Previous = r.ID
+	}
+	if len(toolCatalog(targets).Items) != 1 {
+		t.Fatal("skill missing")
+	}
+}
