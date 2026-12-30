@@ -14,6 +14,7 @@ type Props = {
   progress?: string
   boardRail: React.ReactNode
   sync: SyncActions
+  remove: (project: LiveProject) => void
   section?: 'inbox' | 'archive'
   compact: boolean
   pendingProjects: string[]
@@ -41,6 +42,7 @@ export function LiveProjects({
   progress,
   boardRail,
   sync,
+  remove,
   section,
   displayName,
   compact,
@@ -264,6 +266,7 @@ export function LiveProjects({
               toggle={() => set((old) => ({ ...old, [p.ID]: expanded }))}
               select={() => overview(p.ID)}
               edit={p.ID ? () => edit(p) : undefined}
+              remove={p.ID ? () => remove(p) : undefined}
               create={() => {
                 set((old) => ({ ...old, [p.ID]: false }))
                 pick(p.ID)

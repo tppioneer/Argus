@@ -49,7 +49,7 @@ import { ProjectBots } from './ProjectBots.js'
 import { ExecutionHistory } from './ExecutionHistory.js'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowUp, ListPlus, FolderOpen, GitBranch, Plug, Square, X, Zap } from 'lucide-react'
-import { livePort, type LiveSession, type Intent } from '../client/live.js'
+import { livePort, type LiveProject, type LiveSession, type Intent } from '../client/live.js'
 import { DesktopFrame, type Controls } from './Controls.js'
 import { AgentIcon } from './Agent.js'
 
@@ -60,7 +60,7 @@ import { Dropdown } from './Dropdown.js'
 import { ProjectIcon, Welcome } from './Workspace.js'
 import { useSubscriptions } from '../client/subscriptions.js'
 import { SyncPicker } from './SyncPicker.js'
-import { LiveProjectPage } from './LiveProjectPage.js'
+import { LiveProjectPage, RemoveProjectDialog } from './LiveProjectPage.js'
 import { LiveProjects } from './LiveProjects.js'
 import { DraftHeader } from './Workspace.js'
 import { ModelUsage } from './ModelUsage.js'
@@ -140,6 +140,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     setData((old) => (old && old.Seq > next.Seq ? old : next))
   }, [])
   const [id, select] = useState(memory.session)
+  const [removal, removeProject] = useState<LiveProject>()
   const [projectID, selectProject] = useState(memory.project)
   const [rulesLoaded, setRulesLoaded] = useState(false)
   const [rules, updateRules] = useState<
@@ -823,6 +824,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     enlarge(false)
     showBots(false)
     readCode(undefined)
+    selectThread(pid, sid)
+  }
+  function selectThread(pid: string, sid: string) {
     memory.project = pid
     requestedWarm.current = sid !== id ? sid : ''
     setAccessDraft({ key: '', mode: '' })
@@ -1091,6 +1095,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         {wb.modal}
         <ArchiveFeedback sessions={sessions} />
         <LiveProjects
+          remove={removeProject}
           progress={checkingKey === key ? sendStage : undefined}
           compact={collapsed}
           boardRail={wb.rail}
@@ -1188,6 +1193,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   sessions={sessions}
                   pick={pick}
                   rename={manage}
+                  remove={() => removeProject(project)}
                 />
               </div>
             </main>
@@ -2116,6 +2122,19 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             </>
           )}
         </LiveSettings>
+      )}
+      {removal && (
+        <RemoveProjectDialog
+          project={removal}
+          sync={sync}
+          busy={busy}
+          close={() => removeProject(undefined)}
+          removed={() => {
+            if (projectID !== removal.ID) return
+            if (bots || wb.page) selectThread('', '')
+            else pick('')
+          }}
+        />
       )}
       {sync.picker && (
         <SyncPicker request={sync.picker} done={sync.complete} close={() => sync.edit(undefined)} />

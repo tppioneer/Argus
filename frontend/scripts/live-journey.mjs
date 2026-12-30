@@ -740,6 +740,14 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       const workspaceRow = page.locator('aside .project-row').first()
       await workspaceRow.hover()
       await workspaceRow.getByRole('combobox').click()
+      await page.getByRole('option', { name: '移除', exact: true }).click()
+      const removal = page.getByRole('dialog', { name: /^从 Argus 移除/ })
+      await removal.waitFor()
+      await capture('codex-project-remove')
+      await removal.getByRole('button', { name: '取消', exact: true }).click()
+      await removal.waitFor({ state: 'hidden' })
+      await workspaceRow.hover()
+      await workspaceRow.getByRole('combobox').click()
       await page.getByRole('option', { name: '编辑', exact: true }).click()
       const editor = page.getByRole('dialog', { name: '重新编辑工作区域', exact: true })
       assert(await editor.getByLabel('项目名称').inputValue())
@@ -927,6 +935,15 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.ok(await nextPrompt.isDisabled())
       await previousPrompt.click()
       assert.ok(await previousPrompt.isDisabled())
+      const centers = await page
+        .locator('.questions-rail .question-step svg, .questions-rail .question-ticks i')
+        .evaluateAll((items) =>
+          items.map((item) => {
+            const box = item.getBoundingClientRect()
+            return box.left + box.width / 2
+          }),
+        )
+      assert.ok(centers.length >= 4 && Math.max(...centers) - Math.min(...centers) < 1)
       await nextPrompt.click()
       const bubble = page.locator('[data-role=user] .user-message').filter({ hasText: queued })
       await bubble.hover()
@@ -1346,6 +1363,24 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('我的 Bot')
       await click('新建 Bot')
       await page.getByLabel('Bot 名称').fill('巡检助手')
+      for (const [name, shot] of [
+        ['绑定项目', 'codex-bot-project-choices'],
+        ['主控 Agent', 'codex-bot-host-choices'],
+      ]) {
+        const trigger = page.getByRole('combobox', { name, exact: true })
+        await trigger.click()
+        const choices = page.getByRole('listbox', { name, exact: true })
+        await choices.waitFor()
+        assert.ok((await choices.boundingBox()).width >= (await trigger.boundingBox()).width)
+        assert.ok(
+          await choices.locator('.option-label, small').evaluateAll((items) =>
+            items.every((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight),
+          ),
+        )
+        await capture(shot)
+        await trigger.press('Escape')
+        await choices.waitFor({ state: 'hidden' })
+      }
       await page.getByText('高级选项', { exact: true }).click()
       assert.ok(
         await page.locator('.bot-editor + .review-actions').evaluate((el) => {

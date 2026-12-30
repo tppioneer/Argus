@@ -35,6 +35,7 @@ type Props = {
   pick: (id: string, sid?: string) => void
   busy: boolean
   rename: () => void
+  remove: () => void
   queries: Map<string, string>
   positions: Map<string, number>
 }
@@ -46,15 +47,13 @@ export function LiveProjectPage({
   pick,
   busy,
   rename,
+  remove,
   queries,
   positions,
 }: Props) {
   const [text, search] = useState(queries.get(p.ID) || ''),
     [page, go] = useState(positions.get(p.ID) || 0),
-    [agent, filter] = useState('all'),
-    [remove, confirm] = useState(false),
-    [removing, setRemoving] = useState(false),
-    [problem, describe] = useState('')
+    [agent, filter] = useState('all')
   const config = sync.configs.find((x) => x.ID === p.ID),
     sources = config?.Sources || [],
     agents = ids(sources)
@@ -107,8 +106,7 @@ export function LiveProjectPage({
         void host('RevealProject', p.ID).catch((e) => sync.warn(String(e)))
         break
       case 'remove':
-        describe('')
-        confirm(true)
+        remove()
     }
   }
   const stamp = config?.Issues?.length
@@ -307,41 +305,52 @@ export function LiveProjectPage({
           </button>
         </div>
       </div>
-      {remove && (
-        <Dialog title={`从 Argus 移除「${p.Name}」？`} busy={removing} close={() => confirm(false)}>
-          <p style={{ overflowWrap: 'anywhere' }}>{p.Directory}</p>
-          <p>
-            移除后将停止同步。电脑上的文件、Git 仓库、工作树、已有聊天和 Agent
-            原生会话都会保留。重新添加此目录即可找回会话。
-          </p>
-          <p>关联 Bot 和任务记录会保留。移除后，Bot 无法再向此项目派发任务。</p>
-          {problem && <p role="alert">{problem}</p>}
-          <div className="sc-foot">
-            <button className="sc-right" disabled={removing} onClick={() => confirm(false)}>
-              取消
-            </button>
-            <button
-              className="primary"
-              disabled={removing || busy}
-              onClick={async () => {
-                setRemoving(true)
-                try {
-                  await host('RemoveProject', p.ID)
-                  confirm(false)
-                  pick('')
-                  void sync.reload().catch(() => sync.warn('项目已移除，请重新打开项目列表。'))
-                } catch (e) {
-                  describe(String(e))
-                } finally {
-                  setRemoving(false)
-                }
-              }}
-            >
-              {removing ? '正在移除…' : '移除项目'}
-            </button>
-          </div>
-        </Dialog>
-      )}
     </section>
+  )
+}
+
+export function RemoveProjectDialog({
+  project: p,
+  sync,
+  busy,
+  close,
+  removed,
+}: Pick<Props, 'project' | 'sync' | 'busy'> & { close: () => void; removed: () => void }) {
+  const [removing, setRemoving] = useState(false)
+  const [problem, describe] = useState('')
+  return (
+    <Dialog title={`从 Argus 移除「${p.Name}」？`} busy={removing} close={close}>
+      <p style={{ overflowWrap: 'anywhere' }}>{p.Directory}</p>
+      <p>
+        移除后将停止同步。电脑上的文件、Git 仓库、工作树、已有聊天和 Agent
+        原生会话都会保留。重新添加此目录即可找回会话。
+      </p>
+      <p>关联 Bot 和任务记录会保留。移除后，Bot 无法再向此项目派发任务。</p>
+      {problem && <p role="alert">{problem}</p>}
+      <div className="sc-foot">
+        <button className="sc-right" disabled={removing} onClick={close}>
+          取消
+        </button>
+        <button
+          className="primary"
+          disabled={removing || busy}
+          onClick={async () => {
+            setRemoving(true)
+            try {
+              await host('RemoveProject', p.ID)
+              close()
+              removed()
+              void sync.reload().catch(() => sync.warn('项目已移除，请重新打开项目列表。'))
+            } catch (e) {
+              describe(String(e))
+            } finally {
+              setRemoving(false)
+            }
+          }}
+        >
+          {removing ? '正在移除…' : '移除项目'}
+        </button>
+      </div>
+    </Dialog>
   )
 }

@@ -399,16 +399,43 @@ dialog[open]:has(> .bot-roles) {
   gap: 15px;
   font-size: 13px;
 }
+.bot-pair > div {
+  display: flex;
+  flex-direction: column;
+}
 .bot-pair .dropdown {
-  display: block;
+  display: grid;
+  flex: 1;
   width: 100%;
   margin-top: 6px;
 }
 .bot-pair .dropdown > button {
   border: var(--rule);
   width: 100%;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  height: auto;
   min-height: 38px;
+  padding-block: 7px;
+  text-align: left;
+}
+.bot-pair .dropdown-name {
+  max-width: none;
+}
+.bot-pair .dropdown-menu {
+  --menu-width: max(360px, var(--trigger-width));
+}
+.bot-pair .dropdown-menu [role='listbox'] [role='option'] {
+  height: auto;
+  min-height: 40px;
+  padding-block: 8px;
+}
+.bot-pair .dropdown-name,
+.bot-pair .dropdown-menu .option-label,
+.bot-pair .dropdown-menu small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
 }
 .role-tip,
 .role-policy {
@@ -1090,7 +1117,7 @@ dialog[open]:has(.bot-deliver) {
 .bot-gallery .bot-options small {color:var(--muted);padding:6px}
 .bot-gallery .bot-options hr {border:0;border-top:1px solid var(--border);width:100%;margin:6px 0}
 .bot-gallery .delete-tile {padding:9px;border-radius:8px;color:#d94c50}
-.bot-gallery .dropdown-menu {--menu-width:88px}
+.bot-gallery .bot-options .dropdown-menu {--menu-width:88px}
 
 
 dialog[open]:has(> .bot-editor) {

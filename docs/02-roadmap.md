@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## UI-FIX-89 · 0.6.0.205
+
+[工作区交互修复](../openspec/changes/align-workspace-controls/design.md) · #89 创建 Bot 的项目与主控菜单、#90 侧栏项目移除、#91 提问导航对齐。按[独立验收项](../openspec/changes/align-workspace-controls/tasks.md)核对后合发。
+
 ## HIST-88 · 0.6.0.204
 
 [Codex 用户问答回放 #88](../openspec/changes/render-codex-question-replies/design.md) · 普通对话实时、导入和恢复共用只读展示，保留原文和附件。验收覆盖多项问答、查看原文及重启后继续同一会话。

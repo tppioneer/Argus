@@ -54,10 +54,10 @@
 .questions-rail .question-ticks {
   pointer-events: auto;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   flex-direction: column;
   gap: 7px;
-  padding: 9px 5px;
+  padding: 9px 0;
   width: 26px;
 }
 .question-ticks i {

@@ -331,6 +331,7 @@ export function ProjectRow({
   select,
   create,
   edit,
+  remove,
   label,
   compactList,
   count,
@@ -347,6 +348,7 @@ export function ProjectRow({
   select: Action
   create: Action
   edit?: Action
+  remove?: Action
   label?: string
   compactList?: Action
   count?: number
@@ -385,8 +387,11 @@ export function ProjectRow({
             busy={disabled}
             placement="floating"
             triggerLabel={<Ellipsis size={16} />}
-            options={[{ value: 'edit', label: '编辑' }]}
-            select={edit}
+            options={[
+              { value: 'edit', label: '编辑' },
+              ...(remove ? [{ value: 'remove', label: '移除' }] : []),
+            ]}
+            select={(action) => (action === 'remove' ? remove?.() : edit())}
           />
         </div>
       )}
