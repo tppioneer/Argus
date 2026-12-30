@@ -11,6 +11,8 @@ export type BotToolService = {
 }
 export type ProjectBot = {
   HostAgent?: string
+  HostModel?: string
+  WorkerPools?: Record<string, string[]>
   Tools?: BotTool[]
   BoardID?: string
   Limit?: number

@@ -219,3 +219,21 @@ dialog[open]:has(> .grant-editor) {
 .bot-source-list time {
   font-variant-numeric: tabular-nums;
 }
+.bot-model-link > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.bot-model-link > button {
+  flex: none;
+}
+.grant-list.bot-model-list button.grant-tool {
+  min-height: 42px;
+  grid-template-columns: 17px minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
+}
+.bot-model-list {
+  max-height: 38vh;
+}

@@ -3,6 +3,11 @@ package live
 import "testing"
 
 func TestBotMandateDispatch(t *testing.T) {
+	t.Run("review then dispatch", func(t *testing.T) { checkBotMandate(t, false) })
+	t.Run("direct analysis", func(t *testing.T) { checkBotMandate(t, true) })
+}
+
+func checkBotMandate(t *testing.T, direct bool) {
 	s, err := open(t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -21,17 +26,24 @@ func TestBotMandateDispatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := coordinator{input: c, host: s, bot: bot.ID, conversation: topic.ID, project: bot.ProjectID, sources: botSources(c.Text), run: uid()}
-	plan, err := m.createTasks(encode(object{"source": "current", "Tasks": []Task{
-		{Title: "104821", Reason: "上传", Sources: []int{1}, Checks: []string{"定位上传"}},
-		{Title: "104822", Reason: "下载", Sources: []int{2}, Checks: []string{"定位下载"}},
-	}}))
-	if err != nil || plan["directReadEligible"] != true {
-		t.Fatal(err, plan)
-	}
 	s.mu.Lock()
 	s.loaded = false // inspect accepted queue before starting CLI processes
 	s.mu.Unlock()
-	reply, err := m.dispatchTasks(encode(object{"intentRef": c.ID, "instruction": c.Text, "batchId": plan["batchId"], "planVersion": plan["planVersion"], "expectedRevision": plan["expectedRevision"], "selectedTaskIds": plan["selectedTaskIds"]}))
+	request := object{"source": "current", "Tasks": []Task{
+		{Title: "104821", Reason: "上传", Sources: []int{1}, Checks: []string{"定位上传"}},
+		{Title: "104822", Reason: "下载", Sources: []int{2}, Checks: []string{"定位下载"}},
+	}}
+	if direct {
+		request["dispatchRead"] = object{"intentRef": c.ID, "instruction": c.Text}
+	}
+	reply, err := m.createTasks(encode(request))
+	if !direct {
+		plan := reply
+		if err != nil || plan["directReadEligible"] != true {
+			t.Fatal(err, plan)
+		}
+		reply, err = m.dispatchTasks(encode(object{"intentRef": c.ID, "instruction": c.Text, "batchId": plan["batchId"], "planVersion": plan["planVersion"], "expectedRevision": plan["expectedRevision"], "selectedTaskIds": plan["selectedTaskIds"]}))
+	}
 	if err != nil || reply["status"] != "accepted" {
 		t.Fatal(err, reply)
 	}

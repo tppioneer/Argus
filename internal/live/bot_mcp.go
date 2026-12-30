@@ -250,6 +250,9 @@ func (m *coordinator) call(name string, args json.RawMessage) (object, error) {
 	if s.closed || s.broken {
 		return nil, unavailable
 	}
+	if name == "create_tasks" && e == nil && data["status"] == "accepted" {
+		name = "create_tasks + dispatch_tasks"
+	}
 	status := "已返回"
 	if e != nil {
 		status = "未受理"

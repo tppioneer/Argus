@@ -204,7 +204,10 @@ func (s *Service) allocate(a *session, request string, info agent.Installation, 
 		}
 		return nil
 	}
-	load := p.Products[id]
+	a.rotate(rotation, p.Products[id], !batch && request == "auto")
+	return nil
+}
+func (a *session) rotate(rotation []string, load ProductLoad, wait bool) {
 	best := load.Cursor % len(rotation)
 	for i := 1; i < len(rotation); i++ {
 		k := (load.Cursor + i) % len(rotation)
@@ -213,9 +216,9 @@ func (s *Service) allocate(a *session, request string, info agent.Installation, 
 		}
 	}
 	a.Automatic = true
-	if !batch && request == "auto" && load.Loads[rotation[best]] > 0 {
+	if wait && load.Loads[rotation[best]] > 0 {
 		a.State = "waiting_model"
-		return nil
+		return
 	}
 	// Keep this session out of its own load count until a slot is reserved.
 	if a.State == "waiting_model" {
@@ -224,13 +227,16 @@ func (s *Service) allocate(a *session, request string, info agent.Installation, 
 	a.Model = rotation[best]
 	a.assignment = "低负载轮询"
 	a.nextCursor = best + 1
-	return nil
 }
 func (a *session) recordAllocation(tx *sql.Tx) error {
 	if a.assignment != "" {
 		if a.nextCursor > 0 {
 			var e error
-			if id := productID(a.Installation.Agent); id == "codex" {
+			id := a.rotationKey
+			if id == "" {
+				id = productID(a.Installation.Agent)
+			}
+			if id == "codex" {
 				_, e = tx.Exec("UPDATE model_pool SET cursor=?", a.nextCursor)
 			} else {
 				_, e = tx.Exec("UPDATE agent_preferences SET data=json_patch(data,json_object('Cursors',json_object(?,?))) WHERE id=1", id, a.nextCursor)
@@ -244,6 +250,7 @@ func (a *session) recordAllocation(tx *sql.Tx) error {
 		}
 		a.assignment = ""
 		a.nextCursor = 0
+		a.rotationKey = ""
 	}
 	for id, state := range a.states {
 		if state == "running" || state == "starting" {

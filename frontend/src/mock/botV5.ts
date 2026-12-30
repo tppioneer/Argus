@@ -411,6 +411,17 @@ export function botFixture(scene: number) {
             Path: 'sample-' + Agent,
           }))
           break
+        case 'BotModelChoices':
+          result = ['small', 'medium', 'large'].map((m) => args[0] + '-' + m)
+          break
+        case 'SaveBotModels': {
+          const bot = bots.find((b) => b.ID === args[0])!
+          bot.HostModel = String(args[2])
+          bot.WorkerPools = args[3] as ProjectBot['WorkerPools']
+          bot.Revision++
+          result = { ...bot }
+          break
+        }
         case 'SaveBotTools': {
           const bot = bots.find((b) => b.ID === args[0])!
           bot.Tools = args[2] as ProjectBot['Tools']

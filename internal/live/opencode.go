@@ -82,7 +82,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			}
 		}
 		a.inherit(source)
-		if err := s.allocate(a, c.Model, info, batch != nil); err != nil {
+		if err := s.allocateNew(a, c.Model, info, batch); err != nil {
 			return "", err
 		}
 		a.Provider = strings.Split(a.Model, "/")[0]
