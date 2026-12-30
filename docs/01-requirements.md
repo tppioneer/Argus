@@ -1,5 +1,9 @@
 # Argus 首版需求与验收清单
 
+## Bot 工具授权 V3.1
+
+每个 Bot 由用户选择原生 MCP 工具。无到期时间，不自动继承或分类。 [技术方案](../openspec/changes/bot-tool-grants/design.md) · [验收](../openspec/changes/bot-tool-grants/tasks.md)
+
 ## 对话输入 V1 · INPUT-01–08
 
 普通对话支持 /、$、@ 和首发选择。@ 文件路径必须真实送达。 [实现与验证](149-conversation-input.md) · [设计](../openspec/changes/unify-conversation-input/design.md) · [验收](../openspec/changes/unify-conversation-input/tasks.md)

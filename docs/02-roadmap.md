@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## Bot 工具授权 V3.1
+
+MCP-01 至 MCP-04 完成 Codex，05 抽离主控，06 至 09 分别接入 ZCode、OpenCode、Antigravity、DSH，10 联合验收。按本次指令合发一个体验版本。 [技术方案](../openspec/changes/bot-tool-grants/design.md) · [验收](../openspec/changes/bot-tool-grants/tasks.md)
+
 ## UI-FIX-89 · 0.6.0.205
 
 [工作区交互修复](../openspec/changes/align-workspace-controls/design.md) · #89 创建 Bot 的项目与主控菜单、#90 侧栏项目移除、#91 提问导航对齐。按[独立验收项](../openspec/changes/align-workspace-controls/tasks.md)核对后合发。

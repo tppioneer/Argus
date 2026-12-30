@@ -1,5 +1,9 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+## Bot 工具授权 V3.1
+
+创建 Bot 高级选项和主对话更多菜单共用选择器。工具中心只显示服务清单，不预选、不评定风险。 [技术方案](../openspec/changes/bot-tool-grants/design.md) · [验收](../openspec/changes/bot-tool-grants/tasks.md)
+
 ## 对话输入 V1 · INPUT-01–08
 
 沿用 V1 输入框上浮候选、分组与来源、紫色技能和蓝色文件标签。菜单优先处理 Enter。 [实现与验证](149-conversation-input.md) · [设计](../openspec/changes/unify-conversation-input/design.md) · [验收](../openspec/changes/unify-conversation-input/tasks.md)

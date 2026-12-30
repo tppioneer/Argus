@@ -1,5 +1,9 @@
 # Argus 软件设计 · V0.1.0-mock
 
+## Bot 工具授权 V3.1
+
+V3.1 调整 EXT-14 的专用查询约束。外部工具按精确名称限制，工程操作由内置编排强制委派。用户选中的工具自身可能写入，提示词不提供只读保证。 [技术方案](../openspec/changes/bot-tool-grants/design.md) · [验收](../openspec/changes/bot-tool-grants/tasks.md)
+
 ## 对话输入 V1 · INPUT-01–08
 
 执行者决定如何发现与发送。引用绑定工作区，原生动作不经过 Shell。 [实现与验证](149-conversation-input.md) · [设计](../openspec/changes/unify-conversation-input/design.md) · [验收](../openspec/changes/unify-conversation-input/tasks.md)

@@ -1,5 +1,9 @@
 # Windows 本地存储 · SQLite v1
 
+## Bot 工具授权 V3.1
+
+沿用 project_bots.data 保存工具引用与主控标识，日志仅保存调用元数据，不复制原生凭据。 [技术方案](../openspec/changes/bot-tool-grants/design.md) · [验收](../openspec/changes/bot-tool-grants/tasks.md)
+
 <a id="agent-tools"></a>
 ## 工具与技能 · 最小本地记录
 
