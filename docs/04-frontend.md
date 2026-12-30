@@ -1,5 +1,9 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+## FIX-92.2 · Windows .210 · 初次设置确认弹窗居中
+
+初次设置页的一键完全访问 / YOLO 确认弹窗通过 `createPortal(..., document.body)` 挂载，同时 `.sync-form > :not(dialog)` 避免覆盖 `<dialog>` 默认居中外边距。
+
 ## FIX-92.1 · Windows .208 · 初次设置标题栏与开关对齐
 
 初次设置窗体标记 `data-setup`，无 `.crumbs` 时 `.caption-tools` 通过 `margin-left: auto` 将模式切换与窗口按钮固定在右上角，并移除 `.brand` 无侧栏时的右边框与底色割裂；`.sc-switch` 显式设置 `justify-content: flex-start`、偶数轨道尺寸与 `translateX(16px)` 平移，修正关闭态圆点居中偏移与悬停底色。

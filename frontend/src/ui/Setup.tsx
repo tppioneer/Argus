@@ -11,6 +11,7 @@ import {
   yoloModeFor,
 } from '../client/access.js'
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ArrowRight, Check, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react'
 import type { Snapshot } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
@@ -596,69 +597,71 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
           </button>
           <InstallationHelp />
         </div>
-        {yoloReview && (
-          <Dialog
-            title="为所选 Agent 一键开启完全访问 / YOLO？"
-            busy={checking}
-            close={() => setYoloReview(undefined)}
-          >
-            <div className="access-confirm sc-yolo-confirm">
-              {yoloReview.eligible.length > 0 ? (
-                <>
-                  <p>以下已选 Agent 将在新建普通会话时默认启用完全访问 / YOLO：</p>
-                  <ul className="sc-yolo-list">
-                    {yoloReview.eligible.map((item) => (
-                      <li key={item.product}>
-                        <strong>
-                          {item.name} · {item.modeLabel}
-                        </strong>
-                        <span>{item.impact}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <p>当前所选 Agent 均不支持批量开启完全访问 / YOLO，将保持原生默认策略。</p>
-              )}
-              {yoloReview.excluded.length > 0 && (
-                <>
-                  <p>以下已选 Agent 不纳入批量开启：</p>
-                  <ul className="sc-yolo-list muted">
-                    {yoloReview.excluded.map((item) => (
-                      <li key={item.agent}>
-                        <strong>{item.name}</strong>
-                        <span>{item.reason}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              <p>
-                开启后，新建普通会话可能读写工作区外文件、执行命令或减少确认（系统沙箱、组织限制和显式拒绝规则仍可能生效）。仅影响之后在
-                Argus 新建的普通会话，不改变已有会话、历史续聊、Bot 子任务，也不修改各 Agent
-                自身的全局配置。
-              </p>
-            </div>
-            <footer>
-              <button data-initial-focus onClick={() => setYoloReview(undefined)}>
-                取消
-              </button>
-              <button
-                className="primary"
-                disabled={!yoloReview.eligible.length}
-                onClick={() => {
-                  const next: Record<string, string> = {}
-                  for (const item of yoloReview.eligible) next[item.product] = item.mode
-                  setConfirmedYolo(next)
-                  setYoloEnabled(true)
-                  setYoloReview(undefined)
-                }}
-              >
-                确认开启
-              </button>
-            </footer>
-          </Dialog>
-        )}
+        {yoloReview &&
+          createPortal(
+            <Dialog
+              title="为所选 Agent 一键开启完全访问 / YOLO？"
+              busy={checking}
+              close={() => setYoloReview(undefined)}
+            >
+              <div className="access-confirm sc-yolo-confirm">
+                {yoloReview.eligible.length > 0 ? (
+                  <>
+                    <p>以下已选 Agent 将在新建普通会话时默认启用完全访问 / YOLO：</p>
+                    <ul className="sc-yolo-list">
+                      {yoloReview.eligible.map((item) => (
+                        <li key={item.product}>
+                          <strong>
+                            {item.name} · {item.modeLabel}
+                          </strong>
+                          <span>{item.impact}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p>当前所选 Agent 均不支持批量开启完全访问 / YOLO，将保持原生默认策略。</p>
+                )}
+                {yoloReview.excluded.length > 0 && (
+                  <>
+                    <p>以下已选 Agent 不纳入批量开启：</p>
+                    <ul className="sc-yolo-list muted">
+                      {yoloReview.excluded.map((item) => (
+                        <li key={item.agent}>
+                          <strong>{item.name}</strong>
+                          <span>{item.reason}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                <p>
+                  开启后，新建普通会话可能读写工作区外文件、执行命令或减少确认（系统沙箱、组织限制和显式拒绝规则仍可能生效）。仅影响之后在
+                  Argus 新建的普通会话，不改变已有会话、历史续聊、Bot 子任务，也不修改各 Agent
+                  自身的全局配置。
+                </p>
+              </div>
+              <footer>
+                <button data-initial-focus onClick={() => setYoloReview(undefined)}>
+                  取消
+                </button>
+                <button
+                  className="primary"
+                  disabled={!yoloReview.eligible.length}
+                  onClick={() => {
+                    const next: Record<string, string> = {}
+                    for (const item of yoloReview.eligible) next[item.product] = item.mode
+                    setConfirmedYolo(next)
+                    setYoloEnabled(true)
+                    setYoloReview(undefined)
+                  }}
+                >
+                  确认开启
+                </button>
+              </footer>
+            </Dialog>,
+            document.body,
+          )}
         <div className="sc-foot">
           <button className="sc-link" disabled={checking} onClick={() => finish([])}>
             稍后设置

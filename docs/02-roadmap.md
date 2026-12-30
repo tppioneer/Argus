@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## FIX-92.2 · 0.6.0.210
+
+修复初次设置「为所选 Agent 一键开启完全访问 / YOLO」确认弹窗被 `.sync-form > *` 覆盖 `margin-inline` 导致偏左的问题，改为通过 `createPortal` 挂载到 `document.body` 并收窄选择器为 `.sync-form > :not(dialog)`。
+
 ## .209 后的 Codex 验证范围
 
 日常 CI、手动复测与云端联验只运行 Codex CLI 0.179.0。保留同版本多进程、流式、排队、引导及恢复主流程。客户端继续动态适配本机版本。历史报告和历史发布证据沿用当时的验收范围。

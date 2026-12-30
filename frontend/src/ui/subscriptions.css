@@ -21,7 +21,7 @@ dialog:has(.sc-first)::backdrop {
   max-height: calc(100dvh - 56px);
   line-height: 1.5;
 }
-.sync-form > * {
+.sync-form > :not(dialog) {
   flex: none;
   margin-inline: 28px;
 }
