@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## SCENE-03 · 0.6.0.215
+
+[主题装扮规范 v2 与圣诞雪景重做](../openspec/changes/scene-v2-and-snow/design.md) · #100（为 PR #103 保留 `.214`）升级声明式装扮规范至 v2（保留 v1 向后兼容，新增顶部/四角锚点、镜像与混合模式、常驻微动效、自定义粒子与低频天际划过 `flyby`），重做内置「圣诞雪景」素材与渲染引擎，并将装扮画布隔离至底层 `z-index: -1` 确保圣诞雪橇不从用户与 Agent 正文框正面飞过。[验收记录](../openspec/changes/scene-v2-and-snow/verification.md)
+
 ## LIC-01 · 0.6.0.213
 
 [#39](https://github.com/tppioneer/Argus/issues/39) 第一阶段：根目录 MIT `LICENSE`（© 2026 tppioneer），三种发布包附带 `LICENSE.txt`；`frontend/scripts/notices.mjs` 在构建时按锁文件重新生成前端第三方声明；README、发布页与 [Code signing policy 与隐私说明](126-signing-preparation.md) 说明未签名状态和首次运行提示；安装程序默认目录改为 `Argus`，已有安装沿用原目录。本地 `npm run verify` 通过；打包、安装升级与发布附件以 Windows CI 为准。SignPath 申请待维护者递交。
