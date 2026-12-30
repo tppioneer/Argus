@@ -1,6 +1,6 @@
 # Argus 改进提案 · 主题装扮规范 v2 与圣诞雪景视觉重做
 
-本稿用于 PR 评审与设计对齐，确认后将在当前独立分支（`feat/scene-v2-snow`）继续实现。沿用 [SCENE-01 / SCENE-02](../scenes/README.md) 的“零脚本声明式沙箱、默认关闭、与明暗配色独立、不拦截会话交互”原则，不修改审批、权限与主会话正文布局。配套 OpenSpec 草案见 [proposal.md](../../openspec/changes/scene-v2-and-snow/proposal.md) 与 [design.md](../../openspec/changes/scene-v2-and-snow/design.md)。
+本提案已于 PR #100 确认并在分支 `feat/scene-v2-snow` 完成实施（交付版本 `SCENE-03 · Windows 0.6.0.215`），实施中同步落地了“圣诞老人与整张装扮画布位于用户与 Agent 正文框之下（`isolation: isolate` + `z-index: -1`）”的层叠约束。沿用 [SCENE-01 / SCENE-02](../scenes/README.md) 的“零脚本声明式沙箱、默认关闭、与明暗配色独立、不拦截会话交互”原则，不修改审批、权限与主会话正文布局。配套 OpenSpec 记录见 [proposal.md](../../openspec/changes/scene-v2-and-snow/proposal.md)、[design.md](../../openspec/changes/scene-v2-and-snow/design.md) 与 [verification.md](../../openspec/changes/scene-v2-and-snow/verification.md)。
 
 ## 1　现状诊断（基于代码与实机截图）
 

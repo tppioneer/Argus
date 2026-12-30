@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Dropdown } from './Dropdown.js'
-import { decodeScene, encodeZip, type Scene } from './scenes.js'
+import {
+  BUILTIN_SCENES,
+  builtinScene,
+  decodeScene,
+  encodeZip,
+  type Scene,
+} from './scenes.js'
 import { paintScene } from './snow.js'
 import './scenes.css'
 
@@ -38,8 +44,9 @@ async function load(settings: Settings) {
   const id = settings.selected
   const pack = settings.packs.find((p) => p.id === id)
   if (pack) return decodeScene(Uint8Array.from(atob(pack.zip), (s) => s.charCodeAt(0)))
-  if (id !== 'christmas') throw new Error('装扮已移除')
-  const response = await fetch('/scenes/christmas.zip')
+  const builtin = builtinScene(id)
+  if (!builtin) throw new Error('装扮已移除')
+  const response = await fetch(builtin.url)
   return decodeScene(new Uint8Array(await response.arrayBuffer()))
 }
 function usePack(settings: Settings) {
@@ -81,7 +88,7 @@ export function useSceneDraft() {
         throw new Error('请选择 1 MiB 以内的 ZIP')
       const bytes = new Uint8Array(await file.arrayBuffer())
       const { id, name } = await decodeScene(bytes)
-      if (id === 'christmas' || draft.packs.some((p) => p.id === id))
+      if (builtinScene(id) || draft.packs.some((p) => p.id === id))
         throw new Error('装扮 ID 已存在，请修改清单或先移除旧包。')
       const packs = [...draft.packs, { id, name, zip: encodeZip(bytes) }]
       if (JSON.stringify(packs).length > 2500000)
@@ -176,7 +183,7 @@ export function ScenePicker({ model }: { model: ReturnType<typeof useSceneDraft>
           value={draft.selected}
           options={[
             { label: '关闭', value: '' },
-            { label: '圣诞雪景', value: 'christmas' },
+            ...BUILTIN_SCENES.map((entry) => ({ label: entry.label, value: entry.id })),
             ...draft.packs.map((p) => ({ label: p.name, value: p.id, description: p.id })),
           ]}
           select={select}
@@ -202,7 +209,7 @@ export function ScenePicker({ model }: { model: ReturnType<typeof useSceneDraft>
             />{' '}
             减少动态效果
           </label>
-          {draft.selected !== 'christmas' && (
+          {!builtinScene(draft.selected) && (
             <button
               type="button"
               onClick={() => {

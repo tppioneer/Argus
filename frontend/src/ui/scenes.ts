@@ -1,39 +1,37 @@
 import pkg from '../../package.json?raw'
 import { Unzip, UnzipInflate, strFromU8 } from 'fflate'
+import {
+  ASSET_PATH_RE,
+  parseSceneManifest,
+  type NormalizedManifest,
+} from '../client/sceneManifest.js'
+
+export type BuiltinScene = {
+  id: string
+  label: string
+  url: string
+}
+
+export const BUILTIN_SCENES: readonly BuiltinScene[] = [
+  { id: 'christmas', label: '圣诞雪景', url: '/scenes/christmas.zip' },
+]
+
+export function builtinScene(id: string): BuiltinScene | undefined {
+  return BUILTIN_SCENES.find((entry) => entry.id === id)
+}
 
 const MB = 1024 * 1024
-const asset = /^assets\/[a-zA-Z0-9_-]{1,40}\.png$/
-function check(ok: unknown, message = '装扮字段或参数不符合 v1 规范'): asserts ok {
+function check(ok: unknown, message = '装扮字段或参数不符合规范'): asserts ok {
   if (!ok) throw new Error(message)
 }
-function exact(value: unknown, keys: string[]): asserts value is Record<string, unknown> {
-  check(
-    !!value &&
-      typeof value === 'object' &&
-      !Array.isArray(value) &&
-      Object.keys(value).every((key) => keys.includes(key)),
-  )
-}
-function num(v: unknown, min: number, max: number, fallback: number) {
-  if (v === undefined) return fallback
-  check(typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max)
-  return v
-}
-function label(v: unknown, re: RegExp) {
-  check(typeof v === 'string' && re.test(v))
-  return v
-}
-function version(v: unknown) {
-  return label(v, /^\d{1,3}(\.\d{1,3}){3}$/)
-    .split('.')
-    .reduce((n, x) => 1000 * n + Number(x), 0)
-}
+
 export function encodeZip(bytes: Uint8Array) {
   let raw = ''
   for (let i = 0; i < bytes.length; i += 8192)
     raw += String.fromCharCode(...bytes.subarray(i, i + 8192))
   return btoa(raw)
 }
+
 // Bound the actual expanded byte count, including entries with data descriptors.
 function extract(bytes: Uint8Array) {
   const files = new Map<string, Uint8Array>()
@@ -45,7 +43,7 @@ function extract(bytes: Uint8Array) {
     check(
       ++count <= 12 &&
         !files.has(f.name) &&
-        (f.name === 'manifest.json' || f.name === 'preview.png' || asset.test(f.name)),
+        (f.name === 'manifest.json' || f.name === 'preview.png' || ASSET_PATH_RE.test(f.name)),
       '仅允许清单、预览图和 assets 内的 PNG',
     )
     const parts: Uint8Array[] = []
@@ -79,30 +77,15 @@ function extract(bytes: Uint8Array) {
   )
   return files
 }
-export async function decodeScene(bytes: Uint8Array) {
+
+export type Scene = NormalizedManifest<HTMLImageElement> & {
+  preview: HTMLImageElement
+}
+
+export async function decodeScene(bytes: Uint8Array): Promise<Scene> {
   check(bytes.length <= MB, '请选择 1 MiB 以内的 ZIP')
   const files = extract(bytes)
-  const m: unknown = JSON.parse(strFromU8(files.get('manifest.json')!))
-  exact(m, [
-    'schemaVersion',
-    'id',
-    'name',
-    'author',
-    'version',
-    'minClient',
-    'maxClient',
-    'layers',
-    'effects',
-  ])
-  const current = version(JSON.parse(pkg).version.replace('-live.', '.'))
-  check(
-    m.schemaVersion === 1 && version(m.minClient) <= current && current <= version(m.maxClient),
-    '当前 Argus 版本与此装扮不兼容',
-  )
-  const id = label(m.id, /^[a-z][a-z0-9-]{0,31}$/)
-  const name = label(m.name, /^[^\x00-\x1f]{1,24}$/)
-  const author = label(m.author, /^[^\x00-\x1f]{1,40}$/)
-  const release = label(m.version, /^\d{1,3}(\.\d{1,3}){2}$/)
+  const rawManifest: unknown = JSON.parse(strFromU8(files.get('manifest.json')!))
   const images = new Map<string, HTMLImageElement>()
   let pixels = 0
   for (const [file, data] of files) {
@@ -126,57 +109,14 @@ export async function decodeScene(bytes: Uint8Array) {
     await img.decode()
     images.set(file, img)
   }
-  function image(key: unknown) {
-    const path = label(key, asset)
+  const currentVersion = String((JSON.parse(pkg) as { version: string }).version)
+  const manifest = parseSceneManifest(rawManifest, currentVersion, (path) => {
     const value = images.get(path)
     check(value, '找不到素材 ' + path)
     return value
-  }
-  check(Array.isArray(m.layers) && m.layers.length <= 8)
-  const layers = m.layers
-    .map((v: unknown) => {
-      exact(v, [
-        'anchor',
-        'light',
-        'dark',
-        'scale',
-        'offsetX',
-        'offsetY',
-        'z',
-        'minWidth',
-        'interaction',
-      ])
-      const anchor = label(v.anchor, /^(left|right|background|bottom)$/)
-      const light = image(v.light)
-      return {
-        anchor,
-        light,
-        dark: v.dark === undefined ? light : image(v.dark),
-        scale: num(v.scale, 0.2, 2, 1),
-        offsetX: num(v.offsetX, -120, 120, 0),
-        offsetY: num(v.offsetY, -120, 120, 0),
-        z: num(v.z, 0, 10, 0),
-        minWidth: num(v.minWidth, 0, 3000, 0),
-        swing:
-          v.interaction === undefined ? false : label(v.interaction, /^(swing|none)$/) === 'swing',
-      }
-    })
-    .sort((a, b) => a.z - b.z)
-  const fx = m.effects === undefined ? {} : m.effects
-  exact(fx, ['density', 'speed', 'height', 'radius', 'swing', 'returnMs'])
+  })
   return {
-    id,
-    name,
-    author,
-    release,
+    ...manifest,
     preview: images.get('preview.png')!,
-    layers,
-    density: num(fx.density, 0, 180, 90),
-    speed: num(fx.speed, 5, 100, 35),
-    height: num(fx.height, 0, 60, 32),
-    radius: num(fx.radius, 8, 80, 32),
-    swing: num(fx.swing, 0, 15, 8),
-    returnMs: num(fx.returnMs, 300, 3000, 1200),
   }
 }
-export type Scene = Awaited<ReturnType<typeof decodeScene>>
