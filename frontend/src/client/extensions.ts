@@ -120,3 +120,15 @@ export const changes = {
   history: (id: string) => host<ToolReceipt[]>('ReadNativeOperation', id),
   check: (r: ToolReceipt) => host<ToolReceipt>('RecheckNativeChange', r.Target, r.ID),
 }
+export type Release = {
+  Name: string
+  Publisher: string
+  Version: string
+  Mode: string
+  Source: string
+  Notice: string
+}
+export type MarketPage = { Items: Release[]; Cached: boolean; Checked: number }
+export function browse(market: string, q: string, id: string, project: string) {
+  return host<MarketPage>('SearchToolSources', market, q, id, project)
+}

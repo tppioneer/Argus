@@ -130,3 +130,9 @@ func TestZCodeCatalogSources(t *testing.T) {
 		t.Fatal(c.Items)
 	}
 }
+func TestExtensionMarket(t *testing.T) {
+	rows, e := parseMarket("mcp", []byte(`{"servers":[{"server":{"name":"org.example/service","version":"1.0.0","remotes":[{"type":"streamable-http","url":"https://example.org/mcp"}],"packages":[{"registryType":"npm","identifier":"package","version":"1.0.0"}]}}]}`))
+	if e != nil || len(rows) != 2 || rows[1].Source != "package@1.0.0" {
+		t.Fatal(rows, e)
+	}
+}

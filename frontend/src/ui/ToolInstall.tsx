@@ -1,3 +1,4 @@
+import { ToolMarket } from './ToolMarket.js'
 import { useState, useEffect } from 'react'
 import { Plus, History, ArrowLeft } from 'lucide-react'
 import {
@@ -19,6 +20,7 @@ type Props = {
   reload: () => void
 }
 export function ToolInstall({ targets, mock, project, agent, kind, reload }: Props) {
+  const [market, browse] = useState(false)
   const [visible, open] = useState(false)
   const [records, log] = useState<ToolReceipt[]>([])
   const [recent, list] = useState(false)
@@ -31,6 +33,7 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
   const [busy, wait] = useState(false)
   const [note, report] = useState('')
   function start(history = false) {
+    browse(false)
     list(history)
     choose(agent || targets[0]?.ID || '')
     label('')
@@ -117,6 +120,14 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
   ]
   return (
     <div className="tool-actions">
+      <button
+        onClick={() => {
+          start()
+          browse(true)
+        }}
+      >
+        工具市场
+      </button>
       <button onClick={() => start(true)}>
         <History size={15} />
         操作记录
@@ -129,7 +140,7 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
       )}
       {visible && (
         <Dialog
-          title={recent ? '操作记录' : '添加服务'}
+          title={market ? '工具市场' : recent ? '操作记录' : '添加服务'}
           busy={busy}
           close={() => {
             open(false)
@@ -150,7 +161,21 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
                 select={choose}
               />
             )}
-            {!t ? (
+            {market ? (
+              <ToolMarket
+                key={id}
+                id={id}
+                project={project}
+                mock={mock}
+                kind={kind}
+                pick={(r) => {
+                  select(r.Mode)
+                  edit(r.Source)
+                  label(r.Name.split('/').pop() ?? '')
+                  browse(false)
+                }}
+              />
+            ) : !t ? (
               <p>请先在 Agent 与模型中接入目标客户端。</p>
             ) : recent ? (
               <>

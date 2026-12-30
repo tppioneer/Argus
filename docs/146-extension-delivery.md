@@ -33,3 +33,9 @@ PreviewNativeChange({Target, Project, Kind, Action, Name, Mode, Source}) → Con
 区分 ZCode 桌面内置与独立 CLI，展示原生配置、兼容目录和插件选项。按层提示首个原生服务会遮蔽的兼容服务，提醒核对项目信任。
 
 核对 ZCode config-loader.ts 中 mcp.servers 整层优先规则。临时文件主流程同时读取原生与兼容目录并标记遮蔽。原端添加后复查，不对 ZCode 直接写入。动态插件贡献、桌面授权和原线程实际连接仍由原端核实。
+
+## EXT-06 · 工具市场与发行方式 · [0.6.0.192](release-notes/0.6.0.192.md)
+
+支持 MCP Registry、skills.sh、GitHub 与本机插件清单检索，区分远程服务和软件包。浏览不会启动安装，离线缓存明确标出时间，额外参数或授权转原端核对。
+
+SearchToolSources(market, q, target, project) 仅查询固定公开来源，最多缓存 32 组一小时。实际 HTTPS 查询 github 和 react 获得 Registry 与 skills.sh 响应，Go 样本验证双发行方式。未实测 Windows 代理、私有源或组织授权。
