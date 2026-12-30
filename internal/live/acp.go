@@ -15,6 +15,7 @@ import (
 // Each child has one reader and a single owner of the request loop.
 // Cancellation is a notification and may be sent during an outstanding call.
 type acpClient struct {
+	onCommands func(string, []inputCommand)
 	promptSent func()
 	proc       *exec.Cmd
 	release    func()
@@ -125,6 +126,11 @@ func (c *acpClient) readReplies(receive func(string, json.RawMessage, *rpcFailur
 			return errors.New("未识别的 ACP 消息")
 		}
 		if f.Method != "" {
+			if c.onCommands != nil && f.Method == "session/update" {
+				if id, rows := readCommandUpdate(f.Params); id != "" {
+					c.onCommands(id, rows)
+				}
+			}
 			var result any
 			if c.event != nil {
 				result = c.event(f.Method, f.ID, f.Params)

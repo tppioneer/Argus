@@ -116,6 +116,7 @@ export function liveMemory() {
     session: '',
     drafts: new Map<string, string>(),
     files: new Map<string, File[]>(),
+    references: new Map<string, ToolReference[]>(),
     choices: {} as Choices,
     notes: {} as Record<string, string>,
     positions: new Map<string, Position>(),
@@ -221,9 +222,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const [busy, lock] = useState(false)
   const [error, report] = useState('')
   const [failure, fail] = useState(false)
-  const picked = useRef(new Map<string, ToolReference[]>())
-  if (!picked.current.has(key)) picked.current.set(key, [])
-  const refs = picked.current.get(key)!
+  const [, refreshRefs] = useState(0)
+  if (!memory.references.has(key)) memory.references.set(key, [])
+  const refs = memory.references.get(key)!
+  const hasCommand = refs.some((r) => r.Kind === 'command')
   const draft = useComposerDraft(drafts, key)
   const input = useRef<HTMLTextAreaElement>(null)
   const reader = useRef<HTMLDivElement>(null)
@@ -912,7 +914,18 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       clientStart = Date.now()
     const include = ['new', 'send', 'enqueue', 'steer'].includes(action)
     const text = draft.read()
-    const message = text.trim() ? text : attachments.files.length ? '请查看所附文件。' : ''
+    const selectedCommand = refs.find((r) => r.Kind === 'command')
+    const message = text.trim()
+      ? text
+      : selectedCommand
+        ? '/' + selectedCommand.Name
+        : attachments.files.length
+          ? '请查看所附文件。'
+          : ''
+    if (action === 'steer' && refs.length) {
+      report('带引用的消息请使用排队')
+      return
+    }
     if (include && (!message || (action !== 'steer' && !canSend))) return
     const restore = action === 'send' && !!restoreOnSend
     // A ready ZCode desktop thread still has to acquire its native runtime on each turn.
@@ -967,6 +980,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       if (action === 'new') isolate(false)
       if (include) {
         refs.splice(0)
+        refreshRefs((n) => n + 1)
         draft.set('')
         attachments.clear()
         memory.positions.delete(key)
@@ -1625,11 +1639,18 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         <div key={q.ID}>
                           <span>
                             {q.Text}
+                            {q.References?.map(
+                              (r) =>
+                                ' · ' +
+                                (r.Kind === 'mention' ? '@' : r.Kind === 'skill' ? '$' : '/') +
+                                r.Name,
+                            )}
                             {q.Files?.map((file) => ' · ' + file.Name)}
                           </span>
                           {active && !inlineApproval && features?.Steer && !queueOnly && (
                             <button
-                              disabled={!canGuide || q.State !== 'queued'}
+                              title={q.References?.length ? '带引用的消息请使用排队' : undefined}
+                              disabled={!canGuide || q.State !== 'queued' || !!q.References?.length}
                               onClick={() => submit('promote', q.ID)}
                             >
                               立即引导
@@ -1668,8 +1689,17 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 <section className="composer" {...attachments.events}>
                   {attachments.tray}
                   <ReferenceInput
-                    key={key}
-                    session={session && !session.InstallAdvice && !session.BatchID ? id : ''}
+                    key={JSON.stringify([key, agentId])}
+                    scope={{ ProjectID: projectID, Session: id, Agent: agentId, Program: program }}
+                    enabled={
+                      !!project &&
+                      !session?.InstallAdvice &&
+                      !session?.TaskID &&
+                      !session?.BatchID &&
+                      !deleted &&
+                      !session?.Archived
+                    }
+                    onSelection={() => refreshRefs((n) => n + 1)}
                     selected={refs}
                     draft={draft}
                     minimum={44}
@@ -1683,7 +1713,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           ? '可先写草稿，恢复连接后发送'
                           : active
                             ? '输入后续任务，或立即引导当前轮次…'
-                            : '输入任务，按 Enter 发送，Shift + Enter 换行…'
+                            : session?.BatchID || session?.InstallAdvice
+                              ? '输入任务，按 Enter 发送，Shift + Enter 换行…'
+                              : '输入消息，或使用  / 指令   $ 技能   @ 文件'
                     }
                     onKeyDown={(e) => enterToSend(e, send)}
                   />
@@ -1835,7 +1867,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     />
                     <DraftActions draft={draft}>
                       {(hasText) => {
-                        const message = hasText || !!attachments.files.length
+                        const message = hasText || !!attachments.files.length || hasCommand
                         return inlineApproval && !message ? null : queueing ? (
                           <>
                             <button
@@ -1850,7 +1882,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                             {active && !inlineApproval && features?.Steer && !queueOnly && (
                               <button
                                 className="guide"
-                                disabled={!canGuide || !message}
+                                title={refs.length ? '带引用的消息请使用排队' : undefined}
+                                disabled={!canGuide || !message || !!refs.length}
                                 onClick={() => submit('steer')}
                               >
                                 <Zap size={14} />

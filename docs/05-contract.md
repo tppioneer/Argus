@@ -1,5 +1,9 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+## 对话输入 V1 · INPUT-01–08
+
+普通输入通过 `InputCandidates({ProjectID,Session,Agent,Program,Trigger,Query}) → ToolReference[]` 查询，沿用 `Command.References`。触发符是 /、$、@。宿主签发的引用原样随 new、send、enqueue 传入。@ 路径进入消息正文，不依赖 mention。模型选择和目录浏览仅在本地执行。[字段、作用域与示例](149-conversation-input.md) · [设计](../openspec/changes/unify-conversation-input/design.md) · [验收](../openspec/changes/unify-conversation-input/tasks.md)
+
 <a id="agent-tools"></a>
 ## 工具与技能 · 拟议接口
 

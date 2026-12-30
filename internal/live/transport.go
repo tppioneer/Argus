@@ -199,7 +199,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		if c.method == "@reply" {
 			return json.NewEncoder(in).Encode(object{"id": json.RawMessage(c.id), "result": c.params}) == nil
 		}
-		if c.method == "turn/start" {
+		if c.method == "turn/start" || c.method == "review/start" || c.method == "thread/compact/start" {
 			s.mu.Lock()
 			if c.id == a.timing.Command && a.link == l && !a.timing.entered.IsZero() {
 				a.timing.SubmitMs = time.Since(a.timing.entered).Milliseconds()
@@ -215,7 +215,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		if json.NewEncoder(in).Encode(msg) != nil {
 			return false
 		}
-		if c.method == "turn/start" {
+		if c.method == "turn/start" || c.method == "review/start" || c.method == "thread/compact/start" {
 			s.mu.Lock()
 			l.submitted = c.id
 			s.mu.Unlock()

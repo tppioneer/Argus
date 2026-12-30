@@ -72,8 +72,8 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", unavailable
 	}
 	a := s.sessions[c.Session]
-	if len(c.References) > 0 && (a == nil || len(c.References) > 12 || !a.validRefs(c.References) || (c.Action != "send" && c.Action != "enqueue")) {
-		return "", errors.New("请核对引用，当前连接或目录已变化")
+	if err := s.validateInput(a, c, batch); err != nil {
+		return "", err
 	}
 	if a != nil && a.link != nil && a.link.accessReply != nil {
 		return "", errors.New("正在核对权限，请稍候")
@@ -229,7 +229,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			return "", err
 		}
 		if c.Isolated {
-			if err := s.requestTree(a, info, batch, source); err != nil {
+			if err := s.requestTree(a, info, batch, source, c.References...); err != nil {
 				return "", err
 			}
 		}
@@ -488,8 +488,11 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 }
 
 func (a *session) input(it Item) object {
-	parts := promptParts(withTextFiles(it.Text, it.Files), it.Files, true)
+	parts := promptParts(withTextFiles(referenceText(it.Text, it.References), it.Files), it.Files, true)
 	for _, r := range it.References {
+		if r.Kind != "skill" {
+			continue
+		}
 		parts = append(parts, object{"type": r.Kind, "name": r.Name, "path": r.Path})
 	}
 	return object{"threadId": a.Thread, "clientUserMessageId": it.ID, "input": parts}
@@ -538,6 +541,21 @@ func (a *session) start(it Item) action {
 			params["outputSchema"] = planSchema()
 		} else if a.coordinator != nil && a.coordinator.report != nil {
 			params["outputSchema"] = summarySchema()
+		}
+	}
+	for _, r := range it.References {
+		if r.Kind != "command" {
+			continue
+		}
+		switch r.Name {
+		case "compact":
+			return action{"thread/compact/start", it.ID, object{"threadId": a.Thread}}
+		case "review":
+			target := object{"type": "uncommittedChanges"}
+			if msg := strings.TrimSpace(it.Text); msg != "" && msg != "/review" {
+				target = object{"type": "custom", "instructions": msg}
+			}
+			return action{"review/start", it.ID, object{"threadId": a.Thread, "target": target, "delivery": "inline"}}
 		}
 	}
 	return action{"turn/start", it.ID, params}

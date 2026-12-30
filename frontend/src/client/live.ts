@@ -17,6 +17,7 @@ export type DispatchCard = {
   Decision: string
 }
 export type LiveItem = {
+  References?: import('./extensions.js').ToolReference[]
   ACPReceipt?: {
     Request: number
     Stage: string

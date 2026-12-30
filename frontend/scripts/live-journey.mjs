@@ -1175,6 +1175,19 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         'baseline',
       )
       const input = page.getByRole('textbox', { name: 'Codex 消息' })
+      // Same registered workspace and restored thread, through the real Wails bridge.
+      const promptBefore = await input.inputValue()
+      await input.fill('请检查 @sum')
+      const fileMenu = page.locator('.reference-options[data-key="@"]')
+      await fileMenu.getByRole('option').filter({ hasText: 'sum.js' }).first().waitFor()
+      await capture('codex-input-files')
+      await input.press('Enter')
+      const selectedFile = page.locator('.reference-chips button').filter({ hasText: 'sum.js' })
+      await selectedFile.waitFor()
+      await input.fill('请检查加法函数的实现。')
+      await capture('codex-input-picked')
+      await selectedFile.click()
+      await input.fill(promptBefore)
       // Seed an existing proposal through the host to exercise review and approval.
       assert.equal(await page.getByRole('button', { name: '提出修改方案' }).count(), 0)
       await page.evaluate(async () => {

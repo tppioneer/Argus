@@ -2,6 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type Features = Partial<
   Record<
+    | 'ReviewInput'
+    | 'CompactInput'
+    | 'SkillInput'
+    | 'MentionInput'
     | 'Worktree'
     | 'Effort'
     | 'NativeProjects'

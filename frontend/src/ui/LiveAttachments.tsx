@@ -222,6 +222,16 @@ export function SentContent({
   const parts = item.Text.split(/(https?:\/\/[^\s<>"'，。！？、；：”“‘’（）【】《》]+)/gi)
   return (
     <>
+      {!!item.References?.length && (
+        <span className="sent-refs">
+          {item.References.map((r) => (
+            <span key={r.ID} title={r.Path || r.Name} data-kind={r.Kind}>
+              {r.Kind === 'mention' ? '@' : r.Kind === 'skill' ? '$' : '/'}
+              {r.Kind === 'mention' ? r.Name.split('/').pop() : r.Name}
+            </span>
+          ))}
+        </span>
+      )}
       {parts.map((text, i) => {
         if (i % 2 === 0) return text
         const url = text.replace(/[.,;:!?）\])}]+$/u, '')

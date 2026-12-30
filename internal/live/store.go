@@ -143,6 +143,7 @@ type Command struct {
 }
 type Service struct {
 	extensions       extensionState
+	inputs           inputCatalog
 	queryPlans       map[string]dtsPreview
 	queries          map[string]*dtsGrant
 	renaming         map[string]bool
@@ -184,12 +185,12 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
-	candidates   map[string]ToolReference
-	toolStatus   []sessionTool
-	usage        *ContextUsage
-	steps        []StepProgress
-	startedAt    int64
-	accessChoice string // connection-local intent, never persisted
+	inputCommands []inputCommand
+	toolStatus    []sessionTool
+	usage         *ContextUsage
+	steps         []StepProgress
+	startedAt     int64
+	accessChoice  string // connection-local intent, never persisted
 
 	requestFull                    bool
 	approvals                      map[string]map[string]object

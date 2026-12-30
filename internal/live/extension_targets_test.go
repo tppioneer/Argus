@@ -253,7 +253,7 @@ func TestExtensionWorkspaceMention(t *testing.T) {
 		t.Fatal(refs)
 	}
 	parts := a.input(Item{Text: "review", References: refs})["input"].([]object)
-	if parts[len(parts)-1]["type"] != "mention" {
+	if len(parts) != 1 || !strings.Contains(parts[0]["text"].(string), "sample.go") {
 		t.Fatal(parts)
 	}
 }

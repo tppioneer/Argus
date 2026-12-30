@@ -244,7 +244,6 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 	if c.method == "mcpServerStatus/list" {
 		if c.params["cursor"] == nil {
 			a.toolStatus = nil
-			a.candidates = nil
 		}
 		return a.verifyInventory(c, f.Result)
 	}
@@ -339,7 +338,16 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 		return inventory(r.Thread.ID, c.method), true, ""
 	case "thread/turns/list":
 		return a.acceptHistory(r.Data, r.NextCursor)
-	case "turn/start", "turn/steer":
+	case "thread/compact/start":
+		if i, ok := a.index[c.id]; ok {
+			it := a.Items[i]
+			it.Role = "tool"
+			it.State = "recorded"
+			it.Turn = a.Turn
+			a.put(it)
+		}
+		return none, true, ""
+	case "turn/start", "turn/steer", "review/start":
 		id := r.Turn.ID
 		if c.method == "turn/steer" {
 			id = r.TurnID
@@ -347,7 +355,7 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 		if id == "" || c.method == "turn/steer" && id != c.params["expectedTurnId"] {
 			return none, true, "无法核对本次轮次"
 		}
-		if c.method == "turn/start" && a.State == "starting" {
+		if c.method != "turn/steer" && a.State == "starting" {
 			a.Turn = id
 			a.State = "running"
 		}
@@ -355,6 +363,12 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 			it := a.Items[i]
 			if it.State == "sending" {
 				it.State = "accepted"
+				// Review emits its own userMessage with no clientId. Do not
+				// count the command itself as another message on resume.
+				if c.method == "review/start" {
+					it.State = "recorded"
+					it.Role = "tool"
+				}
 				it.Turn = id
 				a.put(it)
 			}
@@ -482,7 +496,11 @@ func (a *session) merge(turnID string, n nativeItem, done bool) bool {
 			it.ID = prior.ID
 			it.Role = prior.Role
 			it.Files = fileLabels(prior.Files)
-			if it.Text == "" || len(it.Files) > 0 {
+			it.References = prior.References
+			if len(it.References) > 0 && it.Text != "" && it.Text != prior.Text {
+				it.NativeTextHash = digest([]byte(strings.TrimSpace(it.Text)))
+			}
+			if it.Text == "" || len(it.Files) > 0 || len(it.References) > 0 {
 				it.Text = prior.Text
 			}
 			a.dropQueue(it.ID)
@@ -571,6 +589,9 @@ func (a *session) verifyInventory(c action, payload json.RawMessage) (action, bo
 	a.State = "ready"
 	for _, it := range a.Items {
 		if it.State == "prepared" {
+			if !a.validRefs(it.References) {
+				return none, true, refsChanged.Error()
+			}
 			if err := a.checkIsolation(); err != nil {
 				return none, true, err.Error()
 			}

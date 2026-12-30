@@ -35,7 +35,7 @@ func gitOutput(dir string, args ...string) (string, error) {
 	return string(out), nil
 }
 
-func (s *Service) requestTree(a *session, info agent.Installation, batch *Batch, source *session) error {
+func (s *Service) requestTree(a *session, info agent.Installation, batch *Batch, source *session, refs ...ToolReference) error {
 	if batch != nil || source != nil || !info.Features.Worktree {
 		return errors.New("当前会话不支持独立工作区，请重新选择 Agent 或关闭 worktree")
 	}
@@ -50,6 +50,13 @@ func (s *Service) requestTree(a *session, info agent.Installation, batch *Batch,
 	a.TaskBranch = "argus/" + a.ID
 	if err = s.createTree(a, &Change{Commit: head}); err != nil {
 		return errors.New("无法创建或核验独立工作树，消息未发送。请检查 Git、分支名和工作树目录")
+	}
+	if err := a.bindCheckout(refs); err != nil {
+		// Only an unused, clean checkout created by this call can be removed.
+		if a.validTree() {
+			gitAt(a.Directory, "worktree", "remove", "--", a.Workspace)
+		}
+		return err
 	}
 	return nil
 }

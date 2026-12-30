@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## 对话输入 V1 · INPUT-01–08
+
+INPUT-01 → 02（文件优先）→ 03 Codex → 04 OpenCode → 05 ZCode → 06 DSH → 07 Antigravity → 08 统一交互与验收。合发 .203。 [实现与验证](149-conversation-input.md) · [设计](../openspec/changes/unify-conversation-input/design.md) · [验收](../openspec/changes/unify-conversation-input/tasks.md)
+
 <a id="agent-tools"></a>
 ## PR #87 · 工具与技能 · 原生安装专项
 

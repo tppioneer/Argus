@@ -140,10 +140,21 @@ export const advisor = {
   start: (id: string, executor: string) => host<string>('StartInstallSession', id, executor),
   reply: (session: string) => host<{ State: string; Text: string }>('ReadInstallAdvice', session),
 }
-export type ToolReference = { ID: string; Name: string; Kind: string; Path: string }
+export type ToolReference = {
+  ID: string
+  Name: string
+  Kind: string
+  Path: string
+  Agent: string
+  Scope: string
+  Description: string
+  Stamp: string
+}
 export const references = {
-  list: (id: string, key: string, search: string) =>
-    host<ToolReference[]>('SuggestReferences', id, key, search),
+  list: (scope: InputScope, Trigger: string, Query: string) =>
+    host<ToolReference[] | null>('InputCandidates', { ...scope, Trigger, Query }),
   status: (id: string) =>
     host<{ Name: string; State: string; Count: number }[]>('ReadSessionTools', id),
 }
+
+export type InputScope = { ProjectID: string; Session: string; Agent: string; Program: string }

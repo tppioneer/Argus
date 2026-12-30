@@ -1,5 +1,9 @@
 # Argus 软件设计 · V0.1.0-mock
 
+## 对话输入 V1 · INPUT-01–08
+
+执行者决定如何发现与发送。引用绑定工作区，原生动作不经过 Shell。 [实现与验证](149-conversation-input.md) · [设计](../openspec/changes/unify-conversation-input/design.md) · [验收](../openspec/changes/unify-conversation-input/tasks.md)
+
 <a id="agent-tools"></a>
 ## 工具与技能 · 原生管理架构
 

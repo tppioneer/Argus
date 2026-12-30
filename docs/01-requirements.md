@@ -1,5 +1,9 @@
 # Argus 首版需求与验收清单
 
+## 对话输入 V1 · INPUT-01–08
+
+普通对话支持 /、$、@ 和首发选择。@ 文件路径必须真实送达。 [实现与验证](149-conversation-input.md) · [设计](../openspec/changes/unify-conversation-input/design.md) · [验收](../openspec/changes/unify-conversation-input/tasks.md)
+
 <a id="agent-tools"></a>
 ## 工具与技能 · 原生安装
 

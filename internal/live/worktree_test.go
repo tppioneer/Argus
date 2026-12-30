@@ -188,11 +188,15 @@ func TestStandaloneWorkspace(t *testing.T) {
 	if e := os.WriteFile(path, []byte("local edit"), 0600); e != nil {
 		t.Fatal(e)
 	}
-	if e := s.requestTree(a, info, nil, nil); e != nil {
+	refs := s.InputCandidates(InputQuery{ProjectID: project.ID, Trigger: "@", Query: "sum.js"})
+	if len(refs) != 1 {
+		t.Fatal(refs)
+	}
+	if e := s.requestTree(a, info, nil, nil, refs...); e != nil {
 		t.Fatal(e)
 	}
 	x, e := a.proposedChange("sum.js", uid(), uid())
-	if e != nil || a.checkIsolation() != nil || a.protocolDirectory() != a.Workspace || x.Branch != a.TaskBranch || x.Before != "module.exports = 1\n" {
+	if e != nil || !a.validRefs(refs) || a.checkIsolation() != nil || a.protocolDirectory() != a.Workspace || x.Branch != a.TaskBranch || x.Before != "module.exports = 1\n" {
 		t.Fatal("first request must use a checked out branch", e)
 	}
 	a.Thread = "local-thread"

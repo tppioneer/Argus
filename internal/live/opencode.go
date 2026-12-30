@@ -56,7 +56,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			return "", errors.New("当前 Agent 未声明图片输入能力，请切换至支持图片的 Agent 或移除图片")
 		}
 	}
-	text := withTextFiles(c.Text, c.Files)
+	text := withTextFiles(referenceText(c.Text, c.References), c.Files)
 	var card *DispatchCard
 	instruction := c.Text
 	var attachment *Change
@@ -84,7 +84,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		}
 		a.Provider = strings.Split(a.Model, "/")[0]
 		if c.Isolated {
-			if err := s.requestTree(a, info, batch, source); err != nil {
+			if err := s.requestTree(a, info, batch, source, c.References...); err != nil {
 				return "", err
 			}
 		}
@@ -139,7 +139,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		}
 		if a.State == "waiting_model" {
 			a.attachment = attachment
-			return s.waitForModel(a, c, Item{Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: uid(), Role: "user", Text: instruction, Assignment: card, Files: c.Files}, text)
+			return s.waitForModel(a, c, Item{References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: uid(), Role: "user", Text: instruction, Assignment: card, Files: c.Files}, text)
 		}
 		s.sessions[a.ID] = a
 		s.order = append([]string{a.ID}, s.order...)
@@ -159,6 +159,9 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 				return "", stale
 			}
 			guide = a.Queue[i]
+			if len(guide.References) > 0 {
+				return "", errors.New("带引用的消息请保留在队列中")
+			}
 			a.dropQueue(c.Target)
 			a.transition(guide.ExecutionID, "promoted")
 		}
@@ -184,7 +187,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		if !a.Installation.Features.Queue || a.State != "running" && len(a.Queue) == 0 || strings.TrimSpace(c.Text) == "" {
 			return "", stale
 		}
-		a.Queue = append(a.Queue, Item{Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: uid(), Role: "user", Text: c.Text, Files: c.Files, State: "queued"})
+		a.Queue = append(a.Queue, Item{References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: uid(), Role: "user", Text: c.Text, Files: c.Files, State: "queued"})
 	case "remove":
 		found := false
 		for _, q := range a.Queue {
@@ -285,7 +288,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			}
 			if a.State == "waiting_model" {
 				a.attachment = attachment
-				return s.waitForModel(a, c, Item{Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: execution, Role: "user", Text: c.Text, Files: c.Files}, text)
+				return s.waitForModel(a, c, Item{References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: execution, Role: "user", Text: c.Text, Files: c.Files}, text)
 			}
 		}
 		a.ExecutionID = execution
@@ -295,7 +298,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		a.Turn = uid()
 		a.State = "running"
 		a.Notice = ""
-		a.put(Item{Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: a.ExecutionID, Role: "user", State: "complete", Assignment: card, Text: instruction, Files: fileLabels(c.Files), Turn: a.Turn})
+		a.put(Item{References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: a.ExecutionID, Role: "user", State: "complete", Assignment: card, Text: instruction, Files: fileLabels(c.Files), Turn: a.Turn})
 		a.transition(a.ExecutionID, "running")
 	default:
 		return "", stale

@@ -1,5 +1,9 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+## 对话输入 V1 · INPUT-01–08
+
+沿用 V1 输入框上浮候选、分组与来源、紫色技能和蓝色文件标签。菜单优先处理 Enter。 [实现与验证](149-conversation-input.md) · [设计](../openspec/changes/unify-conversation-input/design.md) · [验收](../openspec/changes/unify-conversation-input/tasks.md)
+
 <a id="agent-tools"></a>
 ## 工具与技能 · 交互验收草案
 

@@ -708,7 +708,62 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	n.promptSent = true
 	attempt := n.attempt
 	n.attempt = nil
-	e = z.call("session/send", object{"sessionId": n.thread, "content": n.text, "inputId": n.identity}, &ack)
+	if n.command == "goal" || n.command == "compact" {
+		var reply struct {
+			Response    string
+			Snapshot    zSnapshot
+			StartedTurn bool
+			Compact     struct{ State string }
+		}
+		args := object{"sessionId": n.thread, "inputId": n.identity}
+		body := strings.TrimSpace(strings.TrimPrefix(n.text, "/"+n.command))
+		if n.command == "goal" {
+			args["action"] = "show"
+			if body != "" {
+				args["action"] = "set"
+				args["objective"] = body
+			}
+		} else if body != "" {
+			args["instructions"] = body
+		}
+		e = z.call("session/"+n.command, args, &reply)
+		if e != nil || reply.Snapshot.Session.SessionID != n.thread {
+			attempt.finish(sendOutcome{uncertain: true})
+			if e != nil {
+				return "", e
+			}
+			return "", stale
+		}
+		attempt.resolve("")
+		s.mu.Lock()
+		if a.ExecutionID == n.identity {
+			for j := len(a.Items) - 1; j >= 0; j-- {
+				it := a.Items[j]
+				if it.ExecutionID == n.identity && it.Role == "user" {
+					it.Role = "tool"
+					a.put(it)
+					break
+				}
+			}
+			if reply.Response != "" {
+				a.put(Item{ID: uid(), Role: "tool", State: "recorded", Turn: a.Turn, Text: reply.Response, ExecutionID: n.identity})
+			}
+			if reply.Compact.State != "" {
+				a.Notice = "ZCode 已受理压缩，请以原端进度为准"
+				if !reply.StartedTurn && len(a.Queue) > 0 {
+					a.Paused = true
+				}
+			}
+		}
+		s.mu.Unlock()
+		if !reply.StartedTurn {
+			return "completed", nil
+		}
+		ack.Accepted = true
+		ack.SessionID = n.thread
+	} else {
+		e = z.call("session/send", object{"sessionId": n.thread, "content": n.text, "inputId": n.identity}, &ack)
+	}
 	if e != nil || !ack.Accepted || ack.SessionID != n.thread {
 		attempt.finish(sendOutcome{uncertain: true})
 		if e != nil {

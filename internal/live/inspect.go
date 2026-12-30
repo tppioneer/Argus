@@ -108,6 +108,8 @@ func (c codexAdapter) Inspect(ctx context.Context, info agent.Installation) agen
 	}
 	f := &info.Features
 	f.Permission = true
+	f.ReviewInput = req.method("review/start", "threadId", "target")
+	f.CompactInput = req.method("thread/compact/start", "threadId")
 	f.SkillInput = req.method("skills/list", "cwds", "forceReload") && nativeInput(root, "skill")
 	f.MentionInput = nativeInput(root, "mention")
 	info.Tools = "原生权限 · 命令、文件和权限请求在会话确认"

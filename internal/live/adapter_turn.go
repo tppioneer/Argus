@@ -75,8 +75,9 @@ func inspectOpenACP(ctx context.Context, i agent.Installation) agent.Installatio
 }
 
 type nativeTurn struct {
-	effort string
-	access string
+	command string
+	effort  string
+	access  string
 
 	nativeWorkspace                                     bool
 	private                                             bool
@@ -100,6 +101,22 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 		thread: a.Thread, model: a.Model, program: a.Program, agent: a.Installation.Agent,
 		root: filepath.Join(filepath.Dir(s.directory), "sessions", a.ID),
 		text: text, attachment: a.attachment, guide: guideSlot{offer: make(chan Item, 1)}, stop: make(chan struct{}),
+	}
+	for j := len(a.Items) - 1; j >= 0; j-- {
+		it := &a.Items[j]
+		if it.ExecutionID != n.identity || it.Role != "user" {
+			continue
+		}
+		for _, r := range it.References {
+			if r.Kind == "command" && r.Scope == "原生" {
+				n.command = r.Name
+			}
+		}
+		if len(it.References) > 0 && text != it.Text {
+			it.NativeTextHash = digest([]byte(strings.TrimSpace(text)))
+			a.dirty[j] = true
+		}
+		break
 	}
 	ordinary := !a.Planner && a.TaskID == "" && a.BatchID == "" && a.WorkerAccess == "" && !a.shipping() && a.change() == nil
 	ctx, cancel := n.trace.turnContext(n.agent == "agy" && ordinary)
@@ -229,6 +246,11 @@ func (s *Service) nextNative(a *session) error {
 		return s.commit(a, nil)
 	}
 	it := a.Queue[0]
+	if !a.validRefs(it.References) {
+		a.Paused = true
+		a.Notice = refsChanged.Error()
+		return s.commit(a, nil)
+	}
 	a.Queue = a.Queue[1:]
 	a.Paused = false
 	a.ExecutionID = it.ExecutionID
@@ -243,7 +265,7 @@ func (s *Service) nextNative(a *session) error {
 	if e := s.commit(a, nil); e != nil {
 		return e
 	}
-	s.startNative(a, withTextFiles(it.Text, files), files, nil)
+	s.startNative(a, withTextFiles(referenceText(it.Text, it.References), files), files, nil)
 	return nil
 }
 func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *session, n *nativeTurn) (string, error) {
@@ -330,6 +352,23 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		}
 	}
 	var data acpSession
+	var initialID string
+	var commands []inputCommand
+	if !n.worker && (n.agent == "opencode-acp" || n.agent == "agy") {
+		c.onCommands = func(id string, rows []inputCommand) {
+			if n.thread == "" {
+				initialID, commands = id, rows
+				return
+			}
+			if id == n.thread {
+				s.mu.Lock()
+				if a.ExecutionID == n.identity {
+					a.inputCommands = rows
+				}
+				s.mu.Unlock()
+			}
+		}
+	}
 	if e = c.call(start, params, &data); e != nil {
 		return "", e
 	}
@@ -375,6 +414,9 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		return "", stale
 	}
 	a.Thread = n.thread
+	if initialID != "" && initialID == n.thread {
+		a.inputCommands = commands
+	}
 	if n.agent == "opencode-acp" && a.Namespace == "" && a.RenameSpace == "" && newOpenThread {
 		a.RenameSpace = space
 	}

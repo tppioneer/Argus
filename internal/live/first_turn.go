@@ -47,6 +47,9 @@ func (s *Service) releaseFirstTurns() {
 		if err == nil {
 			err = a.checkIsolation()
 		}
+		if err == nil && !a.validRefs(a.Items[a.index[entry.itemID]].References) {
+			err = refsChanged
+		}
 		if err == nil {
 			err = s.allocate(a, "auto", a.Installation, false)
 		}
