@@ -1,5 +1,10 @@
 # Argus 软件设计 · V0.1.0-mock
 
+## BS-01 至 BS-04 · Bot 稳定性
+
+主控使用回合内派发回执和持久化唤醒。宿主负责子任务归属及产品模型选择，探测按选定执行者收窄。 [设计与验收](../openspec/changes/bot-stability/design.md)
+
+
 ## FIX-92 · Windows .207 · 默认权限、目录注册与协议探测
 
 普通新会话在宿主侧解析 `ProductModels.DefaultAccess`，显式传入 `native` 时仅覆盖本次会话；已有会话、续聊、Bot 任务与原端全局配置不受影响。Antigravity 从 `agy acp --help` 检测 `--dangerously-skip-permissions` 并仅对目标普通会话进程追加参数；ZCode 在隔离延迟会话上通过 `session/setMode` 与 `session/subscribe` 快照核验权限切换能力（含 4.2.1 与 4.2.4）。SQLite 升级至 v20 清理未使用的内部默认项目，新增 `UseDefaultProject` 按需注册。[技术设计](../openspec/changes/fix-92-101/design.md)

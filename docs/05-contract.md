@@ -1,5 +1,10 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+## BS-01 至 BS-04 · Bot 稳定性
+
+dispatch_tasks 成功返回 status=accepted、terminal=true、completion=event。终止标记只描述本轮编排，任务完成以独立执行回执为准。用户下一轮可继续交互。 [设计与验收](../openspec/changes/bot-stability/design.md)
+
+
 ## FIX-92 · Windows .207 · 默认项目、索引标识与默认权限
 
 - 新增 `UseDefaultProject() → string`，仅在用户选择「使用默认目录」时幂等注册或恢复内部工作目录。
