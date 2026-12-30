@@ -53,6 +53,7 @@ try {
     $env:GOARCH = $null
     Invoke-ArgusTool go @('run','-mod=readonly','-buildvcs=false','./scripts/windows/resources','-verify','build/windows/Argus.exe')
     Copy-Item 'frontend/web/THIRD-PARTY-NOTICES.txt' 'build/windows/'
+    Copy-Item 'LICENSE' 'build/windows/LICENSE.txt'
 } finally {
     $env:GOOS, $env:GOARCH, $env:CGO_ENABLED = $previous
     if ($created) { Remove-Item -LiteralPath $object }

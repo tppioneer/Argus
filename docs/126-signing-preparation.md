@@ -1,18 +1,50 @@
-# Code signing policy · 申请准备稿（#39）
+# Code signing policy 与隐私说明（#39）
 
-当前 Windows 体验版未签名。此稿不授予 MIT 许可，未向 SignPath 递交申请，也不表示维护者已确认 MFA 或批准签名。下载时请核对 GitHub Releases 的 SHA256SUMS.txt，保持系统安全设置开启。
+## 许可
 
-## 待维护者确认
+Argus 自有源码、文档与设计资料按根目录 [MIT LICENSE](../LICENSE) 开源，版权所有 © 2026 tppioneer。第三方组件保留各自许可，不统一改为 MIT：
 
-1. 当前 main 的提交作者为 tppioneer，历史始于 2026 年。作者记录不能替代版权归属证明。逐项确认自有源码、文档、设计、品牌和图标的权利后再决定根目录 LICENSE 与各安装包许可文本。
-2. [SignPath Foundation 条件](https://signpath.org/terms)要求符合 OSI 开源许可、项目控制和源代码构建等条件。核实所有团队成员的仓库及签名平台 MFA，列明提交人、外部贡献审查人以及每次手动签名的批准人。角色名单待确认。
-3. scripts/windows/build.ps1 汇集 Go 运行时和生产依赖声明。frontend/public/THIRD-PARTY-NOTICES.txt 已列 Inter、Noto Sans SC、LobeHub、Lucide、React、React DOM、Scheduler。发布前还需按锁文件和实际打包清单复查 Markdown、GFM、图表库与传递依赖，逐份核对许可证及字体、图标再分发条件。不得将第三方作品统一改为 MIT。
-4. 条件满足后由维护者核对[申请表](https://signpath.org/apply)，接受服务条款并留存审核结果。未获批时不声明证书发布者。
+- Go 运行时与实际链接的 Go 模块：构建时由 `scripts/windows/build.ps1` 生成 `GO-NOTICES.txt`。
+- 前端生产依赖（含字体、图标及传递依赖）：`npm run build` 时由 `frontend/scripts/notices.mjs` 按 `package-lock.json` 重新生成 `THIRD-PARTY-NOTICES.txt`。包内缺少许可文件时，从 `frontend/notices/` 读取人工核对的文本；两者都没有时构建失败。
+- Inter 与 Noto Sans SC 使用 SIL OFL 1.1，可随软件分发，但不得单独出售字体。LobeHub 图标按 MIT 使用，图标所示品牌名称和标志归各自权利人。
 
-## 隐私说明草案
+安装程序、免安装包和现场包都附带 `LICENSE.txt`、`GO-NOTICES.txt` 与 `THIRD-PARTY-NOTICES.txt`。
 
-桌面端使用用户目录下的 .argus 保存项目偏好、会话与运行记录。原生历史同步读取本机 CLI 账号、工作目录和历史信息，增量保留在本机，不触发模型推理。发送对话或授权 Bot 后，选定的 CLI 可按其服务配置将提示词、附件、项目上下文和执行结果发往对应服务。开启项目自动同步会在打开项目时调用本机 Codex。账号验证可能联网。使用前应核对 Agent 和模型服务商的隐私政策、企业配置和仓库授权。正式申请前还需核查第三方联网行为以及安装时的告知要求。
+## 签名状态
 
-## 获批后的流程草案
+**当前 Windows 体验版未签名。** 尚未向 SignPath Foundation 递交申请，发布页不声明任何证书发布者。请从 [GitHub Releases](https://github.com/tppioneer/Argus/releases) 下载，用同一版本的 `SHA256SUMS.txt` 核对文件，并保持系统安全设置开启。
 
-由 GitHub Actions 从已核实的提交构建，人工批准主程序签名，验证发布者与 Authenticode 为 Valid 后再生成便携包、现场包和安装程序。安装程序另行批准签名和验证，任一环节失败即停止签名发布。最后生成校验清单。在 Windows 10 和 11 分别通过浏览器重新下载，记录系统版本、证书、校验值、启动及 SmartScreen 提示。签名不保证新文件立即具备信誉。
+获批后，签名证书由 [SignPath Foundation](https://signpath.org) 提供，Windows 显示的发布者为 SignPath Foundation。
+
+| 角色 | 成员 |
+| --- | --- |
+| 代码作者（Committers） | [tppioneer](https://github.com/tppioneer) |
+| 外部贡献审查人（Reviewers） | [tppioneer](https://github.com/tppioneer) |
+| 签名批准人（Approvers） | [tppioneer](https://github.com/tppioneer) |
+
+签名规则（获批后生效）：
+
+1. 只签署 GitHub Actions 从本仓库公开提交构建的产物，不签署本地构建或第三方二进制。
+2. 每次签名请求由批准人人工确认。先签署并验证 `Argus.exe`，再用同一份已签名主程序生成免安装包、现场包和安装程序，安装程序另行签署。
+3. Authenticode 验证不是 `Valid`，或发布者与获批证书不一致时，停止本次签名发布，不把未签名文件标为已签名。
+4. 校验清单 `SHA256SUMS.txt` 从最终产物生成。
+
+递交申请前，维护者需确认 GitHub 与 SignPath 账号已启用多因素认证，并按 [SignPath Foundation 条件](https://signpath.org/terms) 核对项目资格。
+
+## 首次运行时的 Windows 提示
+
+未签名或新签名的文件从浏览器下载后，Windows 可能显示「Windows 已保护你的电脑」。确认文件来自本仓库的 Releases 且 SHA-256 与清单一致后，可点击「更多信息 → 仍要运行」。
+
+- 推荐普通用户使用安装程序 `Argus-Setup-Windows-x64.exe`：只在运行安装程序时可能出现提示，安装后从开始菜单启动不再提示。安装程序默认装到 `%LOCALAPPDATA%\Programs\Argus`，无需管理员权限。
+- 免安装包 `Argus-Windows-x64.zip` 每个新版本解压后首次运行都可能出现提示。
+- 不要为运行 Argus 关闭 SmartScreen 或 Defender，也不要导入来路不明的证书。
+
+## 隐私说明
+
+桌面端使用用户目录下的 `.argus` 保存项目偏好、会话与运行记录，Argus 本身不收集遥测，也不上传这些数据。
+
+- 原生历史同步读取本机 CLI 的账号、工作目录和历史信息，增量保留在本机，不触发模型推理。
+- 发送对话或授权 Bot 后，所选 Agent CLI 会按其服务配置，把提示词、附件、项目上下文和执行结果发送到对应的模型服务。
+- 开启项目自动同步后，打开项目时会调用本机 Codex。检测 Agent 登录状态可能联网。
+
+这些数据的处理受各 Agent 与模型服务商的隐私政策约束。使用前请核对服务商条款、企业配置和仓库授权。

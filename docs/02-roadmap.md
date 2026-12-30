@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## LIC-01 · 0.6.0.213
+
+[#39](https://github.com/tppioneer/Argus/issues/39) 第一阶段：根目录 MIT `LICENSE`（© 2026 tppioneer），三种发布包附带 `LICENSE.txt`；`frontend/scripts/notices.mjs` 在构建时按锁文件重新生成前端第三方声明；README、发布页与 [Code signing policy 与隐私说明](126-signing-preparation.md) 说明未签名状态和首次运行提示；安装程序默认目录改为 `Argus`，已有安装沿用原目录。本地 `npm run verify` 通过；打包、安装升级与发布附件以 Windows CI 为准。SignPath 申请待维护者递交。
+
 ## FIX-92.2 · 0.6.0.210
 
 修复初次设置「为所选 Agent 一键开启完全访问 / YOLO」确认弹窗被 `.sync-form > *` 覆盖 `margin-inline` 导致偏左的问题，改为通过 `createPortal` 挂载到 `document.body` 并收窄选择器为 `.sync-form > :not(dialog)`。

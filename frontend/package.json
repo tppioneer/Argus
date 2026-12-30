@@ -1,13 +1,13 @@
 {
   "name": "@argus/windows-client",
-  "version": "0.6.0-live.212",
+  "version": "0.6.0-live.213",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.14.0"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && vite build --outDir web --logLevel warn",
+    "build": "node scripts/notices.mjs && tsc -p tsconfig.json && vite build --outDir web --logLevel warn",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test tests/main.test.mjs",
     "demo": "npm run build && node examples/walkthrough.mjs",
