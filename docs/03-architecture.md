@@ -1,5 +1,16 @@
 # Argus 软件设计 · V0.1.0-mock
 
+<a id="agent-tools"></a>
+## 工具与技能 · 原生管理架构
+
+[技术设计](../openspec/changes/manage-agent-tools/design.md) · [适配矩阵](145-agent-tools-review.md) · [接口](05-contract.md#agent-tools) · [数据](07-storage.md#agent-tools)
+
+**单窗与宿主。** 复用[整窗设置导航](04-frontend.md#settings-navigation)。前端发送检索、预览、确认和复查意图，后台任务与会话继续运行。Mock 只提供模拟内容。Go 管理原生环境身份、能力、来源、操作计划和证据。各 Agent 的原生环境持有唯一生效配置。清空 Argus 缓存不影响原端使用。
+
+**安装路径。** 市场和本地来源生成候选。宿主解析到实际实例、profile、工作树与物理目录，展示变更后按用户选择调用官方接口、跳转原生界面、准备软件包或复制完整技能。非标准安装可交给独立普通 Agent，先计划后批准，宿主在操作后独立核验。所有路径复用同一套冲突、影响、状态和恢复语义。
+
+**运行路径。** 普通对话沿用原生启动、授权、历史及续聊。工具入口按需展示本轮证据。安装结束不触发自动重连、服务注入或消息重发。主控使用独立进程及唯一回环端点。即使原生插件新增命令或 MCP，也必须继续证明与主控隔离。工程执行和业务变更按[新版 R6](63-my-bot-architecture.md#agent-tools)独立核验。
+
 ## BV5-18 · Windows .186 · Bot 对话链接
 
 主对话从 Bot 项目读取，带来源的结论从对应任务会话读取，复用普通预览及外部应用设置，不新增 Agent 权限。 [技术设计](../openspec/changes/bot-references/design.md)

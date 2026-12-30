@@ -1,5 +1,54 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+<a id="agent-tools"></a>
+## 工具与技能 · 拟议接口
+
+[设计](../openspec/changes/manage-agent-tools/design.md) · [数据](07-storage.md#agent-tools) · [验收](../openspec/changes/manage-agent-tools/verification.md)。以下是逻辑契约，已落地的调用见[分版记录](146-extension-delivery.md)。后续按工单同步 Go、TypeScript、Mock、样例与主流程验证。
+
+| 动作 | 输入 → 输出 | 约束 |
+| --- | --- | --- |
+| ListToolTargets / ReadNativeCatalog | 产品、项目、安装或会话引用、Kind、Cursor → TargetID、ProfileRef、能力、原生来源、目录修订及核对时间 | 宿主解析身份与原生范围，区分静态清单及会触发连接的检查，不向前端返回原始配置 |
+| SearchToolSources / InspectToolSource | 市场标识、检索词、页码或来源输入 → SourceRef、版本、发布者、发行方式、组件及风险 | 离线标明缓存时间。URL、命令、JSON 和文件在本地解析，敏感值不回显。临时引用有期限 |
+| PreviewNativeChange | Action、SourceRef、ReleaseRef、Targets、Scope、ProjectID?、ExecutorID? → PlanID、Revision、目标步骤、影响范围、恢复能力和期限 | Action 包含添加源、安装、更新、启停、移除和还原。安装可拆为 prepare、register、authenticate、verify 等步骤。Scope 仅 user / project，项目须绑定实际目录。共享物理目标一次计划，执行者与安装目标独立 |
+| ConfirmNativeChange | PlanID、ExpectedRevision、TargetStepIDs、OperationID → OperationRef、逐项状态和待用户动作 | 仅接受用户确认的步骤。来源、实际安装、修订或参数变化后重新预览。不能提交自由命令，不能通过本接口签发 Bot 许可 |
+| BuildInstallPrompt / StartInstallSession | PlanID、目标与普通安装执行者引用 → 脱敏文本或 SessionID、计划请求引用 | 仅复制时不要求执行者。启动会话前展示接收方，首轮只读。模型提出的计划重新预览，执行必须经用户确认 |
+| ReadNativeOperation / RecheckNativeChange | OperationRef、目标子集 → 分步结果、安装后清单修订、未完成原因、可继续操作 | 原生页面操作后也可复查。重查不重复执行。取消停止后续步骤，不声称撤销已生效动作 |
+| ReadSessionTools / SuggestReferences | SessionID 或 DraftID、目标、项目、局部查询、Generation → 来源项、原生标识、证据级别、连接代次及可用表示 | 只返回当前工作区可见项，不发送整段草稿。旧结果不能覆盖新候选。刷新不产生业务调用 |
+
+**示例**　用户为两个目标接入同一远程 MCP。C1 可直接安装，Z1 需原端处理。仅确认 C1，回读只证明已在原生清单注册。以下均为示意数据。
+
+```json
+{"PlanID":"p7","Revision":3,"SourceRef":"s1","ReleaseRef":"v1","Scope":"user","Steps":[{"ID":"a","TargetID":"C1","Route":"native_cli","Action":"register","Backup":"available"},{"ID":"b","TargetID":"Z1","Route":"native_ui","Reason":"compatibility_shadow"}]}
+```
+
+```json
+{"PlanID":"p7","ExpectedRevision":3,"TargetStepIDs":["a"],"OperationID":"op7"}
+```
+
+```json
+{"OperationRef":"op7","Results":[{"TargetID":"C1","Stage":"registered","Evidence":"native_inventory","Runtime":"unknown","ToolCount":null,"Restart":"check_native"}]}
+```
+
+**错误与恢复**　stale_plan 重新预览，shared_root 显示共享影响，compatibility_shadow 暂停自动写入，native_only 打开原端说明，login_required 回原端授权，partial 按步骤继续，unknown 先核实。无工具计数用 null，明确返回零用 0。普通消息仅预留 References，包含来源、原生 ID、实际目标与工作区修订，不传配置覆盖或分配版本。
+
+**可复制提示词样例**　请先只读核对 ZCode 桌面版当前用户环境和选定来源的安装说明，目标为安装选定版本的 DTS 查询技能。列出目标目录、共享影响、依赖、同名项及备份方案。不要修改其他 Agent、账户或项目。等待我确认具体步骤再执行。遇到需要扩大范围、修改已有配置或登录时停下说明。凭据只在官方入口填写。最后逐项汇报变更、可复查的原端证据、尚未完成的动作与恢复方法，不输出密钥。
+
+<a id="r6"></a>
+### EXT-14 · 主控只读查询契约草案
+
+[角色规则](63-my-bot-architecture.md#agent-tools) · [执行时序](../openspec/changes/manage-agent-tools/design.md#r6) · [记录](07-storage.md#r6)。以下均为拟议逻辑动作。原生安装操作不能签发主控许可。
+
+| 入口 | 请求与响应 | 宿主约束 |
+| --- | --- | --- |
+| PreviewBotQueryGrant | BotID、ConversationID、SourceMessageID、核实的原生服务与工具、筛选条件、字段、接收目标、期限意向 → PlanID、可信范围、额度、修订和差异 | Go 解析项目、业务空间和真实身份，展示逐项工具及可接收数据的模型。所有工具默认未授权，不执行外部查询 |
+| ConfirmBotQueryGrant | PlanID、选中项、Lifetime、ExpiresAt、ExpectedRevision、OperationID → 每项 GrantID、Revision、授权摘要 | 仅 Wails 用户确认路径可用，MCP 和模型不能调用。仅限本次或本对话限时，用户扩大范围须重做预览。确认本身不执行查询、不授权委派 |
+| ListBotQueryGrants / RevokeBotQueryGrant | BotID、ConversationID → 本人授权摘要。撤回另带 GrantID、ExpectedRevision、OperationID → 新修订、撤回及在途状态 | 逐工具撤回，与执行任务及普通安装解耦。独立于 MCP 调用串行锁，重复操作取回原结果 |
+| 内置 MCP 的受限查询 | 例如 `query_dts_list({severity:"critical",cursor:"…"})` → SourceRef、Rows、Count、Truncated、NextCursor? | 名称与结构由宿主固定映射。身份和 GrantID 由本轮服务端绑定。模型不能指定地址、账号、DTS 空间、原生工具名或任意过滤表达式。详情须单独授权 |
+
+**范围示例**　仅允许会话 c1 查询 DTS 空间 A 中本周分配给自己的单号、标题、严重程度和状态。按该空间时区把「本周」固定为预览中的起止时间。每页至多 20 条，每回合累计 60 条，具体额度为预览示例。按严重程度筛选可缩小范围。列表不能查询描述、附件、补丁或日志。详情即使单独授权也只返回批准的业务字段。
+
+**结果语义**　success 且 Count 为零才显示无匹配结果。grant_required 引导用户预览。scope_changed 需要重新确认。revoked 或 expired 停止投递。budget_reached 返回已核准的截断提示。unverified_tool、unavailable 和 timeout 提供原因及手动补充入口。均不得自动改用整服务、其他工具或执行者。SourceRef 仅证明信息来源，不能用于签发任务、业务变更或 Git 许可。
+
 ## BV5-18 · Windows .186 · Bot 对话链接
 
 OpenBotReference({BotID,ConversationID,MessageID,Part,Index,SessionID,Ref}) 返回 Reference{External,Path,Text,Line?}。Part 为 body、receipt 或 finding，Index 从零开始。SessionID 仅用于已引用的子会话。服务端回查原文和归属。 [技术设计](../openspec/changes/bot-references/design.md)
