@@ -20,6 +20,9 @@ import (
 
 // Each coordinator owns a fresh endpoint. No MCP identity is deserialized from the UI.
 type coordinator struct {
+	grants         map[string]*dtsGrant
+	identified     bool
+	query          dtsTurn
 	report         *synthesis
 	done           chan struct{}
 	newPlan        Batch
@@ -61,6 +64,7 @@ func (m *coordinator) defineTools() {
 	}
 	m.interactionTools()
 	m.tools["wait_for_tasks"] = waitTool()
+	m.addQueries()
 }
 func (m *coordinator) listen(ctx context.Context, cmd *exec.Cmd) (func(), error) {
 	ln, e := net.Listen("tcp4", "127.0.0.1:0")
@@ -90,9 +94,9 @@ func (m *coordinator) config() object {
 	return object{"url": m.url, "enabled": true, "required": true, "bearer_token_env_var": "ARGUS_MCP_TOKEN", "default_tools_approval_mode": "approve"}
 }
 func (m *coordinator) rpc(w http.ResponseWriter, r *http.Request) {
-	serveTools(w, r, m.tools, &m.calls, m.call)
+	serveTools(w, r, m.queryTools(), &m.calls, m.call, m)
 }
-func serveTools(w http.ResponseWriter, r *http.Request, available map[string]object, mu *sync.Mutex, invoke func(string, json.RawMessage) (object, error)) {
+func serveTools(w http.ResponseWriter, r *http.Request, available map[string]object, mu *sync.Mutex, invoke func(string, json.RawMessage) (object, error), owner ...*coordinator) {
 	var in struct {
 		JSONRPC, Method string
 		ID              json.RawMessage
@@ -136,9 +140,35 @@ func serveTools(w http.ResponseWriter, r *http.Request, available map[string]obj
 	case "tools/call":
 		mu.Lock()
 		defer mu.Unlock()
-		data, err := invoke(in.Params.Name, in.Params.Arguments)
+		var data object
+		var err error
+		name := in.Params.Name
+		if len(owner) > 0 && (name == queryList || name == queryDetail) {
+			m := owner[0]
+			t := &m.query
+			if t.requests == nil {
+				t.requests = map[string]bool{}
+			}
+			key := digest(in.ID)
+			if t.requests[key] || len(t.requests) >= 12 {
+				err = stale
+			} else {
+				t.requests[key] = true
+				data, err = invoke(name, in.Params.Arguments)
+			}
+			m.host.mu.Lock()
+			if !m.currentQuery(m.grants[name], true) {
+				data, err = nil, stale
+			}
+			m.host.mu.Unlock()
+		} else {
+			data, err = invoke(name, in.Params.Arguments)
+		}
 		if err != nil {
 			data = object{"error": "请求未受理，请核对当前任务、选择及权限，不得重复提交"}
+			if name == queryList || name == queryDetail {
+				data = object{"error": "只读取数未完成，请核对授权、账号、范围和额度，或手动提供材料。不得视为无匹配记录。"}
+			}
 		}
 		out["result"] = object{"isError": err != nil, "structuredContent": data, "content": []object{{"type": "text", "text": string(encode(data))}}}
 	default:
@@ -201,11 +231,19 @@ func (m *coordinator) call(name string, args json.RawMessage) (object, error) {
 	status := "已返回"
 	if e != nil {
 		status = "未受理"
+	} else if name == queryList || name == queryDetail {
+		status = fmt.Sprintf("%s · %d 条 · 仅作资料", data["sourceRef"], data["count"])
 	}
 	_, err := s.db.Exec("INSERT INTO bot_messages(id,conversation,kind,body,ref) VALUES(?,?,'activity',?,?)", uid(), m.conversation, fmt.Sprintf("Argus MCP · %s · %s · %dms", name, status, time.Since(start).Milliseconds()), m.run)
 	return data, errors.Join(e, err)
 }
 func (m *coordinator) execute(name string, args json.RawMessage) (object, error) {
+	if name == queryList || name == queryDetail {
+		return m.fetchDTS(name, args)
+	}
+	if m.query.used && name != "list_projects" && name != "list_agents" && name != "get_task_status" && name != "get_task_result" {
+		return nil, stale
+	}
 	s := m.host
 	switch name {
 	case "wait_for_tasks":

@@ -1,3 +1,4 @@
+import { BotQuery } from './BotQuery.js'
 import { useBotReferences } from './BotReferences.js'
 import { DraftActions, DraftInput, useComposerDraft } from './ComposerDraft.js'
 import { CleanupProgress, RemoveBotDialog } from './BotCleanup.js'
@@ -298,7 +299,11 @@ export function ProjectBots(props: Props) {
     jump,
   ])
   const references = useBotReferences(
-    visible && bot ? bot.ID : '', thread, drawer, () => panel(''), report,
+    visible && bot ? bot.ID : '',
+    thread,
+    drawer,
+    () => panel(''),
+    report,
   )
   if (!visible) return null
   const options = programs.map((value, i) => ({
@@ -901,6 +906,7 @@ export function ProjectBots(props: Props) {
             <div className="review-row">
               {attachments.add}
               <button onClick={() => show(true)}>{project?.Name}</button>
+              {bot && thread && <BotQuery key={thread} bot={bot.ID} thread={thread} />}
 
               <AgentChoice
                 worker

@@ -5,6 +5,8 @@
 
 [五款 Agent 与来源](145-agent-tools-review.md) · [OpenSpec](../openspec/changes/manage-agent-tools/proposal.md) · [任务](../openspec/changes/manage-agent-tools/tasks.md) · [验收](../openspec/changes/manage-agent-tools/verification.md)
 
+[原端联验范围](147-extension-matrix.md) · [R6 部署与验收](148-bot-readonly.md)
+
 以 Windows .186 为基线，[按工单记录交付和待验项](146-extension-delivery.md)。原生客户端是生效配置的唯一来源。主线按编号推进，前置列只标关键依赖，个别产品受限时保留原生引导并继续其他已具备条件的组合。未取得证据的组合不能标为已支持。保留整窗设置中心和新版 R6。
 
 | 阶段 | 工单 | 前置 | 交付与退出条件 |

@@ -43,6 +43,7 @@ func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
 		return "", unavailable
 	}
 	prev, done := s.reserveTurn(c.ConversationID)
+	grants := s.reserveQueries(c)
 	s.mu.Unlock()
 	if prev != nil {
 		<-prev
@@ -50,6 +51,9 @@ func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
 	handedOff := false
 	defer func() {
 		if !handedOff {
+			s.mu.Lock()
+			s.releaseQueries(grants)
+			s.mu.Unlock()
 			s.releaseTurn(c.ConversationID, done)
 		}
 	}()
@@ -94,6 +98,9 @@ func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
 			case "material":
 				sources = numberedLines(m.Body)
 			case "user", "discussion":
+				if m.Kind == "discussion" && m.Ref == "private-query" {
+					continue
+				}
 				if m.Kind == "user" && m.Ref == "" {
 					previous = m.Body
 				}
@@ -117,7 +124,7 @@ func (s *Service) PostBotMessage(c PlanIntent) (string, error) {
 		history = string(r[max(0, len(r)-12000):])
 	}
 	cmd.ID, cmd.ProjectID, cmd.Program, cmd.Directory = c.ID, p.ID, bot.Program, p.Directory
-	m := &coordinator{done: done, host: s, bot: owner, project: p.ID, conversation: c.ConversationID, input: c}
+	m := &coordinator{grants: grants, done: done, host: s, bot: owner, project: p.ID, conversation: c.ConversationID, input: c}
 	m.sources = botSources(c.Text)
 	if len(sources) > 0 {
 		m.prior = sources
@@ -178,6 +185,10 @@ func (a *session) persistDiscussion(tx *sql.Tx) error {
 	msg := a.plannerText()
 	if msg == "" {
 		msg = "未取得讨论回复，材料已保留。" + a.Notice
+	}
+	if m := a.coordinator; m != nil && len(m.grants) > 0 {
+		_, err := tx.Exec("INSERT OR IGNORE INTO bot_messages(id,conversation,kind,body,ref) VALUES(?,?,'discussion',?,'private-query')", a.ID, a.Discussion, msg)
+		return err
 	}
 	_, e := tx.Exec("INSERT OR IGNORE INTO bot_messages(id,conversation,kind,body) VALUES(?,?,'discussion',?)", a.ID, a.Discussion, msg)
 	return e

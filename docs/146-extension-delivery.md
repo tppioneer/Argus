@@ -81,3 +81,9 @@ ReadSessionTools 返回握手清单，SuggestReferences(sessionID, trigger, quer
 整窗设置的操作归入标题栏，补齐五端核对矩阵。核对工作树切换与原端目录变更后的刷新。
 
 [六加二工作树及交互截图](147-extension-matrix.md)。Windows 原生账号联验未完成。
+
+## EXT-14 · 主控只读查询与强制委派 · [0.6.0.200](release-notes/0.6.0.200.md)
+
+Bot 主对话提供按工具授权的只读查询入口，支持单回合、限时使用和撤回。企业部署后可接入限定的 DTS 列表与详情。分离普通安装与主控许可。禁止查询结果直接触发派发或业务变更，自动汇总仅查看任务结果。
+
+[接入约束与八项验收记录](148-bot-readonly.md)。本地 HTTPS 样本通过，企业服务待实测。

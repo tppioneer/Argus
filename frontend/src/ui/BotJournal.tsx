@@ -294,6 +294,21 @@ export function BotTranscript({
                   </small>
                   {m.Kind === 'discussion' && <CopyText value={m.Body} label="复制 Markdown" />}
                 </strong>
+                {m.Ref === 'private-query' && (
+                  <small>本轮仅限当前对话展示，不加入后续模型上下文</small>
+                )}
+                {messages
+                  ?.filter(
+                    (x) =>
+                      x.Ref === m.ID &&
+                      x.Kind === 'activity' &&
+                      x.Body.startsWith('Argus MCP · query_dts_'),
+                  )
+                  .map((x) => (
+                    <small key={x.ID} className="bot-tool-trace">
+                      {x.Body}
+                    </small>
+                  ))}
                 {messages?.some(
                   (x) => x.Ref === m.ID && x.Kind === 'activity' && x.Body.includes(' · 已返回 · '),
                 ) && (

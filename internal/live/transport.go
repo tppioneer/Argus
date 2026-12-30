@@ -51,6 +51,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 			s.mu.Lock()
 			defer s.mu.Unlock()
 			if a.coordinator == m {
+				s.releaseQueries(m.grants)
 				a.coordinator = nil
 				if !s.closed && !s.broken {
 					label := "主控对话"

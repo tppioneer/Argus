@@ -36,7 +36,7 @@
 <a id="r6"></a>
 ### EXT-14 · 主控只读查询契约草案
 
-[角色规则](63-my-bot-architecture.md#agent-tools) · [执行时序](../openspec/changes/manage-agent-tools/design.md#r6) · [记录](07-storage.md#r6)。以下均为拟议逻辑动作。原生安装操作不能签发主控许可。
+[角色规则](63-my-bot-architecture.md#agent-tools) · [执行时序](../openspec/changes/manage-agent-tools/design.md#r6) · [记录](07-storage.md#r6)。下表为逻辑契约，.200 将查询与授权摘要合并为预览，具体签名、有效期及单次确认见[已实现的受限接口](148-bot-readonly.md)。原生安装操作不能签发主控许可。
 
 | 入口 | 请求与响应 | 宿主约束 |
 | --- | --- | --- |

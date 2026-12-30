@@ -143,6 +143,8 @@ type Command struct {
 }
 type Service struct {
 	extensions       extensionState
+	queryPlans       map[string]dtsPreview
+	queries          map[string]*dtsGrant
 	renaming         map[string]bool
 	sendStage        func(string, string)
 	changed          chan struct{}
@@ -653,6 +655,9 @@ func (s *Service) readEvents(after int64, incremental bool) (Snapshot, error) {
 func Close(s *Service) {
 	s.mu.Lock()
 	s.closed = true
+	for _, g := range s.queries {
+		s.dropQuery(g)
+	}
 	if s.changed != nil {
 		close(s.changed)
 		s.changed = nil
