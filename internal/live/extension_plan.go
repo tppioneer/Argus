@@ -95,6 +95,12 @@ func planNative(t ToolTarget, r ToolRequest) (ToolPlan, error) {
 	if stamp == "unreadable" {
 		return p, reviewAgain
 	}
+	if t.Agent == "zcode" {
+		stamp += configStamp(zCompatibility(t))
+		for _, hint := range toolCatalog([]ToolTarget{t}).Warnings {
+			p.Notice += "。" + hint
+		}
+	}
 	p.Revision = digest(encode([]string{t.ID, p.Destination, stamp, digest(encode(r))}))
 	return p, nil
 }

@@ -46,7 +46,15 @@ func nativeTarget(i agent.Installation, home, project string) ToolTarget {
 			t.Config = join(".zcode", "config.json")
 		}
 		t.Skills = join(".zcode", "skills")
-		t.Guide = "ZCode · MCP 或 /mcp status"
+		t.Channel = "独立 CLI"
+		t.Guide = "ZCode 独立版 · 使用原生配置，/mcp status 核对。插件由原端管理"
+		if zDesktopLayout(i.Path) {
+			t.Channel = "桌面内置"
+			t.Guide = "ZCode 桌面版 → MCP → 新建或导入，插件页管理附带服务。保存后返回复查"
+		}
+		if project != "" {
+			t.Guide += "。请先在原端核对项目信任，不能从配置推断执行许可"
+		}
 	case "opencode", "opencode-acp":
 		dir := override("OPENCODE_CONFIG_DIR", filepath.Join(override("XDG_CONFIG_HOME", join(".config")), "opencode"))
 		if project != "" {

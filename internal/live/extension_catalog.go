@@ -77,6 +77,11 @@ func toolCatalog(targets []ToolTarget) NativeCatalog {
 				c.Warnings = append(c.Warnings, t.Agent+" · 请在原端核对配置")
 				continue
 			}
+			if t.Agent == "zcode" {
+				if hint := zTools(t, m, add); hint != "" {
+					c.Warnings = append(c.Warnings, hint)
+				}
+			}
 			for _, key := range []string{"mcp_servers", "mcpServers", "mcp"} {
 				for name, item := range nativeMap(m[key]) {
 					obj := nativeMap(item)

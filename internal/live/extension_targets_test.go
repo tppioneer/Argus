@@ -72,7 +72,7 @@ func TestExtensionRecord(t *testing.T) {
 	if e = os.MkdirAll(filepath.Dir(u.Config), 0700); e != nil {
 		t.Fatal(e)
 	}
-	if e = os.WriteFile(u.Config, []byte(`{"mcpServers":{"docs":{"url":"https://example.org/mcp"}}}`), 0600); e != nil {
+	if e = os.WriteFile(u.Config, []byte(`{"mcp":{"servers":{"docs":{"url":"https://example.org/mcp"}}}}`), 0600); e != nil {
 		t.Fatal(e)
 	}
 	s = connect()
@@ -112,5 +112,21 @@ func TestNativeCodexRegistration(t *testing.T) {
 	}
 	if len(toolCatalog(all).Items) != 2 {
 		t.Fatal("catalog")
+	}
+}
+func TestZCodeCatalogSources(t *testing.T) {
+	home := t.TempDir()
+	u := nativeTarget(agent.Installation{Agent: "zcode"}, home, "")
+	for p, v := range map[string]string{u.Config: `{"mcp":{"servers":{"docs":{"url":"https://example.org"}}}}`, zCompatibility(u): `{"mcpServers":{"tickets":{"url":"https://example.org"}}}`} {
+		if e := os.MkdirAll(filepath.Dir(p), 0700); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.WriteFile(p, []byte(v), 0600); e != nil {
+			t.Fatal(e)
+		}
+	}
+	c := toolCatalog([]ToolTarget{u})
+	if len(c.Items) != 2 || c.Items[1].State != "已遮蔽" {
+		t.Fatal(c.Items)
 	}
 }

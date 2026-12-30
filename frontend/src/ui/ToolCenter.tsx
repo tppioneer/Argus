@@ -112,11 +112,13 @@ export function ToolCenter({ projects, jump }: { jump: { key: number; tab: numbe
           {agentNames[current.Agent]} · {current.Source} · {current.Channel} · {detail.State}
         </p>
         <p>
-          {detail.Kind === 'skill'
-            ? detail.Provider === '共享目录'
-              ? current.Shared
-              : current.Skills
-            : current.Config}
+          {detail.Provider === '兼容目录'
+            ? '.agents/mcp.json'
+            : detail.Kind === 'skill'
+              ? detail.Provider === '共享目录'
+                ? current.Shared
+                : current.Skills
+              : current.Config}
         </p>
         <p>{current.Guide}</p>
         <button
@@ -218,7 +220,10 @@ export function ToolCenter({ projects, jump }: { jump: { key: number; tab: numbe
                 </i>
                 <span>
                   {i.Name}
-                  <small>{i.Detail}</small>
+                  <small>
+                    {i.Detail}
+                    {i.State === '已遮蔽' ? ' · 已遮蔽' : ''}
+                  </small>
                 </span>
               </span>
               <span>{i.Provider}</span>

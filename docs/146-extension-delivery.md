@@ -27,3 +27,9 @@ PreviewNativeChange({Target, Project, Kind, Action, Name, Mode, Source}) → Con
 支持 HTTPS、固定版本 npx、受限 JSON 导入及 npm 预装后通过 Codex CLI 注册。回读实际传输定义，分开提示注册、认证和线程连接。
 
 仅用户级且帮助实证 mcp add/get 才直装。npm 模式用本机 npm-cli.js 独立目录、禁安装脚本、核对单一入口，其他情况保留原端引导。TestNativeCodexRegistration 使用官方 0.179.0 和临时 CODEX_HOME 完成两次注册、get 及静态复查。另在命令行验证 npx 注册。Windows 软件包下载、OAuth、新建与恢复的实际 MCP 调用待验。
+
+## EXT-05 · ZCode 桌面与独立版原生引导 · [0.6.0.191](release-notes/0.6.0.191.md)
+
+区分 ZCode 桌面内置与独立 CLI，展示原生配置、兼容目录和插件选项。按层提示首个原生服务会遮蔽的兼容服务，提醒核对项目信任。
+
+核对 ZCode config-loader.ts 中 mcp.servers 整层优先规则。临时文件主流程同时读取原生与兼容目录并标记遮蔽。原端添加后复查，不对 ZCode 直接写入。动态插件贡献、桌面授权和原线程实际连接仍由原端核实。
