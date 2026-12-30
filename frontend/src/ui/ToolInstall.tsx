@@ -1,0 +1,246 @@
+import { useState, useEffect } from 'react'
+import { Plus, History, ArrowLeft } from 'lucide-react'
+import {
+  changes,
+  agentNames,
+  type ToolReceipt,
+  type ToolPlan,
+  type ToolTarget,
+} from '../client/extensions.js'
+import { Dropdown } from './Dropdown.js'
+import { Dialog } from './Controls.js'
+
+type Props = {
+  targets: ToolTarget[]
+  mock: boolean
+  project: string
+  agent: string
+  kind: string
+  reload: () => void
+}
+export function ToolInstall({ targets, mock, project, agent, kind, reload }: Props) {
+  const [visible, open] = useState(false)
+  const [records, log] = useState<ToolReceipt[]>([])
+  const [recent, list] = useState(false)
+  const [id, choose] = useState('')
+  const t = targets.find((a) => a.ID === id)
+  const [name, label] = useState('')
+  const [source, edit] = useState('')
+  const [mode, select] = useState('https')
+  const [plan, preview] = useState<ToolPlan>()
+  const [busy, wait] = useState(false)
+  const [note, report] = useState('')
+  function start(history = false) {
+    list(history)
+    choose(agent || targets[0]?.ID || '')
+    label('')
+    edit('')
+    select('https')
+    preview(undefined)
+    report('')
+    open(true)
+  }
+  useEffect(() => {
+    let active = true
+    if (visible && recent && id && !mock) {
+      log([])
+      changes
+        .history(id)
+        .then((r) => {
+          if (active) log(r)
+        })
+        .catch(() => {
+          if (active) report('记录读取失败')
+        })
+    }
+    return () => {
+      active = false
+    }
+  }, [id, recent, visible, mock])
+  async function run(work: () => Promise<void>) {
+    if (busy) return
+    wait(true)
+    report('')
+    try {
+      await work()
+    } catch {
+      report('无法完成操作，请核对名称、来源、版本及原端状态并重新预览。')
+    } finally {
+      wait(false)
+    }
+  }
+  function inspect() {
+    if (!t) return
+    void run(async () => {
+      const req = {
+        Project: project,
+        Target: t.ID,
+        Name: name.trim(),
+        Source: source.trim(),
+        Kind: kind,
+        Mode: mode,
+        Action: 'install',
+      }
+      preview(
+        mock
+          ? {
+              ...req,
+              ID: crypto.randomUUID(),
+              Summary: req.Source,
+              Destination: '模拟用户目录',
+              Route: '模拟安装',
+              Notice: '不访问外部服务',
+              Revision: 'mock',
+              Expires: Date.now() / 1000 + 600,
+            }
+          : await changes.preview(req),
+      )
+    })
+  }
+  function confirm() {
+    if (!t || !plan) return
+    void run(async () => {
+      const receipt = mock
+        ? { ...plan, Target: t.ID, Checked: Date.now() / 1000, Status: '模拟 · 已登记' }
+        : await changes.confirm(plan)
+      log((old) => [receipt, ...old])
+      preview(undefined)
+      list(true)
+    })
+  }
+  const modes = [
+    { value: 'https', label: '远程 · HTTPS' },
+    { value: 'npx', label: '按需运行 · npx' },
+    { value: 'npm', label: '软件包 · 预装' },
+  ]
+  return (
+    <div className="tool-actions">
+      <button onClick={() => start(true)}>
+        <History size={15} />
+        操作记录
+      </button>
+      {kind === 'mcp' && (
+        <button className="primary" onClick={() => start()}>
+          <Plus size={16} />
+          添加服务
+        </button>
+      )}
+      {visible && (
+        <Dialog
+          title={recent ? '操作记录' : '添加服务'}
+          busy={busy}
+          close={() => {
+            open(false)
+            reload()
+          }}
+        >
+          <div className="install-form">
+            {!plan && (
+              <Dropdown
+                label="安装目标"
+                heading="安装目标"
+                value={id}
+                options={targets.map((a) => ({
+                  value: a.ID,
+                  label: agentNames[a.Agent] + ' · ' + a.Source + ' · ' + a.ID.slice(0, 5),
+                }))}
+                busy={busy}
+                select={choose}
+              />
+            )}
+            {!t ? (
+              <p>请先在 Agent 与模型中接入目标客户端。</p>
+            ) : recent ? (
+              <>
+                {!records.length && <p>此目标暂无记录</p>}
+                {records
+                  .filter((r) => r.Target === id)
+                  .map((r) => (
+                    <div key={r.ID}>
+                      <b>{r.Name}</b> · {r.Status}
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          void run(async () => {
+                            const next = mock
+                              ? { ...r, Status: '模拟 · 已复查' }
+                              : await changes.check(r)
+                            log((old) => old.map((a) => (a.ID === r.ID ? next : a)))
+                          })
+                        }
+                      >
+                        复查
+                      </button>
+                    </div>
+                  ))}
+                <p>{t.Guide}</p>
+              </>
+            ) : plan ? (
+              <>
+                <b>
+                  {agentNames[t.Agent]} · {plan.Name} · {plan.Route}
+                </b>
+                <p>
+                  {plan.Mode} · {plan.Summary}
+                </p>
+                <p>
+                  {project ? '当前项目' : '用户级 · 影响原生客户端及共享此配置的安装'}
+                  <br />
+                  {plan.Destination}
+                </p>
+                <p>{plan.Notice}</p>
+                <small>仅新增，不覆盖同名项。原端可见性与会话运行需分别复查。十分钟内有效。</small>
+                <footer>
+                  <button disabled={busy} onClick={() => preview(undefined)}>
+                    <ArrowLeft size={14} />
+                    返回
+                  </button>
+                  <button className="primary" disabled={busy} onClick={confirm}>
+                    {plan.Route === '原端引导' ? '登记并查看引导' : '确认安装'}
+                  </button>
+                </footer>
+              </>
+            ) : (
+              <>
+                <label>
+                  名称
+                  <input value={name} onChange={(e) => label(e.target.value)} placeholder="docs" />
+                </label>
+                <Dropdown
+                  label="发行方式"
+                  heading="发行方式"
+                  value={mode}
+                  options={modes}
+                  busy={busy}
+                  select={(v) => {
+                    select(v)
+                    edit('')
+                  }}
+                />
+                <label>
+                  来源
+                  <input
+                    value={source}
+                    onChange={(e) => edit(e.target.value)}
+                    placeholder={mode === 'https' ? 'https://example.org/mcp' : 'package@1.2.3'}
+                  />
+                </label>
+                <small>请勿输入令牌和密码。登录请在原端完成。</small>
+                <footer>
+                  <button
+                    className="primary"
+                    disabled={busy || !name.trim() || !source.trim()}
+                    onClick={inspect}
+                  >
+                    预览影响
+                  </button>
+                </footer>
+              </>
+            )}
+            {note && <p role="alert">{note}</p>}
+          </div>
+        </Dialog>
+      )}
+    </div>
+  )
+}

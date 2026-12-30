@@ -15,3 +15,9 @@ ListToolTargets(projectID) 静态发现，CheckToolTarget(projectID, targetID) �
 设置导航切换至原窗口，工具与技能支持 MCP、技能与插件清单、项目范围和重新发现。保存偏好后留在当前页，返回时保留工作区草稿，区分静态配置与实际连接。
 
 ReadNativeCatalog(projectID) 只读 TOML、JSON、JSONC 和 SKILL.md，未识别的 profile 交原端核对。Chromium 1340 × 836 实跑 Mock，从设置进入技能，切换深色并保存，返回核对页签和原项目。[运行截图](assets/extensions/settings.png)。Go 临时目录读取 Codex 服务及技能。
+
+## EXT-03 · 原生安装预览与复查 · [0.6.0.189](release-notes/0.6.0.189.md)
+
+支持按目标预览实际路径、版本、原端影响和同名冲突，操作记录可独立复查。确认绑定十分钟计划和清单指纹，重启后复查不自动重试。
+
+PreviewNativeChange({Target, Project, Kind, Action, Name, Mode, Source}) → ConfirmNativeChange(ID, Revision)。每次只确认一个物理落点，可逐一处理多目标。ReadNativeOperation(target) → RecheckNativeChange(target, ID)。Go 主流程使用 ZCode 临时配置，登记、关闭数据库、原端添加、重新打开核对同名项。此版真实端仅原端引导，Mock 独立模拟。

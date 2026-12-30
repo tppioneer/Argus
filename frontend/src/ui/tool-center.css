@@ -129,3 +129,53 @@ button.tool-row > span:first-child {
     display: none;
   }
 }
+.tool-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.tool-actions > button,
+.install-form button {
+  border: var(--rule);
+  height: 36px;
+  padding: 0 14px;
+  gap: 7px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.tool-actions > button.primary,
+.install-form button.primary {
+  background: var(--argus-action-fill);
+  color: white;
+}
+.install-form {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  text-align: left;
+  min-width: 0;
+}
+.install-form input {
+  width: 100%;
+  display: block;
+  padding: 10px;
+  border: var(--rule);
+  border-radius: 8px;
+  background: var(--argus-history-surface);
+  color: inherit;
+}
+.install-form p,
+.install-form small {
+  margin: 0;
+  color: var(--muted);
+}
+.install-form footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.install-form .dropdown-trigger {
+  width: 100%;
+}

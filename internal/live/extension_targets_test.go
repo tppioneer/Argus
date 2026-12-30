@@ -2,6 +2,7 @@ package live
 
 import (
 	"argus.local/desktop/internal/agent"
+	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
@@ -37,5 +38,46 @@ func TestNativeCatalog(t *testing.T) {
 	c := toolCatalog([]ToolTarget{u})
 	if len(c.Items) != 2 || c.Items[0].Name != "docs" || c.Items[1].Kind != "skill" {
 		t.Fatal(c.Items)
+	}
+}
+
+func TestExtensionRecord(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	path := filepath.Join(home, "test.db")
+	connect := func() *Service {
+		db, err := sql.Open("sqlite", path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return &Service{db: db, catalog: agent.New(zFixture{})}
+	}
+	s := connect()
+	targets, e := s.ListToolTargets("")
+	if e != nil {
+		t.Fatal(e)
+	}
+	u := targets[0]
+	p, e := s.PreviewNativeChange(ToolRequest{Target: u.ID, Kind: "mcp", Action: "install", Name: "docs", Mode: "https", Source: "https://example.org/mcp"})
+	if e != nil {
+		t.Fatal(e)
+	}
+	r, e := s.ConfirmNativeChange(p.ID, p.Revision)
+	if e != nil {
+		t.Fatal(e)
+	}
+	s.db.Close()
+	if e = os.MkdirAll(filepath.Dir(u.Config), 0700); e != nil {
+		t.Fatal(e)
+	}
+	if e = os.WriteFile(u.Config, []byte(`{"mcpServers":{"docs":{"url":"https://example.org/mcp"}}}`), 0600); e != nil {
+		t.Fatal(e)
+	}
+	s = connect()
+	defer s.db.Close()
+	updated, e := s.RecheckNativeChange(u.ID, r.ID)
+	if e != nil || updated.Status != "原端已发现同名项 · 已配置" {
+		t.Fatal(updated, e)
 	}
 }

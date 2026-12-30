@@ -3,7 +3,7 @@
 <a id="agent-tools"></a>
 ## 工具与技能 · 最小本地记录
 
-[安装流程](../openspec/changes/manage-agent-tools/design.md) · [契约](05-contract.md#agent-tools)。沿用现有 SQLite 与用户目录，实际迁移按实施时库版本评审。本轮不预占版本或创建表。
+[安装流程](../openspec/changes/manage-agent-tools/design.md) · [契约](05-contract.md#agent-tools)。沿用现有 SQLite 与用户目录，实际迁移按实施时库版本评审。EXT-03 在 codex.db 首次操作时按需创建 native_operations(id, target, data)。仅存名称、目标引用、范围、动作、摘要和状态，未确认计划仅在内存中保留十分钟。
 
 | 逻辑记录 | 最小字段 | 生命周期 |
 | --- | --- | --- |

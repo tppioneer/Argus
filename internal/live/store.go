@@ -138,6 +138,7 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	extensions       extensionState
 	renaming         map[string]bool
 	sendStage        func(string, string)
 	changed          chan struct{}

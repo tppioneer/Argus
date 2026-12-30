@@ -1,3 +1,4 @@
+import { ToolInstall } from './ToolInstall.js'
 import { useState, useEffect } from 'react'
 import {
   Search,
@@ -138,6 +139,14 @@ export function ToolCenter({ projects, jump }: { jump: { key: number; tab: numbe
     )
   return (
     <div className="tool-center">
+      <ToolInstall
+        targets={targets}
+        mock={mock}
+        project={project}
+        agent={agent}
+        kind={kinds[tab]!}
+        reload={() => refresh(index + 1)}
+      />
       <div className="tool-tabs">
         {tabs.map((x, i) => (
           <button key={x} aria-pressed={tab === i} onClick={() => go(i)}>
