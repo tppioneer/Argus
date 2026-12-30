@@ -664,7 +664,14 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       )
     }
     await page.keyboard.press('Escape')
+    const center = page.getByRole('region', { name: '设置', exact: true })
+    await page.waitForFunction(
+      () =>
+        !document.querySelector('.settings-page') ||
+        document.querySelector('dialog[open]') !== null,
+    )
     if (await button('放弃修改').isVisible()) await button('放弃修改').click()
+    await center.waitFor({ state: 'hidden' })
     await button('使用默认目录').click()
     await page.locator('.draft .fixed-agent').waitFor()
     assert.equal(await page.locator('.agent-device').count(), 0)

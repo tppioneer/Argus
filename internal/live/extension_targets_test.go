@@ -200,3 +200,22 @@ func TestNativeCodexPlugin(t *testing.T) {
 		}
 	}
 }
+func TestNativeACPInventory(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("DSH_HOME", home)
+	t.Setenv("OPENCODE_CONFIG", filepath.Join(home, "opencode.json"))
+	targets := []ToolTarget{}
+	for name, raw := range map[string]string{"dsh": "- id: mcp-manager\n  config:\n    servers:\n      wiki: {}\n", "opencode-acp": `{"mcp":{"docs":{"type":"remote"}}}`, "agy": `{"mcpServers":{"tickets":{"serverUrl":"https://example.org"}}}`} {
+		u := nativeTarget(agent.Installation{Agent: name}, home, "")
+		if e := os.MkdirAll(filepath.Dir(u.Config), 0700); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.WriteFile(u.Config, []byte(raw), 0600); e != nil {
+			t.Fatal(e)
+		}
+		targets = append(targets, u)
+	}
+	if len(toolCatalog(targets).Items) != 3 {
+		t.Fatal("ACP inventory")
+	}
+}

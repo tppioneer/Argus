@@ -51,3 +51,9 @@ Go 临时目录包含 SKILL.md 及相对资源，一次安装后从 Codex、ZCod
 从原端查询插件，Codex 支持单独添加本机市场、预览组件、安装并核对启用状态。插件附带技能和钩子保持原端归属，安装前重新核对来源及文件内容。
 
 TestNativeCodexPlugin 使用官方 Codex 0.179.0 与自建本机市场，在临时目录依次添加 samples、发现并安装 demo@samples、读取 enabled。只直接安装可核对的本地来源，远程和组织策略由原端管理。
+
+## EXT-09 · 三款 ACP 扩展核对与设置返回 · [0.6.0.195](release-notes/0.6.0.195.md)
+
+接入 agy 用户级服务注册及回读，区分 OpenCode 两条通道和 DSH 三种 profile 的声明与运行状态。修复 Windows 设置子页切换后焦点丢失导致 Esc 无法返回的问题。
+
+Go 样本读取三个原端清单。真实 agy 1.6.2 临时 HOME 通过 mcp add/list 核对 serverUrl。OpenCode 1.19.6 使用交互命令，DSH 通过 Manager 操作。隔离 ACP 不推断共享配置已加载。修复 .188 起 WebView2 切页后 Esc 未到达已卸载按钮的问题，CI 等待页面关闭或未保存提示再操作。

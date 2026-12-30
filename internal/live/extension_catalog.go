@@ -46,6 +46,8 @@ func nativeConfig(path string) (map[string]any, error) {
 	}
 	var data map[string]any
 	switch filepath.Ext(path) {
+	case ".yml":
+		return dshDeclarations(b)
 	case ".toml":
 		e = toml.Unmarshal(b, &data)
 	case ".json", ".jsonc":
@@ -71,6 +73,15 @@ func toolCatalog(targets []ToolTarget) NativeCatalog {
 		if strings.HasPrefix(t.Agent, "opencode") && strings.HasSuffix(t.Config, ".json") {
 			paths = append(paths, t.Config+"c")
 		}
+		if t.Agent == "dsh" {
+			if t.Scope == "project" {
+				paths = nil
+			} else {
+				for _, profile := range []string{"web", "desktop"} {
+					paths = append(paths, filepath.Join(filepath.Dir(filepath.Dir(t.Config)), profile, "cordis.patch.yml"))
+				}
+			}
+		}
 		for _, p := range paths {
 			m, err := nativeConfig(p)
 			if err != nil {
@@ -92,7 +103,12 @@ func toolCatalog(targets []ToolTarget) NativeCatalog {
 					if obj["enabled"] == false || obj["disabled"] == true {
 						state = "已停用"
 					}
-					add("mcp", name, detail, "原生配置", state)
+					provider := "原生配置"
+					if t.Agent == "dsh" {
+						provider = "声明 · " + filepath.Base(filepath.Dir(p))
+						state = "profile 待核实"
+					}
+					add("mcp", name, detail, provider, state)
 				}
 			}
 			for name, item := range nativeMap(m["plugins"]) {

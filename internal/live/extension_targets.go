@@ -68,7 +68,7 @@ func nativeTarget(i agent.Installation, home, project string) ToolTarget {
 		t.Guide = "OpenCode · mcp add，按当前版本选择范围"
 	case "dsh":
 		dir := override("DSH_HOME", join(".dsh"))
-		t.Config = filepath.Join(dir, "cordis.patch.yml")
+		t.Config = filepath.Join(dir, "profiles", "acp", "cordis.patch.yml")
 		t.Skills = filepath.Join(dir, "skills")
 		t.Guide = "DeepSeek Harness · Settings，核对当前 profile 挂载的 Manager"
 	case "agy":
@@ -81,6 +81,9 @@ func nativeTarget(i agent.Installation, home, project string) ToolTarget {
 		t.Guide = "Antigravity · mcp list，ACP 需单独核对"
 	default:
 		return ToolTarget{}
+	}
+	if t.Agent == "agy" || t.Agent == "dsh" || strings.HasPrefix(t.Agent, "opencode") {
+		t.Guide = acpNotice(t)
 	}
 	stamp := ""
 	if f, e := os.Stat(i.Path); e == nil {

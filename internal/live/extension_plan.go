@@ -98,6 +98,12 @@ func planNative(t ToolTarget, r ToolRequest) (ToolPlan, error) {
 			p.Notice += "。先在配置目录的 mcp-packages 下预装，禁用安装脚本，再注册 node 入口。"
 		}
 	}
+	if t.Agent == "agy" && t.Scope == "user" && t.has("mcp add") && t.has("mcp list") && p.Destination == t.Config && p.Mode != "npm" {
+		if _, e := nativeConfig(t.Config); e != nil {
+			return p, reviewAgain
+		}
+		p.Route = "agy CLI " + t.Version
+	}
 	stamp := configStamp(t.Config)
 	if stamp == "unreadable" {
 		return p, reviewAgain
@@ -120,7 +126,7 @@ func (s *Service) PreviewNativeChange(r ToolRequest) (ToolPlan, error) {
 	if e != nil {
 		return ToolPlan{}, e
 	}
-	if t.Agent == "codex" && t.Scope == "user" {
+	if (t.Agent == "codex" || t.Agent == "agy") && t.Scope == "user" {
 		t, e = s.CheckToolTarget(r.Project, t.ID)
 		if e != nil {
 			return ToolPlan{}, e
@@ -210,6 +216,11 @@ func (s *Service) ConfirmNativeChange(id, revision string) (ToolReceipt, error) 
 	}
 	if p.Kind == "skill" {
 		r.Status, r.After = installSkill(p)
+		return r, s.saveToolReceipt(r)
+	}
+	if strings.HasPrefix(p.Route, "agy CLI ") {
+		r.Status = registerAgy(p, r)
+		r.After = configStamp(t.Config)
 		return r, s.saveToolReceipt(r)
 	}
 	if strings.HasPrefix(p.Route, "Codex CLI ") {

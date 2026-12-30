@@ -9,6 +9,8 @@ require (
 	github.com/tidwall/jsonc v0.3.2
 )
 
+require go.yaml.in/yaml/v3 v3.0.4
+
 require (
 	github.com/coder/websocket v1.8.14 // indirect
 	github.com/ebitengine/purego v0.11.1 // indirect

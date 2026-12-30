@@ -252,6 +252,24 @@ export function SettingsFrame({
   const [error, setError] = useState('')
   useEffect(() => () => preview(undefined), [preview])
   const blocked = busy || saving
+  useEffect(() => {
+    const escape = (e: KeyboardEvent) => {
+      if (
+        e.key !== 'Escape' ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.repeat ||
+        document.querySelector('dialog[open]') ||
+        root.current?.closest<HTMLElement>('.window')?.hidden
+      )
+        return
+      e.preventDefault()
+      if (query) search('')
+      else back()
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  })
   const problem = sizeError(display.value) || invalid || error
   function edit(value: typeof displayDefaults) {
     setError('')
@@ -291,24 +309,7 @@ export function SettingsFrame({
     search('')
   }
   return (
-    <section
-      className="settings-page"
-      ref={root}
-      tabIndex={-1}
-      aria-label="设置"
-      onKeyDown={(e) => {
-        if (
-          e.key !== 'Escape' ||
-          e.defaultPrevented ||
-          e.nativeEvent.isComposing ||
-          document.querySelector('dialog[open]')
-        )
-          return
-        e.preventDefault()
-        if (query) search('')
-        else back()
-      }}
-    >
+    <section className="settings-page" ref={root} tabIndex={-1} aria-label="设置">
       <div className="settings-crumb">
         设置　/　<b>{page}</b>
       </div>
