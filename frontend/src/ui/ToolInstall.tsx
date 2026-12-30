@@ -109,6 +109,8 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
     })
   }
   const modes = [
+    { value: 'json', label: '导入 JSON' },
+    { value: 'command', label: '命令 · npx -y' },
     { value: 'https', label: '远程 · HTTPS' },
     { value: 'npx', label: '按需运行 · npx' },
     { value: 'npm', label: '软件包 · 预装' },
@@ -222,7 +224,15 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
                   <input
                     value={source}
                     onChange={(e) => edit(e.target.value)}
-                    placeholder={mode === 'https' ? 'https://example.org/mcp' : 'package@1.2.3'}
+                    placeholder={
+                      mode === 'json'
+                        ? '单个服务定义'
+                        : mode === 'command'
+                          ? 'npx -y package@1.2.3'
+                          : mode === 'https'
+                            ? 'https://example.org/mcp'
+                            : 'package@1.2.3'
+                    }
                   />
                 </label>
                 <small>请勿输入令牌和密码。登录请在原端完成。</small>

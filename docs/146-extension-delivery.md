@@ -21,3 +21,9 @@ ReadNativeCatalog(projectID) 只读 TOML、JSON、JSONC 和 SKILL.md，未识别
 支持按目标预览实际路径、版本、原端影响和同名冲突，操作记录可独立复查。确认绑定十分钟计划和清单指纹，重启后复查不自动重试。
 
 PreviewNativeChange({Target, Project, Kind, Action, Name, Mode, Source}) → ConfirmNativeChange(ID, Revision)。每次只确认一个物理落点，可逐一处理多目标。ReadNativeOperation(target) → RecheckNativeChange(target, ID)。Go 主流程使用 ZCode 临时配置，登记、关闭数据库、原端添加、重新打开核对同名项。此版真实端仅原端引导，Mock 独立模拟。
+
+## EXT-04 · Codex MCP 原生注册 · [0.6.0.190](release-notes/0.6.0.190.md)
+
+支持 HTTPS、固定版本 npx、受限 JSON 导入及 npm 预装后通过 Codex CLI 注册。回读实际传输定义，分开提示注册、认证和线程连接。
+
+仅用户级且帮助实证 mcp add/get 才直装。npm 模式用本机 npm-cli.js 独立目录、禁安装脚本、核对单一入口，其他情况保留原端引导。TestNativeCodexRegistration 使用官方 0.179.0 和临时 CODEX_HOME 完成两次注册、get 及静态复查。另在命令行验证 npx 注册。Windows 软件包下载、OAuth、新建与恢复的实际 MCP 调用待验。

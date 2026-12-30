@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -79,5 +80,37 @@ func TestExtensionRecord(t *testing.T) {
 	updated, e := s.RecheckNativeChange(u.ID, r.ID)
 	if e != nil || updated.Status != "原端已发现同名项 · 已配置" {
 		t.Fatal(updated, e)
+	}
+}
+
+func TestNativeCodexRegistration(t *testing.T) {
+	bin := os.Getenv("ARGUS_EXT_CODEX")
+	if bin == "" {
+		t.Skip("local official binary")
+	}
+	home := t.TempDir()
+	t.Setenv("CODEX_HOME", home)
+	db, e := sql.Open("sqlite", filepath.Join(home, "test.db"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer db.Close()
+	s := &Service{db: db, catalog: agent.New(codexAdapter{paths: []string{bin}})}
+	all, e := s.ListToolTargets("")
+	if e != nil || len(all) == 0 {
+		t.Fatal(e)
+	}
+	for _, name := range []string{"docs", "tickets"} {
+		p, e := s.PreviewNativeChange(ToolRequest{Target: all[0].ID, Name: name, Mode: "json", Source: `{"url":"https://example.org/mcp"}`, Kind: "mcp", Action: "install"})
+		if e != nil {
+			t.Fatal(e)
+		}
+		r, e := s.ConfirmNativeChange(p.ID, p.Revision)
+		if e != nil || !strings.HasPrefix(r.Status, "Codex 已回读") {
+			t.Fatal(e, p.Route, r.Status)
+		}
+	}
+	if len(toolCatalog(all).Items) != 2 {
+		t.Fatal("catalog")
 	}
 }

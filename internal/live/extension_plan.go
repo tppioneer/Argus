@@ -81,6 +81,16 @@ func planNative(t ToolTarget, r ToolRequest) (ToolPlan, error) {
 			return p, errors.New("原端已存在同名对象，请先核对")
 		}
 	}
+	if t.Agent == "codex" && t.Scope == "user" && t.has("mcp add") && t.has("mcp get") && p.Destination == t.Config {
+		if _, e := nativeConfig(t.Config); e != nil {
+			return p, reviewAgain
+		}
+		p.Route = "Codex CLI " + t.Version
+		p.Notice += "。原生注册会持久化。需要登录时请单独执行 codex mcp login " + r.Name
+		if r.Mode == "npm" {
+			p.Notice += "。先在配置目录的 mcp-packages 下预装，禁用安装脚本，再注册 node 入口。"
+		}
+	}
 	stamp := configStamp(t.Config)
 	if stamp == "unreadable" {
 		return p, reviewAgain
@@ -89,9 +99,19 @@ func planNative(t ToolTarget, r ToolRequest) (ToolPlan, error) {
 	return p, nil
 }
 func (s *Service) PreviewNativeChange(r ToolRequest) (ToolPlan, error) {
+	r, e := parseToolInput(r)
+	if e != nil {
+		return ToolPlan{}, e
+	}
 	t, e := s.toolTarget(r.Project, r.Target)
 	if e != nil {
 		return ToolPlan{}, e
+	}
+	if t.Agent == "codex" && t.Scope == "user" {
+		t, e = s.CheckToolTarget(r.Project, t.ID)
+		if e != nil {
+			return ToolPlan{}, e
+		}
 	}
 	p, e := planNative(t, r)
 	if e != nil {
@@ -167,6 +187,11 @@ func (s *Service) ConfirmNativeChange(id, revision string) (ToolReceipt, error) 
 	r := ToolReceipt{ID: id, Target: t.ID, Project: p.request.Project, Name: p.Name, Kind: p.Kind, Action: p.Action, Before: configStamp(t.Config), Checked: time.Now().Unix(), Status: "待原端操作"}
 	if e = s.saveToolReceipt(r); e != nil {
 		return ToolReceipt{}, e
+	}
+	if strings.HasPrefix(p.Route, "Codex CLI ") {
+		r.Status = registerCodex(p, r)
+		r.After = configStamp(t.Config)
+		return r, s.saveToolReceipt(r)
 	}
 	return r, nil
 }
