@@ -1,3 +1,4 @@
+import { BotModels } from './BotModels.js'
 import { ToolPicker, ToolHistory } from './BotTools.js'
 import { Settings2, History, Database } from 'lucide-react'
 import { agentNames } from '../client/extensions.js'
@@ -62,6 +63,7 @@ const icons = { 任务: ListChecks, 分析: Search, 资料: FileText }
 export function ProjectBots(props: Props) {
   const host = useBotPort()
   const { visible, projects, initial, programs, folder } = props
+  const [modelEditor, setModelEditor] = useState<'new' | 'manage'>()
   const [picker, showTools] = useState<'' | 'create' | 'manage' | 'history'>('')
   const [hosts, setHosts] = useState<{ Agent: string; Path: string }[]>([])
   useEffect(() => {
@@ -700,6 +702,15 @@ export function ProjectBots(props: Props) {
                   <button
                     onClick={() => {
                       expand(false)
+                      setModelEditor('manage')
+                    }}
+                  >
+                    <Layers size={16} />
+                    <span>Bot 模型设置</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      expand(false)
                       showTools('manage')
                     }}
                   >
@@ -1112,6 +1123,7 @@ export function ProjectBots(props: Props) {
                         edit({
                           ...form,
                           Program,
+                          HostModel: '',
                           HostAgent: hostChoices.find((h) => h.value === Program)?.agent,
                           Tools: [],
                         })
@@ -1129,6 +1141,15 @@ export function ProjectBots(props: Props) {
                     options={limits}
                     select={(v) => edit({ ...form, Limit: Number(v) })}
                   />
+                </div>
+                <div className="review-row bot-model-link">
+                  <span>
+                    {form.HostModel || '沿用 Agent 设置'} ·{' '}
+                    {Object.keys(form.WorkerPools ?? {}).length} 个独立池
+                  </span>
+                  <button type="button" className="guide" onClick={() => setModelEditor('new')}>
+                    Bot 模型设置
+                  </button>
                 </div>
                 <div className="role-policy">
                   <ShieldCheck size={18} />
@@ -1212,6 +1233,36 @@ export function ProjectBots(props: Props) {
             </button>
           </div>
         </Dialog>
+      )}
+      {modelEditor === 'new' && form && (
+        <BotModels
+          bot={form}
+          channels={[...(programs.length ? ['codex'] : []), ...candidate]}
+          close={() => setModelEditor(undefined)}
+          save={async (selection) => {
+            edit({ ...form, ...selection })
+            setModelEditor(undefined)
+          }}
+        />
+      )}
+      {modelEditor === 'manage' && bot && (
+        <BotModels
+          key={bot.ID}
+          bot={bot}
+          channels={[...(programs.length ? ['codex'] : []), ...candidate]}
+          close={() => setModelEditor(undefined)}
+          save={async (selection) => {
+            const updated = await host<ProjectBot>(
+              'SaveBotModels',
+              bot.ID,
+              bot.Revision,
+              selection.HostModel,
+              selection.WorkerPools,
+            )
+            list((rows) => rows.map((b) => (b.ID === updated.ID ? updated : b)))
+            setModelEditor(undefined)
+          }}
+        />
       )}
       {picker === 'create' && form && (
         <ToolPicker

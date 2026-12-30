@@ -251,7 +251,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		}
 		a.inherit(source)
 		a.requestFull = effectiveAccess == "full"
-		if err = s.allocate(a, c.Model, info, batch != nil); err != nil {
+		if err = s.allocateNew(a, c.Model, info, batch); err != nil {
 			return "", err
 		}
 		if c.Isolated {
@@ -289,6 +289,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 					return "", stale
 				}
 				a.TaskID = t.ID
+				a.materialAnalysis = t.Mode == "read" && t.MaterialOnly
 				if batch.Contract == 1 && info.Features.WorkerTools && batch.permits(*t) && !t.MaterialOnly {
 					a.WorkerAccess = t.Mandate.ID
 					a.WorkerWrite = t.Mode != "read" && t.Lease != nil && t.Lease.State == "ready"

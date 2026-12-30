@@ -214,6 +214,8 @@ type session struct {
 	stopNative                     chan struct{}
 	assignment, limited, limitNote string
 	nextCursor                     int
+	rotationKey                    string
+	materialAnalysis               bool
 	initialBatch                   *Batch
 	reviewBatch                    *Batch
 	checkCancel                    context.CancelFunc

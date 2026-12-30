@@ -2,7 +2,7 @@
 
 ## BS-05 至 BS-07 · Bot 模型与编排
 
-在 .210 上依次完成 BS-05 固定主控和子池 → BS-06 减少材料输入 → BS-07 缩短编排及四模型复测，合发一个 Windows 体验版。 [设计与验收](../openspec/changes/bot-model-routing/design.md)
+在 .210 上依次完成 BS-05 固定主控和子池 → BS-06 减少材料输入 → BS-07 缩短编排及四模型复测，合发 Windows 体验版 .211。[四模型复测](152-bot-model-routing.md) · [设计与验收](../openspec/changes/bot-model-routing/design.md)
 
 ## FIX-92.2 · 0.6.0.210
 

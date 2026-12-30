@@ -80,3 +80,64 @@ func TestBotSelectedTransport(t *testing.T) {
 		t.Fatal(acp.calls, run.calls)
 	}
 }
+
+func TestBotModelAllocation(t *testing.T) {
+	s, err := open(t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer Close(s)
+	bot := ProjectBot{ID: uid(), Revision: 1, HostAgent: "codex", ProjectID: useDefaultProject(t, s).ID, Name: "材料分析", Limit: 3}
+	if _, err = s.db.Exec("INSERT INTO project_bots VALUES(?,?,?,?)", bot.ID, bot.ProjectID, 1, string(encode(bot))); err != nil {
+		t.Fatal(err)
+	}
+	info := agent.Installation{Agent: "codex", Models: []string{"host", "one", "two", "three"}}
+	if _, err = s.SaveBotModels(bot.ID, 1, "host", map[string][]string{"codex": {"one", "two", "three"}}); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.SavePreferences(AgentPreferences{ModelMode: "fixed", Products: map[string]ProductModels{"codex": {Default: "two"}}}); err != nil {
+		t.Fatal(err)
+	}
+	allocate := func(launch int, want string) *session {
+		t.Helper()
+		a := newSession()
+		a.Installation = info
+		a.ID = uid()
+		a.ExecutionID = uid()
+		if e := s.allocateNew(a, "", info, &Batch{BotID: bot.ID, launch: launch}); e != nil || a.Model != want {
+			t.Fatal(launch, a.Model, e)
+		}
+		tx, e := s.db.Begin()
+		if e != nil {
+			t.Fatal(e)
+		}
+		if e = a.recordAllocation(tx); e != nil {
+			tx.Rollback()
+			t.Fatal(e)
+		}
+		if e = tx.Commit(); e != nil {
+			t.Fatal(e)
+		}
+		return a
+	}
+	allocate(0, "host")
+	first := allocate(1, "one")
+	first.State = "running"
+	s.sessions[first.ID] = first
+	allocate(2, "two")
+	allocate(3, "three")
+	allocate(4, "two")
+	allocate(0, "host")
+	p, e := s.pool()
+	if e != nil || p.Cursor != 0 {
+		t.Fatal(p.Cursor, e)
+	}
+}
+
+func TestMaterialWorkerHint(t *testing.T) {
+	b := Batch{launch: 1, Sources: []string{"派发 25761001 做材料只读分析"}, Tasks: []Task{{Title: "25761001 订单筛选丢失", Mode: "read", MaterialOnly: true, Sources: []int{1}, Checks: []string{"核对筛选条件"}}}}
+	c, text := b.workerInput(newSession(), b.dispatchCard().prompt("订单", ""))
+	if !strings.Contains(text, b.Tasks[0].Title) || !strings.Contains(text, analysisFormat) || c.Originals[0] != b.Sources[0] {
+		t.Fatal("expected original source, title clue and receipt contract")
+	}
+}

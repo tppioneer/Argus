@@ -17,11 +17,13 @@ type BotExample struct {
 	Hidden            bool
 }
 type ProjectBot struct {
-	HostAgent                    string    `json:",omitempty"`
-	Tools                        []BotTool `json:",omitempty"`
-	ToolRevision                 int       `json:",omitempty"`
-	BoardID                      string    `json:",omitempty"` // hydrated for navigation, not stored with the settings
-	Removed                      bool      `json:",omitempty"`
+	HostModel                    string              `json:",omitempty"`
+	WorkerPools                  map[string][]string `json:",omitempty"`
+	HostAgent                    string              `json:",omitempty"`
+	Tools                        []BotTool           `json:",omitempty"`
+	ToolRevision                 int                 `json:",omitempty"`
+	BoardID                      string              `json:",omitempty"` // hydrated for navigation, not stored with the settings
+	Removed                      bool                `json:",omitempty"`
 	Limit                        int
 	ID, Name, ProjectID, Program string
 	Host, Worker                 BotRole
@@ -81,6 +83,9 @@ func (s *Service) SaveBot(input ProjectBot) (ProjectBot, error) {
 		info, err := s.InspectAgent(input.hostID(), input.Program, false)
 		if err != nil || info.Path == "" || !controllerSupported(info.Agent, info.Version) || info.Agent == "codex" && (!info.Features.ReadOnly || !info.Features.Text) || info.Agent != "codex" && (!info.Usable() || !info.Features.WorkerTools) {
 			return ProjectBot{}, errors.New("请先在设置中核对主控 Agent 的连接与隔离能力")
+		}
+		if err := input.validateModels(); err != nil {
+			return ProjectBot{}, err
 		}
 		input.Program = info.Path
 		input.ToolRevision = 1
