@@ -1,5 +1,19 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+<a id="agx"></a>
+## AGX-02、AGX-03 · Agent 目录契约草案（未实现）
+
+拟新增无参只读 AgentDirectory 查询，由宿主返回稳定有序的产品和通道描述。保留现有安装发现、按路径 InspectAgent、会话命令和事件。目录读取不触发原生对话。Mock 仅消费同形本地数据。
+
+| 层级 | 拟议字段 | 约束 |
+| --- | --- | --- |
+| 目录 | SchemaVersion、Products | 首版为 1，新增可选字段兼容读取 |
+| 产品 | ProductID、Name、Vendor、IconKey、Guide、Channels | 稳定产品键，图标使用内置资源，安装引导按原有方式展示和复制 |
+| 通道 | ChannelID、Protocol、Label、Actions | 动作候选描述，不携带凭据、启动命令或授权决定 |
+| 运行态 | 现有 Installation.Agent、Features、AccessModes、Reasoning、ContextWindows 等 | 按通道和安装匹配，既有会话以原连接证据为准，动作提交由宿主复核 |
+
+示例为产品 opencode 下的 opencode 和 opencode-acp，两者共用产品偏好，Command.Agent 与 Installation.Agent 仍保留通道值。候选动作区分会话、模型、原生历史、权限、执行者、主控及工具。不得根据协议名批量启用。实施时同步 Go、TypeScript、契约样例和主流程验证。[身份与能力](153-agent-extensibility.md)
+
 ## BS-05 至 BS-07 · Bot 模型与编排
 
 ProjectBot 新增可选 HostModel 和 WorkerPools，按产品映射模型列表。SaveBotModels 按版本更新。create_tasks 可携带显式只读委派请求，保留原分步接口。 [设计与验收](../openspec/changes/bot-model-routing/design.md)

@@ -1,5 +1,10 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+<a id="agx"></a>
+## AGX-03 · 目录驱动的 Agent 入口（待实施）
+
+按 ProductID 展示产品卡，按 ChannelID 保存可选通道及检测状态。首次接入、设置、新会话、交接、同步、Bot 与工具中心按场景筛选同一目录。保留原排序、安装引导、已选程序、原生能力提示、统一下拉及明暗主题。OpenCode 保留一张产品卡和两个通道，旧会话展示其真实来源。Mock 使用独立样本。无新增菜单，沿用 .216 顶栏布局。[目录契约](05-contract.md#agx) · [验收](../openspec/changes/decouple-agent-adapters/verification.md)
+
 ## FIX-102 · Windows .216 · 统一窗口顶栏高度
 
 工作台、已有会话、新建会话和设置页共用 `tokens.css` 中的 `--argus-titlebar-height`（46px）。会话标题和连接状态在 38px 高的容器内垂直居中，长标题沿用省略显示。切换页面只替换标题与操作，保持分隔线、侧栏导航起点和窗口按钮中心的纵向位置不变。

@@ -1,5 +1,12 @@
 # Argus 软件设计 · V0.1.0-mock
 
+<a id="agx"></a>
+## AGX · Agent 扩展架构（待实施）
+
+由启动注册表提供产品、通道和协议工厂，复用 Adapter、Catalog 和现有执行器。Live 服务保留状态、持久化、调度、授权与操作去重。按动作组合会话、模型、历史、权限、Bot 角色和扩展提供者，UI 只消费宿主描述。采用同模块编译期装配，逐项迁移，不更改既有数据键和用户授权。
+
+[完整架构、迁移与回退](153-agent-extensibility.md) · [目录契约](05-contract.md#agx) · [分期](02-roadmap.md#agx)
+
 ## BS-05 至 BS-07 · Bot 模型与编排
 
 主控和汇总共享 Bot 选模，执行池独立轮转并计入全局负载。材料分析缩小原生上下文。明确只读分工可复用原有派发入口在同一工具调用完成。 [设计与验收](../openspec/changes/bot-model-routing/design.md)
