@@ -223,6 +223,7 @@ export function SettingsFrame({
   const [original, baseline] = useState(display.value)
   const [leaving, ask] = useState(false)
   const [target, jump] = useState({ tab: 0, key: 0 })
+  const [actions, place] = useState<HTMLDivElement | null>(null)
   const [visited, visit] = useState(false)
   const scroll = useRef<HTMLDivElement>(null)
   const positions = useRef(new Map<string, number>())
@@ -366,6 +367,7 @@ export function SettingsFrame({
         <div className="pref-main">
           <header>
             <h2>{page}</h2>
+            <div className="tool-slot" hidden={page !== '工具与技能'} ref={place} />
             {reset && page !== '关于 Argus' && page !== '工具与技能' && (
               <button
                 title="恢复本页默认值"
@@ -380,7 +382,7 @@ export function SettingsFrame({
           <div className="pref-scroll" ref={scroll} inert={saving}>
             {visited && (
               <div hidden={page !== '工具与技能'}>
-                <ToolCenter {...tools} jump={target} />
+                <ToolCenter actions={actions} {...tools} jump={target} />
               </div>
             )}
             {page === '显示与窗口' ? (

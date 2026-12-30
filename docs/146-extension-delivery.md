@@ -75,3 +75,9 @@ ReadSessionTools 返回握手清单，SuggestReferences(sessionID, trigger, quer
 已回读的技能支持备份更新、移除和有条件还原，Codex 和 agy 支持移除本次登记的服务，agy 可启停。按安装记录和当前指纹重新核对。清除市场缓存不会卸载工具，插件与外部管理的对象保留原端管理。
 
 通过操作记录的 Previous 生成新的确认计划。技能备份放在技能根同级 .argus-skill-backups 下，保留原文件和依赖。TestSkillBackupRestore 在临时目录完成安装、移除、还原及原端回读。旧版无归属证据的记录不自动接管。
+
+## EXT-13 · 五端原生清单与工作树联验 · [0.6.0.199](release-notes/0.6.0.199.md)
+
+整窗设置的操作归入标题栏，补齐五端核对矩阵。核对工作树切换与原端目录变更后的刷新。
+
+[六加二工作树及交互截图](147-extension-matrix.md)。Windows 原生账号联验未完成。

@@ -179,3 +179,27 @@ button.tool-row > span:first-child {
 .install-form .dropdown-trigger {
   width: 100%;
 }
+.settings-page .pref-main > header .tool-actions button {
+  margin: 0;
+}
+.settings-page .pref-main > header .tool-actions button.primary {
+  color: white;
+}
+.tool-slot .tool-actions {
+  margin: 0;
+}
+.tool-slot {
+  margin-left: auto;
+}
+@media (max-width: 950px) {
+  .tool-slot .tool-actions button {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .settings-page .pref-main > header {
+    padding-inline: 18px;
+  }
+  .settings-page .pref-scroll {
+    padding-inline: 18px;
+  }
+}

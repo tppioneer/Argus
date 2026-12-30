@@ -523,7 +523,7 @@ dialog[open]:has(> .settings-center) {
   --argus-titlebar-height: 46px;
   --rail-size: min(266px, max(204px, 100vw / var(--ui-zoom) - 630px));
 }
-.window:has(> .settings-page) > .titlebar > :not(.brand, .caption, span.mock),
+.window:has(> .settings-page) > .titlebar > :not(.brand, .caption, .mock),
 .window:has(> .settings-page) > .rail-grip,
 .window:has(> .settings-page) > .titlebar .brand button {
   display: none;
@@ -596,4 +596,7 @@ dialog[open]:has(> .settings-center) {
     height: 65px;
     padding-top: 0;
   }
+}
+.window.live:has(> .settings-page) > .titlebar > .mock {
+  display: none;
 }

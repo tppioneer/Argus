@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { ToolInstall } from './ToolInstall.js'
 import { useState, useEffect } from 'react'
 import {
@@ -28,7 +29,11 @@ export type ToolProps = { projects?: { ID: string; Name: string }[] }
 const kinds = ['mcp', 'skill', 'plugin']
 const tabs = ['MCP 服务', '技能', '插件']
 const icons = [Tickets, GitMerge, BookOpen, FileCode2, Database]
-export function ToolCenter({ projects, jump }: { jump: { key: number; tab: number } } & ToolProps) {
+export function ToolCenter({
+  actions,
+  projects,
+  jump,
+}: { actions: HTMLDivElement | null; jump: { key: number; tab: number } } & ToolProps) {
   const mock = !projects
   const [tab, choose] = useState(jump.tab)
   const [project, scope] = useState('')
@@ -141,14 +146,18 @@ export function ToolCenter({ projects, jump }: { jump: { key: number; tab: numbe
     )
   return (
     <div className="tool-center">
-      <ToolInstall
-        targets={targets}
-        mock={mock}
-        project={project}
-        agent={agent}
-        kind={kinds[tab]!}
-        reload={() => refresh(index + 1)}
-      />
+      {actions &&
+        createPortal(
+          <ToolInstall
+            targets={targets}
+            mock={mock}
+            project={project}
+            agent={agent}
+            kind={kinds[tab]!}
+            reload={() => refresh(index + 1)}
+          />,
+          actions,
+        )}
       <div className="tool-tabs">
         {tabs.map((x, i) => (
           <button key={x} aria-pressed={tab === i} onClick={() => go(i)}>
