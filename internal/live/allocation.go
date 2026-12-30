@@ -179,11 +179,19 @@ func (s *Service) allocate(a *session, request string, info agent.Installation, 
 	if len(rotation) == 0 && request == "auto" && !batch {
 		return errors.New("当前产品没有参与轮询的模型，请在设置中选择")
 	}
-	if len(rotation) == 0 || request == "default" || (!batch && request == "" && pref.ModelMode == "fixed") {
+	// A Bot uses the same product settings as a new conversation. A fixed
+	// preference takes precedence even while another session uses that model.
+	if batch && request == "" && pref.ModelMode == "fixed" && profile.Default != "" && !slices.Contains(active, profile.Default) {
+		return errors.New("请在设置中核对该 Agent 的固定模型")
+	}
+	if len(rotation) == 0 || request == "default" || (request == "" && pref.ModelMode == "fixed") {
 		a.assignment = "本机默认"
 		defaults := []string{profile.Default, info.DefaultModel}
 		if id == "opencode" {
 			defaults = append(defaults, pref.OpenModel)
+		}
+		if batch && profile.Default != "" && slices.Contains(active, profile.Default) {
+			a.assignment = "固定"
 		}
 		for _, m := range append(defaults, active...) {
 			if slices.Contains(active, m) {

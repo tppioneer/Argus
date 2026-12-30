@@ -85,7 +85,7 @@ type nativeTurn struct {
 	nativeWorkspace                                     bool
 	private                                             bool
 	prior                                               []Item
-	worker, write                                       bool
+	botTask, worker, write                              bool
 	version, turn                                       string
 	attempt                                             *resumeAttempt
 	cwd, namespace, expected                            string
@@ -99,7 +99,7 @@ type nativeTurn struct {
 }
 
 func (s *Service) startNative(a *session, text string, files []Attachment, attempt *resumeAttempt) {
-	n := nativeTurn{controller: a.coordinator, effort: a.turnPreference(), nativeWorkspace: a.NativeWorkspace, attempt: attempt, worker: a.WorkerAccess != "" && !a.shipping() && a.change() == nil, write: a.WorkerWrite, version: a.Version, turn: a.Turn,
+	n := nativeTurn{botTask: a.TaskID != "", controller: a.coordinator, effort: a.turnPreference(), nativeWorkspace: a.NativeWorkspace, attempt: attempt, worker: a.WorkerAccess != "" && !a.shipping() && a.change() == nil, write: a.WorkerWrite, version: a.Version, turn: a.Turn,
 		cwd: a.writeDir(), namespace: a.Namespace, files: files, identity: a.ExecutionID,
 		thread: a.Thread, model: a.Model, program: a.Program, agent: a.Installation.Agent,
 		root: filepath.Join(filepath.Dir(s.directory), "sessions", a.ID),
@@ -313,6 +313,11 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	cmd.Dir = n.cwd
 	if n.controller == nil && s.prepareProvider != nil && n.agent == "opencode-acp" {
 		cmd.Env = append(isolatedEnv("XDG_CONFIG_HOME="), "XDG_CONFIG_HOME="+filepath.Join(n.root, "config"))
+	}
+	if n.botTask {
+		if err := restrictDelegation(cmd, n); err != nil {
+			return "", err
+		}
 	}
 	if n.agent == "agy" && n.attachment != nil {
 		name := filepath.Join(n.root, "source-"+uid()+filepath.Ext(n.attachment.Path))

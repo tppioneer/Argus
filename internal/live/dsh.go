@@ -26,8 +26,12 @@ func dshLayout(p string) bool {
 
 func dshCommand(ctx context.Context, path, root string) (*exec.Cmd, error) {
 	patch := filepath.Join(root, "argus.yml")
-	var rows []object
-	for _, id := range strings.Fields("plugin-manager tool-plugin-manager remote-access typert-gateway llm-retry tool-bash tool-pwsh tool-jobs tool-fs tool-fs-search agent-instructions skill-filesystem tool-skill upstream-skills subagent agent-team tool-agent-team subagent-spawn-in-process subagent-fork-in-process tool-subagent-control tool-subagent tool-subagent-fork workflow-ptc tool-workflow tool-todo tool-goal web web-search-deepseek web-deepseek-api web-fetch-http tool-web mcp-resources") {
+	rows, err := dshProfiles()
+	if err != nil {
+		return nil, err
+	}
+	rows = append(rows, disableDshDelegation()...)
+	for _, id := range strings.Fields("plugin-manager tool-plugin-manager remote-access typert-gateway llm-retry tool-bash tool-pwsh tool-jobs tool-fs tool-fs-search agent-instructions skill-filesystem tool-skill upstream-skills tool-todo tool-goal web web-search-deepseek web-deepseek-api web-fetch-http tool-web mcp-resources") {
 		rows = append(rows, object{"id": id, "disabled": true})
 	}
 	if e := os.WriteFile(patch, encode(rows), 0600); e != nil {
@@ -63,7 +67,12 @@ func inspectDSH(ctx context.Context, i agent.Installation) agent.Installation {
 	i.Tools = "原生权限 · 会话内确认"
 	i.Account = "DSH 使用 DEEPSEEK_API_KEY"
 	i.Reason = "请在本机为 DSH 配置 DEEPSEEK_API_KEY 后重启 Argus"
-	if os.Getenv("DEEPSEEK_API_KEY") == "" {
+	routes, routeErr := dshProfiles()
+	if routeErr != nil {
+		i.Reason = routeErr.Error()
+		return i
+	}
+	if os.Getenv("DEEPSEEK_API_KEY") == "" && len(routes) == 0 {
 		return i
 	}
 	// The profile patch was audited against this bundle layout.

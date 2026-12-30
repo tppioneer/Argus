@@ -220,6 +220,12 @@ func (m *coordinator) call(name string, args json.RawMessage) (object, error) {
 	if json.Unmarshal(args, &values) != nil || values == nil {
 		return nil, stale
 	}
+	// serveTools serializes calls for this turn. An accepted dispatch owns
+	// its wake, so late status requests need no scheduler or upstream read.
+	// Keep explicit subscriptions for clients using the earlier contract.
+	if m.handled == "dispatch" && name != "wait_for_tasks" {
+		return object{"status": "turnEnded", "terminal": true, "completion": "event", "next": "Reply now. No further tools this turn."}, nil
+	}
 	if route, ok := m.routes[name]; ok {
 		return m.forward(route, args)
 	}

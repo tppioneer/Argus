@@ -74,6 +74,10 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 	if !a.restrictedContext() {
 		cmd = agentCommand(ctx, program, "app-server", "--listen", "stdio://")
 		cmd.Dir = a.protocolDirectory()
+		if a.TaskID != "" {
+			// Native child threads would not carry Argus execution bindings.
+			cmd.Args = append(cmd.Args, "-c", "features.multi_agent=false", "-c", "features.multi_agent_v2=false")
+		}
 		prepare(cmd)
 	}
 	if a.restrictedContext() {

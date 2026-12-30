@@ -142,6 +142,10 @@ func (s *Service) HandoffTargets(id string) ([]agent.Installation, error) {
 }
 
 func (s *Service) WorkerPrograms() ([]agent.Installation, error) {
+	return s.workerPrograms(func(string) bool { return true })
+}
+
+func (s *Service) workerPrograms(include func(string) bool) ([]agent.Installation, error) {
 	if s.catalog == nil {
 		return nil, unavailable
 	}
@@ -150,7 +154,7 @@ func (s *Service) WorkerPrograms() ([]agent.Installation, error) {
 		return nil, e
 	}
 	return eligiblePrograms(pref, s.catalog.Preferred(func(id string) bool {
-		return external(id)
+		return external(id) && include(id) && !pref.Products[productID(id)].Disconnected
 	})), nil
 }
 

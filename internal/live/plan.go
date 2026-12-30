@@ -248,7 +248,7 @@ func previewTitles(text string) []string {
 func (s *Service) preparePlan(c PlanIntent) (Batch, Command, error) {
 	var workers []agent.Installation
 	if c.BatchID == "" && external(c.Program) {
-		workers, _ = s.WorkerPrograms()
+		workers, _ = s.workerPrograms(func(id string) bool { return id == c.Program })
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -501,7 +501,11 @@ func (s *Service) ApprovePlan(r Approval) (Batch, error) {
 func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 	var available []agent.Installation
 	var codex string
-	if s.catalog != nil && len(r.Workers) > 0 {
+	selectedAgents := make(map[string]bool)
+	for _, id := range r.Workers {
+		selectedAgents[id] = true
+	}
+	if s.catalog != nil && selectedAgents["codex"] {
 		for _, i := range s.catalog.Preferred(func(id string) bool { return id == "codex" }) {
 			if i.Usable() {
 				codex = i.Path
@@ -511,7 +515,7 @@ func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 	}
 	if len(r.Workers) > 0 {
 		var err error
-		available, err = s.WorkerPrograms()
+		available, err = s.workerPrograms(func(id string) bool { return selectedAgents[id] })
 		if err != nil {
 			return Batch{}, err
 		}

@@ -356,8 +356,12 @@ func (s *Service) executeWorkerTool(ctx context.Context, a *session, l *link, ag
 // capabilities have been checked. A material-only task retains its own text.
 func (b *Batch) workerInput(a *session, original string) (*DispatchCard, string) {
 	c := b.dispatchCard()
-	if c == nil || a.WorkerAccess == "" {
-		return c, original
+	if c == nil {
+		return nil, original
+	}
+	const role = "你是本项唯一执行者。直接完成，不调用子代理、不再委派。任务调度和汇总由 Argus 负责。\n"
+	if a.WorkerAccess == "" {
+		return c, role + original
 	}
 	goal := "遵循用户对本项任务的目标和明确约束。需要实时数据时请使用当前 Agent 的可用工具核实，并注明来源和时间。"
 	if a.WorkerWrite {
@@ -368,5 +372,5 @@ func (b *Batch) workerInput(a *session, original string) (*DispatchCard, string)
 	if preference != "" {
 		preference = "\n执行偏好（仅限已授权范围）：" + preference
 	}
-	return c, "已确认单项分析与执行。" + c.Requirement + preference + "\n问题材料：" + string(encode(c.Sources)) + "\n验收点：" + string(encode(c.Checks)) + "\n依赖：" + string(encode(c.Dependencies)) + "\n已确认决定：" + c.Decision + "\n用中文说明证据、原因、实际改动和验证。明确区分静态检查、测试及未验证内容。"
+	return c, role + "已确认单项分析与执行。" + c.Requirement + preference + "\n问题材料：" + string(encode(c.Sources)) + "\n验收点：" + string(encode(c.Checks)) + "\n依赖：" + string(encode(c.Dependencies)) + "\n已确认决定：" + c.Decision + "\n用中文说明证据、原因、实际改动和验证。明确区分静态检查、测试及未验证内容。"
 }

@@ -353,6 +353,9 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 	// OpenCode Run constructs its internal SDK with PWD before consulting cwd.
 	// Windows may inherit the launching shell's directory even with cmd.Dir set.
 	cmd.Env = append(cmd.Environ(), "PWD="+cmd.Dir)
+	if a.TaskID != "" {
+		restrictOpenTasks(cmd, a.Version)
+	}
 	var e error
 	cmd.Stdin = strings.NewReader(text)
 	parts, ok, failed, limited := 0, false, false, false

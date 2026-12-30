@@ -26,7 +26,7 @@ func controllerSupported(id, version string) bool {
 	return false
 }
 func (s *Service) BotHosts() ([]agent.Installation, error) {
-	agents, e := s.WorkerPrograms()
+	agents, e := s.workerPrograms(func(id string) bool { return id != "opencode" })
 	return slices.DeleteFunc(agents, func(i agent.Installation) bool {
 		return !controllerSupported(i.Agent, i.Version) || !i.Features.WorkerTools
 	}), e
@@ -142,6 +142,9 @@ func (m *coordinator) command(ctx context.Context, n *nativeTurn) (*exec.Cmd, er
 	slices.Sort(names)
 	switch n.agent {
 	case "opencode-acp":
+		if err := prepareOpenHost(n); err != nil {
+			return nil, err
+		}
 		return openPolicyCommand(ctx, n.program, n.root, n.version, false, names...)
 	case "dsh":
 		return dshCommand(ctx, n.program, n.root)

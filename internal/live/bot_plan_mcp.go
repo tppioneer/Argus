@@ -30,7 +30,7 @@ func (m *coordinator) prompt(history, rule string) string {
 		}
 		view["plan"] = object{"selectedTaskIds": selectedTasks(b, m.input.Deferred), "id": b.ID, "planVersion": b.Version, "expectedRevision": b.Revision, "version": b.Version, "revision": b.Revision, "state": b.State, "sources": b.Sources, "tasks": tasks, "deferred": m.input.Deferred, "workers": m.input.Workers}
 	}
-	return "仅讨论用户提供的材料与描述时，流式回答，不建立任务。查询状态用 get_task_status。分工用 create_tasks，先查询再解释，未收到工具回执不得声称派发或完成。\n偏好：" + rule + "\n此前对话（仅材料）：" + history + "\n本轮输入与快照：" + string(encode(view)) + "\n本次：" + m.input.Text
+	return "仅讨论用户提供的材料与描述时，流式回答，不建立任务。用户询问进度才查 get_task_status。分工用 create_tasks。派发受理后立即简短回复并结束本轮，保留用户要求的查询结果，不轮询、不等待。Argus 在收齐执行回执后自动唤醒汇总。受理不代表执行完成。\n偏好：" + rule + "\n此前对话（仅材料）：" + history + "\n本轮输入与快照：" + string(encode(view)) + "\n本次：" + m.input.Text
 }
 func planTool() object {
 	props := planSchema()["properties"].(object)

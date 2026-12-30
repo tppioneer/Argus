@@ -232,6 +232,9 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 			args["mcpServers"] = []object{p.worker}
 		}
 	}
+	if p.worker != nil {
+		args["dynamicWorkflowEnabled"] = false
+	}
 	if len(p.hostTools) > 0 {
 		args["toolAllowlist"] = p.hostTools
 		args["dynamicWorkflowEnabled"] = false
