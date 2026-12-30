@@ -16,7 +16,7 @@ func TestSyncedSessionManagement(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { Close(s) }()
-	p := s.projects[0]
+	p := useDefaultProject(t, s)
 	products := []string{"codex", "opencode-acp", "dsh", "agy", "zcode"}
 	var entries []nativeRow
 	scan := func() {
@@ -109,7 +109,7 @@ func TestOpenCodeArchiveMetadata(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer Close(s)
-	p := s.projects[0]
+	p := useDefaultProject(t, s)
 	if _, err = db.Exec("CREATE TABLE session(id TEXT PRIMARY KEY, directory TEXT,parent_id TEXT,time_archived INTEGER); INSERT INTO session VALUES('one',?,NULL,123)", p.Directory); err != nil {
 		t.Fatal(err)
 	}

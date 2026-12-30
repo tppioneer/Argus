@@ -40,7 +40,7 @@ func inspectOpen(ctx context.Context, i agent.Installation) agent.Installation {
 	}
 	return i
 }
-func (s *Service) openCommand(c Command, a *session, info agent.Installation, source *session, batch *Batch) (string, error) {
+func (s *Service) openCommand(c Command, a *session, info agent.Installation, source *session, batch *Batch, effectiveAccess string) (string, error) {
 	if c.Directory == "" || c.EditPath != "" && (c.Action != "send" || a == nil || !a.Installation.Features.Propose || !a.Installation.Features.Apply || c.ReadPath != "") {
 		return "", stale
 	}
@@ -71,7 +71,10 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			return "", stale
 		}
 		a = newSession()
-		a.accessChoice = c.Access
+		if effectiveAccess == "default" && info.Agent != "agy" {
+			effectiveAccess = ""
+		}
+		a.accessChoice = effectiveAccess
 		a.Session = Session{ID: uid(), Profile: info.Agent, Program: info.Path, ProjectID: c.ProjectID, Directory: c.Directory, Installation: info, Version: info.Version, Title: string([]rune(c.Text)[:min(32, len([]rune(c.Text)))]), State: "ready"}
 		if info.Agent == "opencode" {
 			if data, err := openCodeData(); err == nil {

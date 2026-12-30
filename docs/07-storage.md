@@ -1,5 +1,7 @@
 # Windows 本地存储 · SQLite v1
 
+Windows .207 的 `codex.db` 升级至 v20（自动备份后执行）：首次启动不再自动向 `live_projects` 登记内部默认目录；从旧版升级时，若内部默认目录 `conversation` 不含自定义显示、会话、索引、同步订阅、Bot、任务或执行记录，则移除该空默认项目行，保留用户同名仓库与本地文件。`agent_preferences` 的 `Products[id]` 新增可选字段 `DefaultAccess`，重启后保持各 Agent 新建普通会话的默认权限偏好。
+
 ## Bot 工具授权 V3.1
 
 沿用 project_bots.data 保存工具引用与主控标识，日志仅保存调用元数据，不复制原生凭据。 [技术方案](../openspec/changes/bot-tool-grants/design.md) · [验收](../openspec/changes/bot-tool-grants/tasks.md)

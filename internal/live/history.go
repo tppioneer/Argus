@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -16,11 +17,12 @@ const agentPrefsSchema = `CREATE TABLE agent_preferences(id INTEGER PRIMARY KEY 
 INSERT INTO agent_preferences VALUES(1,'{}');`
 
 type ProductModels struct {
-	Default      string
-	Extra        map[string]string
-	Disconnected bool
-	Disabled     []string
-	Pool         []string
+	Default       string
+	DefaultAccess string `json:",omitempty"`
+	Extra         map[string]string
+	Disconnected  bool
+	Disabled      []string
+	Pool          []string
 }
 type AgentPreferences struct {
 	Delivery                   map[string]DeliveryDefaults `json:",omitempty"`
@@ -65,6 +67,9 @@ func (s *Service) SavePreferences(p AgentPreferences) error {
 	p.Delivery = saved.Delivery
 	p.CodexSync = saved.CodexSync
 	for id, profile := range p.Products {
+		if !validDefaultAccess(id, profile.DefaultAccess) {
+			return errors.New("请核对新会话默认权限设置")
+		}
 		for m := range profile.Extra {
 			if !modelID.MatchString(m) || m == "auto" || id == "opencode" && !strings.Contains(m, "/") || id != "codex" && id != "opencode" {
 				return errors.New("请核对补充模型的名称和所属 Agent")
@@ -76,6 +81,25 @@ func (s *Service) SavePreferences(p AgentPreferences) error {
 		s.releaseFirstTurns()
 	}
 	return e
+}
+func validDefaultAccess(product, mode string) bool {
+	if mode == "" {
+		return true
+	}
+	switch product {
+	case "codex":
+		return mode == "full"
+	case "zcode":
+		return slices.Contains([]string{"build", "guarded", "plan", "yolo"}, mode)
+	case "agy":
+		return slices.Contains([]string{"default", "accept-edits", "auto", "plan", "yolo"}, mode)
+	case "dsh":
+		return slices.Contains([]string{"workspace-write", "danger-full-access"}, mode)
+	case "opencode":
+		return mode == "auto"
+	default:
+		return false
+	}
 }
 func (s *Service) LoginState(path string) string {
 	i, e := s.InspectAgent("codex", path, false)

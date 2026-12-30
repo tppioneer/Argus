@@ -80,7 +80,7 @@ func migrateLive(tx *sql.Tx, version int) error {
 	if version < 19 {
 		migrations += cleanupSchema
 	}
-	_, err := tx.Exec(migrations + "PRAGMA user_version=19;")
+	_, err := tx.Exec(migrations + "PRAGMA user_version=20;")
 	return err
 }
 
@@ -178,6 +178,113 @@ func (s *Service) register(dir string) (Project, error) {
 	}
 	s.projects = append([]Project{p}, s.projects...)
 	return p, nil
+}
+
+// UseDefaultProject registers or restores the internal default directory only
+// when the user explicitly selects "使用默认目录". Repeated calls return the same ID.
+func (s *Service) UseDefaultProject() (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return "", unavailable
+	}
+	if err := os.MkdirAll(s.directory, 0700); err != nil {
+		return "", unavailable
+	}
+	if path, err := filepath.EvalSymlinks(s.directory); err == nil && samePath(path, s.directory) {
+		s.directory = path
+	}
+	key := identity(s.directory)
+	if key == "" {
+		return "", errors.New("无法确认默认工作目录，请重试")
+	}
+	for i, p := range s.projects {
+		if p.key == key && samePath(p.Directory, s.directory) {
+			if p.Hidden {
+				if err := s.updateDisplay(i, p.Name, p.Icon, false); err != nil {
+					return "", err
+				}
+			}
+			s.projects[i].Available = true
+			s.projects[i].Branch = branch(s.directory)
+			return p.ID, nil
+		}
+	}
+	if old, removed := s.removedProject(s.directory, key); removed {
+		old.Available, old.Hidden, old.Branch = true, false, branch(s.directory)
+		tx, err := s.db.Begin()
+		if err != nil {
+			return "", unavailable
+		}
+		defer tx.Rollback()
+		if err = restoreProject(tx, old); err != nil || tx.Commit() != nil {
+			return "", unavailable
+		}
+		delete(s.removedProjects, old.ID)
+		s.invalidateProjectScans()
+		s.projects = append([]Project{old}, s.projects...)
+		return old.ID, nil
+	}
+	p, err := s.register(s.directory)
+	if err != nil {
+		return "", err
+	}
+	s.invalidateProjectScans()
+	return p.ID, nil
+}
+
+// Upgrade cleanup: remove an auto-generated, completely unused default
+// conversation project without touching user repos or any existing data.
+func (s *Service) cleanupUnusedDefaultProject() error {
+	key := identity(s.directory)
+	if key == "" {
+		return nil
+	}
+	index := -1
+	for i, p := range s.projects {
+		if p.key == key && samePath(p.Directory, s.directory) {
+			index = i
+			break
+		}
+	}
+	if index < 0 {
+		return nil
+	}
+	p := s.projects[index]
+	for _, a := range s.sessions {
+		if a.ProjectID == p.ID || a.ListProjectID == p.ID {
+			return nil
+		}
+	}
+	if prefs, err := s.preferences(); err == nil {
+		if _, ok := prefs.CodexSync[p.ID]; ok {
+			return nil
+		}
+		if _, ok := prefs.Delivery[p.ID]; ok {
+			return nil
+		}
+	}
+	for _, query := range []string{
+		"SELECT EXISTS(SELECT 1 FROM project_display WHERE project_id=?)",
+		"SELECT EXISTS(SELECT 1 FROM session_index WHERE project=?)",
+		"SELECT EXISTS(SELECT 1 FROM project_subscriptions WHERE project=?)",
+		"SELECT EXISTS(SELECT 1 FROM project_bots WHERE project=?)",
+		"SELECT EXISTS(SELECT 1 FROM bot_batches WHERE json_extract(data,'$.ProjectID')=?)",
+		"SELECT EXISTS(SELECT 1 FROM executions WHERE project_id=?)",
+	} {
+		var used bool
+		if err := s.db.QueryRow(query, p.ID).Scan(&used); err != nil {
+			return err
+		}
+		if used {
+			return nil
+		}
+	}
+	if _, err := s.db.Exec("DELETE FROM live_projects WHERE id=?", p.ID); err != nil {
+		return err
+	}
+	s.projects = append(s.projects[:index], s.projects[index+1:]...)
+	return nil
 }
 func (s *Service) bind(id, dir string) (string, error) {
 	for _, p := range s.projects {

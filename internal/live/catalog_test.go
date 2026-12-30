@@ -39,7 +39,7 @@ func TestLiveCatalog(t *testing.T) {
 	if e != nil || pref.DisplayName != "Argus Team" || len(backups) != 1 {
 		t.Fatal(pref, e, backups)
 	}
-	work := s.projects[0]
+	work := useDefaultProject(t, s)
 	filed, e := s.register(t.TempDir())
 	if e != nil {
 		t.Fatal(e)

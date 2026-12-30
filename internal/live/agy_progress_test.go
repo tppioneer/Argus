@@ -52,7 +52,7 @@ func TestAgyOrdinaryConversation(t *testing.T) {
 		return cmd
 	}
 	s.catalog = agent.New(agyFixture{})
-	cmd := Command{Program: os.Args[0], Agent: "agy", Action: "new", Directory: s.directory, ProjectID: s.projects[0].ID}
+	cmd := Command{Program: os.Args[0], Agent: "agy", Action: "new", Directory: s.directory, ProjectID: useDefaultProject(t, s).ID}
 	for i, scenario := range []string{"short", "stream", "tools"} {
 		cmd.ID, cmd.Text = uid(), scenario
 		id, e := s.Dispatch(cmd)

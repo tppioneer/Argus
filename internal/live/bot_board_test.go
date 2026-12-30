@@ -15,7 +15,7 @@ func TestBotBoardRecentActivity(t *testing.T) {
 	}
 	check(err)
 	defer Close(s)
-	project := s.projects[0]
+	project := useDefaultProject(t, s)
 	b := ProjectBot{ID: uid(), ProjectID: project.ID, Name: "巡检", Revision: 1}
 	_, err = s.db.Exec("INSERT INTO project_bots VALUES(?,?,1,?)", b.ID, b.ProjectID, string(encode(b)))
 	check(err)

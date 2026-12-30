@@ -25,7 +25,7 @@ func TestBotWorkspaceReservation(t *testing.T) {
 	if err = os.WriteFile(filepath.Join(s.directory, "personal.txt"), []byte("draft"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	bot := ProjectBot{ID: uid(), ProjectID: s.projects[0].ID, Revision: 1}
+	bot := ProjectBot{ID: uid(), ProjectID: useDefaultProject(t, s).ID, Revision: 1}
 	if _, err = s.db.Exec("INSERT INTO project_bots VALUES(?,?,?,?)", bot.ID, bot.ProjectID, 1, string(encode(bot))); err != nil {
 		t.Fatal(err)
 	}

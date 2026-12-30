@@ -1,5 +1,11 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+## FIX-92 · Windows .207 · 默认项目、索引标识与默认权限
+
+- 新增 `UseDefaultProject() → string`，仅在用户选择「使用默认目录」时幂等注册或恢复内部工作目录。
+- `View` 新增可选 `IndexID`，用于前端与 `SubscriptionState` 实时去重；`SubscriptionSource` 暴露可选 `Origin`，按同目录不同 Codex 项目 ID 判定是否分组。
+- `ProductModels` 新增可选 `DefaultAccess`，`agent.Installation` 新增可选 `AccessIssue`，`SessionAccess.Source` 新增 `"cli"`（Antigravity `--dangerously-skip-permissions` 启动参数）；`Command.Access` 支持 `"native"` 显式声明本次普通新会话沿用原生默认权限，覆盖已保存的 `DefaultAccess`。
+
 ## Bot 工具授权 V3.1
 
 [0.6.0.206 开发和现场验证记录](150-bot-tools.md)

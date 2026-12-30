@@ -127,7 +127,7 @@ func workerACPScenario(t *testing.T, root, exe string, info agent.Installation, 
 			t.Fatal(e)
 		}
 	}
-	pid := s.projects[0].ID
+	pid := useDefaultProject(t, s).ID
 	bot := ProjectBot{ID: uid(), ProjectID: pid, Name: "修复"}
 	if _, e = s.db.Exec("INSERT INTO project_bots VALUES(?,?,1,?)", bot.ID, pid, string(encode(bot))); e != nil {
 		t.Fatal(e)

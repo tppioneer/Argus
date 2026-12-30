@@ -75,7 +75,7 @@ func TestAgyHistory(t *testing.T) {
 	}
 	defer Close(s)
 	s.catalog = agent.New(agyHistoryFixture{})
-	p := s.projects[0]
+	p := useDefaultProject(t, s)
 	rows, e := s.DiscoverNative("agy", os.Args[0], p.ID)
 	if e != nil || len(rows) != 1 {
 		t.Fatal(e, rows)

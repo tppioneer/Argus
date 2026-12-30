@@ -16,12 +16,13 @@ CREATE INDEX session_index_project ON session_index(project);
 
 type SubscriptionSource struct {
 	Token, Agent, Label, Kind string
+	Origin                    string `json:",omitempty"`
 	Count                     int
 	Selected                  bool
 }
 type sourceScope struct {
 	SubscriptionSource
-	Program, Namespace, Profile, Origin string
+	Program, Namespace, Profile string
 }
 type subscription struct {
 	Sources  []sourceScope

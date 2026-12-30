@@ -8,7 +8,7 @@ func TestProjectConversationJournal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bot := ProjectBot{ID: uid(), Name: "巡检助手", ProjectID: s.projects[0].ID, Revision: 1}
+	bot := ProjectBot{ID: uid(), Name: "巡检助手", ProjectID: useDefaultProject(t, s).ID, Revision: 1}
 	_, err = s.db.Exec("INSERT INTO project_bots VALUES(?,?,?,?)", bot.ID, bot.ProjectID, 1, string(encode(bot)))
 	if err != nil {
 		t.Fatal(err)

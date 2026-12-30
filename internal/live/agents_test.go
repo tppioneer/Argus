@@ -49,6 +49,7 @@ func TestOpenCodeSession(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer Close(s)
+	useDefaultProject(t, s)
 	if e = s.SavePreferences(AgentPreferences{ModelMode: "fixed", OpenModel: "local/tiny", Products: map[string]ProductModels{"opencode": {Default: "local/tiny", Pool: []string{"local/tiny", "local/small"}, Extra: map[string]string{"local/small": "local"}}}}); e != nil {
 		t.Fatal(e)
 	}
@@ -170,7 +171,7 @@ func TestImportHistory(t *testing.T) {
 	if e = s.SavePreferences(AgentPreferences{Index: true}); e != nil {
 		t.Fatal(e)
 	}
-	n, e := s.ImportHistory(s.projects[0].ID)
+	n, e := s.ImportHistory(useDefaultProject(t, s).ID)
 	if e != nil || n != 1 {
 		t.Fatal(n, e)
 	}
@@ -218,12 +219,14 @@ func TestOpenCodeACP(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer Close(s)
+	useDefaultProject(t, s)
 	if e = s.SavePreferences(AgentPreferences{ModelMode: "fixed", OpenModel: "local/tiny", Products: map[string]ProductModels{"opencode": {Default: "local/tiny", Pool: []string{"local/tiny", "local/small"}, Extra: map[string]string{"local/small": "local"}}}}); e != nil {
 		t.Fatal(e)
 	}
 	if e = os.WriteFile(filepath.Join(s.directory, "sum.js"), []byte("// source-witness"), 0600); e != nil {
 		t.Fatal(e)
 	}
+	useDefaultProject(t, s)
 	// Seed only the loopback provider in the isolated configuration directory.
 	s.prepareProvider = func(root string) {
 		dir := filepath.Join(root, "config", "opencode")
@@ -346,7 +349,7 @@ func TestImportCurrentCodexHistory(t *testing.T) {
 			if err = s.SavePreferences(AgentPreferences{Index: true, Scope: scope}); err != nil {
 				t.Fatal(err)
 			}
-			project := s.projects[0].ID
+			project := useDefaultProject(t, s).ID
 			result, err := s.ImportHistoryReport(project)
 			if err != nil || result.Imported != 1 || result.Skipped != 0 {
 				t.Fatal(result, err)

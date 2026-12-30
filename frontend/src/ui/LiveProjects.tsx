@@ -108,11 +108,13 @@ export function LiveProjects({
   function thread(s: LiveSession) {
     const agent = source(s)
     const status = threadStatus(s)
-    const stage = s.ID === active && progress
+    const linked = sync.rows.find((x) => x.Session === s.ID || (!!s.IndexID && x.ID === s.IndexID))
+    const opening = !!sync.opening && (sync.opening === linked?.ID || sync.opening === s.IndexID)
+    const stage = (s.ID === active && progress) || (opening ? '正在读取原生会话…' : '')
     const original =
       s.ProjectID !== listProject(s) ? projects.find((x) => x.ID === s.ProjectID)?.Name : ''
     return (
-      <ThreadRow key={s.ID} busy={busy}>
+      <ThreadRow key={s.IndexID || s.ID} busy={busy}>
         <button
           className={
             'thread ' +
@@ -120,19 +122,19 @@ export function LiveProjects({
             (!section && !botPage && s.ID === active ? 'active' : '')
           }
           onClick={() => {
-            const r = sync.rows.find((x) => x.Session === s.ID)
-            if (r)
+            if (linked)
               void sync.open({
                 local: s,
-                meta: r,
+                meta: linked,
                 id: s.ID,
-                agent: r.Agent,
-                date: r.Updated,
+                agent: linked.Agent,
+                date: linked.Updated,
                 title: s.Title,
               })
             else pick(s.ProjectID, s.ID)
           }}
-          disabled={busy}
+          disabled={busy || opening}
+          aria-busy={opening || undefined}
           title={s.Title + ' · ' + agent + ' · ' + s.Directory}
           data-record={s.ID}
         >
@@ -183,32 +185,44 @@ export function LiveProjects({
       </ThreadRow>
     )
   }
-  const entry = (r: Entry) =>
-    r.local ? (
-      thread(r.local)
-    ) : (
-      <ThreadRow key={r.id} busy={busy}>
+  const entry = (r: Entry) => {
+    if (r.local) return thread(r.local)
+    const opening = sync.opening === (r.meta?.ID || r.id)
+    return (
+      <ThreadRow key={r.meta?.ID || r.id} busy={busy}>
         <button
-          className="thread"
+          className={'thread ' + (opening ? 'sending-stage' : '')}
           title={r.title}
-          disabled={busy || !!sync.opening}
+          disabled={busy || opening}
+          aria-busy={opening || undefined}
           onClick={() => void sync.open(r)}
         >
           <span className="thread-agent">
-            {r.meta?.Fresh && <span role="img" aria-label="新同步" className="reply-dot" />}
+            {r.meta?.Fresh && !opening && <span role="img" aria-label="新同步" className="reply-dot" />}
             <AgentIcon id={r.agent} size={16} />
           </span>
-          <span>{r.title}</span>
+          {opening ? (
+            <span className="thread-progress">
+              <span>{r.title}</span>
+              <span role="status">
+                <LoaderCircle size={12} />
+                正在读取原生会话…
+              </span>
+            </span>
+          ) : (
+            <span>{r.title}</span>
+          )}
         </button>
         <SessionActions sidebar sync={sync} index={r.meta} projects={projects} busy={busy} />
       </ThreadRow>
     )
+  }
 
   const [editing, edit] = useState<LiveProject>()
   const pinned = sessions.filter((s) => !s.Archived && s.Pinned)
   const indexedPins = projects
     .filter((p) => !p.Hidden)
-    .flatMap((p) => projectEntries(p.ID, [], sync.rows).filter((r) => r.meta?.Pinned))
+    .flatMap((p) => projectEntries(p.ID, sessions, sync.rows).filter((r) => !r.local && r.meta?.Pinned))
   return (
     <>
       <WorkbenchRail

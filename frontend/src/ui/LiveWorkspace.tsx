@@ -26,6 +26,7 @@ import {
   ShieldAlert,
 } from 'lucide-react'
 import { SessionAccessPicker } from './SessionAccess.js'
+import { accessLabel, resolveDraftAccess } from '../client/access.js'
 import { useBoards } from './Boards.js'
 import { liveBoards } from '../client/boards.js'
 import { DraftActions, useComposerDraft } from './ComposerDraft.js'
@@ -345,6 +346,24 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   )
   const project = projects.find((p) => p.ID === projectID)
   const local = projects.find((p) => p.Directory === data?.Directory)
+  async function openDefaultDirectory() {
+    if (busy) return
+    if (local && !local.Hidden) {
+      pick(local.ID)
+      return
+    }
+    lock(true)
+    report('')
+    try {
+      const pid = await host<string>('UseDefaultProject')
+      update(await livePort.snapshot())
+      pick(pid)
+    } catch (e) {
+      report(String(e))
+    } finally {
+      lock(false)
+    }
+  }
   const unread = useUnreadReplies(data?.Sessions, wb.page || bots || catalog || dialog ? '' : id)
   useAttention(unread.size, data, rulesLoaded ? rules : undefined, (request) => {
     targetInbox(request)
@@ -497,19 +516,37 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const program = session?.Program || installation?.Path || ''
   const features = installation?.Features
   const accessKey = JSON.stringify([key, agentId, program, isolated, catalog, bots, wb.page?.id])
-  const [accessDraft, setAccessDraft] = useState({ key: '', mode: '' })
-  const draftMode =
-    !id &&
-    accessDraft.key === accessKey &&
-    features?.SessionAccess &&
-    (agentId === 'codex' || installation?.AccessModes?.includes(accessDraft.mode))
-      ? accessDraft.mode
+  const [accessDraft, setAccessDraft] = useState({ key: '', override: false, mode: '' })
+  const draftAccess = resolveDraftAccess({
+    agent: agentId,
+    installation: !id && !probe.loading ? installation : undefined,
+    savedDefault: profile.DefaultAccess,
+    override: !id && accessDraft.key === accessKey && accessDraft.override,
+    overrideMode: accessDraft.mode,
+  })
+  const draftMode = !id ? draftAccess.effective : ''
+  const unsupportedAccessNotice =
+    !id && draftAccess.unsupported && profile.DefaultAccess
+      ? '当前安装的 ' +
+        agentLabel +
+        ' 不支持已保存的默认权限「' +
+        accessLabel(agentId, profile.DefaultAccess) +
+        '」，本次将使用原生默认权限。' +
+        (installation?.AccessIssue ? installation.AccessIssue + '。' : '')
       : ''
-  useEffect(() => setAccessDraft({ key: '', mode: '' }), [accessKey])
+  useEffect(() => setAccessDraft({ key: '', override: false, mode: '' }), [accessKey])
   async function changeAccess(mode: string) {
     if (busy || sending.current) return
     if (!session) {
-      setAccessDraft({ key: accessKey, mode: mode === 'default' ? '' : mode })
+      const normalized = mode === 'native' || (mode === 'default' && agentId !== 'agy') ? '' : mode
+      if (!normalized) {
+        if (draftAccess.savedValid) setAccessDraft({ key: accessKey, override: true, mode: 'native' })
+        else setAccessDraft({ key: '', override: false, mode: '' })
+      } else if (draftAccess.savedValid && normalized === (profile.DefaultAccess || '')) {
+        setAccessDraft({ key: '', override: false, mode: '' })
+      } else {
+        setAccessDraft({ key: accessKey, override: true, mode: normalized })
+      }
       return
     }
     lock(true)
@@ -566,7 +603,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     !canResume
       ? probe.error || installation?.Reason || '当前安装无法恢复原线程，本地历史仍可查看。'
       : ''
-  const alert = error || nativeNotice || (!routine && sessionNotice) || unavailable
+  const alert =
+    error || unsupportedAccessNotice || nativeNotice || (!routine && sessionNotice) || unavailable
   const directory = session?.Directory || project?.Directory || ''
   const state = session?.State ?? ''
   const queue = session?.Queue ?? []
@@ -829,7 +867,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   function selectThread(pid: string, sid: string) {
     memory.project = pid
     requestedWarm.current = sid !== id ? sid : ''
-    setAccessDraft({ key: '', mode: '' })
+    setAccessDraft({ key: '', override: false, mode: '' })
     memory.session = sid
     selectProject(pid)
     select(sid)
@@ -960,7 +998,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           ObservedSeq: session?.Seq,
           ProjectID: projectID,
           Isolated: action === 'new' && isolated,
-          Access: action === 'new' && draftMode ? draftMode : undefined,
+          Access: action === 'new' && draftAccess.commandAccess ? draftAccess.commandAccess : undefined,
           Agent: agentId,
           Model: action === 'new' ? model : '',
           ...(include && action !== 'steer' && effort
@@ -982,7 +1020,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         const nextKey = JSON.stringify([projectID + '/' + next, agentId, program, effortModel])
         setLevels((old) => ({ ...old, [nextKey]: effort }))
       }
-      if (action === 'new') isolate(false)
+      if (action === 'new') {
+        isolate(false)
+        setAccessDraft({ key: '', override: false, mode: '' })
+      }
       if (include) {
         refs.splice(0)
         refreshRefs((n) => n + 1)
@@ -1211,7 +1252,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     connected={connected}
                     agent={settings}
                     pick={() => void sync.folder()}
-                    local={() => local && pick(local.ID)}
+                    local={() => void openDefaultDirectory()}
                   />
                 )}
               </div>
@@ -1866,6 +1907,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                       agentLabel={agentLabel}
                       modes={installation?.AccessModes}
                       draftMode={draftMode}
+                      savedDefault={draftAccess.savedValid ? profile.DefaultAccess : ''}
+                      overridden={draftAccess.overridden}
                       busy={busy}
                       choose={changeAccess}
                       blocked={

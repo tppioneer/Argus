@@ -12,7 +12,7 @@ func TestNativeHistoryLink(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	r := nativeRow{project: s.projects[0], info: agent.Installation{Agent: "opencode-acp", Path: "fixture"}, namespace: "store", profile: "profile", thread: "native01", coverage: "full", title: "讨论", items: []Item{{ID: "one", Role: "user", Text: "继续", State: "recorded"}}}
+	r := nativeRow{project: useDefaultProject(t, s), info: agent.Installation{Agent: "opencode-acp", Path: "fixture"}, namespace: "store", profile: "profile", thread: "native01", coverage: "full", title: "讨论", items: []Item{{ID: "one", Role: "user", Text: "继续", State: "recorded"}}}
 	id, e := s.bindNative(r, "", 0)
 	if e != nil {
 		t.Fatal(e)

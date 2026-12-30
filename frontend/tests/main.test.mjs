@@ -1202,3 +1202,80 @@ test('Codex 续聊按原顺序显示多项问答并保留原始记录', () => {
   assert.deepEqual(codexReply('codex', JSON.parse(JSON.stringify(item))), expected)
   assert.equal(item.Text, Text)
 })
+
+test('同步会话首次打开去重与单项目 Codex 合并展示', async () => {
+  const { projectEntries, showSourceGroups } = await import('../dist/client/subscriptions.js')
+  const rows = projectEntries(
+    'p1',
+    [
+      {
+        ID: 's1',
+        IndexID: 'idx-1',
+        ProjectID: 'p1',
+        Title: '原会话',
+        Archived: false,
+        Activity: 200,
+        Seq: 2,
+        Installation: { Agent: 'codex' },
+      },
+    ],
+    [{ ID: 'idx-1', Session: '', Agent: 'codex', Title: '原会话', Project: 'p1', Updated: 100, Fresh: false }],
+  )
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].id, 's1')
+  assert.equal(rows[0].meta.ID, 'idx-1')
+
+  const singleCodex = [
+    { Token: 't1', Agent: 'codex', Label: 'Argus', Kind: 'native', Origin: 'project:a', Count: 0, Selected: false },
+    { Token: 't2', Agent: 'codex', Label: '未关联 Codex 项目的会话', Kind: 'unassigned', Origin: 'unassigned', Count: 3, Selected: false },
+  ]
+  assert.equal(showSourceGroups('codex', singleCodex), false)
+  const sharedCodex = [
+    ...singleCodex,
+    { Token: 't3', Agent: 'codex', Label: 'Argus Docs', Kind: 'native', Origin: 'project:b', Count: 2, Selected: false },
+  ]
+  assert.equal(showSourceGroups('codex', sharedCodex), true)
+})
+
+test('新建会话默认权限继承、单次覆盖与各 Agent 能力判定', async () => {
+  const { accessLabel, resolveDraftAccess, supportsYolo, yoloExclusionReason } = await import(
+    '../dist/client/access.js'
+  )
+  const agy = {
+    Agent: 'agy',
+    AccessModes: ['default', 'accept-edits', 'auto', 'plan', 'yolo'],
+    Features: { SessionAccess: true },
+  }
+  const open = {
+    Agent: 'opencode-acp',
+    AccessModes: ['default', 'auto'],
+    Features: { SessionAccess: true },
+  }
+  assert.equal(supportsYolo(agy, 'agy'), true)
+  assert.equal(supportsYolo(open, 'opencode-acp'), false)
+  assert.match(yoloExclusionReason(open, 'opencode-acp'), /自动审批/)
+  assert.equal(accessLabel('agy', 'auto'), '自动')
+  assert.equal(accessLabel('agy', 'yolo'), '完全访问（YOLO）')
+  assert.equal(accessLabel('zcode', 'build'), '变更前确认')
+
+  const inherited = resolveDraftAccess({
+    agent: 'agy',
+    installation: agy,
+    savedDefault: 'yolo',
+    override: false,
+    overrideMode: '',
+  })
+  assert.equal(inherited.effective, 'yolo')
+  assert.equal(inherited.commandAccess, 'yolo')
+
+  const overridden = resolveDraftAccess({
+    agent: 'agy',
+    installation: agy,
+    savedDefault: 'yolo',
+    override: true,
+    overrideMode: 'native',
+  })
+  assert.equal(overridden.effective, '')
+  assert.equal(overridden.commandAccess, 'native')
+  assert.equal(overridden.overridden, true)
+})

@@ -39,6 +39,7 @@ type Installation struct {
 	ContextWindows  map[string]int64    `json:",omitempty"`
 	Reasoning       map[string][]string `json:",omitempty"`
 	AccessModes     []string            `json:",omitempty"`
+	AccessIssue     string              `json:",omitempty"`
 	// A native session can have a different catalog than a newly opened one.
 	SessionModels bool `json:",omitempty"`
 	// Optional diagnostics for adapters that manage an isolated profile.

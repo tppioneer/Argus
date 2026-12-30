@@ -8,12 +8,15 @@ import (
 	"errors"
 	"os"
 	"os/exec"
-
+	"slices"
 	"strings"
 
 	"time"
 )
 
+func agySupportsYOLO(help string) bool {
+	return slices.Contains(strings.Fields(help), "--dangerously-skip-permissions")
+}
 func agyCommand(ctx context.Context, path, dir string) *exec.Cmd {
 	cmd := agentCommand(ctx, path, "acp")
 	cmd.Dir = dir
@@ -72,6 +75,14 @@ func inspectAgy(ctx context.Context, i agent.Installation) agent.Installation {
 	// Reuse the empty readiness session. Never send /usage as a user turn.
 	probeACPEfforts(c, data, &i, nil)
 	_, _, i.AccessModes = data.agyModes()
+	if agySupportsYOLO(help) {
+		if !slices.Contains(i.AccessModes, "yolo") {
+			i.AccessModes = append(i.AccessModes, "yolo")
+		}
+		i.AccessIssue = ""
+	} else {
+		i.AccessIssue = "当前 Antigravity CLI 不支持 --dangerously-skip-permissions（不以自动模式替代）"
+	}
 	i.SetupStage = "ready"
 	i.Reason = ""
 	return i

@@ -39,7 +39,7 @@ func runAgyConversation(t *testing.T, action string) {
 		return cmd
 	}
 	s.catalog = agent.New(agyFixture{})
-	c := Command{Effort: "high", EffortModel: "fixture", Access: "auto", Program: os.Args[0], Agent: "agy", ID: uid(), Action: "new", Text: "please review", Directory: s.directory, ProjectID: s.projects[0].ID, ReadPath: "sum.js"}
+	c := Command{Effort: "high", EffortModel: "fixture", Access: "auto", Program: os.Args[0], Agent: "agy", ID: uid(), Action: "new", Text: "please review", Directory: s.directory, ProjectID: useDefaultProject(t, s).ID, ReadPath: "sum.js"}
 	if err := os.WriteFile(filepath.Join(s.directory, "sum.js"), []byte("// sum"), 0600); err != nil {
 		t.Fatal(err)
 	}

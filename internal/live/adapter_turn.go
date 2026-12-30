@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -79,6 +80,7 @@ type nativeTurn struct {
 	command    string
 	effort     string
 	access     string
+	yolo       bool
 
 	nativeWorkspace                                     bool
 	private                                             bool
@@ -119,7 +121,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 		}
 		break
 	}
-	ordinary := !a.Planner && a.TaskID == "" && a.BatchID == "" && a.WorkerAccess == "" && !a.shipping() && a.change() == nil
+	ordinary := !a.Planner && a.TaskID == "" && a.BatchID == "" && a.WorkerAccess == "" && a.coordinator == nil && !a.shipping() && a.change() == nil
 	ctx, cancel := n.trace.turnContext(n.agent == "agy" && ordinary)
 	a.checkCancel = cancel
 	if ordinary && allowsAccess(a.Installation, a.accessChoice) {
@@ -327,6 +329,16 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 			return "", e
 		}
 	}
+	if n.agent == "agy" && n.access == "yolo" {
+		if n.worker || n.controller != nil {
+			return "", errAccessReceipt
+		}
+		access, e = agyYOLOAccess(ctx, cmd, n.program, s.connection != nil)
+		if e != nil {
+			return "", e
+		}
+		n.yolo = true
+	}
 	if s.connection != nil {
 		cmd = s.connection(ctx, n)
 	}
@@ -426,9 +438,11 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	}
 	switch n.agent {
 	case "agy":
-		access, e = data.applyAgy(c, n.thread, n.access)
-		if e != nil {
-			return "", e
+		if n.access != "yolo" {
+			access, e = data.applyAgy(c, n.thread, n.access)
+			if e != nil {
+				return "", e
+			}
 		}
 	case "opencode-acp":
 		access = openAccess(n.access)
@@ -451,8 +465,13 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	a.Access = access
 	setLevels(&a.Installation, n.model, data.effort().levels)
 	if n.agent == "agy" {
-		_, _, a.Installation.AccessModes = data.agyModes()
-		a.Installation.Features.SessionAccess = len(a.Installation.AccessModes) > 1
+		hadYolo := slices.Contains(a.Installation.AccessModes, "yolo")
+		_, _, modes := data.agyModes()
+		if hadYolo && !slices.Contains(modes, "yolo") {
+			modes = append(modes, "yolo")
+		}
+		a.Installation.AccessModes = modes
+		a.Installation.Features.SessionAccess = len(modes) > 1 || hadYolo
 	}
 	if binding.SessionModels {
 		a.Provider = provider

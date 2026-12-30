@@ -134,7 +134,7 @@ func TestBotNativeGrants(t *testing.T) {
 	}
 	defer Close(s)
 	s.DiscoverAgents()
-	p := s.projects[0].ID
+	p := useDefaultProject(t, s).ID
 	rows, e := s.BotToolCatalog(p, "codex", exe, "tracker")
 	if e != nil || len(rows) != 1 || len(rows[0].Tools) != 3 {
 		t.Fatal(e, rows)
@@ -240,7 +240,7 @@ func TestDshController(t *testing.T) {
 	if e != nil || len(programs) == 0 || !programs[0].Usable() {
 		t.Fatal(e, programs)
 	}
-	bot := ProjectBot{Name: "巡检", ProjectID: s.projects[0].ID, Program: programs[0].Path, HostAgent: "dsh"}
+	bot := ProjectBot{Name: "巡检", ProjectID: useDefaultProject(t, s).ID, Program: programs[0].Path, HostAgent: "dsh"}
 	bot.Tools = []BotTool{{"tracker", "list_mrs", sourcesForBot(bot)["tracker"].Source}}
 	bot, e = s.SaveBot(bot)
 	if e != nil {

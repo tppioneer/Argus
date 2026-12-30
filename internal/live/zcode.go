@@ -358,6 +358,50 @@ func (p *zPeer) connect(dir, thread, expected, want string) (zSnapshot, error) {
 	snap.Runtime.EventSeq = sub.EventSeq
 	return snap, nil
 }
+
+// Verify session/setMode and session/subscribe permission snapshots on an
+// isolated deferred probe session without sending prompts or running tools.
+func (p *zPeer) probeAccessModes(dir string, snap zSnapshot) ([]string, string) {
+	thread := snap.Session.SessionID
+	initial := snap.Settings.Permission.Mode
+	if snap.Protocol.Name != "ZCode Protocol" || snap.Protocol.Version != 1 || thread == "" || initial == "" || !samePath(snap.Session.Workspace.WorkspacePath, dir) {
+		return nil, "无法确认 ZCode 会话权限协议，暂不支持开启完全访问（YOLO）"
+	}
+	switchMode := func(target string, cur zSnapshot) (zSnapshot, bool) {
+		rev := cur.Runtime.StateRevision
+		var changed zSnapshot
+		if err := p.call("session/setMode", object{"sessionId": thread, "mode": target, "expectedRevision": rev}, &changed); err != nil {
+			return cur, false
+		}
+		if changed.Session.SessionID != thread || changed.Settings.Permission.Mode != target || changed.Runtime.StateRevision <= rev {
+			return cur, false
+		}
+		var sub struct {
+			SessionID string
+			EventSeq  int64
+			Snapshot  *zSnapshot
+		}
+		if err := p.call("session/subscribe", object{"sessionId": thread, "afterSeq": changed.Runtime.EventSeq, "includeSnapshot": true, "deliveryKind": "desktop-continuous"}, &sub); err != nil {
+			return cur, false
+		}
+		if sub.SessionID != thread || sub.Snapshot == nil || sub.Snapshot.Settings.Permission.Mode != target || sub.EventSeq < changed.Runtime.EventSeq {
+			return cur, false
+		}
+		return *sub.Snapshot, true
+	}
+	afterYolo, ok := switchMode("yolo", snap)
+	if !ok {
+		return nil, "当前 ZCode 版本未确认完全访问（YOLO）权限切换，已保持原端默认权限"
+	}
+	restore := "build"
+	if initial == "build" || initial == "guarded" || initial == "plan" {
+		restore = initial
+	}
+	if _, ok = switchMode(restore, afterYolo); !ok {
+		return nil, "当前 ZCode 版本未确认恢复默认权限，暂不支持切换权限"
+	}
+	return []string{"default", "build", "guarded", "plan", "yolo"}, ""
+}
 func inspectZ(ctx context.Context, i agent.Installation) agent.Installation {
 	if zDesktopLayout(i.Path) {
 		return inspectZDesktop(ctx, i)
@@ -405,6 +449,7 @@ func inspectZ(ctx context.Context, i agent.Installation) agent.Installation {
 	}
 	i.Tools = "原生权限 · 支持任务工具"
 	i.Features = agent.Features{WorkerTools: true, ModelSwitch: catalog.Features.ModelSwitch, Text: true, Stream: true, ReadOnly: true, Resume: true, Interrupt: true, Questions: true, Queue: true}
+	i.AccessModes, i.AccessIssue = z.probeAccessModes(dir, snap)
 	applyCapabilities(&i, catalog)
 	i.Reason = ""
 	return i

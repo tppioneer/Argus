@@ -3,11 +3,19 @@ import { nativeAgents, usable, type Installation } from '../client/capabilities.
 import { AgentIcon } from './Agent.js'
 import { host } from '../client/projectBots.js'
 import { programNames, type AgentSettings } from './AgentHistory.js'
+import {
+  accessDescriptions,
+  accessLabel,
+  supportsYolo,
+  yoloExclusionReason,
+  yoloModeFor,
+} from '../client/access.js'
 import { useEffect, useState } from 'react'
-import { ArrowRight, Check, RefreshCw, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Check, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react'
 import type { Snapshot } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
 import { CopyInstallPrompt, InstallationHelp } from './CopyInstallPrompt.js'
+import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
 import { CodexIcon } from './Workspace.js'
 import brand from './Argus.svg'
@@ -258,6 +266,12 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
   const [note, tell] = useState('')
   const [models, choose] = useState<Record<string, string>>({})
   const [connected, setConnected] = useState<string[]>()
+  const [yoloEnabled, setYoloEnabled] = useState(false)
+  const [confirmedYolo, setConfirmedYolo] = useState<Record<string, string>>({})
+  const [yoloReview, setYoloReview] = useState<{
+    eligible: { agent: string; product: string; name: string; mode: string; modeLabel: string; impact: string }[]
+    excluded: { agent: string; name: string; reason: string }[]
+  }>()
   async function inspect(id: string, force: boolean) {
     const [candidate] = await nativeAgents.scan(id, '', force)
     if (id === 'opencode' && (!candidate || !usable(candidate))) {
@@ -265,6 +279,65 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
       if (other && usable(other)) return other
     }
     return candidate
+  }
+  async function toggleYolo() {
+    if (checking || loading || !selection.length) return
+    if (yoloEnabled) {
+      setYoloEnabled(false)
+      setConfirmedYolo({})
+      return
+    }
+    check(true)
+    tell('')
+    try {
+      const scans = await Promise.all(selection.map((id) => inspect(id, false)))
+      found((items) =>
+        items.map((item) => {
+          const idx = selection.indexOf(item.Agent)
+          const info = idx >= 0 ? scans[idx] : undefined
+          return info ? { ...info, Agent: item.Agent } : item
+        }),
+      )
+      const eligible: NonNullable<typeof yoloReview>['eligible'] = []
+      const excluded: NonNullable<typeof yoloReview>['excluded'] = []
+      for (let i = 0; i < selection.length; i++) {
+        const id = selection[i]!
+        const info = scans[i]
+        const product = id.replace(/-acp$/, '')
+        const name = programNames[product] || programNames[id] || id
+        if (!info || !usable(info)) {
+          excluded.push({
+            agent: id,
+            name,
+            reason: info?.Reason || '当前安装暂不可用，请先检查登录与配置',
+          })
+          continue
+        }
+        const channel = info.Agent
+        if (supportsYolo(info, channel)) {
+          const mode = yoloModeFor(channel)
+          eligible.push({
+            agent: id,
+            product,
+            name,
+            mode,
+            modeLabel: accessLabel(channel, mode),
+            impact: accessDescriptions(channel)[mode] || '自动批准工具权限并减少确认',
+          })
+        } else {
+          excluded.push({
+            agent: id,
+            name,
+            reason: yoloExclusionReason(info, channel),
+          })
+        }
+      }
+      setYoloReview({ eligible, excluded })
+    } catch {
+      tell('无法核对所选 Agent 的权限能力，请重试。')
+    } finally {
+      check(false)
+    }
   }
   async function preview(id: string) {
     check(true)
@@ -298,9 +371,14 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
           const picked = ready.includes(item.Agent)
           const current = scans[selection.indexOf(item.Agent)]
           const model = models[item.Agent]
+          const savedMode =
+            picked && yoloEnabled && confirmedYolo[id] && current && supportsYolo(current, current.Agent)
+              ? confirmedYolo[id]
+              : ''
           Products[id] = {
             ...Products[id],
             Disconnected: !picked,
+            DefaultAccess: savedMode,
             ...(model && current?.Models?.includes(model) ? { Default: model } : {}),
           }
         }
@@ -469,6 +547,38 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
             {note}
           </p>
         )}
+        <div className="sc-auto sc-yolo">
+          <div className="sc-symbol">
+            {yoloEnabled ? <ShieldAlert /> : <ShieldCheck />}
+          </div>
+          <div>
+            <b>为所选 Agent 一键开启完全访问 / YOLO</b>
+            <small>
+              {yoloEnabled
+                ? (() => {
+                    const active = Object.keys(confirmedYolo).filter((pid) =>
+                      selection.some((s) => s.replace(/-acp$/, '') === pid),
+                    )
+                    return active.length
+                      ? '已确认：' +
+                          active.map((pid) => programNames[pid] || pid).join('、') +
+                          '（仅影响新建普通会话，可在设置中关闭）'
+                      : '当前已选列表中无已确认的 Agent，关闭后重新开启可重新核对。'
+                  })()
+                : '默认关闭。未开启时新建会话沿用各 Agent 的原生默认策略。'}
+            </small>
+          </div>
+          <button
+            role="switch"
+            aria-label="为所选 Agent 一键开启完全访问 / YOLO"
+            aria-checked={yoloEnabled}
+            disabled={checking || loading || !selection.length}
+            className="sc-switch sc-right"
+            onClick={() => void toggleYolo()}
+          >
+            <i />
+          </button>
+        </div>
         <div className="sc-helpers">
           <ShieldCheck />
           列表同步仅获取会话摘要，打开后加载正文。
@@ -477,6 +587,8 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
             disabled={checking || loading}
             onClick={() => {
               choose({})
+              setYoloEnabled(false)
+              setConfirmedYolo({})
               rescan(generation + 1)
             }}
           >
@@ -484,6 +596,69 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
           </button>
           <InstallationHelp />
         </div>
+        {yoloReview && (
+          <Dialog
+            title="为所选 Agent 一键开启完全访问 / YOLO？"
+            busy={checking}
+            close={() => setYoloReview(undefined)}
+          >
+            <div className="access-confirm sc-yolo-confirm">
+              {yoloReview.eligible.length > 0 ? (
+                <>
+                  <p>以下已选 Agent 将在新建普通会话时默认启用完全访问 / YOLO：</p>
+                  <ul className="sc-yolo-list">
+                    {yoloReview.eligible.map((item) => (
+                      <li key={item.product}>
+                        <strong>
+                          {item.name} · {item.modeLabel}
+                        </strong>
+                        <span>{item.impact}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p>当前所选 Agent 均不支持批量开启完全访问 / YOLO，将保持原生默认策略。</p>
+              )}
+              {yoloReview.excluded.length > 0 && (
+                <>
+                  <p>以下已选 Agent 不纳入批量开启：</p>
+                  <ul className="sc-yolo-list muted">
+                    {yoloReview.excluded.map((item) => (
+                      <li key={item.agent}>
+                        <strong>{item.name}</strong>
+                        <span>{item.reason}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              <p>
+                开启后，新建普通会话可能读写工作区外文件、执行命令或减少确认（系统沙箱、组织限制和显式拒绝规则仍可能生效）。仅影响之后在
+                Argus 新建的普通会话，不改变已有会话、历史续聊、Bot 子任务，也不修改各 Agent
+                自身的全局配置。
+              </p>
+            </div>
+            <footer>
+              <button data-initial-focus onClick={() => setYoloReview(undefined)}>
+                取消
+              </button>
+              <button
+                className="primary"
+                disabled={!yoloReview.eligible.length}
+                onClick={() => {
+                  const next: Record<string, string> = {}
+                  for (const item of yoloReview.eligible) next[item.product] = item.mode
+                  setConfirmedYolo(next)
+                  setYoloEnabled(true)
+                  setYoloReview(undefined)
+                }}
+              >
+                确认开启
+              </button>
+            </footer>
+          </Dialog>
+        )}
         <div className="sc-foot">
           <button className="sc-link" disabled={checking} onClick={() => finish([])}>
             稍后设置

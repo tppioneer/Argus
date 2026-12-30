@@ -20,6 +20,9 @@ import {
   names,
   ids,
   relative,
+  showSourceGroups,
+  unassignedCodexLabel,
+  unassignedCodexHint,
 } from '../client/subscriptions.js'
 import { host } from '../client/projectBots.js'
 import { livePort } from '../client/live.js'
@@ -82,12 +85,22 @@ export function SyncPicker({
       const first = res.Projects?.[0]
       if (detail && first) {
         enable(first.Auto)
-        expand([first.Directory + 'codex'])
-        select(
-          (first.Sources ?? [])
-            .filter((x) => x.Selected || !first.ID || !project)
-            .map((s) => s.Token),
-        )
+        const list = first.Sources ?? []
+        const codexParts = list.filter((s) => s.Agent === 'codex')
+        expand(showSourceGroups('codex', codexParts) ? [first.Directory + 'codex'] : [])
+        const initial: string[] = []
+        for (const a of ids(list)) {
+          const parts = list.filter((s) => s.Agent === a)
+          if (!showSourceGroups(a, parts)) {
+            if (!first.ID || !project || parts.some((x) => x.Selected))
+              initial.push(...parts.map((s) => s.Token))
+          } else {
+            initial.push(
+              ...parts.filter((x) => x.Selected || !first.ID || !project).map((s) => s.Token),
+            )
+          }
+        }
+        select(initial)
       }
     }
     void query()
@@ -126,7 +139,8 @@ export function SyncPicker({
     return ids(list).map((a) => {
       const parts = list.filter((s) => s.Agent === a),
         key = p.Directory + a,
-        opened = expanded.includes(key),
+        grouped = showSourceGroups(a, parts),
+        opened = grouped && expanded.includes(key),
         n = picked(parts).length
       return (
         <div className="sc-source" key={key}>
@@ -136,31 +150,37 @@ export function SyncPicker({
               <AgentIcon id={a} />
               {names[a]}
             </b>
-            {parts.length > 1 ? (
+            {grouped ? (
               <button className="sc-link" onClick={() => toggle(key)}>
                 {parts.length} 个原生分组 {opened ? <ChevronUp /> : <ChevronDown />}
               </button>
-            ) : (
+            ) : a !== 'codex' ? (
               <small>
                 {parts[0]?.Kind === 'native' ? '原生项目 · ' : ''}
                 {parts[0]?.Label}
               </small>
-            )}
+            ) : null}
             <small className="sc-right">
-              {n && n !== parts.length ? count(picked(parts)) + ' / ' : ''}
+              {grouped && n && n !== parts.length ? count(picked(parts)) + ' / ' : ''}
               {count(parts)} 条
             </small>
           </div>
           {opened &&
-            parts.length > 1 &&
-            parts.map((s) => (
-              <div className="sc-group" key={s.Token}>
-                <CornerDownRight />
-                {box([s], s.Label)}
-                {s.Label}
-                <small className="sc-right">{s.Count} 条</small>
-              </div>
-            ))}
+            parts.map((s) => {
+              const unassigned = s.Kind === 'unassigned'
+              const label = unassigned ? unassignedCodexLabel : s.Label
+              return (
+                <div className="sc-group-wrap" key={s.Token}>
+                  <div className="sc-group" title={unassigned ? unassignedCodexHint : undefined}>
+                    <CornerDownRight />
+                    {box([s], label)}
+                    <span>{label}</span>
+                    <small className="sc-right">{s.Count} 条</small>
+                  </div>
+                  {unassigned && <p className="sc-group-hint">{unassignedCodexHint}</p>}
+                </div>
+              )
+            })}
         </div>
       )
     })

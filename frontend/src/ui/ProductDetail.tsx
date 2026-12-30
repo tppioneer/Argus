@@ -10,6 +10,7 @@ export type ProductModels = {
   Extra?: Record<string, string> | null
   Disconnected?: boolean
   Default?: string
+  DefaultAccess?: string
   Disabled?: string[] | null
 }
 export function toggleModel(profile: ProductModels, model: string, active: boolean): ProductModels {
@@ -34,6 +35,7 @@ export function ProductDetail({
   back,
   update,
   disconnect,
+  access,
   children,
 }: {
   id: string
@@ -46,6 +48,7 @@ export function ProductDetail({
   back: () => void
   update: (profile: ProductModels) => void
   disconnect?: () => void
+  access?: ReactNode
   children?: ReactNode
 }) {
   const jump = useContext(ToolNavigation)
@@ -77,6 +80,7 @@ export function ProductDetail({
           </button>
         )}
       </div>
+      {access}
       <h3>
         可用模型{' '}
         <span>

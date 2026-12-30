@@ -50,6 +50,7 @@ func TestWorkerDelivery(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer Close(s)
+	useDefaultProject(t, s)
 	d, err := s.SaveBotDeliveryDefaults(s.projects[0].ID, 0, DeliveryDefaults{Method: "mr", Pattern: "fix/{task-id}", Target: "develop", Sync: true})
 	if err != nil {
 		t.Fatal(err)

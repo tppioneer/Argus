@@ -12,7 +12,7 @@ func listOrigins(call codexRPC, supported bool, scope []Project) codexCatalog {
 	if !supported {
 		return nil
 	}
-	out := codexCatalog{"": {Key: "unassigned", Name: "未分配项目"}}
+	out := codexCatalog{"": {Key: "unassigned", Name: "未关联 Codex 项目的会话"}}
 	params := object{"limit": 100}
 	seen := map[string]bool{}
 	for {

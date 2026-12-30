@@ -108,7 +108,7 @@ func TestRemoveAndReAddSubscribedProject(t *testing.T) {
 		t.Fatal(err)
 	}
 	snap, err := s.Snapshot()
-	if err != nil || len(snap.Projects) != 1 || len(snap.Sessions) != 0 {
+	if err != nil || len(snap.Projects) != 0 || len(snap.Sessions) != 0 {
 		t.Fatal("removed membership", err)
 	}
 	view, err := s.SubscriptionState()

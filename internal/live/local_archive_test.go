@@ -13,7 +13,7 @@ func TestLocalArchiveAndRestore(t *testing.T) {
 	}
 	s, e := open(root, nil)
 	check(e)
-	p := s.projects[0]
+	p := useDefaultProject(t, s)
 	var ids, keys []string
 	for _, title := range []string{"搜索条件", "发布计划"} {
 		a := newSession()

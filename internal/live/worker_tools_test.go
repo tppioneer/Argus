@@ -98,7 +98,7 @@ func codexWorkerScenario(t *testing.T, image string) {
 			}
 		}
 	}
-	bot := ProjectBot{ID: uid(), Name: "修复", ProjectID: s.projects[0].ID, Program: exe, Revision: 1}
+	bot := ProjectBot{ID: uid(), Name: "修复", ProjectID: useDefaultProject(t, s).ID, Program: exe, Revision: 1}
 	if _, err = s.db.Exec("INSERT INTO project_bots VALUES(?,?,?,?)", bot.ID, bot.ProjectID, 1, string(encode(bot))); err != nil {
 		t.Fatal(err)
 	}

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { ShieldAlert, ShieldCheck } from 'lucide-react'
 import { host } from '../client/projectBots.js'
 import { HistoryOptions, type ProductModels } from './ProductDetail.js'
 import { LiveModels, type Pool } from './LiveModels.js'
@@ -6,6 +8,16 @@ import type { LiveSession } from '../client/live.js'
 import { ProductCenter, type Product } from './ProductCenter.js'
 import { InstallationPanel, diagnosticLabel } from './AgentCapabilities.js'
 import { usable, useInstallation } from '../client/capabilities.js'
+import { Dialog } from './Controls.js'
+import { Dropdown } from './Dropdown.js'
+import {
+  accessDescriptions,
+  accessLabel,
+  accessModeList,
+  isRiskyMode,
+  isYoloMode,
+  supportsAccessMode,
+} from '../client/access.js'
 type Probe = ReturnType<typeof useInstallation>
 export type AgentSettings = {
   Products?: Record<string, ProductModels> | null
@@ -64,6 +76,13 @@ export function AgentHistory({
   }
 
   const [login, set] = useState('')
+  const [pendingAccess, setPendingAccess] = useState<{
+    id: string
+    channel: string
+    title: string
+    mode: string
+    apply: () => void
+  }>()
   useEffect(() => set(''), [codex.info?.Path])
   async function importHistory() {
     try {
@@ -132,6 +151,76 @@ export function AgentHistory({
           : {}),
       })
     const title = programNames[id]!
+    const channel = info?.Agent || id
+    const savedAccess = profile.DefaultAccess || ''
+    const savedAccessSupported =
+      !savedAccess || !connected || supportsAccessMode(info, channel, savedAccess)
+    const descriptions = accessDescriptions(channel)
+    const accessChoices = accessModeList(channel, info?.AccessModes, true).map((value) => ({
+      value: value || 'native',
+      label: accessLabel(channel, value),
+      description: descriptions[value || (channel === 'agy' ? 'native' : 'default')] || '',
+      icon: isRiskyMode(value) ? <ShieldAlert size={15} /> : <ShieldCheck size={15} />,
+    }))
+    const accessSection = (
+      <section className="product-access">
+        <h3>新建会话默认权限</h3>
+        <div className="pref-group">
+          <div className="pref-row">
+            <div>
+              <strong>新会话默认权限</strong>
+              <small>
+                仅影响之后新建的普通会话，不改变已有会话、历史续聊、Bot 子任务或原端全局配置。
+              </small>
+            </div>
+            {connected && info?.Features.SessionAccess && accessChoices.length > 1 ? (
+              <Dropdown
+                label={title + ' 新建会话默认权限'}
+                heading="新建会话默认权限"
+                placement="floating"
+                busy={false}
+                value={savedAccess && savedAccessSupported ? savedAccess : 'native'}
+                options={accessChoices}
+                select={(v) => {
+                  const next = v === 'native' ? '' : v
+                  if (isYoloMode(next) && next !== savedAccess) {
+                    setPendingAccess({
+                      id,
+                      channel,
+                      title,
+                      mode: next,
+                      apply: () => update({ ...profile, DefaultAccess: next }),
+                    })
+                  } else {
+                    update({ ...profile, DefaultAccess: next })
+                  }
+                }}
+              />
+            ) : (
+              <span className="product-access-readonly">
+                {probe.loading ? '检测中…' : '由 Agent 管理权限'}
+              </span>
+            )}
+          </div>
+        </div>
+        {savedAccess && connected && !savedAccessSupported && (
+          <p className="pref-note access-warning" role="alert">
+            当前安装不支持已保存的默认权限「{accessLabel(channel, savedAccess)}」。
+            {info?.AccessIssue ? info.AccessIssue + '。' : ''}新建会话将沿用原生默认策略。
+            <button
+              type="button"
+              className="link"
+              onClick={() => update({ ...profile, DefaultAccess: '' })}
+            >
+              恢复默认
+            </button>
+          </p>
+        )}
+        {connected && !savedAccess && info?.AccessIssue && (
+          <p className="product-note">{info.AccessIssue}</p>
+        )}
+      </section>
+    )
     return {
       id,
       title,
@@ -141,6 +230,9 @@ export function AgentHistory({
       current: id === 'opencode' ? form.OpenModel || models[0] : info?.DefaultModel,
       source: secondary?.info?.ModelIssue || info?.ModelIssue || info?.ModelSource,
       ready,
+      accessBadge:
+        savedAccess && savedAccessSupported ? accessLabel(channel, savedAccess) : undefined,
+      access: accessSection,
       update,
       status: probe.loading
         ? '检测中'
@@ -206,6 +298,7 @@ export function AgentHistory({
     }
   })
   return (
+    <>
     <ProductCenter
       catalogTarget={catalogTarget}
       products={products}
@@ -239,6 +332,43 @@ export function AgentHistory({
         })
       }}
     />
+    {pendingAccess &&
+      createPortal(
+        <Dialog
+          title={'默认启用 ' + accessLabel(pendingAccess.channel, pendingAccess.mode) + '？'}
+          busy={false}
+          close={() => setPendingAccess(undefined)}
+        >
+          <div className="access-confirm">
+            <strong>
+              {pendingAccess.title} · {accessLabel(pendingAccess.channel, pendingAccess.mode)}
+            </strong>
+            <p>
+              {(accessDescriptions(pendingAccess.channel)[pendingAccess.mode] || '') + '。'}
+            </p>
+            <p>
+              开启后，之后新建的 {pendingAccess.title} 普通会话将默认使用该权限，可能读写工作区外文件、执行命令或减少确认。不会影响已有会话、历史续聊、Bot
+              子任务、其他 Agent 或原端全局配置，发送前也可单次改回默认权限。
+            </p>
+          </div>
+          <footer>
+            <button data-initial-focus onClick={() => setPendingAccess(undefined)}>
+              取消
+            </button>
+            <button
+              className="primary"
+              onClick={() => {
+                pendingAccess.apply()
+                setPendingAccess(undefined)
+              }}
+            >
+              确认启用
+            </button>
+          </footer>
+        </Dialog>,
+        document.body,
+      )}
+    </>
   )
 }
 

@@ -38,6 +38,7 @@ export type Installation = {
   ContextWindows?: Record<string, number>
   Reasoning?: Record<string, string[]>
   AccessModes?: string[]
+  AccessIssue?: string
   SessionModels?: boolean
   SetupStage?: 'cli' | 'profile' | 'protocol' | 'session' | 'models' | 'ready'
   LoginAction?: 'unified' | 'profile'

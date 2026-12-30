@@ -124,9 +124,13 @@
   background: transparent;
 }
 .window .composer .add-next + .guide {
-  background: var(--accent);
-  color: white;
+  background: var(--argus-action-fill);
+  color: var(--argus-primary-foreground);
   border-color: transparent;
+  font-weight: 550;
+}
+.window .composer .add-next + .guide:enabled:hover {
+  background: var(--argus-action-hover);
 }
 .window .queued:has(> div > div:only-child) {
   display: flex;
@@ -370,7 +374,10 @@
   align-items: center;
 }
 .window .composer .effort-picker .dropdown-name {
-  max-width: 8em;
+  width: 2em;
+  min-width: 2em;
+  flex: none;
+  text-align: center;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

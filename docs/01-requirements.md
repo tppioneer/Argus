@@ -1,5 +1,9 @@
 # Argus 首版需求与验收清单
 
+## FIX-92 · Windows .207 · 会话体验与新会话默认权限
+
+首次启动不自动注册内部默认目录，仅在用户点击「使用默认目录」后幂等注册。初次设置支持单项目 Codex 合并显示，并可为支持完全访问 / YOLO 的已选 Agent 一次确认开启默认权限；设置页按 Agent 单独维护新会话默认权限，输入框保留单次覆盖。首次打开同步会话仅提示目标行不闪重、深色「立即引导」保持主操作对比度、推理强度文字固定两字宽。[设计](../openspec/changes/fix-92-101/design.md) · [验收](../openspec/changes/fix-92-101/tasks.md)
+
 ## Bot 工具授权 V3.1
 
 每个 Bot 由用户选择原生 MCP 工具。无到期时间，不自动继承或分类。 [技术方案](../openspec/changes/bot-tool-grants/design.md) · [验收](../openspec/changes/bot-tool-grants/tasks.md)

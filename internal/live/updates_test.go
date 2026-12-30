@@ -21,7 +21,7 @@ func TestLiveStreamSuffix(t *testing.T) {
 		}
 	})
 	a := newSession()
-	a.Session = Session{ID: uid(), State: "ready", Directory: s.directory, ProjectID: s.projects[0].ID}
+	a.Session = Session{ID: uid(), State: "ready", Directory: s.directory, ProjectID: useDefaultProject(t, s).ID}
 	save := func() {
 		if e := s.commit(a, nil); e != nil {
 			t.Fatal(e)

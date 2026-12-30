@@ -40,7 +40,7 @@ func TestZCodeSession(t *testing.T) {
 		cmd.Dir = n.root
 		return cmd
 	}
-	c := Command{Model: "local/tiny", Program: os.Args[0], Agent: "zcode", Text: "review", Directory: s.directory, ProjectID: s.projects[0].ID}
+	c := Command{Model: "local/tiny", Program: os.Args[0], Agent: "zcode", Text: "review", Directory: s.directory, ProjectID: useDefaultProject(t, s).ID}
 	act := func(action string) {
 		c.ID = uid()
 		c.Action = action

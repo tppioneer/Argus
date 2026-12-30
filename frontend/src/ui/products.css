@@ -98,6 +98,26 @@
 .product-detail .pref-row {
   padding: 10px 15px;
 }
+.product-access .product-access-readonly {
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.product-access .access-warning {
+  color: var(--argus-warning);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.product-access .access-warning .link {
+  color: var(--accent);
+  font-size: 12px;
+}
+.product-item .access-tag {
+  margin-left: 4px;
+}
 .product-action {
   margin-top: 8px;
 }

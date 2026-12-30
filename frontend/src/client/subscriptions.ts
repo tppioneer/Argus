@@ -6,8 +6,19 @@ export type SyncSource = {
   Agent: string
   Label: string
   Kind: string
+  Origin?: string
   Count: number
   Selected: boolean
+}
+export const unassignedCodexLabel = '未关联 Codex 项目的会话'
+export const unassignedCodexHint =
+  '这些会话的工作目录是当前目录，但 Codex 未提供项目 ID。勾选后会同步到当前目录对应的 Argus 项目。'
+export function showSourceGroups(agent: string, parts: SyncSource[]) {
+  if (agent !== 'codex') return parts.length > 1
+  const projects = new Set(
+    parts.filter((s) => s.Kind === 'native').map((s) => s.Origin || s.Token),
+  )
+  return projects.size > 1
 }
 export type SyncProject = {
   ID: string
@@ -71,11 +82,20 @@ export type Entry = {
   meta?: IndexRow
 }
 export function projectEntries(project: string, all: LiveSession[], index: IndexRow[]) {
-  const linked = new Map(index.map((r) => [r.Session, r]))
+  const linked = new Map<string, IndexRow>()
+  const byIndex = new Map<string, IndexRow>()
+  for (const r of index) {
+    if (r.Session) linked.set(r.Session, r)
+    byIndex.set(r.ID, r)
+  }
+  const opened = new Set<string>()
+  for (const s of all) {
+    if (s.IndexID) opened.add(s.IndexID)
+  }
   const rows: Entry[] = all
     .filter((s) => !s.Archived && (s.ListProjectID || s.ProjectID) === project)
     .map((s) => {
-      const r = linked.get(s.ID)
+      const r = linked.get(s.ID) ?? (s.IndexID ? byIndex.get(s.IndexID) : undefined)
       return {
         id: s.ID,
         agent: s.Installation?.Agent || 'codex',
@@ -86,7 +106,7 @@ export function projectEntries(project: string, all: LiveSession[], index: Index
       }
     })
   for (const r of index)
-    if (!r.Session && (r.ListProjectID || r.Project) === project)
+    if (!r.Session && !opened.has(r.ID) && (r.ListProjectID || r.Project) === project)
       rows.push({ id: r.ID, title: r.Title, agent: r.Agent, date: r.Updated, meta: r })
   return rows.sort((a, b) => b.date - a.date || (b.local?.Seq || 0) - (a.local?.Seq || 0))
 }
@@ -166,8 +186,9 @@ export function useSubscriptions(
     }
   }
   async function complete(id: string) {
-    update(await livePort.snapshot())
-    await read()
+    const [next, sub] = await Promise.all([livePort.snapshot(), host<State>('SubscriptionState')])
+    update(next)
+    set(sub)
     edit(undefined)
     overview(id)
   }
@@ -193,9 +214,9 @@ export function useSubscriptions(
     warn('')
     try {
       const id = await host<string>('OpenIndexed', meta.ID)
-      const next = await livePort.snapshot()
+      const [next, sub] = await Promise.all([livePort.snapshot(), host<State>('SubscriptionState')])
       update(next)
-      await read()
+      set(sub)
       if (serial.current === ticket && focus.current === from) pick(meta.Project, id)
     } catch (reason) {
       if (serial.current === ticket && focus.current === from) {
@@ -235,8 +256,9 @@ export function useSubscriptions(
     warn(message)
   }
   async function reload() {
-    update(await livePort.snapshot())
-    await read()
+    const [next, sub] = await Promise.all([livePort.snapshot(), host<State>('SubscriptionState')])
+    update(next)
+    set(sub)
   }
   return {
     reload,

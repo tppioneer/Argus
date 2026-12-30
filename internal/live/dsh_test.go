@@ -54,7 +54,7 @@ func TestDshAnalysis(t *testing.T) {
 	if e != nil || len(programs) == 0 || !programs[0].Usable() {
 		t.Fatal("DSH discovery", e)
 	}
-	c := Command{Agent: "dsh", Program: programs[0].Path, Directory: s.directory, ProjectID: s.projects[0].ID, Text: "test"}
+	c := Command{Agent: "dsh", Program: programs[0].Path, Directory: s.directory, ProjectID: useDefaultProject(t, s).ID, Text: "test"}
 	if !programs[0].Features.ModelSwitch || !slices.Contains(programs[0].Models, "deepseek-v4-pro") {
 		t.Fatal("DSH ACP catalog", programs[0].Models)
 	}

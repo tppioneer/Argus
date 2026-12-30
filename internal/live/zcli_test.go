@@ -112,7 +112,7 @@ func checkZRuntime(t *testing.T, exe string, desktop bool) {
 		t.Fatal(e, info.Version, info.Protocol, info.Reason)
 	}
 	t.Log(info.Version, info.Protocol, info.DefaultModel)
-	c := Command{Agent: "zcode", Program: exe, Directory: s.directory, ProjectID: s.projects[0].ID, Text: "hello"}
+	c := Command{Agent: "zcode", Program: exe, Directory: s.directory, ProjectID: useDefaultProject(t, s).ID, Text: "hello"}
 	if !info.Features.ModelSwitch || !slices.Contains(info.Models, "local/small") {
 		t.Fatal("ZCode catalog", info.Models)
 	}

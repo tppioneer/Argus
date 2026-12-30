@@ -247,7 +247,7 @@ export function EffortPicker({
               </div>
               {automatic && (
                 <span className="effort-hint">
-                  {options[index]?.description || '按各模型原生设置'} · 不支持时沿用默认
+                  {options[index]?.description || '按各模型原生设置'}
                 </span>
               )}
             </>

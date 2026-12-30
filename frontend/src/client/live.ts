@@ -47,12 +47,13 @@ export type LiveItem = {
   State: string
 }
 export type SessionAccess = {
-  Source?: 'argus' | 'preset' | 'acp' | 'run'
+  Source?: 'argus' | 'preset' | 'acp' | 'run' | 'cli'
   Sandbox: string
   Approval: string
   Native: string
 }
 export type LiveSession = {
+  IndexID?: string
   InstallAdvice?: boolean
   BatchID?: string
   Context?: { Used: number; Capacity: number }

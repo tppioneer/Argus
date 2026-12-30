@@ -56,7 +56,7 @@ func TestFiveTaskIntegration(t *testing.T) {
 	git("add", ".")
 	git("commit", "-m", "five known issues")
 	base := git("rev-parse", "HEAD")
-	b := Batch{ID: uid(), BotID: uid(), ProjectID: s.projects[0].ID, Mode: "verify", State: "running", Authorization: "verify", Sources: names}
+	b := Batch{ID: uid(), BotID: uid(), ProjectID: useDefaultProject(t, s).ID, Mode: "verify", State: "running", Authorization: "verify", Sources: names}
 	if _, e = s.db.Exec("INSERT INTO project_bots VALUES(?,?,1,?)", b.BotID, b.ProjectID, string(encode(ProjectBot{ID: b.BotID, ProjectID: b.ProjectID}))); e != nil {
 		t.Fatal(e)
 	}

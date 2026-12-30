@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 )
 
 func init() { registerACP("agy", linkedACP{"Antigravity ACP Server", linkedAgy}) }
@@ -19,7 +20,7 @@ func historyInstallation(i agent.Installation) agent.Installation {
 	}
 	i.Features = agent.Features{Permission: true, Text: true, Resume: true, ReadOnly: true, Queue: true, Interrupt: true, Stream: true}
 	i.Features.Effort = len(i.Reasoning) > 0
-	i.Features.SessionAccess = len(i.AccessModes) > 1
+	i.Features.SessionAccess = len(i.AccessModes) > 1 || slices.Contains(i.AccessModes, "yolo")
 	i.SetupStage, i.LoginAction, i.ModelSource = "", "", ""
 	i.Account = "Antigravity CLI · 原生会话"
 	i.Tools = "原生权限 · 请求在会话内确认"

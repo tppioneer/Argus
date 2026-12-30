@@ -85,7 +85,26 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	if a != nil && a.link != nil && a.link.accessReply != nil {
 		return "", errors.New("正在核对权限，请稍候")
 	}
-	if c.Access != "" && (!allowsAccess(info, c.Access) || c.Action != "new" || c.Session != "" || batch != nil || c.Origin != "") {
+	ordinaryNew := c.Action == "new" && c.Session == "" && batch == nil && c.Origin == "" && !c.advice
+	effectiveAccess := c.Access
+	if ordinaryNew {
+		if effectiveAccess == "" {
+			prefs, pe := s.preferences()
+			if pe != nil {
+				return "", pe
+			}
+			if saved := prefs.Products[productID(info.Agent)].DefaultAccess; saved != "" {
+				if !allowsAccess(info, saved) {
+					return "", errors.New("当前安装不支持已保存的默认权限，请在「设置 → Agent 与模型」调整或为本次选择其他权限")
+				}
+				effectiveAccess = saved
+			}
+		} else if effectiveAccess == "native" {
+			effectiveAccess = ""
+		} else if !allowsAccess(info, effectiveAccess) {
+			return "", errors.New("当前会话不支持此权限选择")
+		}
+	} else if c.Access != "" {
 		return "", errors.New("当前会话不支持此权限选择")
 	}
 	if c.warmSeq != 0 && (!canWarm(a) || a.seq != c.warmSeq) {
@@ -206,7 +225,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		if batch != nil && batch.launch == 0 && (!batch.discussion || batch.controller == nil) || !external(c.Agent) {
 			return "", stale
 		}
-		return s.openCommand(c, a, info, source, batch)
+		return s.openCommand(c, a, info, source, batch, effectiveAccess)
 	}
 	if c.Action == "resume" && (a == nil || a.Thread == "" || a.NativeState == "deleted" || a.State != "offline") {
 		return "", stale
@@ -231,7 +250,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			a.Title = "安装方案 · 只读"
 		}
 		a.inherit(source)
-		a.requestFull = c.Access == "full"
+		a.requestFull = effectiveAccess == "full"
 		if err = s.allocate(a, c.Model, info, batch != nil); err != nil {
 			return "", err
 		}

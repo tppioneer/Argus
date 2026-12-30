@@ -69,7 +69,12 @@ func (b catalogBatch) collect(raw []nativeRow, scope []Project, ag string) {
 		if p.key == "" {
 			continue
 		}
-		src := sourceScope{Program: r.info.Path, Namespace: r.namespace, Profile: r.profile, Origin: r.origin.Key}
+		src := sourceScope{
+			SubscriptionSource: SubscriptionSource{Origin: r.origin.Key},
+			Program:            r.info.Path,
+			Namespace:          r.namespace,
+			Profile:            r.profile,
+		}
 		src.Agent = ag
 		src.Label = r.origin.Name
 		src.Kind = "native"

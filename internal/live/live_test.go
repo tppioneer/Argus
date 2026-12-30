@@ -269,6 +269,7 @@ func TestCodexConversation(t *testing.T) {
 		return s
 	}
 	s := start()
+	useDefaultProject(t, s)
 	defer func() {
 		if s != nil {
 			Close(s)

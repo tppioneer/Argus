@@ -91,6 +91,7 @@ type Session struct {
 type StepProgress struct{ Step, Status string }
 type ContextUsage struct{ Used, Capacity int64 }
 type View struct {
+	IndexID                      string         `json:",omitempty"`
 	Context                      *ContextUsage  `json:",omitempty"`
 	Steps                        []StepProgress `json:",omitempty"`
 	StartedAt                    int64          `json:",omitempty"`
@@ -294,7 +295,7 @@ func (s *Service) load() error {
 	if path, err := filepath.EvalSymlinks(s.directory); err == nil && samePath(path, s.directory) {
 		s.directory = path
 	}
-	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 19, migrateLive)
+	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 20, migrateLive)
 	if err != nil {
 		return err
 	}
@@ -303,11 +304,6 @@ func (s *Service) load() error {
 	}
 	if err := s.projectsLoad(); err != nil {
 		return err
-	}
-	if _, removed := s.removedProject(s.directory, identity(s.directory)); !removed {
-		if _, err := s.register(s.directory); err != nil {
-			return err
-		}
 	}
 	rows, err := s.db.Query("SELECT data,seq FROM live_sessions ORDER BY seq DESC")
 	if err != nil {
@@ -374,6 +370,11 @@ func (s *Service) load() error {
 			if err = s.commit(a, nil); err != nil {
 				return err
 			}
+		}
+	}
+	if version > 0 && version < 20 {
+		if err = s.cleanupUnusedDefaultProject(); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -624,6 +625,9 @@ func (s *Service) readEvents(after int64, incremental bool) (Snapshot, error) {
 			}
 		}
 		v := View{Context: a.usage, ArchiveBlock: a.archiveBlock(), ArchiveFailure: a.archiveFailure(), LocalOption: a.localOption(), AccessChoice: a.accessChoice, Patch: patch, LatestReply: a.latestReply, LatestFailed: a.latestFailed, LatestCompleted: a.latestCompleted, LocalArchiveReason: localArchiveReason(a), Seq: a.seq, Session: a.Session, Messages: slices.Clone(a.Items[offset:])}
+		if a.Imported && a.Namespace != "" && a.Thread != "" {
+			v.IndexID = indexKey(a.Installation.Agent, a.Namespace, a.Thread)
+		}
 		if s.projectRemoved(v.ListProjectID) {
 			v.ListProjectID = ""
 		}

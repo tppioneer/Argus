@@ -17,7 +17,7 @@ func TestBoardMembership(t *testing.T) {
 	s, e := open(root, nil)
 	check(e)
 	a := newSession()
-	p := s.projects[0]
+	p := useDefaultProject(t, s)
 	a.Session = Session{ID: uid(), State: "offline", Title: "发布计划", ProjectID: p.ID, Directory: p.Directory}
 	s.sessions[a.ID] = a
 	s.order = append(s.order, a.ID)
@@ -65,6 +65,7 @@ func TestBoardTurnFlow(t *testing.T) {
 	s, e := open(t.TempDir(), nil)
 	check(e)
 	defer Close(s)
+	useDefaultProject(t, s)
 	var keys []string
 	for _, product := range []string{"codex", "opencode", "opencode-acp", "dsh", "agy", "zcode"} {
 		a := newSession()
@@ -133,7 +134,7 @@ func TestIndexedBoardMemberBindsInPlace(t *testing.T) {
 	s, e := open(t.TempDir(), nil)
 	check(e)
 	defer Close(s)
-	project := s.projects[0]
+	project := useDefaultProject(t, s)
 	row := nativeRow{project: project, namespace: "sample", thread: "thread-1", title: "接口联调", profile: "cli", coverage: "full"}
 	row.info.Agent = "codex"
 	key := indexKey("codex", row.namespace, row.thread)

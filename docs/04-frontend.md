@@ -1,5 +1,9 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+## FIX-92 · Windows .207 · 界面、同步与默认权限交互
+
+同步会话首次打开仅在被点击行显示内联加载进度，列表通过 `IndexID` 实时去重并保持键稳定；深色主题下输入区「立即引导」使用 `--argus-action-fill`；推理强度按钮文字固定 `2em` 居中并移除自动轮询末尾回退提示；同步选择器按同目录不同 Codex 项目 ID 数量决定是否展开原生分组；初次设置与「设置 → Agent 与模型」均复用 `Dropdown` 与统一确认弹窗维护新会话默认权限。[技术设计](../openspec/changes/fix-92-101/design.md)
+
 ## Bot 工具授权 V3.1
 
 创建 Bot 高级选项和主对话更多菜单共用选择器。工具中心只显示服务清单，不预选、不评定风险。 [技术方案](../openspec/changes/bot-tool-grants/design.md) · [验收](../openspec/changes/bot-tool-grants/tasks.md)

@@ -16,7 +16,7 @@ var errAccessReceipt = errors.New("无法核实原生权限，未发送消息。
 func configureAccess(i *agent.Installation) {
 	switch i.Agent {
 	case "zcode":
-		if i.Version == "4.2.0" || i.Version == "4.2.1" && zDesktopLayout(i.Path) {
+		if len(i.AccessModes) == 0 && i.AccessIssue == "" && (i.Version == "4.2.0" || zDesktopLayout(i.Path) && strings.HasPrefix(i.Version, "4.2.")) {
 			i.AccessModes = []string{"default", "build", "guarded", "plan", "yolo"}
 		}
 	case "opencode-acp":
@@ -26,12 +26,15 @@ func configureAccess(i *agent.Installation) {
 			i.AccessModes = []string{"default", "workspace-write", "danger-full-access"}
 		}
 	}
-	i.Features.SessionAccess = len(i.AccessModes) > 1
+	i.Features.SessionAccess = len(i.AccessModes) > 1 || i.Agent == "agy" && slices.Contains(i.AccessModes, "yolo")
 }
 
 func allowsAccess(i agent.Installation, mode string) bool {
 	if !i.Features.SessionAccess {
 		return false
+	}
+	if mode == "native" {
+		return true
 	}
 	if i.Agent == "codex" {
 		return mode == "default" || mode == "full"
@@ -40,9 +43,21 @@ func allowsAccess(i agent.Installation, mode string) bool {
 }
 
 func (a *session) clearProcessAccess() {
-	if a.Access != nil && (a.Access.Source == "preset" || a.Access.Source == "argus" || a.Access.Source == "run") {
+	if a.Access != nil && (a.Access.Source == "preset" || a.Access.Source == "argus" || a.Access.Source == "run" || a.Access.Source == "cli") {
 		a.Access = nil
 	}
+}
+
+func agyYOLOAccess(ctx context.Context, cmd *exec.Cmd, path string, skipProbe bool) (*SessionAccess, error) {
+	if !skipProbe {
+		check, cancel := context.WithTimeout(ctx, 8*time.Second)
+		defer cancel()
+		if !agySupportsYOLO(cliOutput(check, path, "acp", "--help")) {
+			return nil, errAccessReceipt
+		}
+	}
+	cmd.Args = append(cmd.Args, "--dangerously-skip-permissions")
+	return &SessionAccess{Native: "yolo", Source: "cli"}, nil
 }
 
 func openAccess(choice string) *SessionAccess {

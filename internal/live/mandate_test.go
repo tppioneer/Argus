@@ -8,7 +8,7 @@ func TestBotMandateDispatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer Close(s)
-	bot := ProjectBot{ID: uid(), Name: "排查", ProjectID: s.projects[0].ID, Program: "codex", Revision: 1}
+	bot := ProjectBot{ID: uid(), Name: "排查", ProjectID: useDefaultProject(t, s).ID, Program: "codex", Revision: 1}
 	if _, err = s.db.Exec("INSERT INTO project_bots VALUES(?,?,?,?)", bot.ID, bot.ProjectID, 1, string(encode(bot))); err != nil {
 		t.Fatal(err)
 	}

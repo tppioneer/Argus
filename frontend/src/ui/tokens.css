@@ -65,6 +65,8 @@
 }
 :root,
 [data-argus-theme='light'] {
+  --argus-action-fill: #176feb;
+  --argus-action-hover: #135fd0;
   --argus-blue: #1466cd;
   --argus-success: #168158;
   --argus-danger: #c44548;
@@ -111,6 +113,8 @@
 }
 :root[data-theme='dark'],
 [data-argus-theme='dark'] {
+  --argus-action-fill: #2d70de;
+  --argus-action-hover: #3b7fe9;
   --argus-blue: #90bcff;
   --argus-success: #6dc79c;
   --argus-danger: #fa8985;

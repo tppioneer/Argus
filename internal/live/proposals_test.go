@@ -91,7 +91,7 @@ func TestParallelProposals(t *testing.T) {
 	git("remote", "add", "origin", remote)
 	git("push", "origin", "HEAD:refs/heads/main")
 	git("config", "alias.mr", "!echo https://example.invalid/merge_requests/1051")
-	pid := s.projects[0].ID
+	pid := useDefaultProject(t, s).ID
 	bot := ProjectBot{ID: uid(), ProjectID: pid, Limit: 3, Name: "two"}
 	if _, e = s.db.Exec("INSERT INTO project_bots VALUES(?,?,1,?)", bot.ID, pid, string(encode(bot))); e != nil {
 		t.Fatal(e)

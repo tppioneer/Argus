@@ -1,5 +1,9 @@
 # Argus 软件设计 · V0.1.0-mock
 
+## FIX-92 · Windows .207 · 默认权限、目录注册与协议探测
+
+普通新会话在宿主侧解析 `ProductModels.DefaultAccess`，显式传入 `native` 时仅覆盖本次会话；已有会话、续聊、Bot 任务与原端全局配置不受影响。Antigravity 从 `agy acp --help` 检测 `--dangerously-skip-permissions` 并仅对目标普通会话进程追加参数；ZCode 在隔离延迟会话上通过 `session/setMode` 与 `session/subscribe` 快照核验权限切换能力（含 4.2.1 与 4.2.4）。SQLite 升级至 v20 清理未使用的内部默认项目，新增 `UseDefaultProject` 按需注册。[技术设计](../openspec/changes/fix-92-101/design.md)
+
 ## Bot 工具授权 V3.1
 
 V3.1 调整 EXT-14 的专用查询约束。外部工具按精确名称限制，工程操作由内置编排强制委派。用户选中的工具自身可能写入，提示词不提供只读保证。 [技术方案](../openspec/changes/bot-tool-grants/design.md) · [验收](../openspec/changes/bot-tool-grants/tasks.md)

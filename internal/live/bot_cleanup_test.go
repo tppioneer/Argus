@@ -17,7 +17,7 @@ func TestArchiveBotHistory(t *testing.T) {
 	}
 	check(e)
 	defer func() { Close(s) }()
-	p := s.projects[0]
+	p := useDefaultProject(t, s)
 	b := ProjectBot{ID: uid(), Name: "历史巡检", ProjectID: p.ID, Revision: 1}
 	_, e = s.db.Exec("INSERT INTO project_bots VALUES(?,?,1,?)", b.ID, b.ProjectID, string(encode(b)))
 	check(e)

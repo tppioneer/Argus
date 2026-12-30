@@ -17,6 +17,7 @@ import {
   FolderMinus,
   Pencil,
   CircleCheck,
+  LoaderCircle,
 } from 'lucide-react'
 import { ProjectIcon } from './Workspace.js'
 import { Dropdown } from './Dropdown.js'
@@ -25,7 +26,14 @@ import { SessionActions, threadStatus } from './LiveCatalog.js'
 import { AgentIcon } from './Agent.js'
 import { host } from '../client/projectBots.js'
 import { type LiveProject, type LiveSession } from '../client/live.js'
-import { type SyncActions, projectEntries, names, ids, relative } from '../client/subscriptions.js'
+import {
+  type SyncActions,
+  projectEntries,
+  names,
+  ids,
+  relative,
+  unassignedCodexLabel,
+} from '../client/subscriptions.js'
 
 type Props = {
   projects: LiveProject[]
@@ -221,8 +229,11 @@ export function LiveProjectPage({
         </div>
         {visible.slice(n * 7, n * 7 + 7).map((x) => {
           const s = x.local,
-            meta = x.meta
-          const status = s?.Decisions?.some((d) => d.State === 'pending')
+            meta = x.meta,
+            opening = !!sync.opening && sync.opening === (meta?.ID || s?.IndexID || x.id)
+          const status = opening
+            ? '正在读取…'
+            : s?.Decisions?.some((d) => d.State === 'pending')
             ? '等待处理'
             : s?.Queue?.length || s?.State === 'waiting_model'
               ? '排队中'
@@ -233,10 +244,14 @@ export function LiveProjectPage({
                   : (s && threadStatus(s)) ||
                     (s?.State === 'ready' ? '已连接' : x.date ? '最近活跃' : '—')
           return (
-            <div className={'sc-columns sc-entry ' + (meta?.Fresh ? 'fresh' : '')} key={x.id}>
+            <div
+              className={'sc-columns sc-entry ' + (meta?.Fresh ? 'fresh' : '')}
+              key={s?.IndexID || meta?.ID || x.id}
+            >
               <button
-                className="session-row"
-                disabled={busy || !!sync.opening}
+                className={'session-row ' + (opening ? 'opening' : '')}
+                disabled={busy || opening}
+                aria-busy={opening || undefined}
                 onClick={() => void sync.open(x)}
               >
                 <span>
@@ -248,7 +263,9 @@ export function LiveProjectPage({
                         ? meta.Label + ' · 原生项目'
                         : meta.Kind === 'directory'
                           ? p.Name + ' · 按目录归组'
-                          : meta.Label
+                          : meta.Kind === 'unassigned'
+                            ? unassignedCodexLabel
+                            : meta.Label
                       : s?.Model || s?.Directory}
                   </small>
                 </span>
@@ -257,7 +274,9 @@ export function LiveProjectPage({
                   {names[x.agent]}
                 </span>
                 <span>
-                  {status === '最近活跃' ? (
+                  {opening ? (
+                    <LoaderCircle className="sc-spin" />
+                  ) : status === '最近活跃' ? (
                     <Clock3 />
                   ) : status === '已连接' ? (
                     <CircleCheck />

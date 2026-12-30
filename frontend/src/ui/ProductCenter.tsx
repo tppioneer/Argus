@@ -15,6 +15,8 @@ export type Product = {
   source?: string
   ready: boolean
   status?: string
+  accessBadge?: string
+  access?: ReactNode
   update: (value: ProductModels) => void
   details?: ReactNode
   connect?: ReactNode
@@ -81,6 +83,7 @@ export function ProductCenter({
         defaultAgent={current === product}
         back={() => open('')}
         update={product.update}
+        access={product.access}
         disconnect={
           product.disconnect
             ? () => {
@@ -182,6 +185,9 @@ export function ProductCenter({
                           <strong>
                             {p.title}
                             {p === current && <em className="product-tag">默认</em>}
+                            {p.ready && p.accessBadge && (
+                              <em className="product-tag access-tag">{p.accessBadge}</em>
+                            )}
                           </strong>
                           <small>
                             {p.vendor} · {p.ready ? enabledModels(p).length + ' 个模型' : p.status}

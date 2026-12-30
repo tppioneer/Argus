@@ -161,7 +161,7 @@ func TestBotPortfolio(t *testing.T) {
 	git("init", "--bare", remote)
 	git("remote", "add", "origin", remote)
 	git("push", "origin", "develop")
-	bot := ProjectBot{ID: uid(), ProjectID: s.projects[0].ID, Name: "十单联验", Worker: BotRole{Prompt: "请逐项核对常量"}, Program: exe, Revision: 1, Limit: 3}
+	bot := ProjectBot{ID: uid(), ProjectID: useDefaultProject(t, s).ID, Name: "十单联验", Worker: BotRole{Prompt: "请逐项核对常量"}, Program: exe, Revision: 1, Limit: 3}
 	if _, err = s.db.Exec("INSERT INTO project_bots VALUES(?,?,?,?)", bot.ID, bot.ProjectID, 1, string(encode(bot))); err != nil {
 		t.Fatal(err)
 	}
