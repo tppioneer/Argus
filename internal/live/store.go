@@ -41,6 +41,7 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	InstallAdvice                                                                                 bool             `json:",omitempty"`
 	RenameSpace                                                                                   string           `json:",omitempty"`
 	Access                                                                                        *SessionAccess   `json:",omitempty"`
 	NativeWorkspace                                                                               bool             `json:",omitempty"`
@@ -113,6 +114,7 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	advice                                                      bool
 	Effort                                                      string `json:",omitempty"`
 	EffortModel                                                 string `json:",omitempty"`
 	Access                                                      string `json:",omitempty"`

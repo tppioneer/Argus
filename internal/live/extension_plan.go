@@ -19,6 +19,7 @@ type extensionState struct {
 }
 type ToolRequest struct{ Project, Target, Action, Kind, Name, Source, Mode string }
 type ToolPlan struct {
+	assisted                                                                    bool
 	ID, Revision, Name, Kind, Action, Mode, Summary, Destination, Route, Notice string
 	Expires                                                                     int64
 	request                                                                     ToolRequest

@@ -137,7 +137,7 @@ func (a *session) approveRequest(f frame) (action, bool, string) {
 		Permissions, AdditionalPermissions, NetworkApprovalContext json.RawMessage
 		AvailableDecisions                                         []json.RawMessage
 	}
-	if a.Planner || a.State != "running" || a.ExecutionID == "" || json.Unmarshal(f.Params, &r) != nil || r.ThreadID != a.Thread || r.TurnID != a.Turn || (f.Method != codexMCPApproval && r.ItemID == "") || len(f.ID) == 0 {
+	if a.restrictedContext() || a.State != "running" || a.ExecutionID == "" || json.Unmarshal(f.Params, &r) != nil || r.ThreadID != a.Thread || r.TurnID != a.Turn || (f.Method != codexMCPApproval && r.ItemID == "") || len(f.ID) == 0 {
 		return action{}, true, "无法确认本次授权来源，未代为批准"
 	}
 	key := string(f.ID)

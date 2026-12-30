@@ -219,3 +219,19 @@ func TestNativeACPInventory(t *testing.T) {
 		t.Fatal("ACP inventory")
 	}
 }
+func TestInstallAdvicePrompt(t *testing.T) {
+	u := nativeTarget(agent.Installation{Agent: "zcode"}, t.TempDir(), "")
+	p, e := planNative(u, ToolRequest{Kind: "mcp", Name: "docs", Action: "install", Mode: "https", Source: "https://example.org/mcp"})
+	if e != nil {
+		t.Fatal(e)
+	}
+	text := installPrompt(p)
+	if !strings.Contains(text, "zcode") || !strings.Contains(text, "仅规划") {
+		t.Fatal(text)
+	}
+	a := newSession()
+	a.InstallAdvice = true
+	if !a.restrictedContext() {
+		t.Fatal("restricted session")
+	}
+}

@@ -70,7 +70,7 @@ func (a *session) accessEvent(raw json.RawMessage) (action, bool, string) {
 		ThreadID       string
 		ThreadSettings threadPolicy
 	}
-	if a.Planner || a.Thread == "" || json.Unmarshal(raw, &event) != nil || event.ThreadID != a.Thread {
+	if a.restrictedContext() || a.Thread == "" || json.Unmarshal(raw, &event) != nil || event.ThreadID != a.Thread {
 		return action{}, false, ""
 	}
 	p := event.ThreadSettings
@@ -113,7 +113,7 @@ func (s *Service) SetSessionAccess(id string, seq int64, mode string) error {
 	s.mu.Lock()
 	a := s.sessions[id]
 	if s.closed || s.broken || a == nil || a.seq != seq || a.Thread == "" || a.State != "ready" ||
-		a.Planner || a.TaskID != "" || a.BatchID != "" || a.Archived || a.Detached || a.archiving || a.checking ||
+		a.restrictedContext() || a.TaskID != "" || a.BatchID != "" || a.Archived || a.Detached || a.archiving || a.checking ||
 		a.shipping() || a.unconfirmed() || a.PendingNative || a.waiting() || a.ExecutionID != "" || len(a.Queue) > 0 ||
 		a.WorkerAccess != "" || !allowsAccess(a.Installation, mode) {
 		s.mu.Unlock()

@@ -111,6 +111,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	if c.attempt != nil && (a == nil || a.seq != c.attempt.revision || a.State != "ready" || a.PendingNative || a.waiting() || a.unconfirmed() || len(a.Queue) > 0) {
 		return "", stale
 	}
+	if a != nil && a.InstallAdvice && c.Action != "stop" && c.Action != "interrupt" {
+		return "", errors.New("安装方案仅供查阅，请从工具与技能重新发起")
+	}
 	if a != nil && a.Planner {
 		return "", stale
 	}
@@ -210,6 +213,13 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		a = newSession()
 		a.Session = Session{ProjectID: project, ID: uid(), Title: string(title[:min(32, len(title))]), Directory: c.Directory, Program: c.Program}
 
+		if c.advice {
+			if info.Agent != "codex" || !info.Features.ReadOnly || batch != nil || c.Access != "" || source != nil {
+				return "", stale
+			}
+			a.InstallAdvice = true
+			a.Title = "安装方案 · 只读"
+		}
 		a.inherit(source)
 		a.requestFull = c.Access == "full"
 		if err = s.allocate(a, c.Model, info, batch != nil); err != nil {
@@ -501,7 +511,7 @@ func (a *session) start(it Item) action {
 	}
 	it.Files = fileLabels(it.Files)
 	a.put(it)
-	if a.Planner {
+	if a.restrictedContext() {
 		params["environments"] = []string{}
 	}
 	if a.PreviousModel != nil && a.Model != "" {

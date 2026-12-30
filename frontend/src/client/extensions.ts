@@ -132,3 +132,8 @@ export type MarketPage = { Items: Release[]; Cached: boolean; Checked: number }
 export function browse(market: string, q: string, id: string, project: string) {
   return host<MarketPage>('SearchToolSources', market, q, id, project)
 }
+export const advisor = {
+  prompt: (id: string) => host<string>('BuildInstallPrompt', id),
+  start: (id: string, executor: string) => host<string>('StartInstallSession', id, executor),
+  reply: (session: string) => host<{ State: string; Text: string }>('ReadInstallAdvice', session),
+}

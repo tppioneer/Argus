@@ -57,3 +57,9 @@ TestNativeCodexPlugin 使用官方 Codex 0.179.0 与自建本机市场，在临�
 接入 agy 用户级服务注册及回读，区分 OpenCode 两条通道和 DSH 三种 profile 的声明与运行状态。修复 Windows 设置子页切换后焦点丢失导致 Esc 无法返回的问题。
 
 Go 样本读取三个原端清单。真实 agy 1.6.2 临时 HOME 通过 mcp add/list 核对 serverUrl。OpenCode 1.19.6 使用交互命令，DSH 通过 Manager 操作。隔离 ACP 不推断共享配置已加载。修复 .188 起 WebView2 切页后 Esc 未到达已卸载按钮的问题，CI 等待页面关闭或未保存提示再操作。
+
+## EXT-10 · 脱敏提示与独立安装规划 · [0.6.0.196](release-notes/0.6.0.196.md)
+
+支持只复制安装提示词，或选择 Codex 为其他 Agent 创建独立、只读、无工具的规划会话。规划与执行分离。只允许宿主执行原预览中经再次确认的步骤，模型输出仅供阅读。
+
+BuildInstallPrompt(planID)、StartInstallSession(planID, executor)、ReadInstallAdvice(sessionID)。复用真实普通消息通道、隔离临时目录和只读握手。会话只规划一次，原端复查独立。Go 检查跨端提示与隔离标识。其他执行者仅支持复制，账号实测待验。

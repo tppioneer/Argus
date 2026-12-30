@@ -75,7 +75,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 	defer close(l.stopped)
 	// A coordinator has no project cwd. Its private directory is destroyed
 	// after process shutdown, including when the handshake fails.
-	if a.Planner {
+	if a.restrictedContext() {
 		private, err := os.MkdirTemp("", "argus-coordinator-*")
 		if err != nil {
 			reason = "无法建立隔离的主控环境"
@@ -88,12 +88,12 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		s.mu.Unlock()
 	}
 	cmd := codexServer(ctx, program, dir)
-	if !a.Planner {
+	if !a.restrictedContext() {
 		cmd = agentCommand(ctx, program, "app-server", "--listen", "stdio://")
 		cmd.Dir = a.protocolDirectory()
 		prepare(cmd)
 	}
-	if a.Planner {
+	if a.restrictedContext() {
 		cmd.Args = append(cmd.Args, "-c", "project_doc_max_bytes=0", "-c", "features.memories=false", "-c", "features.js_repl=false")
 	}
 	if m := a.coordinator; m != nil {

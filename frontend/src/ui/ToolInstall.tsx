@@ -1,3 +1,4 @@
+import { InstallAdvice } from './InstallAdvice.js'
 import { ToolMarket } from './ToolMarket.js'
 import { useState, useEffect } from 'react'
 import { Plus, History, ArrowLeft } from 'lucide-react'
@@ -238,6 +239,7 @@ export function ToolInstall({ targets, mock, project, agent, kind, reload }: Pro
                   {plan.Destination}
                 </p>
                 <p>{plan.Notice}</p>
+                <InstallAdvice id={plan.ID} targets={targets} mock={mock} />
                 <small>仅新增，不覆盖同名项。原端可见性与会话运行需分别复查。十分钟内有效。</small>
                 <footer>
                   <button disabled={busy} onClick={() => preview(undefined)}>
