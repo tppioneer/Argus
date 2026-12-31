@@ -2,7 +2,7 @@
 .tool-filters,
 .tool-filters label,
 .tool-center p,
-.tool-row > span:first-child {
+.tool-row .tool-name {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -60,7 +60,7 @@
 }
 .tool-list .tool-row {
   display: grid;
-  grid-template-columns: 2.1fr 1fr 1.43fr 1.02fr 22px;
+  grid-template-columns: 2.2fr 1.65fr 1fr 38px;
   gap: 12px;
   width: 100%;
   align-items: center;
@@ -76,13 +76,16 @@
   min-height: 39px;
   color: var(--muted);
 }
-.tool-list button.tool-row {
+.tool-list .tool-row + .tool-row {
   border-top: var(--rule);
 }
-.tool-row > span:first-child {
+.tool-row .tool-name {
+  text-align: left;
+  padding: 0;
+  justify-content: flex-start;
   gap: 13px;
-}
-button.tool-row > span:first-child {
+  min-width: 0;
+  white-space: normal;
   font-size: 14px;
   font-weight: 600;
 }
@@ -123,9 +126,9 @@ button.tool-row > span:first-child {
 }
 @container (max-width:590px) {
   .tool-list .tool-row {
-    grid-template-columns: 2fr 1fr 18px;
+    grid-template-columns: 2fr 1fr 34px;
   }
-  .tool-row > span:is(:nth-child(2), :nth-child(4)) {
+  .tool-row > span:nth-child(3) {
     display: none;
   }
 }
@@ -225,4 +228,60 @@ button.tool-row > span:first-child {
 .native-inventory > div button {
   justify-self: end;
   color: var(--accent);
+}
+.tool-row .tool-name small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 2px;
+}
+.tool-row:focus-within,
+.tool-list .tool-row:not(:first-child):hover {
+  background: var(--argus-chat-surface);
+}
+.tool-row .tool-name:hover {
+  color: var(--accent);
+}
+.tool-row .dropdown-trigger {
+  height: 30px;
+  width: 34px;
+  padding: 0;
+  background: transparent;
+}
+.tool-row .dropdown-trigger > svg {
+  display: none;
+}
+.tool-row .dropdown-name {
+  display: flex;
+}
+.tool-row .dropdown-menu {
+  --menu-width: 144px;
+}
+.tool-row > span:last-child {
+  text-align: center;
+}
+.tool-brands,
+.tool-instances {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tool-brands button {
+  padding: 2px;
+}
+.tool-brands button:hover,
+.tool-instances button[aria-pressed='true'] {
+  background: var(--argus-chat-tint);
+  color: var(--accent);
+}
+.tool-instances {
+  margin-bottom: 12px;
+}
+.tool-brands button[data-shared='true']:not(:hover) {
+  opacity: 0.5;
+}
+.tool-list .tool-row:not(:first-child) {
+  cursor: pointer;
 }

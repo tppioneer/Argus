@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## EXT-15 · 输入框、首次设置及跨 Agent 复制（.221）
+
+#106–#111 按产品负责人要求合并为一个交付批次。见[交互设计](../openspec/changes/copy-native-tools/design.md)和[验证记录](../openspec/changes/copy-native-tools/verification.md)。
+
 ## HIST-01 · 恢复已解除关联的会话（.220 开发分支）
 
 [设计](../openspec/changes/restore-native-links/design.md) · [验收记录](../openspec/changes/restore-native-links/verification.md) · 解除原生会话关联前确认。在「归档与回收」查找并恢复之前解除的会话，沿用原线程。

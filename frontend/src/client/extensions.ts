@@ -20,6 +20,8 @@ export const nativeTools = {
 }
 
 export type ToolItem = {
+  ID: string
+  Group: string
   TargetID: string
   Kind: string
   Name: string
@@ -65,6 +67,8 @@ export function demoTools(): Catalog {
   ].forEach((names, index) =>
     names.forEach((Name, i) =>
       Items.push({
+        ID: index + '-' + i,
+        Group: index + '-' + i,
         TargetID:
           index === 0 && i === 1 ? 'codex' : ['codex', 'zcode', 'dsh', 'opencode', 'agy'][i]!,
         Name,
@@ -82,6 +86,9 @@ export function demoTools(): Catalog {
       }),
     ),
   )
+  for (const row of Items.filter((item) => item.Group === '1-0' || item.Group === '0-0')) {
+    Items.push({ ...row, ID: row.ID + '-open', TargetID: 'opencode' })
+  }
   return { Targets, Items, Checked: Date.now() / 1000, Revision: 'mock', Warnings: [] }
 }
 export type ToolRequest = {
@@ -189,4 +196,59 @@ export function sampleToolCatalog() {
       Description,
     })),
   }))
+}
+
+export type CopyChoice = {
+  Target: string
+  Agent: string
+  Path: string
+  Status: string
+  Ticket: string
+  Overwrite: boolean
+  Shared: boolean
+}
+export type CopyPreview = {
+  Source: string
+  Different: boolean
+  Sources: { ID: string; Target: string; Provider: string; Modified: number }[]
+  Targets: CopyChoice[]
+}
+export type CopyResult = { OK: boolean; Status: string }
+export const toolCopy = {
+  preview: (Project: string, Destination: string, Group: string, Source: string, Auth: boolean) =>
+    host<CopyPreview>('PreviewToolCopy', { Project, Destination, Group, Source, Auth }),
+  confirm: (choice: CopyChoice) =>
+    host<CopyResult>('ConfirmToolCopy', choice.Ticket, choice.Overwrite),
+}
+
+export function demoCopy(data: Catalog, group: string, selected: string): CopyPreview {
+  const Sources = data.Items.filter((i) => i.Group === group).map((i, n) => ({
+    ID: i.ID,
+    Target: i.TargetID,
+    Provider: i.Provider,
+    Modified: Date.now() / 1000 - n * 86400,
+  }))
+  const Source = selected || (Sources.length === 1 ? Sources[0]!.ID : '')
+  return {
+    Source,
+    Sources,
+    Different: Sources.length > 1,
+    Targets: Source
+      ? data.Targets.filter(
+          (t) =>
+            t.ID !== Sources.find((s) => s.ID === Source)?.Target && t.Agent !== 'opencode-acp',
+        ).map((t) => {
+          const installed = Sources.some((s) => s.Target === t.ID)
+          return {
+            Target: t.ID,
+            Agent: t.Agent,
+            Path: '模拟目录',
+            Status: installed ? '已安装' : '',
+            Ticket: installed ? '' : t.ID,
+            Overwrite: false,
+            Shared: false,
+          }
+        })
+      : [],
+  }
 }

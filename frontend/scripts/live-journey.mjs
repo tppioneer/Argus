@@ -754,7 +754,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await capture('codex-install')
       await checkPrompt(page, page.locator('.setup-helpers'), 'codex')
       await capture('codex-copied')
-      await click('安装指引')
+      await click('安装指引与提示词')
       const directory = page.getByRole('dialog', { name: 'Agent 安装指引' })
       await directory.waitFor()
       await capture('codex-agent-guides')

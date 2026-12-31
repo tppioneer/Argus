@@ -30,7 +30,7 @@ func (s *Service) prepareChange(t ToolTarget, q ToolRequest) (ToolPlan, error) {
 	var current string
 	switch q.Kind {
 	case "skill":
-		if !straightRoot(t.Skills) || !toolName.MatchString(q.Name) {
+		if !straightRoot(t.Skills) || !validCopyName(q.Name) {
 			return p, reviewAgain
 		}
 		root := physical(t.Skills)

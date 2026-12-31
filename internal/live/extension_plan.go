@@ -15,6 +15,7 @@ import (
 type extensionState struct {
 	mu     sync.Mutex
 	plans  map[string]ToolPlan
+	copies map[string]copyTicket
 	market map[string]MarketPage
 }
 type ToolRequest struct{ Previous, Project, Target, Action, Kind, Name, Source, Mode string }

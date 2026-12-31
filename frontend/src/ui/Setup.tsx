@@ -584,7 +584,7 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
         </div>
         <div className="sc-helpers">
           <ShieldCheck />
-          列表同步仅获取会话摘要，打开后加载正文。
+          部分 Agent 需安装 CLI 版本。
           <button
             className="sc-right"
             disabled={checking || loading}

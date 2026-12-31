@@ -1,5 +1,11 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+## EXT-15 · 原生复制（.221）
+
+- ReadNativeCatalog 的条目增加 ID 和 Group，分别标识原端条目与同范围列表分组。远程 MCP 只展示来源站点，命令参数和认证值留在本机宿主。
+- PreviewToolCopy({Project, Destination, Group, Source, Auth}) 接收来源项目 ID、目标项目 ID（空串代表用户级）、分组 ID、可选来源条目 ID 和认证选择。返回 Sources（含修改时间秒数）、Different、Source 和 Targets。内容不同时先选择来源。目标的 Ticket 为空代表只读提示，Overwrite 表示需要确认覆盖，Shared 表示共享影响。
+- ConfirmToolCopy(ticket, overwrite) 消费一个十分钟内有效的单目标预览，复核目录和内容，返回 OK 与 Status。每次重试重新预览。仅写入兼容服务，不替换同名服务。技能复用操作记录与备份还原机制。配置回读成功与实际会话加载状态分开。
+
 <a id="agx"></a>
 ## AGX-02、AGX-03 · Agent 目录契约（.217）
 

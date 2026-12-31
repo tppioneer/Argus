@@ -24,7 +24,7 @@ const guides = {
     name: 'Codex',
     icon: codexIcon,
     prompt: codex,
-    hint: '复用本机 CLI 和已有登录',
+    hint: '需要 Codex CLI，可复用已有登录',
     label: '复制登录检查命令',
     command: 'codex login status',
   },
@@ -32,7 +32,7 @@ const guides = {
     name: 'OpenCode',
     icon: openIcon,
     prompt: opencode,
-    hint: 'Run 和 ACP 共用同一个 CLI',
+    hint: '需要 OpenCode CLI，Run 和 ACP 共用',
     label: '复制授权检查命令',
     command: 'opencode auth list',
   },
@@ -40,7 +40,7 @@ const guides = {
     name: 'DeepSeek Harness',
     icon: dshIcon,
     prompt: dsh,
-    hint: '需要 Node.js 和本机 API 密钥',
+    hint: '需要 DSH CLI、Node.js 和本机 API 密钥',
     label: '复制环境检查命令',
     command: 'Test-Path Env:DEEPSEEK_API_KEY',
   },
@@ -48,7 +48,7 @@ const guides = {
     name: 'Antigravity',
     icon: agyIcon,
     prompt: agy,
-    hint: '自动配置，复用已有 Google 登录',
+    hint: '需要 agy CLI，可复用 Google 登录',
     label: '复制登录命令',
     command: 'agy login',
   },
@@ -56,7 +56,7 @@ const guides = {
     name: 'ZCode',
     icon: zcodeIcon,
     prompt: zcode,
-    hint: '优先复用桌面版和已配置的模型',
+    hint: '支持桌面版或 CLI，优先复用桌面版',
     label: '复制安装检查命令',
     command:
       'Get-Process -Name ZCode -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Path -Unique',
@@ -162,13 +162,13 @@ export function InstallationHelp() {
   return (
     <>
       <button className="install-help" type="button" onClick={() => show(true)}>
-        安装指引
+        安装指引与提示词
       </button>
       {open &&
         createPortal(
           <Dialog title="Agent 安装指引" close={() => show(false)}>
             <div className="install-directory">
-              <p>复制给可信的本机助手执行。Argus 不会自动安装或登录。</p>
+              <p>将安装提示词复制给可信的本机助手执行。Argus 不会自动安装或登录。</p>
               {products.map((product) => {
                 const guide = guides[product]
                 return (
@@ -192,7 +192,7 @@ export function InstallationHelp() {
                   <InstallActions product={ProductID} />
                 </div>
               ))}
-              <p>完成后，在「设置 → Agent 与模型」重新检测对应程序。</p>
+              <p>安装完成后，返回初次设置，点击「重新检测」。</p>
             </div>
           </Dialog>,
           document.body,
