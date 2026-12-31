@@ -1,5 +1,20 @@
 # Windows 本地存储 · SQLite v1
 
+<a id="pa"></a>
+## PA · 项目助手 V2.1（.222）
+
+Live 的 codex.db 沿用 GA-02 备份流程迁移到 v21。无配置即关闭，升级不运行模型。物理定义见 [assistantSchema](../internal/live/assistant_settings.go)。
+
+| 表 | 持久化数据 |
+| --- | --- |
+| project_assistants | 项目主键与独立配置 JSON，修订用于并发保存核对 |
+| assistant_reviews | 每项目每会话一条当前证据版本、建议和稍后处理标记，历史从活动读取 |
+| assistant_actions | 命令主键，项目、会话、证据联合唯一，后继执行号唯一，与普通发送同事务 |
+| assistant_activity | 事件 ID 唯一，按项目与 seq 查最近记录，含可用来源、回答与上下文数据 |
+| consumer_offsets | project-assistant-v1 消费提交的执行回执，pa-read/项目 ID 单独保存已读位置 |
+
+复用 executions、execution_results、live_operations、command_bindings 和原消息，按需投影跟进范围，不另存原会话副本。启动从当前事件水位开始，历史执行可查，未完成的助手推理不自动重发。归档或解除关联后隐藏来源。关闭助手保留活动及已受理的原执行，移除项目时一并关闭助手。Mock 使用独立浏览器存储。
+
 Windows .207 的 `codex.db` 升级至 v20（自动备份后执行）：首次启动不再自动向 `live_projects` 登记内部默认目录；从旧版升级时，若内部默认目录 `conversation` 不含自定义显示、会话、索引、同步订阅、Bot、任务或执行记录，则移除该空默认项目行，保留用户同名仓库与本地文件。`agent_preferences` 的 `Products[id]` 新增可选字段 `DefaultAccess`，重启后保持各 Agent 新建普通会话的默认权限偏好。
 
 ## Bot 工具授权 V3.1

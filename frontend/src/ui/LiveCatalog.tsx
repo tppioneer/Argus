@@ -1,3 +1,4 @@
+import { HelperSettings, useHelperConfig } from './ProjectAssistant.js'
 import { RailSearch, type RailHit } from './RailSearch.js'
 import { type SyncActions, type IndexRow, names, projectEntries } from '../client/subscriptions.js'
 import { archiveOne, useArchiving } from './ArchiveFeedback.js'
@@ -201,7 +202,7 @@ export function NewProject(props: {
   return <ProjectForm {...props} />
 }
 
-function ProjectForm({
+export function ProjectForm({
   project,
   close,
   created,
@@ -210,6 +211,7 @@ function ProjectForm({
   project?: LiveProject
   created: (id: string, snapshot: Snapshot) => void
 }) {
+  const helper = useHelperConfig(project?.ID)
   const [name, rename] = useState(project?.Name ?? '')
   const [icon, choose] = useState(project?.Icon || 'orbit')
   const [path, setPath] = useState({ Directory: project?.Directory || '', Token: '' })
@@ -233,7 +235,14 @@ function ProjectForm({
     report('')
     try {
       const id = project
-        ? await host<string>('EditProject', project.ID, path.Token, name.trim(), icon)
+        ? await host<string>(
+            'SaveProjectWithAssistant',
+            project.ID,
+            path.Token,
+            name.trim(),
+            icon,
+            helper.config,
+          )
         : await livePort.createProject(path.Token, name.trim(), icon)
       created(id, await livePort.snapshot())
     } catch (e) {
@@ -243,7 +252,7 @@ function ProjectForm({
     }
   }
   return (
-    <Dialog title={project ? '重新编辑工作区域' : '新建项目'} close={close} busy={busy}>
+    <Dialog title={project ? '项目设置' : '新建项目'} close={close} busy={busy}>
       <form
         className="catalog-form project-form"
         onSubmit={(e) => {
@@ -276,13 +285,22 @@ function ProjectForm({
         {project && path.Directory !== project.Directory && (
           <small>新会话使用所选文件夹。已有会话、独立工作树和 Bot 仍保留在原项目中。</small>
         )}
+        {project && <HelperSettings {...helper} />}
         {error && <p role="alert">{error}</p>}
         <footer>
           <button type="button" disabled={busy} onClick={close}>
             取消
           </button>
-          <button className="primary" disabled={busy || !name.trim() || !path.Directory}>
-            {project ? '确定' : '创建'}
+          <button
+            className="primary"
+            disabled={
+              busy ||
+              !name.trim() ||
+              !path.Directory ||
+              (!!project && (!helper.config || (helper.config.Enabled && !helper.config.Model)))
+            }
+          >
+            {project ? '保存' : '创建'}
           </button>
         </footer>
       </form>

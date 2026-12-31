@@ -388,7 +388,7 @@ export function ProjectRow({
             placement="floating"
             triggerLabel={<Ellipsis size={16} />}
             options={[
-              { value: 'edit', label: '编辑' },
+              { value: 'edit', label: '项目设置' },
               ...(remove ? [{ value: 'remove', label: '移除' }] : []),
             ]}
             select={(action) => (action === 'remove' ? remove?.() : edit())}

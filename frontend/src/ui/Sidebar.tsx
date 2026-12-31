@@ -1,3 +1,4 @@
+import { HelperRow, type HelperRail } from './ProjectAssistant.js'
 import { RailState } from './RailState.js'
 import { RailProject } from './RailProject.js'
 import { useState } from 'react'
@@ -14,11 +15,13 @@ import type { Snapshot } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
 
 export function Sidebar({
+  rail,
   boardRail,
   boardActive,
   state,
   nav,
 }: {
+  rail: HelperRail
   boardRail: React.ReactNode
   boardActive: boolean
   state: Snapshot
@@ -130,6 +133,7 @@ export function Sidebar({
           const duplicate = state.projects.some((q) => p.id !== q.id && q.name === p.name)
           return (
             <RailProject
+              assistant={<HelperRow rail={rail} id={p.id} />}
               key={p.id}
               context={p.id === project?.id}
               drafting={

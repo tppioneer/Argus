@@ -1,3 +1,4 @@
+import { ProjectAssistant, useHelperBadges } from './ProjectAssistant.js'
 import { useDirectory } from '../client/directory.js'
 import { codexReply } from '../client/codexReply.js'
 import { ReferenceInput } from './ReferenceInput.js'
@@ -63,6 +64,7 @@ import { ProjectIcon, Welcome } from './Workspace.js'
 import { useSubscriptions } from '../client/subscriptions.js'
 import { SyncPicker } from './SyncPicker.js'
 import { LiveProjectPage, RemoveProjectDialog } from './LiveProjectPage.js'
+import { ProjectForm } from './LiveCatalog.js'
 import { LiveProjects } from './LiveProjects.js'
 import { DraftHeader } from './Workspace.js'
 import { ModelUsage } from './ModelUsage.js'
@@ -143,6 +145,16 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   }, [])
   const [id, select] = useState(memory.session)
   const [removal, removeProject] = useState<LiveProject>()
+  const [pa, setPA] = useState(''),
+    [paFrom, fromPA] = useState(''),
+    [editingPA, editPA] = useState(false)
+  const helperMemory = useRef(new Map<string, { text: string; top: number }>()).current
+  function leaveHelper() {
+    setPA('')
+    fromPA('')
+    editPA(false)
+  }
+  const badges = useHelperBadges()
   const [projectID, selectProject] = useState(memory.project)
   const [rulesLoaded, setRulesLoaded] = useState(false)
   const [rules, updateRules] = useState<
@@ -275,6 +287,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       showCatalog(false)
       setBotTarget(target)
       enterBots((k) => k + 1)
+      leaveHelper()
       showBots(true)
     },
     decisions: rules.flatMap((r) =>
@@ -294,6 +307,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     port: liveBoards,
     disabled: busy || failure,
     enter: () => {
+      leaveHelper()
       save()
       open('')
       inspect('')
@@ -346,6 +360,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     pick,
     JSON.stringify([projectID, id, catalog, bots, botPage, dialog, wb.page?.id]),
   )
+  const paProject = projects.find((p) => p.ID === pa && badges[pa])
+  useEffect(() => {
+    if (pa && !badges[pa]) leaveHelper()
+  }, [pa, badges])
   const project = projects.find((p) => p.ID === projectID)
   const local = projects.find((p) => p.Directory === data?.Directory)
   async function openDefaultDirectory() {
@@ -366,7 +384,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       lock(false)
     }
   }
-  const unread = useUnreadReplies(data?.Sessions, wb.page || bots || catalog || dialog ? '' : id)
+  const unread = useUnreadReplies(
+    data?.Sessions,
+    paProject || wb.page || bots || catalog || dialog ? '' : id,
+  )
   useAttention(unread.size, data, rulesLoaded ? rules : undefined, (request) => {
     targetInbox(request)
     open('inbox')
@@ -375,7 +396,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   // Preparing is tied to explicit navigation, never startup, polling or a
   // change of state such as the user's manual Disconnect.
   useEffect(() => {
-    if (!id || requestedWarm.current !== id || !session || bots || catalog || wb.page) return
+    if (paProject || !id || requestedWarm.current !== id || !session || bots || catalog || wb.page)
+      return
     if (
       session.State !== 'offline' ||
       !session.Namespace ||
@@ -390,7 +412,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         void host('PrepareConversation', id, session.Seq).catch(() => {})
     }, 180)
     return () => window.clearTimeout(timer)
-  }, [id, session?.Seq, bots, catalog, wb.page?.id])
+  }, [id, session?.Seq, bots, catalog, pa, wb.page?.id])
   const offline = session?.State === 'offline'
   const [preferred] = useState<string[]>(() =>
     JSON.parse(localStorage.getItem('argus-agents') || '[]'),
@@ -749,7 +771,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         bump((n) => n + 1)
       }
       if (dialog === 'inbox') back()
-      else input.current?.focus({ preventScroll: true })
+      else if (paFrom && badges[paFrom] && d.SessionID === id) {
+        sending.current = false
+        openHelper(paFrom)
+      } else input.current?.focus({ preventScroll: true })
     } catch (e) {
       report(e instanceof Error ? e.message : '请核对此次决定的送达状态')
     } finally {
@@ -842,7 +867,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     })
   }
   useLayoutEffect(() => {
-    if (!showing || bots || wb.page) return
+    if (!showing || paProject || bots || wb.page) return
     const pos = memory.positions.get(key)
     follow.current = pos?.follow ?? true
     if (reader.current)
@@ -852,12 +877,25 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     el.focus({ preventScroll: true })
     el.setSelectionRange(pos?.start ?? el.value.length, pos?.end ?? el.value.length, pos?.direction)
     el.scrollTop = pos?.top ?? 0
-  }, [key, showing, memory, bots, catalog, wb.page?.id])
+  }, [key, showing, memory, paProject, bots, catalog, wb.page?.id])
   useLayoutEffect(() => {
     const node = reader.current
     if (node && follow.current) node.scrollTop = node.scrollHeight
   }, [data, id])
+  function openHelper(pid: string) {
+    if (sending.current) return
+    save()
+    open('')
+    inspect('')
+    readCode(undefined)
+    wb.leave()
+    showCatalog(false)
+    showBots(false)
+    setPA(pid)
+    fromPA('')
+  }
   function pick(pid: string, sid = '', fromBoard = false) {
+    leaveHelper()
     if (!fromBoard) wb.leaveForThread()
     memory.catalog = false
     showCatalog(false)
@@ -1096,6 +1134,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const folder = () => open('create')
   return (
     <DesktopFrame
+      assistantBack={paProject ? leaveHelper : undefined}
       boardPage={dialog === 'inbox' || dialog === 'space' ? undefined : wb.page}
       minimize={false}
       reminder={timing === 'always'}
@@ -1116,18 +1155,22 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           ? '回收空间'
           : dialog === 'inbox'
             ? '待处理'
-            : bots
-              ? botPage.name
-                ? '我的 Bot › ' + botPage.name
-                : '我的 Bot'
-              : catalog
-                ? '项目会话'
-                : (session?.Title ?? (project ? '新建会话' : '打开项目'))
+            : paProject
+              ? '项目助手'
+              : bots
+                ? botPage.name
+                  ? '我的 Bot › ' + botPage.name
+                  : '我的 Bot'
+                : catalog
+                  ? '项目会话'
+                  : (session?.Title ?? (project ? '新建会话' : '打开项目'))
       }
-      project={bots ? botPage.project : project?.Name}
+      project={paProject?.Name ?? (bots ? botPage.project : project?.Name)}
       toggle={() => collapse(!collapsed)}
       pick={manage}
-      overview={() => (project ? overview(project.ID) : manage())}
+      overview={() =>
+        paProject ? overview(paProject.ID) : project ? overview(project.ID) : manage()
+      }
       setup={false}
       switchMode={() => {
         save()
@@ -1139,6 +1182,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         {wb.modal}
         <ArchiveFeedback sessions={sessions} />
         <LiveProjects
+          rail={{ badges, active: pa, open: openHelper }}
           remove={removeProject}
           progress={checkingKey === key ? sendStage : undefined}
           compact={collapsed}
@@ -1163,6 +1207,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
             showCatalog(false)
             setBotTarget(undefined)
             enterBots((k) => k + 1)
+            leaveHelper()
             showBots(true)
           }}
           inbox={(target) => {
@@ -1172,8 +1217,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           }}
           projects={projects}
           sessions={sessions}
-          project={wb.page ? undefined : project}
-          active={wb.page ? '' : id}
+          project={wb.page || paProject ? undefined : project}
+          active={wb.page || paProject ? '' : id}
           busy={busy}
           pick={pick}
           manage={manage}
@@ -1222,7 +1267,33 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           folder={folder}
         />
         {wb.body}
-        {!wb.page &&
+        {paProject && (
+          <ProjectAssistant
+            key={pa}
+            id={pa}
+            name={paProject.Name}
+            memory={helperMemory}
+            settings={() => editPA(true)}
+            back={leaveHelper}
+            visit={(sid) => {
+              pick(pa, sid)
+              fromPA(pa)
+            }}
+          />
+        )}
+        {paProject && editingPA && (
+          <ProjectForm
+            project={paProject}
+            close={() => editPA(false)}
+            created={(pid, snapshot) => {
+              update(snapshot)
+              editPA(false)
+              if (pid !== pa) pick(pid)
+            }}
+          />
+        )}
+        {!paProject &&
+          !wb.page &&
           !bots &&
           (catalog && project ? (
             <main>
@@ -1275,7 +1346,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
               {id && (
                 <InCaption>
                   <div className="live-bar" data-state={state}>
-                    {wb.back}
+                    {paFrom && badges[paFrom] ? (
+                      <button className="pa-link" onClick={() => openHelper(paFrom)}>
+                        ← 返回项目助手
+                      </button>
+                    ) : (
+                      wb.back
+                    )}
                     {session && (
                       <SessionActions
                         sync={sync}
@@ -1510,6 +1587,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                             data-role={m.Role}
                             data-question={m.Role === 'user' ? m.ID : undefined}
                           >
+                            {m.AssistantOrigin && (
+                              <div className="pa-origin">项目助手 · 经你确认</div>
+                            )}
                             {(m.Role === 'assistant' && !afterTools) || m.Role === 'tool' ? (
                               <Speaker
                                 received={m.ReceivedAt}

@@ -10,6 +10,7 @@ import (
 )
 
 type nativeItem struct {
+	ExitCode                                        *int
 	Type, ID, Text, ClientID                        string
 	Command, AggregatedOutput, Status, Server, Tool string
 	Changes                                         []struct{ Path string }
@@ -135,6 +136,9 @@ func (a *session) threadCall(servers map[string]struct{}) action {
 		params["approvalPolicy"] = "never"
 	}
 	a.coordinator.instructions(params)
+	if a.analysis != nil {
+		params["developerInstructions"] = "Summarize only the supplied evidence in Chinese, using its one-based reference numbers. No tools, no actions."
+	}
 	if a.restrictedContext() {
 		params["environments"] = []string{}
 	}
@@ -549,6 +553,9 @@ func (a *session) merge(turnID string, n nativeItem, done bool) bool {
 		}
 	case "commandExecution", "fileChange", "mcpToolCall", "webSearch", "dynamicToolCall":
 		it.Role = "tool"
+		if done && !a.Planner && a.TaskID == "" {
+			it.TestReport = goTestReport(n)
+		}
 		it.Text = strings.TrimSpace(strings.Join([]string{n.Type, n.Status, n.Command, n.Server, n.Tool}, " "))
 		for _, change := range n.Changes {
 			it.Text += "\n" + change.Path

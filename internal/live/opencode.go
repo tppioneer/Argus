@@ -155,7 +155,12 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			return s.waitForModel(a, c, Item{References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: uid(), Role: "user", Text: instruction, Assignment: card, Files: c.Files}, text)
 		}
 		s.sessions[a.ID] = a
-		s.order = append([]string{a.ID}, s.order...)
+		if c.analysis != nil {
+			s.attachAnalysis(a, c.analysis)
+			a.coordinator = &coordinator{host: s, project: c.ProjectID, run: a.ID, analysis: true}
+		} else {
+			s.order = append([]string{a.ID}, s.order...)
+		}
 	}
 	switch c.Action {
 	case "steer", "promote":

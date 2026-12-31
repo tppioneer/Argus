@@ -331,6 +331,9 @@ func codexServer(ctx context.Context, program, dir string) *exec.Cmd {
 }
 
 func (s *Service) controllerCleanup(a *session, m *coordinator) func() {
+	if m.analysis {
+		return func() {}
+	}
 	started := time.Now()
 	return func() {
 		defer s.releaseTurn(m.conversation, m.done)

@@ -57,6 +57,12 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	if s.closed || s.broken {
 		return "", unavailable
 	}
+	if r := c.analysis; r != nil {
+		h := s.helpers[r.project]
+		if h == nil || h.run != r || !assistantHost(info) || !sameHostProgram(info.Path, r.config.Program) || info.Agent != r.config.Agent || !validBotModel(r.config.Model) {
+			return "", missingAssistant
+		}
+	}
 	if batch != nil && batch.controller != nil {
 		m := batch.controller
 		b, e := s.bot(m.bot)
@@ -79,13 +85,21 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", unavailable
 	}
 	a := s.sessions[c.Session]
+	if c.follow != nil {
+		if _, err := s.confirmFollow(*c.follow); err != nil {
+			return "", err
+		}
+		if a.checking || a.State != "ready" || c.attempt == nil && a.seq != c.ObservedSeq {
+			return "", assistantStale
+		}
+	}
 	if err := s.validateInput(a, c, batch); err != nil {
 		return "", err
 	}
 	if a != nil && a.link != nil && a.link.accessReply != nil {
 		return "", errors.New("正在核对权限，请稍候")
 	}
-	ordinaryNew := c.Action == "new" && c.Session == "" && batch == nil && c.Origin == "" && !c.advice
+	ordinaryNew := c.analysis == nil && c.Action == "new" && c.Session == "" && batch == nil && c.Origin == "" && !c.advice
 	var profile ProductModels
 	if ordinaryNew || (a != nil && a.TaskID == "" && a.BatchID == "" && !a.InstallAdvice && (c.Action == "send" || c.Action == "enqueue")) {
 		prefs, pe := s.preferences()
@@ -388,12 +402,17 @@ func (s *Service) codexCommand(c Command, a *session, info agent.Installation, s
 			}
 			return s.waitForModel(a, c, it, "")
 		}
+		if c.analysis != nil {
+			s.attachAnalysis(a, c.analysis)
+		}
 		a.State = "connecting"
 		a.Notice = ""
 		start = true
 		if c.Action == "new" {
 			s.sessions[a.ID] = a
-			s.order = append([]string{a.ID}, s.order...)
+			if c.analysis == nil {
+				s.order = append([]string{a.ID}, s.order...)
+			}
 			if change.Path != "" {
 				a.Changes = append(a.Changes, change)
 			}
@@ -591,7 +610,9 @@ func (a *session) start(it Item) action {
 		x.plan(params)
 	}
 	if a.Planner {
-		if a.Discussion == "" {
+		if a.analysis != nil {
+			params["outputSchema"] = summarySchema()
+		} else if a.Discussion == "" {
 			params["outputSchema"] = planSchema()
 		} else if a.coordinator != nil && a.coordinator.report != nil {
 			params["outputSchema"] = summarySchema()

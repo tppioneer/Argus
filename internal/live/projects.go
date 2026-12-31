@@ -80,7 +80,10 @@ func migrateLive(tx *sql.Tx, version int) error {
 	if version < 19 {
 		migrations += cleanupSchema
 	}
-	_, err := tx.Exec(migrations + "PRAGMA user_version=20;")
+	if version < 21 {
+		migrations += assistantSchema
+	}
+	_, err := tx.Exec(migrations + "PRAGMA user_version=21;")
 	return err
 }
 
@@ -394,6 +397,9 @@ func (s *Service) CreateProject(token, name, icon string) (string, error) {
 // EditProject consumes only a host-issued folder token. Keep an immutable
 // project identity for existing threads, worktrees and bot bindings.
 func (s *Service) EditProject(id, token, name, icon string) (string, error) {
+	return s.editProject(id, token, name, icon, nil)
+}
+func (s *Service) editProject(id, token, name, icon string, cfg *AssistantConfig) (string, error) {
 	title, err := catalogTitle(name, 100)
 	if err != nil {
 		return "", err
@@ -419,8 +425,30 @@ func (s *Service) EditProject(id, token, name, icon string) (string, error) {
 		return "", stale
 	}
 	prev := s.projects[index]
+	current := s.helperConfig(id)
+	if cfg != nil && current.Revision != cfg.Revision {
+		return "", stale
+	}
 	if token == "" || prev.key == next.key {
-		return id, s.updateDisplay(index, title, icon, prev.Hidden)
+		if cfg == nil || *cfg == current {
+			return id, s.updateDisplay(index, title, icon, prev.Hidden)
+		}
+		cfg.Revision++
+		tx, e := s.db.Begin()
+		if e != nil {
+			return "", e
+		}
+		defer tx.Rollback()
+		if _, e = tx.Exec("INSERT INTO project_display VALUES (?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET name=excluded.name,icon=excluded.icon", id, title, icon, prev.Hidden); e != nil || saveHelper(tx, id, *cfg) != nil || tx.Commit() != nil {
+			return "", unavailable
+		}
+		s.projects[index].Name, s.projects[index].Icon = title, icon
+		s.boardCache = boardCache{}
+		s.replaceHelper(id, *cfg)
+		return id, nil
+	}
+	if cfg != nil && cfg.Enabled {
+		return "", errors.New("更换项目目录时请先关闭项目助手，新目录保存后可重新开启")
 	}
 	keep := prev.Directory == s.directory
 	var tracked bool
@@ -455,8 +483,18 @@ func (s *Service) EditProject(id, token, name, icon string) (string, error) {
 	if err != nil {
 		return "", unavailable
 	}
+	if current.Revision > 0 {
+		current.Enabled = false
+		current.Revision++
+		if saveHelper(tx, id, current) != nil {
+			return "", unavailable
+		}
+	}
 	if _, err = tx.Exec("INSERT INTO project_display VALUES(?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET name=excluded.name,icon=excluded.icon", next.ID, title, icon, next.Hidden); err != nil || tx.Commit() != nil {
 		return "", unavailable
+	}
+	if current.Revision > 0 {
+		s.replaceHelper(id, current)
 	}
 	if keep {
 		s.projects = append([]Project{next}, s.projects...)

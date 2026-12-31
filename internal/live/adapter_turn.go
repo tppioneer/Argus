@@ -142,7 +142,9 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 			n.expected = a.PreviousModel.Model
 		}
 	}
-	if m := n.controller; m != nil {
+	if m := n.controller; m != nil && m.analysis {
+		n.text += "\nReturn JSON only matching this schema: " + string(encode(summarySchema()))
+	} else if m != nil {
 		p := object{}
 		m.instructions(p)
 		n.text = p["baseInstructions"].(string) + "\n" + p["developerInstructions"].(string) + "\n" + n.text
@@ -368,7 +370,9 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		if !h.AgentCapabilities.MCPCapabilities.HTTP || !strings.EqualFold(h.AgentInfo.Name, spec.name) {
 			return "", stale
 		}
-		params["mcpServers"] = []object{m.server()}
+		if !m.analysis {
+			params["mcpServers"] = []object{m.server()}
+		}
 	}
 	if n.worker && h.AgentCapabilities.MCPCapabilities.HTTP {
 		server, closeTools, err := s.workerEndpoint(ctx, a, n)
