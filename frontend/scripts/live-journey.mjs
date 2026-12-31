@@ -799,13 +799,18 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await editor.getByRole('button', { name: '更换文件夹' }).waitFor()
       const assistant = editor.getByRole('switch', { name: '项目助手' })
       assert.equal(await assistant.isChecked(), false)
+      await capture('codex-project-assistant-off')
       await assistant.click()
       await editor.getByRole('combobox', { name: '助手默认 Agent' }).waitFor()
       assert.equal(
         await editor.getByRole('button', { name: '主动协助' }).getAttribute('aria-pressed'),
         'true',
       )
-      await capture('project-assistant-settings')
+      await capture('codex-project-assistant-settings')
+      const onDemand = editor.getByRole('button', { name: '按需响应' })
+      await onDemand.click()
+      assert.equal(await onDemand.getAttribute('aria-pressed'), 'true')
+      await capture('codex-project-assistant-demand')
       await editor.getByRole('button', { name: '取消', exact: true }).click()
       await editor.waitFor({ state: 'hidden' })
       const picker = page.getByRole('combobox', { name: '分配模型' })
