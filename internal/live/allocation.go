@@ -68,7 +68,11 @@ func (s *Service) pool() (Pool, error) {
 		return p, e
 	}
 	p.Products = map[string]ProductLoad{"codex": {p.Cursor, p.Loads}}
-	for _, id := range []string{"opencode", "agy", "dsh", "zcode"} {
+	for _, product := range directory().products {
+		id := product.id
+		if id == "codex" {
+			continue
+		}
 		p.Products[id] = ProductLoad{pref.Cursors[id], map[string]int{}}
 	}
 	for _, a := range s.sessions {

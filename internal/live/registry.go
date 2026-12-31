@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"argus.local/desktop/internal/agent"
 )
@@ -34,6 +35,8 @@ func zSessions() sessionProvider {
 // Registrations are contributed at package initialization. Only the factories
 // are shared. Each service owns its own book, catalog, processes and state.
 type channelSpec struct {
+	modelCatalog                        func(context.Context, *agent.Installation)
+	modelBudget                         time.Duration
 	sessions                            sessionProvider
 	chatOrder                           int
 	worker                              bool
@@ -60,11 +63,11 @@ func registerProduct(p productSpec) {
 func builtins() []productSpec {
 	return []productSpec{
 		{1, "codex", "Codex", "OpenAI", "https://github.com/openai/codex#quickstart", []channelSpec{
-			{id: "codex", sessions: appServerSessions(), chatOrder: 1, worker: true, label: "Codex", protocol: "App Server · stdio", binary: "codex", manual: "codex.exe"},
+			{id: "codex", modelCatalog: codexModels, modelBudget: 10 * time.Second, sessions: appServerSessions(), chatOrder: 1, worker: true, label: "Codex", protocol: "App Server · stdio", binary: "codex", manual: "codex.exe"},
 		}},
 		{5, "opencode", "OpenCode", "OpenCode", "https://opencode.ai/docs/", []channelSpec{
-			{id: "opencode", sessions: runSessions(), chatOrder: 6, worker: true, label: "OpenCode", protocol: "run · JSON", binary: "opencode", inspect: inspectOpen},
-			{id: "opencode-acp", sessions: acpSessions(), chatOrder: 5, worker: true, label: "OpenCode ACP", protocol: "ACP", binary: "opencode", manual: "opencode.exe", inspect: inspectOpenACP, inspectPermission: true},
+			{id: "opencode", modelCatalog: openModels, modelBudget: 15 * time.Second, sessions: runSessions(), chatOrder: 6, worker: true, label: "OpenCode", protocol: "run · JSON", binary: "opencode", inspect: inspectOpen},
+			{id: "opencode-acp", modelCatalog: openModels, modelBudget: 15 * time.Second, sessions: acpSessions(), chatOrder: 5, worker: true, label: "OpenCode ACP", protocol: "ACP", binary: "opencode", manual: "opencode.exe", inspect: inspectOpenACP, inspectPermission: true},
 		}},
 		{3, "dsh", "DeepSeek Harness", "DeepSeek", "https://github.com/deepseek-ai/deepseek-harness/blob/master/README.zh.md", []channelSpec{
 			{id: "dsh", sessions: acpSessions(), chatOrder: 4, worker: true, label: "DeepSeek Harness", protocol: "ACP", binary: "dsh", manual: "dsh.exe", inspect: inspectDSH, inspectPermission: true},

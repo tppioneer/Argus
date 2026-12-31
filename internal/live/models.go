@@ -17,68 +17,67 @@ func discoverModels(parent context.Context, i agent.Installation) agent.Installa
 	if !i.Usable() {
 		return i
 	}
-	budget := 5 * time.Second
-	if i.Agent == "codex" {
-		budget = 10 * time.Second
-	}
-	if i.Agent == "opencode" || i.Agent == "opencode-acp" {
-		budget = 15 * time.Second
-	}
-	ctx, cancel := context.WithTimeout(parent, budget)
-	defer cancel()
-	switch i.Agent {
-	case "codex":
-		codexModels(ctx, &i)
-	case "opencode", "opencode-acp":
-		root, e := os.MkdirTemp("", "argus-models-")
-		if e != nil {
-			i.ModelIssue = "无法准备模型检测目录"
-			return i
+	ch := channelFor(i.Agent)
+	if ch.modelCatalog != nil {
+		budget := ch.modelBudget
+		if budget <= 0 {
+			budget = 5 * time.Second
 		}
-		defer os.RemoveAll(root)
-		cmd := agentCommand(ctx, i.Path, "models")
-		cmd.Dir = root
-		if openV2(i.Version) {
-			acp, e := openPolicyCommand(ctx, i.Path, root, i.Version, false)
-			if e != nil {
-				i.ModelIssue = e.Error()
-				return i
-			}
-			cmd.Args = append(cmd.Args, "--standalone")
-			cmd.Env = acp.Env
-			e = openModelNames(&i, cmd)
-			if e == nil {
-				openACPCatalog(acp, root, &i)
-			}
-			if e != nil {
-				i.ModelIssue = "OpenCode 模型检测失败"
-			}
-		} else {
-			if i.Agent == "opencode" {
-				// Run reads the installed provider profile; isolate the probe from the project.
-				cmd.Env = append(os.Environ(), "OPENCODE_DISABLE_PROJECT_CONFIG=1", "OPENCODE_DISABLE_AUTOUPDATE=1", "OPENCODE_DISABLE_DEFAULT_PLUGINS=1", "OPENCODE_DISABLE_MODELS_FETCH=1")
-			} else {
-				cmd.Env = openACPCommand(ctx, i.Path, root).Env
-			}
-			if openCatalog(ctx, &i, root, cmd) != nil {
-				i.ModelIssue = "OpenCode 模型检测失败"
-			}
-		}
-		if i.ModelIssue != "" && ctx.Err() != nil {
-			i.ModelIssue = "OpenCode 模型检测超时"
-		}
-		if i.ModelIssue == "" {
-			i.ModelSource = "OpenCode models"
-		}
-		if i.Agent == "opencode" && !i.SupportsVariant {
-			i.Features.Effort = false
-			i.Reasoning = nil
-		}
+		ctx, cancel := context.WithTimeout(parent, budget)
+		defer cancel()
+		ch.modelCatalog(ctx, &i)
 	}
 	if i.DefaultModel != "" && !slices.Contains(i.Models, i.DefaultModel) {
 		i.Models = append([]string{i.DefaultModel}, i.Models...)
 	}
 	return i
+}
+
+func openModels(ctx context.Context, i *agent.Installation) {
+	root, e := os.MkdirTemp("", "argus-models-")
+	if e != nil {
+		i.ModelIssue = "无法准备模型检测目录"
+		return
+	}
+	defer os.RemoveAll(root)
+	cmd := agentCommand(ctx, i.Path, "models")
+	cmd.Dir = root
+	if openV2(i.Version) {
+		acp, e := openPolicyCommand(ctx, i.Path, root, i.Version, false)
+		if e != nil {
+			i.ModelIssue = e.Error()
+			return
+		}
+		cmd.Args = append(cmd.Args, "--standalone")
+		cmd.Env = acp.Env
+		e = openModelNames(i, cmd)
+		if e == nil {
+			openACPCatalog(acp, root, i)
+		}
+		if e != nil {
+			i.ModelIssue = "OpenCode 模型检测失败"
+		}
+	} else {
+		if i.Agent == "opencode" {
+			// Run reads the installed provider profile; isolate the probe from the project.
+			cmd.Env = append(os.Environ(), "OPENCODE_DISABLE_PROJECT_CONFIG=1", "OPENCODE_DISABLE_AUTOUPDATE=1", "OPENCODE_DISABLE_DEFAULT_PLUGINS=1", "OPENCODE_DISABLE_MODELS_FETCH=1")
+		} else {
+			cmd.Env = openACPCommand(ctx, i.Path, root).Env
+		}
+		if openCatalog(ctx, i, root, cmd) != nil {
+			i.ModelIssue = "OpenCode 模型检测失败"
+		}
+	}
+	if i.ModelIssue != "" && ctx.Err() != nil {
+		i.ModelIssue = "OpenCode 模型检测超时"
+	}
+	if i.ModelIssue == "" {
+		i.ModelSource = "OpenCode models"
+	}
+	if i.Agent == "opencode" && !i.SupportsVariant {
+		i.Features.Effort = false
+		i.Reasoning = nil
+	}
 }
 
 func codexModels(ctx context.Context, i *agent.Installation) {
