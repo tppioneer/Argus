@@ -1,3 +1,4 @@
+import { useDirectory } from '../client/directory.js'
 import { host, type BotToolService } from '../client/projectBots.js'
 import { createPortal } from 'react-dom'
 import { ToolInstall } from './ToolInstall.js'
@@ -77,11 +78,12 @@ export function ToolCenter({
       active = false
     }
   }, [project, index, mock])
+  const directory = useDirectory()
   const targets = data?.Targets ?? []
   const product = agent.startsWith('product:') ? agent.slice(8) : ''
   const scoped = product
     ? targets.filter(
-        (t) => t.Agent === product || (product === 'opencode' && t.Agent === 'opencode-acp'),
+        (t) => directory.product(t.Agent) === product,
       )
     : targets
   const target = (i: ToolItem) => targets.find((t) => t.ID === i.TargetID)
@@ -127,7 +129,7 @@ export function ToolCenter({
         </button>
         <h3>{detail.Name}</h3>
         <p>
-          {agentNames[current.Agent]} · {current.Source} · {current.Channel} · {detail.State}
+          {(agentNames[current.Agent] ?? directory.labels[current.Agent])} · {current.Source} · {current.Channel} · {detail.State}
         </p>
         <p>
           {detail.Provider === '兼容目录'
@@ -200,10 +202,10 @@ export function ToolCenter({
           '全部 Agent',
           agent,
           [
-            ...(product ? [{ value: agent, label: agentNames[product] + ' · 全部实例' }] : []),
+            ...(product ? [{ value: agent, label: (agentNames[product] ?? directory.labels[product]) + ' · 全部实例' }] : []),
             ...targets.map((t) => ({
               value: t.ID,
-              label: agentNames[t.Agent] + ' · ' + t.Source + ' · ' + t.ID.slice(0, 5),
+              label: (agentNames[t.Agent] ?? directory.labels[t.Agent]) + ' · ' + t.Source + ' · ' + t.ID.slice(0, 5),
             })),
           ],
           select,
@@ -261,7 +263,7 @@ export function ToolCenter({
               </span>
               <span>{i.Provider}</span>
               <span>
-                {t && agentNames[t.Agent]}
+                {t && (agentNames[t.Agent] ?? directory.labels[t.Agent])}
                 <small>{t?.Source}</small>
               </span>
               <span>{project ? '当前项目' : '用户级'}</span>

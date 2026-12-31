@@ -19,6 +19,65 @@ type ToolTarget struct {
 	program, root                                                             string
 }
 
+type extensionProvider func(*ToolTarget, scopePaths)
+
+type scopePaths struct {
+	join          func(...string) string
+	override      func(string, string) string
+	base, project string
+}
+
+func codexExtensions(t *ToolTarget, paths scopePaths) {
+	t.Config = filepath.Join(paths.override("CODEX_HOME", paths.join(".codex")), "config.toml")
+	t.Skills = t.Shared
+	t.Guide = "Codex · mcp list / get，项目配置需要原端信任"
+}
+func zcodeExtensions(t *ToolTarget, paths scopePaths) {
+	t.Config = paths.join(".zcode", "cli", "config.json")
+	if paths.project != "" {
+		t.Config = paths.join(".zcode", "config.json")
+	}
+	t.Skills = paths.join(".zcode", "skills")
+	t.Channel = "独立 CLI"
+	t.Guide = "ZCode 独立版 · 使用原生配置，/mcp status 核对。插件由原端管理"
+	if zDesktopLayout(t.program) {
+		t.Channel = "桌面内置"
+		t.Guide = "ZCode 桌面版 → MCP → 新建或导入，插件页管理附带服务。保存后返回复查"
+	}
+	if paths.project != "" {
+		t.Guide += "。请先在原端核对项目信任，不能从配置推断执行许可"
+	}
+}
+func openExtensions(t *ToolTarget, paths scopePaths) {
+	dir := paths.override("OPENCODE_CONFIG_DIR", filepath.Join(paths.override("XDG_CONFIG_HOME", paths.join(".config")), "opencode"))
+	if paths.project != "" {
+		dir = paths.join(".opencode")
+	}
+	t.Skills = filepath.Join(dir, "skills")
+	if paths.project != "" {
+		dir = paths.base
+	}
+	t.Config = paths.override("OPENCODE_CONFIG", filepath.Join(dir, "opencode.json"))
+	t.Guide = "OpenCode · mcp add，按当前版本选择范围"
+	t.Guide = acpNotice(*t)
+}
+func dshExtensions(t *ToolTarget, paths scopePaths) {
+	dir := paths.override("DSH_HOME", paths.join(".dsh"))
+	t.Config = filepath.Join(dir, "profiles", "acp", "cordis.patch.yml")
+	t.Skills = filepath.Join(dir, "skills")
+	t.Guide = "DeepSeek Harness · Settings，核对当前 profile 挂载的 Manager"
+	t.Guide = acpNotice(*t)
+}
+func agyExtensions(t *ToolTarget, paths scopePaths) {
+	dir := paths.join(".gemini", "config")
+	if paths.project != "" {
+		dir = paths.join(".agents")
+	}
+	t.Config = filepath.Join(dir, "mcp_config.json")
+	t.Skills = filepath.Join(dir, "skills")
+	t.Guide = "Antigravity · mcp list，ACP 需单独核对"
+	t.Guide = acpNotice(*t)
+}
 func nativeTarget(i agent.Installation, home, project string) ToolTarget {
 	t := ToolTarget{Agent: i.Agent, Source: i.Source, Channel: i.Transport, program: i.Path, Scope: "user", Commands: []string{}}
 	base := home
@@ -35,56 +94,11 @@ func nativeTarget(i agent.Installation, home, project string) ToolTarget {
 	}
 	t.root = base
 	t.Shared = join(".agents", "skills")
-	switch i.Agent {
-	case "codex":
-		t.Config = filepath.Join(override("CODEX_HOME", join(".codex")), "config.toml")
-		t.Skills = t.Shared
-		t.Guide = "Codex · mcp list / get，项目配置需要原端信任"
-	case "zcode":
-		t.Config = join(".zcode", "cli", "config.json")
-		if project != "" {
-			t.Config = join(".zcode", "config.json")
-		}
-		t.Skills = join(".zcode", "skills")
-		t.Channel = "独立 CLI"
-		t.Guide = "ZCode 独立版 · 使用原生配置，/mcp status 核对。插件由原端管理"
-		if zDesktopLayout(i.Path) {
-			t.Channel = "桌面内置"
-			t.Guide = "ZCode 桌面版 → MCP → 新建或导入，插件页管理附带服务。保存后返回复查"
-		}
-		if project != "" {
-			t.Guide += "。请先在原端核对项目信任，不能从配置推断执行许可"
-		}
-	case "opencode", "opencode-acp":
-		dir := override("OPENCODE_CONFIG_DIR", filepath.Join(override("XDG_CONFIG_HOME", join(".config")), "opencode"))
-		if project != "" {
-			dir = join(".opencode")
-		}
-		t.Skills = filepath.Join(dir, "skills")
-		if project != "" {
-			dir = base
-		}
-		t.Config = override("OPENCODE_CONFIG", filepath.Join(dir, "opencode.json"))
-		t.Guide = "OpenCode · mcp add，按当前版本选择范围"
-	case "dsh":
-		dir := override("DSH_HOME", join(".dsh"))
-		t.Config = filepath.Join(dir, "profiles", "acp", "cordis.patch.yml")
-		t.Skills = filepath.Join(dir, "skills")
-		t.Guide = "DeepSeek Harness · Settings，核对当前 profile 挂载的 Manager"
-	case "agy":
-		dir := join(".gemini", "config")
-		if project != "" {
-			dir = join(".agents")
-		}
-		t.Config = filepath.Join(dir, "mcp_config.json")
-		t.Skills = filepath.Join(dir, "skills")
-		t.Guide = "Antigravity · mcp list，ACP 需单独核对"
-	default:
+	configure := channelFor(i.Agent).extensions
+	if configure == nil {
 		return ToolTarget{}
 	}
-	if t.Agent == "agy" || t.Agent == "dsh" || strings.HasPrefix(t.Agent, "opencode") {
-		t.Guide = acpNotice(t)
-	}
+	configure(&t, scopePaths{join, override, base, project})
 	stamp := ""
 	if f, e := os.Stat(i.Path); e == nil {
 		stamp = digest(encode([]any{f.Size(), f.ModTime()}))

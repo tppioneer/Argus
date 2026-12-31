@@ -35,6 +35,7 @@ func zSessions() sessionProvider {
 // Registrations are contributed at package initialization. Only the factories
 // are shared. Each service owns its own book, catalog, processes and state.
 type channelSpec struct {
+	extensions                          extensionProvider
 	bot                                 botProvider
 	permission                          permissionProvider
 	history                             nativeSource
@@ -62,26 +63,79 @@ type registry struct {
 var contributions []productSpec
 
 func registerProduct(p productSpec) {
+	if frozen.channels != nil {
+		panic("Agent directory already frozen")
+	}
+	p.channels = slices.Clone(p.channels)
 	contributions = append(contributions, p)
 }
 func builtins() []productSpec {
 	return []productSpec{
-		{1, "codex", "Codex", "OpenAI", "https://github.com/openai/codex#quickstart", []channelSpec{
-			{id: "codex", bot: botProvider{worker: true, changes: true, controller: hostSupported}, permission: permissionProvider{defaults: []string{"full"}}, history: codexHistory, rename: renameCodexThread, modelCatalog: codexModels, modelBudget: 10 * time.Second, sessions: appServerSessions(), chatOrder: 1, label: "Codex", protocol: "App Server · stdio", binary: "codex", manual: "codex.exe"},
-		}},
-		{5, "opencode", "OpenCode", "OpenCode", "https://opencode.ai/docs/", []channelSpec{
-			{id: "opencode", bot: botProvider{worker: true}, permission: permissionProvider{defaults: []string{"auto"}, onChoice: clearPreset}, rename: renameOpenThread, modelCatalog: openModels, modelBudget: 15 * time.Second, sessions: runSessions(), chatOrder: 6, label: "OpenCode", protocol: "run · JSON", binary: "opencode", inspect: inspectOpen},
-			{id: "opencode-acp", bot: botProvider{worker: true, changes: true, controller: hostSupported, launch: openController, restrict: restrictOpenWorker}, permission: permissionProvider{defaults: []string{"auto"}, configure: openModes, onChoice: openChoice}, history: acpHistory, rename: renameOpenThread, link: linkedACP{"OpenCode", linkedOpen}, modelCatalog: openModels, modelBudget: 15 * time.Second, sessions: acpSessions(), chatOrder: 5, label: "OpenCode ACP", protocol: "ACP", binary: "opencode", manual: "opencode.exe", inspect: inspectOpenACP, inspectPermission: true},
-		}},
-		{3, "dsh", "DeepSeek Harness", "DeepSeek", "https://github.com/deepseek-ai/deepseek-harness/blob/master/README.zh.md", []channelSpec{
-			{id: "dsh", bot: botProvider{worker: true, changes: true, controller: hostSupported, launch: dshController, restrict: restrictDSHWorker}, permission: permissionProvider{defaults: []string{"workspace-write", "danger-full-access"}, configure: dshModes, onChoice: clearPreset}, history: acpHistory, link: linkedACP{"deepseek-harness-acp", linkedDSH}, sessions: acpSessions(), chatOrder: 4, label: "DeepSeek Harness", protocol: "ACP", binary: "dsh", manual: "dsh.exe", inspect: inspectDSH, inspectPermission: true},
-		}},
-		{4, "agy", "Antigravity", "Google", "https://antigravity.google/product/antigravity-cli", []channelSpec{
-			{id: "agy", bot: botProvider{worker: true, controller: agyHostVersion, launch: agyController}, permission: permissionProvider{defaults: []string{"default", "accept-edits", "auto", "plan", "yolo"}, keepDefault: true, onChoice: agyChoice}, history: acpHistory, link: linkedACP{"Antigravity ACP Server", linkedAgy}, sessions: acpSessions(), chatOrder: 3, label: "Antigravity", protocol: "ACP", binary: "agy", manual: "agy.exe", inspect: inspectAgy, inspectPermission: true},
-		}},
-		{2, "zcode", "ZCode", "Z.ai", "https://github.com/zai-org/ZCode#readme", []channelSpec{
-			{id: "zcode", bot: botProvider{worker: true, contractChanges: true, controller: zHostVersion}, permission: permissionProvider{defaults: []string{"build", "guarded", "plan", "yolo"}, configure: zModes}, history: zHistory, rename: (*Service).renameZCode, sessions: zSessions(), chatOrder: 2, label: "ZCode", protocol: "ZCode Protocol", binary: "zcode", manual: "zcode.mjs", inspect: inspectZ, inspectPermission: true},
-		}},
+		{settingsOrder: 1, id: "codex", name: "Codex", vendor: "OpenAI",
+			guide: "https://github.com/openai/codex#quickstart", channels: []channelSpec{
+				{id: "codex", extensions: codexExtensions, bot: botProvider{worker: true, changes: true, controller: hostSupported},
+					permission:   permissionProvider{defaults: []string{"full"}},
+					history:      codexHistory,
+					rename:       renameCodexThread,
+					modelCatalog: codexModels, modelBudget: 10 * time.Second,
+					sessions: appServerSessions(), chatOrder: 1,
+					label: "Codex", protocol: "App Server · stdio", binary: "codex", manual: "codex.exe",
+				},
+			}},
+		{settingsOrder: 5, id: "opencode", name: "OpenCode", vendor: "OpenCode",
+			guide: "https://opencode.ai/docs/", channels: []channelSpec{
+				{id: "opencode", extensions: openExtensions, bot: botProvider{worker: true},
+					permission:   permissionProvider{defaults: []string{"auto"}, onChoice: clearPreset},
+					rename:       renameOpenThread,
+					modelCatalog: openModels, modelBudget: 15 * time.Second,
+					sessions: runSessions(), chatOrder: 6,
+					label: "OpenCode", protocol: "run · JSON", binary: "opencode",
+					inspect: inspectOpen,
+				},
+				{id: "opencode-acp", extensions: openExtensions, bot: botProvider{worker: true, changes: true, controller: hostSupported, launch: openController, restrict: restrictOpenWorker},
+					permission:   permissionProvider{defaults: []string{"auto"}, configure: openModes, onChoice: openChoice},
+					history:      acpHistory,
+					rename:       renameOpenThread,
+					link:         linkedACP{"OpenCode", linkedOpen},
+					modelCatalog: openModels, modelBudget: 15 * time.Second,
+					sessions: acpSessions(), chatOrder: 5,
+					label: "OpenCode ACP", protocol: "ACP", binary: "opencode", manual: "opencode.exe",
+					inspect: inspectOpenACP, inspectPermission: true,
+				},
+			}},
+		{settingsOrder: 3, id: "dsh", name: "DeepSeek Harness", vendor: "DeepSeek",
+			guide: "https://github.com/deepseek-ai/deepseek-harness/blob/master/README.zh.md", channels: []channelSpec{
+				{id: "dsh", extensions: dshExtensions, bot: botProvider{worker: true, changes: true, controller: hostSupported, launch: dshController, restrict: restrictDSHWorker},
+					permission: permissionProvider{defaults: []string{"workspace-write", "danger-full-access"}, configure: dshModes, onChoice: clearPreset},
+					history:    acpHistory,
+					link:       linkedACP{"deepseek-harness-acp", linkedDSH},
+					sessions:   acpSessions(), chatOrder: 4,
+					label: "DeepSeek Harness", protocol: "ACP", binary: "dsh", manual: "dsh.exe",
+					inspect: inspectDSH, inspectPermission: true,
+				},
+			}},
+		{settingsOrder: 4, id: "agy", name: "Antigravity", vendor: "Google",
+			guide: "https://antigravity.google/product/antigravity-cli", channels: []channelSpec{
+				{id: "agy", extensions: agyExtensions, bot: botProvider{worker: true, controller: agyHostVersion, launch: agyController},
+					permission: permissionProvider{defaults: []string{"default", "accept-edits", "auto", "plan", "yolo"}, keepDefault: true, onChoice: agyChoice},
+					history:    acpHistory,
+					link:       linkedACP{"Antigravity ACP Server", linkedAgy},
+					sessions:   acpSessions(), chatOrder: 3,
+					label: "Antigravity", protocol: "ACP", binary: "agy", manual: "agy.exe",
+					inspect: inspectAgy, inspectPermission: true,
+				},
+			}},
+		{settingsOrder: 2, id: "zcode", name: "ZCode", vendor: "Z.ai",
+			guide: "https://github.com/zai-org/ZCode#readme", channels: []channelSpec{
+				{id: "zcode", extensions: zcodeExtensions, bot: botProvider{worker: true, contractChanges: true, controller: zHostVersion},
+					permission: permissionProvider{defaults: []string{"build", "guarded", "plan", "yolo"}, configure: zModes},
+					history:    zHistory,
+					rename:     (*Service).renameZCode,
+					sessions:   zSessions(), chatOrder: 2,
+					label: "ZCode", protocol: "ZCode Protocol", binary: "zcode", manual: "zcode.mjs",
+					inspect: inspectZ, inspectPermission: true,
+				},
+			}},
 	}
 }
 
@@ -140,8 +194,17 @@ func (s *Service) AgentDirectory() agent.Directory {
 			if ch.manual != "" {
 				actions = append(actions, "pick")
 			}
-			if channelFor(ch.id).history != nil {
+			if ch.history != nil {
 				actions = append(actions, "history")
+			}
+			if ch.extensions != nil {
+				actions = append(actions, "extensions")
+			}
+			if ch.rename != nil {
+				actions = append(actions, "rename")
+			}
+			if len(ch.permission.defaults) > 0 {
+				actions = append(actions, "access")
 			}
 			out.Channels = append(out.Channels, agent.Channel{ChatOrder: rank, ChannelID: ch.id, Label: ch.label, Protocol: ch.protocol, Actions: actions})
 		}

@@ -7,6 +7,10 @@ import (
 
 func TestCommunityDirectory(t *testing.T) {
 	d := new(Service).AgentDirectory()
+	if len(d.Products) != len(builtins())+len(contributions) {
+		t.Fatal("registration count")
+	}
+	d.Products = d.Products[:len(builtins())]
 	var products, channels []string
 	for _, p := range d.Products {
 		products = append(products, p.ProductID)
