@@ -1,10 +1,5 @@
 # Argus 软件设计 · V0.1.0-mock
 
-## AGX-11 · 独立 ACP 诊断（.218）
-
-独立进程复用 ACP v1 语义，不连接 Argus 服务或数据库。声明与实测分别记录，短码只在内存用于核对。 [设计](../openspec/changes/diagnose-acp-agent/design.md) · [验收](../openspec/changes/diagnose-acp-agent/specs/acp-diagnostics/spec.md)
-
-
 <a id="agx"></a>
 ## AGX · Agent 扩展架构（.217）
 

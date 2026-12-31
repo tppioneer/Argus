@@ -7,11 +7,6 @@
 - 在 Agent 详情中，每个模型的下拉框初始显示「默认」。固定模型会话可以临时覆盖，点击恢复按钮回到该模型的设置。AUTO 分配后读取对应的默认强度。
 - 运行中保留停止按钮。新会话默认排队，支持引导的连接可在 Agent 详情改为立即引导。输入框提示本次 Enter 的行为。排队消息紧贴输入框上沿，铅笔编辑，Enter 保存，Esc 取消，Shift + Enter 换行。用左侧手柄拖动，或聚焦后按 Alt + 上下键排序。
 
-## AGX-11 · 独立 ACP 诊断（.218）
-
-独立窗口选择 EXE 与启动参数，静态为默认，主动操作每次确认。展示进度、停止、证据与脱敏 JSON 预览。 [设计](../openspec/changes/diagnose-acp-agent/design.md) · [验收](../openspec/changes/diagnose-acp-agent/specs/acp-diagnostics/spec.md)
-
-
 <a id="agx"></a>
 ## AGX-03 · 目录驱动的 Agent 入口（.217）
 

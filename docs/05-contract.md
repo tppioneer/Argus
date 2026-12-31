@@ -1,10 +1,5 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
-## AGX-11 · 独立 ACP 诊断（.218）
-
-输入为程序路径、参数、模式及可选切换目标。输出为版本化检查列表，状态、原因、数量、耗时采用白名单。导出不接受前端传入的报告正文。 [设计](../openspec/changes/diagnose-acp-agent/design.md) · [验收](../openspec/changes/diagnose-acp-agent/specs/acp-diagnostics/spec.md)
-
-
 <a id="agx"></a>
 ## AGX-02、AGX-03 · Agent 目录契约（.217）
 

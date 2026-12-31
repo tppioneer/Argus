@@ -4,11 +4,6 @@
 
 [设计](../openspec/changes/chat-composer/design.md) · [验收记录](../openspec/changes/chat-composer/verification.md) · 在输入框合并 Agent、模型和强度入口。Agent 详情保存各模型默认强度及新会话运行中按 Enter 的行为。队列支持就地编辑、排序、引导和移除。
 
-## AGX-11 · 独立 ACP 诊断（.218）
-
-基于 .217 新增独立诊断工具。按静态检测、主动验证、报告导出、Windows 独立分发推进。验收确认两进程同线程、最多两条消息、无自动上传。企业真实账号另验。 [设计](../openspec/changes/diagnose-acp-agent/design.md) · [验收](../openspec/changes/diagnose-acp-agent/specs/acp-diagnostics/spec.md)
-
-
 <a id="agx"></a>
 ## AGX-01 至 AGX-10 · Agent 扩展架构（.217）
 

@@ -9,8 +9,6 @@
 3. 在 [Windows CI](https://github.com/tppioneer/Argus/actions/workflows/contracts.yml) 检查安装升级、便携启动、WebView2、两版 Codex 和适配器联验。主流程从本次构建打包，校验安装版与免安装版主程序一致。适配器沿用原有本地模型夹具，实机及外部服务验证单独记录。
 4. 发布作业在全部检查通过后取得写权限，从本次运行的 Argus-Preview 读取验证过的文件。用四段版本建立 v 标签，指向交付提交。先上传到草稿，核对 GitHub 返回的四份文件摘要后才公开。交付记录链接到源码和该次 Actions 运行。
 
-AGX-11 单独增加第五个附件 Argus-ACP-Diagnostics-Windows-x64.zip。发布前在临时 WebView2 窗口完成两种模式和报告预览检查，正式包不含调试入口或协议夹具。工具 zip 与原有三个包一并列入 SHA256SUMS.txt。其他工单仍按原规则发布。
-
 ## 版本说明
 
 从 .177 之后的体验版开始，每次交付在 `docs/release-notes/` 增加以四段版本命名的 Markdown 文件。参考 [.177 示例](release-notes/0.6.0.177.md)，该示例不回写历史 Release。每次发布由交付者根据实际工单填写，不从提交标题推测分类。
