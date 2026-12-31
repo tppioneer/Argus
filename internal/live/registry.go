@@ -54,7 +54,7 @@ type productSpec struct {
 	id, name, vendor, guide string
 	channels                []channelSpec
 }
-type registry struct {
+type agentRegistry struct {
 	products []productSpec
 	channels map[string]channelSpec
 	owners   map[string]string
@@ -140,13 +140,13 @@ func builtins() []productSpec {
 }
 
 var registryOnce sync.Once
-var frozen registry
+var frozen agentRegistry
 
-func directory() *registry {
+func directory() *agentRegistry {
 	registryOnce.Do(func() {
 		extra := slices.Clone(contributions)
 		slices.SortFunc(extra, func(a, b productSpec) int { return strings.Compare(a.id, b.id) })
-		r := registry{products: append(builtins(), extra...), channels: map[string]channelSpec{}, owners: map[string]string{}}
+		r := agentRegistry{products: append(builtins(), extra...), channels: map[string]channelSpec{}, owners: map[string]string{}}
 		valid := regexp.MustCompile("^[a-z][a-z0-9-]{0,63}$")
 		for _, p := range r.products {
 			if len(p.channels) == 0 || p.channels[0].id != p.id || p.name == "" {

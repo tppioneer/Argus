@@ -40,6 +40,12 @@
 | AGX-09 · 原生工具 | 同上 | 作用域与授权修订保持原规则 | TestNativeExtensionWorktrees、TestBotNativeGrants、TestDshController、TestAgyHandshake。Codex 回环查询 list_tickets，DSH 核对可见集合 | 未访问真实业务 MCP |
 | AGX-10 · 中性样例 | 4e47165 → 8b5370f | 注册前五产品六通道 | TestAdditionalACP 发现、设为默认、首发增量、关闭重开、原线程 sample-thread 续聊，六产品七通道 | 新增 4，既有修改、删除、改名各 0。默认重建为五产品六通道 |
 
+### Windows 编译与界面对比
+
+[首次 Windows 构建](https://github.com/tppioneer/Argus/actions/runs/52871694257) 发现 Go 包内类型 registry 与 Windows 专用的注册表包同名。将内部类型改为 agentRegistry，目录字段和运行路径保持一致。已用 GOOS=windows、GOARCH=amd64、CGO_ENABLED=0 运行 `go test -mod=readonly -c -o live.test.exe ./internal/live` 核对目标平台编译，并用 production 标记完成 Windows x64 GUI 客户端交叉编译。首次构建未发布。
+
+另用临时 Chromium 组件页加载 62be205 和 .217 的 AgentHistory、相同的构建样式与合成安装列表。新版通过 LiveDirectory 读取 Go 导出的实际目录快照。1340 × 836、浅色和深色两个主题的接入列表分别与基线 PNG 逐字节相同。两版均能切换模型目录、轮询池并进入 OpenCode 详情。独立构建另显示第六项 Sample ACP 且可进入详情。该比较覆盖设置内容区域，Windows 完整窗口与登录态另验。
+
 ### 重现与证据范围
 
 - 在 .216 代码与候选版分别执行前端 npm ci、npm run verify 及根目录 `go test -mod=readonly -count=1 ./...`。默认 Go 测试通过。另行执行[独立构建步骤](../../../docs/153-agent-extensibility.md)。默认 go list 排除样例包，未新增数据库迁移。
