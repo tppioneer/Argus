@@ -1,3 +1,4 @@
+import { HelperSettings, useHelperConfig, saveMockHelper } from './ProjectAssistant.js'
 import { useState } from 'react'
 import { Eye, EyeOff, Pencil, Plus } from 'lucide-react'
 import { agentName } from '../client/agents.js'
@@ -75,6 +76,7 @@ export function ProjectName({
   project,
   back,
 }: Props & { project?: Project; back?: () => void }) {
+  const helper = useHelperConfig(project?.id, true)
   const [name, set] = useState(project?.name ?? '')
   const [path, setPath] = useState(project?.path ?? '')
   const [icon, choose] = useState<ProjectSymbol>(
@@ -83,7 +85,7 @@ export function ProjectName({
   )
   const close = back ?? nav.close
   return (
-    <Dialog title={project ? '编辑项目' : '新建项目'} close={close} busy={nav.busy}>
+    <Dialog title={project ? '项目设置' : '新建项目'} close={close} busy={nav.busy}>
       <form
         className="catalog-form project-form"
         onSubmit={(e) => {
@@ -94,7 +96,12 @@ export function ProjectName({
               icon,
               project ? undefined : path.trim(),
               project?.id,
-              project ? back : undefined,
+              project
+                ? () => {
+                    if (helper.config) saveMockHelper(project.id, helper.config)
+                    close()
+                  }
+                : undefined,
             )
         }}
       >
@@ -130,12 +137,20 @@ export function ProjectName({
             ? '只更改显示名称和图标，保留项目路径与会话。'
             : '路径仅用于本地演示，不会读取磁盘文件。'}
         </small>
+        {project && <HelperSettings {...helper} />}
         {nav.error && <p role="alert">{nav.error}</p>}
         <footer>
           <button type="button" onClick={close} disabled={nav.busy}>
             取消
           </button>
-          <button className="primary" disabled={nav.disabled || !name.trim()}>
+          <button
+            className="primary"
+            disabled={
+              nav.disabled ||
+              !name.trim() ||
+              (!!project && (!helper.config || (helper.config.Enabled && !helper.config.Model)))
+            }
+          >
             {project ? '保存修改' : '创建项目'}
           </button>
         </footer>

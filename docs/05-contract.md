@@ -1,5 +1,25 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+<a id="pa"></a>
+## PA · 项目助手 V2.1（.222）
+
+[Go 实现](../internal/live/assistant.go) · [设置](../internal/live/assistant_settings.go) · [分析与确认](../internal/live/assistant_analysis.go) · [React 与 Mock](../frontend/src/ui/ProjectAssistant.tsx)
+
+| Wails 方法 | 实际参数与返回 | 语义 |
+| --- | --- | --- |
+| ProjectAssistantSettings | id → AssistantConfig | 未配置时禁用，Mode 为 assist，Revision 为 0 |
+| ProjectAssistantOptions | 无 → AssistantOption[] | 当前安装与已启用的固定模型，排除自动轮询 |
+| SaveProjectWithAssistant | id, token, name, icon, config → 项目 ID | 配置带 Enabled、Agent、Program、Model、Mode、Revision，目录更换先停用 |
+| SetAssistantMode | id, mode, revision → void | assist 或 demand，只改当前项目，不下发任务 |
+| AssistantBadges | 无 → 项目 ID 到 Revision、Busy、Unread 的映射 | 只返回已开启的项目 |
+| ReadProjectAssistant | id → AssistantView | 按活动时间排序的 Sessions、最近 100 条 Activity、Busy、Problem、Cursor、Config |
+| AskProjectAssistant | id, revision, question → RunID | 只分析。结果写入 Activity，按 RunID 对应，Findings[].Refs 由宿主绑定 |
+| ActOnFollowUp | {Project, Session, Version, Revision, Later} → 原会话 ID | 暂缓返回空串。确认由宿主重新校验、生成命令和消息。助手活动与原执行记录按命令及执行号关联 |
+| MarkAssistantRead | id, cursor → void | 只确认当前项目已读，不改普通会话、待处理或 Bot 的游标 |
+| argus:assistant | 宿主事件，载荷为项目 ID | 事件仅提示重新读取投影，重获焦点同样刷新 |
+
+消息字段 AssistantOrigin 为宿主生成的确认操作 ID。外部 Dispatch 无法设置内部 follow、analysis。Mock 通过浏览器的专属配置键和模拟会话命令复用界面，完全独立于 Live。
+
 <a id="agx"></a>
 ## AGX-02、AGX-03 · Agent 目录契约（.217）
 

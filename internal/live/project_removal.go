@@ -87,6 +87,14 @@ func (s *Service) RemoveProject(id string) error {
 	if pending {
 		return errors.New("请先完成或取消该项目中未结束的 Bot 任务")
 	}
+	cfg := s.helperConfig(id)
+	if cfg.Enabled {
+		cfg.Enabled = false
+		cfg.Revision++
+		if saveHelper(tx, id, cfg) != nil {
+			return unavailable
+		}
+	}
 	if _, e = tx.Exec("INSERT INTO removed_projects(project) VALUES(?)", id); e != nil {
 		return unavailable
 	}
@@ -97,6 +105,9 @@ func (s *Service) RemoveProject(id string) error {
 		return unavailable
 	}
 	delete(s.syncScopes, id)
+	if cfg.Revision > 0 {
+		s.replaceHelper(id, cfg)
+	}
 	s.removedProjects[id] = s.projects[index]
 	s.projects = slices.Delete(s.projects, index, index+1)
 	s.invalidateProjectScans()

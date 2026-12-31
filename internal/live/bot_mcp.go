@@ -20,6 +20,7 @@ import (
 
 // Each coordinator owns a fresh endpoint. No MCP identity is deserialized from the UI.
 type coordinator struct {
+	analysis       bool
 	routes         map[string]toolRoute
 	peers          []*botPeer
 	owner          ProjectBot

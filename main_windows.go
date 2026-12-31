@@ -65,6 +65,7 @@ func main() {
 		},
 	})
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		live.OnProjectAssistantChanged(codex, func(id string) { app.Event.Emit("argus:assistant", id) })
 		live.OnChanges(codex, func() { app.Event.Emit("argus:live") })
 		live.OnSendStage(codex, func(command, stage string) {
 			app.Event.Emit("argus:send-stage", map[string]string{"command": command, "stage": stage})

@@ -23,6 +23,7 @@ type HeaderProps = {
   controls: Controls
   collapsed: boolean
   busy: boolean
+  assistantBack?: () => void
   boardPage?: { name?: string; back: () => void }
   page: string
   project?: string
@@ -91,6 +92,7 @@ function Titlebar({
   controls,
   collapsed,
   busy,
+  assistantBack,
   boardPage,
   page,
   project,
@@ -142,6 +144,11 @@ function Titlebar({
             )
           ) : (
             <>
+              {assistantBack && (
+                <button onClick={assistantBack} aria-label="返回原页面">
+                  <ArrowLeft size={16} />
+                </button>
+              )}
               {!project && <button onClick={pick}>项目</button>}
               {project && (
                 <>

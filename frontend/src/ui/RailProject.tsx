@@ -69,6 +69,7 @@ type Props<T> = ComponentProps<typeof ProjectRow> & {
   items: T[]
   render: (item: T) => ReactNode
   context: boolean
+  assistant?: ReactNode
   drafting: boolean
   children?: ReactNode
 }
@@ -76,6 +77,7 @@ export function RailProject<T>({
   items,
   render,
   context,
+  assistant,
   drafting,
   children,
   ...project
@@ -106,6 +108,7 @@ export function RailProject<T>({
       {project.expanded && (
         <>
           <div className="rail-sessions live-history">
+            {assistant}
             {drafting && (
               <div className="rail-draft">
                 <span className="thread-agent">

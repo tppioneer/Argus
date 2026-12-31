@@ -1,3 +1,4 @@
+import { HelperRow, type HelperRail } from './ProjectAssistant.js'
 import { useDirectory } from '../client/directory.js'
 import { AvailabilityHint } from './AvailabilityHint.js'
 import { LoaderCircle } from 'lucide-react'
@@ -13,6 +14,7 @@ import { ManageProjects, SessionActions, threadStatus, listProject, source } fro
 import { type SyncActions, type Entry, projectEntries } from '../client/subscriptions.js'
 type Props = {
   progress?: string
+  rail: HelperRail
   boardRail: React.ReactNode
   sync: SyncActions
   remove: (project: LiveProject) => void
@@ -41,6 +43,7 @@ type Props = {
 }
 export function LiveProjects({
   progress,
+  rail,
   boardRail,
   sync,
   remove,
@@ -72,7 +75,7 @@ export function LiveProjects({
   )
   const [folded, set] = useState<Record<string, boolean>>({})
   const selected = sessions.find((s) => s.ID === active)
-  const currentID = selected ? listProject(selected) : project?.ID
+  const currentID = rail.active || (selected ? listProject(selected) : project?.ID)
   const [initialID, remember] = useState<string>()
   const first = currentID ?? projects.find((p) => !p.Hidden)?.ID
   useEffect(() => {
@@ -200,7 +203,9 @@ export function LiveProjects({
           onClick={() => void sync.open(r)}
         >
           <span className="thread-agent">
-            {r.meta?.Fresh && !opening && <span role="img" aria-label="新同步" className="reply-dot" />}
+            {r.meta?.Fresh && !opening && (
+              <span role="img" aria-label="新同步" className="reply-dot" />
+            )}
             <AgentIcon id={r.agent} size={16} />
           </span>
           {opening ? (
@@ -224,7 +229,9 @@ export function LiveProjects({
   const pinned = sessions.filter((s) => !s.Archived && s.Pinned)
   const indexedPins = projects
     .filter((p) => !p.Hidden)
-    .flatMap((p) => projectEntries(p.ID, sessions, sync.rows).filter((r) => !r.local && r.meta?.Pinned))
+    .flatMap((p) =>
+      projectEntries(p.ID, sessions, sync.rows).filter((r) => !r.local && r.meta?.Pinned),
+    )
   return (
     <>
       <WorkbenchRail
@@ -267,6 +274,7 @@ export function LiveProjects({
             return null
           return (
             <RailProject
+              assistant={<HelperRow rail={rail} id={p.ID} />}
               key={p.ID}
               context={p.ID === project?.ID}
               items={recent}

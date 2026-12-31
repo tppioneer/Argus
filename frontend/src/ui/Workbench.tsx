@@ -1,3 +1,4 @@
+import { ProjectAssistant, useHelperBadges } from './ProjectAssistant.js'
 import { LiveDirectory } from './LiveDirectory.js'
 import { archiveReason } from '../client/space.js'
 import { useBoards } from './Boards.js'
@@ -83,6 +84,17 @@ export function Workbench({
     error,
     reload,
   } = nav
+  const [pa, setPA] = useState(''),
+    [paFrom, fromPA] = useState(''),
+    [editingPA, editPA] = useState(false)
+  const helperMemory = useRef(new Map<string, { text: string; top: number }>()).current
+  function leaveHelper() {
+    setPA('')
+    fromPA('')
+    editPA(false)
+  }
+  const badges = useHelperBadges(true)
+  const paProject = state.projects.find((p) => p.id === pa && badges[pa])
   const latest = useRef(state)
   latest.current = state
   const [port] = useState(() => mockBoards(() => latest.current))
@@ -90,6 +102,7 @@ export function Workbench({
     port,
     disabled: nav.disabled,
     enter: () => {
+      leaveHelper()
       nav.close()
       nav.openBot(false)
     },
@@ -111,21 +124,32 @@ export function Workbench({
       return () => nav.locate(target)
     },
   })
+  function openHelper(id: string) {
+    wb.leave()
+    nav.close()
+    nav.openBot(false)
+    setPA(id)
+    fromPA('')
+  }
   const railNav = {
     ...nav,
     choose: (p: Project, draft?: boolean) => {
+      leaveHelper()
       wb.leave()
       nav.choose(p, draft)
     },
     locate: (s: Snapshot['sessions'][number]) => {
+      leaveHelper()
       wb.leaveForThread()
       nav.locate(s)
     },
     newDraft: (p?: Project) => {
+      leaveHelper()
       wb.leaveForThread()
       nav.newDraft(p)
     },
     openBot: (on: React.SetStateAction<boolean>) => {
+      leaveHelper()
       wb.leave()
       nav.openBot(on)
     },
@@ -215,48 +239,53 @@ export function Workbench({
   function overview() {
     if (project) nav.choose(project)
   }
-  if (live && controls) return (
-    <LiveDirectory>{intro ? (
-      <DesktopFrame
-        controls={controls}
-        setup
-        busy={false}
-        page="接入本机 Agent"
-        live
-        minimize={false}
-        collapsed={false}
-        reminder={false}
-        setReminder={() => {}}
-        toggle={() => {}}
-        pick={() => {}}
-        overview={() => {}}
-        switchMode={() => setLive(false)}
-      >
-        <LocalSetup
-          finish={(ids, project) => {
-            if (project) {
-              memory.project = project
-              memory.catalog = true
-            }
-            localStorage.setItem('argus-agents', JSON.stringify(ids))
-            showIntro(false)
-          }}
-        />
-      </DesktopFrame>
-    ) : (
-      <LiveWorkspace
-        controls={controls}
-        memory={memory}
-        theme={prefs.theme}
-        setTheme={(theme) => configure({ theme })}
-        leave={() => setLive(false)}
-      />
-    )}</LiveDirectory>)
+  if (live && controls)
+    return (
+      <LiveDirectory>
+        {intro ? (
+          <DesktopFrame
+            controls={controls}
+            setup
+            busy={false}
+            page="接入本机 Agent"
+            live
+            minimize={false}
+            collapsed={false}
+            reminder={false}
+            setReminder={() => {}}
+            toggle={() => {}}
+            pick={() => {}}
+            overview={() => {}}
+            switchMode={() => setLive(false)}
+          >
+            <LocalSetup
+              finish={(ids, project) => {
+                if (project) {
+                  memory.project = project
+                  memory.catalog = true
+                }
+                localStorage.setItem('argus-agents', JSON.stringify(ids))
+                showIntro(false)
+              }}
+            />
+          </DesktopFrame>
+        ) : (
+          <LiveWorkspace
+            controls={controls}
+            memory={memory}
+            theme={prefs.theme}
+            setTheme={(theme) => configure({ theme })}
+            leave={() => setLive(false)}
+          />
+        )}
+      </LiveDirectory>
+    )
   return (
     <>
       <DesktopFrame
         obscured={!!review}
         rehearsal={() => setReview(prefs.theme)}
+        assistantBack={paProject ? leaveHelper : undefined}
         boardPage={inbox || panel === 'space' ? undefined : wb.page}
         switchMode={() => setLive(true)}
         minimize={!!state.desktop?.minimize}
@@ -270,9 +299,11 @@ export function Workbench({
               ? '待处理'
               : nav.bot
                 ? '我的 Bot · ' + currentBot(state).name
-                : page
+                : paProject
+                  ? '项目助手'
+                  : page
         }
-        project={inbox || nav.bot ? undefined : project?.name}
+        project={inbox || nav.bot ? undefined : (paProject?.name ?? project?.name)}
         search={() => nav.show('search')}
         collapsed={prefs.sidebarCollapsed}
         busy={busy}
@@ -285,10 +316,44 @@ export function Workbench({
           <Setup codex={state.codex} nav={nav} refresh={reconnect} offline={offline} />
         ) : (
           <div className="body">
-            <Sidebar boardRail={wb.rail} boardActive={!!wb.page} nav={railNav} state={state} />
+            <Sidebar
+              rail={{ badges, active: pa, open: openHelper }}
+              boardRail={wb.rail}
+              boardActive={!!wb.page || !!paProject}
+              nav={railNav}
+              state={state}
+            />
             {wb.modal}
             {wb.page && !inbox && panel !== 'space' ? (
               wb.body
+            ) : paProject && !inbox && panel !== 'space' ? (
+              <ProjectAssistant
+                key={pa}
+                id={pa}
+                name={paProject.name}
+                mock={state.sessions}
+                simulate={async (target) => {
+                  const reply = await workspace.port.dispatch({
+                    type: 'send',
+                    commandId: crypto.randomUUID(),
+                    sessionId: target.id,
+                    previousTurnId: target.turnId,
+                    text: '项目助手 · 经你确认，补充原任务验证。',
+                  })
+                  if (!reply.ok || !(await covers(reply.value.seq)))
+                    throw Error('请前往原会话核对进度')
+                }}
+                memory={helperMemory}
+                settings={() => editPA(true)}
+                back={leaveHelper}
+                visit={(sid) => {
+                  const t = state.sessions.find((s) => s.id === sid)
+                  if (t) {
+                    railNav.locate(t)
+                    fromPA(pa)
+                  }
+                }}
+              />
             ) : (
               <main>
                 <div
@@ -315,7 +380,15 @@ export function Workbench({
                     <Welcome connected={connected} pick={pick} agent={agent} />
                   ) : session?.turnId || session?.assignment ? (
                     <Thread
-                      back={wb.back}
+                      back={
+                        paFrom && badges[paFrom] ? (
+                          <button className="pa-link" onClick={() => openHelper(paFrom)}>
+                            ← 返回项目助手
+                          </button>
+                        ) : (
+                          wb.back
+                        )
+                      }
                       key={session.id}
                       session={session}
                       project={session.workspace ?? project}
@@ -343,6 +416,9 @@ export function Workbench({
         )}
 
         {panel === 'projects' && <ProjectManager nav={nav} />}
+        {editingPA && paProject && (
+          <ProjectName nav={nav} project={paProject} back={() => editPA(false)} />
+        )}
         {panel === 'search' && <SearchAll nav={railNav} />}
         {(panel === 'projectName' || panel === 'rename') && (
           <ProjectName nav={nav} project={panel === 'rename' ? project : undefined} />

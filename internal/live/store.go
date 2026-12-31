@@ -29,6 +29,8 @@ type DispatchCard struct {
 	Decision                      string
 }
 type Item struct {
+	TestReport                                       *testReport     `json:",omitempty"`
+	AssistantOrigin                                  string          `json:",omitempty"`
 	References                                       []ToolReference `json:",omitempty"`
 	ACPReceipt                                       *promptReceipt  `json:",omitempty"`
 	ReceivedAt                                       int64           `json:",omitempty"`
@@ -117,6 +119,8 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	analysis                                                    *assistantRun
+	follow                                                      *FollowUp
 	defaults                                                    map[string]string
 	steerOnEnter                                                bool
 	Destination                                                 string          `json:",omitempty"`
@@ -147,6 +151,10 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	helpers          map[string]*projectHelper
+	notifyHelper     func(string)
+	closeHelper      func()
+	assistantTimer   *time.Timer
 	extensions       extensionState
 	inputs           inputCatalog
 	queryPlans       map[string]dtsPreview
@@ -190,6 +198,7 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	analysis      *assistantRun
 	inputCommands []inputCommand
 	toolStatus    []sessionTool
 	usage         *ContextUsage
@@ -291,6 +300,21 @@ func open(root string, programs []string) (*Service, error) {
 		db.Close()
 		return nil, e
 	}
+	if err = s.loadAssistants(); err != nil {
+		db.Close()
+		return nil, err
+	}
+	if _, err = db.Exec("INSERT OR IGNORE INTO consumer_offsets SELECT 'project-assistant-v1',COALESCE(MAX(seq),0) FROM receipt_events"); err != nil {
+		db.Close()
+		return nil, err
+	}
+	// Reconcile committed results left by a shutdown before the coalescing timer.
+	if len(s.helpers) > 0 {
+		if err = s.consumeAssistant(false); err != nil {
+			db.Close()
+			return nil, err
+		}
+	}
 	s.loaded = true
 	return s, nil
 }
@@ -301,7 +325,7 @@ func (s *Service) load() error {
 	if path, err := filepath.EvalSymlinks(s.directory); err == nil && samePath(path, s.directory) {
 		s.directory = path
 	}
-	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 20, migrateLive)
+	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 21, migrateLive)
 	if err != nil {
 		return err
 	}
@@ -398,6 +422,7 @@ func (a *session) put(it Item) {
 	}
 	i, ok := a.index[it.ID]
 	if ok {
+		it.AssistantOrigin = a.Items[i].AssistantOrigin
 		it.ReceivedAt, it.ElapsedMs = a.Items[i].ReceivedAt, a.Items[i].ElapsedMs
 	}
 	if ok && it.Assignment == nil {
@@ -442,6 +467,10 @@ func (s *Service) commit(a *session, c *Command) error {
 	return s.commitSession(a, c, "")
 }
 func (s *Service) commitSession(a *session, c *Command, unlinkBoard string) (err error) {
+	if a.analysis != nil {
+		s.recordAnalysis(a)
+		return nil
+	}
 	defer func() {
 		if err != nil {
 			s.broken = true
@@ -488,6 +517,11 @@ func (s *Service) commitSession(a *session, c *Command, unlinkBoard string) (err
 	}
 	if err = a.persistExecution(tx, c); err != nil {
 		return err
+	}
+	if c != nil && c.follow != nil {
+		if err = s.recordFollow(tx, a, c); err != nil {
+			return err
+		}
 	}
 	if err = a.recordAllocation(tx); err != nil {
 		return err
@@ -569,6 +603,7 @@ func (s *Service) commitSession(a *session, c *Command, unlinkBoard string) (err
 	case s.changed <- struct{}{}:
 	default:
 	}
+	s.afterAssistantCommit(a, c)
 	s.trackIdle(a)
 	clear(a.dirty)
 	if reviewed {
@@ -666,6 +701,16 @@ func (s *Service) readEvents(after int64, incremental bool) (Snapshot, error) {
 func Close(s *Service) {
 	s.mu.Lock()
 	s.closed = true
+	if s.assistantTimer != nil {
+		s.assistantTimer.Stop()
+	}
+	if s.closeHelper != nil {
+		s.closeHelper()
+		s.notifyHelper = nil
+	}
+	for _, h := range s.helpers {
+		h.stop(s)
+	}
 	for _, g := range s.queries {
 		s.dropQuery(g)
 	}

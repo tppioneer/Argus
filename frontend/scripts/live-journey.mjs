@@ -792,11 +792,20 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await removal.waitFor({ state: 'hidden' })
       await workspaceRow.hover()
       await workspaceRow.getByRole('combobox').click()
-      await page.getByRole('option', { name: '编辑', exact: true }).click()
-      const editor = page.getByRole('dialog', { name: '重新编辑工作区域', exact: true })
+      await page.getByRole('option', { name: '项目设置', exact: true }).click()
+      const editor = page.getByRole('dialog', { name: '项目设置', exact: true })
       assert(await editor.getByLabel('项目名称').inputValue())
       assert(await editor.locator('.project-directory span').getAttribute('title'))
       await editor.getByRole('button', { name: '更换文件夹' }).waitFor()
+      const assistant = editor.getByRole('switch', { name: '项目助手' })
+      assert.equal(await assistant.isChecked(), false)
+      await assistant.click()
+      await editor.getByRole('combobox', { name: '助手默认 Agent' }).waitFor()
+      assert.equal(
+        await editor.getByRole('button', { name: '主动协助' }).getAttribute('aria-pressed'),
+        'true',
+      )
+      await capture('project-assistant-settings')
       await editor.getByRole('button', { name: '取消', exact: true }).click()
       await editor.waitFor({ state: 'hidden' })
       const picker = page.getByRole('combobox', { name: '分配模型' })
