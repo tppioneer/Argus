@@ -9,6 +9,7 @@ import (
 // firstTurns is ordered by arrival, guarded by Service.mu. The prepared message
 // is durable, but only this process owns permission to start it automatically.
 type initialTurn struct {
+	defaults     map[string]string
 	session      *session
 	text, itemID string
 }
@@ -25,7 +26,7 @@ func (s *Service) waitForModel(a *session, c Command, it Item, text string) (str
 	if err := s.commit(a, &c); err != nil {
 		return "", err
 	}
-	s.firstTurns = append(s.firstTurns, initialTurn{a, text, it.ID})
+	s.firstTurns = append(s.firstTurns, initialTurn{session: a, text: text, itemID: it.ID, defaults: c.defaults})
 	return a.ID, nil
 }
 
@@ -66,6 +67,8 @@ func (s *Service) releaseFirstTurns() {
 		}
 		a.Notice = ""
 		it := a.Items[a.index[entry.itemID]]
+		it.applyDefault(a.Model, entry.defaults)
+		a.put(it)
 		if !external(a.Installation.Agent) {
 			if a.PreviousModel != nil {
 				if a.link == nil {

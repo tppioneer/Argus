@@ -56,7 +56,7 @@
   font-weight: 450;
 }
 .product-models {
-  max-height: 144px;
+  max-height: 280px;
   overflow: auto;
   scrollbar-width: thin;
 }
@@ -497,4 +497,15 @@ dialog[open]:has(> .product-form) {
 }
 .product-title .product-tools + .unlink {
   margin-left: 0;
+}
+.product-models .product-line {
+ display:grid;
+ grid-template-columns:minmax(0,1fr) 88px 116px 49px;
+ gap:8px;
+}
+.product-models .product-line>:not(:first-child){justify-self:center;margin-left:0}
+.product-models .product-line .dropdown-trigger {width:104px;justify-content:space-between;font-size:13px}
+.product-models .dropdown-menu {width:148px}
+.product-models .model-head {
+ position:sticky;top:0;z-index:1;background:var(--argus-chat-surface);font-size:12px;color:var(--muted);min-height:35px
 }

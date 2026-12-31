@@ -109,6 +109,12 @@ export function useNavigation(
     session?.modelId ??
     drafts[key]?.model ??
     (state.desktop?.defaultModel || prefs.lastModelId || models[0] || '')
+  const [efforts, setEfforts] = useState<Record<string, string>>({})
+  const effortKey = JSON.stringify([key, model])
+  const effort = efforts[effortKey]
+  function setEffort(value: string) {
+    setEfforts((old) => ({ ...old, [effortKey]: value }))
+  }
   const text = drafts[key]?.text ?? ''
   const isolated = drafts[key]?.isolated ?? state.desktop?.isolated ?? false
   const blocked = !connected
@@ -354,6 +360,12 @@ export function useNavigation(
         id = created.sessionId
         await save({ lastProjectId: project.id, lastSessionId: id, lastModelId: model })
         const target = id
+        if (effort)
+          setEfforts((old) => ({
+            ...old,
+            [effortKey]: '',
+            [JSON.stringify([target, model])]: effort,
+          }))
         setDrafts((old) => ({ ...old, [key]: { text: '', model }, [target]: { text, model } }))
         setDrafting(false)
         expand(project.id)
@@ -467,6 +479,18 @@ export function useNavigation(
       await dispatch(type === 'enqueue' ? { ...ref, type: 'enqueue' } : { ...ref, type: 'steer' })
       clearSent(sessionId)
     })
+  }
+  async function updateQueue(
+    itemId: string,
+    update: { type: 'editQueued'; text: string } | { type: 'moveQueued'; destination: string },
+  ) {
+    if (!session) return false
+    let ok = false
+    await change(async () => {
+      await dispatch({ ...update, commandId: crypto.randomUUID(), sessionId: session.id, itemId })
+      ok = true
+    })
+    return ok
   }
   function queueAction(type: 'steer' | 'removeQueued' | 'resumeQueue', itemId?: string) {
     if (!session?.turnId) return
@@ -806,6 +830,9 @@ export function useNavigation(
     chooseOption,
     answer,
     queueAction,
+    updateQueue,
+    effort,
+    setEffort,
     submitAddition,
     prefs,
     project,

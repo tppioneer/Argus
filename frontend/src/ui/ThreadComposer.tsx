@@ -1,22 +1,13 @@
-import { EffortPicker } from './EffortPicker.js'
+import { ModelControl } from './ModelControl.js'
+import { QueueTray } from './QueueTray.js'
+import { mockLevels } from './mockLevels.js'
 import { Usage } from './ExecutionStrip.js'
 import { ExecutionStrip } from './ExecutionStrip.js'
 import { FocusSummary } from './Focus.js'
-import { AgentIcon } from './Agent.js'
 import { modelName } from '../client/pool.js'
-import { agentName } from '../client/agents.js'
+import { agentName, isAutomatic } from '../client/agents.js'
 import { useLayoutEffect, useRef } from 'react'
-import {
-  ArrowDown,
-  ArrowUp,
-  CornerDownLeft,
-  ListPlus,
-  Monitor,
-  ShieldCheck,
-  Square,
-  X,
-  Zap,
-} from 'lucide-react'
+import { ArrowDown, ArrowUp, Monitor, ShieldCheck, Square } from 'lucide-react'
 import type { Session } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
 
@@ -45,6 +36,7 @@ export function ThreadComposer({
     queueAction,
     submitAddition,
   } = nav
+  const automatic = !!session.automatic || isAutomatic(session.modelId)
   const running = session.status === 'running'
   const preparing = session.phase === 'repair' || session.preparingReport
   const waiting = session.status === 'waiting'
@@ -54,7 +46,7 @@ export function ThreadComposer({
     !preparing && !!text.trim() && !disabled && !blocked && session.phase === 'analysis'
   const submit = () => {
     if (running) {
-      if (canAdd) submitAddition('enqueue')
+      if (canAdd) submitAddition(session.steerOnEnter ? 'steer' : 'enqueue')
     } else if (canSend) send()
   }
   useLayoutEffect(() => {
@@ -90,45 +82,22 @@ export function ThreadComposer({
         </button>
       )}
       {running && <ExecutionStrip />}
-      {!!queue.length && (
-        <section className="queued" aria-label="排队消息">
-          <header>
-            <ListPlus size={15} />
-            {session.queuePaused ? '队列已暂停' : '已排队'} · {queue.length}
-            {session.queuePaused && !waiting && !running && (
-              <button onClick={() => queueAction('resumeQueue')} disabled={disabled || !!blocked}>
-                继续队列
-              </button>
-            )}
-          </header>
-          <div>
-            {queue.map((item, i) => (
-              <div key={item.id}>
-                <span title={item.text}>
-                  {i + 1}. {item.text}
-                </span>
-                {running && (
-                  <button
-                    disabled={disabled || !!blocked}
-                    onClick={() => queueAction('steer', item.id)}
-                  >
-                    <Zap size={13} />
-                    立即引导
-                  </button>
-                )}
-                <button
-                  disabled={disabled}
-                  aria-label={'移除第' + (i + 1) + '条'}
-                  onClick={() => queueAction('removeQueued', item.id)}
-                >
-                  <X size={15} />
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
       <FocusSummary nav={nav} restore={() => input.current?.focus({ preventScroll: true })} />
+      <QueueTray
+        key={session.id}
+        busy={disabled}
+        paused={session.queuePaused}
+        items={queue.map((q) => ({ ...q, canGuide: !blocked }))}
+        resume={
+          session.queuePaused && !waiting && !running && !blocked
+            ? () => queueAction('resumeQueue')
+            : undefined
+        }
+        promote={running && !preparing ? (id) => queueAction('steer', id) : undefined}
+        remove={(id) => queueAction('removeQueued', id)}
+        edit={(id, text) => nav.updateQueue(id, { type: 'editQueued', text })}
+        move={(id, destination) => void nav.updateQueue(id, { type: 'moveQueued', destination })}
+      />
       <section className="composer">
         <textarea
           ref={input}
@@ -143,7 +112,9 @@ export function ThreadComposer({
                   : waiting
                     ? '可先写下想法，处理上方请求后再发送…'
                     : running
-                      ? '补充要求，按 Enter 排队或立即引导当前任务…'
+                      ? session.steerOnEnter
+                        ? '补充要求，按 Enter 立即引导当前任务…'
+                        : '输入后续任务，按 Enter 排队…'
                       : '给 ' + agentName(session.agentId) + ' 发送消息…'
           }
           value={text}
@@ -151,68 +122,42 @@ export function ThreadComposer({
           onKeyDown={(e) => enterToSend(e, submit)}
         />
         <div>
-          <span className="fixed-agent">
-            <AgentIcon id={session.agentId} size={18} />
-            {agentName(session.agentId)} <i />
-            {modelName(session.modelId)}
+          <span className="mock-permission">
+            <ShieldCheck size={15} />
+            默认权限
           </span>
-          <EffortPicker />
+          <ModelControl
+            label="当前模型"
+            agent={session.agentId}
+            model={session.modelId}
+            models={[{ value: session.modelId, label: modelName(session.modelId) }]}
+            automatic={automatic}
+            levels={mockLevels(session.modelId)}
+            busy={disabled}
+            override={nav.effort}
+            change={nav.setEffort}
+            preference={nav.state.desktop?.composer?.[session.agentId]?.Efforts?.[session.modelId]}
+          />
           {running ? (
-            <>
-              {!preparing && (
-                <>
-                  <button
-                    className="add-next"
-                    disabled={!canAdd}
-                    title="本轮结束后按顺序执行"
-                    onClick={submit}
-                  >
-                    <ListPlus size={15} />
-                    排队
-                    <CornerDownLeft size={12} />
-                  </button>
-                  <button
-                    className="guide"
-                    disabled={!canAdd}
-                    title="把补充要求交给当前轮次"
-                    onClick={() => submitAddition('steer')}
-                  >
-                    <Zap size={14} />
-                    立即引导
-                  </button>
-                </>
-              )}
-              <button
-                disabled={disabled}
-                className="send stop"
-                aria-label={stopping ? '停止中' : '停止'}
-                title="停止当前轮次"
-                onClick={stop}
-              >
-                <Square fill="currentColor" size={13} />
-              </button>
-            </>
+            <button
+              disabled={disabled}
+              className="send stop"
+              aria-label={stopping ? '停止中' : '停止'}
+              title="停止当前轮次"
+              onClick={stop}
+            >
+              <Square fill="currentColor" size={13} />
+            </button>
           ) : (
-            <>
-              <small>
-                {session.planPausedUntil
-                  ? '草稿保留在当前窗口'
-                  : waiting
-                    ? '等待处理'
-                    : 'Enter 发送 · Shift + Enter 换行'}
-              </small>
-              <button className="send" aria-label="发送" disabled={!canSend} onClick={submit}>
-                <ArrowUp size={18} />
-              </button>
-            </>
+            <button className="send" aria-label="发送" disabled={!canSend} onClick={submit}>
+              <ArrowUp size={18} />
+            </button>
           )}
         </div>
       </section>
       <footer>
         <Monitor size={15} />
         本地环境
-        <ShieldCheck size={15} />
-        默认权限
         <span>
           {blocked || (
             <>

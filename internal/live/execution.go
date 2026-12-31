@@ -72,6 +72,13 @@ func (a *session) persistExecution(tx *sql.Tx, c *Command) error {
 			}
 		}
 		switch c.Action {
+		case "editQueued", "moveQueued":
+			for _, it := range a.Queue {
+				if it.ID == c.Target {
+					id = it.ExecutionID
+					break
+				}
+			}
 		case "new", "send", "enqueue":
 			if c.Action == "enqueue" {
 				id = a.Queue[len(a.Queue)-1].ExecutionID

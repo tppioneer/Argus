@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## UI-07 · 桌面输入框与模型偏好（.219 开发分支）
+
+[设计](../openspec/changes/chat-composer/design.md) · [验收记录](../openspec/changes/chat-composer/verification.md) · 在输入框合并 Agent、模型和强度入口。Agent 详情保存各模型默认强度及新会话运行中按 Enter 的行为。队列支持就地编辑、排序、引导和移除。
+
 <a id="agx"></a>
 ## AGX-01 至 AGX-10 · Agent 扩展架构（.217）
 

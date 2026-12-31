@@ -17,6 +17,8 @@ const agentPrefsSchema = `CREATE TABLE agent_preferences(id INTEGER PRIMARY KEY 
 INSERT INTO agent_preferences VALUES(1,'{}');`
 
 type ProductModels struct {
+	Efforts       map[string]string `json:",omitempty"`
+	SteerOnEnter  bool              `json:",omitempty"`
 	Default       string
 	DefaultAccess string `json:",omitempty"`
 	Extra         map[string]string

@@ -42,6 +42,7 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	SteerOnEnter                                                                                  bool             `json:",omitempty"`
 	InstallAdvice                                                                                 bool             `json:",omitempty"`
 	RenameSpace                                                                                   string           `json:",omitempty"`
 	Access                                                                                        *SessionAccess   `json:",omitempty"`
@@ -116,6 +117,9 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	defaults                                                    map[string]string
+	steerOnEnter                                                bool
+	Destination                                                 string          `json:",omitempty"`
 	References                                                  []ToolReference `json:",omitempty"`
 	advice                                                      bool
 	Effort                                                      string `json:",omitempty"`

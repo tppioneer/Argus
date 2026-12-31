@@ -570,40 +570,41 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
     assert.equal(content.replaceAll('\r\n', '\n'), expected)
     if (product === 'codex') assert.match(expected, /^npm install -g @openai\/codex$/m)
   }
-  // Observe the loaded composer *before* asking for a cached/forced probe.
-  // Log only durations, response stages and counts from the isolated runner.
-  const inspectEffort = async (page, capture, label, force = false) => {
-    const button = page.getByRole('button', { name: '推理强度', exact: true })
-    await button.click()
-    const rail = page.getByRole('slider', { name: '选择推理强度' })
-    // The restored fixture is pinned to gpt-5.4. A CLI may keep it as
-    // the configured default without including it in its public catalog.
-    if (label === 'resume') {
-      // The hint contains a nested retry button, included in Playwright's text.
-      const hint = page
-        .getByRole('dialog', { name: '下一轮推理强度' })
-        .getByText(/^当前模型未提供推理档位/)
-      await rail.or(hint).waitFor()
-      if (await hint.isVisible()) {
-        await hint.getByRole('button', { name: '重新检测' }).waitFor()
-      }
-    } else await rail.waitFor()
-    const readyMs = await page.evaluate(() => Math.round(performance.now()))
-    const ticks = await rail.locator('.effort-dot').count()
-    await capture('codex-effort-' + label)
-    await page.keyboard.press('Escape')
-    const probe = await page.evaluate(async (force) => {
+  const readEffortProbe = (page, model, force = false) =>
+    page.evaluate(async ({ model, force }) => {
       const rows = await window.wails.Call.ByName(
         'argus.local/desktop/internal/live.Service.ScanAgent',
         'codex',
         '',
         force,
       )
-      return { ...rows[0]?.ModelProbe, fixedLevels: rows[0]?.Reasoning?.['gpt-5.4']?.length ?? 0 }
-    }, force)
+      if (!rows[0]?.Reasoning) throw new Error('Missing Codex effort catalog')
+      return { ...rows[0].ModelProbe, fixedLevels: rows[0].Reasoning[model]?.length ?? 0 }
+    }, { model, force })
+  // Observe the loaded composer before asking for a cached or forced probe.
+  // The configured model can be absent from the CLI's public model/list.
+  const inspectEffort = async (page, capture, label, force = false) => {
+    const button = page.getByRole('combobox', { name: '分配模型' })
+    await button.click()
+    const rail = page.getByRole('slider', { name: '选择推理强度' })
+    if (label !== 'resume') {
+      const models = page.getByRole('listbox', { name: '分配模型' })
+      await models.getByTitle('gpt-5.4', { exact: true }).waitFor()
+      const astra = models.getByTitle('gpt-6.3-astra', { exact: true })
+      if (await astra.count()) await astra.click()
+      else await models.getByTitle('gpt-5.4', { exact: true }).click()
+      await rail.waitFor()
+    }
+    const model = await button.locator('.model-caption').innerText()
+    if (label === 'resume') assert.equal(model, 'gpt-5.4')
+    const readyMs = await page.evaluate(() => Math.round(performance.now()))
+    const ticks = await rail.locator('.effort-dot').count()
+    await capture('codex-effort-' + label)
+    await page.keyboard.press('Escape')
+    const probe = await readEffortProbe(page, model, force)
     console.log('Effort catalog', label, JSON.stringify({ readyMs, ticks, probe }))
-    if (label === 'resume') assert.equal(ticks, probe.fixedLevels)
-    else assert(ticks > 0)
+    assert.equal(ticks, probe.fixedLevels > 1 ? probe.fixedLevels : 0)
+    if (label !== 'resume') assert(ticks > 0)
   }
   const enter = async (page, capture) => {
     page.setDefaultTimeout(30000)
@@ -723,7 +724,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
     if (await button('放弃修改').isVisible()) await button('放弃修改').click()
     await center.waitFor({ state: 'hidden' })
     await button('使用默认目录').click()
-    await page.locator('.draft .fixed-agent').waitFor()
+    await page.locator('.draft .model-control').waitFor()
     assert.equal(await page.locator('.agent-device').count(), 0)
     const snap = await page.evaluate(() =>
       window.wails.Call.ByName('argus.local/desktop/internal/live.Service.Snapshot'),
@@ -814,26 +815,17 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await capture('codex-model-menu')
       await picker.press('End')
       await picker.press('Enter')
-      await picker.click()
       await models.getByRole('option', { name: /自动轮询/ }).click()
-      const effort = page.getByRole('button', { name: '推理强度', exact: true })
-      const levels = page.getByRole('dialog', { name: '下一轮推理强度' })
+      const levels = page.locator('.model-control .dropdown-menu')
+      const effort = picker.locator('.level-caption')
       const usage = page.locator('.turn-usage')
       assert.equal(await usage.innerText(), '上下文 --')
-      await effort.click()
-      await levels.getByTitle('高', { exact: true }).click()
-      assert.equal(await effort.innerText(), '高')
-      await levels
-        .getByText(/个模型支持/)
-        .first()
-        .waitFor()
+      assert.equal(await levels.getByRole('slider').count(), 0)
+      assert.equal(await picker.locator('.model-caption').innerText(), 'AUTO')
       await capture('codex-effort-auto')
-      await effort.press('Escape')
-      await picker.click()
       const astra = models.getByTitle('gpt-6.3-astra', { exact: true })
       if (await astra.count()) {
         await astra.click()
-        await effort.click()
         await levels.locator('[data-value="persistent"]').waitFor()
         const slider = levels.getByRole('slider')
         await slider.press('Home')
@@ -844,23 +836,25 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         await page.mouse.down()
         await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2, { steps: 16 })
         await page.mouse.up()
-        assert.equal(await effort.innerText(), '持续')
+        assert.equal(await effort.innerText(), '· 持续')
         await capture('codex-effort-native')
         await levels.getByRole('button', { name: '恢复默认' }).click()
-        assert.equal(await effort.innerText(), '默认')
-        await effort.press('Escape')
-        await picker.click()
+        assert.equal(await effort.innerText(), '· 默认')
       }
       await models.getByTitle('gpt-5.4', { exact: true }).click()
-      assert.equal(await effort.innerText(), '默认')
+      const { fixedLevels } = await readEffortProbe(page, 'gpt-5.4')
+      assert.equal(await effort.count(), fixedLevels ? 1 : 0)
+      assert.equal(await levels.getByRole('slider').count(), fixedLevels > 1 ? 1 : 0)
+      if (fixedLevels > 1) assert.equal(await effort.innerText(), '· 默认')
       // Check rendered width too. A clipped label still has the expected innerText.
       assert(
-        await effort
+        await picker
           .locator('.dropdown-name')
           .evaluate((el) => el.clientWidth > 0 && el.scrollWidth <= el.clientWidth),
       )
       await capture('codex-context-waiting')
-      assert.equal(await picker.innerText(), 'gpt-5.4')
+      assert.equal(await picker.locator('.model-caption').innerText(), 'gpt-5.4')
+      await picker.press('Escape')
 
       await page.getByRole('combobox', { name: '添加项目' }).click()
       await page.getByRole('option', { name: '从 Agent 同步项目' }).click()
@@ -937,7 +931,12 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('.queued').getByText(queued).waitFor()
       await input.fill(guide)
       await capture('codex-stream')
-      await page.locator('.composer .guide').click()
+      await input.press('Enter')
+      await page
+        .locator('.queued-message')
+        .filter({ hasText: guide })
+        .getByRole('button', { name: '立即引导' })
+        .click()
       await page.locator('[data-role=guide]').getByText(guide).waitFor()
       release()
       await page.locator('[data-role=user]').getByText(queued).waitFor()
@@ -1062,7 +1061,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       if (await page.locator('[data-source=mock]').count())
         await page.locator('button.mock').click()
       await click('使用默认目录')
-      await page.locator('.draft .fixed-agent').waitFor()
+      await page.locator('.draft .model-control').waitFor()
       await inspectEffort(page, capture, 'cold')
       const input = page.getByRole('textbox', { name: 'Codex 消息' })
       const history = page.locator('.live-history button').first()
@@ -1070,7 +1069,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('[data-role=guide]').getByText(guide).waitFor()
       await inspectEffort(page, capture, 'resume')
       await startSession(page)
-      await page.locator('.draft .fixed-agent').waitFor()
+      await page.locator('.draft .model-control').waitFor()
       await inspectEffort(page, capture, 'after-history', true)
       await history.click()
       await page.locator('[data-role=guide]').getByText(guide).waitFor()
@@ -2058,14 +2057,14 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       const total = await modelSwitches.count()
       for (let i = total - 1; i > 0; i--) await modelSwitches.nth(i).click()
       await save()
-      await page.locator('.fixed-agent .model-name').waitFor()
+      await page.locator('.model-control .model-caption').waitFor()
       await click('设置')
       await click('Agent 与模型')
       await click('模型目录')
       await modelSwitches.nth(1).click()
       await save()
       await page.getByRole('combobox', { name: '分配模型' }).click()
-      assert.equal(await page.locator('.fixed-agent [role=option]').count(), 3)
+      assert.equal(await page.locator('.model-control [role=option]').count(), 3)
       await page.keyboard.press('Escape')
       // Import one anonymous history copy in the disposable CLI home.
       const snapshot = () =>

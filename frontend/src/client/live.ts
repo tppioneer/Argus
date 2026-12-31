@@ -53,6 +53,7 @@ export type SessionAccess = {
   Native: string
 }
 export type LiveSession = {
+  SteerOnEnter?:boolean
   IndexID?: string
   InstallAdvice?: boolean
   BatchID?: string
@@ -143,6 +144,8 @@ export type Intent =
   | 'enqueue'
   | 'promote'
   | 'continue'
+  | 'editQueued'
+  | 'moveQueued'
   | 'remove'
   | 'stop'
   | 'close'
@@ -150,6 +153,7 @@ export type Intent =
 type Command = {
   References?: import('./extensions.js').ToolReference[]
   ClientStartMs?: number
+  Destination?:string
   Effort?: string
   EffortModel?: string
   Access?: string

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { defaults } from '../client/actions.js'
 import { agentName, modelsFor, openCodeModels, type Agent } from '../client/agents.js'
+import { mockLevels } from './mockLevels.js'
 import { PoolRows } from './LiveModels.js'
 import { modelUsage, inspectPool, occupancy } from '../client/pool.js'
 import {
@@ -92,16 +93,33 @@ function AgentSettings({
       status: '已检测 · 模拟',
       models: config ? choices : [],
       source: '模拟数据',
+      canSteer: true,
+      rotation: config?.enabled,
+      reasoning: Object.fromEntries(choices.map((m) => [m, mockLevels(m)])),
       profile: {
         Default: desktop.defaultModel,
-        Disabled: choices.filter((m) => !config?.enabled.includes(m)),
+        Disabled: [],
+        ...desktop.composer?.[id],
       },
       update: (profile) => {
         if (!config) return
-        const enabled = choices.filter((m) => !profile.Disabled?.includes(m))
+        const enabled = (profile.Pool === null ? choices : (profile.Pool ?? config.enabled)).filter(
+          (m) => !profile.Disabled?.includes(m),
+        )
         update({
-          [id]: { enabled, limit: Math.min(enabled.length, config.limit) },
-          desktop: { ...desktop, defaultModel: profile.Default || '' },
+          [id]: { enabled, limit: Math.max(1, Math.min(enabled.length, config.limit)) },
+          desktop: {
+            ...desktop,
+            defaultModel: profile.Default || '',
+            composer: {
+              ...desktop.composer,
+              [id]: {
+                Disabled: profile.Disabled,
+                Efforts: profile.Efforts,
+                SteerOnEnter: profile.SteerOnEnter,
+              },
+            },
+          },
         })
       },
       details: (
@@ -475,7 +493,7 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
           <div className="pref-about">
             <img src={brand} width="72" alt="" />
             <h2>Argus</h2>
-            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.218'} · Mock</small>
+            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.219'} · Mock</small>
           </div>
           <div className="pref-group">
             <Row title="本地演示" note="使用预设数据演示对话、工具记录与代码变更。">

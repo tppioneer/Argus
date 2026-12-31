@@ -103,7 +103,6 @@ export async function walkthrough(run) {
     await picker.click()
     await page.getByRole('option', { name: model }).click()
     await settled(page)
-    await picker.click()
     await page.getByRole('option', { name: /^GPT-5[.]4/ }).hover()
     assert.equal(
       (await page.getByRole('option', { selected: true }).innerText()).split('\n')[0],
@@ -193,7 +192,12 @@ export async function walkthrough(run) {
     await page.locator('.queued').waitFor()
     await composer.fill('先看超时后的状态清理。')
     await capture('queued')
-    await page.locator('.guide').click()
+    await composer.press('Enter')
+    await page
+      .locator('.queued-message')
+      .filter({ hasText: '先看超时后的状态清理。' })
+      .getByRole('button', { name: '立即引导' })
+      .click()
     await page
       .locator('article')
       .getByText(/已调整检查顺序/)

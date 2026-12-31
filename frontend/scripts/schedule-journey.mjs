@@ -129,7 +129,7 @@ export async function scheduleJourney(run) {
     await capture('opencode-pool-restored')
     await startSession(page)
     await combo(page, '固定模型').click()
-    await page.getByRole('option', { name: /自动轮询.*OpenCode/ }).click()
+    await page.locator('.model-agents').getByRole('button', { name: 'OpenCode' }).click()
     await page.locator('.draft footer').getByText('DeepSeek V3.2', { exact: true }).waitFor()
     await capture('opencode-prediction')
     assert.equal(
@@ -174,7 +174,7 @@ export async function providerDelay(run) {
     await page.keyboard.press('Escape')
     await startSession(page)
     await combo(page, '固定模型').click()
-    await page.getByRole('option', { name: /自动轮询.*Codex/ }).click()
+    await page.getByRole('option', { name: '自动轮询' }).click()
     const box = page.getByRole('textbox', { name: '任务草稿' })
     await box.fill('登录失效后恢复页面')
     await box.press('Enter')

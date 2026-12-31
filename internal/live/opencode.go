@@ -76,7 +76,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			effectiveAccess = ""
 		}
 		a.accessChoice = effectiveAccess
-		a.Session = Session{ID: uid(), Profile: info.Agent, Program: info.Path, ProjectID: c.ProjectID, Directory: c.Directory, Installation: info, Version: info.Version, Title: string([]rune(c.Text)[:min(32, len([]rune(c.Text)))]), State: "ready"}
+		a.Session = Session{SteerOnEnter: c.steerOnEnter && info.Features.Steer, ID: uid(), Profile: info.Agent, Program: info.Path, ProjectID: c.ProjectID, Directory: c.Directory, Installation: info, Version: info.Version, Title: string([]rune(c.Text)[:min(32, len([]rune(c.Text)))]), State: "ready"}
 		if info.Agent == "opencode" {
 			if data, err := openCodeData(); err == nil {
 				a.RenameSpace = digest(encode([]string{"opencode", data}))
@@ -200,7 +200,9 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		if !a.Installation.Features.Queue || a.State != "running" && len(a.Queue) == 0 || strings.TrimSpace(c.Text) == "" {
 			return "", stale
 		}
-		a.Queue = append(a.Queue, Item{References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: uid(), Role: "user", Text: c.Text, Files: c.Files, State: "queued"})
+		it := Item{References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: uid(), Role: "user", Text: c.Text, Files: c.Files, State: "queued"}
+		it.applyDefault(a.Model, c.defaults)
+		a.Queue = append(a.Queue, it)
 	case "remove":
 		found := false
 		for _, q := range a.Queue {
@@ -311,7 +313,9 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		a.Turn = uid()
 		a.State = "running"
 		a.Notice = ""
-		a.put(Item{References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: a.ExecutionID, Role: "user", State: "complete", Assignment: card, Text: instruction, Files: fileLabels(c.Files), Turn: a.Turn})
+		it := Item{References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: a.ExecutionID, Role: "user", State: "complete", Assignment: card, Text: instruction, Files: fileLabels(c.Files), Turn: a.Turn}
+		it.applyDefault(a.Model, c.defaults)
+		a.put(it)
 		a.transition(a.ExecutionID, "running")
 	default:
 		return "", stale

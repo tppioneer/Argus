@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import { ShieldAlert, ShieldCheck } from 'lucide-react'
 import { host } from '../client/projectBots.js'
 import { HistoryOptions, type ProductModels } from './ProductDetail.js'
-import { LiveModels, type Pool } from './LiveModels.js'
+import { LiveModels, routing, type Pool } from './LiveModels.js'
 import type { LiveSession } from '../client/live.js'
 import { ProductCenter, type Product } from './ProductCenter.js'
 import { InstallationPanel, diagnosticLabel } from './AgentCapabilities.js'
@@ -241,6 +241,15 @@ function SettingsProducts({
       title,
       vendor,
       models,
+      reasoning: { ...secondary?.info?.Reasoning, ...info?.Reasoning },
+      rotation: routing(
+        pool,
+        id,
+        models.filter((m) => !profile.Disabled?.includes(m)),
+        profile,
+        form.OpenModel,
+      ).models,
+      canSteer: !!(info?.Features.Steer || secondary?.info?.Features.Steer),
       profile,
       current: id === 'opencode' ? form.OpenModel || models[0] : info?.DefaultModel,
       source: secondary?.info?.ModelIssue || info?.ModelIssue || info?.ModelSource,
