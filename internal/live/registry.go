@@ -1,0 +1,101 @@
+package live
+
+import (
+	"context"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+
+	"argus.local/desktop/internal/agent"
+)
+
+type probeFunc func(context.Context, agent.Installation) agent.Installation
+
+// Registrations are contributed at package initialization. Only the factories
+// are shared. Each service owns its own book, catalog, processes and state.
+type channelSpec struct {
+	id, label, protocol, binary, manual string
+	inspect                             probeFunc
+	inspectPermission                   bool
+}
+type productSpec struct {
+	id, name, vendor, guide string
+	channels                []channelSpec
+}
+type registry struct {
+	products []productSpec
+	channels map[string]channelSpec
+	owners   map[string]string
+}
+
+var contributions []productSpec
+
+func registerProduct(p productSpec) {
+	contributions = append(contributions, p)
+}
+func builtins() []productSpec {
+	return []productSpec{
+		{"codex", "Codex", "OpenAI", "https://github.com/openai/codex#quickstart", []channelSpec{
+			{id: "codex", label: "Codex", protocol: "App Server · stdio", binary: "codex", manual: "codex.exe"},
+		}},
+		{"opencode", "OpenCode", "OpenCode", "https://opencode.ai/docs/", []channelSpec{
+			{id: "opencode", label: "OpenCode", protocol: "run · JSON", binary: "opencode", inspect: inspectOpen},
+			{id: "opencode-acp", label: "OpenCode ACP", protocol: "ACP", binary: "opencode", manual: "opencode.exe", inspect: inspectOpenACP, inspectPermission: true},
+		}},
+		{"dsh", "DeepSeek Harness", "DeepSeek", "https://github.com/deepseek-ai/deepseek-harness/blob/master/README.zh.md", []channelSpec{
+			{id: "dsh", label: "DeepSeek Harness", protocol: "ACP", binary: "dsh", manual: "dsh.exe", inspect: inspectDSH, inspectPermission: true},
+		}},
+		{"agy", "Antigravity", "Google", "https://antigravity.google/product/antigravity-cli", []channelSpec{
+			{id: "agy", label: "Antigravity", protocol: "ACP", binary: "agy", manual: "agy.exe", inspect: inspectAgy, inspectPermission: true},
+		}},
+		{"zcode", "ZCode", "Z.ai", "https://github.com/zai-org/ZCode#readme", []channelSpec{
+			{id: "zcode", label: "ZCode", protocol: "ZCode Protocol", binary: "zcode", manual: "zcode.mjs", inspect: inspectZ, inspectPermission: true},
+		}},
+	}
+}
+
+var registryOnce sync.Once
+var frozen registry
+
+func directory() *registry {
+	registryOnce.Do(func() {
+		extra := slices.Clone(contributions)
+		slices.SortFunc(extra, func(a, b productSpec) int { return strings.Compare(a.id, b.id) })
+		r := registry{products: append(builtins(), extra...), channels: map[string]channelSpec{}, owners: map[string]string{}}
+		valid := regexp.MustCompile("^[a-z][a-z0-9-]{0,63}$")
+		for _, p := range r.products {
+			if len(p.channels) == 0 || p.channels[0].id != p.id || p.name == "" {
+				panic("invalid product registration: " + p.id)
+			}
+			for _, ch := range p.channels {
+				if !valid.MatchString(ch.id) || r.owners[ch.id] != "" || ch.binary == "" || ch.label == "" || ch.protocol == "" || ch.id != "codex" && ch.inspect == nil {
+					panic("invalid or duplicate channel registration: " + ch.id)
+				}
+				r.channels[ch.id] = ch
+				r.owners[ch.id] = p.id
+			}
+		}
+		frozen = r
+	})
+	return &frozen
+}
+func channelFor(id string) channelSpec { return directory().channels[id] }
+func (s *Service) AgentDirectory() agent.Directory {
+	d := agent.Directory{SchemaVersion: 1}
+	for _, p := range directory().products {
+		out := agent.Product{ProductID: p.id, Name: p.name, Vendor: p.vendor, IconKey: p.id, Guide: p.guide}
+		for _, ch := range p.channels {
+			actions := []string{"chat"}
+			if ch.manual != "" {
+				actions = append(actions, "pick")
+			}
+			if nativeSources[ch.id] != nil {
+				actions = append(actions, "history")
+			}
+			out.Channels = append(out.Channels, agent.Channel{ChannelID: ch.id, Label: ch.label, Protocol: ch.protocol, Actions: actions})
+		}
+		d.Products = append(d.Products, out)
+	}
+	return d
+}

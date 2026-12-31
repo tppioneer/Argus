@@ -34,12 +34,17 @@ func (s *Service) registerPrograms(root string, paths []string) {
 		b.paths = map[string]string{}
 	}
 	s.book = b
-	s.catalog = agent.New(codexAdapter{paths: paths, book: b},
-		nativeProgram{b, "opencode", "opencode", "run · JSON", inspectOpen},
-		nativeProgram{b, "opencode-acp", "opencode", "ACP", inspectOpenACP},
-		nativeProgram{b, "dsh", "dsh", "ACP", inspectDSH},
-		nativeProgram{b, "agy", "agy", "ACP", inspectAgy},
-		nativeProgram{b, "zcode", "zcode", "ZCode Protocol", inspectZ})
+	var adapters []agent.Adapter
+	for _, product := range directory().products {
+		for _, ch := range product.channels {
+			if ch.id == "codex" {
+				adapters = append(adapters, codexAdapter{paths: paths, book: b})
+				continue
+			}
+			adapters = append(adapters, nativeProgram{b, ch.id, ch.binary, ch.protocol, ch.inspect})
+		}
+	}
+	s.catalog = agent.New(adapters...)
 }
 func ConfigurePrograms(s *Service, choose func(string) (string, error)) {
 	if s.book != nil {
@@ -56,7 +61,7 @@ func regularProgram(p string) bool {
 }
 func (s *Service) PickProgram(id string) (string, error) {
 	b := s.book
-	name := map[string]string{"codex": "codex.exe", "opencode-acp": "opencode.exe", "agy": "agy.exe", "dsh": "dsh.exe", "zcode": "zcode.mjs"}[id]
+	name := channelFor(id).manual
 	if b == nil || b.choose == nil || name == "" {
 		return "", unavailable
 	}
@@ -110,9 +115,11 @@ func (n nativeProgram) Inspect(ctx context.Context, i agent.Installation) agent.
 		}
 		ready := discoverModels(ctx, n.inspect(probe, i))
 		if ready.Usable() {
-			ready.Features.Permission = true
+			ready.Features.Permission = ready.Features.Permission || channelFor(i.Agent).inspectPermission
 			configureAccess(&ready)
-			ready.Tools = "原生执行权限 · 在来源会话确认授权"
+			if ready.Features.Permission {
+				ready.Tools = "原生执行权限 · 在来源会话确认授权"
+			}
 			if ready.Agent == "opencode" {
 				ready.Features.Permission = false
 				ready.Tools = "Run 通道无法转发授权，请使用 OpenCode ACP 完成交互"

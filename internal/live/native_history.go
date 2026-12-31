@@ -31,7 +31,7 @@ type nativeSource func(context.Context, agent.Installation, []Project, string) (
 
 var nativeSources = map[string]nativeSource{}
 
-func nativeProduct(id string) string { return strings.TrimSuffix(id, "-acp") }
+func nativeProduct(id string) string { return productID(id) }
 func (s *Service) nativeRows(agentID, path, project, thread string) ([]nativeRow, error) {
 	source := nativeSources[agentID]
 	if source == nil {

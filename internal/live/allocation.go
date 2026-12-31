@@ -108,7 +108,10 @@ func productID(id string) string {
 	if id == "" {
 		return "codex"
 	}
-	return strings.TrimSuffix(id, "-acp")
+	if owner := directory().owners[id]; owner != "" {
+		return owner
+	}
+	return id
 }
 
 // A legacy OpenCode selection and a legacy Codex pool retain their scope until
