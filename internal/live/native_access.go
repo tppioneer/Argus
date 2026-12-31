@@ -13,20 +13,39 @@ import (
 
 var errAccessReceipt = errors.New("无法核实原生权限，未发送消息。请重新核对会话与当前安装。")
 
-func configureAccess(i *agent.Installation) {
-	switch i.Agent {
-	case "zcode":
-		if len(i.AccessModes) == 0 && i.AccessIssue == "" && (i.Version == "4.2.0" || zDesktopLayout(i.Path) && strings.HasPrefix(i.Version, "4.2.")) {
-			i.AccessModes = []string{"default", "build", "guarded", "plan", "yolo"}
-		}
-	case "opencode-acp":
-		i.AccessModes = []string{"default", "auto"}
-	case "dsh":
-		if dshBundles(i.Path) {
-			i.AccessModes = []string{"default", "workspace-write", "danger-full-access"}
-		}
+// Persistable preferences are distinct from the choices advertised by an
+// installation. A pending choice is not an authorization receipt.
+type permissionProvider struct {
+	defaults    []string
+	configure   func(*agent.Installation)
+	keepDefault bool
+	onChoice    func(*session, string)
+}
+
+func zModes(i *agent.Installation) {
+	if len(i.AccessModes) == 0 && i.AccessIssue == "" && (i.Version == "4.2.0" || zDesktopLayout(i.Path) && strings.HasPrefix(i.Version, "4.2.")) {
+		i.AccessModes = []string{"default", "build", "guarded", "plan", "yolo"}
 	}
-	i.Features.SessionAccess = len(i.AccessModes) > 1 || i.Agent == "agy" && slices.Contains(i.AccessModes, "yolo")
+}
+func openModes(i *agent.Installation) { i.AccessModes = []string{"default", "auto"} }
+func dshModes(i *agent.Installation) {
+	if dshBundles(i.Path) {
+		i.AccessModes = []string{"default", "workspace-write", "danger-full-access"}
+	}
+}
+func clearPreset(a *session, _ string) { a.Access = nil }
+func openChoice(a *session, _ string)  { a.Access = openAccess(a.accessChoice) }
+func agyChoice(a *session, mode string) {
+	if mode == "yolo" || a.Access != nil && a.Access.Source == "cli" {
+		a.Access = nil
+	}
+}
+func configureAccess(i *agent.Installation) {
+	policy := channelFor(i.Agent).permission
+	if policy.configure != nil {
+		policy.configure(i)
+	}
+	i.Features.SessionAccess = len(policy.defaults) > 0 && (len(i.AccessModes) > 1 || policy.keepDefault && slices.Contains(i.AccessModes, "yolo"))
 }
 
 func allowsAccess(i agent.Installation, mode string) bool {

@@ -119,17 +119,15 @@ func (s *Service) SetSessionAccess(id string, seq int64, mode string) error {
 		s.mu.Unlock()
 		return stale
 	}
-	if a.Installation.Agent != "codex" {
+	if ch := channelFor(a.Installation.Agent); !ch.sessions.appServer {
 		// A fresh native process is created for each turn. A queued choice is
 		// never a receipt and is deliberately absent from the persisted Session.
 		a.accessChoice = mode
-		if mode == "native" || mode == "default" && a.Installation.Agent != "agy" {
+		if mode == "native" || mode == "default" && !ch.permission.keepDefault {
 			a.accessChoice = ""
 		}
-		if a.Installation.Agent == "opencode-acp" {
-			a.Access = openAccess(a.accessChoice)
-		} else if a.Installation.Agent == "dsh" || a.Installation.Agent == "opencode" || a.Installation.Agent == "agy" && (mode == "yolo" || a.Access != nil && a.Access.Source == "cli") {
-			a.Access = nil
+		if choice := ch.permission.onChoice; choice != nil {
+			choice(a, mode)
 		}
 		err := s.commit(a, nil)
 		s.mu.Unlock()

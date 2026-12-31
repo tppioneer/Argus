@@ -72,7 +72,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			return "", stale
 		}
 		a = newSession()
-		if effectiveAccess == "default" && info.Agent != "agy" {
+		if effectiveAccess == "default" && !channelFor(info.Agent).permission.keepDefault {
 			effectiveAccess = ""
 		}
 		a.accessChoice = effectiveAccess

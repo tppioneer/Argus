@@ -86,20 +86,7 @@ func validDefaultAccess(product, mode string) bool {
 	if mode == "" {
 		return true
 	}
-	switch product {
-	case "codex":
-		return mode == "full"
-	case "zcode":
-		return slices.Contains([]string{"build", "guarded", "plan", "yolo"}, mode)
-	case "agy":
-		return slices.Contains([]string{"default", "accept-edits", "auto", "plan", "yolo"}, mode)
-	case "dsh":
-		return slices.Contains([]string{"workspace-write", "danger-full-access"}, mode)
-	case "opencode":
-		return mode == "auto"
-	default:
-		return false
-	}
+	return slices.Contains(channelFor(product).permission.defaults, mode)
 }
 func (s *Service) LoginState(path string) string {
 	i, e := s.InspectAgent("codex", path, false)
