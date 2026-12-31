@@ -39,7 +39,7 @@ export function supportsYolo(info: Installation | undefined, agent: string): boo
 }
 
 export function yoloExclusionReason(info: Installation | undefined, agent: string): string {
-  const product = agent.replace(/-acp$/, '')
+  const product = agent === 'opencode-acp' ? 'opencode' : agent
   if (product === 'opencode') return '仅提供自动审批，不纳入完全访问 / YOLO'
   if (info?.AccessIssue) return info.AccessIssue
   switch (product) {

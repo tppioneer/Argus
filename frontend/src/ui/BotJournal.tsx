@@ -6,7 +6,7 @@ import { BotChanges } from './BotChanges.js'
 import { Dialog } from './Controls.js'
 import { Trash2, ArrowUpRight, Clock3, Layers, X } from 'lucide-react'
 import type { Batch, Conversation, BotTask } from '../client/projectBots.js'
-import { programNames } from './AgentHistory.js'
+import { useDirectory } from '../client/directory.js'
 export const taskState = (t: BotTask) =>
   t.QueuePosition
     ? '排队中'
@@ -51,6 +51,7 @@ export function BotDrawer({
   select: (c: Conversation, b?: string) => void
   name: string
 }) {
+  const { labels: programNames } = useDirectory()
   const priority = (state: string) =>
     ({ 需要你决定: 1, 待核实: 2, 等待执行者: 3, 排队中: 4, 分析中: 5, 暂缓: 9 })[state] ?? 7
   const [detail, inspect] = useState<BotTask>()

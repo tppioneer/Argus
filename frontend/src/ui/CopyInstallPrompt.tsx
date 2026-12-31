@@ -1,3 +1,4 @@
+import { AgentIcon } from './Agent.js'
 import { useDirectory } from '../client/directory.js'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -57,7 +58,8 @@ const guides = {
     prompt: zcode,
     hint: '优先复用桌面版和已配置的模型',
     label: '复制安装检查命令',
-    command: "Get-Process -Name ZCode -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Path -Unique",
+    command:
+      'Get-Process -Name ZCode -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Path -Unique',
   },
 }
 export type Product = string
@@ -124,7 +126,12 @@ export function InstallActions({
   const [error, report] = useState('')
   const entry = useDirectory().owners.get(product)
   const guide = guides[product as keyof typeof guides]
-  if (!guide) return entry?.Guide ? <button type="button" onClick={() => void docs()}>官方文档{error}</button> : null
+  if (!guide)
+    return entry?.Guide ? (
+      <button type="button" onClick={() => void docs()}>
+        官方文档{error}
+      </button>
+    ) : null
   const command = product === 'agy' && loginAction === 'unified' ? 'agy login' : guide.command
   async function docs() {
     report('')
@@ -148,6 +155,9 @@ export function InstallActions({
 }
 
 export function InstallationHelp() {
+  const additional = useDirectory().products.filter(
+    (p) => p.Guide && !Object.hasOwn(guides, p.ProductID),
+  )
   const [open, show] = useState(false)
   return (
     <>
@@ -172,6 +182,16 @@ export function InstallationHelp() {
                   </div>
                 )
               })}
+              {additional.map(({ ProductID, Name }) => (
+                <div className="install-row" role="group" aria-label={Name} key={ProductID}>
+                  <AgentIcon id={ProductID} size={22} />
+                  <div>
+                    <b>{Name}</b>
+                    <small>按官方文档安装并完成登录</small>
+                  </div>
+                  <InstallActions product={ProductID} />
+                </div>
+              ))}
               <p>完成后，在「设置 → Agent 与模型」重新检测对应程序。</p>
             </div>
           </Dialog>,

@@ -25,3 +25,21 @@ func TestCommunityDirectory(t *testing.T) {
 		t.Fatal(d)
 	}
 }
+
+func TestOpenCodeSharedLoad(t *testing.T) {
+	s, err := open(t.TempDir(), []string{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer Close(s)
+	for _, id := range []string{"opencode", "opencode-acp"} {
+		a := newSession()
+		a.ID, a.ExecutionID, a.State = uid(), uid(), "running"
+		a.Installation.Agent, a.Model = id, "local/common"
+		s.sessions[a.ID] = a
+	}
+	p, err := s.pool()
+	if err != nil || len(p.Products) != len(directory().products) || p.Products["opencode"].Loads["local/common"] != 2 {
+		t.Fatal(p.Products, err)
+	}
+}

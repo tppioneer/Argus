@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import { Dialog } from './Controls.js'
 import { AgentIcon } from './Agent.js'
-import { programNames } from './AgentHistory.js'
+import { useDirectory } from '../client/directory.js'
 import './references.css'
 
 type Props = ComponentProps<typeof DraftInput> & {
@@ -114,6 +114,7 @@ function options(
 const category = (r: ToolReference) =>
   r.Kind === 'skill' ? '技能' : r.Scope === '自定义' ? '项目命令' : ''
 export function ReferenceInput({ scope, enabled, selected, onSelection, ...props }: Props) {
+  const { labels: programNames } = useDirectory()
   const { Session: session, Agent: agent } = scope
   const [choices, show] = useState<ToolReference[]>([])
   const [active, select] = useState(0)

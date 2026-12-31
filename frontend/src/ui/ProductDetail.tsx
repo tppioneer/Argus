@@ -1,4 +1,5 @@
 import { ToolNavigation } from './ToolNavigation.js'
+import { useDirectory } from '../client/directory.js'
 import { useContext } from 'react'
 import { Puzzle, ArrowLeft, History, Info, RefreshCw, Star, Unplug } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -51,6 +52,7 @@ export function ProductDetail({
   access?: ReactNode
   children?: ReactNode
 }) {
+  const { supports } = useDirectory()
   const jump = useContext(ToolNavigation)
   const enabled = models.filter((m) => !profile.Disabled?.includes(m))
   const chosen = [profile.Default, current].find((m) => m && enabled.includes(m))
@@ -63,7 +65,7 @@ export function ProductDetail({
         <AgentIcon id={id} size={24} />
         <strong>{title}</strong>
         {defaultAgent && <small>默认 Agent</small>}
-        {jump && (
+        {jump && supports(id, 'extensions') && (
           <button
             className="product-tools"
             aria-label={title + ' 的工具与技能'}

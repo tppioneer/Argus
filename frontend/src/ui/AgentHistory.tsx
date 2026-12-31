@@ -45,15 +45,31 @@ type SettingsProps = {
   save: (p: AgentSettings) => void
 }
 export function AgentHistory(props: SettingsProps) {
-  const ids = useDirectory().channels.map(c=>c.ChannelID).filter(id=>id !== 'codex' && id !== 'opencode')
-  return <ProbeList ids={ids} probes={{codex:props.codex,opencode:props.open}} settings={props}/>
+  const ids = useDirectory()
+    .channels.map((c) => c.ChannelID)
+    .filter((id) => id !== 'codex' && id !== 'opencode')
+  return (
+    <ProbeList ids={ids} probes={{ codex: props.codex, opencode: props.open }} settings={props} />
+  )
 }
 
 // Each channel has a separate hook lifetime even when a build adds products.
-function ProbeList({ ids, probes, settings }: {ids:string[];probes:Record<string,Probe>;settings:SettingsProps}) {
+function ProbeList({
+  ids,
+  probes,
+  settings,
+}: {
+  ids: string[]
+  probes: Record<string, Probe>
+  settings: SettingsProps
+}) {
   const probe = useInstallation(ids[0]!)
-  const all = {...probes,[ids[0]!]:probe}
-  return ids.length>1 ? <ProbeList ids={ids.slice(1)} probes={all} settings={settings}/> : <SettingsProducts {...settings} probes={all}/>
+  const all = { ...probes, [ids[0]!]: probe }
+  return ids.length > 1 ? (
+    <ProbeList ids={ids.slice(1)} probes={all} settings={settings} />
+  ) : (
+    <SettingsProducts {...settings} probes={all} />
+  )
 }
 function SettingsProducts({
   catalogTarget,
@@ -66,9 +82,9 @@ function SettingsProducts({
   form,
   edit,
   save,
-probes,
-}: SettingsProps & {probes: Record<string, Probe>}) {
-  const {products: entries, labels: programNames, product: owner} = useDirectory()
+  probes,
+}: SettingsProps & { probes: Record<string, Probe> }) {
+  const { products: entries, labels: programNames, product: owner } = useDirectory()
   const [note, tell] = useState('')
   const [initial] = useState<string[]>(() =>
     JSON.parse(localStorage.getItem('argus-agents') || '[]'),
@@ -241,7 +257,9 @@ probes,
             ? info.SetupStage
               ? diagnosticLabel(info)
               : '需检查配置'
-            : id === 'zcode' ? '未检测到 ZCode' : '未检测到 CLI',
+            : id === 'zcode'
+              ? '未检测到 ZCode'
+              : '未检测到 CLI',
       connect:
         connected && !ready ? (
           <button className="guide" onClick={() => update({ ...profile, Disconnected: false })}>
@@ -251,7 +269,11 @@ probes,
       disconnect: ready ? () => update({ ...profile, Disconnected: true }) : undefined,
       details: (
         <>
-          <p className="pref-note">在项目栏点击「＋」→「从 Agent 同步项目」，按目录和来源选择会话。</p>
+          {Channels.some((c) => c.Actions.includes('history')) && (
+            <p className="pref-note">
+              在项目栏点击「＋」→「从 Agent 同步项目」，按目录和来源选择会话。
+            </p>
+          )}
           {id === 'codex' && (
             <HistoryOptions
               index={form.Index}
@@ -298,90 +320,80 @@ probes,
   })
   return (
     <>
-    <ProductCenter
-      catalogTarget={catalogTarget}
-      products={products}
-      preferred={preferred}
-      select={(DefaultAgent) => edit({ ...form, DefaultAgent })}
-      mode={form.ModelMode || 'auto'}
-      changeMode={(ModelMode) => edit({ ...form, ModelMode })}
-      pool={(add) => (
-        <LiveModels
-          products={products}
-          preferred={preferred}
-          pool={pool}
-          sessions={sessions}
-          openModel={form.OpenModel}
-          add={add}
-        />
-      )}
-      busy={Object.values(probes).some((p) => p.loading)}
-      rescan={() => Object.values(probes).forEach((p) => void p.scan(true))}
-      add={(id, m, vendor) => {
-        const p = products.find((p) => p.id === id)!
-        p.update({
-          ...p.profile,
-          Extra: { ...p.profile.Extra, [m]: vendor },
-          Pool: p.profile.Pool
-            ? [...p.profile.Pool, m]
-            : id === 'codex' && pool.Models.length
-              ? [...pool.Models, m]
-              : null,
-          Default: p.profile.Default || (!p.models.length ? m : ''),
-        })
-      }}
-    />
-    {pendingAccess &&
-      createPortal(
-        <Dialog
-          title={'默认启用 ' + accessLabel(pendingAccess.channel, pendingAccess.mode) + '？'}
-          busy={false}
-          close={() => setPendingAccess(undefined)}
-        >
-          <div className="access-confirm">
-            <strong>
-              {pendingAccess.title} · {accessLabel(pendingAccess.channel, pendingAccess.mode)}
-            </strong>
-            <p>
-              {(accessDescriptions(pendingAccess.channel)[pendingAccess.mode] || '') + '。'}
-            </p>
-            <p>
-              开启后，之后新建的 {pendingAccess.title} 普通会话将默认使用该权限，可能读写工作区外文件、执行命令或减少确认。不会影响已有会话、历史续聊、Bot
-              子任务、其他 Agent 或原端全局配置，发送前也可单次改回默认权限。
-            </p>
-          </div>
-          <footer>
-            <button data-initial-focus onClick={() => setPendingAccess(undefined)}>
-              取消
-            </button>
-            <button
-              className="primary"
-              onClick={() => {
-                pendingAccess.apply()
-                setPendingAccess(undefined)
-              }}
-            >
-              确认启用
-            </button>
-          </footer>
-        </Dialog>,
-        document.body,
-      )}
+      <ProductCenter
+        catalogTarget={catalogTarget}
+        products={products}
+        preferred={preferred}
+        select={(DefaultAgent) => edit({ ...form, DefaultAgent })}
+        mode={form.ModelMode || 'auto'}
+        changeMode={(ModelMode) => edit({ ...form, ModelMode })}
+        pool={(add) => (
+          <LiveModels
+            products={products}
+            preferred={preferred}
+            pool={pool}
+            sessions={sessions}
+            openModel={form.OpenModel}
+            add={add}
+          />
+        )}
+        busy={Object.values(probes).some((p) => p.loading)}
+        rescan={() => Object.values(probes).forEach((p) => void p.scan(true))}
+        add={(id, m, vendor) => {
+          const p = products.find((p) => p.id === id)!
+          p.update({
+            ...p.profile,
+            Extra: { ...p.profile.Extra, [m]: vendor },
+            Pool: p.profile.Pool
+              ? [...p.profile.Pool, m]
+              : id === 'codex' && pool.Models.length
+                ? [...pool.Models, m]
+                : null,
+            Default: p.profile.Default || (!p.models.length ? m : ''),
+          })
+        }}
+      />
+      {pendingAccess &&
+        createPortal(
+          <Dialog
+            title={'默认启用 ' + accessLabel(pendingAccess.channel, pendingAccess.mode) + '？'}
+            busy={false}
+            close={() => setPendingAccess(undefined)}
+          >
+            <div className="access-confirm">
+              <strong>
+                {pendingAccess.title} · {accessLabel(pendingAccess.channel, pendingAccess.mode)}
+              </strong>
+              <p>{(accessDescriptions(pendingAccess.channel)[pendingAccess.mode] || '') + '。'}</p>
+              <p>
+                开启后，之后新建的 {pendingAccess.title}{' '}
+                普通会话将默认使用该权限，可能读写工作区外文件、执行命令或减少确认。不会影响已有会话、历史续聊、Bot
+                子任务、其他 Agent 或原端全局配置，发送前也可单次改回默认权限。
+              </p>
+            </div>
+            <footer>
+              <button data-initial-focus onClick={() => setPendingAccess(undefined)}>
+                取消
+              </button>
+              <button
+                className="primary"
+                onClick={() => {
+                  pendingAccess.apply()
+                  setPendingAccess(undefined)
+                }}
+              >
+                确认启用
+              </button>
+            </footer>
+          </Dialog>,
+          document.body,
+        )}
     </>
   )
 }
 
-export { defaultLabels as programNames } from '../client/directory.js'
-function Program({
-  id,
-  probe,
-  changed,
-}: {
-  id: string
-  probe: Probe
-  changed?: () => void
-}) {
-  const {labels: programNames, product: owner} = useDirectory()
+function Program({ id, probe, changed }: { id: string; probe: Probe; changed?: () => void }) {
+  const { labels: programNames, product: owner } = useDirectory()
   const [desktop, set] = useState(false),
     [note, tell] = useState('')
   useEffect(() => {
@@ -430,7 +442,10 @@ function Program({
         <p className="agy-models">可用模型 · {probe.info.Models.join('、')}</p>
       )}
       {id === 'zcode' && (
-        <p>优先使用桌面版，自动读取已配置的模型。可指定 ZCode.exe 或独立包 bin/zcode.mjs。桌面版普通会话与 ZCode 共享，请勿同时操作同一会话。</p>
+        <p>
+          优先使用桌面版，自动读取已配置的模型。可指定 ZCode.exe 或独立包
+          bin/zcode.mjs。桌面版普通会话与 ZCode 共享，请勿同时操作同一会话。
+        </p>
       )}
       {id === 'dsh' && <p>在 PowerShell 检查 DEEPSEEK_API_KEY 是否存在。更新后请重启 Argus。</p>}
       {id === 'opencode-acp' && <p>与 OpenCode 共用 CLI，需支持 acp --pure。</p>}

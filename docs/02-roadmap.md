@@ -1,9 +1,9 @@
 # Argus 首版迭代与版本规划
 
 <a id="agx"></a>
-## AGX-01 至 AGX-10 · Agent 扩展架构（设计待实施）
+## AGX-01 至 AGX-10 · Agent 扩展架构（.217）
 
-基于社区 .216，单线按编号推进，不预占发布版本。保留原有交付顺序与实机待验项。每项先记录原通道行为，再迁移对应职责。P0 的 AGX-10 为最终验收，依赖全部前序工作。
+基于 .216 完成 AGX-01 至 AGX-10 实现，合发 .217 体验版。默认保留五产品六通道。独立样例、旧库回读与各通道实测范围见验收表，真实账号和 Windows 现场项目分开跟踪。
 
 [架构设计](153-agent-extensibility.md) · [OpenSpec](../openspec/changes/decouple-agent-adapters/proposal.md) · [工单清单](../openspec/changes/decouple-agent-adapters/tasks.md) · [五产品六通道验收表](../openspec/changes/decouple-agent-adapters/verification.md)
 

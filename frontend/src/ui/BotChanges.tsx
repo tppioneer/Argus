@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { FileCode2, ShieldCheck } from 'lucide-react'
 import { type Batch } from '../client/projectBots.js'
 import { Dialog } from './Controls.js'
-import { programNames } from './AgentHistory.js'
 
 type Preview = {
   Token: string
@@ -28,7 +27,7 @@ function LegacyEdits({ batch }: { batch: Batch }) {
   const [preview, load] = useState<Preview>()
   const [paths, set] = useState<Record<string, string>>({})
   const [error, report] = useState('')
-  const {supports} = useDirectory()
+  const { supports, labels: programNames } = useDirectory()
   const editable = (batch.Tasks ?? []).filter(
     (t) =>
       t.State === 'analyzed' && t.Attempt && supports(t.Agent, 'changes'),
@@ -181,6 +180,7 @@ export function TaskOutcome({ task }: { task: Item }) {
 }
 
 function DeliveryReview({ batch }: { batch: Batch }) {
+  const { labels: programNames } = useDirectory()
   const [shown, show] = useState(false)
   const rows = (batch.Tasks ?? []).filter(t => t.ResultID && t.State !== 'deferred')
   if (!rows.length || batch.State !== 'done') return null

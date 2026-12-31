@@ -1,3 +1,4 @@
+import { useDirectory } from '../client/directory.js'
 import { AvailabilityHint } from './AvailabilityHint.js'
 import { LoaderCircle } from 'lucide-react'
 import { RailState } from './RailState.js'
@@ -80,6 +81,7 @@ export function LiveProjects({
   useEffect(() => {
     if (currentID !== undefined) set((prev) => ({ ...prev, [currentID]: false }))
   }, [currentID, active])
+  const { labels: programNames } = useDirectory()
   const notices = [...sessions, ...rules].flatMap((s) =>
     (s.Decisions || [])
       .filter((d) => d.State === 'pending')
@@ -106,7 +108,7 @@ export function LiveProjects({
       ]
     : projects
   function thread(s: LiveSession) {
-    const agent = source(s)
+    const agent = source(s, programNames)
     const status = threadStatus(s)
     const linked = sync.rows.find((x) => x.Session === s.ID || (!!s.IndexID && x.ID === s.IndexID))
     const opening = !!sync.opening && (sync.opening === linked?.ID || sync.opening === s.IndexID)

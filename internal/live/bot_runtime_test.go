@@ -128,6 +128,17 @@ func TestBotModelAllocation(t *testing.T) {
 	allocate(3, "three")
 	allocate(4, "two")
 	allocate(0, "host")
+	delete(s.sessions, first.ID)
+	// Ten tickets, at most three active worker allocations per wave.
+	for i := 0; i < 10; i++ {
+		a := allocate(i+1, []string{"three", "one", "two"}[i%3])
+		a.State = "running"
+		s.sessions[a.ID] = a
+		if len(s.sessions) == bot.Limit || i == 9 {
+			clear(s.sessions)
+		}
+	}
+	allocate(0, "host")
 	p, e := s.pool()
 	if e != nil || p.Cursor != 0 {
 		t.Fatal(p.Cursor, e)

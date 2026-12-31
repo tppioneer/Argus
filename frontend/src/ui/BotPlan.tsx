@@ -4,7 +4,6 @@ import { BotChanges, TaskOutcome } from './BotChanges.js'
 import { IntegrationPanel, TestResults } from './Verification.js'
 import { Branches } from './GitDelivery.js'
 import { useState, useEffect, useLayoutEffect } from 'react'
-import { programNames } from './AgentHistory.js'
 import { LiveReply } from './LiveReply.js'
 import { type Batch } from '../client/projectBots.js'
 import { Dialog } from './Controls.js'
@@ -59,12 +58,12 @@ export function BotPlan({
   const items = b.Tasks ?? []
   const [workers, choose] = useState<Record<string, string>>({})
   const primary = b.Worker || 'codex'
+  const { supports, labels: programNames } = useDirectory()
   const choices = [...new Set(candidates)].map((value) => ({
     value,
     label: programNames[value] || value,
   }))
   const selected = (t: (typeof items)[number]) => workers[t.ID] || t.Agent || primary
-  const {supports} = useDirectory()
   const readOnly = (task: (typeof items)[number]) =>
     !supports(selected(task), 'changes') &&
     !(b.Contract === 1 && supports(selected(task), 'contractChanges'))

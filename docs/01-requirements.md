@@ -1,7 +1,7 @@
 # Argus 首版需求与验收清单
 
 <a id="agx"></a>
-## AGX · Agent 扩展与兼容性（待实施）
+## AGX · Agent 扩展与兼容性（.217）
 
 用户升级后继续使用原有五款产品、六条通道和已保存的项目、会话、权限偏好、模型与 Bot。新增标准 ACP 产品通过独立适配器和注册文件接入，设置和对话共用原有入口。社区默认构建不包含下游私有实现。[开发计划](02-roadmap.md#agx) · [验收规范](../openspec/changes/decouple-agent-adapters/specs/agent-extensibility/spec.md)
 

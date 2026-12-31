@@ -1,6 +1,6 @@
 # AGX · Agent 扩展架构与迁移设计
 
-**状态为设计待实施。** 基线取社区 main 的 [0.6.0.216 · c524c3a](https://github.com/tppioneer/Argus/commit/c524c3a9489b7c819bad72bf661eac71d6bc0ac5)。[开发计划](02-roadmap.md#agx) · [决策](../openspec/changes/decouple-agent-adapters/design.md) · [逐项验收](../openspec/changes/decouple-agent-adapters/tasks.md) · [验收记录模板](../openspec/changes/decouple-agent-adapters/verification.md)
+**.217 已实现，现场证据单列。** 基线取社区 main 的 [0.6.0.216 · c524c3a](https://github.com/tppioneer/Argus/commit/c524c3a9489b7c819bad72bf661eac71d6bc0ac5)。[开发计划](02-roadmap.md#agx) · [决策](../openspec/changes/decouple-agent-adapters/design.md) · [逐项验收](../openspec/changes/decouple-agent-adapters/tasks.md) · [验收记录](../openspec/changes/decouple-agent-adapters/verification.md)
 
 ## 目标与范围
 
@@ -39,17 +39,17 @@
 
 内置映射保持 codex → codex，opencode 与 opencode-acp → opencode，dsh → dsh，agy → agy，zcode → zcode。保留旧数据中空标识指向 Codex 的兼容读法，仅限既有语义。其他未登记标识保留记录并提示不可用，禁止切换到另一产品重发。
 
-保留 Adapter 的 ID、Discover、Inspect。按通道组合以下可选接口，名称是拟议职责，实施时与 Go 和 TypeScript 契约一并定稿。
+保留 Adapter 的 ID、Discover、Inspect。[channelSpec](../internal/live/registry.go) 按通道组合以下职责。现有协议继续调用原执行器，新增标准 ACP 通道使用 [ACPRegistration](../internal/agent/acp_registration.go)。
 
 | 接口 | 所有权与约束 |
 | --- | --- |
-| SessionProvider | 构造独立连接，处理新建、恢复、发送、增量、引导、中断、结束。已有协议用工厂复用 |
-| ModelProvider | 提供模型、原生模型标识、推理选项、上下文与切换回执。宿主决定轮询 |
-| HistoryProvider | 分别声明枚举、回放、续聊、标题和归档的读写能力，返回绑定依据 |
-| PermissionProvider | 区分请求转发、会话模式、进程预设和实际生效回执 |
-| BotWorkerProvider | 提供任务进程配置、工作目录和任务工具约束，按现有级别区分分析和修改 |
-| BotControllerProvider | 核实主控隔离及可见工具范围，接入宿主 MCP，不获得执行者权限 |
-| ExtensionProvider | 解析原生作用域、配置归属、发现和安装方式，区分当前可见与已授权 |
+| sessions · sessionProvider | 构造独立连接，处理新建、恢复、发送、增量、引导、中断、结束。已有协议用工厂复用 |
+| modelCatalog · Installation | 提供模型、原生模型标识、推理选项、上下文与切换回执。宿主决定轮询 |
+| history · link · rename | 分别声明枚举、回放、续聊、标题和归档的读写能力，返回绑定依据 |
+| permissionProvider | 区分请求转发、会话模式、进程预设和实际生效回执 |
+| botProvider.worker · restrict | 提供任务进程配置、工作目录和任务工具约束，按现有级别区分分析和修改 |
+| botProvider.controller · launch | 核实主控隔离及可见工具范围，接入宿主 MCP，不获得执行者权限 |
+| extensionProvider | 解析原生作用域、配置归属、发现和安装方式，区分当前可见与已授权 |
 
 某动作可用须同时满足适配器实现、所需的安装或协议证据、当前模型与会话约束、用户授权及宿主策略。区分待检测、支持、不支持和暂不可用。缺少可选项不得抹去已证实的基础对话能力。不能从 Usable、ACP、WorkerTools 或企业产品名称推导出审批、主控、任意工具访问或模型来源。模型来源沿用已有可信元数据，未知保持未知。
 
@@ -77,3 +77,20 @@
 - 首先采集原路径的六通道证据，按工单替换单一职责。新旧路径对照只比较同一次探测或已记录的数据，禁止双发消息、双写设置、双重审批或重复派发。
 - 不改 SQLite 表、原生数据库、历史标识和 JSON 键。新目录不作为第二份持久化偏好。保留未知条目，存量会话、授权修订、Bot 池和移除记录可供原版本读取。若需破坏性存储变更应另行设计。
 - 在每项合入前复核最新 main 对现有五款产品的变更。差异未解释时停止迁移该职责，保留上一个可用入口。后续可回退对应实现提交并重新构建，不通过删除用户数据回退。未完成兼容核对不移除旧入口。交付记录分开注明静态审查、回环、真实客户端及外部服务证据。
+
+### 如何在下游仓库接入标准 ACP 程序
+
+1. 以 [样例适配器](../internal/agxsample/adapter.go) 为起点，在同一模块的独立目录返回 `agent.ACPRegistration`。为产品选择永久 ID，首通道沿用此 ID。Binary 填程序基础名，ServerName 填初始化响应中的真实名称，Guide 可选。不要把登录态、绝对路径或命令行放入目录。
+2. 在 `internal/live` 新增一个带下游构建标记的 Go 文件，参照[样例注册](../internal/live/agx_sample.go)。在 init 阶段提供 Inspect 并调用 registerACP。探测必须核实版本、协议握手、模型与实际支持的特性。示例只有一个固定模型，实际产品应读取原生目录。Command 使用宿主核准的程序路径和工作目录，响应上下文取消，返回稳定且不含凭据的配置身份。核对初始化身份和恢复协议后再声明 Resume。
+3. 普通对话自动进入设置与新会话候选。只有实现兼容的原生列表与绑定核对才能启用 History。仅能恢复已知线程的实现继续关闭它。默认不授予 Bot 角色、权限切换、工具配置或业务写入。需要这些能力时单独适配相应提供者和宿主校验。非标准协议、独有 UI 或特殊安装布局仍可能需要修改公共代码。
+4. 在下游构建流程传入自己的构建标记。同步社区升级时保留独立文件，先跑默认构建，再跑带标记的构建并核对旧数据副本。保留原 ID 和原始模型标识。无需把内网配置、安装包或下游分支上传到社区。
+
+从仓库根目录执行以下命令可复现样例。测试将临时程序加入自己的 PATH，并使用独立数据目录。无需账号或联网推理。
+
+```sh
+go test -mod=readonly -count=1 -run '^TestCommunityDirectory$' ./internal/live
+go test -mod=readonly -count=1 -tags agx_example -run '^TestAdditionalACP$' ./internal/live
+git diff --name-status 4e47165 8b5370f
+```
+
+[样例服务](../internal/agxsample/cmd/main.go) 和[主流程](../internal/live/agx_sample_test.go)只模拟一个 ACP 线程及流式回复。四个样例文件均受 agx_example 约束。默认 Windows 打包命令不传该标记。

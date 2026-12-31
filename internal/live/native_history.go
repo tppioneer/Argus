@@ -29,7 +29,13 @@ type nativeRow struct {
 }
 type nativeSource func(context.Context, agent.Installation, []Project, string) ([]nativeRow, error)
 
-func nativeProduct(id string) string { return productID(id) }
+func nativeProduct(id string) string {
+	if id == "" {
+		return "" // A missing history source is not a legacy Codex command.
+	}
+	return productID(id)
+}
+
 func (s *Service) nativeRows(agentID, path, project, thread string) ([]nativeRow, error) {
 	source := channelFor(agentID).history
 	if source == nil {

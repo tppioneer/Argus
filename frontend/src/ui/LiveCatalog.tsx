@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { livePort, type LiveProject, type LiveSession, type Snapshot } from '../client/live.js'
 import { host } from '../client/projectBots.js'
-import { programNames } from './AgentHistory.js'
+import { useDirectory } from '../client/directory.js'
 import { ProjectIcon } from './Workspace.js'
 import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
@@ -36,7 +36,7 @@ export function threadStatus(s: LiveSession) {
   if (s.State === 'offline') return ''
   return s.NativeState === 'available' ? '已连接' : ''
 }
-export const source = (s: LiveSession) =>
+export const source = (s: LiveSession, programNames: Record<string, string>) =>
   programNames[s.Installation?.Agent || 'codex'] || s.Installation?.Agent || 'Codex'
 type Props = {
   sync: SyncActions
@@ -55,6 +55,7 @@ export function SearchCatalog({
   close,
   overview,
 }: Props & { overview: (id: string) => void }) {
+  const { labels: programNames } = useDirectory()
   const [query, search] = useState('')
   const [hits, set] = useState<Hit[]>()
   const [error, fail] = useState(false)
@@ -110,7 +111,7 @@ export function SearchCatalog({
       group: s.Archived ? '已归档' : hit.Kind === '消息' ? '消息' : '会话',
       subtitle: [
         p?.Name || '未关联项目',
-        source(s),
+        source(s, programNames),
         threadStatus(s),
         s.TaskID && 'Bot',
         filed && filed.ID !== s.ProjectID && '列表 ' + filed.Name,

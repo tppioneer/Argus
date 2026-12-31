@@ -2,7 +2,6 @@ import { AgentIcon } from './Agent.js'
 import { Dropdown } from './Dropdown.js'
 import { useDirectory } from '../client/directory.js'
 
-
 type Choice = { id: string; value: string; label?: string }
 export function AgentChoice({
   value,
@@ -17,7 +16,7 @@ export function AgentChoice({
   select: (v: string) => void
   worker?: boolean
 }) {
-  const {labels: programNames} = useDirectory()
+  const { labels: programNames } = useDirectory()
   const selected = items.some((i) => i.value === value)
   return (
     <Dropdown
@@ -27,10 +26,10 @@ export function AgentChoice({
       select={select}
       busy={busy}
       placement="floating"
-      triggerLabel={!selected ? (programNames[value] || 'Codex') + '（暂不可用）' : undefined}
-      prefix={
-        !selected ? <AgentIcon id={programNames[value] ? value : 'codex'} size={16} /> : undefined
+      triggerLabel={
+        !selected ? (programNames[value] || value || 'Codex') + '（暂不可用）' : undefined
       }
+      prefix={!selected ? <AgentIcon id={value || 'codex'} size={16} /> : undefined}
       options={items.map((i) => ({
         value: i.value,
         label: i.label || programNames[i.id] || i.id,

@@ -1,6 +1,6 @@
-# AGX 验收表 · 未执行
+# AGX 验收表 · 0.6.0.217
 
-设计基线为 [main .216](https://github.com/tppioneer/Argus/commit/c524c3a9489b7c819bad72bf661eac71d6bc0ac5)。下表给出应保持的行为。历史证据不能代替改造后的测试。实施时先记录起始 SHA，合入前复核并行变更。在相同原生版本和相同授权范围内对照，不将可选能力升级为所有产品必备能力。
+设计基线为 [main .216](https://github.com/tppioneer/Argus/commit/c524c3a9489b7c819bad72bf661eac71d6bc0ac5)。下表给出应保持的行为。历史证据不能代替改造后的测试。起始 main 为 62be205，候选为 v0.6.0.217。在相同原生版本和相同授权范围内对照，不将可选能力升级为所有产品必备能力。
 
 ## 六通道回归矩阵
 
@@ -8,12 +8,12 @@
 
 | 产品与通道 | 身份、历史和消息 | 模型、权限和特有行为 | Bot 与扩展重点 | 状态 |
 | --- | --- | --- | --- | --- |
-| Codex · codex | 独立 App Server，按原安装和来源继续 thread，流式、排队与引导，活动与归档同步 | 原生档位、上下文、默认与完全权限的实际回执 | 固定主控及汇总、原生白名单、批量派发 | 待验 |
-| OpenCode · opencode | Run JSON 建会话和已有会话恢复，保留原程序选择 | provider/model、variants 与原生 --auto 按安装声明，和 ACP 共用产品池 | 保持 Run 的原有角色范围，主控走 ACP | 待验 |
-| OpenCode · opencode-acp | ACP 消息、原端项目列表及可用的 load 或 resume | 原生配置选模和推理、用量事件、单次授权记录 | 按已支持版本保留独立权限配置与工具范围 | 待验 |
-| DSH · dsh | 按 profile 识别线程，resume 后保留已知历史和部分覆盖标记 | 保留模型元组、reasoning_effort 和进程预设语义 | 临时配置与任务委派限制、原生配置归属 | 待验 |
-| Antigravity · agy | 统一登录、自动准备配置、按原目录恢复、流式事件与提问 | 保留完整模型 ID 和推理选项，按实际声明显示上下文与权限 | 按现有版本门槛核实独立主控及工具清单，登录实机证据单列 | 待验 |
-| ZCode · zcode | 桌面内置与独立程序分别记录，保留占用核对、订阅快照、原线程续聊 | 自定义模型、原线程切换、推理档位和模式回读 | 保留受支持版本的隔离数据目录和工具授权 | 待验 |
+| Codex · codex | 独立 App Server，按原安装和来源继续 thread，流式、排队与引导，活动与归档同步 | 原生档位、上下文、默认与完全权限的实际回执 | 固定主控及汇总、原生白名单、批量派发 | CLI 0.179.0 回环通过 |
+| OpenCode · opencode | Run JSON 建会话和已有会话恢复，保留原程序选择 | provider/model、variants 与原生 --auto 按安装声明，和 ACP 共用产品池 | 保持 Run 的原有角色范围，主控走 ACP | 1.19.6 Run 回环通过 |
+| OpenCode · opencode-acp | ACP 消息、原端项目列表及可用的 load 或 resume | 原生配置选模和推理、用量事件、单次授权记录 | 按已支持版本保留独立权限配置与工具范围 | 1.19.6 ACP 回环通过 |
+| DSH · dsh | 按 profile 识别线程，resume 后保留已知历史和部分覆盖标记 | 保留模型元组、reasoning_effort 和进程预设语义 | 临时配置与任务委派限制、原生配置归属 | 0.3.0-rc.4 回环通过 |
+| Antigravity · agy | 统一登录、自动准备配置、按原目录恢复、流式事件与提问 | 保留完整模型 ID 和推理选项，按实际声明显示上下文与权限 | 按现有版本门槛核实独立主控及工具清单，登录实机证据单列 | 1.6.1 真握手及协议夹具通过，账号待验 |
+| ZCode · zcode | 桌面内置与独立程序分别记录，保留占用核对、订阅快照、原线程续聊 | 自定义模型、原线程切换、推理档位和模式回读 | 保留受支持版本的隔离数据目录和工具授权 | 4.2.0 CLI 回环通过，桌面见下表 |
 
 依据见 [会话管理](../manage-synced-sessions/design.md)、[权限](../../../docs/141-agent-session-access.md)、[推理与上下文](../unify-agent-effort/design.md)、[输入](../../../docs/149-conversation-input.md)、[Bot 工具](../../../docs/150-bot-tools.md) 和 [模型分工](../../../docs/152-bot-model-routing.md)。
 
@@ -30,7 +30,23 @@
 
 | 工单、通道与能力 | 起始和候选 SHA、原生版本 | 环境、旧行为与证据 | 新行为与证据 | 结论与待办 |
 | --- | --- | --- | --- | --- |
-| 待实施时逐项填写 | 待填 | 待采集 | 待采集 | 待验 |
+| AGX-01、02 · 目录和升级 | 62be205 → .217 | 基线五产品六通道，OpenCode 双通道 | TestCommunityDirectory 核对顺序与身份，旧库回读见下 | 通过，客户现场路径待验 |
+| AGX-03 · 前端 | 同上 | npm run verify 通过 36 项，回放 13 事件 | 37 项，13 事件一致，新增目录、分组和角色主流程 | 通过，Windows 同尺寸明暗截图另验 |
+| AGX-04 · 会话 | 见上表原生版本 | 原有发送、排队、交互和线程恢复用例 | TestCodexConversation、TestOpenCodeSession、TestOpenCodeACP、TestDshAnalysis、TestAgyOrdinaryConversation、TestZCodeSession | Linux CLI 回环或协议夹具通过，未调用线上模型 |
+| AGX-05 · 模型 | 62be205 → .217 | 固定主控，独立执行池，OpenCode 共用偏好 | TestOpenCodeSharedLoad 实测两个在用线程合计 2，TestBotModelAllocation 主控前后固定，十次分配按每组三个占用，普通游标为 0 | 分配通过，未计真实模型耗时和 Token |
+| AGX-06 · 原生线程 | 同上 | 五来源同步、本地移除、按通道恢复 | TestSyncedSessionManagement、TestAgyHistory、TestImportHistory，旧记录跨版保留。ZCode 另见下文 | 通过，真实登录及企业项目待验 |
+| AGX-07 · 权限 | 同上 | 保存产品默认值，单次回复绑定来源 | 旧库五项权限原值回读，Codex 问题与许可、ZCode 原线程切换、DSH 预设沿用各自执行器 | 回环通过 |
+| AGX-08 · 主控与执行 | 同上 | 依据角色和安装选择通道 | TestBotSelectedTransport、TestCodexConversation 的派发与唤醒，OpenCode、DSH、ZCode 的独立执行回执 | 回环通过，十单端到端另验 |
+| AGX-09 · 原生工具 | 同上 | 作用域与授权修订保持原规则 | TestNativeExtensionWorktrees、TestBotNativeGrants、TestDshController、TestAgyHandshake。Codex 回环查询 list_tickets，DSH 核对可见集合 | 未访问真实业务 MCP |
+| AGX-10 · 中性样例 | 4e47165 → 8b5370f | 注册前五产品六通道 | TestAdditionalACP 发现、设为默认、首发增量、关闭重开、原线程 sample-thread 续聊，六产品七通道 | 新增 4，既有修改、删除、改名各 0。默认重建为五产品六通道 |
+
+### 重现与证据范围
+
+- 在 .216 代码与候选版分别执行前端 npm ci、npm run verify 及根目录 `go test -mod=readonly -count=1 ./...`。默认 Go 测试通过。另行执行[独立构建步骤](../../../docs/153-agent-extensibility.md)。默认 go list 排除样例包，未新增数据库迁移。
+- 升级演练使用临时 Go overlay 分两次运行 TestSyncedSessionManagement 的造数和回读段。旧版写入 codex、opencode-acp、dsh、agy、zcode 三类合成记录各一份，处理归档、还原、置顶、重命名及移除。新版打开同一路径，核对五个已移除绑定、重新扫描后保留的五行与五个工作台候选、五个默认权限、OpenCode 通道和模型、Bot 记录。没有读取用户数据。仓库内 TestLiveProfileUpgradeAndRestore 和 TestBotV12Upgrade 另核对旧结构与备份回读。
+- 使用临时 HOME 和各自的 ARGUS_TEST_CODEX、ARGUS_TEST_OPENCODE、ARGUS_TEST_DSH_BIN、ARGUS_TEST_AGY、ARGUS_TEST_ZCODE、ARGUS_TEST_ZCODE_DESKTOP 指向对应已安装程序，按上表测试名运行 `go test -mod=readonly -count=1 -v -run '^Test名称$' ./internal/live`。未设置程序路径时部分用例会跳过，需检查逐项 PASS。Antigravity 真实 CLI 完成普通和执行者握手，消息、历史使用协议夹具。
+- ZCode 独立 CLI 和桌面运行时分开启动。桌面路径以 Node 24 加载上游 4.2.0 zcode.cjs，使用临时配置和本地模型。首次错误指定独立 CLI 的桌面运行结果作废，运行时并行构建时一次未获取模型。独立复测 TestZCodeDesktop 通过，收到首段后放行队列、原生停止、回读 13 条，另一临时配置同步、改名、重启并在原线程续聊后共 15 条。不能据此确认 Windows Electron 登录凭据桥接。
+- Windows 流水线及附件以 [Actions](https://github.com/tppioneer/Argus/actions/workflows/contracts.yml) 对应版本为准。后续现场补充同尺寸截图、用户授权下的安装路径、原生登录与真实模型、十单并发三的任务耗时与 Token。未把回环用量当作真实用量。
 
 - 仅编写和运行主流程单测。护栏始终保持默认关闭，不切换、不模拟、不做护栏场景测试或边界单测。Codex 验证只用 CLI 0.179.0，产品继续动态检测。
 - 区分静态审查、Mock、协议回环、Windows 客户端、真实账号与外部服务。每项附命令或操作、结果与脱敏证据。当前未支持的能力注明依据，环境或账号缺失登记待验，不能写成通过。

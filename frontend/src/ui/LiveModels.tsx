@@ -1,3 +1,4 @@
+import { useDirectory } from '../client/directory.js'
 import { useState } from 'react'
 import { Info, Plus, RefreshCw, ShieldCheck } from 'lucide-react'
 import { AgentIcon } from './Agent.js'
@@ -114,6 +115,8 @@ export function LiveModels({
   openModel: string
   add: (id: string) => void
 }) {
+  const { supports } = useDirectory()
+  const role = (id: string) => (supports(id, 'worker') ? ' 子 Agent' : '')
   const [selected, select] = useState(preferred)
   const [history, show] = useState(false)
   const active = products.filter((p) => p.ready)
@@ -132,13 +135,13 @@ export function LiveModels({
             prefix={<AgentIcon id={id} />}
             busy={false}
             value={id}
-            options={active.map((p) => ({ value: p.id, label: p.title + ' 子 Agent' }))}
+            options={active.map((p) => ({ value: p.id, label: p.title + role(p.id) }))}
             select={select}
           />
         ) : (
           <strong>
             <AgentIcon id={id} />
-            {title} 子 Agent
+            {title}{role(id)}
           </strong>
         )}
         <span>

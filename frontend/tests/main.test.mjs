@@ -1310,3 +1310,22 @@ test('主题装扮清单同时解析 v2 圣诞雪景与 v1 兼容示例包', asy
   assert.equal(minimal.layers[0].anchor, 'bottom-left')
   assert.equal(minimal.effects.some((e) => e.type === 'snow'), true)
 })
+
+test('目录按产品展示，双通道共用历史来源，普通对话扩展独立显示', async () => {
+  const { indexDirectory, mockDirectory } = await import('../dist/client/directory.js')
+  const extra = {
+    ProductID: 'sample-acp', Name: 'Sample', Vendor: 'Sample', IconKey: 'sample-acp',
+    Guide: '', SettingsOrder: 10,
+    Channels: [{ ChannelID: 'sample-acp', Label: 'Sample', Protocol: 'ACP', Actions: ['chat'], ChatOrder: 10 }],
+  }
+  const d = indexDirectory({ SchemaVersion: 1, Products: [...mockDirectory.products, extra] })
+  assert.equal(d.products.length, 6)
+  assert.equal(d.channels.length, 7)
+  assert.equal(d.product('opencode-acp'), 'opencode')
+  assert.equal(d.history('opencode'), 'opencode-acp')
+  assert.equal(d.product('sample-acp'), 'sample-acp')
+  assert.equal(d.labels['sample-acp'], 'Sample')
+  assert.equal(d.supports('sample-acp', 'chat'), true)
+  assert.equal(d.supports('sample-acp', 'worker'), false)
+  assert.equal(mockDirectory.products.length, 5)
+})
