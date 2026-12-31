@@ -1,10 +1,5 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
-## AGX-11 · 独立 ACP 诊断（.218）
-
-独立窗口选择 EXE 与启动参数，静态为默认，主动操作每次确认。展示进度、停止、证据与脱敏 JSON 预览。 [设计](../openspec/changes/diagnose-acp-agent/design.md) · [验收](../openspec/changes/diagnose-acp-agent/specs/acp-diagnostics/spec.md)
-
-
 <a id="agx"></a>
 ## AGX-03 · 目录驱动的 Agent 入口（.217）
 

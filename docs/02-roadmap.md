@@ -1,10 +1,5 @@
 # Argus 首版迭代与版本规划
 
-## AGX-11 · 独立 ACP 诊断（.218）
-
-基于 .217 新增独立诊断工具。按静态检测、主动验证、报告导出、Windows 独立分发推进。验收确认两进程同线程、最多两条消息、无自动上传。企业真实账号另验。 [设计](../openspec/changes/diagnose-acp-agent/design.md) · [验收](../openspec/changes/diagnose-acp-agent/specs/acp-diagnostics/spec.md)
-
-
 <a id="agx"></a>
 ## AGX-01 至 AGX-10 · Agent 扩展架构（.217）
 
