@@ -1,5 +1,10 @@
 # Argus 首版需求与验收清单
 
+## AGX-11 · 独立 ACP 诊断（.218）
+
+在不安装 Argus 的电脑上选择本机 ACP 程序，默认仅握手。经单独确认验证流式、原线程恢复和模型切换，允许离线分享脱敏结果。 [设计](../openspec/changes/diagnose-acp-agent/design.md) · [验收](../openspec/changes/diagnose-acp-agent/specs/acp-diagnostics/spec.md)
+
+
 <a id="agx"></a>
 ## AGX · Agent 扩展与兼容性（.217）
 
