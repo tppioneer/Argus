@@ -86,14 +86,19 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", errors.New("正在核对权限，请稍候")
 	}
 	ordinaryNew := c.Action == "new" && c.Session == "" && batch == nil && c.Origin == "" && !c.advice
+	var profile ProductModels
+	if ordinaryNew || (a != nil && a.TaskID == "" && a.BatchID == "" && !a.InstallAdvice && (c.Action == "send" || c.Action == "enqueue")) {
+		prefs, pe := s.preferences()
+		if pe != nil {
+			return "", pe
+		}
+		profile = prefs.Products[productID(c.Agent)]
+		c.capturePreferences(profile)
+	}
 	effectiveAccess := c.Access
 	if ordinaryNew {
 		if effectiveAccess == "" {
-			prefs, pe := s.preferences()
-			if pe != nil {
-				return "", pe
-			}
-			if saved := prefs.Products[productID(info.Agent)].DefaultAccess; saved != "" {
+			if saved := profile.DefaultAccess; saved != "" {
 				if !allowsAccess(info, saved) {
 					return "", errors.New("当前安装不支持已保存的默认权限，请在「设置 → Agent 与模型」调整或为本次选择其他权限")
 				}
@@ -179,7 +184,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			}
 		}
 	}
-	if a != nil && a.TaskID == "" && c.Effort != "" && (c.Action == "send" || c.Action == "enqueue" || c.Action == "steer") && s.catalog != nil {
+	if a != nil && a.TaskID == "" && (c.Effort != "" || len(c.defaults) > 0) && (c.Action == "send" || c.Action == "enqueue" || c.Action == "steer") && s.catalog != nil {
 		s.catalog.RefreshEfforts(&a.Installation)
 	}
 	if a != nil && a.archiving {
@@ -232,6 +237,15 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	if batch != nil && (batch.launch != 0 && !ch.bot.worker || !ch.sessions.appServer && batch.launch == 0 && (!batch.discussion || batch.controller == nil)) {
 		return "", stale
 	}
+	if c.Action == "editQueued" || c.Action == "moveQueued" {
+		if a == nil || a.TaskID != "" || a.ProjectID != c.ProjectID || a.Directory != c.Directory || a.Program != c.Program {
+			return "", stale
+		}
+		if err := a.changeQueued(c); err != nil {
+			return "", err
+		}
+		return a.ID, s.commit(a, &c)
+	}
 	return ch.sessions.command(s, c, a, info, source, batch, effectiveAccess)
 }
 
@@ -250,7 +264,7 @@ func (s *Service) codexCommand(c Command, a *session, info agent.Installation, s
 		}
 		title := []rune(strings.TrimSpace(c.Text))
 		a = newSession()
-		a.Session = Session{ProjectID: project, ID: uid(), Title: string(title[:min(32, len(title))]), Directory: c.Directory, Program: c.Program}
+		a.Session = Session{SteerOnEnter: c.steerOnEnter && info.Features.Steer, ProjectID: project, ID: uid(), Title: string(title[:min(32, len(title))]), Directory: c.Directory, Program: c.Program}
 
 		if c.advice {
 			if info.Agent != "codex" || !info.Features.ReadOnly || batch != nil || c.Access != "" || source != nil {
@@ -385,6 +399,7 @@ func (s *Service) codexCommand(c Command, a *session, info agent.Installation, s
 			}
 			a.ExecutionID = it.ExecutionID
 			a.transition(it.ExecutionID, "connecting")
+			it.applyDefault(a.Model, c.defaults)
 			it.State = "prepared"
 			a.put(it)
 		}
@@ -426,11 +441,13 @@ func (s *Service) codexCommand(c Command, a *session, info agent.Installation, s
 		if a.State == "waiting_model" {
 			return s.waitForModel(a, c, it, "")
 		}
+		it.applyDefault(a.Model, c.defaults)
 		call = a.start(it)
 	case "enqueue":
 		if text == "" || !(a.State == "running" || a.State == "starting" || len(a.Queue) > 0) {
 			return "", stale
 		}
+		it.applyDefault(a.Model, c.defaults)
 		it.State = "queued"
 		a.Queue = append(a.Queue, it)
 	case "remove":

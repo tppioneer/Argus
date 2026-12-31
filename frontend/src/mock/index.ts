@@ -360,6 +360,7 @@ export function createMock(options: MockOptions = {}) {
       threadId: next('thread'),
       projectId: projectId,
       agentId: agentFor(modelId),
+      ...(state.desktop?.composer?.[agentFor(modelId)]?.SteerOnEnter ? { steerOnEnter: true } : {}),
       modelId: modelId,
       title: '新会话',
       phase: 'analysis',
@@ -951,7 +952,21 @@ export function createMock(options: MockOptions = {}) {
       (c.type === 'send' || c.type === 'generateReport' || c.type === 'resumeQueue')
     )
       return fail('BUSY', '套餐额度已用尽，请等待恢复或切换 Agent。')
-    if (c.type === 'removeQueued') {
+    if (c.type === 'editQueued' || c.type === 'moveQueued') {
+      const items = s.queue ?? []
+      const index = items.findIndex((it) => it.id === c.itemId)
+      const item = items[index]
+      if (!item) return stale()
+      if (c.type === 'editQueued') {
+        if (!c.text.trim()) return stale()
+        item.text = c.text
+      } else {
+        const to = items.findIndex((it) => it.id === c.destination)
+        if (to < 0) return stale()
+        items.splice(index, 1)
+        items.splice(to, 0, item)
+      }
+    } else if (c.type === 'removeQueued') {
       if (!s.queue?.some((item) => item.id === c.itemId)) return stale()
       removeQueued(s, c.itemId)
     } else if (c.type === 'stop' || c.type === 'endAuto') {

@@ -985,3 +985,7 @@ PreviewBotChanges 传入 BatchID、Revision 和以任务号为键的 Paths。仅
 | 决定 | Questions[].Execution | 命令请求的 Command、Cwd、Reason、Extra。沿用原 Header 及 Resolution，按钮只能匹配该请求实际提供的选项 |
 
 上述字段均可省略，无需数据库迁移。客户端不会自行执行卡片中的命令。
+
+## UI-07 · 会话输入配置
+
+AgentPreferences.Products 按产品增加可选 Efforts（模型 ID 到原生档位的映射）和 SteerOnEnter（布尔）。缺省分别代表原生默认和排队。Session.SteerOnEnter 记录新建时的选择。普通固定模型发送沿用 Effort / EffortModel 临时偏好，AUTO 在分配后按模型读取发送时的配置。Dispatch 新增 editQueued（Target 为排队 ID，Text 为新正文）、moveQueued（Target 移到 Destination 当前的位置），只处理同会话 queued 项，沿用命令 ID 去重。例：Target=q2、Destination=q1 将第二条移到第一条的位置。Mock 同名命令用 sessionId、itemId、text 或 destination，desktop.composer 按 Agent 保存等价偏好。

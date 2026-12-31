@@ -4,9 +4,13 @@ import { useContext } from 'react'
 import { Puzzle, ArrowLeft, History, Info, RefreshCw, Star, Unplug } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { AgentIcon } from './Agent.js'
+import { Dropdown } from './Dropdown.js'
+import { effortOptions } from './EffortPicker.js'
 import './products.css'
 
 export type ProductModels = {
+  Efforts?: Record<string, string> | null
+  SteerOnEnter?: boolean
   Pool?: string[] | null
   Extra?: Record<string, string> | null
   Disconnected?: boolean
@@ -29,6 +33,9 @@ export function ProductDetail({
   id,
   title,
   models,
+  canSteer,
+  reasoning,
+  rotation = [],
   profile,
   current,
   source,
@@ -42,6 +49,9 @@ export function ProductDetail({
   id: string
   title: string
   models: string[]
+  canSteer?: boolean
+  reasoning?: Record<string, string[]>
+  rotation?: string[]
   profile: ProductModels
   current?: string
   source?: string
@@ -83,47 +93,112 @@ export function ProductDetail({
         )}
       </div>
       {access}
+      <div className="pref-group">
+        <div className="pref-row">
+          <div>
+            <strong>新会话连续发送</strong>
+            <small>
+              {canSteer ? '任务运行时，按 Enter 发送后续消息的方式。' : '当前连接仅支持排队。'}
+            </small>
+          </div>
+          <div className="scope-segment">
+            {[false, true].map((steer) => (
+              <button
+                key={String(steer)}
+                disabled={steer && !canSteer}
+                aria-pressed={steer === !!(canSteer && profile.SteerOnEnter)}
+                onClick={() => update({ ...profile, SteerOnEnter: steer })}
+              >
+                {steer ? '立即引导' : '排队'}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
       <h3>
         可用模型{' '}
         <span>
           {enabled.length} / {models.length}
         </span>
-        <button onClick={() => update({ ...profile, Default: '', Disabled: [] })}>
+        <button
+          onClick={() => update({ ...profile, Default: '', Disabled: [], Efforts: {}, Pool: null })}
+        >
           <RefreshCw size={14} />
           沿用 {title} 默认设置
         </button>
       </h3>
       {models.length > 0 ? (
         <div className="pref-group product-models">
-          {models.map((m) => (
-            <div className="product-line" key={m}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={enabled.includes(m)}
-                  disabled={enabled.length === 1 && enabled.includes(m)}
-                  onChange={(e) => update(toggleModel(profile, m, e.target.checked))}
+          <div className="product-line model-head">
+            <span>启用模型</span>
+            <span>自动轮询</span>
+            <span>思考强度</span>
+            <span>默认</span>
+          </div>
+          {models.map((m) => {
+            const options = effortOptions(reasoning?.[m]).filter((o) => o.label !== '默认')
+            const saved = profile.Efforts?.[m]
+            const on = enabled.includes(m)
+            const participating = rotation.includes(m)
+            return (
+              <div className="product-line" key={m}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={enabled.includes(m)}
+                    disabled={enabled.length === 1 && enabled.includes(m)}
+                    onChange={(e) => update(toggleModel(profile, m, e.target.checked))}
+                  />
+                  {m}
+                </label>
+                <button
+                  className="pref-switch"
+                  role="switch"
+                  aria-label={m + ' 自动轮询'}
+                  disabled={!on}
+                  aria-checked={on && participating}
+                  onClick={() =>
+                    update({
+                      ...profile,
+                      Pool: participating ? rotation.filter((id) => id !== m) : [...rotation, m],
+                    })
+                  }
+                >
+                  <span />
+                </button>
+                <Dropdown
+                  placement="floating"
+                  label={m + ' 思考强度'}
+                  heading="思考强度"
+                  options={[{ value: '', label: '默认' }, ...options]}
+                  busy={!on || !options.length}
+                  value={saved && options.some((o) => o.value === saved) ? saved : ''}
+                  select={(level) => {
+                    const efforts = { ...profile.Efforts }
+                    if (level) efforts[m] = level
+                    else delete efforts[m]
+                    update({ ...profile, Efforts: efforts })
+                  }}
                 />
-                {m}
-              </label>
-              <button
-                disabled={!enabled.includes(m)}
-                aria-pressed={chosen === m}
-                aria-label={m + ' 默认模型'}
-                onClick={() => update({ ...profile, Default: m })}
-              >
-                {chosen === m ? '默认' : ''}
-                <Star size={16} fill={chosen === m ? 'currentColor' : 'none'} />
-              </button>
-            </div>
-          ))}
+                <button
+                  disabled={!on}
+                  aria-pressed={chosen === m}
+                  aria-label={m + ' 默认模型'}
+                  onClick={() => update({ ...profile, Default: m })}
+                >
+                  <Star size={16} fill={chosen === m ? 'currentColor' : 'none'} />
+                </button>
+              </div>
+            )
+          })}
         </div>
       ) : (
         <p className="pref-note">当前程序未报告模型，请检查接入状态或沿用本机配置。</p>
       )}
       <p className="product-note">
         <Info size={14} />
-        {source ? source + ' · ' : ''}勾选后可在新会话中选择。实际可用性取决于账号授权。
+        {source ? source + ' · ' : ''}
+        自动轮询按实际分配的模型使用对应思考强度。「默认」沿用模型自身设置。
       </p>
       {children}
     </section>

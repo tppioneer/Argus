@@ -12,6 +12,8 @@ export type Option = {
   disabled?: boolean
 }
 type Props = {
+  side?: ReactNode
+  footer?: ReactNode
   embedded?: boolean
   editable?: boolean
   triggerLabel?: ReactNode
@@ -26,6 +28,8 @@ type Props = {
 }
 
 export function Dropdown({
+  side,
+  footer,
   embedded = false,
   editable,
   triggerLabel,
@@ -46,7 +50,10 @@ export function Dropdown({
   const list = useRef<HTMLDivElement>(null)
   const [pointerAway, setPointerAway] = useState(false)
   const [cursor, setCursor] = useState<string | null>(null)
-  const open = cursor !== null && !busy && values.length > 0
+  // A combined picker stays open while the selected model is saved so its
+  // controls can be adjusted in the same interaction.
+  const combined = !!side
+  const open = cursor !== null && (!busy || combined) && values.length > 0
   const selected = Math.max(0, values.indexOf(value))
   const indexOfCursor = cursor === null ? -1 : values.indexOf(cursor)
   const active = indexOfCursor < 0 ? selected : indexOfCursor
@@ -55,10 +62,28 @@ export function Dropdown({
   const anchor = useRef<HTMLButtonElement>(null)
   const editor = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
-  useMenuPosition(open && !embedded, editable ? editor : anchor, panel)
+  useMenuPosition(
+    open && !embedded,
+    editable ? editor : anchor,
+    panel,
+    side ? '.composer' : undefined,
+  )
   useLayoutEffect(() => {
-    if (busy || !values.length) setCursor(null)
-  }, [busy, values.length])
+    if (!combined || !open) return
+    function dismiss(event: Event) {
+      const node = event.target as Node
+      if (!anchor.current?.contains(node) && !panel.current?.contains(node)) setCursor(null)
+    }
+    document.addEventListener('pointerdown', dismiss, true)
+    document.addEventListener('focusin', dismiss, true)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss, true)
+      document.removeEventListener('focusin', dismiss, true)
+    }
+  }, [combined, open])
+  useLayoutEffect(() => {
+    if ((busy && !combined) || !values.length) setCursor(null)
+  }, [busy, combined, values.length])
 
   function move(index: number) {
     setPointerAway(false)
@@ -81,7 +106,7 @@ export function Dropdown({
   }
 
   function confirm(next: string) {
-    setCursor(null)
+    setCursor(side ? next : null)
     if (!busy && value !== next) select(next)
   }
 
@@ -180,7 +205,7 @@ export function Dropdown({
           aria-disabled={busy || !values.length}
           disabled={!values.length}
           onKeyDown={navigate}
-          onBlur={() => setCursor(null)}
+          onBlur={side ? undefined : () => setCursor(null)}
           onClick={toggle}
         >
           {prefix && (
@@ -189,7 +214,7 @@ export function Dropdown({
               <span className="divider" />
             </>
           )}
-          {current?.icon}
+          {!side && current?.icon}
           <span className="dropdown-name">
             {triggerLabel ?? current?.label ?? (value || '暂无选项')}
           </span>
@@ -201,8 +226,24 @@ export function Dropdown({
           ref={panel}
           popover={embedded ? undefined : 'manual'}
           className="dropdown-menu"
-          onMouseDown={(event) => event.preventDefault()}
+          onMouseDown={(event) => {
+            if (!side || !(event.target as Element).closest('button,[role=slider]'))
+              event.preventDefault()
+          }}
+          onKeyDown={
+            side
+              ? (event) => {
+                  if (event.key === 'Escape') {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    setCursor(null)
+                    anchor.current?.focus()
+                  }
+                }
+              : undefined
+          }
         >
+          {side}
           {heading && (
             <div className="dropdown-heading" title={heading}>
               {heading}
@@ -225,14 +266,14 @@ export function Dropdown({
                   id={id + '-' + index}
                   role="option"
                   aria-selected={value === name}
-                  aria-disabled={disabled || undefined}
+                  aria-disabled={disabled || busy || undefined}
                   className={rowIndex === index ? 'highlighted' : undefined}
                   onMouseEnter={() => {
                     if (disabled) return
                     setPointerAway(false)
                     setCursor(name)
                   }}
-                  onClick={() => !disabled && confirm(name)}
+                  onClick={() => !busy && !disabled && confirm(name)}
                 >
                   {icon}
                   <span className="option-label">
@@ -248,6 +289,7 @@ export function Dropdown({
               ),
             )}
           </div>
+          {footer}
           {enabled[active]?.hint && (
             <div
               role="tooltip"

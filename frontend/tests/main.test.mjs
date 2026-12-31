@@ -76,8 +76,13 @@ test('运行中排队与引导，确认后原会话按顺序处理下一轮', as
   }
   app.tick(sessionId)
   const next = '补充测试用例'
-  await perform({ type: 'enqueue', commandId: 'queue', text: next })
-  await perform({ type: 'steer', commandId: 'now', text: '先核对超时处理' })
+  await perform({ type: 'enqueue', commandId: 'queue', text: '补充测试' })
+  await perform({ type: 'enqueue', commandId: 'priority', text: '先核对超时处理' })
+  const [first, priority] = (await state()).queue
+  await perform({ type: 'editQueued', commandId: 'edit', itemId: first.id, text: next })
+  await perform({ type: 'moveQueued', commandId: 'move', itemId: priority.id, destination: first.id })
+  assert.equal((await state()).queue[0].id, priority.id)
+  await perform({ type: 'steer', commandId: 'now', itemId: priority.id })
   for (let i = 0; i < 3; i++) app.tick(sessionId)
   const waiting = await state()
   assert.equal(waiting.turnId, turnId)

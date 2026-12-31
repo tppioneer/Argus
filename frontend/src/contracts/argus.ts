@@ -147,6 +147,7 @@ export interface Session {
   id: string
   projectId: string
   threadId: string
+  steerOnEnter?: boolean
   agentId: 'codex' | 'opencode'
   history?: boolean
   archived?: boolean
@@ -198,6 +199,16 @@ export type RelayBatch = {
 }
 export type HistoryScope = 'off' | 'existing' | 'all'
 export type DesktopSettings = {
+  composer?: Partial<
+    Record<
+      Session['agentId'],
+      {
+        Efforts?: Record<string, string> | null
+        SteerOnEnter?: boolean
+        Disabled?: string[] | null
+      }
+    >
+  >
   displayName: string
   startup: 'resume' | 'projects'
   minimize: boolean
@@ -292,6 +303,8 @@ export type Command = { commandId: string } & (
     }
   | ({ type: 'enqueue'; text: string } & TurnRef)
   | ({ type: 'steer' } & TurnRef & ({ text: string } | { itemId: string }))
+  | { type: 'editQueued'; sessionId: string; itemId: string; text: string }
+  | { type: 'moveQueued'; sessionId: string; itemId: string; destination: string }
   | { type: 'removeQueued'; sessionId: string; itemId: string }
   | ({ type: 'resumeQueue' } & TurnRef)
   | { type: 'stop'; sessionId: string; turnId: string }

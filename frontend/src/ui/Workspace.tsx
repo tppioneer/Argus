@@ -1,16 +1,10 @@
-import { EffortPicker } from './EffortPicker.js'
+import { ModelControl, autoChoice } from './ModelControl.js'
+import { mockLevels } from './mockLevels.js'
 import { Usage } from './ExecutionStrip.js'
 import { IsolationChoice } from './Allocation.js'
 import { AgentIcon } from './Agent.js'
-import {
-  agentName,
-  agentFor,
-  automaticModel,
-  isAutomatic,
-  modelsFor,
-  type Agent,
-} from '../client/agents.js'
-import { inspectPool, modelUsage, waitingFor } from '../client/pool.js'
+import { agentName, agentFor, automaticModel, isAutomatic, modelsFor } from '../client/agents.js'
+import { inspectPool, waitingFor } from '../client/pool.js'
 import { enterToSend } from './enterToSend.js'
 import {
   ArrowUp,
@@ -184,22 +178,9 @@ export function Draft({
   }
   const now = Date.now()
   const estimate = inspectPool(state, now, agentFor(model))
-  function choices(agent: Agent) {
-    const { model: candidate } = inspectPool(state, now, agent)
-    const prefix = state.openCode ? agentName(agent) + ' · ' : ''
-    return [
-      {
-        value: automaticModel(agent),
-        label: '自动轮询',
-        description: prefix + (candidate ? '预计使用 ' + candidate : '满载时排队'),
-      },
-      ...modelsFor(state, agent).map((value) => ({
-        value,
-        label: value,
-        description: prefix + modelUsage(state, value),
-      })),
-    ]
-  }
+  const agentId = agentFor(model)
+  const profile = state.desktop?.composer?.[agentId]
+  const choices = modelsFor(state, agentId).filter((m) => !profile?.Disabled?.includes(m))
   return (
     <div className="draft">
       <DraftHeader
@@ -240,30 +221,10 @@ export function Draft({
           onKeyDown={(e) => enterToSend(e, submit)}
         />
         <div>
-          {!connected ? (
-            <button className="link" onClick={agent}>
-              接入 Codex
-            </button>
-          ) : session ? (
-            <>
-              <AgentIcon id={session.agentId} /> {agentName(session.agentId)} · {model}
-            </>
-          ) : (
-            <Dropdown
-              label="固定模型"
-              heading={state.openCode ? 'Agent 与模型' : 'Codex 的模型'}
-              value={model}
-              options={[...choices('codex'), ...(state.openCode ? choices('opencode') : [])]}
-              select={select}
-              busy={nav.disabled}
-              placement="below"
-              prefix={
-                <>
-                  <AgentIcon id={agentFor(model)} /> {agentName(agentFor(model))}
-                </>
-              }
-            />
-          )}
+          <span className="mock-permission">
+            <ShieldCheck size={15} />
+            默认权限
+          </span>
           {!session && connected && (
             <IsolationChoice
               simulation
@@ -272,7 +233,34 @@ export function Draft({
               change={nav.setIsolated}
             />
           )}
-          <EffortPicker />
+          {connected ? (
+            <ModelControl
+              label="固定模型"
+              agent={agentId}
+              agents={session ? undefined : state.openCode ? ['codex', 'opencode'] : ['codex']}
+              chooseAgent={
+                session
+                  ? undefined
+                  : (id) => select(automaticModel(id === 'codex' ? 'codex' : 'opencode'))
+              }
+              model={model}
+              automatic={isAutomatic(model)}
+              models={[
+                autoChoice(automaticModel(agentId)),
+                ...choices.map((value) => ({ value, label: value })),
+              ]}
+              busy={nav.disabled}
+              chooseModel={session ? undefined : select}
+              levels={mockLevels(model)}
+              preference={profile?.Efforts?.[model]}
+              override={nav.effort}
+              change={nav.setEffort}
+            />
+          ) : (
+            <button className="link" onClick={agent}>
+              接入 Codex
+            </button>
+          )}
           <button className="send" aria-label="发送" disabled={!canSend} onClick={submit}>
             <ArrowUp size={19} />
           </button>
@@ -281,8 +269,6 @@ export function Draft({
       <footer>
         <Monitor size={15} />
         本地环境 {project.name} {project.branch}
-        <ShieldCheck size={15} />
-        默认权限
         {blocked ? (
           <span role="status">{blocked}</span>
         ) : (

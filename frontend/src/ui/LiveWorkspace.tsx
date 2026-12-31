@@ -4,7 +4,8 @@ import { ReferenceInput } from './ReferenceInput.js'
 import type { ToolReference } from '../client/extensions.js'
 import { ConversationScene } from './ScenePicker.js'
 import { useAttention } from './useAttention.js'
-import { EffortPicker, effortOptions } from './EffortPicker.js'
+import { ModelControl, autoChoice } from './ModelControl.js'
+import { QueueTray } from './QueueTray.js'
 import {
   ExecutionStrip,
   Usage,
@@ -33,7 +34,6 @@ import { liveBoards } from '../client/boards.js'
 import { DraftActions, useComposerDraft } from './ComposerDraft.js'
 import { useUnreadReplies } from './useUnreadReplies.js'
 import { ArchiveFeedback } from './ArchiveFeedback.js'
-import { AgentChoice } from './AgentChoice.js'
 import { QuestionTimeline } from './QuestionTimeline.js'
 
 import { useAttachments, encodeFiles, SentContent } from './LiveAttachments.js'
@@ -50,10 +50,9 @@ import { routing, type Pool } from './LiveModels.js'
 import { ProjectBots } from './ProjectBots.js'
 import { ExecutionHistory } from './ExecutionHistory.js'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowUp, ListPlus, FolderOpen, GitBranch, Plug, Square, X, Zap } from 'lucide-react'
+import { ArrowUp, FolderOpen, GitBranch, Plug, Square, Zap } from 'lucide-react'
 import { livePort, type LiveProject, type LiveSession, type Intent } from '../client/live.js'
 import { DesktopFrame, type Controls } from './Controls.js'
-import { AgentIcon } from './Agent.js'
 
 import { usable, useInstallation } from '../client/capabilities.js'
 import { NewProject, SearchCatalog, ManageProjects, SessionActions } from './LiveCatalog.js'
@@ -487,14 +486,15 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     usable(installation) &&
     !profile.Disconnected &&
     (product !== 'opencode' || choicesForProduct.length > 0)
-  const availableAgents = registry.channels.map(c=>c.ChannelID).filter(
-    (channel) =>
+  const availableAgents = registry.channels
+    .map((c) => c.ChannelID)
+    .filter((channel) =>
       channel === agentId
         ? currentAvailable
         : channel === 'codex'
           ? codexPrograms.length > 0
           : channels?.includes(channel),
-  )
+    )
   const agentHint =
     probe.loading || (!channels && !availableAgents.length)
       ? '检测中…'
@@ -509,7 +509,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     choicesForProduct[0],
   ].find((m) => m && choicesForProduct.includes(m))
   const model =
-    choicesForProduct.length === 1
+    choicesForProduct.length === 1 && requested !== 'auto'
       ? choicesForProduct[0]!
       : (requested === 'auto' && route.models.length) || choicesForProduct.includes(requested)
         ? requested
@@ -543,7 +543,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     if (!session) {
       const normalized = mode === 'native' || (mode === 'default' && agentId !== 'agy') ? '' : mode
       if (!normalized) {
-        if (draftAccess.savedValid) setAccessDraft({ key: accessKey, override: true, mode: 'native' })
+        if (draftAccess.savedValid)
+          setAccessDraft({ key: accessKey, override: true, mode: 'native' })
         else setAccessDraft({ key: '', override: false, mode: '' })
       } else if (draftAccess.savedValid && normalized === (profile.DefaultAccess || '')) {
         setAccessDraft({ key: '', override: false, mode: '' })
@@ -929,33 +930,23 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     !installation.SessionModels
       ? fresh
       : installation
-  const effortReason = session?.TaskID
-    ? '子任务由 Bot 管理'
-    : probe.loading
-      ? '正在检测模型与推理档位…'
-      : profile.Disconnected
-        ? '请在设置中接入 Agent'
-        : !connected
-          ? probe.error || probe.info?.Reason || '等待 Agent 连接'
-          : effortCatalog?.ModelIssue ||
-            (!effortCatalog?.Features.Effort
-              ? '当前连接未声明可选推理档位'
-              : effortModel === 'auto'
-                ? '轮询候选尚无可用推理档位'
-                : '当前模型未提供推理档位')
-  const offered = effortOptions(
-    connected && !session?.TaskID && !effortCatalog?.ModelIssue ? effortCatalog : undefined,
-    effortModel,
-    route.models,
-  )
+  const effortReason =
+    !session?.TaskID && !profile.Disconnected ? effortCatalog?.ModelIssue || probe.error : undefined
+  const offered =
+    connected &&
+    !session?.TaskID &&
+    !effortCatalog?.ModelIssue &&
+    effortCatalog?.Features.Effort &&
+    effortModel &&
+    effortModel !== 'auto'
+      ? effortCatalog.Reasoning?.[effortModel]
+      : undefined
   const [levels, setLevels] = useState<Record<string, string>>({})
   const profileKey = JSON.stringify([key, agentId, program, effortModel])
-  const effort = offered.some((option) => option.value === levels[profileKey])
-    ? levels[profileKey]
-    : undefined
+  const effort = offered?.includes(levels[profileKey] || '') ? levels[profileKey] : undefined
   const inlineApproval = !!commandApproval(pending)
-  async function submit(action: Intent, target = '') {
-    if (sending.current || failure) return
+  async function submit(action: Intent, target = '', value = ''): Promise<boolean> {
+    if (sending.current || failure) return false
     const at = performance.now(),
       clientStart = Date.now()
     const include = ['new', 'send', 'enqueue', 'steer'].includes(action)
@@ -970,9 +961,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           : ''
     if (action === 'steer' && refs.length) {
       report('带引用的消息请使用排队')
-      return
+      return false
     }
-    if (include && (!message || (action !== 'steer' && !canSend))) return
+    if (include && (!message || (action !== 'steer' && !canSend))) return false
     const restore = action === 'send' && !!restoreOnSend
     // A ready ZCode desktop thread still has to acquire its native runtime on each turn.
     const awaitDesktop =
@@ -1001,7 +992,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           ObservedSeq: session?.Seq,
           ProjectID: projectID,
           Isolated: action === 'new' && isolated,
-          Access: action === 'new' && draftAccess.commandAccess ? draftAccess.commandAccess : undefined,
+          Access:
+            action === 'new' && draftAccess.commandAccess ? draftAccess.commandAccess : undefined,
           Agent: agentId,
           Model: action === 'new' ? model : '',
           ...(include && action !== 'steer' && effort
@@ -1011,7 +1003,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           Files:
             include && attachments.files.length ? await encodeFiles(attachments.files) : undefined,
           Session: id,
-          Text: include ? message : '',
+          Text: include ? message : action === 'editQueued' ? value : '',
+          Destination: action === 'moveQueued' ? value : undefined,
           Target: target,
           Turn: session?.Turn ?? '',
           Program: program,
@@ -1021,7 +1014,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       )
       if (action === 'new' && effort) {
         const nextKey = JSON.stringify([projectID + '/' + next, agentId, program, effortModel])
-        setLevels((old) => ({ ...old, [nextKey]: effort }))
+        setLevels((old) => ({ ...old, [profileKey]: '', [nextKey]: effort }))
       }
       if (action === 'new') {
         isolate(false)
@@ -1039,8 +1032,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         memory.session = next
         select(next)
       }
+      return true
     } catch (e) {
       report(e instanceof Error ? e.message : '操作未确认，请先核对会话状态')
+      return false
     } finally {
       lock(false)
       recover(false)
@@ -1090,9 +1085,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       lock(false)
     }
   }
-  const automatic = !id && model === 'auto' && route.models.length > 0
-  const predicted = (automatic ? route.next : model === 'default' ? fixed : model) || '本机默认模型'
-  const send = () => void submit(!id ? 'new' : queueing ? 'enqueue' : 'send')
+  const guideOnEnter =
+    !!session?.SteerOnEnter && canGuide && !queueOnly && !inlineApproval && !refs.length
+  const send = () =>
+    void submit(
+      !id ? 'new' : queueing ? (guideOnEnter && !refs.length ? 'steer' : 'enqueue') : 'send',
+    )
   const folder = () => open('create')
   return (
     <DesktopFrame
@@ -1216,7 +1214,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           projects={projects}
           initial={projectID}
           programs={codexPrograms}
-          channels={channels?.filter(id=>registry.supports(id,'worker')) || []}
+          channels={channels?.filter((id) => registry.supports(id, 'worker')) || []}
           sessions={sessions}
           pick={pick}
           folder={folder}
@@ -1691,51 +1689,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     }
                   />
                 )}
-                {queue.length > 0 && (
-                  <section className="queued">
-                    <header>
-                      <ListPlus size={15} />
-                      {session?.Paused ? '队列已暂停' : '已排队'} · {queue.length}
-                      {ready && (
-                        <button disabled={busy || unconfirmed} onClick={() => submit('continue')}>
-                          继续队列
-                        </button>
-                      )}
-                    </header>
-                    <div>
-                      {queue.map((q) => (
-                        <div key={q.ID}>
-                          <span>
-                            {q.Text}
-                            {q.References?.map(
-                              (r) =>
-                                ' · ' +
-                                (r.Kind === 'mention' ? '@' : r.Kind === 'skill' ? '$' : '/') +
-                                r.Name,
-                            )}
-                            {q.Files?.map((file) => ' · ' + file.Name)}
-                          </span>
-                          {active && !inlineApproval && features?.Steer && !queueOnly && (
-                            <button
-                              title={q.References?.length ? '带引用的消息请使用排队' : undefined}
-                              disabled={!canGuide || q.State !== 'queued' || !!q.References?.length}
-                              onClick={() => submit('promote', q.ID)}
-                            >
-                              立即引导
-                            </button>
-                          )}
-                          <button
-                            aria-label="移除排队消息"
-                            disabled={busy || q.State !== 'queued'}
-                            onClick={() => submit('remove', q.ID)}
-                          >
-                            <X size={14} />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                )}
                 {remind && !inlineApproval && (
                   <div className="focus-summary" role="status">
                     <span>
@@ -1754,6 +1707,36 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   </div>
                 )}
                 {pending && !inlineApproval && renderDecision(pending)}
+                <QueueTray
+                  key={key}
+                  busy={busy || unconfirmed}
+                  readOnly={!!session?.TaskID}
+                  paused={session?.Paused}
+                  items={queue.map((q) => ({
+                    id: q.ID,
+                    text: q.Text,
+                    locked: q.State !== 'queued',
+                    canGuide: canGuide && !q.References?.length,
+                    details: [
+                      ...(q.References ?? []).map(
+                        (r) =>
+                          ' · ' +
+                          (r.Kind === 'mention' ? '@' : r.Kind === 'skill' ? '$' : '/') +
+                          r.Name,
+                      ),
+                      ...(q.Files ?? []).map((file) => ' · ' + file.Name),
+                    ].join(''),
+                  }))}
+                  resume={ready ? () => void submit('continue') : undefined}
+                  promote={
+                    active && !inlineApproval && features?.Steer && !queueOnly
+                      ? (target) => void submit('promote', target)
+                      : undefined
+                  }
+                  remove={(target) => void submit('remove', target)}
+                  edit={async (target, text) => !!(await submit('editQueued', target, text))}
+                  move={(target, to) => void submit('moveQueued', target, to)}
+                />
                 <section className="composer" {...attachments.events}>
                   {attachments.tray}
                   <ReferenceInput
@@ -1780,7 +1763,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         : offline && !restoreOnSend
                           ? '可先写草稿，恢复连接后发送'
                           : active
-                            ? '输入后续任务，或立即引导当前轮次…'
+                            ? guideOnEnter
+                              ? '补充要求，按 Enter 立即引导当前任务…'
+                              : '输入后续任务，按 Enter 排队…'
                             : session?.BatchID || session?.InstallAdvice
                               ? '输入任务，按 Enter 发送，Shift + Enter 换行…'
                               : '输入消息，或使用  / 指令   $ 技能   @ 文件'
@@ -1789,119 +1774,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   />
                   <div>
                     {attachments.add}
-                    {!id && (
-                      <AgentChoice
-                        value={agentId}
-                        items={availableAgents
-                          .sort(
-                            (a, b) =>
-                              (preferred.includes(a) ? preferred.indexOf(a) : 99) -
-                              (preferred.includes(b) ? preferred.indexOf(b) : 99),
-                          )
-                          .map((id) => ({ id, value: id }))}
-                        select={(v) => {
-                          setAgent(v)
-                          chooseModel('')
-                        }}
-                        busy={busy}
-                      />
-                    )}
-                    {!id && !connected ? (
-                      <button className="link" onClick={settings}>
-                        {agentHint}
-                      </button>
-                    ) : (
-                      <span
-                        className="fixed-agent"
-                        title={unavailableModel || session?.Model || fixed}
-                      >
-                        {id && (
-                          <>
-                            <AgentIcon id={agentId} />
-                            {agentLabel}
-                            <i />
-                          </>
-                        )}
-                        {(session && !!unavailableModel) ||
-                        (!id && choicesForProduct.length < 2) ? (
-                          <span
-                            className="model-name"
-                            title={unavailableModel || fixed}
-                            tabIndex={unavailableModel ? 0 : undefined}
-                          >
-                            {state === 'waiting_model'
-                              ? '等待空闲模型'
-                              : sessionSelection === 'auto'
-                                ? '自动轮询'
-                                : sessionSelection ||
-                                  fixed ||
-                                  (!id &&
-                                  installation?.ModelSource === 'OpenCode models' &&
-                                  !choicesForProduct.length
-                                    ? '无可选模型 · 本机默认'
-                                    : '本机默认模型')}
-                          </span>
-                        ) : (
-                          <Dropdown
-                            placement="floating"
-                            label="分配模型"
-                            heading="按会话负载选择"
-                            options={[
-                              ...(route.models.length
-                                ? [
-                                    {
-                                      label: '自动轮询',
-                                      value: 'auto',
-                                      description: '预计使用 ' + (route.next || '本机默认'),
-                                    },
-                                  ]
-                                : []),
-                              ...choicesForProduct.map((value) => ({
-                                value,
-                                label: value,
-                                description: '占用 ' + (route.loads[value] || 0),
-                              })),
-                            ]}
-                            value={id ? sessionSelection || model : model}
-                            triggerLabel={
-                              id && sessionSelection === 'auto' ? '自动轮询' : undefined
-                            }
-                            select={switchModel}
-                            busy={busy}
-                          />
-                        )}
-                      </span>
-                    )}
-                    {!id && (
-                      <IsolationChoice
-                        checked={isolated}
-                        disabled={busy}
-                        change={isolate}
-                        reason={isolationReason}
-                      />
-                    )}
-                    <EffortPicker
-                      options={offered}
-                      model={effortModel}
-                      native={
-                        effortModel === effortCatalog?.DefaultModel
-                          ? effortCatalog?.NativeEffort
-                          : undefined
-                      }
-                      retry={
-                        !session?.TaskID &&
-                        !probe.loading &&
-                        !profile.Disconnected &&
-                        (!session || offline || agentId === 'codex')
-                          ? () => void probe.scan(true)
-                          : undefined
-                      }
-                      automatic={effortModel === 'auto'}
-                      reason={effortReason}
-                      value={effort}
-                      busy={busy}
-                      select={(v) => setLevels((old) => ({ ...old, [profileKey]: v }))}
-                    />
                     <SessionAccessPicker
                       key={accessKey}
                       session={session}
@@ -1935,33 +1807,80 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                                     : ''
                       }
                     />
+                    {!id && (
+                      <IsolationChoice
+                        checked={isolated}
+                        disabled={busy}
+                        change={isolate}
+                        reason={isolationReason}
+                      />
+                    )}
+                    {!id && !connected && (
+                      <button className="link" onClick={settings}>
+                        {agentHint}
+                      </button>
+                    )}
+                    <ModelControl
+                      agent={agentId}
+                      agents={
+                        id
+                          ? undefined
+                          : availableAgents.sort(
+                              (a, b) =>
+                                (preferred.includes(a) ? preferred.indexOf(a) : 99) -
+                                (preferred.includes(b) ? preferred.indexOf(b) : 99),
+                            )
+                      }
+                      chooseAgent={
+                        id
+                          ? undefined
+                          : (v) => {
+                              setAgent(v)
+                              chooseModel('')
+                            }
+                      }
+                      label="分配模型"
+                      model={effortModel || '本机默认模型'}
+                      models={[
+                        ...(route.models.length ? [autoChoice()] : []),
+                        ...choicesForProduct.map((value) => ({
+                          value,
+                          label: value,
+                          content: (
+                            <span title={value + ' · 占用 ' + (route.loads[value] || 0)}>
+                              {value}
+                            </span>
+                          ),
+                        })),
+                      ]}
+                      automatic={effortModel === 'auto'}
+                      busy={busy}
+                      locked={unavailableModel}
+                      chooseModel={switchModel}
+                      levels={offered}
+                      native={
+                        effortModel === effortCatalog?.DefaultModel
+                          ? effortCatalog?.NativeEffort
+                          : undefined
+                      }
+                      preference={profile.Efforts?.[effortModel || '']}
+                      override={effort}
+                      change={(v) => setLevels((old) => ({ ...old, [profileKey]: v }))}
+                      reason={effortReason}
+                      retry={
+                        effortReason &&
+                        !probe.loading &&
+                        (!session || offline || agentId === 'codex')
+                          ? () => void probe.scan(true)
+                          : undefined
+                      }
+                    />
                     <DraftActions draft={draft}>
                       {(hasText) => {
                         const message = hasText || !!attachments.files.length || hasCommand
-                        return inlineApproval && !message ? null : queueing ? (
-                          <>
-                            <button
-                              disabled={!canSend || !message}
-                              className="add-next"
-                              title={queueOnly ? '本轮无法继续引导，请排队' : undefined}
-                              onClick={send}
-                            >
-                              <ListPlus size={14} />
-                              排队
-                            </button>
-                            {active && !inlineApproval && features?.Steer && !queueOnly && (
-                              <button
-                                className="guide"
-                                title={refs.length ? '带引用的消息请使用排队' : undefined}
-                                disabled={!canGuide || !message || !!refs.length}
-                                onClick={() => submit('steer')}
-                              >
-                                <Zap size={14} />
-                                立即引导
-                              </button>
-                            )}
-                          </>
-                        ) : (
+                        return (inlineApproval && !message) ||
+                          (active && features?.Interrupt) ||
+                          state === 'testing' ? null : (
                           <button
                             aria-label="发送"
                             className="send"
@@ -2040,13 +1959,6 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           ? '重试恢复'
                           : '恢复连接'}
                     </button>
-                  )}
-                  {automatic && (
-                    <small className="model-estimate" title={predicted}>
-                      {(route.loads[predicted] ?? 0) > 0
-                        ? '模型忙碌，发送后排队'
-                        : '预计使用 ' + predicted}
-                    </small>
                   )}
                   {state === 'testing' ? (
                     <span>验证中</span>

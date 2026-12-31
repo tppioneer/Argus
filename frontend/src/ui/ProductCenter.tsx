@@ -10,6 +10,9 @@ export type Product = {
   title: string
   vendor: string
   models: string[]
+  reasoning?: Record<string, string[]>
+  rotation?: string[]
+  canSteer?: boolean
   profile: ProductModels
   current?: string
   source?: string
@@ -77,6 +80,9 @@ export function ProductCenter({
         id={product.id}
         title={product.title}
         models={product.models}
+        reasoning={product.reasoning}
+        rotation={product.rotation}
+        canSteer={product.canSteer}
         profile={product.profile}
         current={product.current}
         source={product.source}
