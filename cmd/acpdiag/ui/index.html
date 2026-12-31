@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Argus · ACP 接入诊断</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#225acb" />
+        <path d="M4 18Q17 1 32 18Q20 36 4 18Z" fill="#b5eaff" />
+        <circle cx="18" cy="18" r="8" fill="#143675" />
+        <circle cx="18" cy="18" r="4" fill="white" />
+        <circle cx="25" cy="11" r="2" fill="white" />
+      </svg>
+      <div><strong>ACP 接入诊断</strong><small>Argus · AGX-11</small></div>
+      <span class="pill">仅本机保存</span>
+    </header>
+    <main>
+      <section class="config">
+        <h2>连接设置</h2>
+        <fieldset id="settings" disabled>
+          <label for="path">Agent 程序</label>
+          <div class="line">
+            <input
+              id="path"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="选择本机 .exe 文件"
+            /><button id="browse">浏览…</button>
+          </div>
+          <label for="args">启动参数</label>
+          <input id="args" value="acp" autocomplete="off" spellcheck="false" />
+          <p>只填写参数，不含程序名。请勿填写密钥。</p>
+          <h2>检测方式</h2>
+          <label class="mode"
+            ><input type="radio" name="mode" id="passive" checked /><span
+              >静态检测<small>只执行 ACP 握手，不创建会话或发送消息。</small></span
+            ></label
+          >
+          <label class="mode"
+            ><input type="radio" name="mode" id="active" /><span
+              >主动验证<small>新建测试会话，验证回复和跨进程续聊。最多发送两条消息。</small></span
+            ></label
+          >
+          <div id="modelBox" hidden>
+            <label class="toggle"
+              ><input type="checkbox" id="change" />附加模型切换与复原验证</label
+            >
+            <input
+              id="target"
+              hidden
+              placeholder="输入其他可用模型的完整 ID"
+              aria-label="目标模型 ID"
+              spellcheck="false"
+              autocomplete="off"
+            />
+          </div>
+        </fieldset>
+        <button id="run" class="primary" disabled>开始静态检测</button>
+        <p id="alert" role="status">正在连接本地诊断程序…</p>
+        <p>只运行可信程序。Agent 可能沿用本机登录、联网或写入原生记录。工具不上传报告。</p>
+      </section>
+      <section class="results">
+        <div class="line">
+          <h2>检测结果</h2>
+          <span id="status" class="pill">待检测</span>
+        </div>
+        <p id="summary" aria-live="polite">完成后可预览并保存脱敏报告</p>
+        <div class="body">
+          <div id="empty">
+            <svg
+              width="80"
+              height="80"
+              viewBox="0 0 80 80"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="40" cy="40" r="36" opacity=".22" />
+              <circle cx="40" cy="40" r="25" opacity=".4" />
+              <path
+                d="M16 41h13l6-12 9 22 5-10h15"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <strong id="phase">从静态检测开始</strong>
+            <p id="detail">
+              选择支持 ACP 标准输入输出的 Agent。<br />检测结果将区分协议声明和实际验证。
+            </p>
+          </div>
+          <details id="local" hidden>
+            <summary>查看本机标识和模型（不导出）</summary>
+            <pre id="localInfo"></pre>
+          </details>
+          <div id="rows"></div>
+        </div>
+        <footer>
+          <small>不含路径、模型名、会话 ID 和消息正文</small
+          ><button id="preview" disabled>预览 JSON</button
+          ><button id="save" disabled>导出报告</button>
+        </footer>
+      </section>
+    </main>
+    <dialog id="consent">
+      <h2>启动主动验证？</h2>
+      <p>
+        使用当前 Agent
+        和原生默认模型，在空临时目录中新建一段会话。第一条消息要求记住随机短码，重启进程后第二条要求回忆。最多两条，可能消耗额度并留下原生会话。
+      </p>
+      <p>
+        只查询临时目录的会话列表，检查测试线程是否可见。诊断器拒绝工具授权，不注入
+        MCP。原生程序仍拥有自身权限，临时目录无法隔离它的全部行为。
+      </p>
+      <p id="changeNote">
+        仅对测试线程请求切换并尝试恢复原模型，原生程序可能保留模型偏好。不会额外发送推理消息。
+      </p>
+      <div class="buttons">
+        <button id="back" autofocus>取消</button
+        ><button class="primary" id="confirm">确认并开始</button>
+      </div>
+    </dialog>
+    <dialog id="jsonDialog">
+      <h2>脱敏报告预览</h2>
+      <p>以下为实际导出内容。分享前请按企业要求审阅。</p>
+      <pre id="json"></pre>
+      <div class="buttons"><button id="close">关闭</button></div>
+    </dialog>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

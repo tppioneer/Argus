@@ -1,5 +1,5 @@
 #Requires -Version 7
-# Stage only the three distribution files. The runner's working directory is the repo root.
+# Stage only verified distribution files. The runner's working directory is the repo root.
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $subject = git log -1 --format=%s
@@ -21,6 +21,10 @@ $files = @(
     'build/packages/Argus-Windows-x64.zip'
     'build/packages/Argus-Device-Check.zip'
 )
+if ($ticket.StartsWith('AGX-11 · ')) {
+    & "$PSScriptRoot/acp-diagnostics.ps1" -VerifyWindow
+    $files += 'build/packages/Argus-ACP-Diagnostics-Windows-x64.zip'
+}
 $checks = foreach ($file in $files) {
     $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($hash -ne ((Get-Content -Raw "$file.sha256") -split '\s+')[0]) { throw "Checksum mismatch for $file" }

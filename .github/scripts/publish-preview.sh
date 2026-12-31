@@ -10,6 +10,9 @@ echo "Verifying $tag against run $GITHUB_RUN_ID at $GITHUB_SHA"
 gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n Argus-Preview -D preview
 cd preview
 files=(Argus-Setup-Windows-x64.exe Argus-Windows-x64.zip Argus-Device-Check.zip)
+if [[ $(cut -d' ' -f1 ticket.txt) == AGX-11 ]]; then
+    files+=(Argus-ACP-Diagnostics-Windows-x64.zip)
+fi
 sha256sum "${files[@]}" > actual.txt
 diff -u <(tr -d '\r' < SHA256SUMS.txt) actual.txt
 files+=(SHA256SUMS.txt)
