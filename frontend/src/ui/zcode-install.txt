@@ -1,6 +1,0 @@
-请帮我在 Windows 检查 ZCode 桌面版，供 Argus 使用。
-
-1. 查找已安装的 ZCode.exe，核对同目录 resources\glm\zcode.cjs 和桌面版本。已有桌面版时直接复用，无需另装 Node.js、CLI 或其他同名 npm 包。
-2. 如果未安装，请从 ZCode 官方渠道确认 Windows 安装程序来源，征得我同意后安装。保留原有配置、登录状态、自定义模型和会话，不读取或输出密钥。
-3. 提醒我在桌面版确认可用模型，再到 Argus「设置 → Agent 与模型 → ZCode」重新检测。必要时手动选择 ZCode.exe。请汇报版本、程序位置和检查结果，不替我发送消息。
-4. 如我已选择独立 CLI，可保留原有 zcode-runtime 的 bin/zcode.mjs、Node.js 和独立配置，不要迁移或覆盖。

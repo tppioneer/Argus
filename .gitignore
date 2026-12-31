@@ -1,27 +1,5 @@
-/frontend/node_modules/
-/frontend/dist/
-/frontend/coverage/
-/frontend/test-results/
+/node_modules/
 /build/
-.env
-.env.*
-!.env.example
-*.log
 *.exe
-*.syso
-.DS_Store
-Thumbs.db
-
-# Argus per-user storage and SQLite sidecars
-.argus/
-*.db
-*.db-wal
-*.db-shm
-*.db-journal
-
-/frontend/web/
-
-# REL-01: publish Windows packages to GitHub Releases
-/releases/
-/.baseline/
-*.msi
+*.log
+*report*.json

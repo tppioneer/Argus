@@ -1,6 +1,6 @@
 # Argus ACP 接入诊断 · AGX-11
 
-适用于 Windows 10/11 x64，需要 Microsoft Edge WebView2 Runtime。解压后双击 Argus-ACP-Diagnostics.exe。无需安装 Argus、开发工具或浏览器插件。工具未签名，请先核对发布页 SHA256SUMS.txt，并遵守组织对外部程序的审核要求。
+适用于 Windows 10/11 x64，需要 Microsoft Edge WebView2 Runtime。解压后双击 Argus-ACP-Diagnostics.exe。无需安装 Argus、开发工具或浏览器插件。工具未签名，请先核对压缩包同名的 .sha256 文件（首版下载请核对发布页 SHA256SUMS.txt），并遵守组织对外部程序的审核要求。
 
 ## 第一次使用
 

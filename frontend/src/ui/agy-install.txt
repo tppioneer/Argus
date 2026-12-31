@@ -1,6 +1,0 @@
-请帮我安装并验证 Google Antigravity CLI（agy），供 Argus 使用。
-
-1. 用 Get-Command agy -All 查找 agy.exe，检查 agy --version 和 agy acp --help，核对标准输入输出支持。Antigravity 桌面版或 Gemini CLI 不能替代 agy。
-2. 如果缺少 CLI，请从 https://antigravity.google/product/antigravity-cli 核对官方 Windows 安装方式和来源后安装，重新打开终端并验证命令。不要复制其他客户端的登录文件。
-3. 在 Argus「设置 → Agent 与模型 → Antigravity」重新检测，必要时指定 agy.exe。沿用原生配置与登录，不要改写权限设置。
-4. 复用已有 Google 登录。仅在 Argus 明确要求登录时，由我复制界面提供的登录命令并在终端完成授权。返回 Argus 核对默认模型与模型列表。遇到网络或配置提示时按对应原因排查，不要重复登录。汇报版本、路径和未完成的操作，区分协议握手和实际登录。

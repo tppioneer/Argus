@@ -1,5 +1,0 @@
-schema: spec-driven
-context: |
-  Argus is Windows-only. Go, Wails v3, React, TypeScript and SQLite.
-  Keep mock and live data separate. Unit tests cover normal flows only.
-  The live Codex adapter supports read-only text with a dedicated process per active session. No repository actions.
