@@ -86,6 +86,15 @@ func TestAgyHistory(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	if e = s.DetachNative(id); e != nil {
+		t.Fatal(e)
+	}
+	if e = s.RestoreNative(id); e != nil {
+		t.Fatal(e)
+	}
+	if a := s.sessions[id]; a.Detached || a.Thread != "original" || len(dialogue(a.Items)) != 2 || len(s.sessions) != 1 {
+		t.Fatal("expected the original conversation and its two messages")
+	}
 	if e = s.SetSessionModel(id, "fixture-two"); e != nil {
 		t.Fatal(e)
 	}

@@ -113,7 +113,7 @@ func (s *Service) ArchivePreview() ([]ArchiveRow, error) {
 	var items []*session
 	for _, id := range s.order {
 		a := s.sessions[id]
-		if a.Planner || a.Removed {
+		if a.Planner || a.Removed || a.Detached {
 			continue
 		}
 		rows = append(rows, s.archiveRow(a))
@@ -151,7 +151,7 @@ func (s *Service) Archive(req []ArchiveRequest) ([]ArchiveResult, error) {
 func (s *Service) archiveItem(c ArchiveRequest) (ArchiveResult, error) {
 	a := s.sessions[c.ID]
 	row := ArchiveResult{ID: c.ID, Title: c.ID, Scope: "failed", Message: "本地记录已变化，请刷新后重新核对"}
-	if a == nil || a.Planner || a.Removed {
+	if a == nil || a.Planner || a.Removed || a.Detached {
 		return row, nil
 	}
 	row.Title = a.Title

@@ -26,10 +26,20 @@ func TestNativeHistoryLink(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer Close(s)
+	rows, e := s.ListDetachedNative()
+	if e != nil || len(rows) != 1 || rows[0].ID != id || rows[0].Title != r.title || rows[0].Project != r.project.Directory || rows[0].Agent != r.info.Agent {
+		t.Fatal(rows, e)
+	}
+	if preview, err := s.ArchivePreview(); err != nil || len(preview) != 0 {
+		t.Fatal(preview, err)
+	}
 	r.items = append(r.items, Item{ID: "two", Role: "assistant", Text: "完成", State: "complete"})
-	got, e := s.bindNative(r, "", 0)
+	got, e := s.bindNative(r, id, s.sessions[id].seq)
 	if e != nil || got != id || len(s.sessions[id].Items) != 2 || s.sessions[id].Detached {
 		t.Fatal(got, e)
+	}
+	if rows, e = s.ListDetachedNative(); e != nil || len(rows) != 0 {
+		t.Fatal(rows, e)
 	}
 }
 

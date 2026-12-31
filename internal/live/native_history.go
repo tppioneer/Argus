@@ -122,10 +122,43 @@ func (s *Service) LinkNative(token string) (string, error) {
 	}
 	return s.syncNative(r, "", 0)
 }
+
+// DetachedNative contains only the local metadata needed to identify a hidden conversation.
+type DetachedNative struct {
+	ID, Title, Project, Agent string
+}
+
+func (s *Service) ListDetachedNative() ([]DetachedNative, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return nil, unavailable
+	}
+	rows := []DetachedNative{}
+	for _, id := range s.order {
+		a := s.sessions[id]
+		if a.Detached && a.Namespace != "" && !a.Removed && !a.Archived && !s.projectRemoved(a.ProjectID) {
+			rows = append(rows, DetachedNative{ID: a.ID, Title: a.Title, Project: a.Directory, Agent: a.Installation.Agent})
+		}
+	}
+	return rows, nil
+}
+
 func (s *Service) RefreshNative(id string) error {
+	return s.syncNativeSession(id, false)
+}
+
+func (s *Service) RestoreNative(id string) error {
+	return s.syncNativeSession(id, true)
+}
+
+// Reuse the original binding and sequence. Only bindNative clears Detached
+// after checking the source and reconciling the history.
+func (s *Service) syncNativeSession(id string, restore bool) error {
 	s.mu.Lock()
 	a := s.sessions[id]
-	if a == nil || a.Namespace == "" || a.Detached || a.Archived || a.archiving || a.ExecutionID != "" || a.State != "offline" && a.State != "ready" {
+	if s.closed || s.broken || a == nil || a.Namespace == "" || a.Detached != restore || a.Removed || s.projectRemoved(a.ProjectID) ||
+		a.Archived || a.archiving || a.ExecutionID != "" || a.State != "offline" && a.State != "ready" {
 		s.mu.Unlock()
 		return stale
 	}
@@ -309,7 +342,8 @@ func (s *Service) DetachNative(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	a := s.sessions[id]
-	if s.closed || s.broken || a == nil || a.Namespace == "" || a.Removed || a.Archived || a.archiving || len(a.Queue) > 0 || a.ExecutionID != "" || a.State != "offline" && a.State != "ready" {
+	if s.closed || s.broken || a == nil || a.Namespace == "" || a.Removed || a.Detached || a.Archived || a.archiving ||
+		a.checking || a.PendingNative || len(a.Queue) > 0 || a.ExecutionID != "" || a.State != "offline" && a.State != "ready" {
 		return stale
 	}
 	if a.State == "ready" {

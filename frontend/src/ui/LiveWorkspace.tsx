@@ -42,6 +42,7 @@ import { History, Files, Gauge } from 'lucide-react'
 import { DispatchSummary, legacyCard } from './DispatchSummary.js'
 import { LiveSettings } from './LiveSettings.js'
 import { LiveReply, CodePreview, type CodePage } from './LiveReply.js'
+import { DetachDialog, type NativeLink } from './NativeLinks.js'
 import { ArchiveSpace } from './ArchiveSpace.js'
 import { LiveWheel } from './LiveWheel.js'
 import { AgentHistory, type AgentSettings } from './AgentHistory.js'
@@ -185,6 +186,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     | 'projects'
     | 'inbox'
     | 'missing'
+    | { detach: NativeLink }
     | 'occupancy'
     | 'records'
     | ''
@@ -1401,7 +1403,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                                 {
                                   value: 'detach',
                                   label: '解除关联',
-                                  disabled: !!queue.length,
+                                  disabled: !!queue.length || !!session.PendingNative,
                                   icon: <Link2Off size={15} />,
                                 },
                               ]
@@ -1429,14 +1431,20 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           if (action === 'theme') return setTheme(dark ? 'light' : 'dark')
                           if (action === 'project') return manage()
                           if (action === 'close') return void submit('close')
+                          if (action === 'detach' && session) {
+                            return open({
+                              detach: {
+                                ID: session.ID,
+                                Title: session.Title,
+                                Agent: session.Installation.Agent,
+                                Project: session.Directory,
+                              },
+                            })
+                          }
                           lock(true)
                           report('')
                           try {
                             if (action === 'refresh') await host('RefreshNative', id)
-                            if (action === 'detach') {
-                              await host('DetachNative', id)
-                              pick(projectID)
-                            }
                           } catch (e) {
                             report(String(e))
                           } finally {
@@ -1996,6 +2004,16 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           />
         )}
       </div>
+      {typeof dialog === 'object' && (
+        <DetachDialog
+          target={dialog.detach}
+          close={back}
+          detached={() => {
+            pick(projectID)
+            void sync.reload().catch(() => report('已解除关联，请刷新本地列表。'))
+          }}
+        />
+      )}
       {dialog === 'missing' && session && (
         <Dialog title="确认原会话已删除" close={back} busy={busy}>
           <p>
