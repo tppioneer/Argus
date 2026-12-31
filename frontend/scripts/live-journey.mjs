@@ -570,32 +570,41 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
     assert.equal(content.replaceAll('\r\n', '\n'), expected)
     if (product === 'codex') assert.match(expected, /^npm install -g @openai\/codex$/m)
   }
-  // Observe the loaded composer *before* asking for a cached/forced probe.
-  // Log only durations, response stages and counts from the isolated runner.
-  const inspectEffort = async (page, capture, label, force = false) => {
-    const button = page.getByRole('combobox', { name: '分配模型' })
-    await button.click()
-    const rail = page.getByRole('slider', { name: '选择推理强度' })
-    if (label !== 'resume') {
-      await page.getByRole('option', { name: 'gpt-5.4', exact: true }).click()
-      await rail.waitFor()
-    }
-    const readyMs = await page.evaluate(() => Math.round(performance.now()))
-    const ticks = await rail.locator('.effort-dot').count()
-    await capture('codex-effort-' + label)
-    await page.keyboard.press('Escape')
-    const probe = await page.evaluate(async (force) => {
+  const readEffortProbe = (page, model, force = false) =>
+    page.evaluate(async ({ model, force }) => {
       const rows = await window.wails.Call.ByName(
         'argus.local/desktop/internal/live.Service.ScanAgent',
         'codex',
         '',
         force,
       )
-      return { ...rows[0]?.ModelProbe, fixedLevels: rows[0]?.Reasoning?.['gpt-5.4']?.length ?? 0 }
-    }, force)
+      if (!rows[0]?.Reasoning) throw new Error('Missing Codex effort catalog')
+      return { ...rows[0].ModelProbe, fixedLevels: rows[0].Reasoning[model]?.length ?? 0 }
+    }, { model, force })
+  // Observe the loaded composer before asking for a cached or forced probe.
+  // The configured model can be absent from the CLI's public model/list.
+  const inspectEffort = async (page, capture, label, force = false) => {
+    const button = page.getByRole('combobox', { name: '分配模型' })
+    await button.click()
+    const rail = page.getByRole('slider', { name: '选择推理强度' })
+    if (label !== 'resume') {
+      const models = page.getByRole('listbox', { name: '分配模型' })
+      await models.getByTitle('gpt-5.4', { exact: true }).waitFor()
+      const astra = models.getByTitle('gpt-6.3-astra', { exact: true })
+      if (await astra.count()) await astra.click()
+      else await models.getByTitle('gpt-5.4', { exact: true }).click()
+      await rail.waitFor()
+    }
+    const model = await button.locator('.model-caption').innerText()
+    if (label === 'resume') assert.equal(model, 'gpt-5.4')
+    const readyMs = await page.evaluate(() => Math.round(performance.now()))
+    const ticks = await rail.locator('.effort-dot').count()
+    await capture('codex-effort-' + label)
+    await page.keyboard.press('Escape')
+    const probe = await readEffortProbe(page, model, force)
     console.log('Effort catalog', label, JSON.stringify({ readyMs, ticks, probe }))
-    if (label === 'resume') assert.equal(ticks, probe.fixedLevels)
-    else assert(ticks > 0)
+    assert.equal(ticks, probe.fixedLevels > 1 ? probe.fixedLevels : 0)
+    if (label !== 'resume') assert(ticks > 0)
   }
   const enter = async (page, capture) => {
     page.setDefaultTimeout(30000)
@@ -833,7 +842,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         assert.equal(await effort.innerText(), '· 默认')
       }
       await models.getByTitle('gpt-5.4', { exact: true }).click()
-      assert.equal(await effort.innerText(), '· 默认')
+      const { fixedLevels } = await readEffortProbe(page, 'gpt-5.4')
+      assert.equal(await effort.count(), fixedLevels ? 1 : 0)
+      assert.equal(await levels.getByRole('slider').count(), fixedLevels > 1 ? 1 : 0)
+      if (fixedLevels > 1) assert.equal(await effort.innerText(), '· 默认')
       // Check rendered width too. A clipped label still has the expected innerText.
       assert(
         await picker
