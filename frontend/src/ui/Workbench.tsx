@@ -295,7 +295,17 @@ export function Workbench({
                   className="work-content"
                   inert={inbox}
                   onFocus={(e) => {
-                    if (e.currentTarget.contains(e.target)) focus.current = e.target
+                    if (!e.currentTarget.contains(e.target)) return
+                    // Tabbing through the model picker on the way to the inbox
+                    // should preserve the draft and its selection as the return target.
+                    const draft = focus.current
+                    if (
+                      draft instanceof HTMLTextAreaElement &&
+                      e.target.closest('.model-control') &&
+                      e.target.closest('.composer')?.contains(draft)
+                    )
+                      return
+                    focus.current = e.target
                   }}
                 >
                   {!inbox && notice}

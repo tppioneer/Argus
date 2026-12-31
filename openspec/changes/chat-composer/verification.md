@@ -10,6 +10,8 @@
 - 运行中按 Enter 连续排队两条消息，编辑第一条并保存，分别验证 Alt + ↑ 和鼠标拖动移动第二条，将调整后的首条立即引导，确认模拟回复引用了对应内容。另在 Agent 详情切换至「立即引导」，新建会话运行中按 Enter 发送，确认引导进入当前轮次。
 - `npm run verify:recovery -- --display` 完成 20 项窗口尺寸和显示比例检查。
 
+- `npm run verify:preview -- --continuity` 通过。用 Tab 经过模型选择器进入待处理，按 Esc 返回原草稿，确认焦点、反向选区及阅读位置保留。
+
 ## Go 宿主与构建
 
 - `TestComposerModelPreferencesAndQueue` 使用临时 SQLite 工作目录，保存产品偏好、重开服务、按 AUTO 分配模型。通过 Dispatch 排队、编辑、排序，回读数据库核对队列身份、顺序和正文，检查轮次请求中的实际思考档位。
