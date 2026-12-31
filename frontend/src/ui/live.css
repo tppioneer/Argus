@@ -530,16 +530,19 @@
   color: var(--accent);
 }
 
-@supports (field-sizing: content) {
-  .live .composer > textarea {
-    field-sizing: content;
-    height: auto;
-    min-height: 38px;
-    max-height: 105px;
-  }
-  .live .draft .composer > textarea {
-    min-height: 68px;
-  }
+.window.live .conversation .composer > textarea {
+  field-sizing: content;
+  height: auto;
+  min-height: 44px;
+  max-height: 105px;
+  padding: 0 4px;
+}
+.window.live .conversation .composer > div:last-child {
+  margin-top: 5px;
+}
+.window.live .conversation .composer :is(.attach, .send) {
+  width: 32px;
+  height: 32px;
 }
 .live-stream .partial-reply {
   display: block;

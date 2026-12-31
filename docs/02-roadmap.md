@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## EXT-15 · 输入框、首次设置及跨 Agent 复制（.223）
+
+#106–#111 按产品负责人要求合并为一个交付批次。见[交互设计](../openspec/changes/copy-native-tools/design.md)和[验证记录](../openspec/changes/copy-native-tools/verification.md)。
+
 <a id="pa"></a>
 ## PA · 项目助手 V2.1（Windows 0.6.0.222）
 

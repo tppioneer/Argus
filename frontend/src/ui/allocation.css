@@ -78,7 +78,7 @@ dialog[open]:has(.allocation) {
   align-items: center;
   font-size: 13px;
   cursor: pointer;
-  height: 34px;
+  height: 32px;
   margin: 0;
   gap: 6px;
   width: auto;

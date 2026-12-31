@@ -1,12 +1,16 @@
 import { useDirectory } from '../client/directory.js'
 import { host, type BotToolService } from '../client/projectBots.js'
 import { createPortal } from 'react-dom'
+import { AgentIcon } from './Agent.js'
+import { ToolCopy } from './ToolCopy.js'
 import { ToolInstall } from './ToolInstall.js'
 import { useState, useEffect } from 'react'
 import {
   Search,
   RefreshCw,
-  ChevronRight,
+  Ellipsis,
+  Copy,
+  Eye,
   Info,
   Tickets,
   BookOpen,
@@ -48,6 +52,7 @@ export function ToolCenter({
   const [q, query] = useState('')
   const [index, refresh] = useState(0)
   const [data, load] = useState<Catalog>()
+  const [copy, startCopy] = useState<{ item: ToolItem; initial: string }>()
   const [detail, open] = useState<ToolItem>()
   const [check, show] = useState<ToolTarget>()
   const [note, report] = useState('')
@@ -81,11 +86,7 @@ export function ToolCenter({
   const directory = useDirectory()
   const targets = data?.Targets ?? []
   const product = agent.startsWith('product:') ? agent.slice(8) : ''
-  const scoped = product
-    ? targets.filter(
-        (t) => directory.product(t.Agent) === product,
-      )
-    : targets
+  const scoped = product ? targets.filter((t) => directory.product(t.Agent) === product) : targets
   const target = (i: ToolItem) => targets.find((t) => t.ID === i.TargetID)
   const current = detail && target(detail)
   const rows = (data?.Items ?? []).filter((i) => i.Kind === kinds[tab])
@@ -94,6 +95,25 @@ export function ToolCenter({
       (!agent || (product ? scoped.some((t) => t.ID === i.TargetID) : agent === i.TargetID)) &&
       (!provider || provider === i.Provider) &&
       i.Name.toLowerCase().includes(q.toLowerCase().trim()),
+  )
+  const groups = new Map<string, ToolItem[]>()
+  for (const item of items) {
+    const group = groups.get(item.Group)
+    if (group) group.push(item)
+    else groups.set(item.Group, [item])
+  }
+  const copyDialog = copy && data && (
+    <ToolCopy
+      data={data}
+      item={copy.item}
+      initial={copy.initial}
+      projects={projects}
+      project={project}
+      close={(changed) => {
+        startCopy(undefined)
+        if (changed) refresh((i) => i + 1)
+      }}
+    />
   )
   function dropdown(
     label: string,
@@ -117,7 +137,7 @@ export function ToolCenter({
       <div
         className="tool-detail"
         onKeyDown={(e) => {
-          if (e.key === 'Escape') {
+          if (!copy && e.key === 'Escape') {
             e.stopPropagation()
             open(undefined)
           }
@@ -128,8 +148,38 @@ export function ToolCenter({
           返回{tabs[tab]}
         </button>
         <h3>{detail.Name}</h3>
+        {copyDialog}
+        {detail.Kind !== 'plugin' && (
+          <>
+            <div className="tool-instances">
+              {rows
+                .filter((row) => row.Group === detail.Group)
+                .map((row) => {
+                  const t = target(row)!
+                  return (
+                    <button
+                      key={row.ID}
+                      aria-pressed={row.ID === detail.ID}
+                      onClick={() => {
+                        open(row)
+                        show(undefined)
+                      }}
+                    >
+                      <AgentIcon id={t.Agent} />
+                      {agentNames[t.Agent]} · {row.Provider} · {row.State}
+                    </button>
+                  )
+                })}
+            </div>
+            <button onClick={() => startCopy({ item: detail, initial: detail.ID })}>
+              <Copy size={16} />
+              复制到…
+            </button>
+          </>
+        )}
         <p>
-          {(agentNames[current.Agent] ?? directory.labels[current.Agent])} · {current.Source} · {current.Channel} · {detail.State}
+          {agentNames[current.Agent] ?? directory.labels[current.Agent]} · {current.Source} ·{' '}
+          {current.Channel} · {detail.State}
         </p>
         <p>
           {detail.Provider === '兼容目录'
@@ -169,6 +219,7 @@ export function ToolCenter({
     )
   return (
     <div className="tool-center">
+      {copyDialog}
       {actions &&
         createPortal(
           <ToolInstall
@@ -202,10 +253,22 @@ export function ToolCenter({
           '全部 Agent',
           agent,
           [
-            ...(product ? [{ value: agent, label: (agentNames[product] ?? directory.labels[product]) + ' · 全部实例' }] : []),
+            ...(product
+              ? [
+                  {
+                    value: agent,
+                    label: (agentNames[product] ?? directory.labels[product]) + ' · 全部实例',
+                  },
+                ]
+              : []),
             ...targets.map((t) => ({
               value: t.ID,
-              label: (agentNames[t.Agent] ?? directory.labels[t.Agent]) + ' · ' + t.Source + ' · ' + t.ID.slice(0, 5),
+              label:
+                (agentNames[t.Agent] ?? directory.labels[t.Agent]) +
+                ' · ' +
+                t.Source +
+                ' · ' +
+                t.ID.slice(0, 5),
             })),
           ],
           select,
@@ -240,16 +303,30 @@ export function ToolCenter({
       <div className="tool-list">
         <div className="tool-row">
           <span>{['服务', '技能', '插件'][tab]}名称</span>
-          <span>来源</span>
-          <span>提供方</span>
+          <span>{tab === 0 ? '已配置 Agent' : '已安装 Agent'}</span>
           <span>适用范围</span>
+          <span>操作</span>
         </div>
-        {items.map((i, n) => {
+        {[...groups.values()].map((group, n) => {
+          const i = group[0]!
           const Icon = icons[n % icons.length]!
-          const t = target(i)
+          const products = new Map<string, ToolItem>()
+          for (const row of group) {
+            const t = target(row)!
+            const key = directory.product(t.Agent)
+            if (!products.has(key) || products.get(key)?.Provider === '共享目录')
+              products.set(key, row)
+          }
+          const shared = group.some((row) => row.Provider === '共享目录')
           return (
-            <button key={n} className="tool-row" onClick={() => open(i)}>
-              <span>
+            <div
+              className="tool-row"
+              key={i.Group}
+              onClick={(e) => {
+                if (!(e.target as Element).closest('button,.dropdown')) open(i)
+              }}
+            >
+              <button className="tool-name" onClick={() => open(i)}>
                 <i>
                   <Icon size={20} />
                 </i>
@@ -257,18 +334,46 @@ export function ToolCenter({
                   {i.Name}
                   <small>
                     {i.Detail}
+                    {shared ? ' · 共享目录' : ''}
                     {i.State === '已遮蔽' ? ' · 已遮蔽' : ''}
                   </small>
                 </span>
-              </span>
-              <span>{i.Provider}</span>
-              <span>
-                {t && (agentNames[t.Agent] ?? directory.labels[t.Agent])}
-                <small>{t?.Source}</small>
-              </span>
-              <span>{project ? '当前项目' : '用户级'}</span>
-              <ChevronRight size={15} />
-            </button>
+              </button>
+              <div className="tool-brands">
+                {[...products].map(([key, row]) => {
+                  const t = target(row)!
+                  const title = agentNames[t.Agent] + ' · ' + row.Provider + ' · ' + row.State
+                  return (
+                    <button
+                      key={key}
+                      data-shared={row.Provider === '共享目录' && t.Shared !== t.Skills}
+                      title={title}
+                      aria-label={title}
+                      onClick={() => open(row)}
+                    >
+                      <AgentIcon id={t.Agent} size={20} />
+                    </button>
+                  )
+                })}
+              </div>
+              <span>{project ? projects?.find((p) => p.ID === project)?.Name : '用户级'}</span>
+              <Dropdown
+                label={i.Name + ' 操作'}
+                heading=""
+                value=""
+                triggerLabel={<Ellipsis size={19} />}
+                busy={false}
+                options={[
+                  { value: 'detail', label: '查看详情', icon: <Eye size={16} /> },
+                  ...(tab === 2
+                    ? []
+                    : [{ value: 'copy', label: '复制到…', icon: <Copy size={16} /> }]),
+                ]}
+                select={(action) =>
+                  action === 'copy' ? startCopy({ item: i, initial: '' }) : open(i)
+                }
+              />
+            </div>
           )
         })}
         {!items.length && (
@@ -284,9 +389,12 @@ export function ToolCenter({
       </div>
       <p>
         <Info size={15} /> {mock ? 'Mock · 模拟数据。' : ''}
-        清单仅反映原生配置。会话实际可用性需另行核对。
+        {tab === 1 ? '浅色图标表示仅在共享目录中发现。' : '清单仅反映原生配置。'}
+        会话实际可用性需另行核对。
       </p>
-      {data?.Warnings.map((w, i) => <small key={i}>{w}</small>)}
+      {data?.Warnings.map((w, i) => (
+        <small key={i}>{w}</small>
+      ))}
     </div>
   )
 }

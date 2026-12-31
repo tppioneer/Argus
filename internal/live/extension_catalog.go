@@ -13,7 +13,11 @@ import (
 	"time"
 )
 
-type NativeItem struct{ TargetID, Kind, Name, Detail, Provider, State string }
+type NativeItem struct {
+	TargetID, Kind, Name, Detail, Provider, State string
+	ID, Group                                     string
+	path                                          string
+}
 type NativeCatalog struct {
 	Targets  []ToolTarget
 	Items    []NativeItem
@@ -64,9 +68,19 @@ func nativeMap(v any) map[string]any { m, _ := v.(map[string]any); return m }
 func toolCatalog(targets []ToolTarget) NativeCatalog {
 	c := NativeCatalog{Targets: targets, Items: []NativeItem{}, Warnings: []string{}, Checked: time.Now().Unix()}
 	for _, t := range targets {
+		path := t.Config
 		add := func(kind, name, detail, provider, state string) {
 			if nativeLabel.MatchString(name) && !strings.Contains(name, "://") {
-				c.Items = append(c.Items, NativeItem{t.ID, kind, name, detail, provider, state})
+				src := path
+				if provider == "兼容目录" {
+					src = zCompatibility(t)
+				}
+				id := digest(encode([]string{t.ID, kind, src, name, provider}))
+				item := NativeItem{TargetID: t.ID, Kind: kind, Name: name, Detail: detail, Provider: provider, State: state, ID: id, Group: id, path: src}
+				if kind == "skill" {
+					item.Group = skillGroup(src, name)
+				}
+				c.Items = append(c.Items, item)
 			}
 		}
 		paths := []string{t.Config}
@@ -83,6 +97,7 @@ func toolCatalog(targets []ToolTarget) NativeCatalog {
 			}
 		}
 		for _, p := range paths {
+			path = p
 			m, err := nativeConfig(p)
 			if err != nil {
 				c.Warnings = append(c.Warnings, t.Agent+" · 请在原端核对配置")
@@ -108,7 +123,14 @@ func toolCatalog(targets []ToolTarget) NativeCatalog {
 						provider = "声明 · " + filepath.Base(filepath.Dir(p))
 						state = "profile 待核实"
 					}
+					before := len(c.Items)
 					add("mcp", name, detail, provider, state)
+					if len(c.Items) > before {
+						c.Items[before].Group = mcpGroup(name, obj, c.Items[before].ID)
+						if host := mcpOrigin(obj); host != "" {
+							c.Items[before].Detail = "远程 · " + host
+						}
+					}
 				}
 			}
 			for name, item := range nativeMap(m["plugins"]) {
@@ -141,6 +163,7 @@ func toolCatalog(targets []ToolTarget) NativeCatalog {
 						if root == t.Shared {
 							provider = "共享目录"
 						}
+						path = filepath.Join(root, d.Name())
 						add("skill", d.Name(), "SKILL.md", provider, "已发现")
 					}
 				}

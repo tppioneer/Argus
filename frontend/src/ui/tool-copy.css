@@ -1,0 +1,187 @@
+dialog[open]:has(> .tool-copy) {
+  width: min(450px, 95vw);
+  padding: 22px 24px 0;
+}
+.tool-copy {
+  font-size: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.tool-copy :is(.copy-object, .copy-alert, .copy-row, .copy-results > div, label, footer) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.copy-object {
+  padding: 12px 14px;
+  background: var(--argus-chrome-bg);
+  border-radius: 10px;
+  margin: 14px 0;
+}
+.copy-object i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  background: var(--argus-chat-tint);
+  color: var(--accent);
+  border-radius: 10px;
+}
+.copy-object b {
+  font-size: 15px;
+}
+.tool-copy small,
+.tool-copy details,
+.tool-copy footer span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.tool-copy details,
+.tool-copy > small {
+  margin-top: 10px;
+}
+.tool-copy summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.copy-alert {
+  color: var(--argus-history-ink);
+  background: color-mix(in srgb, #faa61a 13%, transparent);
+  font-size: 13px;
+  border-radius: 8px;
+  margin: 12px 0 16px;
+  padding: 10px;
+}
+.copy-alert svg {
+  color: #c77a00;
+  flex: none;
+}
+.copy-source {
+  margin-top: 8px;
+}
+.copy-source .dropdown {
+  display: block;
+  width: 100%;
+}
+.tool-copy .dropdown-trigger {
+  border: var(--rule);
+  border-radius: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 0 12px 0 19px;
+  gap: 9px;
+  font-size: 14px;
+  justify-content: flex-start;
+}
+.tool-copy .dropdown-name {
+  max-width: none;
+  flex: 1;
+  text-align: left;
+}
+.tool-copy .dropdown-trigger[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+.copy-source .dropdown-menu {
+  --menu-width: var(--trigger-width);
+}
+.copy-source .option-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.copy-source time {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+  flex: none;
+}
+.copy-row {
+  justify-content: space-between;
+  margin: 16px 0 9px;
+}
+.copy-row .dropdown-trigger {
+  width: 168px;
+  padding-left: 11px;
+  font-size: 13px;
+}
+.copy-row > button {
+  color: var(--accent);
+  font-size: 13px;
+  padding: 0 2px;
+}
+.copy-targets {
+  border: var(--rule);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.copy-targets label,
+.copy-results > div {
+  padding: 11px 14px;
+  min-height: 45px;
+}
+.copy-targets label {
+  cursor: pointer;
+}
+.copy-targets label:has(small):not(:has(input)) {
+  color: var(--muted);
+  cursor: default;
+}
+.copy-targets label + label,
+.copy-results > div + div {
+  border-top: var(--rule);
+}
+.copy-targets label[data-picked='true'] {
+  background: var(--argus-chat-tint);
+}
+.copy-targets span,
+.copy-results span,
+.tool-copy footer span {
+  margin-right: auto;
+}
+.tool-copy input[type='checkbox'] {
+  margin: 0;
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.copy-consent {
+  margin-top: 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.tool-copy footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 18px -24px 0;
+  padding: 15px 24px;
+  border-top: var(--rule);
+  background: var(--argus-chrome-bg);
+}
+.tool-copy footer button {
+  border: var(--rule);
+  font-size: 13px;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 8px;
+}
+.tool-copy footer button.primary {
+  background: var(--argus-action-fill);
+  color: white;
+  border-color: transparent;
+}
+.tool-copy button:disabled {
+  opacity: 0.52;
+}
+.settings-page dialog:has(> .tool-copy) > header h2 {
+  font-size: 17px;
+  letter-spacing: normal;
+}
+dialog:has(> .tool-copy) {
+  scroll-padding-bottom: 70px;
+}
