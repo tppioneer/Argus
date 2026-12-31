@@ -221,12 +221,22 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			}
 		}
 	}
-	if external(c.Agent) || a != nil && external(a.Installation.Agent) {
-		if batch != nil && batch.launch == 0 && (!batch.discussion || batch.controller == nil) || !external(c.Agent) {
-			return "", stale
-		}
-		return s.openCommand(c, a, info, source, batch, effectiveAccess)
+	id := c.Agent
+	if id == "" {
+		id = "codex"
+	} // Empty channel belongs only to legacy App Server commands.
+	ch := channelFor(id)
+	if ch.sessions.command == nil || a != nil && a.Installation.Agent != "" && a.Installation.Agent != id {
+		return "", stale
 	}
+	if batch != nil && (batch.launch != 0 && !ch.worker || !ch.sessions.appServer && batch.launch == 0 && (!batch.discussion || batch.controller == nil)) {
+		return "", stale
+	}
+	return ch.sessions.command(s, c, a, info, source, batch, effectiveAccess)
+}
+
+func (s *Service) codexCommand(c Command, a *session, info agent.Installation, source *session, batch *Batch, effectiveAccess string) (string, error) {
+	var err error
 	if c.Action == "resume" && (a == nil || a.Thread == "" || a.NativeState == "deleted" || a.State != "offline") {
 		return "", stale
 	}

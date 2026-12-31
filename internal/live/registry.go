@@ -12,9 +12,29 @@ import (
 
 type probeFunc func(context.Context, agent.Installation) agent.Installation
 
+// The host owns command validation, transactions, queues and dispatch.
+// Only the protocol-specific command and turn drivers vary.
+type sessionProvider struct {
+	command   func(*Service, Command, *session, agent.Installation, *session, *Batch, string) (string, error)
+	speak     func(*Service, context.Context, context.CancelFunc, *session, *nativeTurn) (string, error)
+	appServer bool
+}
+
+func appServerSessions() sessionProvider {
+	return sessionProvider{command: (*Service).codexCommand, appServer: true}
+}
+func runSessions() sessionProvider { return sessionProvider{command: (*Service).openCommand} }
+func acpSessions() sessionProvider {
+	return sessionProvider{command: (*Service).openCommand, speak: (*Service).speakACP}
+}
+func zSessions() sessionProvider {
+	return sessionProvider{command: (*Service).openCommand, speak: (*Service).speakZ}
+}
+
 // Registrations are contributed at package initialization. Only the factories
 // are shared. Each service owns its own book, catalog, processes and state.
 type channelSpec struct {
+	sessions                            sessionProvider
 	chatOrder                           int
 	worker                              bool
 	id, label, protocol, binary, manual string
@@ -40,20 +60,20 @@ func registerProduct(p productSpec) {
 func builtins() []productSpec {
 	return []productSpec{
 		{1, "codex", "Codex", "OpenAI", "https://github.com/openai/codex#quickstart", []channelSpec{
-			{id: "codex", chatOrder: 1, worker: true, label: "Codex", protocol: "App Server · stdio", binary: "codex", manual: "codex.exe"},
+			{id: "codex", sessions: appServerSessions(), chatOrder: 1, worker: true, label: "Codex", protocol: "App Server · stdio", binary: "codex", manual: "codex.exe"},
 		}},
 		{5, "opencode", "OpenCode", "OpenCode", "https://opencode.ai/docs/", []channelSpec{
-			{id: "opencode", chatOrder: 6, worker: true, label: "OpenCode", protocol: "run · JSON", binary: "opencode", inspect: inspectOpen},
-			{id: "opencode-acp", chatOrder: 5, worker: true, label: "OpenCode ACP", protocol: "ACP", binary: "opencode", manual: "opencode.exe", inspect: inspectOpenACP, inspectPermission: true},
+			{id: "opencode", sessions: runSessions(), chatOrder: 6, worker: true, label: "OpenCode", protocol: "run · JSON", binary: "opencode", inspect: inspectOpen},
+			{id: "opencode-acp", sessions: acpSessions(), chatOrder: 5, worker: true, label: "OpenCode ACP", protocol: "ACP", binary: "opencode", manual: "opencode.exe", inspect: inspectOpenACP, inspectPermission: true},
 		}},
 		{3, "dsh", "DeepSeek Harness", "DeepSeek", "https://github.com/deepseek-ai/deepseek-harness/blob/master/README.zh.md", []channelSpec{
-			{id: "dsh", chatOrder: 4, worker: true, label: "DeepSeek Harness", protocol: "ACP", binary: "dsh", manual: "dsh.exe", inspect: inspectDSH, inspectPermission: true},
+			{id: "dsh", sessions: acpSessions(), chatOrder: 4, worker: true, label: "DeepSeek Harness", protocol: "ACP", binary: "dsh", manual: "dsh.exe", inspect: inspectDSH, inspectPermission: true},
 		}},
 		{4, "agy", "Antigravity", "Google", "https://antigravity.google/product/antigravity-cli", []channelSpec{
-			{id: "agy", chatOrder: 3, worker: true, label: "Antigravity", protocol: "ACP", binary: "agy", manual: "agy.exe", inspect: inspectAgy, inspectPermission: true},
+			{id: "agy", sessions: acpSessions(), chatOrder: 3, worker: true, label: "Antigravity", protocol: "ACP", binary: "agy", manual: "agy.exe", inspect: inspectAgy, inspectPermission: true},
 		}},
 		{2, "zcode", "ZCode", "Z.ai", "https://github.com/zai-org/ZCode#readme", []channelSpec{
-			{id: "zcode", chatOrder: 2, worker: true, label: "ZCode", protocol: "ZCode Protocol", binary: "zcode", manual: "zcode.mjs", inspect: inspectZ, inspectPermission: true},
+			{id: "zcode", sessions: zSessions(), chatOrder: 2, worker: true, label: "ZCode", protocol: "ZCode Protocol", binary: "zcode", manual: "zcode.mjs", inspect: inspectZ, inspectPermission: true},
 		}},
 	}
 }
@@ -72,7 +92,7 @@ func directory() *registry {
 				panic("invalid product registration: " + p.id)
 			}
 			for _, ch := range p.channels {
-				if !valid.MatchString(ch.id) || r.owners[ch.id] != "" || ch.binary == "" || ch.label == "" || ch.protocol == "" || ch.id != "codex" && ch.inspect == nil {
+				if !valid.MatchString(ch.id) || r.owners[ch.id] != "" || ch.binary == "" || ch.label == "" || ch.protocol == "" || ch.sessions.command == nil || ch.id != "codex" && ch.inspect == nil {
 					panic("invalid or duplicate channel registration: " + ch.id)
 				}
 				r.channels[ch.id] = ch

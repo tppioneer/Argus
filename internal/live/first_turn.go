@@ -127,7 +127,7 @@ func (s *Service) sendExternal(a *session, text string, files []Attachment, atte
 	if a.PreviousModel != nil && a.Model != a.PreviousModel.Model {
 		a.usage = nil
 	}
-	if a.Installation.Agent != "opencode" {
+	if channelFor(a.Installation.Agent).sessions.speak != nil {
 		s.startNative(a, text, files, attempt)
 		return
 	}

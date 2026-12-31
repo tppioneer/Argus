@@ -13,7 +13,8 @@ import (
 )
 
 func external(id string) bool {
-	return id == "opencode" || id == "opencode-acp" || id == "dsh" || id == "agy" || id == "zcode"
+	driver := channelFor(id).sessions
+	return driver.command != nil && !driver.appServer
 }
 
 func inspectOpen(ctx context.Context, i agent.Installation) agent.Installation {
@@ -60,7 +61,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 	var card *DispatchCard
 	instruction := c.Text
 	var attachment *Change
-	native := c.Agent != "opencode"
+	native := channelFor(c.Agent).sessions.speak != nil
 	if c.ReadPath != "" {
 		if !features.ProjectRead || !native || c.Action != "new" && c.Action != "send" || a != nil && a.TaskID != "" {
 			return "", stale

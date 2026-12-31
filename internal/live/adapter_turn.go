@@ -156,14 +156,16 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 	go func() {
 		defer s.wg.Done()
 		defer cancel()
-		speak := s.speakACP
-		if n.agent == "zcode" {
-			speak = s.speakZ
-		}
+		speak := channelFor(n.agent).sessions.speak
 		if m := n.controller; m != nil {
 			defer s.controllerCleanup(a, m)()
 		}
-		state, err := n.runController(ctx, func() (string, error) { return speak(ctx, cancel, a, &n) })
+		state, err := n.runController(ctx, func() (string, error) {
+			if speak == nil {
+				return "", unavailable
+			}
+			return speak(s, ctx, cancel, a, &n)
+		})
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		if s.closed || s.broken || a.ExecutionID != n.identity {
