@@ -10,7 +10,6 @@ import (
 	"time"
 )
 
-func init() { nativeSources["zcode"] = zHistory }
 func linkedZ(ctx context.Context, path, dir string) (*exec.Cmd, string, error) {
 	root := os.Getenv("ZCODE_DATA_BASE_DIR")
 	if root == "" {

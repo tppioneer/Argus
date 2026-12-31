@@ -294,8 +294,8 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	// Execution keeps the native profile. Discovery and prompt-free probes
 	// may use temporary environments, never a replacement permission policy.
 	newOpenThread := n.thread == ""
-	spec, ok := linkedAgents[n.agent]
-	if !ok {
+	spec := channelFor(n.agent).link
+	if spec.command == nil {
 		return "", stale
 	}
 	var cmd *exec.Cmd
@@ -379,7 +379,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		params["mcpServers"] = []object{server}
 	}
 	if n.namespace != "" {
-		if !strings.EqualFold(h.AgentInfo.Name, linkedAgents[n.agent].name) {
+		if !strings.EqualFold(h.AgentInfo.Name, spec.name) {
 			return "", stale
 		}
 		params["cwd"] = n.cwd

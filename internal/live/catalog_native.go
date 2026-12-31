@@ -35,7 +35,7 @@ func (s *Service) readCatalog(ctx context.Context, id string, refresh bool) ([]n
 		if id == "opencode-acp" && !strings.Contains(cliOutput(ctx, i.Path, "acp", "--help"), "--pure") {
 			continue
 		}
-		rows, e := nativeSources[id](ctx, i, nil, "")
+		rows, e := channelFor(id).history(ctx, i, nil, "")
 		if e != nil {
 			if id == "agy" {
 				issue = errors.New("请检查原生会话库授权及 agy login --status")

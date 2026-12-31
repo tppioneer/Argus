@@ -29,11 +29,9 @@ type nativeRow struct {
 }
 type nativeSource func(context.Context, agent.Installation, []Project, string) ([]nativeRow, error)
 
-var nativeSources = map[string]nativeSource{}
-
 func nativeProduct(id string) string { return productID(id) }
 func (s *Service) nativeRows(agentID, path, project, thread string) ([]nativeRow, error) {
-	source := nativeSources[agentID]
+	source := channelFor(agentID).history
 	if source == nil {
 		return nil, errors.New("当前版本尚未开放此 Agent 的原生关联")
 	}

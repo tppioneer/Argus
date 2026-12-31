@@ -7,8 +7,6 @@ import (
 	"time"
 )
 
-func init() { nativeSources["codex"] = codexHistory }
-
 type codexRecord struct {
 	ID, Name, Preview, Cwd, Path, Model, ModelProvider, ParentThreadID, ProjectID string
 	UpdatedAt                                                                     int64

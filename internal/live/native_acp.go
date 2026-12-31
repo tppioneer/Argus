@@ -16,11 +16,6 @@ type linkedACP struct {
 	command func(context.Context, string, string, string) (*exec.Cmd, string, error)
 }
 
-var linkedAgents = map[string]linkedACP{}
-
-func registerACP(id string, v linkedACP) { linkedAgents[id] = v; nativeSources[id] = acpHistory }
-func init()                              { registerACP("opencode-acp", linkedACP{"OpenCode", linkedOpen}) }
-
 // Keep the native profile and resolve the original workspace.
 func linkedOpen(ctx context.Context, path, _, cwd string) (*exec.Cmd, string, error) {
 	data, err := openCodeData()
@@ -54,7 +49,7 @@ type acpRecord struct {
 }
 
 func acpHistory(ctx context.Context, i agent.Installation, scope []Project, target string) ([]nativeRow, error) {
-	spec := linkedAgents[i.Agent]
+	spec := channelFor(i.Agent).link
 	dir, e := os.MkdirTemp("", "argus-read-")
 	if e != nil {
 		return nil, e

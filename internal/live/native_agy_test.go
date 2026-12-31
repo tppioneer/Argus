@@ -61,14 +61,16 @@ func TestAgyHistory(t *testing.T) {
 			encoder.Encode(object{"jsonrpc": "2.0", "id": request.ID, "result": data})
 		}
 	}
-	old := linkedAgents["agy"]
-	defer func() { linkedAgents["agy"] = old }()
-	linkedAgents["agy"] = linkedACP{old.name, func(ctx context.Context, path, root, cwd string) (*exec.Cmd, string, error) {
+	old := channelFor("agy")
+	testChannel := old
+	defer func() { directory().channels["agy"] = old }()
+	testChannel.link = linkedACP{old.link.name, func(ctx context.Context, path, root, cwd string) (*exec.Cmd, string, error) {
 		cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestAgyHistory$")
 		cmd.Env = append(os.Environ(), "ARGUS_HISTORY_ACP=1")
 		cmd.Dir = root
 		return cmd, "fixture", nil
 	}}
+	directory().channels["agy"] = testChannel
 	s, err := open(t.TempDir(), []string{})
 	if err != nil {
 		t.Fatal(err)

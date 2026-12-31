@@ -73,13 +73,11 @@ func (s *Service) renameTarget(id string, indexed bool) (RenamePreview, renameTa
 		}
 	}
 	p := RenamePreview{Agent: nativeProduct(r.Agent)}
-	switch p.Agent {
-	case "codex", "opencode", "zcode":
-	case "dsh", "agy":
-		p.Reason = "当前 ACP 通道未提供原生改名接口"
-		return p, r
-	default:
+	if channelFor(r.Agent).rename == nil {
 		p.Reason = "此 Agent 暂不支持同步名称"
+		if channelFor(r.Agent).link.command != nil {
+			p.Reason = "当前 ACP 通道未提供原生改名接口"
+		}
 		return p, r
 	}
 	prefs, err := s.preferences()
@@ -165,20 +163,23 @@ func (s *Service) renameNative(r renameTarget, title string) RenameReceipt {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
-	switch nativeProduct(r.Agent) {
-	case "codex":
-		info, e := s.InspectAgent(r.Agent, r.Program, false)
-		if e != nil || info.Path != r.Program || !info.Usable() || !info.DeclaresRename {
-			return RenameReceipt{Message: "当前 Codex 未确认支持 thread/name/set，未向原端提交"}
-		}
-		return r.renameCodex(ctx, info, title)
-	case "zcode":
-		return s.renameZCode(ctx, r, title)
-	case "opencode":
-		version := cliOutput(ctx, r.Program, "--version")
-		if version != "" {
-			return r.renameOpenCode(ctx, version, title)
-		}
+	rename := channelFor(r.Agent).rename
+	if rename == nil {
+		return renameUnavailable
+	}
+	return rename(s, ctx, r, title)
+}
+func renameCodexThread(s *Service, ctx context.Context, r renameTarget, title string) RenameReceipt {
+	info, e := s.InspectAgent(r.Agent, r.Program, false)
+	if e != nil || info.Path != r.Program || !info.Usable() || !info.DeclaresRename {
+		return RenameReceipt{Message: "当前 Codex 未确认支持 thread/name/set，未向原端提交"}
+	}
+	return r.renameCodex(ctx, info, title)
+}
+func renameOpenThread(_ *Service, ctx context.Context, r renameTarget, title string) RenameReceipt {
+	version := cliOutput(ctx, r.Program, "--version")
+	if version != "" {
+		return r.renameOpenCode(ctx, version, title)
 	}
 	return renameUnavailable
 }

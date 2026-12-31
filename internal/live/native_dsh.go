@@ -8,8 +8,6 @@ import (
 	"path/filepath"
 )
 
-func init() { registerACP("dsh", linkedACP{"deepseek-harness-acp", linkedDSH}) }
-
 // Only the official ACP bundle can be used with a native DSH_HOME. Keep
 // the overlay in Argus storage; the external worktree is never a patch target.
 func linkedDSH(ctx context.Context, path, root, cwd string) (*exec.Cmd, string, error) {

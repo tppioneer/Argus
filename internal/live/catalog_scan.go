@@ -113,7 +113,7 @@ func (s *Service) scanCatalog(ctx context.Context, agents []string, scope []Proj
 	issues := map[string]string{}
 	wanted := map[string]bool{}
 	for _, ag := range agents {
-		if nativeSources[ag] != nil {
+		if channelFor(ag).history != nil {
 			wanted[ag] = true
 		}
 	}

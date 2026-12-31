@@ -35,6 +35,9 @@ func zSessions() sessionProvider {
 // Registrations are contributed at package initialization. Only the factories
 // are shared. Each service owns its own book, catalog, processes and state.
 type channelSpec struct {
+	history                             nativeSource
+	rename                              func(*Service, context.Context, renameTarget, string) RenameReceipt
+	link                                linkedACP
 	modelCatalog                        func(context.Context, *agent.Installation)
 	modelBudget                         time.Duration
 	sessions                            sessionProvider
@@ -63,20 +66,20 @@ func registerProduct(p productSpec) {
 func builtins() []productSpec {
 	return []productSpec{
 		{1, "codex", "Codex", "OpenAI", "https://github.com/openai/codex#quickstart", []channelSpec{
-			{id: "codex", modelCatalog: codexModels, modelBudget: 10 * time.Second, sessions: appServerSessions(), chatOrder: 1, worker: true, label: "Codex", protocol: "App Server · stdio", binary: "codex", manual: "codex.exe"},
+			{id: "codex", history: codexHistory, rename: renameCodexThread, modelCatalog: codexModels, modelBudget: 10 * time.Second, sessions: appServerSessions(), chatOrder: 1, worker: true, label: "Codex", protocol: "App Server · stdio", binary: "codex", manual: "codex.exe"},
 		}},
 		{5, "opencode", "OpenCode", "OpenCode", "https://opencode.ai/docs/", []channelSpec{
-			{id: "opencode", modelCatalog: openModels, modelBudget: 15 * time.Second, sessions: runSessions(), chatOrder: 6, worker: true, label: "OpenCode", protocol: "run · JSON", binary: "opencode", inspect: inspectOpen},
-			{id: "opencode-acp", modelCatalog: openModels, modelBudget: 15 * time.Second, sessions: acpSessions(), chatOrder: 5, worker: true, label: "OpenCode ACP", protocol: "ACP", binary: "opencode", manual: "opencode.exe", inspect: inspectOpenACP, inspectPermission: true},
+			{id: "opencode", rename: renameOpenThread, modelCatalog: openModels, modelBudget: 15 * time.Second, sessions: runSessions(), chatOrder: 6, worker: true, label: "OpenCode", protocol: "run · JSON", binary: "opencode", inspect: inspectOpen},
+			{id: "opencode-acp", history: acpHistory, rename: renameOpenThread, link: linkedACP{"OpenCode", linkedOpen}, modelCatalog: openModels, modelBudget: 15 * time.Second, sessions: acpSessions(), chatOrder: 5, worker: true, label: "OpenCode ACP", protocol: "ACP", binary: "opencode", manual: "opencode.exe", inspect: inspectOpenACP, inspectPermission: true},
 		}},
 		{3, "dsh", "DeepSeek Harness", "DeepSeek", "https://github.com/deepseek-ai/deepseek-harness/blob/master/README.zh.md", []channelSpec{
-			{id: "dsh", sessions: acpSessions(), chatOrder: 4, worker: true, label: "DeepSeek Harness", protocol: "ACP", binary: "dsh", manual: "dsh.exe", inspect: inspectDSH, inspectPermission: true},
+			{id: "dsh", history: acpHistory, link: linkedACP{"deepseek-harness-acp", linkedDSH}, sessions: acpSessions(), chatOrder: 4, worker: true, label: "DeepSeek Harness", protocol: "ACP", binary: "dsh", manual: "dsh.exe", inspect: inspectDSH, inspectPermission: true},
 		}},
 		{4, "agy", "Antigravity", "Google", "https://antigravity.google/product/antigravity-cli", []channelSpec{
-			{id: "agy", sessions: acpSessions(), chatOrder: 3, worker: true, label: "Antigravity", protocol: "ACP", binary: "agy", manual: "agy.exe", inspect: inspectAgy, inspectPermission: true},
+			{id: "agy", history: acpHistory, link: linkedACP{"Antigravity ACP Server", linkedAgy}, sessions: acpSessions(), chatOrder: 3, worker: true, label: "Antigravity", protocol: "ACP", binary: "agy", manual: "agy.exe", inspect: inspectAgy, inspectPermission: true},
 		}},
 		{2, "zcode", "ZCode", "Z.ai", "https://github.com/zai-org/ZCode#readme", []channelSpec{
-			{id: "zcode", sessions: zSessions(), chatOrder: 2, worker: true, label: "ZCode", protocol: "ZCode Protocol", binary: "zcode", manual: "zcode.mjs", inspect: inspectZ, inspectPermission: true},
+			{id: "zcode", history: zHistory, rename: (*Service).renameZCode, sessions: zSessions(), chatOrder: 2, worker: true, label: "ZCode", protocol: "ZCode Protocol", binary: "zcode", manual: "zcode.mjs", inspect: inspectZ, inspectPermission: true},
 		}},
 	}
 }
@@ -127,7 +130,7 @@ func (s *Service) AgentDirectory() agent.Directory {
 			if ch.manual != "" {
 				actions = append(actions, "pick")
 			}
-			if nativeSources[ch.id] != nil {
+			if channelFor(ch.id).history != nil {
 				actions = append(actions, "history")
 			}
 			out.Channels = append(out.Channels, agent.Channel{ChatOrder: rank, ChannelID: ch.id, Label: ch.label, Protocol: ch.protocol, Actions: actions})

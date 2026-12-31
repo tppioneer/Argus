@@ -10,8 +10,6 @@ import (
 	"slices"
 )
 
-func init() { registerACP("agy", linkedACP{"Antigravity ACP Server", linkedAgy}) }
-
 // History probes do not establish execution permissions.
 // Validate the executable first; ACP list/load recheck the native login.
 func historyInstallation(i agent.Installation) agent.Installation {
