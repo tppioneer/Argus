@@ -5,6 +5,7 @@ import { Dropdown } from './Dropdown.js'
 import { RemoveNotice } from './LiveCatalog.js'
 import { names, type SyncActions } from '../client/subscriptions.js'
 import type { LiveProject, LiveSession } from '../client/live.js'
+import { DetachedList, type NativeLink } from './NativeLinks.js'
 import { Dialog } from './Controls.js'
 type Outcome = {
   ID: string
@@ -56,6 +57,10 @@ export function ArchiveSpace({
   sessions: LiveSession[]
   pickSession: (pid: string, id: string) => void
 }) {
+  const [detached, setDetached] = useState<NativeLink[]>([])
+  const [pending, setPending] = useState('')
+  const [restored, setRestored] = useState<NativeLink>()
+  const restoredSession = restored && sessions.find((s) => s.ID === restored.ID)
   const [removal, remove] = useState<Row>()
   const [filter, tab] = useState('all'),
     [project, choose] = useState(''),
@@ -69,13 +74,14 @@ export function ArchiveSpace({
     [error, tell] = useState(''),
     [busy, lock] = useState(true)
   useEffect(() => {
-    host<Row[]>('ArchivePreview')
-      .then((rows) => {
-        set(rows)
-        pick([])
-      })
-      .catch((e) => tell(String(e)))
-      .finally(() => lock(false))
+    Promise.all([
+      host<Row[]>('ArchivePreview')
+        .then(set)
+        .catch((e) => tell(String(e))),
+      host<NativeLink[]>('ListDetachedNative')
+        .then(setDetached)
+        .catch((e) => tell(String(e))),
+    ]).finally(() => lock(false))
   }, [])
   const retryable = (r: Row, reports: Outcome[]) =>
     !r.Block &&
@@ -153,11 +159,19 @@ export function ArchiveSpace({
       lock(false)
     }
   }
-  const filtered = listed.filter(
-    (r) =>
-      (!project || project === r.Project) &&
-      (r.Title + ' ' + r.Project + ' ' + r.Branch).toLowerCase().includes(search.toLowerCase()),
-  )
+  const unlinked = filter === 'detached'
+  const matches = (row: Row | NativeLink) =>
+    (!project || project === row.Project) &&
+    [
+      row.Title,
+      row.Project,
+      'Agent' in row ? (names[row.Agent] || row.Agent) + ' ' + row.ID : row.Branch,
+    ]
+      .join(' ')
+      .toLowerCase()
+      .includes(search.toLowerCase())
+  const filtered = listed.filter(matches)
+  const links = detached.filter(matches)
   const available = (r: Row) => !r.Block && (!r.Archived || (clean && !r.Protect))
   const filters = [
     { id: 'all', text: '全部', match: (_: Row) => true },
@@ -165,12 +179,34 @@ export function ArchiveSpace({
     { id: 'protect', text: '已保护', match: (x: Row) => !!x.Block || !!x.Protect },
     { id: 'past', text: '已归档', match: (x: Row) => x.Archived },
   ]
-  const visible = filtered.filter(filters.find((x) => x.id === filter)!.match)
+  const visible = unlinked ? [] : filtered.filter(filters.find((x) => x.id === filter)!.match)
   const eligible = visible.filter(available)
   const sum = (rows: Row[]) => rows.reduce((a, r) => a + r.Bytes, 0)
   const total = sum(filtered)
   const archived = filter === 'past'
+  async function restoreLink(row: NativeLink) {
+    lock(true)
+    setPending(row.ID)
+    tell('')
+    setRestored(undefined)
+    try {
+      await host('RestoreNative', row.ID)
+      setDetached((current) => current.filter((x) => x.ID !== row.ID))
+      setRestored(row)
+      try {
+        await Promise.all([sync.reload(), host<Row[]>('ArchivePreview').then(set)])
+      } catch {
+        tell('关联已恢复，请刷新本地列表。')
+      }
+    } catch (e) {
+      tell('「' + row.Title + '」未能恢复关联。' + String(e))
+    } finally {
+      setPending('')
+      lock(false)
+    }
+  }
   function reset() {
+    setRestored(undefined)
     pick([])
     setLocal([])
     enable(false)
@@ -188,8 +224,41 @@ export function ArchiveSpace({
       lock(false)
     }
   }
+  const categories = (
+    <div className="storage-filters">
+      <b>工作区</b>
+      {filters.map((f) => (
+        <button
+          key={f.id}
+          disabled={busy}
+          aria-pressed={filter === f.id}
+          onClick={() => {
+            reset()
+            tab(f.id)
+          }}
+        >
+          {f.text} {filtered.filter(f.match).length}
+        </button>
+      ))}
+      <button
+        disabled={busy}
+        aria-pressed={unlinked}
+        onClick={() => {
+          reset()
+          tab('detached')
+        }}
+      >
+        已解除关联 {links.length}
+      </button>
+      {!unlinked && <span>总占用 {size(total)}</span>}
+    </div>
+  )
   return (
-    <SpaceSurface title={archived ? '已归档会话' : '回收空间'} close={close} busy={busy}>
+    <SpaceSurface
+      title={unlinked ? '已解除关联' : archived ? '已归档会话' : '回收空间'}
+      close={close}
+      busy={busy}
+    >
       <div className="space-tools">
         <Dropdown
           label="回收项目"
@@ -198,7 +267,7 @@ export function ArchiveSpace({
           value={project}
           options={[
             { value: '', label: '全部项目' },
-            ...Array.from(new Set(listed.map((r) => r.Project))).map((value) => ({
+            ...Array.from(new Set([...listed, ...detached].map((r) => r.Project))).map((value) => ({
               value,
               label: value.split(/[\\/]/).pop() || value,
               description: value,
@@ -211,8 +280,8 @@ export function ArchiveSpace({
         />
         <input
           type="search"
-          aria-label="搜索会话或分支"
-          placeholder="搜索会话或分支"
+          aria-label={unlinked ? '搜索会话或 Agent' : '搜索会话或分支'}
+          placeholder={unlinked ? '搜索会话或 Agent' : '搜索会话或分支'}
           value={search}
           disabled={busy || done.length > 0}
           onChange={(e) => {
@@ -285,6 +354,37 @@ export function ArchiveSpace({
             )
           })}
         </>
+      ) : unlinked ? (
+        <>
+          <SpaceBanner
+            title={restored ? <span role="status">已恢复会话关联</span> : '恢复会话关联'}
+            detail={
+              restored ? (
+                <span className="restored-title">{restored.Title}</span>
+              ) : (
+                '核对原端历史后，会话将重新显示在项目列表中。本地消息会保留。'
+              )
+            }
+          >
+            {restoredSession && (
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => pickSession(restoredSession.ProjectID, restoredSession.ID)}
+              >
+                查看会话
+              </button>
+            )}
+          </SpaceBanner>
+          {categories}
+          <DetachedList
+            rows={links}
+            busy={busy}
+            pending={pending}
+            empty={!detached.length}
+            restore={restoreLink}
+          />
+        </>
       ) : (
         <>
           <SpaceBanner
@@ -314,22 +414,7 @@ export function ArchiveSpace({
               {removing ? '核对清理范围' : '仅归档'}
             </button>
           </SpaceBanner>
-          <div className="storage-filters">
-            <b>工作区</b>
-            {filters.map((f) => (
-              <button
-                key={f.id}
-                aria-pressed={filter === f.id}
-                onClick={() => {
-                  reset()
-                  tab(f.id)
-                }}
-              >
-                {f.text} {filtered.filter(f.match).length}
-              </button>
-            ))}
-            <span>总占用 {size(total)}</span>
-          </div>
+          {categories}
           <div className="space-list archive-project">
             <div className="storage-head">
               <label>

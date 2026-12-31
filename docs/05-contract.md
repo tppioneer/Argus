@@ -247,7 +247,11 @@ BT-07 实际投影为 BotTask.Mandate、Context、Evidence 和 Review。Review.R
 
 [AG-24 自动接入](113-agent-setup.md)　Installation 新增可选 SetupStage 与 LoginAction，移除 PrepareAntigravity。
 
-[AG-18–23 原生会话](112-native-history.md)　DiscoverNative(agent, program, project) 返回候选数组，project 为空表示已添加项目。LinkNative(token) 返回本地会话 ID，RefreshNative(id) 更新消息，DetachNative(id) 解除展示。样例见实施设计。
+[AG-18–23 原生会话](112-native-history.md)　DiscoverNative(agent, program, project) 返回候选数组，project 为空表示已添加项目。LinkNative(token) 返回本地会话 ID，RefreshNative(id) 更新消息，DetachNative(id) 经界面确认后解除展示。样例见实施设计。
+
+**HIST-01**　ListDetachedNative() 从本地读取仍归属于有效项目、已解除关联且未归档或移除的原生会话摘要，返回数组，空列表为 `[]`。例如 `[{"ID":"46f79810","Title":"讨论导航布局","Project":"D:/Projects/orbit-web","Agent":"codex"}]`。Project 与 ArchivePreview 一致，表示项目目录。已解除关联的记录不进入 ArchivePreview 和 Archive。
+
+RestoreNative("46f79810") 只接受本地 ID，成功时无返回值。服务用保存的安装、项目、账号与原线程读取历史，按本地版本核对并复用原绑定，完整历史只追加对齐后的新消息。来源核对失败时保留原记录并返回原因。解除和恢复成功后界面重读 Snapshot 与 SubscriptionState。
 
 [AG-14–17 设计与验收](110-agent-experience.md)　沿用 Installation.models 和 defaultModel，按产品关联启用、默认和轮询偏好。发现不等于服务端授权。
 

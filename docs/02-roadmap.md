@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## HIST-01 · 恢复已解除关联的会话（.220 开发分支）
+
+[设计](../openspec/changes/restore-native-links/design.md) · [验收记录](../openspec/changes/restore-native-links/verification.md) · 解除原生会话关联前确认。在「归档与回收」查找并恢复之前解除的会话，沿用原线程。
+
 ## UI-07 · 桌面输入框与模型偏好（.219 开发分支）
 
 [设计](../openspec/changes/chat-composer/design.md) · [验收记录](../openspec/changes/chat-composer/verification.md) · 在输入框合并 Agent、模型和强度入口。Agent 详情保存各模型默认强度及新会话运行中按 Enter 的行为。队列支持就地编辑、排序、引导和移除。
