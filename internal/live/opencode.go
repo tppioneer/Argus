@@ -462,7 +462,7 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 	s.commit(a, nil)
 }
 
-func onlyAnalysis(id string) bool { return external(id) && id != "opencode-acp" && id != "dsh" }
+func onlyAnalysis(id string) bool { return external(id) && !channelFor(id).bot.changes }
 func (a *session) canPropose() bool {
 	f := a.Installation.Features
 	return external(a.Installation.Agent) && (a.WorkerAccess != "" && a.WorkerWrite || f.Propose && f.Apply && f.Verify)

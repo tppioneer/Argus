@@ -1,3 +1,4 @@
+import { useDirectory } from '../client/directory.js'
 import { useBotPort } from './BotPort.js'
 import { useState } from 'react'
 import { FileCode2, ShieldCheck } from 'lucide-react'
@@ -27,9 +28,10 @@ function LegacyEdits({ batch }: { batch: Batch }) {
   const [preview, load] = useState<Preview>()
   const [paths, set] = useState<Record<string, string>>({})
   const [error, report] = useState('')
+  const {supports} = useDirectory()
   const editable = (batch.Tasks ?? []).filter(
     (t) =>
-      t.State === 'analyzed' && t.Attempt && ['codex', 'opencode-acp', 'dsh'].includes(t.Agent),
+      t.State === 'analyzed' && t.Attempt && supports(t.Agent, 'changes'),
   )
   if (!editable.length) return null
   function close() {

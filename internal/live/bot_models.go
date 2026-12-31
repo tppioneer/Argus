@@ -17,7 +17,7 @@ func (b ProjectBot) validateModels() error {
 		return errBotModels
 	}
 	for product, models := range b.WorkerPools {
-		if productID(product) != product || product != "codex" && !external(product) || len(models) == 0 {
+		if productID(product) != product || !channelFor(product).bot.worker || len(models) == 0 {
 			return errBotModels
 		}
 		seen := map[string]bool{}
@@ -33,7 +33,7 @@ func (b ProjectBot) validateModels() error {
 
 // Probe only the chosen transport. Workers without a pinned program use its preferred installation.
 func (s *Service) BotModelChoices(id, path string) ([]string, error) {
-	if id != "codex" && !external(id) {
+	if b := channelFor(id).bot; !b.worker && b.controller == nil {
 		return nil, stale
 	}
 	if s.catalog == nil {

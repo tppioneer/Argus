@@ -127,7 +127,7 @@ func (s *Service) taskChoice(c BatchAction) (Batch, error) {
 			if c.Action == "replace" {
 				agent = c.Text
 			}
-			if !external(agent) && agent != "codex" {
+			if !channelFor(agent).bot.worker {
 				return Batch{}, stale
 			}
 			pinned := ""

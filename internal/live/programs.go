@@ -153,7 +153,7 @@ func (s *Service) WorkerPrograms() ([]agent.Installation, error) {
 }
 
 func (s *Service) workerPrograms(include func(string) bool) ([]agent.Installation, error) {
-	return s.conversationPrograms(func(id string) bool { return channelFor(id).worker && include(id) })
+	return s.conversationPrograms(func(id string) bool { return channelFor(id).bot.worker && include(id) })
 }
 
 // Chat-only adapters are not candidates for delegation.

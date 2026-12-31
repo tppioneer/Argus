@@ -229,7 +229,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 	if ch.sessions.command == nil || a != nil && a.Installation.Agent != "" && a.Installation.Agent != id {
 		return "", stale
 	}
-	if batch != nil && (batch.launch != 0 && !ch.worker || !ch.sessions.appServer && batch.launch == 0 && (!batch.discussion || batch.controller == nil)) {
+	if batch != nil && (batch.launch != 0 && !ch.bot.worker || !ch.sessions.appServer && batch.launch == 0 && (!batch.discussion || batch.controller == nil)) {
 		return "", stale
 	}
 	return ch.sessions.command(s, c, a, info, source, batch, effectiveAccess)

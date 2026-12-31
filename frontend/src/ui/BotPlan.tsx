@@ -1,3 +1,4 @@
+import { useDirectory } from '../client/directory.js'
 import { useBotPort } from './BotPort.js'
 import { BotChanges, TaskOutcome } from './BotChanges.js'
 import { IntegrationPanel, TestResults } from './Verification.js'
@@ -63,10 +64,10 @@ export function BotPlan({
     label: programNames[value] || value,
   }))
   const selected = (t: (typeof items)[number]) => workers[t.ID] || t.Agent || primary
+  const {supports} = useDirectory()
   const readOnly = (task: (typeof items)[number]) =>
-    !['codex', 'opencode-acp', 'dsh', ...(b.Contract === 1 ? ['zcode'] : [])].includes(
-      selected(task),
-    )
+    !supports(selected(task), 'changes') &&
+    !(b.Contract === 1 && supports(selected(task), 'contractChanges'))
   const current = b.Contract === 1
   const defaultMode = 'read'
   const [postponed, postpone] = useState<string[]>([])

@@ -18,16 +18,21 @@ import (
 // Do not replace native profiles with controller permissions. These overrides
 // apply only to the Argus task process, including material-only workers.
 func restrictDelegation(cmd *exec.Cmd, n *nativeTurn) error {
-	switch n.agent {
-	case "opencode-acp":
-		restrictOpenTasks(cmd, n.version)
-	case "dsh":
-		path := filepath.Join(n.root, "worker-role.json")
-		if err := os.WriteFile(path, encode(disableDshDelegation()), 0600); err != nil {
-			return err
-		}
-		cmd.Args = append(cmd.Args, "--patch", path)
+	if restrict := channelFor(n.agent).bot.restrict; restrict != nil {
+		return restrict(cmd, n)
 	}
+	return nil
+}
+func restrictOpenWorker(cmd *exec.Cmd, n *nativeTurn) error {
+	restrictOpenTasks(cmd, n.version)
+	return nil
+}
+func restrictDSHWorker(cmd *exec.Cmd, n *nativeTurn) error {
+	path := filepath.Join(n.root, "worker-role.json")
+	if err := os.WriteFile(path, encode(disableDshDelegation()), 0600); err != nil {
+		return err
+	}
+	cmd.Args = append(cmd.Args, "--patch", path)
 	return nil
 }
 

@@ -13,20 +13,24 @@ import (
 	"argus.local/desktop/internal/agent"
 )
 
-// Plain OpenCode JSON runs have no per-session MCP channel.
+// Role eligibility is independent of a successful protocol handshake.
+// Actual controller admission still requires the installation tool evidence.
+type botProvider struct {
+	worker, changes, contractChanges bool
+	controller                       func(string) bool
+	launch                           func(context.Context, *nativeTurn, []string) (*exec.Cmd, error)
+	restrict                         func(*exec.Cmd, *nativeTurn) error
+}
+
+func hostSupported(string) bool          { return true }
+func agyHostVersion(version string) bool { return strings.HasPrefix(version, "1.6.") }
+func zHostVersion(version string) bool   { return zWorkerSupported(version, true) || version == "0.18.4" }
 func controllerSupported(id, version string) bool {
-	switch id {
-	case "codex", "opencode-acp", "dsh":
-		return true
-	case "agy":
-		return strings.HasPrefix(version, "1.6.")
-	case "zcode":
-		return zWorkerSupported(version, true) || version == "0.18.4"
-	}
-	return false
+	check := channelFor(id).bot.controller
+	return check != nil && check(version)
 }
 func (s *Service) BotHosts() ([]agent.Installation, error) {
-	agents, e := s.workerPrograms(func(id string) bool { return id != "opencode" })
+	agents, e := s.conversationPrograms(func(id string) bool { return channelFor(id).bot.controller != nil })
 	return slices.DeleteFunc(agents, func(i agent.Installation) bool {
 		return !controllerSupported(i.Agent, i.Version) || !i.Features.WorkerTools
 	}), e
@@ -140,30 +144,35 @@ func (m *coordinator) command(ctx context.Context, n *nativeTurn) (*exec.Cmd, er
 		names = append(names, name)
 	}
 	slices.Sort(names)
-	switch n.agent {
-	case "opencode-acp":
-		if err := prepareOpenHost(n); err != nil {
-			return nil, err
-		}
-		return openPolicyCommand(ctx, n.program, n.root, n.version, false, names...)
-	case "dsh":
-		return dshCommand(ctx, n.program, n.root)
-	case "agy":
-		// Fresh custom main agent: no terminal, edit, browser or subagents.
-		dir := filepath.Join(n.root, ".agents", "agents")
-		if e := os.MkdirAll(dir, 0700); e != nil {
-			return nil, e
-		}
-		body := "---\nname: argus-host\ndescription: Argus coordinator\nmainAgent: true\nsubagent: false\ntools:\n"
-		for _, name := range names {
-			body += "  - mcp_argus_" + name + "\n"
-		}
-		body += "---\nCoordinate only using Argus. Delegate engineering work."
-		if e := os.WriteFile(filepath.Join(dir, "argus-host.md"), []byte(body), 0600); e != nil {
-			return nil, e
-		}
-		cmd := agentCommand(ctx, n.program, "acp", "--sandbox", "--process-per-session", "--include-default-customizations=false", "--agent", "argus-host", "--app-data-dir", "argus-host-"+uid())
-		return cmd, nil
+	launch := channelFor(n.agent).bot.launch
+	if launch == nil {
+		return nil, unavailable
 	}
-	return nil, unavailable
+	return launch(ctx, n, names)
+}
+func openController(ctx context.Context, n *nativeTurn, names []string) (*exec.Cmd, error) {
+	if err := prepareOpenHost(n); err != nil {
+		return nil, err
+	}
+	return openPolicyCommand(ctx, n.program, n.root, n.version, false, names...)
+}
+func dshController(ctx context.Context, n *nativeTurn, _ []string) (*exec.Cmd, error) {
+	return dshCommand(ctx, n.program, n.root)
+}
+func agyController(ctx context.Context, n *nativeTurn, names []string) (*exec.Cmd, error) {
+	// Fresh custom main agent: no terminal, edit, browser or subagents.
+	dir := filepath.Join(n.root, ".agents", "agents")
+	if e := os.MkdirAll(dir, 0700); e != nil {
+		return nil, e
+	}
+	body := "---\nname: argus-host\ndescription: Argus coordinator\nmainAgent: true\nsubagent: false\ntools:\n"
+	for _, name := range names {
+		body += "  - mcp_argus_" + name + "\n"
+	}
+	body += "---\nCoordinate only using Argus. Delegate engineering work."
+	if e := os.WriteFile(filepath.Join(dir, "argus-host.md"), []byte(body), 0600); e != nil {
+		return nil, e
+	}
+	cmd := agentCommand(ctx, n.program, "acp", "--sandbox", "--process-per-session", "--include-default-customizations=false", "--agent", "argus-host", "--app-data-dir", "argus-host-"+uid())
+	return cmd, nil
 }

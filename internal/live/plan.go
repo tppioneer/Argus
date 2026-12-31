@@ -641,7 +641,9 @@ func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 		if b.Tasks[i].Branch == b.Target {
 			return Batch{}, stale
 		}
-		readOnly := func(id string) bool { return onlyAnalysis(id) && !(b.Contract == 1 && id == "zcode") }
+		readOnly := func(id string) bool {
+			return onlyAnalysis(id) && !(b.Contract == 1 && channelFor(id).bot.contractChanges)
+		}
 		if r.Mode != "read" && !readOnly(b.Tasks[i].Agent) {
 			for _, n := range b.Tasks[i].Depends {
 				if readOnly(b.Tasks[n-1].Agent) {
