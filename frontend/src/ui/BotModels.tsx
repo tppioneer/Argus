@@ -1,3 +1,4 @@
+import { useDirectory } from '../client/directory.js'
 import { useEffect, useState } from 'react'
 import { Check, SlidersHorizontal } from 'lucide-react'
 import { agentNames } from '../client/extensions.js'
@@ -7,7 +8,7 @@ import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
 
 type Selection = Pick<ProjectBot, 'HostModel' | 'WorkerPools'>
-const product = (id: string) => (id === 'opencode-acp' ? 'opencode' : id)
+
 
 export function BotModels({
   bot,
@@ -24,6 +25,7 @@ export function BotModels({
   const owner = bot.HostAgent || 'codex'
   const [pinned, pin] = useState(bot.HostModel || '')
   const [pools, change] = useState(bot.WorkerPools ?? {})
+  const {product} = useDirectory()
   const [selected, choose] = useState(product(owner))
   const [saving, busy] = useState(false)
   const [error, report] = useState('')

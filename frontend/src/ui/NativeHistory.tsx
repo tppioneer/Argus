@@ -1,3 +1,4 @@
+import { useDirectory } from '../client/directory.js'
 import { CodexSources, sourceName, type Origin } from './CodexSources.js'
 import { useState } from 'react'
 import { History } from 'lucide-react'
@@ -11,7 +12,6 @@ type Row = {
   Updated: string
   Coverage: string
 }
-const available = new Set<string>(['codex', 'opencode-acp', 'zcode', 'dsh', 'agy'])
 export function NativeHistory({
   agent,
   program,
@@ -29,7 +29,8 @@ export function NativeHistory({
   const [picked, pick] = useState<string[]>([])
   const [busy, lock] = useState(false)
   const [note, tell] = useState('')
-  const ready = mock || available.has(agent)
+  const directory = useDirectory()
+  const ready = mock || directory.supports(agent, 'history')
   async function run(link: boolean) {
     lock(true)
     tell('')

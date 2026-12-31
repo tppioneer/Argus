@@ -1,8 +1,9 @@
+import { useDirectory } from '../client/directory.js'
 import { SyncPicker } from './SyncPicker.js'
 import { nativeAgents, usable, type Installation } from '../client/capabilities.js'
 import { AgentIcon } from './Agent.js'
 import { host } from '../client/projectBots.js'
-import { programNames, type AgentSettings } from './AgentHistory.js'
+import { type AgentSettings } from './AgentHistory.js'
 import {
   accessDescriptions,
   accessLabel,
@@ -258,6 +259,7 @@ function SetupFrame({
 }
 
 export function LocalSetup({ finish }: { finish: (ids: string[], project?: string) => void }) {
+  const {product: owner, labels: programNames} = useDirectory()
   const [agents, found] = useState<Installation[]>([])
   const [selection, select] = useState<string[]>([])
   const [generation, rescan] = useState(0)
@@ -304,7 +306,7 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
       for (let i = 0; i < selection.length; i++) {
         const id = selection[i]!
         const info = scans[i]
-        const product = id.replace(/-acp$/, '')
+        const product = owner(id)
         const name = programNames[product] || programNames[id] || id
         if (!info || !usable(info)) {
           excluded.push({
@@ -368,7 +370,7 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
         const prefs = await host<AgentSettings>('Preferences')
         const Products = { ...prefs.Products }
         for (const item of agents) {
-          const id = item.Agent.replace('-acp', '')
+          const id = owner(item.Agent)
           const picked = ready.includes(item.Agent)
           const current = scans[selection.indexOf(item.Agent)]
           const model = models[item.Agent]
@@ -421,7 +423,7 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
         if (closed) return
         const items = list.filter(
           (p, i) =>
-            list.findIndex((q) => q.Agent.replace(/-acp$/, '') === p.Agent.replace(/-acp$/, '')) ===
+            list.findIndex((q) => owner(q.Agent) === owner(p.Agent)) ===
             i,
         )
         found(items)
@@ -558,7 +560,7 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
               {yoloEnabled
                 ? (() => {
                     const active = Object.keys(confirmedYolo).filter((pid) =>
-                      selection.some((s) => s.replace(/-acp$/, '') === pid),
+                      selection.some((s) => owner(s) === pid),
                     )
                     return active.length
                       ? '已确认：' +

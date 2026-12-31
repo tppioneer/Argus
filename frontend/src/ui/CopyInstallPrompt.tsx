@@ -1,3 +1,4 @@
+import { useDirectory } from '../client/directory.js'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, Copy, ExternalLink, Terminal } from 'lucide-react'
@@ -59,8 +60,8 @@ const guides = {
     command: "Get-Process -Name ZCode -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Path -Unique",
   },
 }
-export type Product = keyof typeof guides
-const products = Object.keys(guides) as Product[]
+export type Product = string
+const products = Object.keys(guides) as (keyof typeof guides)[]
 
 function CopyButton({
   text,
@@ -100,7 +101,8 @@ function CopyButton({
 }
 
 export function CopyInstallPrompt({ product }: { product: Product }) {
-  const guide = guides[product]
+  const guide = guides[product as keyof typeof guides]
+  if (!guide) return null
   return (
     <CopyButton
       text={common.trim() + '\n\n' + guide.prompt.trim()}
@@ -120,7 +122,9 @@ export function InstallActions({
   loginAction?: Installation['LoginAction']
 }) {
   const [error, report] = useState('')
-  const guide = guides[product]
+  const entry = useDirectory().owners.get(product)
+  const guide = guides[product as keyof typeof guides]
+  if (!guide) return entry?.Guide ? <button type="button" onClick={() => void docs()}>官方文档{error}</button> : null
   const command = product === 'agy' && loginAction === 'unified' ? 'agy login' : guide.command
   async function docs() {
     report('')

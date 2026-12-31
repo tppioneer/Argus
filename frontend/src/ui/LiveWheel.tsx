@@ -5,7 +5,8 @@ import { Dialog } from './Controls.js'
 import { host } from '../client/projectBots.js'
 import { livePort, type LiveSession } from '../client/live.js'
 import type { Installation } from '../client/capabilities.js'
-import { programNames } from './AgentHistory.js'
+import { useDirectory } from '../client/directory.js'
+
 import { Dropdown } from './Dropdown.js'
 import './actions.css'
 import { HandoffTabs } from './Handoff.js'
@@ -21,6 +22,7 @@ export function LiveWheel({
   pick: (id: string) => void
   settings: () => void
 }) {
+  const {labels: programNames} = useDirectory()
   const [open, toggle] = useState(false),
     [dialog, show] = useState(''),
     [busy, lock] = useState(false)

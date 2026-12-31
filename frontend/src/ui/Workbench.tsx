@@ -1,3 +1,4 @@
+import { LiveDirectory } from './LiveDirectory.js'
 import { archiveReason } from '../client/space.js'
 import { useBoards } from './Boards.js'
 import { mockBoards } from '../client/boards.js'
@@ -214,8 +215,8 @@ export function Workbench({
   function overview() {
     if (project) nav.choose(project)
   }
-  if (live && controls && intro)
-    return (
+  if (live && controls) return (
+    <LiveDirectory>{intro ? (
       <DesktopFrame
         controls={controls}
         setup
@@ -242,9 +243,7 @@ export function Workbench({
           }}
         />
       </DesktopFrame>
-    )
-  if (live && controls)
-    return (
+    ) : (
       <LiveWorkspace
         controls={controls}
         memory={memory}
@@ -252,7 +251,7 @@ export function Workbench({
         setTheme={(theme) => configure({ theme })}
         leave={() => setLive(false)}
       />
-    )
+    )}</LiveDirectory>)
   return (
     <>
       <DesktopFrame

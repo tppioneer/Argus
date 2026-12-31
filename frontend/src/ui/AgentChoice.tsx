@@ -1,6 +1,7 @@
 import { AgentIcon } from './Agent.js'
 import { Dropdown } from './Dropdown.js'
-import { programNames } from './AgentHistory.js'
+import { useDirectory } from '../client/directory.js'
+
 
 type Choice = { id: string; value: string; label?: string }
 export function AgentChoice({
@@ -16,6 +17,7 @@ export function AgentChoice({
   select: (v: string) => void
   worker?: boolean
 }) {
+  const {labels: programNames} = useDirectory()
   const selected = items.some((i) => i.value === value)
   return (
     <Dropdown

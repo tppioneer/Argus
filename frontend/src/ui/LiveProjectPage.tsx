@@ -1,3 +1,4 @@
+import { useDirectory } from '../client/directory.js'
 import { AvailabilityHint } from './AvailabilityHint.js'
 import { useState } from 'react'
 import {
@@ -66,7 +67,7 @@ export function LiveProjectPage({
     sources = config?.Sources || [],
     agents = ids(sources)
   const rows = projectEntries(p.ID, sessions, sync.rows)
-  const product = (s: string) => s.replace('-acp', '')
+  const {product} = useDirectory()
   const visible = rows.filter(
     (x) =>
       (agent === 'all' || product(x.agent) === agent) &&

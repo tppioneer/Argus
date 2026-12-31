@@ -1,3 +1,4 @@
+import { useDirectory } from '../client/directory.js'
 import { codexReply } from '../client/codexReply.js'
 import { ReferenceInput } from './ReferenceInput.js'
 import type { ToolReference } from '../client/extensions.js'
@@ -43,7 +44,7 @@ import { LiveSettings } from './LiveSettings.js'
 import { LiveReply, CodePreview, type CodePage } from './LiveReply.js'
 import { ArchiveSpace } from './ArchiveSpace.js'
 import { LiveWheel } from './LiveWheel.js'
-import { programNames, AgentHistory, type AgentSettings } from './AgentHistory.js'
+import { AgentHistory, type AgentSettings } from './AgentHistory.js'
 import { host } from '../client/projectBots.js'
 import { routing, type Pool } from './LiveModels.js'
 import { ProjectBots } from './ProjectBots.js'
@@ -407,13 +408,15 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       })
       .catch(() => report('接入偏好读取失败'))
   }, [])
+  const registry = useDirectory()
+  const programNames = registry.labels
   const [channels, setChannels] = useState<string[]>()
   const scanWorkers = (!session || bots) && dialog !== 'settings' && dialog !== 'profile'
   useEffect(() => {
     let live = true
     setChannels(undefined)
     if (scanWorkers)
-      void host<{ Agent: string }[]>('WorkerPrograms')
+      void host<{ Agent: string }[]>('ConversationPrograms')
         .then((list) => {
           if (live) setChannels(list.map((i) => i.Agent))
         })
@@ -463,7 +466,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         probe.info?.Path === session.Program))
       ? session.Installation
       : probe.info
-  const product = agentId.replace('-acp', '')
+  const product = registry.product(agentId)
   const profile = preferences.Products?.[product] || {}
   const choicesForProduct = [
     ...new Set([
@@ -484,7 +487,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     usable(installation) &&
     !profile.Disconnected &&
     (product !== 'opencode' || choicesForProduct.length > 0)
-  const availableAgents = ['codex', 'zcode', 'agy', 'dsh', 'opencode-acp', 'opencode'].filter(
+  const availableAgents = registry.channels.map(c=>c.ChannelID).filter(
     (channel) =>
       channel === agentId
         ? currentAvailable
@@ -1213,7 +1216,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           projects={projects}
           initial={projectID}
           programs={codexPrograms}
-          channels={channels || []}
+          channels={channels?.filter(id=>registry.supports(id,'worker')) || []}
           sessions={sessions}
           pick={pick}
           folder={folder}

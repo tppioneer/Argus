@@ -1,3 +1,4 @@
+import { useDirectory } from '../client/directory.js'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ShieldAlert, ShieldCheck } from 'lucide-react'
@@ -31,18 +32,7 @@ export type AgentSettings = {
   Index: boolean
   Scope: string
 }
-export function AgentHistory({
-  catalogTarget,
-  pool,
-  sessions,
-  codex,
-  open,
-  project,
-  preferences,
-  form,
-  edit,
-  save,
-}: {
+type SettingsProps = {
   catalogTarget?: string
   pool: Pool
   sessions: LiveSession[]
@@ -53,28 +43,37 @@ export function AgentHistory({
   form: AgentSettings
   edit: (value: AgentSettings) => void
   save: (p: AgentSettings) => void
-}) {
+}
+export function AgentHistory(props: SettingsProps) {
+  const ids = useDirectory().channels.map(c=>c.ChannelID).filter(id=>id !== 'codex' && id !== 'opencode')
+  return <ProbeList ids={ids} probes={{codex:props.codex,opencode:props.open}} settings={props}/>
+}
+
+// Each channel has a separate hook lifetime even when a build adds products.
+function ProbeList({ ids, probes, settings }: {ids:string[];probes:Record<string,Probe>;settings:SettingsProps}) {
+  const probe = useInstallation(ids[0]!)
+  const all = {...probes,[ids[0]!]:probe}
+  return ids.length>1 ? <ProbeList ids={ids.slice(1)} probes={all} settings={settings}/> : <SettingsProducts {...settings} probes={all}/>
+}
+function SettingsProducts({
+  catalogTarget,
+  pool,
+  sessions,
+  codex,
+  open,
+  project,
+  preferences,
+  form,
+  edit,
+  save,
+probes,
+}: SettingsProps & {probes: Record<string, Probe>}) {
+  const {products: entries, labels: programNames, product: owner} = useDirectory()
   const [note, tell] = useState('')
-  const probes = {
-    codex,
-    opencode: open,
-    'opencode-acp': useInstallation('opencode-acp'),
-    agy: useInstallation('agy'),
-    zcode: useInstallation('zcode'),
-    dsh: useInstallation('dsh'),
-  }
   const [initial] = useState<string[]>(() =>
     JSON.parse(localStorage.getItem('argus-agents') || '[]'),
   )
-  const preferred = form.DefaultAgent || initial[0]?.replace('-acp', '') || 'codex'
-  const vendors = {
-    codex: 'OpenAI',
-    zcode: 'Z.ai',
-    dsh: 'DeepSeek',
-    agy: 'Google',
-    opencode: 'OpenCode',
-  }
-
+  const preferred = form.DefaultAgent || owner(initial[0] || '') || 'codex'
   const [login, set] = useState('')
   const [pendingAccess, setPendingAccess] = useState<{
     id: string
@@ -106,9 +105,9 @@ export function AgentHistory({
       tell(String(e))
     }
   }
-  const products: Product[] = (Object.keys(vendors) as (keyof typeof vendors)[]).map((id) => {
-    const probe = probes[id]
-    const secondary = id === 'opencode' ? probes['opencode-acp'] : undefined
+  const products: Product[] = entries.map(({ ProductID: id, Vendor: vendor, Channels }) => {
+    const probe = probes[id]!
+    const secondary = Channels[1] ? probes[Channels[1].ChannelID] : undefined
     const info = probe.info && usable(probe.info) ? probe.info : secondary?.info || probe.info
     const profile = form.Products?.[id] || {}
     const connected = !!info && usable(info)
@@ -135,10 +134,10 @@ export function AgentHistory({
               DefaultAgent:
                 Object.entries(probes).find(
                   ([k, v]) =>
-                    k.replace('-acp', '') !== id &&
+                    owner(k) !== id &&
                     v.info &&
                     usable(v.info) &&
-                    !form.Products?.[k.replace('-acp', '')]?.Disconnected,
+                    !form.Products?.[owner(k)]?.Disconnected,
                 )?.[0] || '',
             }
           : {}),
@@ -224,7 +223,7 @@ export function AgentHistory({
     return {
       id,
       title,
-      vendor: vendors[id],
+      vendor,
       models,
       profile,
       current: id === 'opencode' ? form.OpenModel || models[0] : info?.DefaultModel,
@@ -285,7 +284,7 @@ export function AgentHistory({
                 <InstallationPanel name="OpenCode" product="opencode" probe={open} />
                 <Program
                   id="opencode-acp"
-                  probe={probes['opencode-acp']}
+                  probe={probes['opencode-acp']!}
                   changed={() => void open.scan(true)}
                 />
               </>
@@ -372,24 +371,17 @@ export function AgentHistory({
   )
 }
 
-export const programNames: Record<string, string> = {
-  codex: 'Codex',
-  opencode: 'OpenCode',
-  'opencode-acp': 'OpenCode ACP',
-  dsh: 'DeepSeek Harness',
-  agy: 'Antigravity',
-  zcode: 'ZCode',
-}
-const additionalPrograms = ['opencode-acp', 'dsh', 'agy', 'zcode'] as const
+export { defaultLabels as programNames } from '../client/directory.js'
 function Program({
   id,
   probe,
   changed,
 }: {
-  id: (typeof additionalPrograms)[number]
+  id: string
   probe: Probe
   changed?: () => void
 }) {
+  const {labels: programNames, product: owner} = useDirectory()
   const [desktop, set] = useState(false),
     [note, tell] = useState('')
   useEffect(() => {
@@ -426,7 +418,7 @@ function Program({
                   : '未检测到 CLI'}
       </summary>
       <InstallationPanel
-        product={id === 'opencode-acp' ? 'opencode' : id}
+        product={owner(id)}
         name={programNames[id] || id}
         expanded={id === 'agy'}
         probe={probe}

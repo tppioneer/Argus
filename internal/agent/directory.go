@@ -8,11 +8,13 @@ type Directory struct {
 }
 
 type Product struct {
+	SettingsOrder                           int
 	ProductID, Name, Vendor, IconKey, Guide string
 	Channels                                []Channel
 }
 
 type Channel struct {
+	ChatOrder                  int
 	ChannelID, Label, Protocol string
 	Actions                    []string
 }

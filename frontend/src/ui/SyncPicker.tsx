@@ -1,3 +1,4 @@
+import { useDirectory } from '../client/directory.js'
 import { useEffect, useState } from 'react'
 import {
   Check,
@@ -43,6 +44,7 @@ export function SyncPicker({
   done: (id: string) => Promise<void>
   back?: () => void
 }) {
+  const {product: owner, history} = useDirectory()
   const [data, set] = useState<Preview>(),
     [loading, load] = useState(true),
     [busy, lock] = useState(false),
@@ -70,8 +72,8 @@ export function SyncPicker({
       const selected = [
         ...new Set(
           list
-            .filter((a) => !prefs.Products?.[a.replace('-acp', '')]?.Disconnected)
-            .map((a) => (a === 'opencode' ? 'opencode-acp' : a)),
+            .filter((a) => !prefs.Products?.[owner(a)]?.Disconnected)
+            .map(history).filter((id):id is string=>!!id),
         ),
       ]
       if (!live) return

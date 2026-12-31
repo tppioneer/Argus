@@ -15,11 +15,14 @@ type probeFunc func(context.Context, agent.Installation) agent.Installation
 // Registrations are contributed at package initialization. Only the factories
 // are shared. Each service owns its own book, catalog, processes and state.
 type channelSpec struct {
+	chatOrder                           int
+	worker                              bool
 	id, label, protocol, binary, manual string
 	inspect                             probeFunc
 	inspectPermission                   bool
 }
 type productSpec struct {
+	settingsOrder           int
 	id, name, vendor, guide string
 	channels                []channelSpec
 }
@@ -36,21 +39,21 @@ func registerProduct(p productSpec) {
 }
 func builtins() []productSpec {
 	return []productSpec{
-		{"codex", "Codex", "OpenAI", "https://github.com/openai/codex#quickstart", []channelSpec{
-			{id: "codex", label: "Codex", protocol: "App Server · stdio", binary: "codex", manual: "codex.exe"},
+		{1, "codex", "Codex", "OpenAI", "https://github.com/openai/codex#quickstart", []channelSpec{
+			{id: "codex", chatOrder: 1, worker: true, label: "Codex", protocol: "App Server · stdio", binary: "codex", manual: "codex.exe"},
 		}},
-		{"opencode", "OpenCode", "OpenCode", "https://opencode.ai/docs/", []channelSpec{
-			{id: "opencode", label: "OpenCode", protocol: "run · JSON", binary: "opencode", inspect: inspectOpen},
-			{id: "opencode-acp", label: "OpenCode ACP", protocol: "ACP", binary: "opencode", manual: "opencode.exe", inspect: inspectOpenACP, inspectPermission: true},
+		{5, "opencode", "OpenCode", "OpenCode", "https://opencode.ai/docs/", []channelSpec{
+			{id: "opencode", chatOrder: 6, worker: true, label: "OpenCode", protocol: "run · JSON", binary: "opencode", inspect: inspectOpen},
+			{id: "opencode-acp", chatOrder: 5, worker: true, label: "OpenCode ACP", protocol: "ACP", binary: "opencode", manual: "opencode.exe", inspect: inspectOpenACP, inspectPermission: true},
 		}},
-		{"dsh", "DeepSeek Harness", "DeepSeek", "https://github.com/deepseek-ai/deepseek-harness/blob/master/README.zh.md", []channelSpec{
-			{id: "dsh", label: "DeepSeek Harness", protocol: "ACP", binary: "dsh", manual: "dsh.exe", inspect: inspectDSH, inspectPermission: true},
+		{3, "dsh", "DeepSeek Harness", "DeepSeek", "https://github.com/deepseek-ai/deepseek-harness/blob/master/README.zh.md", []channelSpec{
+			{id: "dsh", chatOrder: 4, worker: true, label: "DeepSeek Harness", protocol: "ACP", binary: "dsh", manual: "dsh.exe", inspect: inspectDSH, inspectPermission: true},
 		}},
-		{"agy", "Antigravity", "Google", "https://antigravity.google/product/antigravity-cli", []channelSpec{
-			{id: "agy", label: "Antigravity", protocol: "ACP", binary: "agy", manual: "agy.exe", inspect: inspectAgy, inspectPermission: true},
+		{4, "agy", "Antigravity", "Google", "https://antigravity.google/product/antigravity-cli", []channelSpec{
+			{id: "agy", chatOrder: 3, worker: true, label: "Antigravity", protocol: "ACP", binary: "agy", manual: "agy.exe", inspect: inspectAgy, inspectPermission: true},
 		}},
-		{"zcode", "ZCode", "Z.ai", "https://github.com/zai-org/ZCode#readme", []channelSpec{
-			{id: "zcode", label: "ZCode", protocol: "ZCode Protocol", binary: "zcode", manual: "zcode.mjs", inspect: inspectZ, inspectPermission: true},
+		{2, "zcode", "ZCode", "Z.ai", "https://github.com/zai-org/ZCode#readme", []channelSpec{
+			{id: "zcode", chatOrder: 2, worker: true, label: "ZCode", protocol: "ZCode Protocol", binary: "zcode", manual: "zcode.mjs", inspect: inspectZ, inspectPermission: true},
 		}},
 	}
 }
@@ -83,17 +86,28 @@ func directory() *registry {
 func channelFor(id string) channelSpec { return directory().channels[id] }
 func (s *Service) AgentDirectory() agent.Directory {
 	d := agent.Directory{SchemaVersion: 1}
-	for _, p := range directory().products {
-		out := agent.Product{ProductID: p.id, Name: p.name, Vendor: p.vendor, IconKey: p.id, Guide: p.guide}
+	for index, p := range directory().products {
+		order := p.settingsOrder
+		if order == 0 {
+			order = index + 10
+		}
+		out := agent.Product{SettingsOrder: order, ProductID: p.id, Name: p.name, Vendor: p.vendor, IconKey: p.id, Guide: p.guide}
 		for _, ch := range p.channels {
 			actions := []string{"chat"}
+			if ch.worker {
+				actions = append(actions, "worker")
+			}
+			rank := ch.chatOrder
+			if rank == 0 {
+				rank = 100
+			}
 			if ch.manual != "" {
 				actions = append(actions, "pick")
 			}
 			if nativeSources[ch.id] != nil {
 				actions = append(actions, "history")
 			}
-			out.Channels = append(out.Channels, agent.Channel{ChannelID: ch.id, Label: ch.label, Protocol: ch.protocol, Actions: actions})
+			out.Channels = append(out.Channels, agent.Channel{ChatOrder: rank, ChannelID: ch.id, Label: ch.label, Protocol: ch.protocol, Actions: actions})
 		}
 		d.Products = append(d.Products, out)
 	}
