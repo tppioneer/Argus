@@ -98,6 +98,9 @@ func openMainWindow(app *application.App, db *storage.Service, diagnostics *perf
 		win.OnWindowEvent(event, record)
 	}
 	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		// Wails on Windows posts WM_QUIT directly when the last window is
+		// unregistered. Flush while the WebView and window still exist.
+		performance.Stop(diagnostics)
 		record(e)
 		mu.Lock()
 		last := p

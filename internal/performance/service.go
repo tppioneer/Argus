@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 )
 
@@ -27,6 +28,7 @@ type request struct {
 type Service struct {
 	requests   chan request
 	stop, done chan struct{}
+	stopOnce   sync.Once
 	choose     func() (string, error)
 	reveal     func(string) error
 	load       func() *Activity
@@ -73,11 +75,13 @@ func (s *Service) Control(action string) (Status, error) {
 }
 
 func Stop(s *Service) {
-	close(s.stop)
-	select {
-	case <-s.done:
-	case <-time.After(250 * time.Millisecond):
-	}
+	s.stopOnce.Do(func() {
+		close(s.stop)
+		select {
+		case <-s.done:
+		case <-time.After(250 * time.Millisecond):
+		}
+	})
 }
 
 func (s *Service) record(event string) {

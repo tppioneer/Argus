@@ -82,11 +82,13 @@ function Open-ArgusProfile([string]$profileDir, [string]$programDir = $target, [
         }
         if ($CheckDiagnostics) {
             $logs = Get-ChildItem (Join-Path $profileDir '.argus/log') -Filter 'performance-*.jsonl' | Sort-Object Name
-            $samples = @($logs | Get-Content | ConvertFrom-Json)
-            if ($samples.Count -lt 2 -or $samples[0].Event -ne 'start' -or $samples[-1].Event -ne 'exit' -or
-                $samples[-1].Run -ne $samples[0].Run -or $samples[-1].Version -ne $info.ProductVersion) {
-                throw 'Missing startup or shutdown diagnostics'
-            }
+            $samples = @($logs | Get-Content | ForEach-Object { ConvertFrom-Json -InputObject $_ })
+            if (!$samples.Count -or $samples[0].Event -ne 'start') { throw 'Missing startup diagnostics' }
+            if ($samples[-1].Event -ne 'exit') { throw 'Missing shutdown diagnostics' }
+            if ($samples[-1].Run -ne $samples[0].Run) { throw 'Unexpected diagnostics run identity' }
+            if ($samples[-1].Version -ne $info.ProductVersion) { throw 'Unexpected diagnostics version' }
+            $groups = $samples[-1].Groups | ForEach-Object { "$($_.Role)=$($_.Count)" }
+            Write-Host "Argus exit groups $groups"
             $hostCounters = $samples[-1].Groups | Where-Object Role -eq 'argus'
             if ($hostCounters.Count -ne 1 -or $hostCounters.PrivateBytes -le 0 -or $hostCounters.Handles -le 0) {
                 throw 'Missing Windows process counters'
