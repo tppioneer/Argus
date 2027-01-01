@@ -1,5 +1,9 @@
 # Windows 本地存储 · SQLite v1
 
+## PA-12 · 只读项目助手
+
+配置 JSON 新增 ContextVersion，旧授权不能升级。保留历史活动，新增工具读取元数据。 见[设计与契约](157-project-context-agent.md)。本节优先于 PA-11 的旧检索策略。
+
 ## PA-11 · 项目助手 V4
 
 本地配置增量写入既有 JSON，固定项只存来源定位。缓存随配置失效，不持久化索引源码或未发送草稿。 详见[架构与契约](155-assistant-evidence.md)和[验收](../openspec/changes/project-assistant-evidence/specs/project-assistant/spec.md)。

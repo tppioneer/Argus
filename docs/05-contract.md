@@ -1,5 +1,9 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+## PA-12 · 只读项目助手
+
+Live 使用 SaveProjectWithAssistant、AskProjectAssistant 和 ReadProjectAssistant，增加 ContextVersion 与只读调用记录。 见[设计与契约](157-project-context-agent.md)。本节优先于 PA-11 的旧检索策略。
+
 ## UI-08 · 桌面交互一致性
 
 沿用 Wails Window.IsMaximised 与 ToggleMaximise。ArgusPort、会话身份和存储格式不变。 见[交互与验收](156-desktop-consistency.md)。

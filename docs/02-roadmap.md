@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## PA-12 · 只读项目助手
+
+Windows 0.6.0.226 按授权迁移、工具隔离、模型分析、界面和主流程验证顺序交付。见[工单](../openspec/changes/project-context-agent/tasks.md)。 见[设计与契约](157-project-context-agent.md)。本节优先于 PA-11 的旧检索策略。
+
 ## UI-08 · 桌面交互一致性（Windows 0.6.0.225）
 
 将 #113 至 #118 作为同一批交付。 见[交互与验收](156-desktop-consistency.md)。

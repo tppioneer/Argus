@@ -1,5 +1,9 @@
 # Argus 软件设计 · V0.1.0-mock
 
+## PA-12 · 只读项目助手
+
+复用隔离进程和内置 MCP，使用独立工具清单和单轮项目绑定。 见[设计与契约](157-project-context-agent.md)。本节优先于 PA-11 的旧检索策略。
+
 ## UI-08 · 桌面交互一致性
 
 沿用 Wails 窗口状态和通道目录，复用会话展示组件。 见[交互与验收](156-desktop-consistency.md)。
