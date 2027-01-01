@@ -95,7 +95,13 @@ func migrateLive(tx *sql.Tx, version int) error {
 	if version < 25 {
 		migrations += intakeSchema
 	}
-	_, err := tx.Exec(migrations + "PRAGMA user_version=25;")
+	if version < 26 {
+		migrations += pluginSchema
+	}
+	if version < 27 {
+		migrations += observationSchema
+	}
+	_, err := tx.Exec(migrations + "PRAGMA user_version=27;")
 	if err == nil && version < 23 {
 		err = migrateTickets(tx)
 	}

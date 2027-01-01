@@ -158,6 +158,8 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	mappingPreviews  map[string]pendingSource
+	producers        map[string]*sourceProcess
 	groupMu          sync.Mutex
 	helpers          map[string]*projectHelper
 	notifyHelper     func(string)
@@ -324,6 +326,9 @@ func open(root string, programs []string) (*Service, error) {
 		}
 	}
 	s.loaded = true
+	s.mu.Lock()
+	s.resumeSources()
+	s.mu.Unlock()
 	for id, h := range s.helpers {
 		s.scheduleOverlap(id, h, 2*time.Second)
 	}
@@ -336,7 +341,7 @@ func (s *Service) load() error {
 	if path, err := filepath.EvalSymlinks(s.directory); err == nil && samePath(path, s.directory) {
 		s.directory = path
 	}
-	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 25, migrateLive)
+	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 27, migrateLive)
 	if err != nil {
 		return err
 	}
@@ -738,6 +743,9 @@ func (s *Service) readEvents(after int64, incremental bool, open *string) (Snaps
 // Close is intentionally not a Wails method.
 func Close(s *Service) {
 	s.mu.Lock()
+	for _, p := range s.producers {
+		p.cancel()
+	}
 	s.closed = true
 	if s.assistantTimer != nil {
 		s.assistantTimer.Stop()

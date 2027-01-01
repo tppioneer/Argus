@@ -1,6 +1,6 @@
 # PERF-01 · Windows 进程识别与性能诊断
 
-对应 [#120](https://github.com/tppioneer/Argus/issues/120)，Windows 0.6.0.234。主程序文件描述、应用描述和窗口标题统一为 Argus。真实 Agent 保持自己的名称。
+对应 [#120](https://github.com/tppioneer/Argus/issues/120)，Windows 0.6.0.244。主程序文件描述、应用描述和窗口标题统一为 Argus。真实 Agent 保持自己的名称。
 
 ## 设置与数据
 
