@@ -124,6 +124,9 @@ func mapPage(cfg SourceMapping, raw json.RawMessage) ([]sourceEvent, string, err
 	for _, row := range rows {
 		get := func(k string) string { return scalar(field(row, cfg.Fields[k])) }
 		e := sourceEvent{ID: get("id"), Revision: get("revision"), Resource: get("resource"), Type: cfg.Kind, Summary: get("summary"), Status: get("status"), Actor: get("actor"), Thread: get("thread"), OccurredAt: get("time"), Repo: get("repo"), Head: get("sha"), Branch: get("branch"), Target: get("target"), Parent: get("parent")}
+		if ref := get("mr"); ref != "" {
+			e.Evidence = []string{ref}
+		}
 		if e.Resource == "" || e.ID == "" || e.Revision == "" {
 			return nil, "", errors.New("请核对事件、资源及修订字段")
 		}
