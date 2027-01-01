@@ -120,6 +120,22 @@ func (b *Batch) syncTickets(tx *sql.Tx) error {
 			return stale
 		}
 		before := v
+		if t.Continuation != "" && t.State != "running" && !t.reviewing() && v.State == "open" {
+			state := "review"
+			if t.State == "verified" && t.Review != nil && t.Review.Result == t.ResultID && t.Review.Validation == "passed" {
+				state = "verified"
+			}
+			res, e := tx.Exec("UPDATE bot_actions SET state=? WHERE id=? AND state IN ('sending','sent')", state, t.Continuation)
+			if e != nil {
+				return e
+			}
+			if n, _ := res.RowsAffected(); n == 1 {
+				v.Waiting = "等待核对续办结果"
+				if state == "verified" {
+					v.Waiting = "复验通过 · 等待交付授权"
+				}
+			}
+		}
 		if v.Goal != "merge" && v.Goal != "closure" {
 			v.Goal = taskGoal(*t)
 		}

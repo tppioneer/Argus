@@ -1,3 +1,4 @@
+import {BotObservation} from './BotObservation.js'
 import { BotModels } from './BotModels.js'
 import { ToolPicker, ToolHistory } from './BotTools.js'
 import { Settings2, History, Database } from 'lucide-react'
@@ -64,6 +65,7 @@ const icons = { 任务: ListChecks, 分析: Search, 资料: FileText }
 export function ProjectBots(props: Props) {
   const host = useBotPort()
   const { visible, projects, initial, programs, folder } = props
+  const [observing,observe]=useState(false)
   const [groupEditor, setGroupEditor] = useState(false)
   const [modelEditor, setModelEditor] = useState<'new' | 'manage'>()
   const [picker, showTools] = useState<'' | 'create' | 'manage' | 'history'>('')
@@ -710,6 +712,7 @@ export function ProjectBots(props: Props) {
                     <Layers size={16} />
                     <span>子会话收纳</span>
                   </button>
+                  <button onClick={()=>{expand(false);observe(true)}}><Layers size={16}/><span>事件跟进</span></button>
                   <button
                     onClick={() => {
                       expand(false)
@@ -1261,6 +1264,7 @@ export function ProjectBots(props: Props) {
           }}
         />
       )}
+      {observing && bot && <BotObservation bot={bot} topic={thread} history={history} close={()=>observe(false)} jump={(topic,b)=>{const c=threads.find(t=>t.ID===topic);if(c){openThread(c,b||undefined);observe(false)}}}/>}
       {groupEditor && bot && (
         <BotGroups
           key={bot.ID}

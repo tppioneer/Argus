@@ -461,7 +461,7 @@ func (s *Service) codexCommand(c Command, a *session, info agent.Installation, s
 			return "", err
 		}
 		if a.TaskID != "" && change.Path == "" {
-			b, e := s.linkAfterReply(a, it.ExecutionID)
+			b, e := s.linkAfterReply(a, it.ExecutionID, c.correction)
 			if e != nil {
 				return "", e
 			}
@@ -593,7 +593,9 @@ func (a *session) start(it Item) action {
 	request := it
 	if a.TaskID != "" && it.Assignment == nil && a.change() == nil && (a.Ship == nil || a.Ship.Execution != it.ExecutionID) {
 		if a.WorkerAccess != "" {
-			request.Text = it.Text + explainScope
+			if !a.correcting(it.ExecutionID) {
+				request.Text = it.Text + explainScope
+			}
 		} else {
 			request.Text = analysisFollow(it.Text)
 		}

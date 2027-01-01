@@ -108,7 +108,7 @@ func (t *Task) reviewExecution(a *session) {
 	v.Pending = "test"
 }
 func (t *Task) requestDelivery() {
-	if automatic(t.Mode) && !t.Integrated {
+	if t.Continuation == "" && automatic(t.Mode) && !t.Integrated {
 		t.Review.Pending = "git"
 		t.Review.Delivery = "pending"
 	}

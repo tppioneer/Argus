@@ -30,6 +30,7 @@ func (s *Service) pluginRPC(ctx context.Context, v EventSource, p *sourceProcess
 	}
 	timer.Stop()
 	s.mu.Lock()
+	s.wake()
 	p.health = "观察中"
 	s.mu.Unlock()
 	for scan.Scan() {

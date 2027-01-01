@@ -261,6 +261,9 @@ func (s *Service) pollMCP(ctx context.Context, v EventSource, p *sourceProcess) 
 			}
 			wait = min(4*delay, max(delay, wait*2))
 		} else {
+			if len(rows) > 0 {
+				s.wake()
+			}
 			p.health = fmt.Sprintf("观察中 · %s · 本页 %d 项", time.Now().Format("15:04:05"), len(rows))
 			wait = delay
 			if next != "" && next != cursor && len(rows) > 0 && pages < 20 {
