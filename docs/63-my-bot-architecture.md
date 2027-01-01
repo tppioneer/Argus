@@ -1,5 +1,7 @@
 # 我的 Bot · 项目级任务编排架构
 
+参阅[与 DeepSeek SuperAgent 的差异及自主接管建议](160-bot-superagent-autonomy.md)。该评审稿记录后续方向，现行执行与授权规则保持不变。
+
 <a id="pa"></a>
 ## PA · 项目助手与我的 Bot 的关系（V2.1 · .222）
 
