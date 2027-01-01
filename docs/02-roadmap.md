@@ -1,5 +1,23 @@
 # Argus 首版迭代与版本规划
 
+<a id="bep"></a>
+## BEP-01 至 BEP-15 · Bot 持续跟进与事件源插件
+
+依据 [PR #121](160-bot-superagent-autonomy.md)，当前 .228 为核对基线，以下均待开发。按编号单线推进，上阶段有证据再启用下一阶段。原 BC、EV 编号仅作追溯，不重复立项。不占用现有版本号，不改变既有 GA 验收与发行规则。
+
+[Bot 架构](63-my-bot-architecture.md#bep) · [逐项技术方案](../openspec/changes/bot-event-continuity/design.md) · [工单清单](../openspec/changes/bot-event-continuity/tasks.md) · [验收场景](../openspec/changes/bot-event-continuity/specs/bot-event-continuity/spec.md)
+
+| 阶段 | 依赖与开发顺序 | 放行依据 |
+| --- | --- | --- |
+| P1 任务基础 | 从 BG-05 开始。BEP-01 独立任务与迁移 → BEP-02 执行历史与恢复 | 核对旧批次、决定、原线程与台面。等待释放名额，保留工作树，重启不重发 |
+| P2 事件与职责 | P1 后。BEP-03 收件和确认 → BEP-04 原任务归属与语义 → BEP-05 续办和决定回传 | 本地样本与直接追问走通，补日志不重派，解释不写入，同一决定和结果各处理一次 |
+| P3 可插拔接入 | P2 后。BEP-06 装卸与设置 → BEP-07 协议、SDK 与 IM 外挂 → BEP-08 MCP 模板与采集 | 样本可独立装卸，两个 MCP 模板共用调度，空查询不调模型。仅开放采集与查看 |
+| P4 只读试点 | P3 后。BEP-09 MR 与检查身份 → BEP-10 认领预演 → BEP-11 原有界面联动 | 企业来源按实测能力列出。两 Bot 同一请求最多一项拟认领，观察无派发和业务写入，状态可追到原任务 |
+| P5 分步启用 | P4 后。BEP-12 原任务续办 → BEP-13 按规则接新任务 → BEP-14 再推送和独立写入 | 三项分别验收和开关，开发依赖不要求用户同时启用。新单独立授权，写入可回读，停止后不重启，未验证动作保持关闭 |
+| P6 联合验收 | P5 后。BEP-15 五款 Agent、企业现场与用户负担对照 | 十单并发三，两个 Bot，五十订阅五条变化。核实无重复执行、错误认领、遗漏决定及越权写入。记录耗时、Token 与人工转贴次数 |
+
+每项留存版本、变更范围、验证环境、输入、预期与实际结果、证据和遗留限制。明确区分本地样本、真实 CLI、企业 MCP、IM 外挂。现场未提供的能力保留待验证，不能替代为模拟通过。
+
 ## BG-01 至 BG-05 · Bot 会话收纳
 
 Windows 0.6.0.228 已按 BG-01 本地归属、BG-02 Codex、BG-03 OpenCode、BG-04 多来源、BG-05 联合验证顺序一次交付。[开发工单](../openspec/changes/bot-native-groups/tasks.md)。见[设计与验收](159-bot-native-groups.md)。
