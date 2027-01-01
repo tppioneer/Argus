@@ -5,9 +5,9 @@ import (
 	"time"
 )
 
-func assignmentInbox(t *testing.T) (*Service, producer, ProjectBot, string) {
+func assignmentInbox(t *testing.T, paths ...string) (*Service, producer, ProjectBot, string) {
 	t.Helper()
-	s, v, bot, topic := sampleInbox(t)
+	s, v, bot, topic := sampleInbox(t, paths...)
 	v.Mapping = &SourceMapping{Kind: "dts", Service: SourceTool{Server: "tracker", Source: "sample"}, Fields: map[string]string{"status": "state", "assignee": "owner", "actor": "reporter", "time": "assigned", "repo": "repo", "summary": "title"}}
 	if _, err := s.db.Exec("UPDATE event_sources SET manifest=? WHERE id=?", string(encode(v)), v.Instance); err != nil {
 		t.Fatal(err)
@@ -25,6 +25,9 @@ func assignmentInbox(t *testing.T) (*Service, producer, ProjectBot, string) {
 			other.ID = uid()
 		}
 		other.Program = "codex-sample"
+		if len(paths) > 0 {
+			other.Program = paths[0]
+		}
 		other.Limit = 3
 		if _, err := s.db.Exec("INSERT INTO project_bots VALUES(?,?,1,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data", other.ID, other.ProjectID, string(encode(other))); err != nil {
 			t.Fatal(err)

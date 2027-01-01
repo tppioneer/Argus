@@ -29,9 +29,13 @@ func configureAuto(tx *sql.Tx, x *BotSubscription, v EventSource) error {
 	x.Scope = ""
 	x.Since = time.Now().UnixMilli()
 	if !x.Active {
+		x.Goal = ""
 		x.Auto = ""
 	}
 	if x.Auto != "" && (v.Runtime != "mcp" || strings.TrimSpace(x.Actor) == "" || strings.TrimSpace(x.Repo) == "" || x.Budget < 1) {
+		return stale
+	}
+	if x.Goal != "" && (x.Auto != "" || x.Ticket == "" || v.Runtime != "mcp" || v.Mapping == nil || strings.TrimSpace(x.Repo) == "" || strings.TrimSpace(x.Actor) == "" || !((x.Goal == "merge" && v.Mapping.Kind == "mr") || (x.Goal == "closure" && v.Mapping.Kind == "dts"))) {
 		return stale
 	}
 	if x.Auto == "new" {
@@ -59,17 +63,35 @@ func configureAuto(tx *sql.Tx, x *BotSubscription, v EventSource) error {
 		return err
 	}
 	goal := *t.Ticket
-	if x.Auto == "" {
+	if x.Goal != "" {
+		if goal.State == "cancelled" || goal.State == "stopped" || t.ResultID == "" || b.State == "cancelled" || b.State == "paused" {
+			return stale
+		}
+		if x.Goal == "merge" && (t.Review == nil || t.Review.MR == "" || t.Review.Result != t.ResultID || t.Review.Delivery != "done") {
+			return stale
+		}
+		if t.holdsResources() && goal.Goal != x.Goal {
+			return stale
+		}
+		goal.Goal, goal.State, goal.Waiting, goal.Evidence = x.Goal, "open", "等待平台确认关闭", ""
+		if x.Goal == "merge" {
+			goal.Waiting = "等待平台确认合入"
+		}
+	} else if x.Auto == "" {
 		var n int
-		if err = tx.QueryRow("SELECT count(*) FROM bot_subscriptions WHERE id=? AND json_extract(data,'$.Auto')='follow'", x.ID).Scan(&n); err != nil {
+		if err = tx.QueryRow("SELECT count(*) FROM bot_subscriptions WHERE id=? AND (json_extract(data,'$.Auto')='follow' OR coalesce(json_extract(data,'$.Goal'),'')!='')", x.ID).Scan(&n); err != nil {
 			return err
 		}
 		if n == 0 || !t.holdsResources() {
 			return nil
 		}
-		goal.State, goal.Waiting = "stopped", "已停止自动跟进"
+		if err = tx.QueryRow("SELECT count(*) FROM bot_subscriptions WHERE id!=? AND active=1 AND json_extract(data,'$.Ticket')=? AND (json_extract(data,'$.Auto')='follow' OR coalesce(json_extract(data,'$.Goal'),'')!='')", x.ID, x.Ticket).Scan(&n); err != nil || n > 0 {
+			return err
+		}
+		goal.Goal, goal.State, goal.Waiting = taskGoal(t), "open", ""
+		goal.reconcile(t)
 	} else {
-		if x.Budget > 2 || b.Contract != 1 || b.State == "paused" || b.State == "cancelled" || !b.permits(t) || !canExplain(t) || t.Mode != "mr" || t.Lease == nil || t.Lease.State != "ready" || t.Lease.Owner != t.ID || t.Integrated || t.Review == nil || t.Review.MR == "" || t.Review.Delivery != "done" || t.Review.Result != t.ResultID || t.Review.Commit != x.Head || !objectID.MatchString(x.Head) || t.SessionID == "" || t.Workspace == "" || t.Branch != x.Branch || b.Target != x.Target || b.Target == "" {
+		if t.holdsResources() && goal.Goal != "merge" || x.Budget > 2 || b.Contract != 1 || b.State == "paused" || b.State == "cancelled" || !b.permits(t) || !canExplain(t) || t.Mode != "mr" || t.Lease == nil || t.Lease.State != "ready" || t.Lease.Owner != t.ID || t.Integrated || t.Review == nil || t.Review.MR == "" || t.Review.Delivery != "done" || t.Review.Result != t.ResultID || t.Review.Commit != x.Head || !objectID.MatchString(x.Head) || t.SessionID == "" || t.Workspace == "" || t.Branch != x.Branch || b.Target != x.Target || b.Target == "" {
 			return stale
 		}
 		var n int

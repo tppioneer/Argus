@@ -25,10 +25,7 @@ func acceptAssignment(tx *sql.Tx, x BotSubscription, v EventSource, e sourceEven
 	if n >= x.Budget {
 		return "已达规则接单上限 · 等待决定", nil
 	}
-	key := digest(encode([]string{v.ID, v.Account, e.Repo, e.Resource}))
-	if v.Mapping != nil {
-		key = digest(encode([]string{v.Mapping.Service.Server, v.Mapping.Service.Source, v.Account, e.Repo, e.Resource}))
-	}
+	key := requestKey(v, e)
 	if err := tx.QueryRow("SELECT count(*) FROM bot_claims WHERE request=?", key).Scan(&n); err != nil {
 		return "", err
 	}

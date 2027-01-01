@@ -2,6 +2,8 @@
 
 ## Context
 
+.229–.243 的实际存储和接口以[实施记录](../../../docs/161-bep-implementation.md)及[验收范围](verification.md)为准。外部反馈按结构化来源和资源关联，IM 转发仅作证据，首次接单仅分析。分项写入取决于实际服务的回读契约。
+
 以 [Windows .228](https://github.com/tppioneer/Argus/tree/c9f61e36af8cd043146a872612d81a8914c699ac) 为核对基线。下表文件名相对 [internal/live](../../../internal/live)，前端相对 [frontend/src](../../../frontend/src)。表中待建记录、命令与接口均是设计名。原讨论映射见[评审稿](../../../docs/160-bot-superagent-autonomy.md#统一开发分期与验收)，每项通过条件见[规范](specs/bot-event-continuity/spec.md)。
 
 ## Goals / Non-Goals

@@ -16,6 +16,7 @@ CREATE TABLE bot_actions(id TEXT PRIMARY KEY, ticket TEXT NOT NULL, binding TEXT
 `
 
 type BotSubscription struct {
+	Goal                                                             string
 	Worker, Program, Assignee, RepoKey                               string
 	BotRevision                                                      int
 	Auto, Scope, Head, Branch, Target                                string
@@ -26,6 +27,7 @@ type BotSubscription struct {
 	Active                                                           bool
 }
 type Observation struct {
+	CanPush                                                           bool
 	Effects                                                           []EffectReceipt
 	Kind                                                              string
 	Receipt, State, Reason, Chosen, Title, Resource, Ticket, Instance string
@@ -196,6 +198,12 @@ func routeObserved(tx *sql.Tx, v EventSource, receipt string, e sourceEvent) err
 		return err
 	}
 	rows.Close()
+	if len(eligible) > 0 {
+		linked, err := linkPriorRequest(tx, v, e, receipt, eligible)
+		if err != nil || linked {
+			return err
+		}
+	}
 	reasons := map[string]string{}
 	var matches []BotSubscription
 	for _, x := range eligible {
@@ -217,22 +225,23 @@ func routeObserved(tx *sql.Tx, v EventSource, receipt string, e sourceEvent) err
 	if reasons[chosen] != "" {
 		why = reasons[chosen]
 	}
-	for _, x := range matches {
-		if x.ID == chosen && x.Auto == "follow" {
-			why, err = queueCorrection(tx, x, v, e, receipt)
-			if err != nil {
-				return err
-			}
-		}
-	}
 	var options []string
 	for _, x := range matches {
-		if x.ID == chosen && x.Auto == "new" {
-			why, err = acceptAssignment(tx, x, v, e, receipt)
-			if err != nil {
-				return err
+		if x.ID != chosen {
+			continue
+		}
+		switch x.Auto {
+		case "":
+			if x.Goal != "" {
+				why, err = observeGoal(tx, x, v, e, receipt, why)
 			}
-
+		case "follow":
+			why, err = queueCorrection(tx, x, v, e, receipt)
+		case "new":
+			why, err = acceptAssignment(tx, x, v, e, receipt)
+		}
+		if err != nil {
+			return err
 		}
 	}
 	for _, x := range eligible {
@@ -249,6 +258,15 @@ func routeObserved(tx *sql.Tx, v EventSource, receipt string, e sourceEvent) err
 	}
 	for _, x := range matches {
 		options = append(options, x.ID)
+	}
+	if state == "candidate" {
+		var n int
+		if err = tx.QueryRow("SELECT count(*) FROM bot_claims WHERE receipt=?", receipt).Scan(&n); err != nil {
+			return err
+		}
+		if n > 0 {
+			state = "claimed"
+		}
 	}
 	if len(eligible) > 0 {
 		if _, err = tx.Exec("INSERT OR IGNORE INTO bot_candidates VALUES(?,?,?,?,?)", receipt, state, chosen, why, string(encode(options))); err != nil {
@@ -283,7 +301,8 @@ func (s *Service) BotObservations(bot string) (BotObservation, error) {
 		view.Rules = append(view.Rules, x)
 	}
 	rows.Close()
-	rows, err = s.db.Query(`SELECT i.receipt,i.instance,c.state,c.chosen,coalesce((SELECT CASE a.state WHEN 'verified' THEN '复验通过 · 等待单独授权交付' WHEN 'review' THEN '需人工核对 · 未自动重发' WHEN 'sent' THEN '原任务复验中' END FROM bot_actions a WHERE a.receipt=r.receipt AND a.binding=r.binding LIMIT 1),r.reason),r.ticket,i.data,c.alternatives
+	rows, err = s.db.Query(`SELECT i.receipt,i.instance,c.state,c.chosen,coalesce((SELECT CASE a.state WHEN 'verified' THEN '复验通过 · 等待单独授权交付' WHEN 'review' THEN '需人工核对 · 未自动重发' WHEN 'sent' THEN '原任务复验中' END FROM bot_actions a WHERE a.receipt=r.receipt AND a.binding=r.binding LIMIT 1),r.reason),r.ticket,i.data,c.alternatives,
+ EXISTS(SELECT 1 FROM bot_actions a WHERE a.receipt=r.receipt AND a.binding=r.binding AND a.state='verified')
  FROM bot_candidates c JOIN bot_incoming i ON i.receipt=c.receipt JOIN bot_routes r ON r.receipt=i.receipt JOIN bot_subscriptions x ON x.id=r.binding
  WHERE x.bot=? ORDER BY i.seq DESC,(r.binding=c.chosen) DESC LIMIT 100`, bot)
 	if err != nil {
@@ -295,7 +314,7 @@ func (s *Service) BotObservations(bot string) (BotObservation, error) {
 		var x Observation
 		var raw, options []byte
 		var e sourceEvent
-		if rows.Scan(&x.Receipt, &x.Instance, &x.State, &x.Chosen, &x.Reason, &x.Ticket, &raw, &options) != nil || json.Unmarshal(raw, &e) != nil || json.Unmarshal(options, &x.Options) != nil {
+		if rows.Scan(&x.Receipt, &x.Instance, &x.State, &x.Chosen, &x.Reason, &x.Ticket, &raw, &options, &x.CanPush) != nil || json.Unmarshal(raw, &e) != nil || json.Unmarshal(options, &x.Options) != nil {
 			return view, unavailable
 		}
 		if seen[x.Receipt] {

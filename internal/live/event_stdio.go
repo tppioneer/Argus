@@ -30,7 +30,6 @@ func (s *Service) pluginRPC(ctx context.Context, v EventSource, p *sourceProcess
 	}
 	timer.Stop()
 	s.mu.Lock()
-	s.wake()
 	p.health = "观察中"
 	s.mu.Unlock()
 	for scan.Scan() {
@@ -67,6 +66,7 @@ func (s *Service) acceptSource(ctx context.Context, v EventSource, p *sourceProc
 	if err != nil {
 		return intakeAck{}, err
 	}
+	s.wake()
 	p.health = "观察中 · 最近接收 " + time.Now().Format("15:04:05")
 	return acks[0], nil
 }
