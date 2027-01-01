@@ -114,6 +114,8 @@ func (c codexAdapter) Inspect(ctx context.Context, info agent.Installation) agen
 	f.MentionInput = nativeInput(root, "mention")
 	info.Tools = "原生权限 · 命令、文件和权限请求在会话确认"
 	f.NativeProjects = req.method("project/list", "limit", "cursor") && req.method("thread/list", "projectId")
+	f.BotProjects = f.NativeProjects && req.method("project/create", "name", "roots", "metadata", "idempotencyKey") && req.method("project/read", "projectId") && req.method("thread/start", "projectId")
+	f.MoveProject = f.BotProjects && req.method("thread/metadata/update", "threadId", "projectId")
 	f.ReadOnly = req.method("config/read", "cwd", "includeLayers") &&
 		req.method("thread/start", "config", "cwd", "sandbox", "approvalPolicy", "developerInstructions", "environments") &&
 		req.method("turn/start", "environments") && response("ThreadStart") &&

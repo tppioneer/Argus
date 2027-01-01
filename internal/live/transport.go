@@ -160,6 +160,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		}()
 	}
 	queries := map[string]*readQuery{}
+	var grouping codexGroupStart
 	pending := map[string]waiting{}
 	var timedOut atomic.Bool
 	defer func() {
@@ -283,7 +284,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 				}
 			}
 			before := a.Installation.Features
-			next, changed, why := a.receive(c, f)
+			next, changed, why := grouping.receive(s, a, c, f)
 			if isApproval(f.Method) && changed && why == "" && len(a.Decisions) > 0 {
 				a.Decisions[len(a.Decisions)-1].Origin = s.permissionOrigin(a)
 			}

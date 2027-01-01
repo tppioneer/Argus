@@ -46,8 +46,8 @@ type result struct {
 		NetworkAccess *bool
 	}
 	Thread struct {
-		ID, Cwd, ModelProvider, Path string
-		Turns                        []turn
+		ID, Cwd, ModelProvider, Path, ProjectID string
+		Turns                                   []turn
 	}
 
 	Turn turn
@@ -369,6 +369,15 @@ func (a *session) receive(c action, f frame) (action, bool, string) {
 		}
 		if !samePath(r.Cwd, a.protocolDirectory()) || !samePath(r.Thread.Cwd, a.protocolDirectory()) || r.Thread.ID == "" || r.Model == "" || r.ModelProvider == "" || a.restrictedContext() && (r.Sandbox.Type != "readOnly" || r.Sandbox.NetworkAccess == nil || *r.Sandbox.NetworkAccess || string(r.ApprovalPolicy) != `"never"`) {
 			return none, true, "未确认项目、模型或主控隔离环境，已停止连接"
+		}
+		if a.BotOwner != "" && a.GroupContainer != "" {
+			if r.Thread.ProjectID == a.GroupContainer {
+				a.GroupState = "project"
+			} else if c.method == "thread/resume" {
+				a.GroupState = "manual"
+			} else {
+				a.GroupState = "pending"
+			}
 		}
 		if c.method == "thread/resume" {
 			if r.Thread.ID != a.Thread || r.ModelProvider != a.Provider || a.Model != "" && a.Model != r.Model {

@@ -85,6 +85,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", unavailable
 	}
 	a := s.sessions[c.Session]
+	if a != nil && a.checking && a.BotOwner != "" {
+		return "", stale
+	}
 	if err := s.checkDraftEvidence(c); err != nil {
 		return "", err
 	}

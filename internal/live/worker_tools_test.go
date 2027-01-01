@@ -16,7 +16,10 @@ import (
 // The official App Server drives item/tool/call against a loopback Responses
 // fixture. The checkout, tool calls, writes and SQLite evidence are real.
 func TestCodexWorkerTools(t *testing.T) {
-	codexWorkerScenario(t, "")
+	codexWorkerScenario(t, "", true)
+}
+func TestCodexOrganizeWorker(t *testing.T) {
+	codexWorkerScenario(t, "", false)
 }
 func TestCodexWorkerDelivery(t *testing.T) {
 	image := os.Getenv("ARGUS_TEST_CHECK_IMAGE")
@@ -26,9 +29,9 @@ func TestCodexWorkerDelivery(t *testing.T) {
 	saved := checkProfiles["go"]
 	defer func() { checkProfiles["go"] = saved }()
 	checkProfiles["go"] = [2]string{image, `/bin/sh -c 'read pkg && read answer && test "$answer" = "const answer = 2"' < calc.go`}
-	codexWorkerScenario(t, image)
+	codexWorkerScenario(t, image, true)
 }
-func codexWorkerScenario(t *testing.T, image string) {
+func codexWorkerScenario(t *testing.T, image string, automatic bool) {
 	exe := os.Getenv("ARGUS_TEST_CODEX")
 	if exe == "" {
 		t.Skip("requires Codex CLI")
@@ -98,7 +101,7 @@ func codexWorkerScenario(t *testing.T, image string) {
 			}
 		}
 	}
-	bot := ProjectBot{ID: uid(), Name: "修复", ProjectID: useDefaultProject(t, s).ID, Program: exe, Revision: 1}
+	bot := ProjectBot{NativeGroup: automatic, ID: uid(), Name: "修复", ProjectID: useDefaultProject(t, s).ID, Program: exe, Revision: 1}
 	if _, err = s.db.Exec("INSERT INTO project_bots VALUES(?,?,?,?)", bot.ID, bot.ProjectID, 1, string(encode(bot))); err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +174,35 @@ func codexWorkerScenario(t *testing.T, image string) {
 		if image == "" && task.ResultID != "" {
 			s.mu.Lock()
 			facts := s.sessions[task.SessionID].WorkerFacts
+			member := s.sessions[task.SessionID].Session
 			s.mu.Unlock()
+			if !automatic {
+				Close(s)
+				s, err = open(root, []string{exe})
+				if err != nil {
+					t.Fatal(err)
+				}
+				updated, e := s.SetBotGrouping(bot.ID, bot.Revision, true)
+				if e != nil {
+					t.Fatal(e)
+				}
+				preview, e := s.PreviewBotGrouping(bot.ID, updated.Revision, member.ID)
+				if e != nil {
+					t.Fatal(e, member.State, member.GroupState)
+				}
+				if e = s.ApplyBotGrouping(bot.ID, updated.Revision, member.ID, preview.Token); e != nil {
+					t.Fatal(e)
+				}
+				s.mu.Lock()
+				member = s.sessions[member.ID].Session
+				s.mu.Unlock()
+				if member.Thread != preview.Thread || member.Thread != task.Context.Thread {
+					t.Fatal("thread changed")
+				}
+			}
+			if member.GroupState != "project" || member.Thread == "" || member.GroupContainer == "" {
+				t.Fatal(member.GroupState, member.Installation.Features.BotProjects, member.Installation.Version)
+			}
 			data, _ := os.ReadFile(filepath.Join(task.Workspace, "calc.go"))
 			original, _ := os.ReadFile(filepath.Join(s.directory, "calc.go"))
 			if len(facts) != 4 || facts[3].Check != "go/parse" || !strings.Contains(string(data), "answer = 2") || !strings.Contains(string(original), "answer = 1") {

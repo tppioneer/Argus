@@ -18,6 +18,7 @@ type Features struct {
 	SessionAccess                                                                                  bool `json:",omitempty"`
 	WorkerTools                                                                                    bool `json:",omitempty"`
 	NativeProjects                                                                                 bool `json:",omitempty"`
+	BotProjects, MoveProject                                                                       bool `json:",omitempty"`
 	Worktree                                                                                       bool `json:",omitempty"`
 	ModelSwitch                                                                                    bool `json:",omitempty"`
 	Image                                                                                          bool `json:",omitempty"`
