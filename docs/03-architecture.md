@@ -1,5 +1,9 @@
 # Argus 软件设计 · V0.1.0-mock
 
+## BEP · Bot 连续任务（规划）
+
+Live 宿主管理事件接收、归属和版本化动作，SQLite 在同一事务保存任务与兼容投影。任务事实、单次执行与外部等待分别跟踪。现有 Bot 调度、模型池、工作树、决定和只读汇总继续负责执行链。独立插件只负责采集，Wails 仅暴露受控视图和命令。详见[职责和恢复顺序](63-my-bot-architecture.md#bep)及[技术方案](../openspec/changes/bot-event-continuity/design.md)。
+
 ## BG-01 至 BG-05 · Bot 会话收纳
 
 逻辑归属与实际执行项目分离。原生容器按 Bot 及环境复用，不参与授权。见[设计与验收](159-bot-native-groups.md)。
