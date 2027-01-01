@@ -1,0 +1,33 @@
+.bot-group-setting {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.bot-group-setting label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bot-group-setting input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.bot-group-setting small,
+.bot-group-rows small {
+  opacity: 0.8;
+  line-height: 1.6;
+}
+.bot-group-rows {
+  max-height: 42vh;
+  overflow: auto;
+}
+.bot-group-rows .guide {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

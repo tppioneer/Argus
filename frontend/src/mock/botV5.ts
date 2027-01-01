@@ -414,6 +414,13 @@ export function botFixture(scene: number) {
         case 'BotModelChoices':
           result = ['small', 'medium', 'large'].map((m) => args[0] + '-' + m)
           break
+        case 'SetBotGrouping': {
+          const bot = bots.find((b) => b.ID === args[0])!
+          bot.NativeGroup = Boolean(args[2])
+          bot.Revision++
+          result = { ...bot }
+          break
+        }
         case 'SaveBotModels': {
           const bot = bots.find((b) => b.ID === args[0])!
           bot.HostModel = String(args[2])

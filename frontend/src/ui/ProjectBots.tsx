@@ -31,6 +31,7 @@ import { BotRoles } from './BotRoles.js'
 import { ShieldCheck, Plus, ArrowUp, ArrowDown, FileText, ListChecks, Search } from 'lucide-react'
 import type { LiveProject, LiveSession } from '../client/live.js'
 import { newBot, emptyExample, type ProjectBot } from '../client/projectBots.js'
+import { BotGroups, GroupPreference } from './BotGroups.js'
 import { Dialog } from './Controls.js'
 import { useMenuPosition } from './useMenuPosition.js'
 import { Dropdown } from './Dropdown.js'
@@ -63,6 +64,7 @@ const icons = { 任务: ListChecks, 分析: Search, 资料: FileText }
 export function ProjectBots(props: Props) {
   const host = useBotPort()
   const { visible, projects, initial, programs, folder } = props
+  const [groupEditor, setGroupEditor] = useState(false)
   const [modelEditor, setModelEditor] = useState<'new' | 'manage'>()
   const [picker, showTools] = useState<'' | 'create' | 'manage' | 'history'>('')
   const [hosts, setHosts] = useState<{ Agent: string; Path: string }[]>([])
@@ -464,7 +466,13 @@ export function ProjectBots(props: Props) {
     }
   }
   const control = (Action: string, Text = '', TaskID = '') =>
-    action('ControlBatch', { Action, Text, TaskID, BatchID: batch?.ID, Revision: batch?.Revision })
+    action('ControlBatch', {
+      Action,
+      Text,
+      TaskID,
+      BatchID: batch?.ID,
+      Revision: batch?.Revision,
+    })
   const splitDraft = (text: string) =>
     text.split('\n').reduce<[string[], string[]]>(
       (out, line) => {
@@ -544,7 +552,10 @@ export function ProjectBots(props: Props) {
       ...(batch &&
       selection.current?.batch === batch.ID &&
       selection.current.version === batch.Version
-        ? { Workers: selection.current.workers, Deferred: selection.current.deferred }
+        ? {
+            Workers: selection.current.workers,
+            Deferred: selection.current.deferred,
+          }
         : {}),
       Program: workers[key] || programs[0] || candidate[0] || '',
       Text: !text.trim() ? message : local.join('\n'),
@@ -699,6 +710,15 @@ export function ProjectBots(props: Props) {
             >
               {bot && (
                 <>
+                  <button
+                    onClick={() => {
+                      expand(false)
+                      setGroupEditor(true)
+                    }}
+                  >
+                    <Layers size={16} />
+                    <span>子会话收纳</span>
+                  </button>
                   <button
                     onClick={() => {
                       expand(false)
@@ -980,7 +1000,11 @@ export function ProjectBots(props: Props) {
                 value={workers[key] ?? ''}
                 items={[
                   { id: 'codex', value: '', label: '子 Agent · 自动' },
-                  ...options.map(({ label, value }) => ({ id: 'codex', value, label })),
+                  ...options.map(({ label, value }) => ({
+                    id: 'codex',
+                    value,
+                    label,
+                  })),
                   ...candidate.map((value) => ({ id: value, value })),
                 ]}
                 busy={busy}
@@ -1082,7 +1106,12 @@ export function ProjectBots(props: Props) {
                   )
                 })}
                 <button
-                  onClick={() => edit({ ...form, Examples: [...form.Examples, emptyExample()] })}
+                  onClick={() =>
+                    edit({
+                      ...form,
+                      Examples: [...form.Examples, emptyExample()],
+                    })
+                  }
                 >
                   添加示例
                 </button>
@@ -1106,7 +1135,11 @@ export function ProjectBots(props: Props) {
                       value={form.ProjectID}
                       options={projects
                         .filter((p) => p.Available)
-                        .map((p) => ({ value: p.ID, label: p.Name, description: p.Directory }))}
+                        .map((p) => ({
+                          value: p.ID,
+                          label: p.Name,
+                          description: p.Directory,
+                        }))}
                       busy={busy}
                       select={(ProjectID) => edit({ ...form, ProjectID, Tools: [] })}
                     />
@@ -1131,6 +1164,11 @@ export function ProjectBots(props: Props) {
                     />
                   </div>
                 </div>
+                <GroupPreference
+                  enabled={!!form.NativeGroup}
+                  busy={busy}
+                  change={(NativeGroup) => edit({ ...form, NativeGroup })}
+                />
                 <div className="review-row">
                   任务并发数
                   <Dropdown
@@ -1185,7 +1223,10 @@ export function ProjectBots(props: Props) {
                     <textarea
                       value={form[role].Prompt}
                       onChange={(e) =>
-                        edit({ ...form, [role]: { ...form[role], Prompt: e.target.value } })
+                        edit({
+                          ...form,
+                          [role]: { ...form[role], Prompt: e.target.value },
+                        })
                       }
                     />
                   </label>
@@ -1243,6 +1284,16 @@ export function ProjectBots(props: Props) {
             edit({ ...form, ...selection })
             setModelEditor(undefined)
           }}
+        />
+      )}
+      {groupEditor && bot && (
+        <BotGroups
+          key={bot.ID}
+          bot={bot}
+          sessions={props.sessions}
+          close={() => setGroupEditor(false)}
+          visit={props.pick}
+          saved={(updated) => list((rows) => rows.map((b) => (b.ID === updated.ID ? updated : b)))}
         />
       )}
       {modelEditor === 'manage' && bot && (

@@ -333,6 +333,7 @@ func (s *Service) codexCommand(c Command, a *session, info agent.Installation, s
 					return "", stale
 				}
 				a.TaskID = t.ID
+				s.bindBotGroup(a, batch)
 				a.materialAnalysis = t.Mode == "read" && t.MaterialOnly
 				if batch.Contract == 1 && info.Features.WorkerTools && batch.permits(*t) && !t.MaterialOnly {
 					a.WorkerAccess = t.Mandate.ID

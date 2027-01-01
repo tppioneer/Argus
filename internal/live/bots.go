@@ -17,6 +17,7 @@ type BotExample struct {
 	Hidden            bool
 }
 type ProjectBot struct {
+	NativeGroup                  bool                `json:",omitempty"`
 	HostModel                    string              `json:",omitempty"`
 	WorkerPools                  map[string][]string `json:",omitempty"`
 	HostAgent                    string              `json:",omitempty"`

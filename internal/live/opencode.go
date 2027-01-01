@@ -122,6 +122,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			a.Title = t.Title
 			a.BatchID = batch.ID
 			a.TaskID = t.ID
+			s.bindBotGroup(a, batch)
 			if batch.Contract == 1 && info.Features.WorkerTools && !t.MaterialOnly {
 				a.WorkerAccess = t.Mandate.ID
 				a.WorkerWrite = t.Mode != "read" && t.Lease != nil && t.Lease.State == "ready"

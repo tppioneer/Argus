@@ -10,6 +10,7 @@ export type BotToolService = {
   Tools: { Name: string; Title: string; Description: string }[]
 }
 export type ProjectBot = {
+  NativeGroup?: boolean
   HostAgent?: string
   HostModel?: string
   WorkerPools?: Record<string, string[]>
@@ -38,6 +39,7 @@ export const newBot = (project: string, program: string): ProjectBot => ({
   ID: '',
   Name: '',
   Limit: 3,
+  NativeGroup: true,
   ProjectID: project,
   Program: program,
   Revision: 0,

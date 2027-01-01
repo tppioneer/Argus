@@ -226,7 +226,7 @@ export function LiveProjects({
   }
 
   const [editing, edit] = useState<LiveProject>()
-  const pinned = sessions.filter((s) => !s.Archived && s.Pinned)
+  const pinned = sessions.filter((s) => !s.Archived && !s.BotOwner && s.Pinned)
   const indexedPins = projects
     .filter((p) => !p.Hidden)
     .flatMap((p) =>
@@ -263,7 +263,7 @@ export function LiveProjects({
           const attention = (s: LiveSession) =>
             !!s.ExecutionID || waiting.has(s.ID) || !!s.Queue?.length
           const recent = projectEntries(p.ID, sessions, sync.rows).filter(
-            (r) => !(r.local ? r.local.Pinned : r.meta?.Pinned),
+            (r) => !(r.local ? r.local.Pinned || r.local.BotOwner : r.meta?.Pinned),
           )
           if (
             p.Hidden &&

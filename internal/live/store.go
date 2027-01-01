@@ -44,6 +44,8 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	BotOwner, GroupState, GroupContainer, GroupScope                                              string           `json:",omitempty"`
+	GroupEnabled                                                                                  bool             `json:",omitempty"`
 	SteerOnEnter                                                                                  bool             `json:",omitempty"`
 	InstallAdvice                                                                                 bool             `json:",omitempty"`
 	RenameSpace                                                                                   string           `json:",omitempty"`
@@ -154,6 +156,7 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	groupMu          sync.Mutex
 	helpers          map[string]*projectHelper
 	notifyHelper     func(string)
 	closeHelper      func()
@@ -331,7 +334,7 @@ func (s *Service) load() error {
 	if path, err := filepath.EvalSymlinks(s.directory); err == nil && samePath(path, s.directory) {
 		s.directory = path
 	}
-	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 21, migrateLive)
+	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 22, migrateLive)
 	if err != nil {
 		return err
 	}
@@ -567,6 +570,9 @@ func (s *Service) commitSession(a *session, c *Command, unlinkBoard string) (err
 		return err
 	}
 	if _, err = tx.Exec("INSERT INTO live_sessions VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,seq=excluded.seq", a.ID, string(encode(a.Session)), n); err != nil {
+		return err
+	}
+	if err = a.persistGroup(tx); err != nil {
 		return err
 	}
 	if c != nil {

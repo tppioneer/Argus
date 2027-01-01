@@ -109,6 +109,8 @@ export type LiveSession = {
   TaskBranch: string
   Workspace: string
   TaskID: string
+  BotOwner?: string
+  GroupState?: string
   Changes: ChangeRecord[] | null
   Decisions: LiveDecision[] | null
   Seq: number
