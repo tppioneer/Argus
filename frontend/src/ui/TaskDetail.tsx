@@ -166,7 +166,6 @@ export function TaskDetail({
               <Dropdown
                 heading="本次任务"
                 label="接手 Agent"
-                placement="floating"
                 busy={busy}
                 options={agents.map((value) => ({ value, label: title(value) }))}
                 prefix={<AgentIcon id={agent} />}
@@ -182,7 +181,6 @@ export function TaskDetail({
               <Dropdown
                 heading="本次任务"
                 label="接手模型"
-                placement="floating"
                 busy={busy || !models}
                 options={[
                   { value: '', label: '沿用 Agent 设置' },

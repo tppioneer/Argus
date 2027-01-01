@@ -54,7 +54,6 @@ function ModelChoice({
 }) {
   return (
     <Dropdown
-      placement="floating"
       label="主控模型"
       heading={live ? '主控模型 · 本 Bot 后续调用' : '主控模型'}
       busy={busy || !rows}
@@ -199,7 +198,6 @@ export function BotModels({
               {hosts ? (
                 <Dropdown
                   label="主控 Agent"
-                  placement="floating"
                   heading="本机 Agent"
                   options={hosts}
                   busy={saving}
@@ -237,7 +235,6 @@ export function BotModels({
             <div>
               默认执行 Agent
               <Dropdown
-                placement="floating"
                 label="默认执行 Agent"
                 heading="子任务执行者"
                 prefix={worker ? null : <CornerDownRight size={15} />}
@@ -260,7 +257,6 @@ export function BotModels({
             <div>
               子任务模型
               <Dropdown
-                placement="floating"
                 label="子任务模型"
                 heading="模型策略"
                 value={policy}
@@ -282,7 +278,6 @@ export function BotModels({
             <div className="exec-single">
               {title(agent)} 的模型
               <Dropdown
-                placement="floating"
                 label="固定模型"
                 heading="仅使用所选模型"
                 value={fixed}
