@@ -54,7 +54,7 @@ func (s *Service) rememberGroup(g botGroup) error {
 func (g botGroup) marker() string {
 	return digest(encode([]string{"argus-bot", g.bot, g.agent, g.scope}))
 }
-func (s *Service) SetBotGrouping(id string, revision int, enabled bool) (ProjectBot, error) {
+func (s *Service) setBotGrouping(id string, revision int, enabled bool) (ProjectBot, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || s.broken {

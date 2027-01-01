@@ -190,7 +190,7 @@ func codexWorkerScenario(t *testing.T, image string, automatic bool) {
 			}
 			member = stored
 			if !automatic {
-				updated, e := s.SetBotGrouping(bot.ID, bot.Revision, true)
+				updated, e := s.setBotGrouping(bot.ID, bot.Revision, true)
 				if e != nil {
 					t.Fatal(e)
 				}

@@ -80,7 +80,11 @@ func (s *Service) ProjectBots() ([]ProjectBot, error) {
 	return out, rows.Err()
 }
 func (s *Service) SaveBot(input ProjectBot) (ProjectBot, error) {
+	return s.saveBot(input, nil)
+}
+func (s *Service) saveBot(input ProjectBot, work *WorkScope) (ProjectBot, error) {
 	if input.Revision == 0 {
+		input.NativeGroup = true
 		info, err := s.InspectAgent(input.hostID(), input.Program, false)
 		if err != nil || info.Path == "" || !controllerSupported(info.Agent, info.Version) || info.Agent == "codex" && (!info.Features.ReadOnly || !info.Features.Text) || info.Agent != "codex" && (!info.Usable() || !info.Features.WorkerTools) {
 			return ProjectBot{}, errors.New("请先在设置中核对主控 Agent 的连接与隔离能力")
@@ -152,6 +156,15 @@ func (s *Service) SaveBot(input ProjectBot) (ProjectBot, error) {
 	}
 	if input.Revision != 0 {
 		if err = tx.QueryRow("SELECT coalesce((SELECT board FROM bot_boards WHERE bot=?),'')", b.ID).Scan(&b.BoardID); err != nil {
+			return ProjectBot{}, err
+		}
+	}
+	if work != nil {
+		topic := uid()
+		if _, err = tx.Exec("INSERT INTO bot_conversations(id,bot,title) VALUES(?,?,?)", topic, b.ID, "主动工作"); err != nil {
+			return ProjectBot{}, err
+		}
+		if err = storeWork(tx, b.ID, topic, 1, *work); err != nil {
 			return ProjectBot{}, err
 		}
 	}

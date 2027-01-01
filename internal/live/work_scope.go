@@ -167,3 +167,112 @@ func (s *Service) BotWork(bot string) (WorkView, error) {
 	}
 	return v, rows.Err()
 }
+
+type WorkRequest struct {
+	Bot      ProjectBot
+	Config   WorkConfig
+	Key      string
+	Revision int
+}
+
+func (s *Service) CreateWorkingBot(req WorkRequest) (ProjectBot, error) {
+	if req.Bot.Revision != 0 || req.Revision != 0 {
+		return ProjectBot{}, stale
+	}
+	w, e := s.PreviewBotWork(req.Bot, req.Config)
+	if e != nil {
+		return ProjectBot{}, e
+	}
+	if w.Key != req.Key {
+		return ProjectBot{}, toolChanged
+	}
+	// User turns can use the same read-only tools, never the reply action.
+	req.Bot.Tools = nil
+	for _, name := range w.Readers {
+		req.Bot.Tools = append(req.Bot.Tools, BotTool{w.Server, name, w.Source})
+	}
+	return s.saveBot(req.Bot, &w)
+}
+
+func storeWork(tx *sql.Tx, id, topic string, revision int, w WorkScope) error {
+	raw := string(encode(w))
+	if _, e := tx.Exec("INSERT INTO bot_scopes VALUES(?,?,?)", id, revision, raw); e != nil {
+		return e
+	}
+	r, e := tx.Exec(`INSERT INTO bot_policies(bot,revision,topic,state,due,data) VALUES(?,?,?,'active',?,?)
+ ON CONFLICT(bot) DO UPDATE SET revision=excluded.revision,state='active',due=excluded.due,data=excluded.data
+ WHERE revision=excluded.revision-1 AND lease=''`, id, revision, topic, time.Now().UnixMilli(), raw)
+	if e != nil {
+		return e
+	}
+	if n, _ := r.RowsAffected(); n != 1 {
+		return stale
+	}
+	return nil
+}
+
+func (s *Service) UpdateBotWork(req WorkRequest) error {
+	s.mu.Lock()
+	b, e := s.bot(req.Bot.ID)
+	s.mu.Unlock()
+	if e != nil || b.Revision != req.Bot.Revision {
+		return stale
+	}
+	w, e := s.PreviewBotWork(b, req.Config)
+	if e != nil {
+		return e
+	}
+	if req.Key != w.Key {
+		return toolChanged
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now, e := s.bot(b.ID)
+	if e != nil || now.Revision != b.Revision {
+		return stale
+	}
+	v, e := workView(s.db, b.ID)
+	if e != nil || v.Revision != req.Revision || v.Checking {
+		return stale
+	}
+	tx, e := s.db.Begin()
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback()
+	if e = storeWork(tx, b.ID, v.Topic, v.Revision+1, w); e != nil {
+		return e
+	}
+	if v.Scope.Server != w.Server || v.Scope.Catalog != w.Catalog {
+		return toolChanged
+	}
+	if _, e = tx.Exec("UPDATE bot_ownership SET scope=? WHERE bot=? AND scope=? AND state='watch' AND ? AND ? AND ?", w.Key, b.ID, v.Scope.Key, v.Scope.Branch == w.Branch, v.Scope.Origin == w.Origin, w.Level == "mr"); e != nil {
+		return e
+	}
+	return tx.Commit()
+}
+
+func (s *Service) ControlBotWork(bot string, revision int, action string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	v, e := workView(s.db, bot)
+	if e != nil || v.Revision != revision || v.State == "revoked" {
+		return stale
+	}
+	switch action {
+	case "pause":
+		v.State = "paused"
+	case "resume", "check":
+		if action == "check" && (v.State != "active" || v.Checking) {
+			return stale
+		}
+		v.State = "active"
+		v.Due = time.Now().UnixMilli()
+	case "revoke":
+		v.State = "revoked"
+	default:
+		return stale
+	}
+	_, e = s.db.Exec("UPDATE bot_policies SET state=?,due=?,revision=revision+1 WHERE bot=? AND revision=?", v.State, v.Due, bot, revision)
+	return e
+}
