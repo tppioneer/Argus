@@ -125,6 +125,7 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	restoreTask                                                 *Batch
 	coordination                                                *coordination
 	AssistantRefs                                               *DraftEvidence `json:",omitempty"`
 	analysis                                                    *assistantRun
@@ -209,6 +210,7 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	workerCalls   int
 	analysis      *assistantRun
 	inputCommands []inputCommand
 	toolStatus    []sessionTool

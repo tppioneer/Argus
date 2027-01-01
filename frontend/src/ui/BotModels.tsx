@@ -1,187 +1,367 @@
 import { useDirectory } from '../client/directory.js'
-import { useEffect, useState } from 'react'
-import { Check, SlidersHorizontal } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import {
+  Check,
+  Layers,
+  MessagesSquare,
+  Minus,
+  Plus,
+  RefreshCw,
+  ChevronRight,
+  CornerDownRight,
+} from 'lucide-react'
 import { agentNames } from '../client/extensions.js'
-import type { ProjectBot } from '../client/projectBots.js'
+import type { ProjectBot, WorkerBinding } from '../client/projectBots.js'
 import { useBotPort } from './BotPort.js'
 import { Dialog } from './Controls.js'
-import { Dropdown } from './Dropdown.js'
+import { Dropdown, type Option } from './Dropdown.js'
+import { AgentIcon } from './Agent.js'
+import './execution.css'
 
-type Selection = Pick<ProjectBot, 'HostModel' | 'WorkerPools'>
-
-export function BotModels({
-  bot,
-  channels,
-  close,
-  save,
-}: {
-  bot: ProjectBot
-  channels: string[]
-  close: () => void
-  save: (selection: Selection) => Promise<void>
-}) {
+const title = (id: string) => agentNames[id] || id
+export function useChoices(agent: string, path: string) {
   const host = useBotPort()
-  const owner = bot.HostAgent || 'codex'
-  const [pinned, pin] = useState(bot.HostModel || '')
-  const [pools, change] = useState(bot.WorkerPools ?? {})
-  const { product } = useDirectory()
-  const [selected, choose] = useState(product(owner))
-  const [saving, busy] = useState(false)
-  const [error, report] = useState('')
-  const [inventory, update] = useState<Record<string, string[] | null>>({})
-  const products = [...new Set([product(owner), ...channels.map(product), ...Object.keys(pools)])]
-  const worker =
-    selected === 'opencode' && channels.includes('opencode-acp') ? 'opencode-acp' : selected
-  const same = selected === product(owner)
-  const current = pools[selected] ?? []
-  const models = inventory[same ? 'host' : worker]
-  const choices = inventory.host ?? []
+  const [items, set] = useState<{ key: string; rows: string[] }>()
+  const key = agent + '|' + path
   useEffect(() => {
+    if (!agent) return
     let live = true
-    function load(key: string, agent: string, path: string) {
-      if (inventory[key] !== undefined) return
-      host<string[]>('BotModelChoices', agent, path)
-        .then((rows) => {
-          if (live) update((old) => ({ ...old, [key]: rows ?? [] }))
-        })
-        .catch(() => {
-          if (live) update((old) => ({ ...old, [key]: null }))
-        })
-    }
-    load('host', owner, bot.Program)
-    if (!same) load(worker, worker, '')
+    host<string[]>('BotModelChoices', agent, path)
+      .then((rows) => {
+        if (live) set({ key, rows: rows ?? [] })
+      })
+      .catch(() => {
+        if (live) set({ key, rows: [] })
+      })
     return () => {
       live = false
     }
-  }, [host, owner, bot.Program, worker, same])
-
-  function select(rows: string[]) {
+  }, [agent, path, host, key])
+  return items?.key === key ? items.rows : undefined
+}
+function ModelChoice({
+  rows,
+  value,
+  select,
+  busy,
+  live = false,
+}: {
+  rows?: string[]
+  value: string
+  select: (v: string) => void
+  busy: boolean
+  live?: boolean
+}) {
+  return (
+    <Dropdown
+      placement="floating"
+      label="主控模型"
+      heading={live ? '主控模型 · 本 Bot 后续调用' : '主控模型'}
+      busy={busy || !rows}
+      value={value}
+      options={[
+        { value: '', label: '沿用 Agent 设置' },
+        ...[...new Set([...(rows || []), ...(value ? [value] : [])])].map((m) => ({
+          value: m,
+          label: m,
+          disabled: !rows?.includes(m),
+        })),
+      ]}
+      select={select}
+    />
+  )
+}
+export function BotRecipient({
+  bot,
+  busy,
+  select,
+}: {
+  bot: ProjectBot
+  busy: boolean
+  select: (v: string) => void
+}) {
+  const id = bot.HostAgent || 'codex',
+    rows = useChoices(id, bot.Program)
+  return (
+    <div className="exec-recipient">
+      <small>主控</small>
+      <AgentIcon id={id} />
+      <b title={title(id)}>{title(id)}</b>
+      <ModelChoice rows={rows} value={bot.HostModel || ''} select={select} busy={busy} live />
+    </div>
+  )
+}
+export function ExecutionSummary({ bot, open }: { bot: ProjectBot; open: () => void }) {
+  const id = bot.HostAgent || 'codex',
+    w = bot.Binding?.Agent
+  return (
+    <button type="button" className="exec-summary" onClick={open} aria-label="执行配置">
+      <Layers size={19} />
+      <span>
+        <strong>执行配置</strong>
+        <small>
+          主控 <AgentIcon id={id} />
+          {title(id)}　执行 {w ? title(w) : '跟随主控'}　并发 {bot.Limit || 3}
+        </small>
+      </span>
+      <span>
+        设置 <ChevronRight size={14} />
+      </span>
+    </button>
+  )
+}
+export type ConfigSelection = Pick<
+  ProjectBot,
+  'HostAgent' | 'Program' | 'HostModel' | 'Binding' | 'WorkerPools' | 'Limit'
+>
+export function BotModels({
+  bot,
+  channels,
+  hosts,
+  close,
+  save,
+  proactive,
+}: {
+  bot: ProjectBot
+  channels: string[]
+  hosts?: (Option & { agent: string })[]
+  close: () => void
+  save: (s: ConfigSelection) => Promise<void>
+  proactive?: boolean
+}) {
+  const { product } = useDirectory()
+  const [owner, setOwner] = useState(bot.HostAgent || 'codex'),
+    [path, setPath] = useState(bot.Program),
+    [model, pin] = useState(bot.HostModel || '')
+  const [worker, choose] = useState(bot.Binding?.Agent || '')
+  const [limit, resize] = useState(bot.Limit || 3)
+  const [saving, busy] = useState(false),
+    [error, report] = useState('')
+  const agent = worker || owner,
+    key = product(agent)
+  const [pools, setPools] = useState(bot.WorkerPools || {})
+  const pool = pools[key] || []
+  const [policy, method] = useState(bot.Binding?.Policy || (pool.length ? 'rotate' : 'inherit'))
+  const [fixed, fix] = useState(bot.Binding?.Fixed || '')
+  const workerPath = worker ? (bot.Binding?.Agent === worker ? bot.Binding.Program : '') : path
+  const rows = useChoices(owner, path),
+    models = useChoices(agent, workerPath)
+  const available = [...new Set([...channels, owner, ...(worker ? [worker] : [])])]
+  function reset() {
+    method('inherit')
+    fix('')
+    report('')
+  }
+  async function finish() {
     const next = { ...pools }
-    if (rows.length) next[selected] = rows
-    else delete next[selected]
-    change(next)
+    if (policy !== 'rotate') delete next[key]
+    if (
+      (policy === 'fixed' && !models?.includes(fixed)) ||
+      (policy === 'rotate' && (!pool.length || pool.some((m) => !models?.includes(m))))
+    ) {
+      report('请从可用目录中选择子任务模型')
+      return
+    }
+    const Binding: WorkerBinding = {
+      Agent: worker,
+      Program: worker ? workerPath : '',
+      Policy: policy,
+      Fixed: policy === 'fixed' ? fixed : '',
+    }
+    busy(true)
+    try {
+      await save({
+        HostAgent: owner,
+        Program: path,
+        Binding,
+        HostModel: model,
+        WorkerPools: next,
+        Limit: limit,
+      })
+    } catch (e) {
+      report(String(e))
+    } finally {
+      busy(false)
+    }
   }
   return (
-    <Dialog title="Bot 模型设置" close={close} busy={saving}>
-      <div className="grant-editor">
-        <div className="grant-note">
-          <b>
-            <SlidersHorizontal size={16} />
-            {bot.Name || '新 Bot'} · {agentNames[owner]}
-          </b>
-          <div>
-            主控负责对话和汇总。子任务按所选模型的空闲程度分配，负载相同时依次轮询。已启用主动工作的
-            Bot 更改模型后需要重新核对工作范围。
+    <Dialog title="执行配置" close={close} busy={saving}>
+      <div className="exec-form">
+        <section>
+          <div className="exec-heading">
+            <MessagesSquare size={17} />
+            <b>主控</b>
+            <small>负责对话、分派和汇总</small>
           </div>
-        </div>
-        <div className="bot-pair">
-          <div>
-            主控模型
-            <Dropdown
-              label="主控模型"
-              heading="固定用于对话和汇总"
-              busy={saving}
-              value={pinned}
-              select={pin}
-              options={[
-                { value: '', label: '沿用 Agent 设置' },
-                ...[...new Set([...choices, ...(pinned ? [pinned] : [])])].map((value) => ({
-                  value,
-                  label: value,
-                  description:
-                    inventory.host !== undefined && !choices.includes(value)
-                      ? '待重新检测'
-                      : undefined,
-                })),
-              ]}
-            />
-          </div>
-          <div>
-            子 Agent
-            <Dropdown
-              label="子 Agent 轮询池"
-              heading="按 Agent 配置"
-              busy={saving}
-              value={selected}
-              select={choose}
-              options={products.map((value) => ({
-                value,
-                label: agentNames[value] ?? value,
-                description: pools[value]?.length
-                  ? '已选 ' + pools[value].length + ' 个模型'
-                  : '沿用 Agent 设置',
-              }))}
-            />
-          </div>
-        </div>
-        <div className="grant-list bot-model-list">
-          <section>
-            <div className="grant-head">
-              <b>{agentNames[selected]} · 子任务轮询池</b>
-              <span>{current.length ? '已选 ' + current.length + ' 项' : '沿用 Agent 设置'}</span>
-              {!!current.length && (
-                <button disabled={saving} onClick={() => select([])}>
-                  清空
-                </button>
+          <div className="bot-pair">
+            <div>
+              主控 Agent
+              {hosts ? (
+                <Dropdown
+                  label="主控 Agent"
+                  placement="floating"
+                  heading="本机 Agent"
+                  options={hosts}
+                  busy={saving}
+                  value={path}
+                  prefix={<AgentIcon id={owner} />}
+                  select={(v) => {
+                    const h = hosts.find((x) => x.value === v)
+                    if (!h) return
+                    setPath(v)
+                    setOwner(h.agent)
+                    pin('')
+                    if (!worker) reset()
+                  }}
+                />
+              ) : (
+                <div className="exec-owner">
+                  <AgentIcon id={owner} />
+                  {title(owner)}
+                </div>
               )}
             </div>
-            {models === undefined && <p>正在读取模型…</p>}
-            {models !== undefined && !models?.length && (
-              <p>暂无可选模型，请在「Agent 与模型」中检查接入。</p>
-            )}
-            {[...new Set([...(models ?? []), ...current])].map((name) => {
-              const checked = current.includes(name)
-              return (
-                <button
-                  key={name}
-                  className="grant-tool"
-                  role="checkbox"
-                  aria-checked={checked}
-                  disabled={saving}
-                  onClick={() =>
-                    select(checked ? current.filter((v) => v !== name) : [...current, name])
-                  }
-                >
-                  <span>{checked && <Check size={14} />}</span>
-                  <b>{name}</b>
-                  <small>
-                    {models !== undefined && !models?.includes(name)
-                      ? '待重新检测'
-                      : same && pinned === name
-                        ? '主控模型'
-                        : checked
-                          ? '顺序 ' + (current.indexOf(name) + 1)
-                          : ''}
-                  </small>
-                </button>
-              )
-            })}
-          </section>
-        </div>
-        <span className="grant-crumb">
-          每个 Agent 单独保存。清空后沿用该 Agent 设置。更改只影响后续分配。
-        </span>
+            <div>
+              主控模型
+              <ModelChoice value={model} select={pin} rows={rows} busy={saving} />
+            </div>
+          </div>
+        </section>
+        <section>
+          <div className="exec-heading">
+            <Layers size={17} />
+            <b>子任务</b>
+            <small>手动派发和主动接单共用</small>
+          </div>
+          <div className="bot-pair">
+            <div>
+              默认执行 Agent
+              <Dropdown
+                placement="floating"
+                label="默认执行 Agent"
+                heading="子任务执行者"
+                prefix={worker ? null : <CornerDownRight size={15} />}
+                value={worker}
+                busy={saving}
+                options={[
+                  { value: '', label: '跟随主控 Agent' },
+                  ...available.map((id) => ({
+                    value: id,
+                    label: title(id),
+                    icon: <AgentIcon id={id} />,
+                  })),
+                ]}
+                select={(v) => {
+                  choose(v)
+                  reset()
+                }}
+              />
+            </div>
+            <div>
+              子任务模型
+              <Dropdown
+                placement="floating"
+                label="子任务模型"
+                heading="模型策略"
+                value={policy}
+                busy={saving}
+                prefix={policy === 'rotate' ? <RefreshCw size={15} /> : null}
+                options={[
+                  { value: 'inherit', label: '沿用 Agent 设置' },
+                  { value: 'fixed', label: '固定模型' },
+                  { value: 'rotate', label: '自动轮询' },
+                ]}
+                select={(v) => {
+                  method(v)
+                  report('')
+                }}
+              />
+            </div>
+          </div>
+          {policy === 'fixed' ? (
+            <div className="exec-single">
+              {title(agent)} 的模型
+              <Dropdown
+                placement="floating"
+                label="固定模型"
+                heading="仅使用所选模型"
+                value={fixed}
+                busy={saving || !models?.length}
+                options={(models || []).map((value) => ({ value, label: value }))}
+                select={fix}
+              />
+            </div>
+          ) : policy === 'rotate' ? (
+            <>
+              <div className="exec-count">
+                {title(agent)} 的模型池
+                <small>
+                  已选 {pool.length} / {models?.length || 0}
+                </small>
+              </div>
+              <div className="exec-pool">
+                {[...new Set([...(models || []), ...pool])].map((m) => (
+                  <button
+                    key={m}
+                    role="checkbox"
+                    aria-checked={pool.includes(m)}
+                    disabled={saving}
+                    onClick={() =>
+                      setPools({
+                        ...pools,
+                        [key]: pool.includes(m) ? pool.filter((x) => x !== m) : [...pool, m],
+                      })
+                    }
+                  >
+                    <i>{pool.includes(m) && <Check size={13} />}</i>
+                    {m}
+                    {!models?.includes(m) && ' · 不可用'}
+                  </button>
+                ))}
+              </div>
+              <small>优先分配给占用会话较少的模型，负载相同时依次轮询。</small>
+            </>
+          ) : (
+            <p>子任务由 {title(agent)} 执行，使用该 Agent 的默认模型设置。</p>
+          )}
+          {policy !== 'inherit' && !models?.length && (
+            <small>{models ? '暂无可选模型，请检查 Agent 接入。' : '正在读取模型…'}</small>
+          )}
+        </section>
+        <section className="grant-summary exec-count">
+          <Layers size={18} />
+          <div>
+            最大并发数<small>此 Bot 最多同时执行 {limit} 项子任务，其余排队。</small>
+          </div>
+          <div className="exec-step">
+            <button
+              aria-label="减少并发"
+              disabled={saving || limit <= 1}
+              onClick={() => resize(limit - 1)}
+            >
+              <Minus size={14} />
+            </button>
+            {limit}
+            <button
+              aria-label="增加并发"
+              disabled={saving || limit >= 8}
+              onClick={() => resize(limit + 1)}
+            >
+              <Plus size={14} />
+            </button>
+          </div>
+        </section>
+        {!hosts && (
+          <small>已派发任务保留原配置。{proactive ? '修改接收方需核对主动工作范围。' : ''}</small>
+        )}
         {error && <p role="alert">{error}</p>}
       </div>
-      <div className="review-actions grant-footer">
+      <div className="review-actions">
         <button disabled={saving} onClick={close}>
           取消
         </button>
-        <button
-          className="primary"
-          disabled={saving}
-          onClick={async () => {
-            busy(true)
-            try {
-              await save({ HostModel: pinned, WorkerPools: pools })
-            } catch (e) {
-              report(String(e))
-            } finally {
-              busy(false)
-            }
-          }}
-        >
-          {bot.ID ? '保存更改' : '完成选择'}
+        <button className="primary" disabled={saving} onClick={finish}>
+          {hosts ? '完成' : proactive ? '下一步' : '保存更改'}
         </button>
       </div>
     </Dialog>

@@ -9,7 +9,9 @@ export type BotToolService = {
   Issue: string
   Tools: { Name: string; Title: string; Description: string }[]
 }
+export type WorkerBinding = { Agent: string; Program: string; Policy: string; Fixed: string }
 export type ProjectBot = {
+  Binding?: WorkerBinding
   NativeGroup?: boolean
   HostAgent?: string
   HostModel?: string
@@ -47,12 +49,42 @@ export const newBot = (project: string, program: string): ProjectBot => ({
   Worker: { MCP: '', Prompt: '依据本项授权处理，分别说明实际改动、验证结果和未验证内容。' },
   Examples: [
     emptyExample('拆分问题单', '并行分析 DTS 25761008、25761021、25761036、25761042，仅给建议。'),
-    { ...emptyExample('批量检视', '分别检视 MR !128 和 !132，按风险排序，先不要提交意见。'), Icon: '分析' },
-    { ...emptyExample('文档任务', '读取 docs/排查清单.md，按问题拆分任务并汇总结果。'), Icon: '资料' },
+    {
+      ...emptyExample('批量检视', '分别检视 MR !128 和 !132，按风险排序，先不要提交意见。'),
+      Icon: '分析',
+    },
+    {
+      ...emptyExample('文档任务', '读取 docs/排查清单.md，按问题拆分任务并汇总结果。'),
+      Icon: '资料',
+    },
   ],
 })
 export type BotTask = {
-  Ticket?: { ID: string; Goal: string; State: string; Waiting: string; Evidence: string; Revision: number }
+  CanTransfer?: boolean
+  Continuation?: string
+  Readback?: string
+  MaterialOnly?: boolean
+  Once?: { Agent: string; IntentRef: string; Quote: string; Confirmed: boolean }
+  Handoff?: {
+    ID: string
+    Stage: string
+    Session: string
+    From: string
+    OldModel: string
+    Agent: string
+    Model: string
+    Note: string
+    Record: string
+  }
+  Routing?: { Agent: string; Fixed?: string; Models?: string[] }
+  Ticket?: {
+    ID: string
+    Goal: string
+    State: string
+    Waiting: string
+    Evidence: string
+    Revision: number
+  }
   Stage?: string
   Review?: {
     Edited?: boolean
@@ -189,7 +221,7 @@ export type BotMessage = {
   }[]
 }
 export type Conversation = {
- Turn?:string
+  Turn?: string
   ID: string
   BotID: string
   Title: string

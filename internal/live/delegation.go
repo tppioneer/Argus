@@ -27,6 +27,13 @@ func (a *session) bindWorker(tx *sql.Tx, b *Batch) error {
 		}
 		t.Agent, t.Program = agent, path
 		t.Attempt = b.attempt(*t)
+		if h := t.Handoff; h != nil {
+			if h.Stage == "queued" {
+				h.Stage = "transferred"
+			} else if h.Stage == "restoring" {
+				h.Stage = "restored"
+			}
+		}
 		if t.Mandate != nil {
 			t.Context = &TaskContext{MandateID: t.Mandate.ID, Attempt: t.Attempt, ExecutionID: t.ExecutionID, SessionID: t.SessionID, Agent: t.Agent, Model: a.Model, Thread: a.Thread, Workspace: a.Workspace, Baseline: t.Mandate.Baseline}
 			if t.Lease != nil {
@@ -114,6 +121,9 @@ func (s *Service) taskChoice(c BatchAction) (Batch, error) {
 	}
 	for i := range b.Tasks {
 		t := &b.Tasks[i]
+		if t.ID == c.TaskID && t.Handoff != nil && c.Action != "recheck" && c.Action != "cancel" {
+			return Batch{}, stale
+		}
 		if t.ID != c.TaskID || t.SessionID != "" || t.ExecutionID != "" || t.State != "unavailable" && t.State != "ready" {
 			continue
 		}
@@ -143,6 +153,9 @@ func (s *Service) taskChoice(c BatchAction) (Batch, error) {
 				return Batch{}, stale
 			}
 			t.Agent, t.Program, t.State = agent, installations[0].Path, "ready"
+			if c.Action != "recheck" {
+				t.Routing = &TaskRouting{Agent: agent, Program: t.Program}
+			}
 			b.grantTask(t, []string{t.ID}, c.Action, uid())
 		}
 		s.mu.Lock()
@@ -188,6 +201,10 @@ func (s *Service) taskProjection(rows []Batch) {
 			if t.State == "running" {
 				active++
 				if a := s.sessions[t.SessionID]; a != nil && a.ExecutionID == t.ExecutionID {
+					t.CanTransfer = b.Contract == 1 && b.State == "running" && t.Attempt != "" && !t.transferring() && t.Readback == "" && t.Continuation == "" && !a.waiting() && len(a.Queue) == 0 && a.State == "running" && a.Turn != "" && (external(t.Agent) && a.checkCancel != nil || !external(t.Agent) && a.Installation.Features.Interrupt)
+					if t.Context != nil {
+						t.Context.Model = a.Model
+					}
 					t.Stage = map[string]string{"connecting": "正在连接", "starting": "正在发送", "running": "执行中", "waiting_model": "已入队"}[a.State]
 					if a.State == "starting" && a.link != nil && a.link.submitted != "" {
 						if idx, ok := a.index[a.link.submitted]; ok && a.Items[idx].ExecutionID == t.ExecutionID {

@@ -29,6 +29,9 @@ func boardDecisionChanged(previous, next Batch) bool {
 			ids = append(ids, b.ReadScope.ID)
 		}
 		for _, t := range b.Tasks {
+			if id, _ := b.taskDecision(t); id != "" {
+				ids = append(ids, id)
+			}
 			if t.Rule != nil && t.Rule.State == "pending" {
 				ids = append(ids, t.Rule.ID)
 			}
@@ -170,6 +173,43 @@ func (s *Service) botBoard(board, selected string, details bool) (BotBoardView, 
 		return v, e
 	}
 	goals.Close()
+	// A replacement session is a new attempt of the same task, not another card.
+	superseded := map[string]bool{}
+	waiting := map[string]string{}
+	moves, e := s.db.Query(`SELECT json_extract(t.value,'$.SessionID'),json_extract(t.value,'$.Previous'),json_extract(t.value,'$.Handoff.Stage') FROM bot_batches b JOIN json_each(b.data,'$.Tasks') t WHERE b.bot=(SELECT bot FROM bot_boards WHERE board=?) AND json_extract(t.value,'$.Handoff.ID') IS NOT NULL`, board)
+	if e != nil {
+		return v, e
+	}
+	defer moves.Close()
+	for moves.Next() {
+		var id, stage string
+		var prev []byte
+		if e = moves.Scan(&id, &prev, &stage); e != nil {
+			return v, e
+		}
+		var ids []string
+		if len(prev) > 0 {
+			if e = json.Unmarshal(prev, &ids); e != nil {
+				return v, e
+			}
+		}
+		for _, sid := range ids {
+			if sid != id {
+				superseded[sid] = true
+			}
+		}
+		if stage == "review" {
+			waiting[id] = "待确认移交"
+		}
+		if (stage == "queued" || stage == "restoring") && id == "" && len(ids) > 0 {
+			prior := ids[len(ids)-1]
+			delete(superseded, prior)
+			waiting[prior] = "等待执行名额"
+		}
+	}
+	if e = moves.Err(); e != nil {
+		return v, e
+	}
 	projectCard := func(a *session, c BoardCard) BoardCard {
 		if info, ok := tickets[[2]string{a.BatchID, a.TaskID}]; ok {
 			c.Outcome = &info
@@ -177,6 +217,10 @@ func (s *Service) botBoard(board, selected string, details bool) (BotBoardView, 
 				c.Group = "wait"
 				c.Summary = info.Waiting
 			}
+		}
+		if msg := waiting[a.ID]; msg != "" {
+			c.Group = "wait"
+			c.Summary = msg
 		}
 		return c
 	}
@@ -189,7 +233,7 @@ func (s *Service) botBoard(board, selected string, details bool) (BotBoardView, 
 	seen := map[string]bool{}
 	for _, sid := range s.order {
 		a := s.sessions[sid]
-		if a == nil || a.Planner || a.TaskID == "" || a.Archived || a.Removed || a.Detached || a.SourceArchived || projects[a.ProjectID] == "" || seen[sid] {
+		if a == nil || a.Planner || a.TaskID == "" || a.Archived || a.Removed || a.Detached || a.SourceArchived || projects[a.ProjectID] == "" || seen[sid] || superseded[sid] {
 			continue
 		}
 		t := byBatch[a.BatchID]

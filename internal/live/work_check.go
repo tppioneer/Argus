@@ -73,8 +73,11 @@ func (s *Service) scheduleWork(now int64) {
 		if e != nil {
 			continue
 		}
+		pref, pe := s.preferences()
+		route := bot.routing(v.Scope.Worker, v.Scope.Program)
+		route.inherit(pref)
 		p, e := s.botProject(bot.ProjectID)
-		if e != nil || digest(encode([]string{p.ID, p.key, p.Directory})) != v.Scope.Repository || workRecipient(bot) != v.Scope.Recipient {
+		if e != nil || pe != nil || v.Scope.Routing != nil && digest(encode(v.Scope.Routing)) != digest(encode(route)) || digest(encode([]string{p.ID, p.key, p.Directory})) != v.Scope.Repository || workRecipient(bot) != v.Scope.Recipient {
 			s.db.Exec("UPDATE bot_policies SET state='review' WHERE bot=?", id)
 			continue
 		}

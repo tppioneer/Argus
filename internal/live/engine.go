@@ -195,7 +195,12 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			return "", stale
 		}
 	}
-	if a != nil && a.TaskID != "" && (c.Action == "send" || c.Action == "steer" || c.Action == "enqueue") {
+	if b := c.restoreTask; b != nil {
+		t := b.Tasks[b.launch-1]
+		if a == nil || a.BatchID != b.ID || a.ID != t.SessionID || t.Handoff == nil || t.Handoff.Stage != "restoring" || t.Handoff.Session != a.ID || a.State != "ready" || a.Model != t.Handoff.OldModel || a.ModelChoice != "" || !b.eligible(t) || !s.claimValid(*b) || !a.validTree() || a.PendingNative || a.waiting() || a.workerCalls != 0 || a.Thread == "" {
+			return "", stale
+		}
+	} else if a != nil && a.TaskID != "" && (c.Action == "send" || c.Action == "steer" || c.Action == "enqueue") {
 		if c.EditPath == "" {
 			if err := s.reviewWorker(a, c); err != nil {
 				return "", err
@@ -466,7 +471,12 @@ func (s *Service) codexCommand(c Command, a *session, info agent.Installation, s
 			}
 			return "", err
 		}
-		if a.TaskID != "" && change.Path == "" {
+		if b := c.restoreTask; b != nil {
+			a.initialBatch = b
+			b.Tasks[b.launch-1].ExecutionID = it.ExecutionID
+			b.Tasks[b.launch-1].State = "running"
+			it.Assignment = b.dispatchCard()
+		} else if a.TaskID != "" && change.Path == "" {
 			b, e := s.linkAfterReply(a, it.ExecutionID, c.correction)
 			if e != nil {
 				return "", e

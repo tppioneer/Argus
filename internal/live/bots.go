@@ -17,6 +17,7 @@ type BotExample struct {
 	Hidden            bool
 }
 type ProjectBot struct {
+	Binding                      WorkerBinding
 	NativeGroup                  bool                `json:",omitempty"`
 	HostModel                    string              `json:",omitempty"`
 	WorkerPools                  map[string][]string `json:",omitempty"`
@@ -93,6 +94,9 @@ func (s *Service) saveBot(input ProjectBot, work *WorkScope) (ProjectBot, error)
 			return ProjectBot{}, err
 		}
 		input.Program = info.Path
+		if err = s.resolveBinding(&input); err != nil {
+			return ProjectBot{}, err
+		}
 		input.ToolRevision = 1
 		input.Host.MCP = ""
 		if _, err := input.allowed(); err != nil {

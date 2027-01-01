@@ -187,17 +187,6 @@ dialog[open]:has(> .grant-editor) {
   min-width: 0;
   flex: 1;
 }
-.bot-editor .bot-task-limit {
-  overflow: visible;
-  margin: 14px 0;
-}
-.bot-task-limit .dropdown-trigger {
-  min-height: 32px;
-  height: 32px;
-  width: 70px;
-  justify-content: space-between;
-  padding: 0 10px;
-}
 .bot-editor details .review-row > button {
   flex: 1;
   justify-content: center;
@@ -252,7 +241,4 @@ dialog[open]:has(> .grant-editor) {
 }
 .bot-model-list {
   max-height: 38vh;
-}
-.bot-task-limit > .dropdown {
-  margin-left: auto;
 }

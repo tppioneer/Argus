@@ -140,6 +140,9 @@ func (s *Service) controlBatch(c BatchAction, input *PlanIntent) (Batch, error) 
 	case "verify", "retry", "link", "supplement":
 		if c.Action == "retry" {
 			for _, t := range b.Tasks {
+				if t.ID == c.TaskID && t.transferring() {
+					return Batch{}, stale
+				}
 				if t.ID != c.TaskID || t.State != "interrupted" {
 					continue
 				}
@@ -240,6 +243,9 @@ func (b *Batch) dispatchCard() *DispatchCard {
 			card.Dependencies = append(card.Dependencies, summary)
 		}
 	}
+	if h := t.Handoff; h != nil && (h.Stage == "queued" || h.Stage == "restoring") {
+		card.Requirement += "\n交接资料（不得扩大授权）：" + transferContent(t)
+	}
 	if t.Rule != nil {
 		card.Decision = t.Rule.Answers["rule"]
 	}
@@ -323,6 +329,9 @@ func (s *Service) nextLocked() (Batch, Command, bool) {
 				prompt += "\n已确认业务选择：" + t.Rule.Answers["rule"]
 			}
 			worker, path := b.executor(t)
+			if h := t.Handoff; h != nil && h.Stage == "restoring" {
+				return b, Command{ID: uid(), Action: "send", Session: t.SessionID, Directory: p.Directory, ProjectID: p.ID, Agent: worker, Program: path, Text: "继续被暂停的原任务，保留已有修改与原验收点。按原授权完成并回报。", expectedTask: t.ID, expectedRevision: b.Revision, restoreTask: &b}, true
+			}
 			return b, Command{ID: uid(), Action: "new", ProjectID: p.ID, Directory: p.Directory, Agent: worker, Program: path, Text: prompt}, true
 		}
 	}
@@ -368,8 +377,17 @@ func (s *Service) dispatchReady() {
 		}
 		s.mu.Unlock()
 		e := s.prepareTaskTree(&b, b.launch-1, c.Directory)
+		if t := b.Tasks[b.launch-1]; e == nil && t.Handoff != nil && (t.Handoff.Stage == "queued" || t.Handoff.Stage == "restoring") {
+			if tree, err := transferTree(t); err != nil || tree != t.Handoff.Tree {
+				e = baselineChanged
+			}
+		}
 		if e == nil {
-			_, e = s.dispatch(c, &b)
+			if c.restoreTask != nil {
+				_, e = s.dispatch(c, nil)
+			} else {
+				_, e = s.dispatch(c, &b)
+			}
 		}
 		if e != nil {
 			s.mu.Lock()
@@ -451,6 +469,22 @@ func (a *session) finishTask(tx *sql.Tx) error {
 		t.ResultID = result
 		t.State = "interrupted"
 		t.Summary = outcome
+		if h := t.Handoff; h != nil && h.Stage == "stopping" && h.Source == t.Attempt {
+			h.Stage = "notStopped"
+			if (outcome == "stopped" || outcome == "interrupted") && !a.PendingNative {
+				h.Stage = "review"
+				t.Stage = "待确认移交"
+				t.Summary = "原执行者已停止，等待核对交接内容"
+				h.Record = "未收到已核实的完成结果，请从原验收点继续。"
+				for j := len(a.Items) - 1; j >= 0; j-- {
+					m := a.Items[j]
+					if m.ExecutionID == t.ExecutionID && m.Role == "assistant" && m.Text != "" {
+						h.Record = taskBrief(m.Text)
+						break
+					}
+				}
+			}
+		}
 		if issue := a.ConnectionIssue; issue != nil && issue.Execution == t.ExecutionID && issue.Unsent {
 			t.Stage = "未发送"
 			t.Summary = issue.Notice()

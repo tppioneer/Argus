@@ -1,4 +1,5 @@
-import { BotModels } from './BotModels.js'
+import { TaskDetail } from './TaskDetail.js'
+import { BotModels, ExecutionSummary, BotRecipient, type ConfigSelection } from './BotModels.js'
 import { ToolPicker, ToolHistory } from './BotTools.js'
 import { Settings2, History, Database } from 'lucide-react'
 import { agentNames } from '../client/extensions.js'
@@ -8,7 +9,7 @@ import { CleanupProgress, RemoveBotDialog } from './BotCleanup.js'
 import { useBotPort } from './BotPort.js'
 import { encodeFiles, useAttachments } from './LiveAttachments.js'
 import { Mascot, BotExamples } from './BotHome.js'
-import { AgentChoice } from './AgentChoice.js'
+
 import { BotPlan, type PlanSelection } from './BotPlan.js'
 import { enterToSend } from './enterToSend.js'
 import type { Batch } from '../client/projectBots.js'
@@ -36,7 +37,6 @@ import {
   WorkForm,
   WorkCard,
   WorkPanel,
-  Recipient,
   ScopeCard,
   defaultWork,
   template,
@@ -46,7 +46,7 @@ import {
 import { Dialog } from './Controls.js'
 import { useMenuPosition } from './useMenuPosition.js'
 import { Dropdown } from './Dropdown.js'
-import { BotTile, limits, type Counts } from './BotTile.js'
+import { BotTile, type Counts } from './BotTile.js'
 import './project-bots.css'
 
 type Props = {
@@ -134,7 +134,8 @@ export function ProjectBots(props: Props) {
       choose(props.target?.bot || '')
       switchTo(props.target?.topic || '')
       panel(props.target?.history ? '历史对话' : '')
-      selectBatch('')
+      selectBatch(props.target?.batch || '')
+      showTask(props.target?.task || '')
       edit(undefined)
       remove(undefined)
       report('')
@@ -145,7 +146,12 @@ export function ProjectBots(props: Props) {
 
   const [role, tab] = useState<'Host' | 'Worker'>('Host')
   const [drafts] = useState(() => new Map<string, string>())
-  const [workers, worker] = useState<Record<string, string>>({})
+  const [confirmConfig, confirmChange] = useState<{
+    scope: Scope
+    request: Record<string, unknown>
+  }>()
+  const [taskId, showTask] = useState('')
+  const [feedback, setFeedback] = useState('')
   const [scope, show] = useState(false)
   const [busy, lock] = useState(false)
   const [error, report] = useState('')
@@ -626,23 +632,66 @@ export function ProjectBots(props: Props) {
       lock(false)
     }
   }
-  const chosenWorker = workers[key] || ''
-  const workerReady =
-    !chosenWorker || programs.includes(chosenWorker) || candidate.includes(chosenWorker)
   const controllerReady =
     !!bot &&
     hostChoices.some((o) => o.value === bot.Program && o.agent === (bot.HostAgent || 'codex'))
   const assignmentHint = !controllerReady
     ? '请前往设置 → Agent 与模型接入原主控 ' + (agentNames[bot?.HostAgent || 'codex'] || '')
-    : !workerReady
-      ? '所选子 Agent 不可用，请重新选择。'
-      : ''
+    : ''
+  async function saveExecution(
+    next: Partial<ConfigSelection>,
+    confirmed?: Record<string, unknown>,
+  ) {
+    if (!bot || busy) return
+    report('')
+    lock(true)
+    try {
+      let request: Record<string, unknown> = confirmed ?? {
+        RequestID: crypto.randomUUID(),
+        BotID: bot.ID,
+        Revision: bot.Revision,
+        PolicyRevision: work?.Revision ?? 0,
+        HostModel: next.HostModel ?? '',
+        Binding: next.Binding,
+        Pools: next.WorkerPools,
+        Limit: next.Limit,
+      }
+      if (!confirmed && activeWork) {
+        const { Scope } = await host<{ Scope?: Scope }>('PreviewBotExecution', request)
+        if (Scope) {
+          confirmChange({ scope: Scope, request: { ...request, PreviewKey: Scope.Key } })
+          return
+        }
+      }
+      const updated = await host<ProjectBot>('ApplyBotExecution', request)
+      list((rows) => rows.map((b) => (b.ID === updated.ID ? updated : b)))
+      confirmChange(undefined)
+      setModelEditor(undefined)
+      setFeedback(
+        updated.HostModel !== bot.HostModel
+          ? '主控模型已更新，本 Bot 下次调用生效。'
+          : '已保存执行配置，已派发任务保持不变。',
+      )
+      window.setTimeout(() => setFeedback(''), 3800)
+      if (activeWork) updateWork(await host<Work>('BotWork', updated.ID))
+    } catch (e) {
+      report(String(e))
+      if (!confirmed && next.Binding) throw e
+    } finally {
+      lock(false)
+    }
+  }
   const activity = activeWork && activeWork.Topic === thread ? activeWork : undefined
   const detailsOnly =
-    !!batch?.Claim &&
-    ['running', 'done'].includes(batch.State) &&
-    batch.Tasks?.length === 1 &&
-    ['ready', 'running', 'verified', 'analyzed'].includes(batch.Tasks[0]!.State)
+    (batch?.State === 'done' && batch.Tasks?.some((t) => !!t.Handoff)) ||
+    (batch?.State === 'running' &&
+      batch.Tasks?.every(
+        (t) => !t.Rule && ['ready', 'running', 'analyzed', 'verified'].includes(t.State),
+      )) ||
+    (!!batch?.Claim &&
+      ['running', 'done'].includes(batch.State) &&
+      batch.Tasks?.length === 1 &&
+      ['ready', 'running', 'verified', 'analyzed'].includes(batch.Tasks[0]!.State))
   const chatting = !!batch || !!conversation?.Messages?.length
   const send = () => {
     const text = draft.read()
@@ -665,7 +714,7 @@ export function ProjectBots(props: Props) {
       selection.current.version === batch.Version
         ? { Workers: selection.current.workers, Deferred: selection.current.deferred }
         : {}),
-      Program: workers[key] || programs[0] || candidate[0] || '',
+
       Text: !text.trim() ? message : local.join('\n'),
     })
   }
@@ -850,7 +899,7 @@ export function ProjectBots(props: Props) {
                     }}
                   >
                     <Layers size={16} />
-                    <span>Bot 模型设置</span>
+                    <span>执行配置</span>
                   </button>
                   <button
                     onClick={() => {
@@ -1029,15 +1078,26 @@ export function ProjectBots(props: Props) {
                     </strong>
                     {batch.Tasks?.length &&
                     (batch.Claim ||
-                      ['running', 'paused'].includes(batch.State) ||
+                      ['running', 'paused', 'done'].includes(batch.State) ||
                       batch.Tasks.some((t) => t.Ticket?.Goal === 'merge')) ? (
                       <WorkCard
+                        detail={showTask}
                         batch={batch}
                         project={project?.Name || ''}
                         limit={bot.Limit || 3}
                         open={() => panel('项目任务')}
                       />
                     ) : null}
+                    {taskId && batch.Tasks?.some((t) => t.ID === taskId) && (
+                      <TaskDetail
+                        key={taskId}
+                        batch={batch}
+                        task={batch.Tasks.find((t) => t.ID === taskId)!}
+                        change={showTask}
+                        root={project?.Directory || ''}
+                        channels={[...(programs.length ? ['codex'] : []), ...candidate]}
+                      />
+                    )}
                     <ExecutionRecord key={batch.ID} collapsed={!!detailsOnly}>
                       <BotPlan
                         selection={selection}
@@ -1180,22 +1240,13 @@ export function ProjectBots(props: Props) {
                 {activeWork ? '工作范围' : '按任务授权'}
                 <ChevronDown size={12} />
               </button>
-              <Recipient
-                agent={bot.HostAgent || 'codex'}
-                model={bot.HostModel}
-                click={() => setModelEditor('manage')}
-              />
-
-              <AgentChoice
-                worker
-                value={workers[key] ?? ''}
-                items={[
-                  { id: 'codex', value: '', label: '子 Agent · 自动' },
-                  ...options.map(({ label, value }) => ({ id: 'codex', value, label })),
-                  ...candidate.map((value) => ({ id: value, value })),
-                ]}
+              <BotRecipient
+                key={bot.ID}
+                bot={bot}
                 busy={busy}
-                select={(v) => worker({ ...workers, [key]: v })}
+                select={(HostModel) => {
+                  if (HostModel !== (bot.HostModel || '')) void saveExecution({ HostModel })
+                }}
               />
               <DraftActions draft={draft}>
                 {(hasText) =>
@@ -1340,46 +1391,14 @@ export function ProjectBots(props: Props) {
                         onChange={(e) => edit({ ...form, Name: e.target.value })}
                       />
                     </div>
-                    <div className="work-field">
-                      主控 Agent
-                      <div className="bot-pair">
-                        <div>
-                          {' '}
-                          <Dropdown
-                            label="主控 Agent"
-                            heading="本机 Agent"
-                            value={form.Program}
-                            options={hostChoices}
-                            busy={busy}
-                            select={(Program) => {
-                              configure({ ...cfg, Source: '', Server: '' })
-                              edit({
-                                ...form,
-                                Program,
-                                HostModel: '',
-                                HostAgent: hostChoices.find((h) => h.value === Program)?.agent,
-                                Tools: [],
-                              })
-                            }}
-                          />
-                        </div>
-                        <div>
-                          <button
-                            type="button"
-                            className="work-choose"
-                            aria-label="Bot 模型设置"
-                            onClick={() => setModelEditor('new')}
-                          >
-                            <Layers size={16} />
-                            {form.HostModel || '默认模型'}
-                            <ChevronDown size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
                   </>
                 )}
                 <WorkForm
+                  execution={
+                    !editingWork && (
+                      <ExecutionSummary bot={form} open={() => setModelEditor('new')} />
+                    )
+                  }
                   project={
                     editingWork ? undefined : (
                       <Dropdown
@@ -1438,18 +1457,6 @@ export function ProjectBots(props: Props) {
                   )}
                   {!editingWork && (
                     <>
-                      <div className="grant-summary bot-task-limit">
-                        <Layers size={18} />
-                        <b>任务并发数</b>
-                        <Dropdown
-                          label="任务并发数"
-                          heading="同时执行的子任务上限"
-                          value={String(form.Limit ?? 3)}
-                          busy={busy}
-                          options={limits}
-                          select={(v) => edit({ ...form, Limit: Number(v) })}
-                        />
-                      </div>
                       <div className="role-policy">
                         <ShieldCheck size={18} />
                         <div>
@@ -1574,10 +1581,14 @@ export function ProjectBots(props: Props) {
       {modelEditor === 'new' && form && (
         <BotModels
           bot={form}
+          hosts={hostChoices}
           channels={[...(programs.length ? ['codex'] : []), ...candidate]}
           close={() => setModelEditor(undefined)}
           save={async (selection) => {
-            edit({ ...form, ...selection })
+            const changed =
+              selection.Program !== form.Program || selection.HostAgent !== form.HostAgent
+            if (changed) configure({ ...cfg, Source: '', Server: '' })
+            edit({ ...form, ...selection, Tools: changed ? [] : form.Tools })
             setModelEditor(undefined)
           }}
         />
@@ -1588,18 +1599,40 @@ export function ProjectBots(props: Props) {
           bot={bot}
           channels={[...(programs.length ? ['codex'] : []), ...candidate]}
           close={() => setModelEditor(undefined)}
-          save={async (selection) => {
-            const updated = await host<ProjectBot>(
-              'SaveBotModels',
-              bot.ID,
-              bot.Revision,
-              selection.HostModel,
-              selection.WorkerPools,
-            )
-            list((rows) => rows.map((b) => (b.ID === updated.ID ? updated : b)))
-            setModelEditor(undefined)
-          }}
+          proactive={!!activeWork}
+          save={saveExecution}
         />
+      )}
+      {feedback && (
+        <div className="exec-toast" role="status">
+          {feedback}
+        </div>
+      )}
+      {confirmConfig && bot && (
+        <Dialog title="核对配置变更" busy={busy} close={() => confirmChange(undefined)}>
+          <div className="exec-prior">
+            当前主控模型　{bot.HostModel || '沿用 Agent 设置'}
+            <br />
+            当前执行者　{agentNames[bot.Binding?.Agent || bot.HostAgent || 'codex']} ·{' '}
+            {activeWork?.Scope.WorkerModels?.join('、') || '沿用 Agent 设置'}
+            <br />
+            下方为变更后的范围。现有任务不改派，超出新范围的后续操作需要重新核对。
+          </div>
+          <ScopeCard scope={confirmConfig.scope} project={project?.Name ?? ''} />
+          {error && <p role="alert">{error}</p>}
+          <div className="review-actions">
+            <button disabled={busy} onClick={() => confirmChange(undefined)}>
+              取消
+            </button>
+            <button
+              disabled={busy}
+              className="primary"
+              onClick={() => void saveExecution({}, confirmConfig.request)}
+            >
+              确认并应用
+            </button>
+          </div>
+        </Dialog>
       )}
       {picker === 'create' && form && (
         <ToolPicker

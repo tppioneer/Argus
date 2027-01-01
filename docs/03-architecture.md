@@ -1,5 +1,10 @@
 # Argus 软件设计 · V0.1.0-mock
 
+<a id="bex"></a>
+## BEX · 执行配置与任务归属（.246）
+
+沿用 Live Service、BotPort 和原批次调度器。主控身份固定，主控调用和任务各自持有模型快照。单项移交以 Task 为业务标识，以 Attempt 区分接手前后两次执行，收件、续办和汇总读取有效绑定。Mock 只模拟相同业务状态。见[Bot 架构](63-my-bot-architecture.md#bex)、[复用清单](../openspec/changes/unify-bot-execution/design.md)和[存储](07-storage.md#bex)。
+
 ## PERF-01 · Windows 进程与性能诊断
 
 后台串行读取受管进程树与 Go 运行时指标，以创建时间校验归属，按 UTC 日和容量轮转本机白名单日志。见[设计与验收](162-windows-performance.md)。

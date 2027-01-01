@@ -1,5 +1,12 @@
 # Argus 首版需求与验收清单
 
+<a id="bex"></a>
+## BEX · 我的 Bot 执行配置与移交（UCD 1.3，.246）
+
+主控 Agent 只在创建时选择。允许切换本 Bot 的主控模型、设置独立子任务执行者与模型策略、在对话中为新任务临时指定执行者、在详情中移交单项在途任务。按需批量仍为默认，主动工作可选。保留原话题和结果归属，用户可在交接确认前选择恢复原执行者。排除所有主控 Agent 切换画面与迁移操作。
+
+[分期](02-roadmap.md#bex) · [逐项验收](../openspec/changes/unify-bot-execution/specs/bot-execution/spec.md) · [适用原型](04-frontend.md#bex)。下文 BAW 记录 .245 现状。
+
 ## PERF-01 · Windows 进程与性能诊断
 
 在任务管理器识别 Argus，并能按相同负载对照宿主和子进程的资源趋势。见[设计与验收](162-windows-performance.md)。

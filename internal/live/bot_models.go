@@ -7,7 +7,7 @@ import (
 	"argus.local/desktop/internal/agent"
 )
 
-var errBotModels = errors.New("请在 Bot 的模型设置中核对主控模型和子 Agent 轮询池")
+var errBotModels = errors.New("请在 Bot 的执行配置中核对主控模型、执行者和模型策略")
 
 func validBotModel(id string) bool {
 	return modelID.MatchString(id) && id != "auto" && id != "default"
@@ -67,47 +67,6 @@ func (s *Service) BotModelChoices(id, path string) ([]string, error) {
 	return slices.DeleteFunc(active, func(m string) bool { return !validBotModel(m) }), nil
 }
 
-func (s *Service) SaveBotModels(id string, revision int, model string, pools map[string][]string) (ProjectBot, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.closed || s.broken {
-		return ProjectBot{}, unavailable
-	}
-	bot, e := s.bot(id)
-	if e != nil || revision != bot.Revision {
-		return ProjectBot{}, stale
-	}
-	old := workRecipient(bot)
-	bot.HostModel = model
-	bot.WorkerPools = pools
-	bot.Revision++
-	if bot.validateModels() != nil || len(encode(bot)) > 64000 {
-		return ProjectBot{}, errBotModels
-	}
-	tx, e := s.db.Begin()
-	if e != nil {
-		return ProjectBot{}, e
-	}
-	defer tx.Rollback()
-	if old != workRecipient(bot) {
-		if _, e = tx.Exec("UPDATE bot_policies SET state='review',revision=revision+1 WHERE bot=? AND state<>'revoked'", id); e != nil {
-			return ProjectBot{}, e
-		}
-	}
-	res, e := tx.Exec("UPDATE project_bots SET revision=?,data=? WHERE id=? AND revision=?", bot.Revision, string(encode(bot)), id, revision)
-	if e != nil {
-		return ProjectBot{}, e
-	}
-	if n, _ := res.RowsAffected(); n != 1 {
-		return ProjectBot{}, stale
-	}
-	if e = tx.Commit(); e != nil {
-		return ProjectBot{}, e
-	}
-	_ = s.db.QueryRow("SELECT board FROM bot_boards WHERE bot=?", id).Scan(&bot.BoardID)
-	return bot, nil
-}
-
 func (s *Service) allocateNew(a *session, request string, info agent.Installation, b *Batch) error {
 	if b == nil || b.BotID == "" {
 		return s.allocate(a, request, info, b != nil)
@@ -127,6 +86,18 @@ func (s *Service) allocateNew(a *session, request string, info agent.Installatio
 	}
 	id := productID(info.Agent)
 	pool := bot.WorkerPools[id]
+	if b.launch > 0 && b.launch <= len(b.Tasks) {
+		t := b.Tasks[b.launch-1]
+		if route := t.Routing; route != nil {
+			if route.Agent != info.Agent || route.Program != t.Program {
+				return errBotModels
+			}
+			if route.Fixed != "" {
+				return s.allocate(a, route.Fixed, info, true)
+			}
+			pool = route.Models
+		}
+	}
 	if len(pool) == 0 {
 		return s.allocate(a, request, info, true)
 	}
@@ -149,6 +120,12 @@ func (s *Service) allocateNew(a *session, request string, info agent.Installatio
 		return errBotModels
 	}
 	a.rotationKey = "bot/" + bot.ID + "/" + id
+	if b.launch > 0 && b.launch <= len(b.Tasks) {
+		t := b.Tasks[b.launch-1]
+		if t.Once != nil && t.Once.Confirmed {
+			a.rotationKey = "once/" + bot.ID + "/" + id
+		}
+	}
 	load := usage.Products[id]
 	load.Cursor = pref.Cursors[a.rotationKey]
 	a.rotate(enabled, load, false)

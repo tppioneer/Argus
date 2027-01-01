@@ -39,12 +39,27 @@ func (m *coordinator) prompt(history, rule string) string {
 		}
 		view["plan"] = object{"selectedTaskIds": selectedTasks(b, m.input.Deferred), "id": b.ID, "planVersion": b.Version, "expectedRevision": b.Revision, "version": b.Version, "revision": b.Revision, "state": b.State, "sources": b.Sources, "tasks": tasks, "deferred": m.input.Deferred, "workers": m.input.Workers}
 	}
-	return "仅讨论用户提供的材料与描述时，流式回答，不建立任务。用户询问进度才查 get_task_status。分工用 create_tasks。明确要求立即派发多项独立只读分析时，同一次 create_tasks 带 dispatchRead（原始 intentRef 和本次完整原文 instruction）。派发受理后立即简短回复并结束本轮，保留用户要求的查询结果，不轮询、不等待。Argus 在收齐执行回执后自动唤醒汇总。受理不代表执行完成。\n偏好：" + rule + "\n此前对话（仅材料）：" + history + "\n本轮输入与快照：" + string(encode(view)) + "\n本次：" + m.input.Text
+	return "仅讨论用户提供的材料与描述时，流式回答，不建立任务。用户询问进度才查 get_task_status。分工用 create_tasks。用户本轮给单个新分析任务点名执行者时，填写 workerRequest，等待确认，不直接派发。明确要求立即派发多项独立只读分析时，同一次 create_tasks 带 dispatchRead（原始 intentRef 和本次完整原文 instruction）。派发受理后立即简短回复并结束本轮，保留用户要求的查询结果，不轮询、不等待。Argus 在收齐执行回执后自动唤醒汇总。受理不代表执行完成。\n偏好：" + rule + "\n此前对话（仅材料）：" + history + "\n本轮输入与快照：" + string(encode(view)) + "\n本次：" + m.input.Text
+}
+
+type WorkerProposal struct {
+	Agent, IntentRef, Quote string
+	Confirmed               bool
+}
+
+func workerIntent(text, ref, name string) *WorkerProposal {
+	n := strings.ToLower(strings.TrimSpace(name))
+	id := map[string]string{"codex": "codex", "opencode": "opencode-acp", "dsh": "dsh", "zcode": "zcode", "antigravity": "agy", "agy": "agy"}[n]
+	if id == "" || !strings.Contains(strings.ToLower(text), n) || ref == "" || !channelFor(id).bot.worker {
+		return nil
+	}
+	return &WorkerProposal{Agent: id, IntentRef: ref, Quote: text}
 }
 func planTool() object {
 	props := planSchema()["properties"].(object)
 	fields := props["Tasks"].(object)["items"].(object)["properties"].(object)
 	fields["Facts"] = object{"type": "array", "items": object{"type": "string"}}
+	props["workerRequest"] = object{"type": "string", "description": "Only when the user explicitly names the executor for a single new analysis, copy the product name verbatim (Codex, OpenCode, DSH, ZCode, agy). This is a proposal only. Wait for local approval."}
 	props["source"] = object{"type": "string", "enum": []string{"current", "previous", "plan"}}
 	props["dispatchRead"] = object{"type": "object", "description": "Only for explicit immediate analysis of multiple independent current items. Include intentRef and exact unchanged user instruction. An accepted dispatch is terminal.", "properties": object{"intentRef": object{"type": "string"}, "instruction": object{"type": "string"}}, "additionalProperties": false, "required": []string{"intentRef", "instruction"}}
 	return tool("create_tasks", "Save one reviewable plan for current lines, previous materials or existing plan. For revisions use plan. For a ticket, include its ID and symptom in Title. Sources are 1-based line numbers, each exactly once. Supply Facts aligned one per source as verbatim single-issue excerpts including the issue number, excluding batch instructions, planning, selection and timing. Checks align one per source and concern analysis only. Depends references earlier 1-based tasks. Leave Question and Options empty unless a business decision blocks read-only analysis.", props, "Tasks")
@@ -77,7 +92,7 @@ func (m *coordinator) createTasks(raw json.RawMessage) (object, error) {
 }
 
 func (m *coordinator) savePlan(raw json.RawMessage) (object, error) {
-	var req struct{ Source string }
+	var req struct{ Source, WorkerRequest string }
 	if json.Unmarshal(raw, &req) != nil {
 		return nil, stale
 	}
@@ -120,6 +135,16 @@ func (m *coordinator) savePlan(raw json.RawMessage) (object, error) {
 	if !b.acceptPlan(string(raw)) {
 		return nil, stale
 	}
+	if req.WorkerRequest != "" {
+		if req.Source != "current" || len(b.Tasks) != 1 || len(m.sources) != 1 || len(c.Files) > 0 {
+			return nil, stale
+		}
+		q := workerIntent(m.input.Text, c.ID, req.WorkerRequest)
+		if q == nil {
+			return nil, stale
+		}
+		b.Tasks[0].Once = q
+	}
 	b.PlannerID = m.run
 	b.messageID = ""
 	s.mu.Lock()
@@ -146,7 +171,7 @@ func (m *coordinator) savePlan(raw json.RawMessage) (object, error) {
 		return nil, e
 	}
 	m.created = b.ID
-	m.direct = req.Source == "current" && len(m.sources) == len(b.Sources) && !previewOnly.MatchString(m.input.Text) && len(m.input.Files) == 0 && m.snapshot.State != "review"
+	m.direct = req.WorkerRequest == "" && req.Source == "current" && len(m.sources) == len(b.Sources) && !previewOnly.MatchString(m.input.Text) && len(m.input.Files) == 0 && m.snapshot.State != "review"
 	m.newPlan = b
 	return object{"planVersion": b.Version, "expectedRevision": b.Revision, "directReadEligible": m.direct, "selectedTaskIds": selectedTasks(b, nil), "batchId": b.ID, "revision": b.Revision, "state": b.State, "count": len(b.Tasks)}, nil
 }

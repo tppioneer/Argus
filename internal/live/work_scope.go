@@ -17,6 +17,9 @@ type WorkConfig struct {
 	Minutes                                    int
 }
 type WorkScope struct {
+	WorkerModels []string
+	Concurrency  int
+	Routing      *TaskRouting `json:",omitempty"`
 	WorkConfig
 	Key, Recipient, Account, Catalog, Repository, Remote, Origin, Agent, Model, Worker, Program string
 	Readers                                                                                     []string
@@ -116,7 +119,24 @@ func (s *Service) PreviewBotWork(b ProjectBot, c WorkConfig) (WorkScope, error) 
 	w.Account = src.Scope + " · " + src.Source[:8]
 	w.Repository = digest(encode([]string{p.ID, p.key, p.Directory}))
 	w.Agent, w.Model = b.hostID(), b.HostModel
-	w.Worker, w.Program = b.hostID(), b.Program
+	if err := s.resolveBinding(&b); err != nil {
+		return w, err
+	}
+	w.Worker, w.Program = b.defaultExecutor()
+	w.Concurrency = b.Limit
+	if w.Concurrency == 0 {
+		w.Concurrency = 3
+	}
+	w.Routing = b.routing(w.Worker, w.Program)
+	pref, err := s.Preferences()
+	if err != nil {
+		return w, err
+	}
+	w.Routing.inherit(pref)
+	w.WorkerModels = w.Routing.Models
+	if w.Routing.Fixed != "" {
+		w.WorkerModels = []string{w.Routing.Fixed}
+	}
 	if c.Level != "read" {
 		head, he := gitAt(p.Directory, "rev-parse", "--verify", "refs/heads/"+c.Branch)
 		if he != nil || !objectID.MatchString(head) {
@@ -141,7 +161,7 @@ func workRecipient(b ProjectBot) string {
 	if len(b.WorkerPools) == 0 {
 		b.WorkerPools = nil
 	}
-	return digest(encode([]any{b.Program, b.hostID(), b.HostModel, b.WorkerPools}))
+	return digest(encode([]any{b.Program, b.hostID(), b.HostModel, b.Binding, b.WorkerPools}))
 }
 
 func workView(db dbReader, bot string) (WorkView, error) {

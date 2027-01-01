@@ -79,15 +79,21 @@ export function botFixture(scene: number) {
   const bots: ProjectBot[] = scene === 1 || scene === 25 ? [] : [bot]
   const messages: BotMessage[] = []
   const policies = new Map<string, Work>()
-  function scope(c: Config) {
+  function scope(c: Config, owner: ProjectBot = bot) {
     return {
       ...c,
       Key: 'sample',
       Remote: 'origin',
       Account: '模拟体验',
       Readers: ['query_dts_list', 'query_dts_detail'],
-      Worker: 'codex',
-      Model: '',
+      Agent: owner.HostAgent || 'codex',
+      Worker: owner.Binding?.Agent || owner.HostAgent || 'codex',
+      Model: owner.HostModel || '',
+      Concurrency: owner.Limit || 3,
+      WorkerModels:
+        owner.Binding?.Policy === 'fixed'
+          ? [owner.Binding.Fixed]
+          : Object.values(owner.WorkerPools || {}).flat(),
       Reply: '',
     }
   }
@@ -428,14 +434,32 @@ export function botFixture(scene: number) {
           }))
           break
         case 'BotModelChoices':
-          result = ['small', 'medium', 'large'].map((m) => args[0] + '-' + m)
+          result =
+            args[0] === 'codex'
+              ? ['GPT-5.4', 'GPT-5.3-Codex', 'GPT-5.4 mini']
+              : ['small', 'medium', 'large'].map((m) => args[0] + '-' + m)
           break
-        case 'SaveBotModels': {
-          const bot = bots.find((b) => b.ID === args[0])!
-          bot.HostModel = String(args[2])
-          bot.WorkerPools = args[3] as ProjectBot['WorkerPools']
-          bot.Revision++
-          result = { ...bot }
+        case 'PreviewBotExecution':
+        case 'ApplyBotExecution': {
+          const x = args[0] as Partial<ProjectBot> & {
+            BotID: string
+            Pools: ProjectBot['WorkerPools']
+          }
+          const owner = bots.find((v) => v.ID === x.BotID)!
+          const next = { ...owner, HostModel: x.HostModel, Revision: (owner.Revision || 0) + 1 }
+          if (x.Binding)
+            Object.assign(next, { Binding: x.Binding, WorkerPools: x.Pools, Limit: x.Limit })
+          const w = policies.get(x.BotID)
+          const nextScope = w ? scope(w.Scope, next) : undefined
+          if (method === 'PreviewBotExecution') result = { Bot: next, Scope: nextScope }
+          else {
+            if (w && nextScope) {
+              w.Scope = nextScope
+              w.Revision++
+            }
+            Object.assign(owner, next)
+            result = next
+          }
           break
         }
         case 'SaveBotTools': {
@@ -524,7 +548,7 @@ export function botFixture(scene: number) {
           result = ['main', 'develop', 'release']
           break
         case 'PreviewBotWork':
-          result = scope(args[1] as Config)
+          result = scope(args[1] as Config, args[0] as ProjectBot)
           break
         case 'BotWork':
           result = policies.get(String(args[0])) ?? { State: 'manual' }
@@ -550,7 +574,7 @@ export function botFixture(scene: number) {
           const saved = { ...entry, ID: entry.ID || crypto.randomUUID() }
           if (Config)
             policies.set(saved.ID, {
-              Scope: scope(Config),
+              Scope: scope(Config, saved),
               State: 'active',
               Checking: false,
               Revision: 1,
@@ -588,6 +612,46 @@ export function botFixture(scene: number) {
                 : [],
               Draft: '',
             })
+            if (work && saved.Binding?.Agent) {
+              const active = {
+                ...task(0, 'running'),
+                Sources: [1],
+                Title: 'DTS 25761008 · 订单列表筛选条件丢失',
+                Mode: work.Scope.Level,
+                Agent: work.Scope.Worker,
+                Summary: '正在核对筛选状态恢复逻辑',
+                Attempt: crypto.randomUUID(),
+                Context: {
+                  SessionID: '会话-1',
+                  Thread: '模拟',
+                  ExecutionID: '运行-1',
+                  Model: work.Scope.WorkerModels?.[0] || '默认模型',
+                  MandateID: '模拟',
+                },
+              }
+              const next = {
+                ...batch,
+                Contract: 1,
+                Claim: '模拟认领',
+                ID: crypto.randomUUID(),
+                BotID: saved.ID,
+                Authorization: '模拟',
+                Target: work.Scope.Branch,
+                Mode: active.Mode,
+                State: 'running',
+                Tasks: [active],
+                Active: 1,
+                Sources: [active.Title],
+              }
+              batches.unshift(next)
+              threads[0]!.Batches = [next.ID]
+              post(
+                'discussion',
+                '刚刚发现一张新指派的问题单，已按执行配置交给子任务处理。',
+                '',
+                threads[0]!.Messages!,
+              )
+            }
           } else
             bots.splice(
               bots.findIndex((b) => b.ID === entry.ID),
@@ -620,15 +684,131 @@ export function botFixture(scene: number) {
           result = c
           break
         }
+        case 'PrepareTaskTransfer':
+        case 'PreviewTaskTransfer':
+        case 'DecideTaskTransfer': {
+          const t = b.Tasks!.find((x) => x.ID === input.TaskID)!
+          if (method === 'PrepareTaskTransfer') {
+            t.Handoff = {
+              ID: crypto.randomUUID(),
+              Stage: 'review',
+              Session: t.SessionID,
+              From: t.Agent,
+              OldModel: t.Context?.Model || '',
+              Agent: input.Agent!,
+              Model: input.Model!,
+              Note: input.Note!,
+              Record: t.Summary,
+            }
+            t.State = 'interrupted'
+            b.Revision++
+          } else if (method === 'PreviewTaskTransfer') {
+            result = {
+              Key: t.Handoff!.ID,
+              Content: [
+                t.Title,
+                t.Summary,
+                t.Handoff!.Note,
+                '仅分析，核对验收条件后回报，不修改代码。',
+              ].join('\n'),
+              Directory: sampleProject.Directory,
+            }
+          } else {
+            const h = t.Handoff!
+            t.Previous = [...(t.Previous || []), t.SessionID]
+            t.Results = [...(t.Results || []), '模拟停止回执']
+            t.SessionID = crypto.randomUUID()
+            t.ExecutionID = crypto.randomUUID()
+            t.Attempt = crypto.randomUUID()
+            if (!input.Restore) t.Agent = h.Agent
+            t.Context = {
+              SessionID: t.SessionID,
+              ExecutionID: t.ExecutionID,
+              Thread: '模拟线程',
+              Model: input.Restore ? h.OldModel : h.Model || '默认模型',
+              MandateID: '模拟',
+            }
+            h.Stage = input.Restore ? 'restored' : 'transferred'
+            t.State = 'running'
+            t.Summary = input.Restore ? '原执行者继续分析' : '已接手，核对已有证据'
+            b.Revision++
+            if (b.Tasks?.length === 4) {
+              const attempt = t.Attempt
+              window.setTimeout(() => {
+                if (t.Attempt !== attempt || t.State !== 'running') return
+                b.Tasks?.forEach((row, i) => {
+                  if (!row.SessionID) {
+                    row.SessionID = '模拟补位'
+                    row.ExecutionID = '模拟补位执行'
+                  }
+                  row.State = 'analyzed'
+                  row.ResultID = '模拟回执-' + i
+                  row.Summary = [
+                    '返回列表时未恢复筛选条件',
+                    '回调重试耗尽',
+                    '游标重复',
+                    '导出锁未释放',
+                  ][i]!
+                })
+                b.State = 'done'
+                b.Active = 0
+                b.Revision++
+                const topic = threads.find((c) => c.Batches?.includes(b.ID))
+                if (topic)
+                  post(
+                    'summary',
+                    '已收齐 4 项分析。建议先恢复列表筛选条件并核对分页游标，再分别检查回调重试与导出锁释放。仅分析，未修改代码。',
+                    b.ID,
+                    topic.Messages!,
+                  )
+              }, 12000)
+            }
+          }
+          break
+        }
         case 'PostBotMessage': {
           const c = threads.find((x) => x.ID === input.ConversationID)!
           post('user', input.Text!, '', c.Messages!)
           c.Draft = ''
           if (c.Title === '新对话') c.Title = input.Text!.slice(0, 16)
+          const owner = bots.find((v) => v.ID === c.BotID)!
+          const worker = owner.Binding?.Agent || owner.HostAgent || 'codex'
+          if (
+            input.Text!.includes('Codex') &&
+            input.Text!.includes('25761008') &&
+            !input.Text!.includes('25761042')
+          ) {
+            const t = {
+              ...task(0, 'candidate'),
+              ID: crypto.randomUUID(),
+              Title: 'DTS 25761008 · 导出异常排查',
+              Sources: [1],
+              Agent: worker,
+              Once: { Agent: 'codex', IntentRef: input.ID!, Quote: input.Text!, Confirmed: false },
+            }
+            const one = {
+              ...batch,
+              ID: crypto.randomUUID(),
+              Worker: worker,
+              Contract: 1,
+              BotID: c.BotID,
+              State: 'review',
+              Authorization: '',
+              Tasks: [t],
+              Sources: [input.Text!],
+            }
+            batches.unshift(one)
+            c.Batches = [...(c.Batches || []), one.ID]
+            post('discussion', '要把这张问题单的详情交给 Codex 分析吗？', '', c.Messages!)
+            result = one.ID
+            break
+          }
           if (input.Text!.includes('25761042') && !c.Batches?.length) {
             const ids = ['25761008', '25761021', '25761036', '25761042']
             const tasks = ids.map((_, i) => ({
               ...task(i, i === 3 ? 'ready' : 'running'),
+              Agent: worker,
+              Attempt: crypto.randomUUID(),
               Title: ['订单列表筛选条件丢失', '登录回调偶发超时', '分页结果重复', '导出任务卡住'][
                 i
               ]!,
@@ -657,9 +837,37 @@ export function botFixture(scene: number) {
               Active: 0,
               Sources: ids,
             }
+            if (input.Text!.includes('并行')) {
+              sample.State = 'running'
+              sample.Authorization = '模拟只读'
+              sample.Active = Math.min(owner.Limit || 3, tasks.length)
+              sample.Worker = worker
+              const models = Object.values(owner.WorkerPools || {}).flat()
+              sample.Tasks = tasks.map((t, i) => ({
+                ...t,
+                State: i < sample.Active ? 'running' : 'ready',
+                Context:
+                  i < sample.Active
+                    ? {
+                        SessionID: t.SessionID,
+                        Thread: '模拟',
+                        ExecutionID: t.ExecutionID,
+                        Model: owner.Binding?.Fixed || models[i] || '默认模型',
+                        MandateID: '模拟',
+                      }
+                    : undefined,
+              }))
+            }
             batches.unshift(sample)
             c.Batches = [sample.ID]
-            post('discussion', '已拆成 4 项独立分析，确认后最多同时执行 3 项。', '', c.Messages!)
+            post(
+              'discussion',
+              sample.Authorization
+                ? '已将 4 张问题单分开分析。每项独立跟进，全部完成后一起汇总。'
+                : '已拆成 4 项独立分析，确认后最多同时执行 3 项。',
+              '',
+              c.Messages!,
+            )
             result = sample.ID
             break
           }
@@ -701,6 +909,16 @@ export function botFixture(scene: number) {
               ? 'deferred'
               : 'running'
           })
+          for (const t of b.Tasks || [])
+            if (t.Once) {
+              t.Agent = (input.Workers as unknown as Record<string, string>)[t.ID] || b.Worker
+              t.Once.Confirmed = t.Agent === t.Once.Agent
+              t.Attempt = crypto.randomUUID()
+              t.SessionID = '模拟分析'
+              t.ExecutionID = '模拟执行'
+              t.Summary = '核对导出记录'
+              b.Active = 1
+            }
           if (b.Sources.includes('25761042')) {
             let assigned = 0
             b.Tasks?.forEach((t) => {
