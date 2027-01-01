@@ -79,7 +79,7 @@ func main() {
 		log.Fatal("usage: profilecheck seed|backup|upgrade|restore|live-seed|live-backup|live-current database")
 	}
 	phase := os.Args[1]
-	expected := map[string]int{"seed": 2, "backup": 2, "upgrade": 4, "restore": 4, "live-seed": 9, "live-backup": 9, "live-current": 28}[phase]
+	expected := map[string]int{"seed": 2, "backup": 2, "upgrade": 4, "restore": 4, "live-seed": 9, "live-backup": 9, "live-current": 29}[phase]
 	path, err := filepath.Abs(os.Args[2])
 	check(err)
 	// The verifier accepts only generated rehearsal profiles beneath the runner's temp area.
@@ -113,9 +113,13 @@ func main() {
 		if ok != "ok" {
 			log.Fatal("live profile integrity check failed")
 		}
-		if schema == 28 {
-			var rows int
-			check(db.QueryRow("SELECT count(*) FROM project_display, native_bindings, bot_conversations, bot_wakes, project_subscriptions, session_index, removed_projects, bot_boards, bot_cleanup").Scan(&rows))
+		if phase == "live-current" {
+			// Validate table names without multiplying unrelated record counts.
+			rows, err := db.Query(`SELECT 1 FROM project_display, native_bindings, bot_conversations, bot_wakes,
+				project_subscriptions, session_index, removed_projects, bot_boards, bot_cleanup,
+				bot_policies, bot_scopes, bot_checks, bot_seen, bot_ownership LIMIT 0`)
+			check(err)
+			check(rows.Close())
 		}
 		summary, err := json.Marshal(map[string]any{"phase": phase, "schema": schema, "linkedRecords": true, "integrity": true})
 		check(err)
