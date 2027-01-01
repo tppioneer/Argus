@@ -530,14 +530,16 @@
   color: var(--accent);
 }
 
-.window.live .conversation .composer > textarea {
+.window.live .conversation .composer > textarea,
+.window .pa-box > textarea {
   field-sizing: content;
   height: auto;
   min-height: 44px;
   max-height: 105px;
   padding: 0 4px;
 }
-.window.live .conversation .composer > div:last-child {
+.window.live .conversation .composer > div:last-child,
+.window .pa-tools {
   margin-top: 5px;
 }
 .window.live .conversation .composer :is(.attach, .send) {

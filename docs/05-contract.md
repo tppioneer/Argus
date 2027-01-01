@@ -1,5 +1,9 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+## UI-08 · 桌面交互一致性
+
+沿用 Wails Window.IsMaximised 与 ToggleMaximise。ArgusPort、会话身份和存储格式不变。 见[交互与验收](156-desktop-consistency.md)。
+
 ## PA-11 · 项目助手 V4
 
 新增项目取证、定位、固定和工作区关联接口。配置修订决定查询作用域。确认消息沿用原会话准入。 详见[架构与契约](155-assistant-evidence.md)和[验收](../openspec/changes/project-assistant-evidence/specs/project-assistant/spec.md)。

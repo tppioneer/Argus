@@ -109,7 +109,8 @@ export function SessionAccessPicker({
     icon: isRiskyMode(value) ? <ShieldAlert size={15} /> : <ShieldCheck size={15} />,
   }))
   const active = isRiskyMode(selected) && !offline
-  const canChoose = supported && !blocked && options.length > 1
+  const hasPicker = supported && options.length > 1
+  const canChoose = hasPicker && !blocked
   const timing =
     agent === 'codex'
       ? '仅对当前线程生效，续聊时可能沿用。不会修改全局配置。'
@@ -124,11 +125,11 @@ export function SessionAccessPicker({
               : '下次发送前在原生线程核对，原端续聊可能沿用。不会修改全局配置。'
   return (
     <div className="session-access" data-full={active || undefined} title={title || undefined}>
-      {canChoose ? (
+      {hasPicker ? (
         <Dropdown
           label="会话权限"
           placement="floating"
-          busy={busy}
+          busy={busy || !canChoose}
           heading={detail ? '当前 · ' + detail : '会话权限'}
           triggerLabel={label}
           value={selected}

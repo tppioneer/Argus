@@ -207,13 +207,30 @@ async function verifyStartup(run) {
   })
   await run(async (page, click) => {
     checkNormal(await sample(page, 'reopen normal'))
-    await click('最大化或还原')
+    const blank = page.locator('.titlebar .crumbs:visible').first()
+    const doubleClick = async () => {
+      const point = await blank.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        const y = box.top + box.height / 2
+        for (let x = box.right - 8; x > box.left; x -= 8)
+          if (document.elementFromPoint(x, y) === el) return { x, y }
+      })
+      assert(point, 'Title bar has draggable space')
+      await page.mouse.dblclick(point.x, point.y)
+    }
+    await doubleClick()
+    await page.locator('.caption:visible [aria-label="还原"]').waitFor()
+    checkMax(await sample(page, 'double click maximised'))
+    await doubleClick()
+    await page.locator('.caption:visible [aria-label="最大化"]').waitFor()
+    checkNormal(await sample(page, 'double click restored'))
+    await click('最大化')
     await page.waitForFunction(() => window.wails.Window.IsMaximised())
     checkMax(await sample(page, 'before maximised close'))
   })
   await run(async (page, click) => {
     checkMax(await sample(page, 'reopen maximised'))
-    await click('最大化或还原')
+    await click('还原')
     await page.waitForFunction(async () => !(await window.wails.Window.IsMaximised()))
     checkNormal(await sample(page, 'restored'))
     await setMode(page, 'fixed')

@@ -344,22 +344,23 @@ dialog:has(> .project-form .pa-settings) {
   height: 34px;
 }
 .pa-box {
-  border-radius: 17px;
-  padding: 12px 14px;
+  border-radius: 18px;
+  padding: 12px;
   box-shadow: 0 4px 20px #1127610a;
 }
 .pa-box:focus-within {
   border-color: var(--accent);
 }
 .pa-box textarea {
-  height: 40px;
+  display: block;
   resize: none;
   width: 100%;
   border: 0;
-  padding: 0 2px;
   color: inherit;
   background: transparent;
   font: inherit;
+  font-size: 15px;
+  line-height: 1.6;
   outline: 0;
 }
 .pa-tools > span {
@@ -369,6 +370,7 @@ dialog:has(> .project-form .pa-settings) {
   font-size: 13px;
 }
 .pa-tools .dropdown-trigger {
+  height: 32px;
   color: var(--accent);
   background: light-dark(#e6efff, #233854);
 }
@@ -391,12 +393,30 @@ dialog:has(> .project-form .pa-settings) {
   padding: 13px 0;
   border-top: var(--rule);
 }
-.pa-findings > div {
-  margin: 9px 0;
-  overflow-wrap: anywhere;
+.window .pa-page .pa-dialogue {
+  width: 100%;
+  margin: 14px 0;
 }
-.pa-findings small,
-.pa-findings button,
+.pa-findings .bot-link {
+  color: var(--accent);
+}
+.pa-findings .bot-link .copy-text {
+  display: inline-flex;
+  vertical-align: middle;
+  min-height: 0;
+  margin-left: 3px;
+  padding: 2px;
+  color: inherit;
+}
+.pa-finding {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 5px;
+  margin-top: var(--argus-chat-body-size);
+}
+.pa-page .pa-finding > small,
+.pa-finding > div > button,
 .pa-link,
 .pa-history button {
   display: inline-flex;
@@ -407,15 +427,6 @@ dialog:has(> .project-form .pa-settings) {
 .pa-origin {
   text-align: right;
   margin: 5px 0;
-}
-.pa-asked {
-  background: light-dark(#eff4fb, #24324a);
-  border-radius: 14px;
-  padding: 10px 16px;
-  max-width: 85%;
-  width: fit-content;
-  margin-left: auto !important;
-  overflow-wrap: anywhere;
 }
 .pa-spin {
   animation: pa-spin 1.4s linear infinite;

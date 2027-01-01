@@ -4,7 +4,12 @@ interface Runtime {
   Events?: { On(name: string, callback: (event: { data: unknown }) => void): () => void }
   Clipboard: { SetText(text: string): Promise<void> }
   Call: { ByName<T>(method: string, ...args: unknown[]): Promise<T> }
-  Window: { Minimise(): void; ToggleMaximise(): void; Close(): void }
+  Window: {
+    IsMaximised(): Promise<boolean>
+    Minimise(): void
+    ToggleMaximise(): void
+    Close(): void
+  }
 }
 
 declare global {

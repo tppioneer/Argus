@@ -44,7 +44,7 @@ export function ModelControl({
   reason,
   retry,
 }: Props) {
-  const { labels } = useDirectory()
+  const { labels, draftLabel } = useDirectory()
   const options = effortOptions(levels)
   const selected =
     options.find((o) => o.value === override) ?? options.find((o) => o.value === preference)
@@ -75,7 +75,7 @@ export function ModelControl({
         side={
           <div className="model-agents" role="group" aria-label="会话 Agent">
             {(agents.includes(agent) ? agents : [agent, ...agents]).map((id) => {
-              const title = labels[id] || id
+              const title = chooseAgent ? draftLabel(id) : labels[id] || id
               return (
                 <button
                   type="button"

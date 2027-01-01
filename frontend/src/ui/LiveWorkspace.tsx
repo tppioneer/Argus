@@ -451,9 +451,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       live = false
     }
   }, [scanWorkers, preferences])
-  const agentId = session ? session.Installation?.Agent || 'codex' : selected
+  const draftChannel = (id: string) => registry.draftChannel(id, channels ?? [])
+  const agentId = session ? session.Installation?.Agent || 'codex' : draftChannel(selected)
   const isOpen = agentId !== 'codex'
-  const agentLabel = programNames[agentId] || agentId
+  const agentLabel = session ? programNames[agentId] || agentId : registry.draftLabel(agentId)
   // Settings and new sessions discover current installations. Existing sessions
   // always use a separate probe bound to the executable of the original thread.
   const codex = useInstallation(
@@ -510,9 +511,10 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     !probe.loading &&
     usable(installation) &&
     !profile.Disconnected &&
-    (product !== 'opencode' || choicesForProduct.length > 0)
+    (product !== 'opencode' || (!!channels && choicesForProduct.length > 0))
   const availableAgents = registry.channels
     .map((c) => c.ChannelID)
+    .filter((channel) => draftChannel(channel) === channel)
     .filter((channel) =>
       channel === agentId
         ? currentAvailable
@@ -520,6 +522,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           ? codexPrograms.length > 0
           : channels?.includes(channel),
     )
+  const preferredDraft = preferred.map(draftChannel)
   const agentHint =
     probe.loading || (!channels && !availableAgents.length)
       ? '检测中…'
@@ -1347,7 +1350,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 )}
                 {data && (
                   <Welcome
-                    agentId={selected}
+                    agentId={agentId}
                     agentLabel={agentLabel}
                     count={availableAgents.length}
                     connected={connected}
@@ -1961,8 +1964,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           ? undefined
                           : availableAgents.sort(
                               (a, b) =>
-                                (preferred.includes(a) ? preferred.indexOf(a) : 99) -
-                                (preferred.includes(b) ? preferred.indexOf(b) : 99),
+                                (preferredDraft.includes(a) ? preferredDraft.indexOf(a) : 99) -
+                                (preferredDraft.includes(b) ? preferredDraft.indexOf(b) : 99),
                             )
                       }
                       chooseAgent={

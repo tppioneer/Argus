@@ -26,6 +26,9 @@ import { Dialog } from './Controls.js'
 import { host } from '../client/projectBots.js'
 import { useDirectory } from '../client/directory.js'
 import type { Session } from '../contracts/argus.js'
+import { ComposerTextarea } from './ComposerDraft.js'
+import { LiveReply } from './LiveReply.js'
+import { UserMessage } from './Transcript.js'
 import './assistant.css'
 
 type Mode = 'assist' | 'demand'
@@ -590,9 +593,9 @@ export function ProjectAssistant({
   function findings(a: Activity) {
     return (
       <div className="pa-findings">
-        {a.Text && <p>{a.Text}</p>}
+        {a.Text && <LiveReply text={a.Text} />}
         {a.Findings?.map((f, i) => (
-          <div key={i}>
+          <div className="pa-finding" key={i}>
             <small>
               {
                 (
@@ -602,21 +605,23 @@ export function ProjectAssistant({
                   >
                 )[f.Kind]
               }
-            </small>{' '}
-            {f.Text}{' '}
-            {f.Refs.map((r) => (
-              <button
-                key={r.SessionID}
-                onClick={() =>
-                  r.SessionID.startsWith('source/')
-                    ? area.current?.querySelector('.ev-list')?.scrollIntoView()
-                    : visit(r.SessionID)
-                }
-              >
-                {r.Title}
-                <ArrowUpRight size={13} />
-              </button>
-            ))}
+            </small>
+            <div>
+              <LiveReply text={f.Text} />
+              {f.Refs.map((r) => (
+                <button
+                  key={r.SessionID}
+                  onClick={() =>
+                    r.SessionID.startsWith('source/')
+                      ? area.current?.querySelector('.ev-list')?.scrollIntoView()
+                      : visit(r.SessionID)
+                  }
+                >
+                  {r.Title}
+                  <ArrowUpRight size={13} />
+                </button>
+              ))}
+            </div>
           </div>
         ))}
       </div>
@@ -684,8 +689,14 @@ export function ProjectAssistant({
           )}
           {item ? (
             <>
-              <p className="pa-asked">{item.Question}</p>
-              {findings(item)}
+              <div className="live-stream pa-dialogue" key={item.ID}>
+                {item.Question && (
+                  <section data-role="user">
+                    <UserMessage text={item.Question}>{item.Question}</UserMessage>
+                  </section>
+                )}
+                {findings(item)}
+              </div>
               {sources}
               <button
                 className="pa-link"
@@ -821,8 +832,9 @@ export function ProjectAssistant({
       <div className="pa-lane pa-footer">
         {(error || data.Problem) && <p role="alert">{error || data.Problem}</p>}
         <div className="pa-box">
-          <textarea
-            value={text}
+          <ComposerTextarea
+            minimum={44}
+            text={text}
             onChange={(e) => {
               type(e.target.value)
               memory.set(id, { text: e.target.value, top: area.current?.scrollTop || 0 })
