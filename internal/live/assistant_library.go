@@ -41,7 +41,7 @@ type projectLibrary struct {
 
 func (s *Service) evidenceScope(id string, rev int64) (Project, *projectHelper, error) {
 	h := s.helpers[id]
-	if s.closed || s.broken || s.projectRemoved(id) || h == nil || !h.config.Enabled || !h.config.ReadRepository || h.config.Revision != rev {
+	if s.closed || s.broken || s.projectRemoved(id) || h == nil || !h.config.contextEnabled() || h.config.Revision != rev {
 		return Project{}, nil, stale
 	}
 	p, e := s.botProject(id)
@@ -311,10 +311,6 @@ func (s *Service) QueryProjectEvidence(id string, rev int64, q string, draft boo
 	}
 	if draft && (counts["code"] < 1 || len(result.Sources) < 2) {
 		result.Sources = nil
-	}
-	if !draft {
-		h.lastQuestion = q
-		h.lastSources = slices.Clone(result.Sources)
 	}
 	return result, nil
 }

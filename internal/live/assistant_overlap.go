@@ -241,7 +241,7 @@ func compareTrees(a, b treeEvidence) ([]WorkspaceOverlap, map[string]bool) {
 	return found, checked
 }
 func (s *Service) scheduleOverlap(id string, h *projectHelper, delay time.Duration) {
-	if h == nil || h.reviewing || !h.config.Enabled || !h.config.ReadRepository || h.config.Mode != "assist" || s.closed {
+	if h == nil || h.reviewing || !h.config.contextEnabled() || h.config.Mode != "assist" || s.closed {
 		return
 	}
 	if h.reviewTimer != nil {

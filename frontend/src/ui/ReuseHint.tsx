@@ -79,7 +79,13 @@ export function ReuseHint({
     let off: (() => void) | undefined
     host<HelperConfig>('ProjectAssistantSettings', id)
       .then((c) => {
-        if (!closed && c.Revision === rev && c.Enabled && c.Mode === 'assist' && c.ReadRepository) {
+        if (
+          !closed &&
+          c.Revision === rev &&
+          c.Enabled &&
+          c.Mode === 'assist' &&
+          c.ContextVersion === 1
+        ) {
           off = draft.subscribe(schedule)
           schedule()
         }

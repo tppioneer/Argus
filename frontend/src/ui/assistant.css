@@ -500,3 +500,108 @@ dialog:has(> .project-form .pa-settings) {
     display: none;
   }
 }
+
+.pa-consent {
+  display: flex;
+  gap: 9px;
+  border-top: var(--rule);
+  padding: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.pa-consent svg {
+  flex: none;
+  color: var(--accent);
+  margin-top: 2px;
+}
+.pa-consent p {
+  margin: 4px 0;
+  color: var(--muted);
+}
+.pa-consent small {
+  display: block;
+}
+.pa-settings .pa-consent button,
+.pa-page .pa-note button {
+  color: light-dark(#155ab6, #8ac2ff);
+  border: var(--rule);
+  padding: 5px 10px;
+  margin-top: 7px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.pa-consent button:hover {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.pa-access-log {
+  margin: 12px 0;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.ev-line[data-location] {
+  scroll-margin: 48px;
+}
+.project-form:has(.pa-settings) > footer {
+  position: sticky;
+  bottom: -1px;
+  margin-top: 6px;
+  background: var(--argus-history-surface);
+  border-top: var(--rule);
+  padding-top: 12px;
+  z-index: 2;
+}
+.project-form:has(.pa-settings) > label {
+  margin: 10px 0;
+}
+.pa-consent-copy {
+  flex: 1;
+  min-width: 0;
+}
+.pa-settings .pa-consent button {
+  margin: 0 0 0 auto;
+  white-space: nowrap;
+}
+.pa-consent-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 10px;
+}
+.pa-consent-copy b,
+.pa-consent-copy p {
+  grid-column: 1/-1;
+}
+.pa-consent-copy small {
+  margin-top: 0;
+}
+@media (max-height: 860px) {
+  dialog:has(> .project-form .pa-settings) {
+    padding: 16px 22px;
+    scroll-padding-bottom: 72px;
+  }
+  dialog:has(> .project-form .pa-settings) > header {
+    margin-bottom: 10px;
+  }
+  .project-form .pa-settings {
+    gap: 7px;
+    padding-top: 12px;
+  }
+  .project-form .pa-settings > small {
+    margin-top: 0;
+  }
+}
+.pa-page button.pa-insight {
+  width: 100%;
+  color: var(--accent);
+  font-size: 13px;
+}
+.pa-insight span {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  color: var(--argus-chat-ink);
+}

@@ -2,7 +2,7 @@
 
 ## PA-12 · 只读项目助手
 
-Windows 0.6.0.226 按授权迁移、工具隔离、模型分析、界面和主流程验证顺序交付。见[工单](../openspec/changes/project-context-agent/tasks.md)。 见[设计与契约](157-project-context-agent.md)。本节优先于 PA-11 的旧检索策略。
+Windows 0.6.0.226 按授权迁移、工具隔离、模型分析、界面和主流程验证顺序交付。见[工单](../openspec/changes/project-context-agent/tasks.md)。 见[设计与契约](157-project-context-agent.md)。本节优先于 PA-11 的旧检索策略。 [验证记录](../openspec/changes/project-context-agent/verification.md)
 
 ## UI-08 · 桌面交互一致性（Windows 0.6.0.225）
 

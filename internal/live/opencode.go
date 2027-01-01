@@ -157,7 +157,6 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		s.sessions[a.ID] = a
 		if c.analysis != nil {
 			s.attachAnalysis(a, c.analysis)
-			a.coordinator = &coordinator{host: s, project: c.ProjectID, run: a.ID, analysis: true}
 		} else {
 			s.order = append([]string{a.ID}, s.order...)
 		}

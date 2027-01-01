@@ -15,7 +15,7 @@ func libraryProject(t *testing.T) (*Service, Project) {
 	t.Cleanup(func() { Close(s) })
 	useDefaultProject(t, s)
 	p := s.projects[0]
-	s.helpers[p.ID] = &projectHelper{config: AssistantConfig{Enabled: true, ReadRepository: true, Mode: "assist", Revision: 1}}
+	s.helpers[p.ID] = &projectHelper{config: AssistantConfig{Enabled: true, ContextVersion: 1, Mode: "assist", Revision: 1}}
 	return s, p
 }
 
@@ -39,11 +39,8 @@ func TestAssistantLocalReferences(t *testing.T) {
 	if e = s.PinProjectSource(p.ID, 1, src, true); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = s.AskProjectAssistant(p.ID, 1, q); e != nil {
-		t.Fatal(e)
-	}
 	view, e := s.ReadProjectAssistant(p.ID)
-	if e != nil || len(view.Activity) != 2 || len(view.Activity[0].Sources) != 2 || view.Activity[1].Kind != "pin" {
+	if e != nil || len(view.Activity) != 1 || len(view.Activity[0].Sources) != 1 || view.Activity[0].Kind != "pin" {
 		t.Fatal(view, e)
 	}
 	if e = s.PinProjectSource(p.ID, 1, src, false); e != nil {

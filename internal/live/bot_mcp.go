@@ -55,6 +55,10 @@ func tool(name, description string, props object, required ...string) object {
 	return object{"name": name, "description": description, "inputSchema": schema}
 }
 func (m *coordinator) defineTools() {
+	if m.analysis {
+		m.tools = assistantTools()
+		return
+	}
 	str := object{"type": "string"}
 	m.tools = map[string]object{
 		"dispatch_tasks":  dispatchTool(),
@@ -78,7 +82,7 @@ func (m *coordinator) listen(ctx context.Context, cmd *exec.Cmd) (func(), error)
 		return nil, e
 	}
 	m.defineTools()
-	if cmd == nil {
+	if cmd == nil && !m.analysis {
 		if e := m.mount(ctx); e != nil {
 			ln.Close()
 			return nil, e
@@ -235,6 +239,9 @@ func (m *coordinator) call(name string, args json.RawMessage) (object, error) {
 		if props[key] == nil {
 			return nil, stale
 		}
+	}
+	if m.analysis {
+		return m.readProject(name, args)
 	}
 	s := m.host
 	s.mu.Lock()

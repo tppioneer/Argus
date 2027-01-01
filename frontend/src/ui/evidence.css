@@ -1,13 +1,6 @@
-.ev-scope {
-  padding: 10px 0 0;
-  border-top: var(--rule);
-}
-.ev-scope > div,
 .ev-head,
 .ev-line,
 .ev-line button,
-.ev-scope > div > button,
-.ev-policy,
 .ev-hint,
 .ev-hint button,
 .ev-tools {
@@ -15,14 +8,12 @@
   gap: 8px;
   align-items: center;
 }
-.ev-scope > div > b,
 .ev-head > b,
 .ev-hint > span:not(.relay-face),
 .ev-line button:first-child {
   flex: 1;
   min-width: 0;
 }
-.ev-scope > div > button,
 .ev-hint button,
 .ev-list svg,
 .ev-tools button {
@@ -42,48 +33,11 @@
 }
 .ev-body small,
 .ev-line small,
-.ev-scope small,
 .ev-tools small {
   color: var(--muted);
   font-size: 12px;
   display: block;
 }
-.ev-body .ev-policy {
-  display: grid;
-  grid-template-columns: 15px minmax(0, 1fr);
-  align-items: start;
-  width: 100%;
-  justify-content: start;
-  color: inherit;
-  border: var(--rule);
-  padding: 12px;
-  border-radius: 10px;
-  text-align: left;
-  gap: 12px;
-}
-.ev-scope dialog > footer button.primary {
-  background: light-dark(#165fc7, #245fbe);
-  color: white;
-  filter: none;
-}
-.ev-scope dialog > footer button.primary:hover {
-  background: light-dark(#1054b8, #1b56b5);
-}
-.ev-scope dialog > footer button.primary:active {
-  background: #134796;
-}
-.ev-policy i {
-  margin-top: 4px;
-  width: 15px;
-  height: 15px;
-  border: 1px solid var(--muted);
-  border-radius: 50%;
-  flex: none;
-}
-.ev-policy[aria-pressed='true'] i {
-  border: 4px solid var(--accent);
-}
-.ev-policy[aria-pressed='true'],
 .ev-hint,
 .ev-src [data-hit='true'],
 .ev-list button[aria-pressed='true'] {
@@ -126,7 +80,6 @@
   margin-top: 3px;
 }
 .ev-line button:hover,
-.ev-policy:hover,
 .ev-hint button:hover {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 7%, transparent);

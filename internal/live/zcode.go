@@ -547,9 +547,7 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 			return s.checkZ(ctx, profile, phase, n.thread, workspace, c.proc.Process.Pid, nil)
 		}
 	}
-	if m := n.controller; m != nil && m.analysis {
-		z.native = false
-	} else if m != nil {
+	if m := n.controller; m != nil {
 		z.worker = m.server()
 		z.worker["isolation"] = "session"
 		z.worker["alwaysLoad"] = true

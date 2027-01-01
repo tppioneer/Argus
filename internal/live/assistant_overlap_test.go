@@ -51,7 +51,7 @@ func TestAssistantIndependentWorktrees(t *testing.T) {
 		targets = append(targets, a)
 	}
 	s.mu.Lock()
-	s.helpers[p.ID] = &projectHelper{config: AssistantConfig{Enabled: true, ReadRepository: true, Mode: "assist", Revision: 1}}
+	s.helpers[p.ID] = &projectHelper{config: AssistantConfig{Enabled: true, ContextVersion: 1, Mode: "assist", Revision: 1}}
 	s.mu.Unlock()
 	matches, e := s.ReviewWorkspaces(p.ID, 1)
 	if e != nil || len(matches) != 1 || matches[0].Start != 3 || matches[0].Symbol != "Candidate" {
@@ -94,7 +94,7 @@ func TestProjectAssistantCoordinateOriginalThread(t *testing.T) {
 		t.Fatal(err)
 	}
 	const q = "ChooseInstallation 选择原因"
-	cfg := AssistantConfig{Enabled: true, ReadRepository: true, Mode: "assist", Agent: "codex", Program: exe, Model: "gpt-5.4"}
+	cfg := AssistantConfig{Enabled: true, ContextVersion: 1, Mode: "assist", Agent: "codex", Program: exe, Model: "gpt-5.4"}
 	if _, err := s.SaveProjectWithAssistant(id, "", "订单系统", "orbit", cfg); err != nil {
 		t.Fatal(err)
 	}

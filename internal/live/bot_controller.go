@@ -64,9 +64,6 @@ func (n *nativeTurn) runController(ctx context.Context, speak func() (string, er
 			peer.close()
 		}
 	}()
-	if m.analysis {
-		return speak()
-	}
 	child, stop := context.WithCancel(ctx)
 	closeTools, e := m.listen(child, nil)
 	if e != nil {
@@ -169,13 +166,15 @@ func agyController(ctx context.Context, n *nativeTurn, names []string) (*exec.Cm
 		return nil, e
 	}
 	body := "---\nname: argus-host\ndescription: Argus coordinator\nmainAgent: true\nsubagent: false\ntools:\n"
-	if n.controller != nil && n.controller.analysis {
-		body = strings.TrimSuffix(body, "\n") + " []\n"
-	}
+
 	for _, name := range names {
 		body += "  - mcp_argus_" + name + "\n"
 	}
-	body += "---\nCoordinate only using Argus. Delegate engineering work."
+	if n.controller.analysis {
+		body += "---\nUse only Argus read tools. Never delegate or run commands."
+	} else {
+		body += "---\nCoordinate only using Argus. Delegate engineering work."
+	}
 	if e := os.WriteFile(filepath.Join(dir, "argus-host.md"), []byte(body), 0600); e != nil {
 		return nil, e
 	}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"time"
 
 	"argus.local/desktop/internal/agent"
 )
@@ -19,11 +20,14 @@ CREATE INDEX assistant_recent ON assistant_activity(project,seq);
 `
 
 type AssistantConfig struct {
-	ReadRepository, ShareSnippets bool
-	Enabled                       bool
-	Agent, Program, Model, Mode   string
-	Revision                      int64
+	ContextVersion              int
+	Enabled                     bool
+	Agent, Program, Model, Mode string
+	Revision                    int64
 }
+
+// The pre-PA-12 repository and excerpt flags never grant interactive access.
+func (c AssistantConfig) contextEnabled() bool { return c.Enabled && c.ContextVersion == 1 }
 
 type AssistantOption struct {
 	Agent, Program string
@@ -112,10 +116,9 @@ func (s *Service) checkAssistant(c AssistantConfig) error {
 
 func (s *Service) SaveProjectWithAssistant(id, token, name, icon string, c AssistantConfig) (string, error) {
 	if !c.Enabled {
-		c.ReadRepository = false
-	}
-	if !c.ReadRepository {
-		c.ShareSnippets = false
+		c.ContextVersion = 0
+	} else if !c.contextEnabled() {
+		return "", errors.New("请先确认只读项目助手的访问范围")
 	}
 	if err := s.checkAssistant(c); err != nil {
 		return "", err
@@ -124,7 +127,8 @@ func (s *Service) SaveProjectWithAssistant(id, token, name, icon string, c Assis
 }
 
 func saveHelper(tx *sql.Tx, id string, c AssistantConfig) error {
-	if !c.Enabled || !c.ReadRepository {
+	if !c.Enabled {
+		c.ContextVersion = 0
 		if _, err := tx.Exec("DELETE FROM assistant_activity WHERE project=? AND (id LIKE 'pin/%' OR id LIKE 'overlap/%')", id); err != nil {
 			return err
 		}
@@ -140,7 +144,7 @@ func (s *Service) SetAssistantMode(id, mode string, revision int64) error {
 		return unavailable
 	}
 	c := s.helperConfig(id)
-	if !c.Enabled || c.Revision != revision || mode != "assist" && mode != "demand" {
+	if !c.contextEnabled() || c.Revision != revision || mode != "assist" && mode != "demand" {
 		return stale
 	}
 	if c.Mode == mode {
@@ -167,7 +171,7 @@ func (s *Service) replaceHelper(id string, c AssistantConfig) {
 	h := &projectHelper{config: c}
 	s.helpers[id] = h
 	s.helperChanged(id)
-	if c.Enabled && c.Mode == "assist" {
-		s.scheduleHelper(id, h)
+	if c.contextEnabled() && c.Mode == "assist" {
+		s.scheduleOverlap(id, h, time.Second)
 	}
 }

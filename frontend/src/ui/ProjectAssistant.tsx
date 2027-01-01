@@ -1,5 +1,5 @@
 import { WorkspaceReview, type Overlap } from './WorkspaceReview.js'
-import { ReadScope, EvidenceList, type Evidence, type Matches } from './AssistantEvidence.js'
+import { EvidenceList, type Evidence } from './AssistantEvidence.js'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowUp,
@@ -33,8 +33,7 @@ import './assistant.css'
 
 type Mode = 'assist' | 'demand'
 export type HelperConfig = {
-  ReadRepository?: boolean
-  ShareSnippets?: boolean
+  ContextVersion?: number
   Enabled: boolean
   Mode: Mode
   Agent: string
@@ -67,7 +66,7 @@ type Subject = {
 }
 type Activity = {
   Sources?: Evidence[]
-  Shared?: number
+  Reads?: string[]
   Model?: string
   Usage?: { Used: number; Capacity: number }
   ID: string
@@ -91,13 +90,13 @@ const modes = [
   {
     value: 'demand',
     label: '按需响应',
-    description: '平时只显示本地状态。你提问或委托后才调用模型。',
+    description: '仅在你向项目助手提问时调用模型。',
     icon: <MessageSquareText size={15} />,
   },
   {
     value: 'assist',
     label: '主动协助',
-    description: '主动核对执行结果，发现遗漏时给出建议。经你确认后，再向原会话追加任务。',
+    description: '新任务完成后分析可复用的实现、关联影响和验证缺口。草稿只在本机匹配。',
     icon: <Sparkles size={15} />,
   },
 ]
@@ -182,7 +181,7 @@ export function HelperSettings({
         <Mascot />
         <div>
           <b>项目助手</b>
-          <small>跟进本项目在 Argus 中发起或续聊的普通会话。</small>
+          <small>结合项目代码与会话，分析已有实现及任务关联。</small>
         </div>
         <button
           type="button"
@@ -190,9 +189,7 @@ export function HelperSettings({
           role="switch"
           aria-label="项目助手"
           aria-checked={c.Enabled}
-          onClick={() =>
-            set({ ...c, Enabled: !c.Enabled, ReadRepository: false, ShareSnippets: false })
-          }
+          onClick={() => set({ ...c, Enabled: !c.Enabled, ContextVersion: 0 })}
         >
           <i />
         </button>
@@ -222,7 +219,7 @@ export function HelperSettings({
                   if (!o) return
                   set({
                     ...c,
-                    ShareSnippets: false,
+                    ContextVersion: 0,
                     Agent: o.Agent,
                     Program: o.Program,
                     Model: o.Models[0] || '',
@@ -239,7 +236,7 @@ export function HelperSettings({
                 triggerLabel={c.Model || '请选择'}
                 busy={!current}
                 options={(current?.Models || []).map((label) => ({ label, value: label }))}
-                select={(Model) => set({ ...c, Model, ShareSnippets: false })}
+                select={(Model) => set({ ...c, Model, ContextVersion: 0 })}
               />
             </div>
           </div>
@@ -264,12 +261,29 @@ export function HelperSettings({
               </button>
             ))}
           </div>
-          <small>
-            {c.ReadRepository && c.Mode === 'assist'
-              ? '在本机查找可复用实现，发现明确的改动重叠时提醒你。'
-              : modes.find((m) => m.value === c.Mode)?.description}
-          </small>
-          {!mock && <ReadScope config={c} set={set} />}
+          <small>{modes.find((m) => m.value === c.Mode)?.description}</small>
+          {!mock && (
+            <div className="pa-consent">
+              <ShieldCheck size={16} />
+              <div className="pa-consent-copy">
+                <b>{c.ContextVersion === 1 ? '项目上下文 · 只读' : '确认项目访问范围'}</b>
+                <p>
+                  助手可将本项目的代码、文档、Git 历史及在 Argus
+                  发起或续聊的普通会话内容发给所选模型，可能消耗额度。助手不能改仓或派发任务。
+                </p>
+                {c.Model && (
+                  <small>
+                    接收方　{registry.labels[c.Agent] || c.Agent} · {c.Model}
+                  </small>
+                )}
+                {c.ContextVersion !== 1 && c.Model && (
+                  <button type="button" onClick={() => set({ ...c, ContextVersion: 1 })}>
+                    确认只读访问
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </>
       ) : (
         c.Revision > 0 && (
@@ -343,9 +357,24 @@ export function HelperRow({ rail, id }: { rail: HelperRail; id: string }) {
 }
 const clock = (n: number) =>
   new Date(n).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+const readLabels: Record<string, string> = {
+  list_files: '文件列表',
+  search_code: '搜索代码',
+  read_file: '阅读文件',
+  git_history: '提交历史',
+  list_sessions: '会话列表',
+  search_sessions: '搜索会话',
+  read_session: '阅读会话',
+  get_session_context: '会话上下文',
+  list_active_tasks: '执行状态',
+}
 const shortcuts = [
   ['汇总项目进展', '汇总今天的项目进展，列出需要跟进的事情。', ClipboardList],
-  ['检查未完成事项', '看看今天有哪些任务还没有按要求完成。', ListChecks],
+  [
+    '查找可复用实现',
+    '结合最近需求和当前代码，查找可复用实现，列出需要补齐的部分和依据。',
+    ListChecks,
+  ],
   ['查找关联问题', '哪些会话之间可能存在关联？请给出依据。', Link2],
 ] as const
 type Props = {
@@ -372,10 +401,6 @@ export function ProjectAssistant({
   const [data, set] = useState<View>()
   const [busy, lock] = useState(false)
   const [error, fail] = useState('')
-  const [matches, matched] = useState<Matches>()
-  useEffect(() => {
-    matched(undefined)
-  }, [data?.Config.Revision])
   const [history, show] = useState(false)
   const [text, type] = useState(memory.get(id)?.text || '')
   const [answer, focus] = useState('')
@@ -487,7 +512,8 @@ export function ProjectAssistant({
       </main>
     )
   const { Config: c, Sessions: rows, Activity: entries } = data
-  const repo = !!c.ReadRepository && !mock
+  const repo = c.ContextVersion === 1 && !mock
+  const paused = !mock && !repo
   const pins = entries.filter((e) => e.Kind === 'pin').flatMap((e) => e.Sources || [])
   const evidenceProps = { id, rev: c.Revision, visit, pins, reload: () => refresh((x) => x + 1) }
   const plain = c.Mode === 'demand'
@@ -499,7 +525,7 @@ export function ProjectAssistant({
       const request = last
         ? q.trim() + '\n上一个问题 · ' + last.split('\n上一个问题')[0]?.slice(0, 280)
         : q.trim()
-      if (repo) matched(await host<Matches>('QueryProjectEvidence', id, c.Revision, request, false))
+      if (paused) return
       const run = mock
         ? crypto.randomUUID()
         : await host<string>('AskProjectAssistant', id, c.Revision, request)
@@ -561,6 +587,11 @@ export function ProjectAssistant({
   const running = rows.filter((x) => x.Status === 'run').length
   const waitCount = rows.filter((x) => x.Status === 'wait').length
   const item = entries.find((a) => a.ID === answer)
+  const review =
+    repo && !plain && !item
+      ? entries.find((a) => a.Kind === 'review' && a.Findings?.length)
+      : undefined
+  const insight = review?.Findings?.find((f) => f.Kind === 'next') || review?.Findings?.[0]
   const selected = rows.find((x) => x.ID === recalled && x.Suggestion && !x.Followed)
   const spotlight =
     selected ||
@@ -578,18 +609,31 @@ export function ProjectAssistant({
           ) || pending
         : suggestion || pending)
   const isGap = spotlight?.Suggestion && spotlight.Status !== 'wait'
-  const sources = repo && matches && (
-    <>
-      <div className="ev-tools">
-        <b>本机检索 · {matches.Sources?.length || 0} 条来源</b>
-        <small>
-          {matches.Partial ? '已达到读取范围，仅展示部分命中。' : ''}
-          {c.ShareSnippets ? '已允许发送必要片段' : '仓库内容留在本机'}
-        </small>
-      </div>
-      <EvidenceList {...evidenceProps} rows={matches.Sources || []} />
-    </>
-  )
+  function readings(a: Activity) {
+    if (!repo) return null
+    const sources = a.Sources || []
+    return (
+      <>
+        {!!a.Reads?.length && (
+          <small className="pa-access-log">
+            只读工具 · {a.Reads.length} 次　
+            {Array.from(new Set(a.Reads))
+              .map((n) => readLabels[n] || n)
+              .join('、')}
+          </small>
+        )}
+        {!!sources.length && (
+          <>
+            <div className="ev-tools">
+              <b>项目来源 · {sources.length} 条</b>
+              <small>按读取时的位置记录</small>
+            </div>
+            <EvidenceList {...evidenceProps} rows={sources} />
+          </>
+        )}
+      </>
+    )
+  }
   function findings(a: Activity) {
     return (
       <div className="pa-findings">
@@ -608,19 +652,30 @@ export function ProjectAssistant({
             </small>
             <div>
               <LiveReply text={f.Text} />
-              {f.Refs.map((r) => (
-                <button
-                  key={r.SessionID}
-                  onClick={() =>
-                    r.SessionID.startsWith('source/')
-                      ? area.current?.querySelector('.ev-list')?.scrollIntoView()
-                      : visit(r.SessionID)
-                  }
-                >
-                  {r.Title}
-                  <ArrowUpRight size={13} />
-                </button>
-              ))}
+              {f.Refs.map((r) =>
+                r.SessionID.startsWith('source/project/') ? (
+                  <small key={r.SessionID}>项目范围</small>
+                ) : (
+                  <button
+                    key={r.SessionID}
+                    onClick={() =>
+                      r.SessionID.startsWith('source/')
+                        ? (history
+                            ? document.querySelector('[data-activity="' + CSS.escape(a.ID) + '"]')
+                            : area.current
+                          )
+                            ?.querySelector<HTMLButtonElement>(
+                              '[data-location="' + CSS.escape(r.Title) + '"] > button',
+                            )
+                            ?.click()
+                        : visit(r.SessionID)
+                    }
+                  >
+                    {r.Title}
+                    <ArrowUpRight size={13} />
+                  </button>
+                ),
+              )}
             </div>
           </div>
         ))}
@@ -634,7 +689,7 @@ export function ProjectAssistant({
           <b>项目助手</b>
           <small>
             <ShieldCheck size={14} />
-            {repo ? '只读检索' : '自动跟进'}
+            {repo ? '只读顾问' : paused ? '待确认' : '自动跟进'}
           </small>
         </div>
       </InCaption>
@@ -663,6 +718,27 @@ export function ProjectAssistant({
               {repo ? '读取记录' : '助手活动'}
             </button>
           </div>
+          {paused && (
+            <div className="pa-note">
+              新版助手需确认只读访问范围。确认前已暂停分析。
+              <button onClick={settings}>前往项目设置</button>
+            </div>
+          )}
+          {review && insight && !suggestion && (
+            <button
+              className="pa-note pa-insight"
+              onClick={() => {
+                focus(review.ID)
+                area.current?.scrollTo(0, 0)
+              }}
+            >
+              <Sparkles size={15} />
+              <b>最近分析</b>
+              <span>{insight.Text}</span>
+              <small>{clock(review.At)}</small>
+              <ChevronRight size={15} />
+            </button>
+          )}
           {repo && !item && (
             <WorkspaceReview
               id={id}
@@ -683,7 +759,9 @@ export function ProjectAssistant({
               {pins.length ? (
                 <EvidenceList {...evidenceProps} rows={pins} />
               ) : (
-                <p>输入功能名、工单号或函数名，查找当时的约定和当前实现。点图钉可固定来源。</p>
+                <p>
+                  询问设计缘由、代码实现或可复用的功能。助手会按需查阅项目资料，你可以固定常用来源。
+                </p>
               )}
             </>
           )}
@@ -697,12 +775,11 @@ export function ProjectAssistant({
                 )}
                 {findings(item)}
               </div>
-              {sources}
+              {readings(item)}
               <button
                 className="pa-link"
                 onClick={() => {
                   focus('')
-                  matched(undefined)
                   recall('')
                 }}
               >
@@ -712,7 +789,9 @@ export function ProjectAssistant({
           ) : (
             <p>
               {!rows.length
-                ? '在此项目发起或续聊普通会话后，助手会在这里跟进。'
+                ? repo
+                  ? '还没有关联会话，可以直接提问，了解项目代码和设计。'
+                  : '在此项目发起或续聊普通会话后，助手会在这里跟进。'
                 : ongoing
                   ? '正在原会话中补充验证 · ' + ongoing.Title
                   : !plain && suggestion
@@ -721,14 +800,14 @@ export function ProjectAssistant({
                     : '当前有 ' + running + ' 个会话在执行，' + waitCount + ' 个在等你回复。'}
             </p>
           )}
-          {!item && sources}
+
           {data.Busy && (
             <div className="pa-note">
               <LoaderCircle size={16} className="pa-spin" />
-              正在核对项目进展…
+              正在分析项目资料…
             </div>
           )}
-          {plain && !item && (
+          {plain && !paused && !item && (
             <div className="pa-note">
               <MessageSquareText size={16} />
               按需响应 · 当前仅显示本地状态，你提问或委托后才调用模型。
@@ -819,7 +898,7 @@ export function ProjectAssistant({
             {shortcuts.map(([title, q, Icon]) => (
               <button
                 key={title}
-                disabled={busy || data.Busy || (!rows.length && !repo)}
+                disabled={busy || data.Busy || paused || (!rows.length && !repo)}
                 onClick={() => ask(q)}
               >
                 <Icon size={15} />
@@ -845,7 +924,7 @@ export function ProjectAssistant({
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault()
-                if (!e.repeat && !data.Busy && (rows.length || repo)) void ask(text)
+                if (!paused && !e.repeat && !data.Busy && (rows.length || repo)) void ask(text)
               }
             }}
           />
@@ -857,7 +936,7 @@ export function ProjectAssistant({
               label="工作模式"
               heading="工作模式 · 仅对当前项目生效"
               options={modes}
-              busy={busy}
+              busy={busy || paused}
               value={c.Mode}
               select={change}
               placement="floating"
@@ -865,13 +944,13 @@ export function ProjectAssistant({
             />
             <small>
               <ShieldCheck size={14} />
-              {repo ? (c.ShareSnippets ? '允许必要片段' : '仓库仅本机') : '确认后追加'}
+              {repo ? '项目上下文 · 只读' : paused ? '待确认' : '确认后追加'}
             </small>
             <button
               className="pa-send"
               aria-label="发送给项目助手"
               onClick={() => ask(text)}
-              disabled={!text.trim() || busy || data.Busy || (!rows.length && !repo)}
+              disabled={!text.trim() || busy || data.Busy || paused || (!rows.length && !repo)}
             >
               <ArrowUp size={17} />
             </button>
@@ -886,7 +965,7 @@ export function ProjectAssistant({
         </div>
       </div>
       {history && (
-        <Dialog title="助手活动" close={() => show(false)}>
+        <Dialog title={repo ? '读取记录' : '助手活动'} close={() => show(false)}>
           <div className="pa-history">
             {rows
               .filter((r) => r.Suggestion && !r.Followed)
@@ -904,20 +983,13 @@ export function ProjectAssistant({
               ))}
             {!entries.length && <p>暂无跟进记录</p>}
             {entries.map((a) => (
-              <section key={a.ID}>
+              <section key={a.ID} data-activity={a.ID}>
                 <small>
                   {new Date(a.At).toLocaleDateString()}　{clock(a.At)}　{a.Question || '助手跟进'}　
                   {a.Model} {a.Usage?.Used ? '· 上下文 ' + a.Usage.Used.toLocaleString() : ''}
                 </small>
                 {findings(a)}
-                {repo && a.Sources?.length ? (
-                  <>
-                    <small>
-                      本机命中 {a.Sources.length} 条 · 提供给助手模型的仓库摘录 {a.Shared || 0} 条
-                    </small>
-                    <EvidenceList id={id} rev={c.Revision} rows={a.Sources} visit={visit} />
-                  </>
-                ) : null}
+                {readings(a)}
                 {a.Session && <button onClick={() => visit(a.Session!)}>原会话 ↗</button>}
               </section>
             ))}

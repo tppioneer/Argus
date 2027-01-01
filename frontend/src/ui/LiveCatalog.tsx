@@ -297,7 +297,10 @@ export function ProjectForm({
               busy ||
               !name.trim() ||
               !path.Directory ||
-              (!!project && (!helper.config || (helper.config.Enabled && !helper.config.Model)))
+              (!!project &&
+                (!helper.config ||
+                  (helper.config.Enabled &&
+                    (!helper.config.Model || helper.config.ContextVersion !== 1))))
             }
           >
             {project ? '保存' : '创建'}

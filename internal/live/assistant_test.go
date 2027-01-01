@@ -14,7 +14,7 @@ import (
 )
 
 // Run the native App Server against a local Responses fixture. No user data or credentials.
-func assistantFixture(t *testing.T) (*Service, string, string, *atomic.Int32) {
+func assistantFixture(t *testing.T, steps ...func(string, int) object) (*Service, string, string, *atomic.Int32) {
 	t.Helper()
 	exe := os.Getenv("ARGUS_TEST_CODEX")
 	if exe == "" {
@@ -37,7 +37,7 @@ func assistantFixture(t *testing.T) (*Service, string, string, *atomic.Int32) {
 		b, _ := io.ReadAll(r.Body)
 		n := calls.Add(1)
 		text := "已在支付回调中加入幂等检查，还没有运行单元测试。"
-		if strings.Contains(string(b), "仅核对本项目的会话摘要") {
+		if strings.Contains(string(b), "ARGUS_PROJECT_CONTEXT_V1") {
 			analyses.Add(1)
 			text = `{"findings":[{"kind":"gap","text":"要求修复后运行支付回调单元测试。原会话已回复，尚未看到测试结果。","refs":[1]}]}`
 		} else if strings.Contains(string(b), "请核对上一轮") {
@@ -53,6 +53,18 @@ func assistantFixture(t *testing.T) (*Service, string, string, *atomic.Int32) {
 		resp := object{"id": fmt.Sprintf("resp_%d", n), "status": "in_progress", "output": []object{}}
 		item := object{"id": id, "type": "message", "role": "assistant", "content": []object{}}
 		emit("response.created", object{"response": resp})
+		if len(steps) > 0 && strings.Contains(string(b), "ARGUS_PROJECT_CONTEXT_V1") {
+			if call := steps[0](string(b), int(analyses.Load())); call != nil {
+				if call["type"] == "function_call" {
+					emit("response.output_item.done", object{"output_index": 0, "item": call})
+					resp["output"] = []object{call}
+					resp["status"] = "completed"
+					emit("response.completed", object{"response": resp})
+					return
+				}
+				text = string(encode(call))
+			}
+		}
 		emit("response.output_item.added", object{"output_index": 0, "item": item})
 		emit("response.output_text.delta", object{"item_id": id, "output_index": 0, "content_index": 0, "delta": text})
 		item["content"] = []object{{"type": "output_text", "text": text}}
@@ -102,6 +114,7 @@ func TestProjectAssistantConfirmation(t *testing.T) {
 		t.Fatal(err, options)
 	}
 	cfg.Enabled = true
+	cfg.ContextVersion = 1
 	cfg.Agent = "codex"
 	cfg.Program = exe
 	cfg.Model = "gpt-5.4"
@@ -174,7 +187,7 @@ func TestAssistantObservedProject(t *testing.T) {
 	defer Close(s)
 	useDefaultProject(t, s)
 	p := s.projects[0].ID
-	s.helpers[p] = &projectHelper{config: AssistantConfig{Enabled: true, Mode: "demand", Revision: 1}}
+	s.helpers[p] = &projectHelper{config: AssistantConfig{Enabled: true, ContextVersion: 1, Mode: "demand", Revision: 1}}
 	for i := 1; i <= 7; i++ {
 		s.mu.Lock()
 		a := newSession()
@@ -224,7 +237,7 @@ func TestProjectAssistantActiveReview(t *testing.T) {
 	s, p, _, calls := assistantFixture(t)
 	defer Close(s)
 	exe := os.Getenv("ARGUS_TEST_CODEX")
-	cfg := AssistantConfig{Enabled: true, Agent: "codex", Program: exe, Model: "gpt-5.4", Mode: "assist"}
+	cfg := AssistantConfig{Enabled: true, ContextVersion: 1, Agent: "codex", Program: exe, Model: "gpt-5.4", Mode: "assist"}
 	if _, e := s.SaveProjectWithAssistant(p, "", "订单系统", "orbit", cfg); e != nil {
 		t.Fatal(e)
 	}

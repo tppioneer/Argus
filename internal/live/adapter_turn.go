@@ -370,9 +370,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		if !h.AgentCapabilities.MCPCapabilities.HTTP || !strings.EqualFold(h.AgentInfo.Name, spec.name) {
 			return "", stale
 		}
-		if !m.analysis {
-			params["mcpServers"] = []object{m.server()}
-		}
+		params["mcpServers"] = []object{m.server()}
 	}
 	if n.worker && h.AgentCapabilities.MCPCapabilities.HTTP {
 		server, closeTools, err := s.workerEndpoint(ctx, a, n)

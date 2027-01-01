@@ -11,18 +11,17 @@ import (
 )
 
 type projectHelper struct {
-	reviewAt     time.Time
-	reviewTimer  *time.Timer
-	reviewing    bool
-	overlaps     []WorkspaceOverlap
-	library      projectLibrary
-	lastQuestion string
-	lastSources  []ProjectSource
-	config       AssistantConfig
-	run          *assistantRun
-	timer        *time.Timer
-	problem      string
-	pending      bool
+	reviewAt    time.Time
+	reviewTimer *time.Timer
+	reviewing   bool
+	overlaps    []WorkspaceOverlap
+	library     projectLibrary
+	completed   map[string]string
+	config      AssistantConfig
+	run         *assistantRun
+	timer       *time.Timer
+	problem     string
+	pending     bool
 }
 type AssistantBadge struct {
 	Revision              int64
@@ -35,7 +34,7 @@ type AssistantSubject struct {
 	Activity                                                                            int64
 }
 type AssistantActivity struct {
-	Shared                                   int
+	Reads                                    []string        `json:",omitempty"`
 	Sources                                  []ProjectSource `json:",omitempty"`
 	ID, Kind, Session, Text, Question, Model string
 	At                                       int64
@@ -283,13 +282,13 @@ func (s *Service) ReadProjectAssistant(id string) (AssistantView, error) {
 		if a.Session != "" && !valid[a.Session] {
 			continue
 		}
-		if !h.config.ReadRepository {
+		if !h.config.contextEnabled() {
 			a.Sources = nil
 		}
 		a.Sources = slices.DeleteFunc(a.Sources, func(src ProjectSource) bool { return src.Session != "" && !valid[src.Session] })
 		a.Findings = slices.DeleteFunc(a.Findings, func(f Finding) bool {
 			for _, r := range f.Refs {
-				if !valid[r.SessionID] && !(h.config.ReadRepository && strings.HasPrefix(r.SessionID, "source/")) {
+				if !valid[r.SessionID] && !(h.config.contextEnabled() && strings.HasPrefix(r.SessionID, "source/")) {
 					return true
 				}
 			}
@@ -316,6 +315,7 @@ func (s *Service) drainAssistant() {
 }
 func (s *Service) consumeAssistant(wake bool) error {
 	touched := map[string]bool{}
+	completed := map[string]map[string]string{}
 	for {
 		n := 0
 		e := consumeReceipts(s.db, "project-assistant-v1", 256, func(tx *sql.Tx, r Receipt) error {
@@ -353,6 +353,10 @@ func (s *Service) consumeAssistant(wake bool) error {
 			}
 			if s.helperConfig(id).Enabled && r.State == "completed" {
 				touched[id] = true
+				if completed[id] == nil {
+					completed[id] = map[string]string{}
+				}
+				completed[id][sid] = r.ExecutionID
 			}
 			return nil
 		})
@@ -370,7 +374,13 @@ func (s *Service) consumeAssistant(wake bool) error {
 		h := s.helpers[id]
 		s.helperChanged(id)
 		s.scheduleOverlap(id, h, time.Second)
-		if review && h.config.Mode == "assist" {
+		if review && h.config.contextEnabled() && h.config.Mode == "assist" {
+			if h.completed == nil {
+				h.completed = map[string]string{}
+			}
+			for sid, exec := range completed[id] {
+				h.completed[sid] = exec
+			}
 			s.scheduleHelper(id, h)
 		}
 	}

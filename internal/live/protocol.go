@@ -137,7 +137,8 @@ func (a *session) threadCall(servers map[string]struct{}) action {
 	}
 	a.coordinator.instructions(params)
 	if a.analysis != nil {
-		params["developerInstructions"] = "Summarize only the supplied evidence in Chinese, using its one-based reference numbers. No tools, no actions."
+		params["baseInstructions"] = "Read-only project advisor. Use only the Argus project tools. Never execute, edit or delegate."
+		params["developerInstructions"] = assistantInstructions
 	}
 	if a.restrictedContext() {
 		params["environments"] = []string{}
