@@ -73,6 +73,7 @@ export function EventSources({ mock }: { mock: boolean }) {
             <button onClick={()=>confirm('')}>取消</button>
           </> : <div>
             <button disabled={busy} onClick={()=>action(r.Enabled?'disable':'enable')}>{r.Enabled?'停用':'启用观察'}</button>
+            {r.Runtime==="bridge" && r.Enabled && <button disabled={busy} onClick={()=>act(async()=>{const file=await host<string>("PairEventBridge",r.Instance,r.Revision); report("配对文件已生成 · 旧配对失效 · "+file)})}>生成本机配对文件</button>}
             <button disabled={busy} onClick={()=>confirm(r.Instance)}>卸载</button>
           </div>}
         </article>

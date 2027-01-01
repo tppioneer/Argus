@@ -56,10 +56,10 @@ func (s *Service) pluginRPC(ctx context.Context, v EventSource, p *sourceProcess
 		}
 	}
 }
-func (s *Service) acceptSource(ctx context.Context, v EventSource, p *sourceProcess, e sourceEvent) (intakeAck, error) {
+func (s *Service) acceptSource(ctx context.Context, v EventSource, p *sourceProcess, e sourceEvent, auth ...string) (intakeAck, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if ctx.Err() != nil || s.closed || s.producers[v.Instance] != p || !slices.Contains(v.Events, e.Type) {
+	if (v.Runtime == "bridge" && (len(auth) != 1 || auth[0] != p.token)) || ctx.Err() != nil || s.closed || s.producers[v.Instance] != p || !slices.Contains(v.Events, e.Type) {
 		return intakeAck{}, stale
 	}
 	acks, err := (producer{v.Instance, v.Account, ""}).accept(s.db, []sourceEvent{e}, []string{"observe"}, "", "")

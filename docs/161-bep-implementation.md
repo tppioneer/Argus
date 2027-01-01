@@ -51,3 +51,11 @@ Live v25。TestEventPageAndResume 验证样本页落库、重启与同回执去�
 独立管理生产者进程和原生 Agent 配置。停用切断接收，卸载保留历史记录。
 
 Live v26。受信的 stdio 入口使用 Windows Job Object，重装须先停用并确认摘要。TestSourceInstall 核对安装与卸载。前端 37 项、13 个回放及 Go 主流程通过。独立外挂在下一项开放。
+
+### BEP-07 · 企业 IM 外挂与接入样例 · 0.6.0.235
+
+允许现有 IM 外挂通过本机配对文件连接事件源，提供 Go 托管样本及 PowerShell 接入说明。
+
+每个实例独立认证，重新配对或停用后旧令牌失效。界面不显示令牌。
+
+[插件接入说明](../examples/event-source/README.md)。Windows 交叉编译、两种生产者样本、真实本机 HTTP 回执、前端与 Go 主流程通过。DPAPI 和实际企业登录需 Windows 现场核对。

@@ -33,8 +33,9 @@ type EventSource struct {
 	Enabled                        bool
 }
 type sourceProcess struct {
-	cancel context.CancelFunc
-	health string
+	endpoint, token string
+	cancel          context.CancelFunc
+	health          string
 }
 
 var pluginID = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,70}$`)
@@ -271,6 +272,10 @@ func (s *Service) startSource(v EventSource) {
 	}()
 }
 func (s *Service) runSource(ctx context.Context, v EventSource, p *sourceProcess) {
+	if v.Runtime == "bridge" {
+		s.serveBridge(ctx, v, p)
+		return
+	}
 	if v.Runtime != "stdio" {
 		return
 	}
