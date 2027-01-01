@@ -651,12 +651,15 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const state = session?.State ?? ''
   const queue = session?.Queue ?? []
   const active = state === 'running'
-  const summarizing =
-    !!session?.HandoffReview &&
-    !!session.ExecutionID &&
-    session.Messages?.some(
-      (message) => message.ID === session.HandoffReview && message.ExecutionID === session.ExecutionID,
-    )
+  const reviewExecution =
+    session?.HandoffReview &&
+    session.Messages?.find((message) => message.ID === session.HandoffReview)?.ExecutionID
+  const summarizing = !!reviewExecution && reviewExecution === session?.ExecutionID
+  const reviewReady =
+    !!reviewExecution &&
+    state === 'ready' &&
+    session?.LatestCompleted &&
+    session.LatestReply === reviewExecution
   const queueing = (active && !!features?.Queue) || state === 'starting' || queue.length > 0
   const unconfirmed = !!session?.SummaryOnly || busyItem(session)
   const ready = state === 'ready'
@@ -1424,6 +1427,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                         </>
                       ) : wb.receipt ? (
                         '等待回执'
+                      ) : reviewReady ? (
+                        <>
+                          <CircleCheck size={15} />
+                          摘要待核对
+                        </>
                       ) : state === 'ready' ? (
                         <>
                           {!session?.LatestFailed && <CircleCheck size={15} />}
@@ -1436,7 +1444,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                       ) : (
                         <>
                           {state === 'running' && <LoaderCircle size={15} />}
-                          {label[state]}
+                          {summarizing && active ? '正在整理摘要' : label[state]}
                         </>
                       )}
                     </span>
@@ -1925,9 +1933,11 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                             ? guideOnEnter
                               ? '补充要求，按 Enter 立即引导当前任务…'
                               : '输入后续任务，按 Enter 排队…'
-                            : session?.BatchID || session?.InstallAdvice
-                              ? '输入任务，按 Enter 发送，Shift + Enter 换行…'
-                              : '输入消息，或使用  / 指令   $ 技能   @ 文件'
+                            : reviewReady
+                              ? '请核对移交摘要，再发送下一步要求…'
+                              : session?.BatchID || session?.InstallAdvice
+                                ? '输入任务，按 Enter 发送，Shift + Enter 换行…'
+                                : '输入消息，或使用  / 指令   $ 技能   @ 文件'
                     }
                     onKeyDown={(e) => enterToSend(e, send)}
                   />
