@@ -269,3 +269,21 @@ func (s *Service) SearchWorkspaceMessages(project, query string) ([]string, erro
 	}
 	return matches, nil
 }
+
+// WorkspaceReply reads a single completed answer for an expanded task.
+// Bringing the entire source session into the renderer would defeat summaries.
+func (s *Service) WorkspaceReply(id, execution string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a := s.sessions[id]
+	if s.closed || s.broken || a == nil || a.Planner || a.Detached || s.projectRemoved(a.ProjectID) || execution == "" {
+		return "", unavailable
+	}
+	for i := len(a.Items) - 1; i >= 0; i-- {
+		m := &a.Items[i]
+		if m.ExecutionID == execution && m.Role == "assistant" && m.State == "complete" {
+			return m.Text, nil
+		}
+	}
+	return "", unavailable
+}

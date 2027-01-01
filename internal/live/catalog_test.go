@@ -199,6 +199,8 @@ func TestWorkspaceConversationSwitch(t *testing.T) {
 	a := newSession()
 	a.Session = Session{ID: uid(), ProjectID: work.ID, Directory: work.Directory, State: "offline", Title: "分页"}
 	a.put(Item{ID: uid(), Role: "user", Text: "检索原会话记录", State: "complete"})
+	execution := uid()
+	a.put(Item{ID: uid(), Role: "assistant", Text: "已核对分页", State: "complete", ExecutionID: execution})
 	s.sessions[a.ID] = a
 	s.order = append(s.order, a.ID)
 	if err = s.commit(a, nil); err != nil {
@@ -209,8 +211,12 @@ func TestWorkspaceConversationSwitch(t *testing.T) {
 		t.Fatal(err, overview)
 	}
 	row := overview.Sessions[0]
-	if !row.SummaryOnly || row.MessageCount != 1 || len(row.Messages) != 0 {
+	if !row.SummaryOnly || row.MessageCount != 2 || len(row.Messages) != 0 {
 		t.Fatal("background transcript was retained")
+	}
+	reply, err := s.WorkspaceReply(a.ID, execution)
+	if err != nil || reply != "已核对分页" {
+		t.Fatal(err, reply)
 	}
 	ids, err := s.SearchWorkspaceMessages(work.ID, "原会话")
 	if err != nil || len(ids) != 1 || ids[0] != a.ID {
