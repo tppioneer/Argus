@@ -39,6 +39,11 @@ func TestLiveProfileUpgradeAndRestore(t *testing.T) {
 			t.Fatal("missing migrated Bot member")
 		}
 		batch, e := batchFrom(s.db, "b1")
+		var round string
+		check(s.db.QueryRow("SELECT session FROM bot_assignments WHERE execution='e1'").Scan(&round))
+		if round != "s1" {
+			t.Fatal("missing assignment")
+		}
 		check(e)
 		if len(batch.Tasks) != 1 || batch.Tasks[0].Ticket == nil || batch.Tasks[0].Ticket.Evidence != "r1" || batch.Tasks[0].Ticket.State != "completed" {
 			t.Fatal("missing migrated ticket")
@@ -107,7 +112,7 @@ func TestBotV12Upgrade(t *testing.T) {
 			e = s.db.QueryRow("SELECT count(*) FROM bot_wakes").Scan(&wakes)
 		}
 		Close(s)
-		if e != nil || v != 23 || wakes != 0 || len(topics) != 1 || topics[0].Draft != "复现步骤" || len(topics[0].Messages) != 1 || topics[0].Messages[0].Body != "先排查导出" {
+		if e != nil || v != 24 || wakes != 0 || len(topics) != 1 || topics[0].Draft != "复现步骤" || len(topics[0].Messages) != 1 || topics[0].Messages[0].Body != "先排查导出" {
 			t.Fatal("Bot upgrade", v, wakes, e)
 		}
 	}

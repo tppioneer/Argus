@@ -59,6 +59,10 @@ func (s *Service) archiveRow(a *session) ArchiveRow {
 				if t.ID != a.TaskID {
 					continue
 				}
+				if t.holdsResources() {
+					r.Block = "任务正在持续跟进，请先停止跟进"
+					return r
+				}
 				if t.Lease != nil && (t.Lease.State != "ready" || t.Lease.Key != a.TreeKey || t.Lease.Path != a.Workspace || t.Lease.Owner != a.TaskID) {
 					r.Protect = "工作树归属已变化"
 				}

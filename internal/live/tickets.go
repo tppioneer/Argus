@@ -132,6 +132,9 @@ func (b *Batch) syncTickets(tx *sql.Tx) error {
 			}
 		}
 		t.Ticket = &v
+		if e := b.recordRound(tx, *t); e != nil {
+			return e
+		}
 	}
 	return nil
 }

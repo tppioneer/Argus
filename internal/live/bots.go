@@ -232,6 +232,13 @@ func (s *Service) removeBot(project, id string, revision int, token string, prev
 }
 
 func (s *Service) checkBotRemoval(tx *sql.Tx, id string) error {
+	var held bool
+	if err := tx.QueryRow("SELECT EXISTS(SELECT 1 FROM bot_tickets WHERE bot=? AND "+openFollowSQL+")", id).Scan(&held); err != nil {
+		return err
+	}
+	if held {
+		return errors.New("请先停止此 Bot 的任务跟进")
+	}
 	rows, e := tx.Query("SELECT id FROM bot_conversations WHERE bot=?", id)
 	if e != nil {
 		return e

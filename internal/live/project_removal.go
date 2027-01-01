@@ -80,6 +80,7 @@ func (s *Service) RemoveProject(id string) error {
         SELECT 1 FROM bot_batches b
         WHERE json_extract(b.data,'$.ProjectID')=? AND (
             json_extract(b.data,'$.State') NOT IN ('done','cancelled')
+ OR EXISTS(SELECT 1 FROM bot_tickets WHERE batch=b.id AND `+openFollowSQL+`)
             OR EXISTS(SELECT 1 FROM bot_wakes w WHERE w.batch=b.id AND w.state IN ('pending','ready','started'))
         ))`, id).Scan(&pending); e != nil {
 		return unavailable

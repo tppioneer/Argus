@@ -33,6 +33,9 @@ func (s *Service) batchesLocked() ([]Batch, error) {
 	return list, rows.Err()
 }
 func (s *Service) restartBatches() error {
+	if _, err := s.db.Exec("UPDATE bot_assignments SET state='interrupted' WHERE state='active'"); err != nil {
+		return err
+	}
 	list, e := s.batchesLocked()
 	if e != nil {
 		return e
