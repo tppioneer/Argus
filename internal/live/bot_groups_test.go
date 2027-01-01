@@ -89,3 +89,27 @@ func TestBotGroupMembers(t *testing.T) {
 		t.Fatal(e, len(hits))
 	}
 }
+
+// Construct the already-enrolled fixture used by the native resume test.
+func (s *Service) setBotGrouping(id string, revision int, enabled bool) (ProjectBot, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return ProjectBot{}, unavailable
+	}
+	bot, e := s.bot(id)
+	if e != nil || bot.Revision != revision {
+		return ProjectBot{}, stale
+	}
+	bot.NativeGroup = enabled
+	bot.Revision++
+	res, e := s.db.Exec("UPDATE project_bots SET revision=?,data=? WHERE id=? AND revision=?", bot.Revision, string(encode(bot)), id, revision)
+	if e != nil {
+		return ProjectBot{}, e
+	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		return ProjectBot{}, stale
+	}
+	_ = s.db.QueryRow("SELECT board FROM bot_boards WHERE bot=?", id).Scan(&bot.BoardID)
+	return bot, nil
+}

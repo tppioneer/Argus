@@ -77,18 +77,32 @@ func (s *Service) SaveBotModels(id string, revision int, model string, pools map
 	if e != nil || revision != bot.Revision {
 		return ProjectBot{}, stale
 	}
+	old := workRecipient(bot)
 	bot.HostModel = model
 	bot.WorkerPools = pools
 	bot.Revision++
 	if bot.validateModels() != nil || len(encode(bot)) > 64000 {
 		return ProjectBot{}, errBotModels
 	}
-	res, e := s.db.Exec("UPDATE project_bots SET revision=?,data=? WHERE id=? AND revision=?", bot.Revision, string(encode(bot)), id, revision)
+	tx, e := s.db.Begin()
+	if e != nil {
+		return ProjectBot{}, e
+	}
+	defer tx.Rollback()
+	if old != workRecipient(bot) {
+		if _, e = tx.Exec("UPDATE bot_policies SET state='review',revision=revision+1 WHERE bot=? AND state<>'revoked'", id); e != nil {
+			return ProjectBot{}, e
+		}
+	}
+	res, e := tx.Exec("UPDATE project_bots SET revision=?,data=? WHERE id=? AND revision=?", bot.Revision, string(encode(bot)), id, revision)
 	if e != nil {
 		return ProjectBot{}, e
 	}
 	if n, _ := res.RowsAffected(); n != 1 {
 		return ProjectBot{}, stale
+	}
+	if e = tx.Commit(); e != nil {
+		return ProjectBot{}, e
 	}
 	_ = s.db.QueryRow("SELECT board FROM bot_boards WHERE bot=?", id).Scan(&bot.BoardID)
 	return bot, nil

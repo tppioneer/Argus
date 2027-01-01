@@ -167,7 +167,9 @@ export function BotPlan({
   const [refresh, reload] = useState(0)
   const [note, report] = useState('')
   const [saving, save] = useState(false)
-  const [fold, toggle] = useState(false)
+  const compact = !!b.Authorization && ['running', 'paused'].includes(b.State)
+  const [fold, toggle] = useState(compact)
+  useEffect(() => toggle(compact), [compact, b.ID])
   const stamp = [b.ID, b.Revision, ...items.map((t) => byId.get(t.SessionID)?.Seq)].join(':')
   useEffect(() => {
     if (!showResults || saving) return
@@ -217,50 +219,58 @@ export function BotPlan({
   }
 
   return (
-    <section className="bot-plan">
-      <header>
-        <b>
-          {b.Authorization
-            ? items.length === 1 && items[0]?.State === 'unavailable'
-              ? '等待指定执行者'
-              : b.State === 'running'
-                ? '已委派 ' +
-                  items.filter((t) => !!t.SessionID).length +
-                  (b.Mode === 'read' ? ' 项分析' : ' 项任务')
-                : '委派记录'
-            : '建议分工'}
-        </b>
-        <h2>
-          {b.Sources.length} 条来源 ·{' '}
-          {b.State === 'planning'
-            ? '正在核对上下文'
-            : b.State === 'incomplete'
-              ? '未取得完整计划，请补充要求'
-              : items.length + ' 项任务'}
-        </h2>
-      </header>
-      <p>
-        方案 v{b.Version}　
-        {b.State === 'review' ? '尚未派发' : b.State === 'approved' ? '本版已确认' : b.RevisionNote}
-      </p>
-      {b.State === 'planning' && (
-        <div role="status" className="bot-stream">
-          {b.Preview?.length ? '正在拟定分工 · ' + b.Preview.join('、') : '正在整理任务'}
-        </div>
-      )}
-      {b.State === 'review' && <p>可以直接告诉我按当前选择开始只读分析。</p>}
-      {b.Authorization && (
-        <div className="delegate-overview">
-          <span>
-            {new Set(items.map(selected)).size > 1 ? '多 Agent' : programNames[primary]} ·{' '}
-            {b.Mode === 'read' ? '仅分析' : '按任务授权'}
-          </span>
-          <span>
-            执行中 {b.Active || 0} · 已分析 {items.filter((t) => t.State === 'analyzed').length} ·
-            暂缓 {items.filter((t) => t.State === 'deferred').length}
-            {pendingAnalysis > 0 && ' · 分析待核对 ' + pendingAnalysis}
-          </span>
-        </div>
+    <section className="bot-plan" data-compact={compact && fold}>
+      {!(compact && fold) && (
+        <>
+          <header>
+            <b>
+              {b.Authorization
+                ? items.length === 1 && items[0]?.State === 'unavailable'
+                  ? '等待指定执行者'
+                  : b.State === 'running'
+                    ? '已委派 ' +
+                      items.filter((t) => !!t.SessionID).length +
+                      (b.Mode === 'read' ? ' 项分析' : ' 项任务')
+                    : '委派记录'
+                : '建议分工'}
+            </b>
+            <h2>
+              {b.Sources.length} 条来源 ·{' '}
+              {b.State === 'planning'
+                ? '正在核对上下文'
+                : b.State === 'incomplete'
+                  ? '未取得完整计划，请补充要求'
+                  : items.length + ' 项任务'}
+            </h2>
+          </header>
+          <p>
+            方案 v{b.Version}　
+            {b.State === 'review'
+              ? '尚未派发'
+              : b.State === 'approved'
+                ? '本版已确认'
+                : b.RevisionNote}
+          </p>
+          {b.State === 'planning' && (
+            <div role="status" className="bot-stream">
+              {b.Preview?.length ? '正在拟定分工 · ' + b.Preview.join('、') : '正在整理任务'}
+            </div>
+          )}
+          {b.State === 'review' && <p>可以直接告诉我按当前选择开始只读分析。</p>}
+          {b.Authorization && (
+            <div className="delegate-overview">
+              <span>
+                {new Set(items.map(selected)).size > 1 ? '多 Agent' : programNames[primary]} ·{' '}
+                {b.Mode === 'read' ? '仅分析' : '按任务授权'}
+              </span>
+              <span>
+                执行中 {b.Active || 0} · 已分析 {items.filter((t) => t.State === 'analyzed').length}{' '}
+                · 暂缓 {items.filter((t) => t.State === 'deferred').length}
+                {pendingAnalysis > 0 && ' · 分析待核对 ' + pendingAnalysis}
+              </span>
+            </div>
+          )}
+        </>
       )}
       <IntegrationPanel
         key={b.ID + ':' + b.Revision}
@@ -838,7 +848,11 @@ export function BotPlan({
 }
 
 // Collapsing the task releases its Markdown subtree and the fetched answer.
-function TaskReply({ task, session, visit }: {
+function TaskReply({
+  task,
+  session,
+  visit,
+}: {
   task: BotTask
   session?: import('../client/live.js').LiveSession
   visit: (id: string) => void
@@ -851,9 +865,15 @@ function TaskReply({ task, session, visit }: {
     if (!fetchReply) return
     let active = true
     host<string>('WorkspaceReply', SessionID, ExecutionID)
-      .then((text) => { if (active) setAnswer(text) })
-      .catch(() => { if (active) setAnswer('') })
-    return () => { active = false }
+      .then((text) => {
+        if (active) setAnswer(text)
+      })
+      .catch(() => {
+        if (active) setAnswer('')
+      })
+    return () => {
+      active = false
+    }
   }, [host, SessionID, ExecutionID, fetchReply])
   if (fetchReply && answer === undefined) return <small role="status">正在读取回复…</small>
   let text = (fetchReply && answer) || task.Summary

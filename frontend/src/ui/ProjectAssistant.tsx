@@ -1,3 +1,4 @@
+import { Recipient } from './BotWork.js'
 import { WorkspaceReview, type Overlap } from './WorkspaceReview.js'
 import { EvidenceList, type Evidence } from './AssistantEvidence.js'
 import { useEffect, useRef, useState } from 'react'
@@ -421,7 +422,6 @@ export function ProjectAssistant({
   simulate,
   memory,
 }: Props) {
-  const registry = useDirectory()
   const [data, set] = useState<View>()
   const [busy, lock] = useState(false)
   const [error, fail] = useState('')
@@ -973,9 +973,11 @@ export function ProjectAssistant({
             }}
           />
           <div className="pa-tools">
-            <span>
-              {registry.labels[c.Agent] || c.Agent} <small>{c.Model}</small>
-            </span>
+            <button className="work-access" onClick={settings}>
+              <ShieldCheck size={15} />
+              {repo ? '项目上下文 · 只读' : paused ? '待确认' : '确认后追加'}
+            </button>
+            <Recipient agent={c.Agent} model={c.Model} click={settings} />
             <Dropdown
               label="工作模式"
               heading="工作模式 · 仅对当前项目生效"
@@ -986,10 +988,6 @@ export function ProjectAssistant({
               placement="floating"
               footer={<button onClick={settings}>项目设置</button>}
             />
-            <small>
-              <ShieldCheck size={14} />
-              {repo ? '项目上下文 · 只读' : paused ? '待确认' : '确认后追加'}
-            </small>
             <button
               className="pa-send"
               aria-label="发送给项目助手"

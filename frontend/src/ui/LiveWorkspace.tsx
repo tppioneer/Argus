@@ -192,6 +192,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     }
   }, [epoch])
 
+  const [botServices,toServices]=useState(false)
   const [dialog, open] = useState<
     | 'create'
     | 'profile'
@@ -1282,6 +1283,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           />
         )}{' '}
         <ProjectBots
+          services={()=>{toServices(true);settings()}} inServices={botServices&&dialog==="settings"}
           entry={botEntry}
           target={botTarget}
           board={wb.fromBot}
@@ -2196,7 +2198,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       {(dialog === 'settings' || dialog === 'profile') && (
         <LiveSettings
           projects={projects.filter((p) => !p.Hidden)}
-          initial={dialog === 'profile' ? '个人资料' : undefined}
+          initial={dialog === 'profile' ? '个人资料' : botServices?'工具与技能':undefined}
           preferences={preferences}
           save={(p) => {
             setPreferences(p)
@@ -2214,7 +2216,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           apply={setTheme}
           timing={timing}
           reminder={setTiming}
-          close={() => open('')}
+          close={() => {toServices(false);open('')}}
         >
           {(draft, edit) => (
             <>

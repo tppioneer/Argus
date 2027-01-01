@@ -1,3 +1,4 @@
+import type { Config, Work } from '../ui/BotWork.js'
 import { sampleToolCatalog } from '../client/extensions.js'
 import {
   newBot,
@@ -77,6 +78,19 @@ export function botFixture(scene: number) {
   const bot = { ...newBot('orbit', 'sample-codex'), ID: 'demo', Name: '巡检助手', Limit: 3 }
   const bots: ProjectBot[] = scene === 1 || scene === 25 ? [] : [bot]
   const messages: BotMessage[] = []
+  const policies = new Map<string, Work>()
+  function scope(c: Config) {
+    return {
+      ...c,
+      Key: 'sample',
+      Remote: 'origin',
+      Account: '模拟体验',
+      Readers: ['query_dts_list', 'query_dts_detail'],
+      Worker: 'codex',
+      Model: '',
+      Reply: '',
+    }
+  }
   const batches: Batch[] = []
   const threads: Conversation[] = [
     {
@@ -416,13 +430,6 @@ export function botFixture(scene: number) {
         case 'BotModelChoices':
           result = ['small', 'medium', 'large'].map((m) => args[0] + '-' + m)
           break
-        case 'SetBotGrouping': {
-          const bot = bots.find((b) => b.ID === args[0])!
-          bot.NativeGroup = Boolean(args[2])
-          bot.Revision++
-          result = { ...bot }
-          break
-        }
         case 'SaveBotModels': {
           const bot = bots.find((b) => b.ID === args[0])!
           bot.HostModel = String(args[2])
@@ -463,6 +470,7 @@ export function botFixture(scene: number) {
               return [
                 b.ID,
                 {
+                  Work: policies.get(b.ID)?.State,
                   Conversations: threads.filter((x) => x.BotID === b.ID).length,
                   Used: Running,
                   Done,
@@ -512,22 +520,77 @@ export function botFixture(scene: number) {
         case 'BotConversations':
           result = threads.filter((c) => c.BotID === args[0])
           break
+        case 'BotWorkBranches':
+          result = ['main', 'develop', 'release']
+          break
+        case 'PreviewBotWork':
+          result = scope(args[1] as Config)
+          break
+        case 'BotWork':
+          result = policies.get(String(args[0])) ?? { State: 'manual' }
+          break
+        case 'ControlBotWork': {
+          const work = policies.get(String(args[0]))!
+          work.Revision++
+          work.State = args[2] === 'pause' ? 'paused' : args[2] === 'revoke' ? 'revoked' : 'active'
+          if (args[2] === 'check')
+            work.History?.unshift({
+              Started: Date.now() - 1320,
+              Finished: Date.now(),
+              State: 'done',
+              Detail: '已检查 · 暂无新增问题单',
+            })
+          break
+        }
+        case 'CreateWorkingBot':
+        case 'UpdateBotWork':
         case 'SaveBot': {
-          const saved = { ...(args[0] as ProjectBot), ID: input.ID || crypto.randomUUID() }
-          if (!input.ID) {
+          const { Bot, Config } = args[0] as { Bot?: ProjectBot; Config?: Config }
+          const entry = Bot ?? (args[0] as ProjectBot)
+          const saved = { ...entry, ID: entry.ID || crypto.randomUUID() }
+          if (Config)
+            policies.set(saved.ID, {
+              Scope: scope(Config),
+              State: 'active',
+              Checking: false,
+              Revision: 1,
+              Due: Date.now() + Config.Minutes * 60000,
+              History: [
+                {
+                  Started: Date.now() - 2200,
+                  Finished: Date.now(),
+                  State: 'done',
+                  Detail: '已记录 3 张存量问题单，本次未派发。',
+                },
+              ],
+            })
+          if (!entry.ID) {
             bots.unshift(saved)
+            const thread = crypto.randomUUID()
+            const work = policies.get(saved.ID)
+            if (work) work.Topic = thread
             threads.unshift({
-              ID: crypto.randomUUID(),
+              ID: thread,
               BotID: saved.ID,
               Revision: 1,
-              Title: '新对话',
+              Title: work ? '主动工作' : '新对话',
               Batches: [],
-              Messages: [],
+              Messages: work
+                ? [
+                    {
+                      ID: crypto.randomUUID(),
+                      Stamp: Math.round(Date.now() / 1000),
+                      Kind: 'discussion',
+                      Body: '首次检查完成，已记住 3 项存量。后续只处理新变化。',
+                      Ref: '',
+                    },
+                  ]
+                : [],
               Draft: '',
             })
           } else
             bots.splice(
-              bots.findIndex((b) => b.ID === input.ID),
+              bots.findIndex((b) => b.ID === entry.ID),
               1,
               saved,
             )
@@ -562,6 +625,44 @@ export function botFixture(scene: number) {
           post('user', input.Text!, '', c.Messages!)
           c.Draft = ''
           if (c.Title === '新对话') c.Title = input.Text!.slice(0, 16)
+          if (input.Text!.includes('25761042') && !c.Batches?.length) {
+            const ids = ['25761008', '25761021', '25761036', '25761042']
+            const tasks = ids.map((_, i) => ({
+              ...task(i, i === 3 ? 'ready' : 'running'),
+              Title: ['订单列表筛选条件丢失', '登录回调偶发超时', '分页结果重复', '导出任务卡住'][
+                i
+              ]!,
+              Sources: [i + 1],
+              Summary: [
+                '追踪列表状态恢复逻辑',
+                '检查回调超时与重试策略',
+                '核对分页游标',
+                '等待空闲执行槽',
+              ][i]!,
+            }))
+            const sample = {
+              ...batch,
+              ID: crypto.randomUUID(),
+              BotID: c.BotID,
+              Contract: 1,
+              State: 'review',
+              Authorization: '',
+              Tasks: tasks.map((t) => ({
+                ...t,
+                State: 'candidate',
+                SessionID: '',
+                ExecutionID: '',
+                Attempt: '',
+              })),
+              Active: 0,
+              Sources: ids,
+            }
+            batches.unshift(sample)
+            c.Batches = [sample.ID]
+            post('discussion', '已拆成 4 项独立分析，确认后最多同时执行 3 项。', '', c.Messages!)
+            result = sample.ID
+            break
+          }
           if (input.Text!.includes('分工') && !batches.length) {
             batches.push(batch)
             c.Batches = [batch.ID]
@@ -600,6 +701,19 @@ export function botFixture(scene: number) {
               ? 'deferred'
               : 'running'
           })
+          if (b.Sources.includes('25761042')) {
+            let assigned = 0
+            b.Tasks?.forEach((t) => {
+              if (t.State === 'running') {
+                if (++assigned > 3) t.State = 'ready'
+                else {
+                  t.SessionID = '模拟会话-' + assigned
+                  t.ExecutionID = '模拟执行-' + assigned
+                }
+              }
+            })
+            b.Active = Math.min(3, assigned)
+          }
           result = b
           break
         case 'BatchReport':

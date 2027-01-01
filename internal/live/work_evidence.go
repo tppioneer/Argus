@@ -127,10 +127,10 @@ func (c *workCheck) finish(db *sql.DB, items []workFact) (int, error) {
 	n := 0
 	for _, v := range items {
 		var known bool
-		if e = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM bot_seen WHERE scope=? AND resource=?)", c.Scope.Key, v.Resource).Scan(&known); e != nil {
+		if e = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM bot_seen WHERE scope=? AND resource=?)", c.memory(), v.Resource).Scan(&known); e != nil {
 			return 0, e
 		}
-		res, e := tx.Exec("INSERT OR IGNORE INTO bot_seen VALUES(?,?,?,?)", c.Scope.Key, v.Resource, v.Version, v.Proof)
+		res, e := tx.Exec("INSERT OR IGNORE INTO bot_seen VALUES(?,?,?,?)", c.memory(), v.Resource, v.Version, v.Proof)
 		if e != nil {
 			return 0, e
 		}

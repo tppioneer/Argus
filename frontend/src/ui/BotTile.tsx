@@ -5,6 +5,7 @@ import { Dropdown } from './Dropdown.js'
 import { useMenuPosition } from './useMenuPosition.js'
 
 export type Counts = {
+  Work?: string
   Conversations: number
   Used: number
   Active: boolean
@@ -100,7 +101,16 @@ export function BotTile({
           {stats ? (
             <>
               <span>
-                {stats.Conversations} 段对话 · {total} 个任务
+                <small className="work-badge" data-active={stats.Work === 'active'}>
+                  {stats.Work === 'active'
+                    ? '主动工作中'
+                    : stats.Work === 'paused'
+                      ? '已暂停'
+                      : stats.Work === 'review'
+                        ? '待核对'
+                        : '按需响应'}
+                </small>
+                　{stats.Conversations} 段对话 · {total} 个任务
               </span>
               <span className="wb-track" aria-hidden>
                 {states.map(

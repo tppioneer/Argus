@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// TaskMandate is minted only from a user message or explicit card action.
+// TaskMandate is minted from an explicit user instruction, a card action, or a verified claim within a standing work scope.
 // Copies in bot_revisions retain the original selection across later additions.
 type TaskMandate struct {
 	SyncTarget                                                                                   bool `json:",omitempty"`

@@ -18,9 +18,9 @@ type WorkConfig struct {
 }
 type WorkScope struct {
 	WorkConfig
-	Key, Account, Catalog, Repository, Remote, Origin, Agent, Model, Worker, Program string
-	Readers                                                                          []string
-	Reply, Readback                                                                  string
+	Key, Recipient, Account, Catalog, Repository, Remote, Origin, Agent, Model, Worker, Program string
+	Readers                                                                                     []string
+	Reply, Readback                                                                             string
 }
 type WorkLog struct {
 	Started, Finished int64
@@ -38,9 +38,15 @@ type WorkView struct {
 func catalogIdentity(src botSource, peer *botPeer) (string, []string, string, string) {
 	var reads []string
 	var reply, back string
-	for name, spec := range peer.tools {
+	var names []string
+	for name := range peer.tools {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	for _, name := range names {
+		spec := peer.tools[name]
 		a := nativeMap(spec["annotations"])
-		if spec["inputSchema"] == nil || a["destructiveHint"] == true {
+		if !src.permits(name) || spec["inputSchema"] == nil || a["destructiveHint"] == true {
 			continue
 		}
 		// A generic command proxy cannot opt itself into the controller.
@@ -126,8 +132,16 @@ func (s *Service) PreviewBotWork(b ProjectBot, c WorkConfig) (WorkScope, error) 
 			}
 		}
 	}
-	w.Key = digest(encode([]any{w, b.WorkerPools, b.Worker, b.Limit, b.Host.Prompt}))
+	w.Recipient = workRecipient(b)
+	w.Key = digest(encode([]any{w, b.Worker, b.Host.Prompt}))
 	return w, nil
+}
+
+func workRecipient(b ProjectBot) string {
+	if len(b.WorkerPools) == 0 {
+		b.WorkerPools = nil
+	}
+	return digest(encode([]any{b.Program, b.hostID(), b.HostModel, b.WorkerPools}))
 }
 
 func workView(db dbReader, bot string) (WorkView, error) {
@@ -137,7 +151,8 @@ func workView(db dbReader, bot string) (WorkView, error) {
 	if err != nil {
 		return v, err
 	}
-	return v, json.Unmarshal([]byte(data), &v.Scope)
+	err = json.Unmarshal([]byte(data), &v.Scope)
+	return v, err
 }
 
 func (s *Service) BotWork(bot string) (WorkView, error) {
@@ -243,10 +258,15 @@ func (s *Service) UpdateBotWork(req WorkRequest) error {
 	if e = storeWork(tx, b.ID, v.Topic, v.Revision+1, w); e != nil {
 		return e
 	}
-	if v.Scope.Server != w.Server || v.Scope.Catalog != w.Catalog {
+	if v.Scope.Server != w.Server || v.Scope.Source != w.Source || v.State == "revoked" {
 		return toolChanged
 	}
-	if _, e = tx.Exec("UPDATE bot_ownership SET scope=? WHERE bot=? AND scope=? AND state='watch' AND ? AND ? AND ?", w.Key, b.ID, v.Scope.Key, v.Scope.Branch == w.Branch, v.Scope.Origin == w.Origin, w.Level == "mr"); e != nil {
+	// Rebind outstanding claims only while their original, narrower mandates
+	// are still covered. A new instruction never grants an old task more rights.
+	old := v.Scope
+	if _, e = tx.Exec(`UPDATE bot_ownership SET scope=? WHERE bot=? AND scope=? AND ? AND ? AND ? AND ?
+ AND batch IN (SELECT id FROM bot_batches WHERE json_extract(data,'$.Mode')='read' OR
+ (json_extract(data,'$.Mode')='verify' AND ?) OR (json_extract(data,'$.Mode')='mr' AND ?))`, w.Key, b.ID, old.Key, old.Branch == w.Branch, old.Repository == w.Repository, old.Recipient == w.Recipient, old.Catalog == w.Catalog, w.Level != "read", w.Level == "mr" && old.Origin == w.Origin); e != nil {
 		return e
 	}
 	return tx.Commit()
@@ -256,7 +276,7 @@ func (s *Service) ControlBotWork(bot string, revision int, action string) error 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	v, e := workView(s.db, bot)
-	if e != nil || v.Revision != revision || v.State == "revoked" {
+	if e != nil || v.Revision != revision || v.State == "revoked" || v.State == "review" && action != "revoke" {
 		return stale
 	}
 	switch action {
@@ -275,4 +295,24 @@ func (s *Service) ControlBotWork(bot string, revision int, action string) error 
 	}
 	_, e = s.db.Exec("UPDATE bot_policies SET state=?,due=?,revision=revision+1 WHERE bot=? AND revision=?", v.State, v.Due, bot, revision)
 	return e
+}
+
+func (s *Service) BotWorkBranches(id string) ([]string, error) {
+	s.mu.Lock()
+	p, e := s.botProject(id)
+	s.mu.Unlock()
+	if e != nil {
+		return nil, e
+	}
+	raw, e := gitAt(p.Directory, "for-each-ref", "--format=%(refname:short)", "refs/heads")
+	if e != nil {
+		return nil, e
+	}
+	var list []string
+	for _, v := range strings.Split(raw, "\n") {
+		if validBranch(v) {
+			list = append(list, v)
+		}
+	}
+	return list, nil
 }

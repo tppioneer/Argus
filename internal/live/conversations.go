@@ -27,12 +27,13 @@ type BotMessage struct {
 }
 type Conversation struct {
 	ID, BotID, Title, Draft string
+	Turn                    string `json:",omitempty"`
 	Revision                int
 	Batches                 []string
 	Messages                []BotMessage
 }
 
-// Automatic creation is for first use only. A cleared history stays empty.
+// Reuse the empty draft across navigation and restart.
 func (s *Service) InitialBotConversation(bot string) (Conversation, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -40,7 +41,7 @@ func (s *Service) InitialBotConversation(bot string) (Conversation, error) {
 	if s.closed || s.broken {
 		return Conversation{}, unavailable
 	}
-	if e := s.db.QueryRow("SELECT EXISTS(SELECT 1 FROM bot_conversations WHERE bot=?)", bot).Scan(&existing); e != nil || existing {
+	if e := s.db.QueryRow("SELECT EXISTS(SELECT 1 FROM bot_conversations WHERE bot=? AND removed=0)", bot).Scan(&existing); e != nil || existing {
 		return Conversation{}, e
 	}
 	return s.openTopic(bot)
@@ -56,6 +57,11 @@ func (s *Service) openTopic(bot string) (Conversation, error) {
 	}
 	if _, e := s.bot(bot); e != nil {
 		return Conversation{}, e
+	}
+	var empty Conversation
+	if s.db.QueryRow("SELECT id,title,revision FROM bot_conversations c WHERE bot=? AND removed=0 AND draft='' AND title='新对话' AND NOT EXISTS(SELECT 1 FROM bot_messages WHERE conversation=c.id) AND NOT EXISTS(SELECT 1 FROM bot_links WHERE conversation=c.id) LIMIT 1", bot).Scan(&empty.ID, &empty.Title, &empty.Revision) == nil {
+		empty.BotID = bot
+		return empty, nil
 	}
 	c := Conversation{ID: uid(), BotID: bot, Title: "新对话", Revision: 1}
 	_, err := s.db.Exec("INSERT INTO bot_conversations(id,bot,title) VALUES(?,?,?)", c.ID, bot, c.Title)
@@ -153,6 +159,9 @@ func (s *Service) BotConversations(bot string) ([]Conversation, error) {
 		}
 		if i, ok := index[a.Discussion]; ok {
 			c := &out[i]
+			if a.coordinator != nil && (a.link != nil || a.checkCancel != nil) {
+				c.Turn = a.ExecutionID
+			}
 			c.Messages = append(c.Messages, BotMessage{ID: a.ID, Kind: "stream", Body: a.plannerText()})
 		}
 	}
@@ -217,7 +226,12 @@ func (s *Service) DeleteBotConversation(project, bot, id string, revision, batch
 			}
 		}
 	}
-	res, e := s.db.Exec(`UPDATE bot_conversations SET removed=1,draft='',revision=revision+1
+	tx, e := s.db.Begin()
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback()
+	res, e := tx.Exec(`UPDATE bot_conversations SET removed=1,draft='',revision=revision+1
  WHERE id=? AND bot=? AND revision=? AND removed=0
  AND EXISTS(SELECT 1 FROM project_bots WHERE id=? AND project=?)
  AND (SELECT COUNT(*) FROM bot_links WHERE conversation=?)=?
@@ -231,7 +245,19 @@ func (s *Service) DeleteBotConversation(project, bot, id string, revision, batch
 	if n, _ := res.RowsAffected(); n != 1 {
 		return errors.New("对话已变化，或仍有任务、决定或汇总未结束，请稍后重试")
 	}
-	return nil
+	var next string
+	e = tx.QueryRow("SELECT id FROM bot_conversations WHERE bot=? AND removed=0 ORDER BY rowid DESC LIMIT 1", bot).Scan(&next)
+	if e == sql.ErrNoRows {
+		next = uid()
+		_, e = tx.Exec("INSERT INTO bot_conversations(id,bot,title) VALUES(?,?,'新对话')", next, bot)
+	}
+	if e != nil {
+		return e
+	}
+	if _, e = tx.Exec("UPDATE bot_policies SET topic=? WHERE bot=? AND topic=?", next, bot, id); e != nil {
+		return e
+	}
+	return tx.Commit()
 }
 
 func (m *BotMessage) readFindings(findings string) {
@@ -244,4 +270,29 @@ func (m *BotMessage) readFindings(findings string) {
 	} else if json.Unmarshal([]byte(findings), &report) == nil {
 		m.Sources, m.Findings = report.Sources, report.Findings
 	}
+}
+
+// StopBotTurn is intentionally narrower than the session stop command. A
+// background check, summary, or delegated task never receives the signal.
+func (s *Service) StopBotTurn(bot, topic, run, execution string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a := s.sessions[run]
+	if s.closed || s.broken || a == nil || !a.Planner || a.Discussion != topic || a.ExecutionID != execution || execution == "" {
+		return stale
+	}
+	m := a.coordinator
+	if m == nil || m.bot != bot || m.check != nil || m.report != nil {
+		return stale
+	}
+	m.ready.Store(false)
+	if a.link != nil {
+		a.link.cancel()
+		return nil
+	}
+	if a.checkCancel != nil {
+		a.checkCancel()
+		return nil
+	}
+	return stale
 }

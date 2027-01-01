@@ -91,6 +91,13 @@ func (s *Service) nextWorkPush() {
 			v := current.Tasks[0].Review
 			v.Commit, v.Push, v.MR, v.Delivery, v.Note = r.Commit, r.Push, first.Resource, "done", "原分支已更新"
 			v.Version++
+			if goal := current.Tasks[0].Ticket; goal != nil {
+				goal.Waiting = "已更新原分支 · 等待平台检视"
+				goal.Revision++
+				if _, e = tx.Exec("UPDATE bot_tickets SET data=?,revision=? WHERE id=?", string(encode(goal)), goal.Revision, goal.ID); e != nil {
+					return
+				}
+			}
 			current.Tasks[0].Summary = "原分支已更新 · " + first.Resource
 			if e = current.save(tx); e != nil {
 				return

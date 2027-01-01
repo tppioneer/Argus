@@ -9,7 +9,6 @@ import { Dropdown } from './Dropdown.js'
 
 type Selection = Pick<ProjectBot, 'HostModel' | 'WorkerPools'>
 
-
 export function BotModels({
   bot,
   channels,
@@ -25,7 +24,7 @@ export function BotModels({
   const owner = bot.HostAgent || 'codex'
   const [pinned, pin] = useState(bot.HostModel || '')
   const [pools, change] = useState(bot.WorkerPools ?? {})
-  const {product} = useDirectory()
+  const { product } = useDirectory()
   const [selected, choose] = useState(product(owner))
   const [saving, busy] = useState(false)
   const [error, report] = useState('')
@@ -70,7 +69,10 @@ export function BotModels({
             <SlidersHorizontal size={16} />
             {bot.Name || '新 Bot'} · {agentNames[owner]}
           </b>
-          <div>主控负责对话和汇总。子任务按所选模型的空闲程度分配，负载相同时依次轮询。</div>
+          <div>
+            主控负责对话和汇总。子任务按所选模型的空闲程度分配，负载相同时依次轮询。已启用主动工作的
+            Bot 更改模型后需要重新核对工作范围。
+          </div>
         </div>
         <div className="bot-pair">
           <div>

@@ -36,13 +36,11 @@ async function verifyBotMenu(page, capture, withHistory) {
   assert.deepEqual(
     (await buttons.allTextContents()).map((name) => name.trim().split(' · ')[0]),
     [
-      '子会话收纳',
+      '历史对话',
       'Bot 模型设置',
       '主控 MCP 工具',
       '工具调用记录',
       ...(withHistory ? ['回收空间'] : []),
-      '创建 Bot',
-      '删除 Bot',
     ],
   )
   for (const row of rows) assert.deepEqual(row, rows[0])
@@ -1430,6 +1428,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('我的 Bot')
       await click('新建 Bot')
       await page.getByLabel('Bot 名称').fill('巡检助手')
+      await capture('codex-bot-ucd-create')
       for (const [name, shot] of [
         ['绑定项目', 'codex-bot-project-choices'],
         ['主控 Agent', 'codex-bot-host-choices'],
@@ -1482,9 +1481,11 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await capture('codex-bot-role')
       await click('创建并授权')
       const draft = page.getByLabel('任务目标', { exact: true })
+      await page.locator('.bot-cards button').first().waitFor()
+      await capture('codex-bot-ucd-empty')
       await draft.fill('原草稿')
       await page.locator('.bot-cards button').first().click()
-      assert.match(await draft.inputValue(), /^原草稿\n先看看/)
+      assert.match(await draft.inputValue(), /^原草稿\n并行分析/)
       await click('编辑示例')
       await page.getByRole('button', { name: '下移' }).first().click()
       await click('保存')
@@ -1493,8 +1494,9 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.equal(await page.locator('aside .active').count(), 1)
       assert.match(await page.locator('aside .active').innerText(), /我的 Bot/)
       await capture('codex-bot-home')
+      await click('更多操作')
       await page
-        .locator('.project-bots > .review-bar')
+        .locator('.project-bots .bot-options')
         .getByRole('button', { name: '历史对话', exact: true })
         .click()
       await capture('codex-bot-history')
@@ -1661,6 +1663,9 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await captureBot('codex-bot-scope')
       assert.equal(await page.locator('.delivery-sources code').count(), 5)
       await click('确认并派发 5 项')
+      await page.locator('.work-card').waitFor()
+      await capture('codex-bot-ucd-running')
+      await click('展开任务')
       await page.locator('.delegate-overview').filter({ hasText: '按任务授权' }).waitFor()
       await capture('codex-bot-plan')
       await page.locator('.bot-question').getByText('人工审核').waitFor()
@@ -1872,15 +1877,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('更多操作')
       await page.locator('.project-bots .bot-options').getByText('回收空间').waitFor()
       await verifyBotMenu(page, capture, true)
-      await page.locator('.bot-options').getByText('子会话收纳').click()
-      const groups = page.getByRole('dialog', { name: '巡检助手 · 子会话收纳' })
-      await groups.locator('.bot-group-rows .guide').first().waitFor()
-      assert.ok(await groups.getByRole('checkbox').isChecked())
-      await capture('codex-bot-groups')
-      await groups.getByRole('button', { name: '关闭', exact: true }).click()
+      await click('更多操作')
       await page
         .locator('.project-bots > .review-bar')
-        .getByRole('button', { name: '新对话', exact: true })
+        .getByRole('button', { name: '开始新对话', exact: true })
         .click()
       await page.locator('.project-bots .relay-welcome').waitFor()
       await page.getByLabel('任务目标', { exact: true }).fill('前一批的分析进度如何？')
@@ -1896,7 +1896,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await capture('codex-bot-progress')
       await page
         .locator('.project-bots > .review-bar')
-        .getByRole('button', { name: '新对话', exact: true })
+        .getByRole('button', { name: '开始新对话', exact: true })
         .click()
       await page.locator('.project-bots .relay-welcome').waitFor()
       const botSend = async (text) => {
@@ -1952,7 +1952,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       const freshTopic = async () => {
         await page
           .locator('.project-bots > .review-bar')
-          .getByRole('button', { name: '新对话', exact: true })
+          .getByRole('button', { name: '开始新对话', exact: true })
           .click()
         await page.locator('.project-bots .relay-welcome').waitFor()
       }
@@ -2031,8 +2031,9 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         await receipts.locator('.bot-insight').scrollIntoViewIfNeeded()
         await capture('codex-bot-selected-' + method)
       }
+      await click('更多操作')
       await page
-        .locator('.project-bots > .review-bar')
+        .locator('.project-bots .bot-options')
         .getByRole('button', { name: '历史对话', exact: true })
         .click()
       await page.locator('.bot-drawer button').filter({ hasText: '#1050' }).last().waitFor()
@@ -2040,8 +2041,9 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.locator('.bot-drawer button').filter({ hasText: '#1050' }).last().click()
       await page.locator('.bot-summary').last().waitFor()
       await freshTopic()
+      await click('更多操作')
       await page
-        .locator('.project-bots > .review-bar')
+        .locator('.project-bots .bot-options')
         .getByRole('button', { name: '历史对话', exact: true })
         .click()
       const topics = page.locator('.bot-drawer .topic-row')

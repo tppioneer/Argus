@@ -54,28 +54,6 @@ func (s *Service) rememberGroup(g botGroup) error {
 func (g botGroup) marker() string {
 	return digest(encode([]string{"argus-bot", g.bot, g.agent, g.scope}))
 }
-func (s *Service) setBotGrouping(id string, revision int, enabled bool) (ProjectBot, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.closed || s.broken {
-		return ProjectBot{}, unavailable
-	}
-	bot, e := s.bot(id)
-	if e != nil || bot.Revision != revision {
-		return ProjectBot{}, stale
-	}
-	bot.NativeGroup = enabled
-	bot.Revision++
-	res, e := s.db.Exec("UPDATE project_bots SET revision=?,data=? WHERE id=? AND revision=?", bot.Revision, string(encode(bot)), id, revision)
-	if e != nil {
-		return ProjectBot{}, e
-	}
-	if n, _ := res.RowsAffected(); n != 1 {
-		return ProjectBot{}, stale
-	}
-	_ = s.db.QueryRow("SELECT board FROM bot_boards WHERE bot=?", id).Scan(&bot.BoardID)
-	return bot, nil
-}
 
 // Use the same product keys as native history. OpenCode run and ACP share
 // a store, so a change of transport must not surface a second item.

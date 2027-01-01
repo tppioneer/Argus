@@ -26,9 +26,9 @@ func (s *Service) startWorkClock() error {
 		return err
 	}
 	s.workStop = make(chan struct{})
-	s.wg.Add(1)
+	s.workDone = make(chan struct{})
 	go func() {
-		defer s.wg.Done()
+		defer close(s.workDone)
 		t := time.NewTicker(3 * time.Second)
 		defer t.Stop()
 		for {
@@ -74,7 +74,7 @@ func (s *Service) scheduleWork(now int64) {
 			continue
 		}
 		p, e := s.botProject(bot.ProjectID)
-		if e != nil || digest(encode([]string{p.ID, p.key, p.Directory})) != v.Scope.Repository || bot.Program != v.Scope.Program || bot.HostModel != v.Scope.Model || bot.hostID() != v.Scope.Agent {
+		if e != nil || digest(encode([]string{p.ID, p.key, p.Directory})) != v.Scope.Repository || workRecipient(bot) != v.Scope.Recipient {
 			s.db.Exec("UPDATE bot_policies SET state='review' WHERE bot=?", id)
 			continue
 		}
@@ -101,6 +101,14 @@ func (s *Service) scheduleWork(now int64) {
 		}()
 	}
 }
+
+// Seen resources are private to one Bot and one query, independent of the
+// execution recipient, interval and limits. Ownership is shared separately.
+func (c *workCheck) memory() string {
+	w := c.Scope
+	return digest(encode([]string{c.Bot, w.Source, w.Account, w.Repository, w.Instruction}))
+}
+
 func (c *workCheck) begin(db *sql.DB, now int64) (string, error) {
 	tx, e := db.Begin()
 	if e != nil {
@@ -114,13 +122,13 @@ func (c *workCheck) begin(db *sql.DB, now int64) (string, error) {
 	if n, _ := r.RowsAffected(); n != 1 {
 		return "", stale
 	}
-	if e = tx.QueryRow("SELECT NOT EXISTS(SELECT 1 FROM bot_checks WHERE bot=? AND state='baseline' AND scope=?)", c.Bot, c.Scope.Key).Scan(&c.Baseline); e != nil {
+	if e = tx.QueryRow("SELECT NOT EXISTS(SELECT 1 FROM bot_checks WHERE bot=? AND state='baseline' AND scope=?)", c.Bot, c.memory()).Scan(&c.Baseline); e != nil {
 		return "", e
 	}
-	if _, e = tx.Exec("INSERT INTO bot_checks(id,bot,revision,started,scope,state) VALUES(?,?,?,?,?,'checking')", c.ID, c.Bot, c.Revision, now, c.Scope.Key); e != nil {
+	if _, e = tx.Exec("INSERT INTO bot_checks(id,bot,revision,started,scope,state) VALUES(?,?,?,?,?,'checking')", c.ID, c.Bot, c.Revision, now, c.memory()); e != nil {
 		return "", e
 	}
-	rows, e := tx.Query(`SELECT resource,version FROM bot_seen WHERE scope=? ORDER BY rowid DESC LIMIT 100`, c.Scope.Key)
+	rows, e := tx.Query(`SELECT resource,version FROM bot_seen WHERE scope=? ORDER BY rowid DESC LIMIT 100`, c.memory())
 	if e != nil {
 		return "", e
 	}
@@ -163,6 +171,7 @@ func (m *coordinator) mountCheck(ctx context.Context) error {
 	c := m.check
 	src := sourcesForBot(m.owner)[c.Scope.Server]
 	if src.Source != c.Scope.Source {
+		m.host.reviewCatalog(c)
 		return toolChanged
 	}
 	p, e := connectBotSource(ctx, src)
@@ -172,6 +181,7 @@ func (m *coordinator) mountCheck(ctx context.Context) error {
 	pin, _, _, _ := catalogIdentity(src, p)
 	if pin != c.Scope.Catalog {
 		p.close()
+		m.host.reviewCatalog(c)
 		return toolChanged
 	}
 	c.Peers = append(c.Peers, p)
@@ -183,4 +193,12 @@ func (m *coordinator) mountCheck(ctx context.Context) error {
 		m.routes[alias] = toolRoute{p, BotTool{src.Server, name, src.Source}}
 	}
 	return nil
+}
+
+func (s *Service) reviewCatalog(c *workCheck) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.closed {
+		_, _ = s.db.Exec("UPDATE bot_policies SET state='review',revision=revision+1 WHERE bot=? AND lease=? AND revision=? AND state='active'", c.Bot, c.ID, c.Revision)
+	}
 }

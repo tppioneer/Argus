@@ -17,10 +17,11 @@ import {
   LayoutDashboard,
   ArrowLeft,
   Bot,
-  Trash2,
+  ChevronDown,
   Clock3,
   Layers,
   SquarePen,
+  Square,
   Ellipsis,
   Monitor,
   ArchiveRestore,
@@ -31,7 +32,17 @@ import { BotRoles } from './BotRoles.js'
 import { ShieldCheck, Plus, ArrowUp, ArrowDown, FileText, ListChecks, Search } from 'lucide-react'
 import type { LiveProject, LiveSession } from '../client/live.js'
 import { newBot, emptyExample, type ProjectBot } from '../client/projectBots.js'
-import { BotGroups, GroupPreference } from './BotGroups.js'
+import {
+  WorkForm,
+  WorkCard,
+  WorkPanel,
+  Recipient,
+  ScopeCard,
+  defaultWork,
+  template,
+  type Scope,
+  type Work,
+} from './BotWork.js'
 import { Dialog } from './Controls.js'
 import { useMenuPosition } from './useMenuPosition.js'
 import { Dropdown } from './Dropdown.js'
@@ -39,6 +50,8 @@ import { BotTile, limits, type Counts } from './BotTile.js'
 import './project-bots.css'
 
 type Props = {
+  services?: () => void
+  inServices?: boolean
   entry?: number
   target?: import('./BotBoard.js').BotNavigation
   board?: (bot: string, topic?: string) => Promise<void>
@@ -64,7 +77,13 @@ const icons = { 任务: ListChecks, 分析: Search, 资料: FileText }
 export function ProjectBots(props: Props) {
   const host = useBotPort()
   const { visible, projects, initial, programs, folder } = props
-  const [groupEditor, setGroupEditor] = useState(false)
+  const messageInput = useRef<HTMLTextAreaElement>(null)
+  const [cfg, configure] = useState(defaultWork)
+  const [auto, activate] = useState(false)
+  const [preview, review] = useState<Scope>()
+  const [work, updateWork] = useState<Work>()
+  const [managing, manage] = useState(false)
+  const [editingWork, setEditingWork] = useState(false)
   const [modelEditor, setModelEditor] = useState<'new' | 'manage'>()
   const [picker, showTools] = useState<'' | 'create' | 'manage' | 'history'>('')
   const [hosts, setHosts] = useState<{ Agent: string; Path: string }[]>([])
@@ -240,7 +259,41 @@ export function ProjectBots(props: Props) {
   ).size
   const batch = active.find((x) => x.ID === (current || conversation?.Batches?.at(-1)))
   const botID = bot?.ID
+  const activeWork = work?.Scope?.Key && work.State !== 'revoked' ? work : undefined
+  async function controlWork(action: string) {
+    if (!bot || !work) return
+    try {
+      await host('ControlBotWork', bot.ID, work.Revision, action)
+      if (action === 'revoke') manage(false)
+      updateWork(await host<Work>('BotWork', bot.ID))
+      if (action === 'revoke') manage(false)
+    } catch (e) {
+      report(String(e))
+    }
+  }
+  useEffect(() => {
+    updateWork(undefined)
+    manage(false)
+    if (!botID || !visible) return
+    let stale = false,
+      timer = 0
+    async function check() {
+      try {
+        const v = await host<Work>('BotWork', botID)
+        if (!stale) updateWork(v)
+      } catch (e) {
+        if (!stale) report(String(e))
+      }
+      if (!stale) timer = window.setTimeout(check, 4000)
+    }
+    void check()
+    return () => {
+      stale = true
+      clearTimeout(timer)
+    }
+  }, [botID, visible])
   const selection = useRef<PlanSelection | null>(null)
+  const turn = conversation?.Messages?.find((m) => m.Kind === 'stream')
   const streaming = !!conversation?.Messages?.some((m) => m.Kind === 'stream')
   const fast = streaming || batch?.State === 'planning'
   const latest = conversation?.Messages?.at(-1)
@@ -368,6 +421,10 @@ export function ProjectBots(props: Props) {
   const create = () => {
     report('')
     tab('Host')
+    setEditingWork(false)
+    review(undefined)
+    activate(false)
+    configure({ ...defaultWork, Instruction: '按问题拆分任务，委派子 Agent 并汇总结果。' })
     edit({
       ...newBot(
         initial || projects.find((p) => p.Available)?.ID || '',
@@ -392,7 +449,41 @@ export function ProjectBots(props: Props) {
     lock(true)
     report('')
     try {
-      const b = await host<ProjectBot>('SaveBot', form)
+      let b: ProjectBot
+      if (auto && (!form.ID || editingWork)) {
+        if (!preview) {
+          review(await host<Scope>('PreviewBotWork', form, cfg))
+          return
+        }
+        const req = {
+          Bot: form,
+          Config: cfg,
+          Key: preview.Key,
+          Revision: editingWork ? work?.Revision : 0,
+        }
+        if (editingWork) {
+          await host('UpdateBotWork', req)
+          updateWork(await host<Work>('BotWork', form.ID))
+          b = form
+        } else b = await host<ProjectBot>('CreateWorkingBot', req)
+        review(undefined)
+        setEditingWork(false)
+        manage(false)
+      } else {
+        const next = { ...form }
+        if (!form.ID) {
+          next.Host = { ...form.Host, Prompt: cfg.Instruction }
+          if (cfg.Source) {
+            const scope = await host<Scope>('PreviewBotWork', form, { ...cfg, Level: 'read' })
+            next.Tools = scope.Readers.map((Name) => ({
+              Server: scope.Server,
+              Source: scope.Source,
+              Name,
+            }))
+          }
+        }
+        b = await host<ProjectBot>('SaveBot', next)
+      }
       list([b, ...all.filter((x) => x.ID !== b.ID)])
       choose(b.ID)
       if (!form.ID) selectBatch('')
@@ -501,6 +592,10 @@ export function ProjectBots(props: Props) {
       offsets.current.delete(c.ID)
       revisions.current.delete(c.ID)
       drafts.delete(removedKey)
+      if (!remaining.length) {
+        remaining.push(await host<Conversation>('OpenBotConversation', bot.ID))
+        panel('')
+      }
       read(remaining)
       if (conversation?.ID === c.ID) {
         seek(undefined)
@@ -526,6 +621,7 @@ export function ProjectBots(props: Props) {
     : !workerReady
       ? '所选子 Agent 不可用，请重新选择。'
       : ''
+  const activity = activeWork && activeWork.Topic === thread ? activeWork : undefined
   const chatting = !!batch || !!conversation?.Messages?.length
   const send = () => {
     const text = draft.read()
@@ -554,14 +650,14 @@ export function ProjectBots(props: Props) {
   }
   return (
     <main
-      data-panel={drawer === '项目任务' || references.reading}
+      data-panel={drawer === '项目任务' || references.reading || (managing && !drawer)}
       data-reading={references.reading}
       className={bot ? 'project-bots ' + (!chatting ? 'bot-home' : '') : 'wb-gallery bot-gallery'}
     >
       {!bot && (
         <>
           <header>
-            <h1>全部 Bot</h1>
+            <h1>我的 Bot</h1>
             <span>{all.length}</span>
             <button className="wb-btn blue" disabled={busy} onClick={create}>
               <Plus size={17} />
@@ -649,6 +745,25 @@ export function ProjectBots(props: Props) {
           {bot && (
             <>
               <span className="bot-topic">{conversation?.Title || '新对话'}</span>
+              {activeWork && (
+                <button
+                  className="work-status"
+                  onClick={() => {
+                    panel('')
+                    manage(!managing)
+                  }}
+                >
+                  <i />
+                  {activeWork.Checking
+                    ? '检查中'
+                    : activeWork.State === 'active'
+                      ? '主动工作中'
+                      : activeWork.State === 'paused'
+                        ? '已暂停'
+                        : '待核对'}
+                  <ChevronDown size={13} />
+                </button>
+              )}
               {props.board && (
                 <button
                   className="bot-project bb-jump"
@@ -675,13 +790,9 @@ export function ProjectBots(props: Props) {
                 ) : null}
                 项目任务
               </button>
-              <button onClick={() => panel(drawer === '历史对话' ? '' : '历史对话')}>
-                <Clock3 size={15} />
-                历史对话
-              </button>
               <button disabled={busy} onClick={startThread}>
                 <SquarePen size={15} />
-                新对话
+                开始新对话
               </button>
               <button
                 ref={moreButton}
@@ -704,11 +815,12 @@ export function ProjectBots(props: Props) {
                   <button
                     onClick={() => {
                       expand(false)
-                      setGroupEditor(true)
+                      manage(false)
+                      panel('历史对话')
                     }}
                   >
-                    <Layers size={16} />
-                    <span>子会话收纳</span>
+                    <Clock3 size={16} />
+                    <span>历史对话</span>
                   </button>
                   <button
                     onClick={() => {
@@ -750,25 +862,6 @@ export function ProjectBots(props: Props) {
                   <span>回收空间</span>
                 </button>
               )}
-              <button
-                onClick={() => {
-                  expand(false)
-                  create()
-                }}
-              >
-                <Plus size={16} />
-                <span>创建 Bot</span>
-              </button>
-              <button
-                onClick={() => {
-                  expand(false)
-                  report('')
-                  remove(bot)
-                }}
-              >
-                <Trash2 size={16} />
-                <span>删除 Bot</span>
-              </button>
             </div>
           )}
         </div>
@@ -790,6 +883,21 @@ export function ProjectBots(props: Props) {
             remove(undefined)
             report('')
             panel('项目任务')
+          }}
+        />
+      )}
+      {activeWork && bot && managing && !drawer && (
+        <WorkPanel
+          work={activeWork}
+          close={() => manage(false)}
+          action={(a) => void controlWork(a)}
+          edit={() => {
+            setEditingWork(true)
+            const { Server, Source, Level, Minutes, Branch, Instruction } = activeWork.Scope
+            configure({ Server, Source, Level, Minutes, Branch, Instruction })
+            activate(true)
+            review(undefined)
+            edit(bot)
           }}
         />
       )}
@@ -871,12 +979,43 @@ export function ProjectBots(props: Props) {
                 }}
                 batchID={batch?.ID}
               >
+                {activity && !batch && (
+                  <section className="work-card">
+                    <header>
+                      <Clock3 size={18} />
+                      <div>
+                        <strong>
+                          {activity.Scope.Server} · {activity.Scope.Branch}
+                        </strong>
+                        <small>{activity.History?.[0]?.Detail || '正在核对当前指派'}</small>
+                      </div>
+                    </header>
+                    <footer>
+                      {activity.State === 'active'
+                        ? '每 ' + activity.Scope.Minutes + ' 分钟检查一次'
+                        : activity.State === 'paused'
+                          ? '已暂停新检查'
+                          : '待核对'}
+                      <button onClick={() => manage(true)}>查看记录 ›</button>
+                    </footer>
+                  </section>
+                )}
                 {batch && (
                   <div className="bot-bubble">
                     <strong>
                       <Mascot />
                       {bot.Name}
                     </strong>
+                    {batch.Tasks?.length &&
+                    (['running', 'paused'].includes(batch.State) ||
+                      batch.Tasks.some((t) => t.Ticket?.Goal === 'merge')) ? (
+                      <WorkCard
+                        batch={batch}
+                        project={project?.Name || ''}
+                        limit={bot.Limit || 3}
+                        open={() => panel('项目任务')}
+                      />
+                    ) : null}
                     <BotPlan
                       selection={selection}
                       hasSummary={
@@ -921,14 +1060,34 @@ export function ProjectBots(props: Props) {
               </BotTranscript>
             </div>
           ) : (
-            <div className="relay-welcome">
-              <Mascot />
-              <h1>今天想一起处理什么？</h1>
-              <p>先聊思路，或把工程任务交给我安排。</p>
-              {!conversation && (
-                <button className="primary" disabled={busy} onClick={() => void startThread()}>
-                  开始新对话
-                </button>
+            <div className="work-blank">
+              <div className="relay-welcome">
+                <Mascot />
+                <h1>今天想一起处理什么？</h1>
+                <p>
+                  {activeWork
+                    ? '可以继续安排任务。新对话不会改变主动工作范围。'
+                    : '发给我一组问题单，或描述一个任务。我来拆分、分派并汇总结果。'}
+                </p>
+              </div>
+              {!chatting && conversation && (
+                <BotExamples
+                  edit={() => {
+                    setEditingWork(false)
+                    review(undefined)
+                    edit(bot)
+                  }}
+                  examples={bot.Examples.filter((x) => !x.Hidden).map((x) => ({
+                    title: x.Title,
+                    text: x.Text,
+                    Icon: icons[x.Icon as keyof typeof icons] ?? ListChecks,
+                    click: () => {
+                      messageInput.current?.focus()
+                      const text = draft.read()
+                      put(text + (text && !text.endsWith('\n') ? '\n' : '') + x.Text)
+                    },
+                  }))}
+                />
               )}
             </div>
           )}
@@ -975,16 +1134,33 @@ export function ProjectBots(props: Props) {
               change={put}
               disabled={busy || !conversation}
               aria-label="任务目标"
-              placeholder={
-                chatting ? '给' + bot.Name + '发消息…' : '发消息，或添加问题单、分析报告…'
-              }
+              placeholder={'给' + bot.Name + '发消息…'}
               onKeyDown={(e) => enterToSend(e, send)}
-              rows={chatting ? 2 : 3}
+              input={messageInput}
+              minimum={44}
+              rows={2}
             />
             {assignmentHint && <small role="status">{assignmentHint}</small>}
             <div className="review-row">
               {attachments.add}
-              <button onClick={() => show(true)}>{project?.Name}</button>
+              <button
+                className="work-access"
+                onClick={() => {
+                  if (activeWork) {
+                    panel('')
+                    manage(true)
+                  } else show(true)
+                }}
+              >
+                <ShieldCheck size={15} />
+                {activeWork ? '工作范围' : '按任务授权'}
+                <ChevronDown size={12} />
+              </button>
+              <Recipient
+                agent={bot.HostAgent || 'codex'}
+                model={bot.HostModel}
+                click={() => setModelEditor('manage')}
+              />
 
               <AgentChoice
                 worker
@@ -998,50 +1174,79 @@ export function ProjectBots(props: Props) {
                 select={(v) => worker({ ...workers, [key]: v })}
               />
               <DraftActions draft={draft}>
-                {(hasText) => (
-                  <button
-                    className="primary"
-                    aria-label="发送消息"
-                    title="发送消息"
-                    disabled={busy || (!hasText && !hasFiles) || !conversation || !!assignmentHint}
-                    onClick={send}
-                  >
-                    <ArrowUp size={18} />
-                  </button>
-                )}
+                {(hasText) =>
+                  turn && conversation?.Turn && !hasText && !hasFiles ? (
+                    <button
+                      className="primary"
+                      aria-label="停止主控回复"
+                      title="仅停止本次主控回复"
+                      onClick={() =>
+                        void host(
+                          'StopBotTurn',
+                          bot.ID,
+                          conversation.ID,
+                          turn.ID,
+                          conversation.Turn,
+                        ).catch((e) => report(String(e)))
+                      }
+                    >
+                      <Square size={13} fill="currentColor" />
+                    </button>
+                  ) : (
+                    <button
+                      className="primary"
+                      aria-label="发送消息"
+                      title="发送消息"
+                      disabled={
+                        busy || (!hasText && !hasFiles) || !conversation || !!assignmentHint
+                      }
+                      onClick={send}
+                    >
+                      <ArrowUp size={18} />
+                    </button>
+                  )
+                }
               </DraftActions>
             </div>
           </div>
           <div className="bot-meta">
             <Monitor size={14} />
-            本地环境　｜　主控 {agentNames[bot?.HostAgent || 'codex']}{' '}
+            本地环境　｜　{project?.Name}
             <span>Enter 发送　 Shift + Enter 换行</span>
           </div>
-          {!chatting && conversation && (
-            <BotExamples
-              edit={() => edit(bot)}
-              examples={bot.Examples.filter((x) => !x.Hidden).map((x) => ({
-                title: x.Title,
-                text: x.Text,
-                Icon: icons[x.Icon as keyof typeof icons] ?? ListChecks,
-                click: () => {
-                  const text = draft.read()
-                  put(text + (text && !text.endsWith('\n') ? '\n' : '') + x.Text)
-                },
-              }))}
-            />
-          )}
         </>
       )}
       {scope && (
-        <Dialog title="项目范围" close={() => show(false)}>
-          <p>{project?.Directory}</p>只处理本项目。处理其他项目时，请切换或创建 Bot。
+        <Dialog title="按任务授权" close={() => show(false)}>
+          <p>{project?.Directory}</p>主控只查询、委派与汇总。子 Agent
+          按每次任务确认的范围执行，新增任务不继承之前的交付权限。
         </Dialog>
       )}
-      {form && (
-        <Dialog title={form.ID ? '编辑示例' : '创建 Bot'} close={() => edit(undefined)} busy={busy}>
+      {form && !props.inServices && (
+        <Dialog
+          title={
+            preview
+              ? '确认主动工作范围'
+              : editingWork
+                ? '编辑主动工作'
+                : form.ID
+                  ? '编辑示例'
+                  : '新建 Bot'
+          }
+          close={() => {
+            edit(undefined)
+            setEditingWork(false)
+            review(undefined)
+          }}
+          busy={busy}
+        >
           <div className="bot-form bot-editor">
-            {form.ID ? (
+            {preview ? (
+              <ScopeCard
+                scope={preview}
+                project={projects.find((p) => p.ID === form.ProjectID)?.Name || form.ProjectID}
+              />
+            ) : form.ID && !editingWork ? (
               <>
                 {form.Examples.map((x, i) => {
                   const set = (patch: Partial<typeof x>) =>
@@ -1100,136 +1305,204 @@ export function ProjectBots(props: Props) {
               </>
             ) : (
               <>
-                <label>
-                  Bot 名称
-                  <input
-                    aria-label="Bot 名称"
-                    value={form.Name}
-                    onChange={(e) => edit({ ...form, Name: e.target.value })}
-                  />
-                </label>
-                <div className="bot-pair">
-                  <div>
-                    绑定项目
-                    <Dropdown
-                      label="绑定项目"
-                      heading="已打开项目"
-                      value={form.ProjectID}
-                      options={projects
-                        .filter((p) => p.Available)
-                        .map((p) => ({ value: p.ID, label: p.Name, description: p.Directory }))}
-                      busy={busy}
-                      select={(ProjectID) => edit({ ...form, ProjectID, Tools: [] })}
-                    />
-                  </div>
-                  <div>
-                    主控 Agent
-                    <Dropdown
-                      label="主控 Agent"
-                      heading="本机 Agent"
-                      value={form.Program}
-                      options={hostChoices}
-                      busy={busy}
-                      select={(Program) =>
-                        edit({
-                          ...form,
-                          Program,
-                          HostModel: '',
-                          HostAgent: hostChoices.find((h) => h.value === Program)?.agent,
-                          Tools: [],
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-                <GroupPreference
-                  enabled={!!form.NativeGroup}
-                  busy={busy}
-                  change={(NativeGroup) => edit({ ...form, NativeGroup })}
-                />
-                <div className="review-row">
-                  任务并发数
-                  <Dropdown
-                    label="任务并发数"
-                    heading="同时执行的子任务上限"
-                    value={String(form.Limit ?? 3)}
-                    busy={busy}
-                    options={limits}
-                    select={(v) => edit({ ...form, Limit: Number(v) })}
-                  />
-                </div>
-                <div className="review-row bot-model-link">
-                  <span>
-                    {form.HostModel || '沿用 Agent 设置'} ·{' '}
-                    {Object.keys(form.WorkerPools ?? {}).length} 个独立池
-                  </span>
-                  <button type="button" className="guide" onClick={() => setModelEditor('new')}>
-                    Bot 模型设置
-                  </button>
-                </div>
-                <div className="role-policy">
-                  <ShieldCheck size={18} />
-                  <div>
-                    <button onClick={() => explain(true)}>固定规则 ›</button>
-                    <strong>主控与子 Agent 分工</strong>
-                    <p>主控查询与汇总。工程执行和业务变更始终委派给子 Agent。</p>
-                  </div>
-                </div>
-                {props.board && !form.ID && (
-                  <div className="bb-auto">
-                    <LayoutDashboard size={18} />
-                    <span>
-                      <strong>自动创建同名台面，子会话自动加入。</strong>
-                    </span>
-                  </div>
+                {!editingWork && (
+                  <>
+                    <div className="work-name">
+                      <Mascot />
+                      <input
+                        placeholder="Bot 名称"
+                        aria-label="Bot 名称"
+                        value={form.Name}
+                        onChange={(e) => edit({ ...form, Name: e.target.value })}
+                      />
+                    </div>
+                    <div className="work-field">
+                      主控 Agent
+                      <div className="bot-pair">
+                        <div>
+                          {' '}
+                          <Dropdown
+                            label="主控 Agent"
+                            heading="本机 Agent"
+                            value={form.Program}
+                            options={hostChoices}
+                            busy={busy}
+                            select={(Program) => {
+                              configure({ ...cfg, Source: '', Server: '' })
+                              edit({
+                                ...form,
+                                Program,
+                                HostModel: '',
+                                HostAgent: hostChoices.find((h) => h.value === Program)?.agent,
+                                Tools: [],
+                              })
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <button
+                            type="button"
+                            className="work-choose"
+                            aria-label="Bot 模型设置"
+                            onClick={() => setModelEditor('new')}
+                          >
+                            <Layers size={16} />
+                            {form.HostModel || '默认模型'}
+                            <ChevronDown size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </>
                 )}
+                <WorkForm
+                  project={
+                    editingWork ? undefined : (
+                      <Dropdown
+                        label="绑定项目"
+                        heading="已打开项目"
+                        value={form.ProjectID}
+                        options={projects
+                          .filter((p) => p.Available)
+                          .map((p) => ({ value: p.ID, label: p.Name, description: p.Directory }))}
+                        busy={busy}
+                        select={(ProjectID) => {
+                          configure({ ...cfg, Source: '', Server: '' })
+                          edit({ ...form, ProjectID, Tools: [] })
+                        }}
+                      />
+                    )
+                  }
+                  form={form}
+                  value={cfg}
+                  set={configure}
+                  auto={auto}
+                  busy={busy}
+                  services={props.services}
+                  manage={editingWork}
+                  toggle={(v) => {
+                    activate(v)
+                    configure({
+                      ...cfg,
+                      Instruction:
+                        v && cfg.Instruction === '按问题拆分任务，委派子 Agent 并汇总结果。'
+                          ? template
+                          : !v && cfg.Instruction === template
+                            ? '按问题拆分任务，委派子 Agent 并汇总结果。'
+                            : cfg.Instruction,
+                    })
+                  }}
+                />
                 <details>
                   <summary>高级选项</summary>
-                  <div className="review-row">
-                    <button className={role === 'Host' ? 'active' : ''} onClick={() => tab('Host')}>
-                      主控 Agent
-                    </button>
-                    <button
-                      className={role === 'Worker' ? 'active' : ''}
-                      onClick={() => tab('Worker')}
-                    >
-                      子 Agent
-                    </button>
-                  </div>
-                  <label>
-                    补充提示词
-                    <textarea
-                      value={form[role].Prompt}
-                      onChange={(e) =>
-                        edit({ ...form, [role]: { ...form[role], Prompt: e.target.value } })
-                      }
-                    />
-                  </label>
-                  {role === 'Host' ? (
+                  {auto && (
+                    <div className="review-row">
+                      最高执行范围
+                      <Dropdown
+                        label="执行范围"
+                        heading="仅限制授权上限"
+                        value={cfg.Level}
+                        busy={busy}
+                        options={[
+                          { value: 'read', label: '仅分析' },
+                          { value: 'verify', label: '本地修复与验证' },
+                          { value: 'mr', label: '提交 MR 并跟进' },
+                        ]}
+                        select={(Level) => configure({ ...cfg, Level })}
+                      />
+                    </div>
+                  )}
+                  {!editingWork && (
                     <>
-                      <div className="grant-summary">
-                        <Database size={18} />
-                        <div>
-                          <b>主控 MCP 工具</b>
-                          <small>
-                            {form.Tools?.length
-                              ? form.Tools.slice(0, 2)
-                                  .map((t) => t.Name)
-                                  .join('、') +
-                                ' · ' +
-                                form.Tools.length +
-                                ' 项'
-                              : '未选择 · 仅使用内置编排工具'}
-                          </small>
-                        </div>
-                        <button disabled={!form.Program} onClick={() => showTools('create')}>
-                          {form.Tools?.length ? '管理工具' : '选择工具'}
-                        </button>
+                      <div className="review-row">
+                        任务并发数
+                        <Dropdown
+                          label="任务并发数"
+                          heading="同时执行的子任务上限"
+                          value={String(form.Limit ?? 3)}
+                          busy={busy}
+                          options={limits}
+                          select={(v) => edit({ ...form, Limit: Number(v) })}
+                        />
                       </div>
-                      <small>仅影响此 Bot 的主对话，不更改原生配置。</small>
+                      <div className="role-policy">
+                        <ShieldCheck size={18} />
+                        <div>
+                          <button onClick={() => explain(true)}>固定规则 ›</button>
+                          <strong>主控与子 Agent 分工</strong>
+                          <p>主控查询与汇总。工程执行和业务变更始终委派给子 Agent。</p>
+                        </div>
+                      </div>
+                      {props.board && !form.ID && (
+                        <div className="bb-auto">
+                          <LayoutDashboard size={18} />
+                          <span>
+                            <strong>自动创建同名台面，子会话自动加入。</strong>
+                          </span>
+                        </div>
+                      )}
+                      {!auto && !cfg.Source && (
+                        <>
+                          <div className="review-row">
+                            <button
+                              className={role === 'Host' ? 'active' : ''}
+                              onClick={() => tab('Host')}
+                            >
+                              主控 Agent
+                            </button>
+                            <button
+                              className={role === 'Worker' ? 'active' : ''}
+                              onClick={() => tab('Worker')}
+                            >
+                              子 Agent
+                            </button>
+                          </div>
+                          {role === 'Worker' && (
+                            <label>
+                              补充提示词
+                              <textarea
+                                value={form[role].Prompt}
+                                onChange={(e) =>
+                                  edit({
+                                    ...form,
+                                    [role]: { ...form[role], Prompt: e.target.value },
+                                  })
+                                }
+                              />
+                            </label>
+                          )}
+                          {role === 'Host' ? (
+                            <>
+                              <div className="grant-summary">
+                                <Database size={18} />
+                                <div>
+                                  <b>主控 MCP 工具</b>
+                                  <small>
+                                    {form.Tools?.length
+                                      ? form.Tools.slice(0, 2)
+                                          .map((t) => t.Name)
+                                          .join('、') +
+                                        ' · ' +
+                                        form.Tools.length +
+                                        ' 项'
+                                      : '未选择 · 仅使用内置编排工具'}
+                                  </small>
+                                </div>
+                                <button
+                                  disabled={!form.Program}
+                                  onClick={() => showTools('create')}
+                                >
+                                  {form.Tools?.length ? '管理工具' : '选择工具'}
+                                </button>
+                              </div>
+                              <small>仅影响此 Bot 的主对话，不更改原生配置。</small>
+                            </>
+                          ) : (
+                            <small>子 Agent 沿用本机原生权限，不继承主控工具授权。</small>
+                          )}
+                        </>
+                      )}
                     </>
-                  ) : (
-                    <small>子 Agent 沿用本机原生权限，不继承主控工具授权。</small>
                   )}
                 </details>
               </>
@@ -1237,15 +1510,38 @@ export function ProjectBots(props: Props) {
             {error && <p role="alert">{error}</p>}
           </div>
           <div className="review-actions">
-            <button disabled={busy} onClick={() => edit(undefined)}>
-              取消
+            <button
+              disabled={busy}
+              onClick={() => {
+                if (preview) review(undefined)
+                else {
+                  edit(undefined)
+                  setEditingWork(false)
+                }
+              }}
+            >
+              {preview ? '返回修改' : '取消'}
             </button>
             <button
               className="primary"
-              disabled={busy || !form.Name.trim() || !form.Program}
+              disabled={
+                busy ||
+                !form.Name.trim() ||
+                !form.Program ||
+                (!form.ID && !cfg.Instruction.trim()) ||
+                (auto && (!form.ID || editingWork) && !cfg.Source)
+              }
               onClick={save}
             >
-              {form.ID ? '保存' : form.Tools?.length ? '创建并授权' : '创建'}
+              {preview
+                ? '确认并启用'
+                : auto && (!form.ID || editingWork)
+                  ? '核对并创建'
+                  : form.ID
+                    ? '保存'
+                    : form.Tools?.length || cfg.Server
+                      ? '创建并授权'
+                      : '创建'}
             </button>
           </div>
         </Dialog>
@@ -1259,16 +1555,6 @@ export function ProjectBots(props: Props) {
             edit({ ...form, ...selection })
             setModelEditor(undefined)
           }}
-        />
-      )}
-      {groupEditor && bot && (
-        <BotGroups
-          key={bot.ID}
-          bot={bot}
-          sessions={props.sessions}
-          close={() => setGroupEditor(false)}
-          visit={props.pick}
-          saved={(updated) => list((rows) => rows.map((b) => (b.ID === updated.ID ? updated : b)))}
         />
       )}
       {modelEditor === 'manage' && bot && (

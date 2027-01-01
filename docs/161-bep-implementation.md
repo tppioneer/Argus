@@ -58,7 +58,7 @@ Live v26。受信的 stdio 入口使用 Windows Job Object，重装须先停用�
 
 每个实例独立认证，重新配对或停用后旧令牌失效。界面不显示令牌。
 
-[插件接入说明](../examples/event-source/README.md)。Windows 交叉编译、两种生产者样本、真实本机 HTTP 回执、前端与 Go 主流程通过。DPAPI 和实际企业登录需 Windows 现场核对。
+旧插件接入说明（已随 BAW-01 撤下，现行方案见 [主动工作](162-bot-proactive-work.md)）。Windows 交叉编译、两种生产者样本、真实本机 HTTP 回执、前端与 Go 主流程通过。DPAPI 和实际企业登录需 Windows 现场核对。
 
 ### BEP-08 · MCP 查询模板与增量观察 · 0.6.0.236
 

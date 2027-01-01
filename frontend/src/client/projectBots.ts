@@ -46,9 +46,9 @@ export const newBot = (project: string, program: string): ProjectBot => ({
   Host: { MCP: '', Prompt: '只负责核对目标、拆分任务并收集结果。保留每个来源和验收要求。' },
   Worker: { MCP: '', Prompt: '依据本项授权处理，分别说明实际改动、验证结果和未验证内容。' },
   Examples: [
-    emptyExample('拆分问题单', '先看看这 6 张 DTS 有没有重复，暂时别派任务。'),
-    { ...emptyExample('单项排查', '请安排子 Agent 排查 25761008 的导出超时。'), Icon: '分析' },
-    { ...emptyExample('回顾进度', '上次提到的上传问题，还需要我决定什么？'), Icon: '资料' },
+    emptyExample('拆分问题单', '并行分析 DTS 25761008、25761021、25761036、25761042，仅给建议。'),
+    { ...emptyExample('批量检视', '分别检视 MR !128 和 !132，按风险排序，先不要提交意见。'), Icon: '分析' },
+    { ...emptyExample('文档任务', '读取 docs/排查清单.md，按问题拆分任务并汇总结果。'), Icon: '资料' },
   ],
 })
 export type BotTask = {
@@ -181,6 +181,7 @@ export type BotMessage = {
   }[]
 }
 export type Conversation = {
+ Turn?:string
   ID: string
   BotID: string
   Title: string

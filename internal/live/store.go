@@ -159,6 +159,7 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	workDone         chan struct{}
 	workStop         chan struct{}
 	groupMu          sync.Mutex
 	helpers          map[string]*projectHelper
@@ -786,6 +787,9 @@ func Close(s *Service) {
 		}
 	}
 	s.mu.Unlock()
+	if s.workDone != nil {
+		<-s.workDone
+	}
 	s.wg.Wait()
 	if s.db != nil {
 		s.db.Close()

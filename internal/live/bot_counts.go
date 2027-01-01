@@ -3,6 +3,7 @@ package live
 import "encoding/json"
 
 type BotCounts struct {
+	Work                                                        string
 	Conversations, Used, Done, Running, Pending, Queued, Failed int
 	Active                                                      bool
 }
@@ -20,7 +21,7 @@ func (s *Service) BotCounts() (map[string]*BotCounts, error) {
 		return nil, unavailable
 	}
 	out := map[string]*BotCounts{}
-	rows, err := s.db.Query(`SELECT b.id,count(c.id) FROM project_bots b
+	rows, err := s.db.Query(`SELECT b.id,count(c.id),coalesce(p.state,'') FROM project_bots b LEFT JOIN bot_policies p ON p.bot=b.id
  LEFT JOIN bot_conversations c ON b.id=c.bot AND c.removed=0
  WHERE coalesce(json_extract(b.data,'$.Removed'),0)=0 GROUP BY b.id`)
 	if err != nil {
@@ -30,7 +31,7 @@ func (s *Service) BotCounts() (map[string]*BotCounts, error) {
 	for rows.Next() {
 		var id string
 		var c BotCounts
-		if err = rows.Scan(&id, &c.Conversations); err != nil {
+		if err = rows.Scan(&id, &c.Conversations, &c.Work); err != nil {
 			return nil, err
 		}
 		out[id] = &c
