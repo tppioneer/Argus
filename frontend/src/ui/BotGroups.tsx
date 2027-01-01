@@ -26,13 +26,21 @@ export function GroupPreference({
         在支持的 Agent 中同步收纳子会话
       </label>
       <small>
-        首次派发时创建 Codex 项目或 OpenCode 仓库内的父会话。关闭后新任务仅在 Argus
+        首次派发时创建 Codex 项目或 OpenCode 1.19.6 同仓父会话。关闭后新任务仅在 Argus
         收纳，已有归属不变。
       </small>
     </div>
   )
 }
 
+const labels: Record<string, string> = {
+  codex: 'Codex',
+  dsh: 'DSH',
+  agy: 'Antigravity',
+  zcode: 'ZCode',
+  opencode: 'OpenCode',
+  'opencode-acp': 'OpenCode ACP',
+}
 const states: Record<string, string> = {
   project: '原生项目',
   parent: '父会话',
@@ -83,7 +91,7 @@ export function BotGroups({
           )
         }
       />
-      <p>共 {rows.length} 段未归档子会话 · 保留原执行目录和线程。原生最近列表仍可能显示子项。</p>
+      <p>{rows.length} 段未归档子会话 · 保留原执行目录和线程。原生最近列表仍可能显示子项。</p>
       {notice && <p role="status">{notice}</p>}
       {preview && (
         <div className="bot-group-setting">
@@ -110,12 +118,13 @@ export function BotGroups({
       )}
       <div className="bot-group-rows">
         {rows.map((s) => {
-          const agent = s.Installation.Agent || 'codex'
+          const agent = s.Installation?.Agent || 'codex'
           const state = moved.includes(s.ID) ? 'project' : s.GroupState || 'local'
           return (
             <div key={s.ID} className="review-row">
               <button
                 className="guide"
+                title={s.Title}
                 disabled={busy}
                 onClick={() => {
                   close()
@@ -125,7 +134,7 @@ export function BotGroups({
                 {s.Title || '子任务'}
               </button>
               <small>
-                {agent} · {states[state] || '仅 Argus'}
+                {labels[agent] || agent} · {states[state] || '仅 Argus'}
               </small>
               {bot.NativeGroup && agent === 'codex' && state === 'local' && s.Thread && (
                 <button

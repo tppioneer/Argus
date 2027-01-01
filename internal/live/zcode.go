@@ -626,6 +626,9 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	}
 	a.NativeWorkspace = samePath(workspace, n.cwd)
 	a.Thread = n.thread
+	if a.BotOwner != "" && desktop && n.private {
+		a.GroupState = "private"
+	}
 	a.Access = nativeAccess(snap.Settings.Permission.Mode)
 	if n.access != "" {
 		a.accessChoice = ""

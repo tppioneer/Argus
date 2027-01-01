@@ -226,7 +226,7 @@ export function LiveProjects({
   }
 
   const [editing, edit] = useState<LiveProject>()
-  const pinned = sessions.filter((s) => !s.Archived && !s.BotOwner && s.Pinned)
+  const pinned = sessions.filter((s) => !s.Archived && s.Pinned)
   const indexedPins = projects
     .filter((p) => !p.Hidden)
     .flatMap((p) =>

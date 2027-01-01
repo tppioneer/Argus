@@ -35,6 +35,7 @@ async function verifyBotMenu(page, capture, withHistory) {
   assert.deepEqual(
     (await buttons.allTextContents()).map((name) => name.trim().split(' · ')[0]),
     [
+      '子会话收纳',
       'Bot 模型设置',
       '主控 MCP 工具',
       '工具调用记录',
@@ -1869,7 +1870,12 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('更多操作')
       await page.locator('.project-bots .bot-options').getByText('回收空间').waitFor()
       await verifyBotMenu(page, capture, true)
-      await click('更多操作')
+      await page.locator('.bot-options').getByText('子会话收纳').click()
+      const groups = page.getByRole('dialog', { name: '巡检助手 · 子会话收纳' })
+      await groups.locator('.bot-group-rows .guide').first().waitFor()
+      assert.ok(await groups.getByRole('checkbox').isChecked())
+      await capture('codex-bot-groups')
+      await groups.getByRole('button', { name: '关闭', exact: true }).click()
       await page
         .locator('.project-bots > .review-bar')
         .getByRole('button', { name: '新对话', exact: true })

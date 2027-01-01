@@ -335,6 +335,8 @@ export function botFixture(scene: number) {
         ProjectID: sampleProject.ID,
         ExecutionID: t.ExecutionID,
         TaskID: t.ID,
+        BotOwner: bot.ID,
+        GroupState: t.Agent === 'codex' ? 'project' : 'local',
         Workspace: t.Workspace,
         Title: t.Title,
         Directory: sampleProject.Directory,

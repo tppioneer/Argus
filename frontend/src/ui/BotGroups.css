@@ -31,3 +31,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.bot-group-rows .review-row {
+  padding: 9px 0;
+  border-bottom: var(--rule);
+}
+.bot-group-setting input[type="checkbox"] {
+  padding: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+.bot-group-rows .review-row > small {
+  white-space: nowrap;
+}
