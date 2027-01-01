@@ -1,3 +1,4 @@
+import { EventSources } from './EventSources.js'
 import { useDirectory } from '../client/directory.js'
 import { host, type BotToolService } from '../client/projectBots.js'
 import { createPortal } from 'react-dom'
@@ -34,7 +35,7 @@ import './tool-center.css'
 
 export type ToolProps = { projects?: { ID: string; Name: string }[] }
 const kinds = ['mcp', 'skill', 'plugin']
-const tabs = ['MCP 服务', '技能', '插件']
+const tabs = ['MCP 服务', '技能', '插件', '事件源']
 const icons = [Tickets, GitMerge, BookOpen, FileCode2, Database]
 export function ToolCenter({
   actions,
@@ -220,7 +221,7 @@ export function ToolCenter({
   return (
     <div className="tool-center">
       {copyDialog}
-      {actions &&
+      {tab !== 3 && actions &&
         createPortal(
           <ToolInstall
             targets={scoped}
@@ -239,6 +240,7 @@ export function ToolCenter({
           </button>
         ))}
       </div>
+      {tab===3 ? <EventSources mock={mock} /> : <>
       <div className="tool-filters">
         <label>
           <Search size={16} />
@@ -302,7 +304,7 @@ export function ToolCenter({
       </div>
       <div className="tool-list">
         <div className="tool-row">
-          <span>{['服务', '技能', '插件'][tab]}名称</span>
+          <span>{['服务', '技能', '插件', '事件源'][tab]}名称</span>
           <span>{tab === 0 ? '已配置 Agent' : '已安装 Agent'}</span>
           <span>适用范围</span>
           <span>操作</span>
@@ -395,6 +397,7 @@ export function ToolCenter({
       {data?.Warnings.map((w, i) => (
         <small key={i}>{w}</small>
       ))}
+      </>}
     </div>
   )
 }

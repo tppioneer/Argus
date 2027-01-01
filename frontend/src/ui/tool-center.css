@@ -285,3 +285,14 @@
 .tool-list .tool-row:not(:first-child) {
   cursor: pointer;
 }
+
+.event-sources article {
+  border: var(--rule);
+  border-radius: 12px;
+  margin: 12px 0;
+  padding: 14px 18px;
+  overflow-wrap: anywhere;
+}
+.event-sources small { color: var(--muted); display: block; margin: 10px 0; }
+.event-sources button { margin-right: 8px; }
+.event-sources .tool-filters label { flex: 1; min-width: min(240px,100%); }
