@@ -49,6 +49,8 @@ func (s *Service) scheduleWork(now int64) {
 	if s.closed || s.broken {
 		return
 	}
+	s.nextWorkPush()
+	s.nextWorkReply()
 	rows, e := s.db.Query(`SELECT p.bot FROM bot_policies p JOIN project_bots b ON b.id=p.bot
  WHERE p.due<=? AND p.state='active' AND p.lease='' AND NOT coalesce(json_extract(b.data,'$.Removed'),0) ORDER BY p.due`, now)
 	if e != nil {
