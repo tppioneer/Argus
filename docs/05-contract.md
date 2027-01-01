@@ -2,7 +2,21 @@
 
 ## PERF-01 · Windows 进程与性能诊断
 
-桌面 performance.Service.Control(action) 支持 status、enable、disable、detail、normal、open、export、clear。返回 Enabled 布尔值、DetailUntil 毫秒时间戳（普通模式为 0）、Warning 提示。示例 `{"Enabled":true,"DetailUntil":0,"Warning":""}`。导出只由原生保存窗口选择路径。见[设计与验收](161-windows-performance.md)。
+桌面 performance.Service.Control(action) 支持 status、enable、disable、detail、normal、open、export、clear。返回 Enabled 布尔值、DetailUntil 毫秒时间戳（普通模式为 0）、Warning 提示。示例 `{"Enabled":true,"DetailUntil":0,"Warning":""}`。导出只由原生保存窗口选择路径。见[设计与验收](162-windows-performance.md)。
+
+## BEP · 规划中的宿主契约
+
+以下为设计约束，尚未生成 Wails 绑定。保留 BotBatches、ReadBotBoard、FollowBotTask 与 ResolveDecision 的既有入口。新增视图通过 BotPort 与设置服务注入，Mock 只使用样本。正式实现时逐项同步类型、样例及验证记录。
+
+| 能力 | 宿主输入 | 返回与约束 |
+| --- | --- | --- |
+| 来源管理 | 包引用、实例 ID、预期版本、启停或卸载意图 | 能力、授权范围、健康与同步水位。凭据、插件令牌和原始进程参数不返回界面 |
+| 订阅预览与确认 | Bot、项目、账号、工具范围、筛选、策略版本和用户确认引用 | 返回可核验的预览 ID、拟归属、理由和生效水位。确认必须重新核对同一版本 |
+| 任务读取与操作 | TicketID、预期修订、动作 ID、暂停或停止等意图 | 分列目标、执行、等待、来源及回执。版本冲突刷新视图，不隐式重发 |
+| 决定与结果 | 决定 ID、来源、任务版本、原执行或原生请求标识、用户答复 | 只提交给原对象。返回相同决定的已处理状态，更新多个视图 |
+| 事件生产者 | 托管 stdio 或已认证的本机外挂提交标准信封 | 持久化后返回接收回执。协议与用户命令、主控 MCP 和执行者权限隔离，不通过前端投递 |
+
+[事件字段与恢复](../openspec/changes/bot-event-continuity/design.md) · [逐项验收](../openspec/changes/bot-event-continuity/specs/bot-event-continuity/spec.md)
 
 ## BG-01 至 BG-05 · Bot 会话收纳
 

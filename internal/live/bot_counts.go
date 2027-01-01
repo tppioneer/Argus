@@ -84,6 +84,8 @@ func (s *Service) BotCounts() (map[string]*BotCounts, error) {
 				c.Queued++
 			case t.State == "interrupted" || t.State == "failed" || t.State == "unavailable" || t.State == "unconfirmed":
 				c.Failed++
+			case t.Ticket != nil && t.Ticket.State == "open" && t.Ticket.Waiting != "":
+				c.Pending++
 			case t.ResultID != "" && (t.State == "analyzed" || t.State == "verified" || t.State == "scoped"):
 				c.Done++
 			default:

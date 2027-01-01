@@ -17,6 +17,8 @@ CREATE TABLE bot_revisions(batch TEXT NOT NULL REFERENCES bot_batches(id),revisi
 `
 
 type Task struct {
+	Readback                                              string        `json:",omitempty"`
+	Ticket                                                *Ticket       `json:",omitempty"`
 	Stage                                                 string        `json:",omitempty"`
 	Review                                                *WorkerReview `json:",omitempty"`
 	Evidence                                              []WorkerFact  `json:",omitempty"`
@@ -122,6 +124,15 @@ func batchFrom(db dbReader, id string) (Batch, error) {
 	return b, nil
 }
 func (b *Batch) save(tx *sql.Tx) error {
+	if b.Revision == 0 && b.ConversationID == "" {
+		b.ConversationID = "legacy-" + b.ID
+		if _, err := tx.Exec("INSERT INTO bot_conversations(id,bot,title) VALUES(?,?,?)", b.ConversationID, b.BotID, shortTitle(strings.Join(b.Sources, " "))); err != nil {
+			return err
+		}
+	}
+	if err := b.syncTickets(tx); err != nil {
+		return err
+	}
 	b.Revision++
 	raw := string(encode(b))
 	r, err := tx.Exec("INSERT INTO bot_batches VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,data=excluded.data WHERE bot_batches.revision=excluded.revision-1", b.ID, b.BotID, b.Revision, raw)

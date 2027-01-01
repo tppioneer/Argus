@@ -334,7 +334,7 @@ func (s *Service) load() error {
 	if path, err := filepath.EvalSymlinks(s.directory); err == nil && samePath(path, s.directory) {
 		s.directory = path
 	}
-	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 22, migrateLive)
+	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 25, migrateLive)
 	if err != nil {
 		return err
 	}
@@ -498,6 +498,16 @@ func (s *Service) commitSession(a *session, c *Command, unlinkBoard string) (err
 	defer tx.Rollback()
 	if c != nil {
 		if _, err = tx.Exec("INSERT INTO live_operations VALUES(?,?,?)", c.ID, a.ID, digest(encode(c))); err != nil {
+			return err
+		}
+	}
+	if c != nil && c.Action == "answer" && a.TaskID != "" {
+		var owner, ticket string
+		if err = tx.QueryRow("SELECT bot,id FROM bot_tickets WHERE batch=? AND task=?", a.BatchID, a.TaskID).Scan(&owner, &ticket); err == nil {
+			if err = recordDecisionRoute(tx, *c, owner, ticket); err != nil {
+				return err
+			}
+		} else if err != sql.ErrNoRows {
 			return err
 		}
 	}

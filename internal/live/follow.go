@@ -29,7 +29,7 @@ func (s *Service) reviewWorker(a *session, c Command) error {
 		if t.Attempt == "" || a.Program != t.Program || a.Installation.Agent != t.Agent {
 			return stale
 		}
-		outside := proposesWork(c.Text)
+		outside := false
 		for _, id := range issueNumber.FindAllString(c.Text, -1) {
 			if !b.references(t, id) {
 				outside = true
@@ -55,9 +55,9 @@ func (s *Service) reviewWorker(a *session, c Command) error {
 }
 
 func (s *Service) FollowBotTask(c FollowRequest) (string, error) {
-	return s.followBotTask(c, "")
+	return s.followBotTask(c, "", "explain")
 }
-func (s *Service) followBotTask(c FollowRequest, source string) (string, error) {
+func (s *Service) followBotTask(c FollowRequest, source, kind string) (string, error) {
 	s.mu.Lock()
 	if s.closed || s.broken {
 		s.mu.Unlock()
@@ -70,11 +70,12 @@ func (s *Service) followBotTask(c FollowRequest, source string) (string, error) 
 		return "", stale
 	}
 	p, e := s.botProject(b.ProjectID)
-	if e != nil || s.ownSources(p, []string{c.Text}) != nil || proposesWork(c.Text) || strings.TrimSpace(c.Text) == "" || len(c.Text) > 32000 {
+	if e != nil || s.ownSources(p, []string{c.Text}) != nil || strings.TrimSpace(c.Text) == "" || len(c.Text) > 32000 {
 		s.mu.Unlock()
 		return "", stale
 	}
 	var cmd Command
+	queued := false
 	for i := range b.Tasks {
 		t := &b.Tasks[i]
 		if t.ID != c.TaskID || t.SessionID != c.SessionID || t.ExecutionID != c.ExecutionID {
@@ -96,14 +97,22 @@ func (s *Service) followBotTask(c FollowRequest, source string) (string, error) 
 		}
 		b.Sources = append(b.Sources, c.Text)
 		t.Sources = append(t.Sources, len(b.Sources))
-		t.Checks = append(t.Checks, "同范围补充 · "+c.Text)
+		if kind != "material" {
+			t.Checks = append(t.Checks, "同范围补充 · "+c.Text)
+		}
 		t.Follows = append(t.Follows, FollowNote{c.ID, topic, t.ExecutionID, t.SessionID, "linked"})
 		cmd = Command{ID: c.ID, Text: c.Text, Session: a.ID, Directory: a.Directory, ProjectID: a.ProjectID, Agent: t.Agent, Program: a.Program, Turn: a.Turn}
-		if t.State == "running" && a.State == "running" && a.ExecutionID == t.ExecutionID && a.Installation.Features.Steer {
+		if kind == "material" {
+			t.Follows[len(t.Follows)-1].State = "material"
+			break
+		}
+		if t.State == "running" && !a.WorkerWrite && a.State == "running" && a.ExecutionID == t.ExecutionID && a.Installation.Features.Steer {
 			cmd.Action = "steer"
 		}
-		if (t.State == "analyzed" || t.State == reviewState) && a.State == "ready" && a.ExecutionID == "" {
+		if canExplain(*t) && a.State == "ready" && a.ExecutionID == "" {
 			cmd.Action = "send"
+		} else if cmd.Action == "" && t.State == "running" {
+			queued = true
 		}
 		break
 	}
@@ -115,6 +124,11 @@ func (s *Service) followBotTask(c FollowRequest, source string) (string, error) 
 	if e == nil {
 		defer tx.Rollback()
 		if e = b.save(tx); e == nil {
+			if e = recordFollow(tx, b, c, queued); e != nil {
+				tx.Rollback()
+				s.mu.Unlock()
+				return "", e
+			}
 			if source == "" {
 				e = addMessage(tx, c.ID, topic, "user", c.Text, b.ID)
 			} else {
@@ -127,7 +141,11 @@ func (s *Service) followBotTask(c FollowRequest, source string) (string, error) 
 			}
 		}
 		if e == nil {
-			e = addMessage(tx, uid(), topic, "follow", "已关联原任务 · 未扩大授权", b.ID)
+			label := "已关联原任务 · 未扩大授权"
+			if queued {
+				label = "已排队 · 原执行完成后继续只读追问"
+			}
+			e = addMessage(tx, uid(), topic, "follow", label, b.ID)
 		}
 		if e == nil {
 			e = tx.Commit()
@@ -136,6 +154,9 @@ func (s *Service) followBotTask(c FollowRequest, source string) (string, error) 
 	s.mu.Unlock()
 	if e != nil {
 		return "", e
+	}
+	if queued {
+		return "queued", nil
 	}
 	if cmd.Action != "" {
 		cmd.expectedTask = c.TaskID
@@ -147,6 +168,12 @@ func (s *Service) followBotTask(c FollowRequest, source string) (string, error) 
 	return "linked", nil
 }
 
+func canExplain(t Task) bool {
+	return !t.reviewing() && (t.State == "analyzed" || t.State == reviewState || t.State == "verified" || t.State == "scoped") && (t.Ticket == nil || t.Ticket.State != "stopped" && t.Ticket.State != "cancelled")
+}
+
+const explainScope = "\n本轮仅作只读追问。核对原任务的目标和证据，解释已有结果。若涉及新目标、写入或重新交付，列明原因和需要主控决定的动作，禁止自行执行。"
+
 func (s *Service) linkAfterReply(a *session, id string) (*Batch, error) {
 	b, e := batchFrom(s.db, a.BatchID)
 	if e != nil {
@@ -157,12 +184,13 @@ func (s *Service) linkAfterReply(a *session, id string) (*Batch, error) {
 		if t.ID != a.TaskID || a.ID != t.SessionID {
 			continue
 		}
-		if (t.State != "analyzed" && t.State != reviewState) || b.State == "paused" {
+		if !canExplain(*t) || b.State == "paused" {
 			return nil, stale
 		}
 		if t.ResultID != "" {
 			t.Results = append(t.Results, t.ResultID)
 		}
+		t.Readback = id
 		t.ExecutionID = id
 		t.State = "running"
 		t.ResultID = ""

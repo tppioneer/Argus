@@ -200,7 +200,7 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 					return "", e
 				}
 				for _, t := range b.Tasks {
-					if t.ID == a.TaskID && t.State != "analyzed" && t.State != reviewState {
+					if t.ID == a.TaskID && !canExplain(t) {
 						return "", errors.New("请在 Bot 核对任务结果和范围后再继续")
 					}
 				}
@@ -593,7 +593,7 @@ func (a *session) start(it Item) action {
 	request := it
 	if a.TaskID != "" && it.Assignment == nil && a.change() == nil && (a.Ship == nil || a.Ship.Execution != it.ExecutionID) {
 		if a.WorkerAccess != "" {
-			request.Text = it.Text + "\n同项补充分析，保持原任务授权。"
+			request.Text = it.Text + explainScope
 		} else {
 			request.Text = analysisFollow(it.Text)
 		}

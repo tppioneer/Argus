@@ -170,6 +170,7 @@ export function BotDrawer({
                       onClick={() => (c ? select(c, b.ID) : inspect(t))}
                     >
                       <strong>{t.Title}</strong>
+                      {t.Ticket?.Waiting && <small>{t.Ticket.Waiting}</small>}
                       <small>
                         {t.QueuePosition ? '第 ' + t.QueuePosition + ' 位 · ' : ''}
                         {programNames[t.Agent || b.Worker || 'codex']} ·{' '}

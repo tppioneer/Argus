@@ -8,7 +8,7 @@ import (
 func (m *coordinator) interactionTools() {
 	str := object{"type": "string"}
 	rev := object{"type": "integer"}
-	m.tools["continue_task"] = tool("continue_task", "Associate the current user message with one existing execution. Use only for explicit same-scope additional material. Use the exact IDs from the selected task or get_task_status. Never use for new work.", object{"batchId": str, "revision": rev, "taskId": str, "executionId": str, "sessionId": str, "messageRef": str}, "batchId", "revision", "taskId", "executionId", "sessionId", "messageRef")
+	m.tools["continue_task"] = tool("continue_task", "Associate the current user message with one existing execution. Classify the exact user feedback. Use kind=material for evidence only (no new run), explain for same-goal questions, review for a different goal or permission. A question about a previous commit is explain. Use the exact IDs from the selected task or get_task_status. Never use for new work.", object{"kind": object{"type": "string", "enum": []string{"material", "explain", "review"}}, "batchId": str, "revision": rev, "taskId": str, "executionId": str, "sessionId": str, "messageRef": str}, "batchId", "revision", "taskId", "executionId", "sessionId", "messageRef")
 	m.tools["request_approval"] = tool("request_approval", "Ask for an existing decision or request human review. Never approve. Business questions apply to one waiting task. Actions use the native review panel.", object{"batchId": str, "revision": rev, "taskId": str, "kind": object{"type": "string", "enum": []string{"business", "plan", "file", "command", "delivery"}}, "question": str, "options": object{"type": "array", "items": str}}, "batchId", "revision", "kind")
 }
 func (m *coordinator) interact(name string, raw json.RawMessage) (object, error) {
@@ -44,10 +44,10 @@ func (m *coordinator) interact(name string, raw json.RawMessage) (object, error)
 			return nil, stale
 		}
 		c := FollowRequest{uid(), m.conversation, b.ID, t.ID, t.ExecutionID, t.SessionID, m.input.Text, b.Revision}
-		if proposesWork(c.Text) {
+		if q.Kind == "review" || q.Kind != "" && q.Kind != "material" && q.Kind != "explain" {
 			return m.review(b, "超出原任务范围，请核对新的修改或交付要求。")
 		}
-		state, e := s.followBotTask(c, m.input.ID)
+		state, e := s.followBotTask(c, m.input.ID, q.Kind)
 		if e != nil {
 			return nil, e
 		}

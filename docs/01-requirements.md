@@ -2,7 +2,11 @@
 
 ## PERF-01 · Windows 进程与性能诊断
 
-在任务管理器识别 Argus，并能按相同负载对照宿主和子进程的资源趋势。见[设计与验收](161-windows-performance.md)。
+在任务管理器识别 Argus，并能按相同负载对照宿主和子进程的资源趋势。见[设计与验收](162-windows-performance.md)。
+
+## BEP-01 至 BEP-15 · 我的 Bot 持续跟进（规划）
+
+用户可以从已有任务持续接收检视、验证、DTS 和 IM 反馈，核查来源、目标与等待原因，决定是否续办、接新单或对外写入。安装事件源默认关闭，启用后先观察。三类授权独立，原任务和原生线程可追踪，插件移除保留已有工作。普通会话与项目助手不自动转交。见[逐项验收](../openspec/changes/bot-event-continuity/specs/bot-event-continuity/spec.md)。
 
 ## BG-01 至 BG-05 · Bot 会话收纳
 

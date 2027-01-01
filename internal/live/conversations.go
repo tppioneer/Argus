@@ -223,6 +223,7 @@ func (s *Service) DeleteBotConversation(project, bot, id string, revision, batch
  AND (SELECT COUNT(*) FROM bot_links WHERE conversation=?)=?
  AND NOT EXISTS(SELECT 1 FROM bot_links l JOIN bot_batches b ON l.batch=b.id
  WHERE l.conversation=? AND COALESCE(json_extract(b.data,'$.State'),'') NOT IN ('done','cancelled'))
+ AND NOT EXISTS(SELECT 1 FROM bot_tickets WHERE topic=bot_conversations.id AND `+openFollowSQL+`)
  AND NOT EXISTS(SELECT 1 FROM bot_wakes WHERE conversation=? AND state IN ('pending','ready','started'))`, id, bot, revision, bot, project, id, batches, id, id)
 	if e != nil {
 		return e

@@ -42,6 +42,7 @@ export type Group = 'run' | 'done' | 'wait' | 'other'
 export type Counts = Record<string, Record<Group, number> & { recent?: number }>
 export type Card = Candidate & {
   Ticket?: string
+  Outcome?: import("./projectBots.js").BotTask["Ticket"]
   UnavailableReason?: string
   Group: Group
   Summary: string

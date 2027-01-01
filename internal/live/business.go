@@ -109,6 +109,13 @@ func (s *Service) recordAnswer(b Batch, c Command) (string, error) {
 	if _, e = tx.Exec("INSERT INTO live_operations VALUES(?,?,?)", c.ID, b.ID, digest(encode(c))); e != nil {
 		return "", unavailable
 	}
+	for _, t := range b.Tasks {
+		if t.Rule != nil && t.Rule.ID == c.Target && t.Ticket != nil {
+			if err := recordDecisionRoute(tx, c, b.BotID, t.Ticket.ID); err != nil {
+				return "", err
+			}
+		}
+	}
 	if e = b.save(tx); e != nil {
 		return "", e
 	}

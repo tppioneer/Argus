@@ -9,7 +9,8 @@ import (
 )
 
 type BoardCard struct {
-	Ticket string `json:",omitempty"`
+	Outcome *Ticket `json:",omitempty"`
+	Ticket  string  `json:",omitempty"`
 	BoardCandidate
 	Group, Phase, Summary, Request, Source string
 	UnavailableReason                      string `json:",omitempty"`

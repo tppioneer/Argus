@@ -49,6 +49,13 @@ func (s *Service) DeleteBotAndArchive(project, id string, revision int, token st
 // attempts. Only task identities and session references are needed here.
 func (s *Service) cleanupScope(tx *sql.Tx, b ProjectBot) ([]cleanupItem, BotCleanupPreview, error) {
 	var plan BotCleanupPreview
+	var held bool
+	if err := tx.QueryRow("SELECT EXISTS(SELECT 1 FROM bot_tickets WHERE bot=? AND "+openFollowSQL+")", b.ID).Scan(&held); err != nil {
+		return nil, plan, err
+	}
+	if held {
+		plan.Block = "请先停止此 Bot 的任务跟进"
+	}
 	rows, e := tx.Query("SELECT id,data FROM bot_batches WHERE bot=?", b.ID)
 	if e != nil {
 		return nil, plan, e
