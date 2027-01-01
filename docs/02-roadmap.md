@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## BG-01 至 BG-05 · Bot 会话收纳
+
+Windows 0.6.0.228 按 BG-01 本地归属、BG-02 Codex、BG-03 OpenCode、BG-04 多来源、BG-05 联合验证顺序一次交付。[开发工单](../openspec/changes/bot-native-groups/tasks.md)。 见[设计与验收](159-bot-native-groups.md)。
+
 ## PA-13 · 项目助手复核与历史知识
 
 Windows 0.6.0.227 按 P0 可靠性、P1 分级与证据、P2 历史授权、七轮实测合并交付。[工单](../openspec/changes/reliable-project-assistant/tasks.md) 见[技术方案](158-assistant-review.md)和[七个场景复测](../openspec/changes/reliable-project-assistant/verification.md)。

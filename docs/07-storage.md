@@ -1,5 +1,9 @@
 # Windows 本地存储 · SQLite v1
 
+## BG-01 至 BG-05 · Bot 会话收纳
+
+Live SQLite 22 增加原生容器和成员映射，保留原始会话身份与工程权限。 见[设计与验收](159-bot-native-groups.md)。
+
 ## PA-13 · 项目助手复核与历史知识
 
 沿用 assistant_activity，pending/ 只保存会话、执行与授权代次，quiet/ 保存静默活动。两者均不计入未读。 见[技术方案](158-assistant-review.md)。

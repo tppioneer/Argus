@@ -1,5 +1,9 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+## BG-01 至 BG-05 · Bot 会话收纳
+
+Bot 详情按 ID 读取收纳成员。更改策略校验 Bot 修订号，存量整理先预览再确认。 见[设计与验收](159-bot-native-groups.md)。
+
 ## PA-13 · 项目助手复核与历史知识
 
 AssistantConfig.IncludeSynced 默认关闭。AssistantView.Pending 与 RetryProjectReviews(project,revision) 负责补核。Activity.Level、VerifiedReads 区分分析等级和成功读取次数。 见[技术方案](158-assistant-review.md)。
