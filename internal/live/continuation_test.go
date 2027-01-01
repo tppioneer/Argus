@@ -47,6 +47,8 @@ func TestReviewContinuation(t *testing.T) {
 	remote := t.TempDir()
 	wt := filepath.Join(t.TempDir(), "work")
 	git("init", "-b", "main")
+	// Keep the fixture checkout byte-identical to the LF snapshot on Windows.
+	git("config", "core.autocrlf", "false")
 	git("config", "user.name", "Argus")
 	git("config", "user.email", "test@example.invalid")
 	before, after := []byte("package export\n"), []byte("package export\n// Include last row.\n")
