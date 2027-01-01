@@ -122,3 +122,5 @@ Live v27。TestObserveTwoBots 用两个真实 SQLite Bot 和一条样本输入�
 - 业务写入使用所选 MCP 上已安装、启用的专用工具。工具声明顶层字段 `x-argus-operation` 可取 `review`、`reply`、`mr-note`、`dts-status`、`im-reply`，另需标明 `readback` 的独立读取工具。该字段是 Argus 适配约定，需由企业侧确认工具语义。原始 IM 监听外挂只能输入事件。
 - 读取入参为 `resource` 和 `requestId`，返回的 `structuredContent` 包含 resource 和 revision，写入后还要返回相同 requestId 以及非空 receipt。写工具另接收 eventId、expectedRevision 和 message。服务端须核对当前修订和账号权限，按 requestId 去重。MR 仅更新说明，不提供合并调用。按实际情况对接工具，缺少约定时仅观察。
 - 预览与执行各核对一次。确认绑定本轮结果、工具定义、事件版本和内容摘要。SQLite 先登记动作，成功后记录远端证据。请求未决时不自动重试。重启将未完成的动作标为待核对，只允许回读。来源将请求 ID 或回执 ID 映射为 parent 可过滤写入回声。改动后的消息或另一项写入需要重新确认。
+
+Windows 首轮 CI 在临时仓独立检出时发现快照不一致，按预期停止推送。将测试仓库的换行设置与人工构造的 LF 验证样本统一，在开启全局自动换行的环境复测通过。生产提交核验保持原样。
