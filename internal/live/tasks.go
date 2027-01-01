@@ -433,7 +433,9 @@ func (a *session) finishTask(tx *sql.Tx) error {
 				m := a.Items[j]
 				if m.ExecutionID == t.ExecutionID && m.Role == "assistant" && m.State == "complete" {
 					t.State, t.Summary = a.assessWorker(t, m.Text)
-					t.reviewExecution(a)
+					if t.Readback != t.ExecutionID {
+						t.reviewExecution(a)
+					}
 					a.WorkerReview = t.Review
 					break
 				}

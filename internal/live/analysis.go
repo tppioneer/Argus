@@ -68,7 +68,7 @@ func (c *DispatchCard) prompt(project, preference string) string {
 // Repeat the output contract after same-scope additions, including when the
 // provider compacts earlier turns. Keep the user's visible message unchanged.
 func analysisFollow(text string) string {
-	return text + "\n\n同项补充分析，请结合原任务更新完整回执。" + readGoal + "\n" + analysisFormat
+	return text + explainScope + "\n\n同项补充分析，请结合原任务更新完整回执。" + readGoal + "\n" + analysisFormat
 }
 
 const reviewState = "needs_review"

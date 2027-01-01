@@ -17,6 +17,7 @@ CREATE TABLE bot_revisions(batch TEXT NOT NULL REFERENCES bot_batches(id),revisi
 `
 
 type Task struct {
+	Readback                                              string        `json:",omitempty"`
 	Ticket                                                *Ticket       `json:",omitempty"`
 	Stage                                                 string        `json:",omitempty"`
 	Review                                                *WorkerReview `json:",omitempty"`

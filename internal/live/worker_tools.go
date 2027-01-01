@@ -325,7 +325,7 @@ func (s *Service) executeWorkerTool(ctx context.Context, a *session, l *link, ag
 		}
 	}
 	snapshot := &session{Session: a.Session}
-	write := t.Mode != "read" && t.Lease != nil && t.Lease.State == "ready" && t.Lease.Key == a.TreeKey && t.Lease.Owner == t.ID && t.Workspace != "" && t.Workspace == a.Workspace && a.TaskBranch == t.Branch
+	write := t.Readback != a.ExecutionID && t.Mode != "read" && t.Lease != nil && t.Lease.State == "ready" && t.Lease.Key == a.TreeKey && t.Lease.Owner == t.ID && t.Workspace != "" && t.Workspace == a.Workspace && a.TaskBranch == t.Branch
 	fact := WorkerFact{ExecutionID: a.ExecutionID, CallID: id, Tool: name}
 	s.mu.Unlock()
 	if !snapshot.validTree() {

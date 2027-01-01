@@ -40,6 +40,9 @@ func taskGoal(t Task) string {
 }
 
 func (v *Ticket) reconcile(t Task) {
+	if t.Readback != "" && t.Readback == t.ExecutionID && v.State == "completed" {
+		return
+	}
 	if v.State == "stopped" || v.State == "cancelled" {
 		return
 	}

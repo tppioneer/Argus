@@ -289,7 +289,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 				if a.WorkerAccess == "" {
 					text = analysisFollow(text)
 				} else {
-					text += "\n同项补充，保持原任务授权。"
+					text += explainScope
 				}
 				b, e := s.linkAfterReply(a, execution)
 				if e != nil {
