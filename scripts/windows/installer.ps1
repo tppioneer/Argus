@@ -127,13 +127,14 @@ $saved = (Get-FileHash $database).Hash
 Confirm-ArgusInstall $setup $current
 if ((Get-FileHash $database).Hash -ne $saved) { throw 'Upgrade changed profile' }
 Open-ArgusProfile $profileDir
+$database = Join-Path $profileDir '.argus/db/mock.db'
 $upgrade = Confirm-ArgusData 'upgrade' $database
-$backups = @(Get-ChildItem -LiteralPath (Split-Path $database) -Filter 'argus-v2-*.db' -File)
+$backups = @(Get-ChildItem -LiteralPath (Split-Path $database) -Filter 'mock-v2-*.db' -File)
 if ($backups.Count -ne 1) { throw 'Expected one v2 migration snapshot' }
 $backup = Confirm-ArgusData 'backup' $backups[0].FullName
 $restoredProfile = Join-Path $stage.FullName 'Restored'
 $restoredDir = New-Item -ItemType Directory -Path (Join-Path $restoredProfile '.argus/db') -Force
-$restoredDb = Join-Path $restoredDir.FullName 'argus.db'
+$restoredDb = Join-Path $restoredDir.FullName 'mock.db'
 Copy-Item -LiteralPath $backups[0].FullName -Destination $restoredDb
 Open-ArgusProfile $restoredProfile -CheckDiagnostics
 $restore = Confirm-ArgusData 'restore' $restoredDb
@@ -165,11 +166,11 @@ function Copy-ProfileFixture([string]$source, [string]$destination) {
     $copy = Join-Path $dbDir.FullName 'codex.db'
     if (Test-Path $copy) { throw 'Expected a new live rehearsal directory' }
     Copy-Item -LiteralPath $source -Destination $copy
-    return $copy
+    return (Join-Path $dbDir.FullName 'argus.db')
 }
 function Confirm-Snapshot([string]$db) {
     $folder = Split-Path $db
-    $copies = @(Get-ChildItem -LiteralPath $folder -Filter 'codex-v9-*.db' -File)
+    $copies = @(Get-ChildItem -LiteralPath $folder -Filter 'live-v9-*.db' -File)
     if ($copies.Count -ne 1 -or (Get-ChildItem -LiteralPath $folder -Filter '*.partial' -File)) {
         throw 'Expected one finished live snapshot'
     }
@@ -200,6 +201,9 @@ $oldHash = (Get-FileHash $liveDb).Hash
 Confirm-ArgusInstall $setup $current
 if ((Get-FileHash $liveDb).Hash -ne $oldHash) { throw 'Installer modified live data' }
 Open-ArgusProfile $liveProfile
+if (Test-Path $liveDb) { throw 'Legacy live database still active' }
+$liveDb = Join-Path $liveProfile '.argus/db/argus.db'
+if (-not (Test-Path (Join-Path $liveProfile '.argus/db/mock.db'))) { throw 'Missing migrated Mock database' }
 $installedData = Confirm-ArgusData 'live-current' $liveDb
 $snapshot = Confirm-Snapshot $liveDb
 $sourceData = Confirm-ArgusData 'live-backup' $snapshot

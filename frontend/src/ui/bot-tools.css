@@ -67,7 +67,7 @@ dialog[open]:has(> .grant-editor) {
 }
 .grant-search span,
 .grant-head button,
-.grant-summary button {
+.grant-summary > button {
   color: var(--accent);
 }
 .grant-list {
@@ -89,7 +89,7 @@ dialog[open]:has(> .grant-editor) {
   background: var(--argus-chrome-bg);
 }
 .grant-head span,
-.grant-summary button {
+.grant-summary > button {
   margin-left: auto;
   white-space: nowrap;
 }
@@ -151,7 +151,7 @@ dialog[open]:has(> .grant-editor) {
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
-.grant-summary button {
+.grant-summary > button {
   border: 1px solid var(--argus-field-border);
   padding: 7px 12px;
   border-radius: 9px;
@@ -180,7 +180,12 @@ dialog[open]:has(> .grant-editor) {
   margin-top: 2px;
 }
 .bot-editor .role-policy {
-  padding: 10px 12px;
+  padding: 10px 14px;
+  gap: 12px;
+}
+.bot-editor .role-policy > div {
+  min-width: 0;
+  flex: 1;
 }
 .bot-editor details .review-row > button {
   flex: 1;

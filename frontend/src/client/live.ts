@@ -98,6 +98,7 @@ export type LiveSession = {
   SourceArchived?: boolean
   Archived: boolean
   Cleaned: boolean
+  HandoffReview?: string
   Origin: string
   LimitReason: string
   Snapshots: ChangeRecord[] | null
@@ -167,7 +168,6 @@ type Command = {
   Isolated?: boolean
   Origin?: string
   TransferScope?: string
-  TargetRevision?: number
   Agent?: string
   Model?: string
   Files?: { Name: string; Data: string }[]

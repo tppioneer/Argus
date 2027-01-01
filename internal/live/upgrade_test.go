@@ -63,7 +63,7 @@ func TestLiveProfileUpgradeAndRestore(t *testing.T) {
 	}
 	verify(root)
 	verify(root)
-	copies, err := filepath.Glob(filepath.Join(dir, "codex-v9-*.db"))
+	copies, err := filepath.Glob(filepath.Join(dir, "live-v9-*.db"))
 	check(err)
 	if len(copies) != 1 {
 		t.Fatal("expected one migration snapshot")
@@ -116,7 +116,7 @@ func TestBotV12Upgrade(t *testing.T) {
 			t.Fatal("Bot upgrade", v, wakes, e)
 		}
 	}
-	copies, e := filepath.Glob(filepath.Join(dir, "codex-v12-*.db"))
+	copies, e := filepath.Glob(filepath.Join(dir, "live-v12-*.db"))
 	if e != nil || len(copies) != 1 {
 		t.Fatal("Bot upgrade snapshot", e)
 	}

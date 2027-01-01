@@ -1,5 +1,5 @@
 dialog[open]:has(> .handoff-body) {
-  width: min(504px, 100vw - 48px);
+  width: min(606px, 100vw - 48px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -18,8 +18,6 @@ dialog:has(> .handoff-body) header {
   overflow: auto;
   padding: 2px;
 }
-.handoff-tabs,
-.handoff-rows,
 .handoff-scope,
 .handoff-privacy,
 .handoff-card strong,
@@ -29,29 +27,6 @@ dialog:has(> .handoff-body) header {
   display: flex;
   align-items: center;
   gap: 7px;
-}
-.handoff-tabs {
-  background: var(--argus-history-header);
-  border-radius: 10px;
-  padding: 3px;
-  margin: 14px 0 10px;
-  border: var(--rule);
-}
-.handoff-tabs button {
-  flex: 1;
-  padding: 5px;
-}
-.handoff-tabs button[aria-pressed='true'] {
-  background: var(--argus-history-surface);
-  box-shadow: 0 1px 4px #12334421;
-  font-weight: 570;
-}
-.handoff-rows {
-  flex-direction: column;
-  max-height: 148px;
-  overflow: auto;
-  margin-bottom: 12px;
-  align-items: stretch;
 }
 .handoff-option {
   width: 100%;
@@ -63,22 +38,6 @@ dialog:has(> .handoff-body) header {
   font-weight: 560;
   justify-content: flex-start;
   gap: 12px;
-}
-.handoff-option.chosen,
-.handoff-option[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--argus-chat-tint);
-}
-.handoff-option svg:last-child {
-  color: var(--accent);
-  margin-left: auto;
-  flex: none;
-}
-.handoff-option small {
-  display: block;
-}
-.handoff-scope svg:nth-child(2) {
-  margin-left: 10px;
 }
 .handoff-body label {
   display: block;
@@ -167,12 +126,6 @@ dialog:has(> .handoff-body) header {
   .handoff-body {
     line-height: 1.45;
   }
-  .handoff-tabs {
-    margin: 7px 0;
-  }
-  .handoff-tabs button {
-    padding: 3px;
-  }
   .handoff-option {
     padding: 6px 12px;
   }
@@ -192,4 +145,127 @@ dialog:has(> .handoff-body) header {
     padding: 6px 10px;
     margin: 4px 0 6px;
   }
+}
+.handoff-body.transfer-review {
+  display: block;
+  padding: 2px;
+  max-height: none;
+}
+.handoff-route {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  margin: 8px 0 16px;
+}
+.handoff-route .handoff-option,
+.handoff-route .dropdown-trigger {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  justify-content: flex-start;
+  border: 1px solid var(--argus-field-border);
+  border-radius: 9px;
+  font-size: 14px;
+}
+.handoff-route .handoff-option:first-child {
+  background: var(--argus-chat-surface);
+}
+.handoff-route .dropdown {
+  min-width: 0;
+}
+.handoff-route .dropdown-trigger svg:last-child,
+.handoff-route small {
+  margin-left: auto;
+}
+.handoff-route small,
+.handoff-scope span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.handoff-scope {
+  margin-top: 6px;
+}
+.handoff-label,
+.handoff-loading,
+.handoff-body .handoff-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.handoff-body .handoff-check {
+  margin: 12px 0 8px;
+  font-weight: 450;
+  cursor: pointer;
+}
+.handoff-check input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+.handoff-label {
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+.handoff-label button {
+  color: var(--accent);
+  min-height: 26px;
+}
+.handoff-body .handoff-editor {
+  min-height: 210px;
+  resize: vertical;
+}
+.handoff-body > pre,
+.handoff-sections {
+  margin: 8px 0 12px;
+  border: var(--rule);
+  border-radius: 11px;
+  padding: 0 14px;
+  max-height: 33vh;
+  overflow: auto;
+}
+.handoff-sections > div {
+  display: grid;
+  grid-template-columns: 18px 80px minmax(0, 1fr);
+  gap: 9px;
+  padding: 12px 0;
+  align-items: start;
+}
+.handoff-sections > div + div {
+  border-top: var(--rule);
+}
+.handoff-sections svg {
+  color: var(--accent);
+  margin-top: 3px;
+}
+.transfer-review .handoff-sections pre {
+  padding: 0;
+  border: 0;
+  background: none;
+  margin: 0;
+  font: inherit;
+  user-select: text;
+}
+.handoff-body > small {
+  display: block;
+  margin-bottom: 7px;
+}
+.handoff-loading svg {
+  animation: handoff-turn 1s linear infinite;
+}
+@keyframes handoff-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .handoff-loading svg {
+    animation: none;
+  }
+}
+dialog:has(> .handoff-body) > footer {
+  border-top: var(--rule);
+  padding-top: 15px;
+  justify-content: space-between;
+  flex: none;
 }

@@ -83,7 +83,7 @@ try {
     for ($i = 0; $i -lt 120; $i++) {
         $app.Refresh()
         if ($app.HasExited) { throw 'Argus 未能启动。' }
-        if ($app.MainWindowHandle -ne 0 -and (Test-Path -LiteralPath (Join-Path $temporary '.argus/db/argus.db'))) { break }
+        if ($app.MainWindowHandle -ne 0 -and (Test-Path -LiteralPath (Join-Path $temporary '.argus/db/mock.db'))) { break }
         Start-Sleep -Milliseconds 250
     }
     Start-Sleep -Seconds 2

@@ -708,7 +708,7 @@ export async function walkthrough(run) {
     await click('会话操作')
     await click('切换 Agent')
     await capture('handoff-confirm')
-    await click('交给 Codex 继续')
+    await click('新建会话并发送')
     await page.locator('.thread-title .running').waitFor()
     await page.locator('article .question').waitFor()
     await settled(page)

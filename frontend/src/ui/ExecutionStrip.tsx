@@ -112,18 +112,26 @@ function Elapsed({ start }: { start: number }) {
   )
 }
 export function ExecutionStrip({
+  handoff,
   start,
   steps,
   pending,
   jump,
 }: {
+  handoff?: string
   start?: number
   steps?: LiveSession['Steps']
   pending?: LiveDecision
   jump?: () => void
 }) {
   const Icon = pending?.Permission ? ShieldQuestion : pending ? MessageCircleQuestion : LoaderCircle
-  const label = pending?.Permission ? '等待授权，回复草稿已保留' : pending ? '等待答复' : '正在执行'
+  const label = pending?.Permission
+    ? '等待授权，回复草稿已保留'
+    : pending
+      ? '等待答复'
+      : handoff
+        ? handoff + ' 正在整理移交摘要，可切换会话'
+        : '正在执行'
   const info = (
     <>
       <Icon size={16} />

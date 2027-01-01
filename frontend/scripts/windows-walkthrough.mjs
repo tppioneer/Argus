@@ -145,5 +145,5 @@ async function run(journey) {
 
 await journeySuite(run)
 if (journeySuite === continuity) await checkMessageSources(run)
-assert(statSync(join(home, '.argus/db/argus.db')).size > 0)
+assert(statSync(join(home, '.argus/db/mock.db')).size > 0)
 console.log('Windows desktop journey completed with SQLite persistence.')

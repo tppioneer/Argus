@@ -63,14 +63,20 @@ func validLocation(phase, dir, file string) bool {
 			return false
 		}
 		if phase == "live-backup" {
-			return strings.HasPrefix(file, "codex-v9-") && strings.HasSuffix(file, ".db")
+			return strings.HasPrefix(file, "live-v9-") && strings.HasSuffix(file, ".db")
 		}
-		return file == "codex.db" && (phase != "live-seed" || dir == "Live")
+		if phase == "live-seed" {
+			return dir == "Live" && file == "codex.db"
+		}
+		return file == "argus.db"
 	}
 	if phase == "seed" {
 		return dir == "Profile" && file == "argus.db"
 	}
-	return dir == "Profile" || dir == "Restored"
+	if phase == "backup" {
+		return dir == "Profile" && strings.HasPrefix(file, "mock-v2-") && strings.HasSuffix(file, ".db")
+	}
+	return (dir == "Profile" || dir == "Restored") && file == "mock.db"
 }
 
 func main() {

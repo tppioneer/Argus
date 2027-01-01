@@ -1349,7 +1349,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       if (await page.locator('.live-diff').count()) await click('关闭差异')
       await click('会话操作')
       await click('切换 Agent')
-      await page.locator('.transfer-review pre').waitFor()
+      await page.locator('.transfer-review .handoff-sections').waitFor()
       await capture('codex-transfer')
       await page.keyboard.press('Escape')
       await page.getByRole('dialog').waitFor({ state: 'detached' })

@@ -18,6 +18,9 @@ type object map[string]any
 // Dispatch validates against current state, commits the intent, then releases it to
 // this session's private writer. Never hold the service mutex during pipe I/O.
 func (s *Service) Dispatch(c Command) (string, error) {
+	if c.Origin != "" && c.Action != "new" {
+		return "", stale
+	}
 	c.entered = time.Now()
 	if c.Action == "send" {
 		if c.EditPath != "" {
@@ -304,7 +307,7 @@ func (s *Service) codexCommand(c Command, a *session, info agent.Installation, s
 			a.InstallAdvice = true
 			a.Title = "安装方案 · 只读"
 		}
-		a.inherit(source)
+		a.inherit(source, c)
 		a.requestFull = effectiveAccess == "full"
 		if err = s.allocateNew(a, c.Model, info, batch); err != nil {
 			return "", err

@@ -323,7 +323,8 @@ export function BotModels({
             <small>{models ? '暂无可选模型，请检查 Agent 接入。' : '正在读取模型…'}</small>
           )}
         </section>
-        <section className="exec-count">
+        <section className="grant-summary exec-count">
+          <Layers size={18} />
           <div>
             最大并发数<small>此 Bot 最多同时执行 {limit} 项子任务，其余排队。</small>
           </div>

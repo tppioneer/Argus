@@ -564,7 +564,12 @@ dialog[open]:has(> .settings-center) {
   margin: 16px 4px;
 }
 .settings-page .pref-user {
-  height: 71px;
+  width: auto;
+  align-self: stretch;
+  flex: 0 0 var(--argus-toolbar-height);
+  height: var(--argus-toolbar-height);
+  margin: auto 4px 0;
+  padding: 0 6px;
   border-top: var(--rule);
   border-radius: 0;
 }

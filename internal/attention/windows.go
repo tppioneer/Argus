@@ -33,6 +33,7 @@ func Start(s *Service, app *application.App) {
 	n := notifications.New()
 	n.OnNotificationResponse(func(event notifications.NotificationResult) {
 		if event.Error != nil {
+			diagnostic("click_error", "system", false, false)
 			return
 		}
 		s.mu.Lock()
@@ -40,6 +41,7 @@ func Start(s *Service, app *application.App) {
 		delete(s.targets, event.Response.ID)
 		s.mu.Unlock()
 		if id == "" {
+			diagnostic("click_expired", "system", false, false)
 			return
 		}
 		go func() {
@@ -49,13 +51,19 @@ func Start(s *Service, app *application.App) {
 				}
 				w.Show()
 				w.Focus()
+				diagnostic("click_dispatched", "system", w.IsFocused(), w.IsMinimised())
 				app.Event.Emit("argus:decision", id)
+			} else {
+				diagnostic("click_no_window", "system", false, false)
 			}
 		}()
 	})
 	application.InvokeSync(func() {
 		if n.ServiceStartup(ctx, application.ServiceOptions{}) == nil {
 			s.toast = n
+			diagnostic("initialized", "system", false, false)
+		} else {
+			diagnostic("initialization_failed", "system", false, false)
 		}
 	})
 }
@@ -122,21 +130,48 @@ func short(value string) string {
 	return string(r)
 }
 
-func (s *Service) Pending(id, project, title string) {
-	if s.toast == nil || id == "" {
-		return
-	}
+// Pending is called only on the first sighting of a pending decision.
+func (s *Service) Pending(id, project, title, kind string, restored, foreground bool) {
 	win, ok := application.Get().Window.GetByName("workbench")
-	if !ok || (win.IsFocused() && !win.IsMinimised()) {
+	if !ok {
+		diagnostic("skip_no_window", kind, false, false)
 		return
 	}
-	token := rand.Text()
-	s.mu.Lock()
-	s.targets[token] = id
-	s.mu.Unlock()
-	if err := s.toast.SendNotification(notifications.NotificationOptions{ID: token, Title: "Argus · 有待确认项", Body: short(project) + " · " + short(title)}); err != nil {
+	focused, minimized := win.IsFocused(), win.IsMinimised()
+	record := func(event string) { diagnostic(event, kind, focused, minimized) }
+	switch {
+	case restored:
+		record("skip_restored")
+	case id == "":
+		record("skip_invalid")
+	case foreground:
+		record("skip_webview_focused")
+	case focused && !minimized:
+		record("skip_window_focused")
+	case s.toast == nil:
+		record("service_unavailable")
+	default:
+		token := rand.Text()
 		s.mu.Lock()
-		delete(s.targets, token)
+		s.targets[token] = id
 		s.mu.Unlock()
+		if err := s.toast.SendNotification(notifications.NotificationOptions{ID: token, Title: "Argus · 有待确认项", Body: short(project) + " · " + short(title)}); err != nil {
+			s.mu.Lock()
+			delete(s.targets, token)
+			s.mu.Unlock()
+			record("send_failed")
+		} else {
+			record("submitted_banner_unknown")
+		}
 	}
+}
+
+// Located acknowledges actual selection in the inbox, not just window focus.
+func (s *Service) Located(found bool) {
+	event := "click_stale"
+	if found {
+		event = "click_located"
+	}
+	w, ok := application.Get().Window.GetByName("workbench")
+	diagnostic(event, "system", ok && w.IsFocused(), ok && w.IsMinimised())
 }

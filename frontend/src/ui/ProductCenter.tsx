@@ -202,8 +202,8 @@ export function ProductCenter({
                         {p.ready && (
                           <span className="product-picked">{chosen(p) || '本机默认'}</span>
                         )}
-                        {!p.ready && !p.connect && <span className="product-tag">查看接入</span>}
-                        {!p.connect && <ChevronRight size={16} />}
+                        {!p.ready && !p.connect && <span className="guide">查看接入</span>}
+                        {p.ready && <ChevronRight size={16} />}
                       </button>
                       {p.connect}
                     </div>

@@ -173,7 +173,7 @@ export async function worktreeJourney(run) {
     await click('切换 Agent')
     await page.locator('.handoff-warning').waitFor()
     await capture('switch-isolated')
-    await click('交给 OpenCode 继续')
+    await click('新建会话并发送')
     await page.locator('article .handoff-card').waitFor()
     const delivered = await checkpoint(page)
     const fresh = delivered.sessions[0]

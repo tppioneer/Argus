@@ -52,11 +52,10 @@ func openAt(root string) (*Service, error) {
 			return nil, err
 		}
 	}
-	db, err := sql.Open("sqlite", filepath.Join(root, "db", "argus.db")+"?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)")
+	db, err := profile.Open(filepath.Join(root, "db"), profile.Mock)
 	if err != nil {
 		return nil, err
 	}
-	db.SetMaxOpenConns(1)
 	if err = initialize(db, filepath.Join(root, "db")); err != nil {
 		db.Close()
 		return nil, err
@@ -70,7 +69,7 @@ func openAt(root string) (*Service, error) {
 }
 
 func initialize(db *sql.DB, dir string) error {
-	_, err := profile.Upgrade(db, dir, "argus", 4, func(tx *sql.Tx, version int) error {
+	_, err := profile.Upgrade(db, dir, "mock", profile.MockVersion, func(tx *sql.Tx, version int) error {
 		for _, script := range []string{migration, extendSnapshot, addSummaryPreference, displaySettings}[version:] {
 			if _, err := tx.Exec(script); err != nil {
 				return err

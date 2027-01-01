@@ -8,7 +8,7 @@ dialog[open]:has(> .exec-form) {
   padding: 6px 25px 18px;
   font-size: 14px;
 }
-.exec-form > section + section {
+.exec-form > section + section:not(.exec-count) {
   margin-top: 18px;
   padding-top: 18px;
   border-top: var(--rule);
@@ -102,13 +102,19 @@ dialog[open]:has(> .exec-form) {
   margin: 15px 0 0;
   background: var(--argus-chat-tint);
 }
-.exec-single,
-.exec-count {
+.exec-single {
   margin-top: 16px;
 }
-.exec-count {
-  justify-content: space-between;
+.exec-form .exec-count {
+  margin-top: 18px;
   font-weight: 550;
+}
+.exec-count > div:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.exec-count .exec-step {
+  flex: none;
 }
 .exec-step,
 .exec-pool {

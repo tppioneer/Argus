@@ -45,6 +45,7 @@ export interface PerformanceReply {
   large: string
 }
 export interface TransferInfo {
+  summaryOnly?: boolean
   from: string
   agentId: Session['agentId']
   branch: string
@@ -275,7 +276,8 @@ export type Command = { commandId: string } & (
       sessionId: string
       previousTurnId: string
       agentId: Session['agentId']
-      target?: { sessionId: string; previousTurnId: string }
+      summaryOnly?: boolean
+      body?: string
       note?: string
     }
   | ({ type: 'manageSpace'; projectId: string; ids: string[] } & SpaceOperation)

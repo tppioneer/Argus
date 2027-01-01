@@ -1,3 +1,4 @@
+import { confirmLocation } from './useAttention.js'
 import { accessSummary } from './SessionAccess.js'
 import { useEffect, useId, useState } from 'react'
 import { CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react'
@@ -250,6 +251,9 @@ export function DecisionInbox({
     (s.Decisions ?? []).filter((d) => (d.State !== 'pending') === done).map((d) => ({ s, d })),
   )
   const item = rows.find(({ d }) => d.ID === active) ?? rows[0]
+  useEffect(() => {
+    confirmLocation(initial, item?.d.ID)
+  })
   const owner = sessions.find((s) => s.ID === item?.d.SessionID)
   const running = sessions.filter((s) => s.ExecutionID || s.Queue?.length)
   const body = (

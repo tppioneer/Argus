@@ -42,7 +42,7 @@ func TestSaveAndReopenWorkspace(t *testing.T) {
 	check(store.SavePreferences(pref))
 	check(store.SaveWorkspace(string(checkpoint)))
 	check(store.Close())
-	for _, name := range []string{"db/argus.db", "log/argus.log"} {
+	for _, name := range []string{"db/mock.db", "log/argus.log"} {
 		_, err = os.Stat(filepath.Join(home, ".argus", name))
 		check(err)
 	}
@@ -113,7 +113,7 @@ func upgradeProfile(t *testing.T, from int) {
 		}
 	}
 	verify(root)
-	files, err := filepath.Glob(filepath.Join(dir, fmt.Sprintf("argus-v%d-*.db", from)))
+	files, err := filepath.Glob(filepath.Join(dir, fmt.Sprintf("mock-v%d-*.db", from)))
 	check(err)
 	if len(files) != 1 {
 		t.Fatal("expected a migration snapshot")
