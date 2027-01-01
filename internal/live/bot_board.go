@@ -3,6 +3,7 @@ package live
 import (
 	"cmp"
 	"database/sql"
+	"encoding/json"
 	"regexp"
 	"slices"
 )
@@ -150,6 +151,35 @@ func (s *Service) botBoard(board, selected string, details bool) (BotBoardView, 
 	if e = rows.Err(); e != nil {
 		return v, e
 	}
+	goals, e := s.db.Query("SELECT batch,task,data FROM bot_tickets WHERE bot=(SELECT bot FROM bot_boards WHERE board=?)", board)
+	if e != nil {
+		return v, e
+	}
+	tickets := map[[2]string]Ticket{}
+	for goals.Next() {
+		var b, id string
+		var raw []byte
+		var info Ticket
+		if goals.Scan(&b, &id, &raw) != nil || json.Unmarshal(raw, &info) != nil {
+			goals.Close()
+			return v, unavailable
+		}
+		tickets[[2]string{b, id}] = info
+	}
+	if e = goals.Err(); e != nil {
+		return v, e
+	}
+	goals.Close()
+	projectCard := func(a *session, c BoardCard) BoardCard {
+		if info, ok := tickets[[2]string{a.BatchID, a.TaskID}]; ok {
+			c.Outcome = &info
+			if info.State == "open" && info.Waiting != "" && c.Group == "done" {
+				c.Group = "wait"
+				c.Summary = info.Waiting
+			}
+		}
+		return c
+	}
 	projects := map[string]string{}
 	for _, p := range s.projects {
 		if !p.Hidden {
@@ -168,7 +198,7 @@ func (s *Service) botBoard(board, selected string, details bool) (BotBoardView, 
 		}
 		seen[sid] = true
 		t.children = append(t.children, a)
-		c := a.boardCard(boardKey(a), a.ProjectID, projects[a.ProjectID], 0, false)
+		c := projectCard(a, a.boardCard(boardKey(a), a.ProjectID, projects[a.ProjectID], 0, false))
 		t.Total++
 		t.Activity = max(t.Activity, c.Since, c.Observed)
 		switch c.Group {
@@ -202,7 +232,7 @@ func (s *Service) botBoard(board, selected string, details bool) (BotBoardView, 
 			continue
 		}
 		for _, a := range t.children {
-			c := a.boardCard(boardKey(a), a.ProjectID, projects[a.ProjectID], 0, true)
+			c := projectCard(a, a.boardCard(boardKey(a), a.ProjectID, projects[a.ProjectID], 0, true))
 			if t == current {
 				c.Ticket = taskTicket(a)
 				v.Cards = append(v.Cards, c)

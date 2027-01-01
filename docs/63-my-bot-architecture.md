@@ -5,7 +5,7 @@
 
 [PR #121 评审依据](160-bot-superagent-autonomy.md) · [OpenSpec](../openspec/changes/bot-event-continuity/proposal.md) · [逐项改造表](../openspec/changes/bot-event-continuity/design.md) · [实施顺序](02-roadmap.md#bep)
 
-本节定义 .228 之后的目标架构。既有手工交办、原生分组、独立模型池、R6 与分级交付保持有效。以下能力待开发。早期单批次设计中的「完成」只适用于本轮执行。只有在用户启用订阅和相应策略后，外部反馈才能推动新的执行。
+本节定义 .228 之后的目标架构。既有手工交办、原生分组、独立模型池、R6 与分级交付保持有效。落地范围见[实施记录](161-bep-implementation.md)。早期单批次设计中的「完成」只适用于本轮执行。只有在用户启用订阅和相应策略后，外部反馈才能推动新的执行。
 
 ### 一张任务如何持续跟进
 
