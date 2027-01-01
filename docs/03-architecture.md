@@ -1,5 +1,9 @@
 # Argus 软件设计 · V0.1.0-mock
 
+## PERF-01 · Windows 进程与性能诊断
+
+后台串行读取受管进程树与 Go 运行时指标，以创建时间校验归属，按 UTC 日和容量轮转本机白名单日志。见[设计与验收](161-windows-performance.md)。
+
 ## BG-01 至 BG-05 · Bot 会话收纳
 
 逻辑归属与实际执行项目分离。原生容器按 Bot 及环境复用，不参与授权。见[设计与验收](159-bot-native-groups.md)。

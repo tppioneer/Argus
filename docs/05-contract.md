@@ -1,5 +1,9 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+## PERF-01 · Windows 进程与性能诊断
+
+桌面 performance.Service.Control(action) 支持 status、enable、disable、detail、normal、open、export、clear。返回 Enabled 布尔值、DetailUntil 毫秒时间戳（普通模式为 0）、Warning 提示。示例 `{"Enabled":true,"DetailUntil":0,"Warning":""}`。导出只由原生保存窗口选择路径。见[设计与验收](161-windows-performance.md)。
+
 ## BG-01 至 BG-05 · Bot 会话收纳
 
 从 Snapshot.Sessions 读取 BotOwner 和 GroupState，按稳定 Bot ID 展示未归档成员。状态为 local、project、parent、private、manual、pending，分别表示仅本地、Codex 项目、OpenCode 父会话、ZCode 桌面专库、用户已调整、待核对。

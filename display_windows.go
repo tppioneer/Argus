@@ -4,12 +4,13 @@ import (
 	"log"
 	"sync"
 
+	"argus.local/desktop/internal/performance"
 	"argus.local/desktop/internal/storage"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-func openMainWindow(app *application.App, db *storage.Service) {
+func openMainWindow(app *application.App, db *storage.Service, diagnostics *performance.Service) {
 	d, err := db.Bindings().LoadDisplay()
 	if err != nil {
 		log.Print("Cannot load display settings")
@@ -52,6 +53,7 @@ func openMainWindow(app *application.App, db *storage.Service) {
 	p.X, p.Y, p.Width, p.Height = opts.X, opts.Y, opts.Width, opts.Height
 	p.Maximised = maximise
 	win := app.Window.NewWithOptions(opts)
+	performance.Start(diagnostics, uintptr(win.NativeWindow()))
 	// ApplicationStarted runs after the window manager is active. NewWithOptions
 	// completes native placement synchronously. Correct any rounding from creation
 	// on a monitor with a different DPI while the window is still normal.

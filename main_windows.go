@@ -5,6 +5,7 @@ package main
 import (
 	"argus.local/desktop/internal/attention"
 	"argus.local/desktop/internal/live"
+	"argus.local/desktop/internal/performance"
 	"argus.local/desktop/internal/storage"
 	"embed"
 	"io/fs"
@@ -49,15 +50,19 @@ func main() {
 	live.ConfigureExport(codex, func() (string, error) {
 		return application.Get().Dialog.SaveFile().SetFilename("results.md").AddFilter("Markdown", "*.md").PromptForSingleSelection()
 	})
+	diagnostics := performance.New(func() *performance.Activity { return live.PerformanceActivity(codex) }, func() (string, error) {
+		return application.Get().Dialog.SaveFile().SetFilename("Argus-performance.zip").AddFilter("ZIP", "*.zip").PromptForSingleSelection()
+	})
 	alerts := attention.New()
 	app := application.New(application.Options{
 		Windows:        windowsOptions,
 		Name:           "Argus",
-		Description:    "Argus Windows · Codex",
+		Description:    "Argus",
 		SingleInstance: &application.SingleInstanceOptions{UniqueID: "com.tppioneer.argus.windows"},
-		Services:       []application.Service{application.NewService(db.Bindings()), application.NewService(codex), application.NewService(alerts)},
+		Services:       []application.Service{application.NewService(db.Bindings()), application.NewService(codex), application.NewService(alerts), application.NewService(diagnostics)},
 		Assets:         application.AssetOptions{Handler: application.BundledAssetFileServer(assets)},
 		OnShutdown: func() {
+			performance.Stop(diagnostics)
 			live.Close(codex)
 			if err := db.Close(); err != nil {
 				log.Print(err)
@@ -71,7 +76,7 @@ func main() {
 			app.Event.Emit("argus:send-stage", map[string]string{"command": command, "stage": stage})
 		})
 		attention.Start(alerts, app)
-		openMainWindow(app, db)
+		openMainWindow(app, db, diagnostics)
 	})
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

@@ -1,3 +1,4 @@
+import { PerformanceSettings } from './PerformanceSettings.js'
 import { useSceneDraft, ScenePicker } from './ScenePicker.js'
 import { NativeHistory } from './NativeHistory.js'
 import { ProductCenter, type Product } from './ProductCenter.js'
@@ -493,7 +494,7 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
           <div className="pref-about">
             <img src={brand} width="72" alt="" />
             <h2>Argus</h2>
-            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.226'} · Mock</small>
+            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.229'} · Mock</small>
           </div>
           <div className="pref-group">
             <Row title="本地演示" note="使用预设数据演示对话、工具记录与代码变更。">
@@ -509,6 +510,7 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
               <FolderKanban size={18} />
             </Row>
           </div>
+          <PerformanceSettings />
         </>
       )}
     </SettingsFrame>

@@ -55,7 +55,7 @@ function Confirm-ArgusInstall([string]$installer, [string]$expected) {
         }
     }
 }
-function Open-ArgusProfile([string]$profileDir, [string]$programDir = $target) {
+function Open-ArgusProfile([string]$profileDir, [string]$programDir = $target, [switch]$CheckDiagnostics) {
     $database = Join-Path $profileDir '.argus/db/argus.db'
     $previousProfile = $env:USERPROFILE
     try {
@@ -68,8 +68,30 @@ function Open-ArgusProfile([string]$profileDir, [string]$programDir = $target) {
             Start-Sleep -Milliseconds 250
         }
         Start-Sleep -Seconds 2
+        if ($CheckDiagnostics) {
+            $process.Refresh()
+            $info = $process.MainModule.FileVersionInfo
+            if ($info.FileDescription -ne 'Argus' -or $info.ProductName -ne 'Argus' -or $process.MainWindowTitle -ne 'Argus') {
+                throw 'Expected Argus file, product and window labels'
+            }
+            $memory = $process.PrivateMemorySize64
+            $handles = $process.HandleCount
+        }
         if (!$process.CloseMainWindow() -or !$process.WaitForExit(15000) -or $process.ExitCode -ne 0) {
             throw 'Installed client did not close normally'
+        }
+        if ($CheckDiagnostics) {
+            $logs = Get-ChildItem (Join-Path $profileDir '.argus/log') -Filter 'performance-*.jsonl' | Sort-Object Name
+            $samples = @($logs | Get-Content | ConvertFrom-Json)
+            if ($samples.Count -lt 2 -or $samples[0].Event -ne 'start' -or $samples[-1].Event -ne 'exit' -or
+                $samples[-1].Run -ne $samples[0].Run -or $samples[-1].Version -ne $info.ProductVersion) {
+                throw 'Missing startup or shutdown diagnostics'
+            }
+            $hostCounters = $samples[-1].Groups | Where-Object Role -eq 'argus'
+            if ($hostCounters.Count -ne 1 -or $hostCounters.PrivateBytes -le 0 -or $hostCounters.Handles -le 0) {
+                throw 'Missing Windows process counters'
+            }
+            Write-Host "Argus diagnostics before close private=$memory handles=$handles, exit private=$($hostCounters.PrivateBytes) handles=$($hostCounters.Handles), bytes=$(($logs | Measure-Object Length -Sum).Sum)"
         }
         if ((Get-Item $database).Length -le 0) { throw 'No profile database' }
     } finally {
@@ -111,7 +133,7 @@ $restoredProfile = Join-Path $stage.FullName 'Restored'
 $restoredDir = New-Item -ItemType Directory -Path (Join-Path $restoredProfile '.argus/db') -Force
 $restoredDb = Join-Path $restoredDir.FullName 'argus.db'
 Copy-Item -LiteralPath $backups[0].FullName -Destination $restoredDb
-Open-ArgusProfile $restoredProfile
+Open-ArgusProfile $restoredProfile -CheckDiagnostics
 $restore = Confirm-ArgusData 'restore' $restoredDb
 $saved = (Get-FileHash $database).Hash
 $restoredHash = (Get-FileHash $restoredDb).Hash
@@ -181,7 +203,7 @@ $snapshot = Confirm-Snapshot $liveDb
 $sourceData = Confirm-ArgusData 'live-backup' $snapshot
 # Run the portable executable first on a v9 profile, then on the already
 # upgraded installer profile to check that it does not create a second copy.
-Open-ArgusProfile $portableProfile $portable
+Open-ArgusProfile $portableProfile $portable -CheckDiagnostics
 $portableData = Confirm-ArgusData 'live-current' $portableDb
 $portableBackup = Confirm-ArgusData 'live-backup' (Confirm-Snapshot $portableDb)
 Open-ArgusProfile $liveProfile $portable

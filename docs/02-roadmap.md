@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## PERF-01 · Windows 进程与性能诊断
+
+Windows 0.6.0.229 交付进程描述和本机性能诊断，现场长时观察另行记录。见[设计与验收](161-windows-performance.md)。
+
 ## BG-01 至 BG-05 · Bot 会话收纳
 
 Windows 0.6.0.228 已按 BG-01 本地归属、BG-02 Codex、BG-03 OpenCode、BG-04 多来源、BG-05 联合验证顺序一次交付。[开发工单](../openspec/changes/bot-native-groups/tasks.md)。见[设计与验收](159-bot-native-groups.md)。

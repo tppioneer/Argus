@@ -1,6 +1,8 @@
 package live
 
 import (
+	"argus.local/desktop/internal/performance"
+
 	"bufio"
 	"bytes"
 	"context"
@@ -127,7 +129,7 @@ func connectBotSource(parent context.Context, src botSource) (*botPeer, error) {
 		if e := cmd.Start(); e != nil {
 			return nil, e
 		}
-		release, e := supervise(cmd)
+		release, e := superviseAs(cmd, performance.MCP)
 		if e != nil {
 			cancel()
 			cmd.Wait()

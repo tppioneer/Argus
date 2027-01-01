@@ -1,5 +1,9 @@
 # Argus 首版需求与验收清单
 
+## PERF-01 · Windows 进程与性能诊断
+
+在任务管理器识别 Argus，并能按相同负载对照宿主和子进程的资源趋势。见[设计与验收](161-windows-performance.md)。
+
 ## BG-01 至 BG-05 · Bot 会话收纳
 
 按 Bot 收纳子任务，保留原线程、待处理、全局搜索和任务详情。见[设计与验收](159-bot-native-groups.md)。

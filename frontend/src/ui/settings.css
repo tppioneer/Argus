@@ -598,3 +598,30 @@ dialog[open]:has(> .settings-center) {
 .window.live:has(> .settings-page) > .titlebar > .mock {
   display: none;
 }
+.perf-settings button:not(.pref-switch) {
+  min-height: 32px;
+  padding: 0 12px;
+  border: var(--rule);
+  border-radius: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.perf-settings .pref-switch {
+  flex-shrink: 0;
+}
+.perf-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 12px 19px;
+  gap: 8px;
+  font-size: 13px;
+}
+.perf-actions span {
+  flex: 1;
+  min-width: 165px;
+}
+.perf-actions .perf-clear {
+  margin-left: auto;
+  color: var(--danger, #c54b40);
+}

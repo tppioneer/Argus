@@ -1,6 +1,8 @@
 package live
 
 import (
+	"argus.local/desktop/internal/performance"
+
 	"errors"
 	"golang.org/x/sys/windows"
 	"os/exec"
@@ -13,6 +15,9 @@ func prepare(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.CREATE_NO_WINDOW}
 }
 func supervise(cmd *exec.Cmd) (func(), error) {
+	return superviseAs(cmd, performance.Agent)
+}
+func superviseAs(cmd *exec.Cmd, role performance.Role) (func(), error) {
 	j, e := windows.CreateJobObject(nil, nil)
 	if e != nil {
 		return nil, e
@@ -33,7 +38,11 @@ func supervise(cmd *exec.Cmd) (func(), error) {
 		release()
 		return nil, e
 	}
-	return release, nil
+	if role == "" {
+		return release, nil
+	}
+	untrack := performance.Track(cmd.Process.Pid, role)
+	return func() { untrack(); release() }, nil
 }
 
 // Only a currently discovered local install folder may be revealed in Explorer.
