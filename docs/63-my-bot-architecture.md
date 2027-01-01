@@ -1,7 +1,9 @@
 # 我的 Bot · 项目级任务编排架构
 
 <a id="bep"></a>
-## BEP · 持续跟进与可插拔事件源（规划）
+## BEP · 持续跟进与可插拔事件源
+
+.243 的任务、执行、收件、归属、授权与回执分别由 bot_tickets、bot_assignments、bot_incoming、bot_routes、bot_subscriptions / bot_claims、bot_actions / bot_effects 保存。新任务沿用原调度器，续办使用原线程，写入分项确认。实测范围与企业适配条件见[联合验收](../openspec/changes/bot-event-continuity/verification.md)。
 
 [PR #121 评审依据](160-bot-superagent-autonomy.md) · [OpenSpec](../openspec/changes/bot-event-continuity/proposal.md) · [逐项改造表](../openspec/changes/bot-event-continuity/design.md) · [实施顺序](02-roadmap.md#bep)
 

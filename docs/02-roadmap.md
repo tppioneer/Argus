@@ -7,7 +7,7 @@ Windows 0.6.0.244 交付进程描述和本机性能诊断，现场长时观察�
 <a id="bep"></a>
 ## BEP-01 至 BEP-15 · Bot 持续跟进与事件源插件
 
-依据 [PR #121](160-bot-superagent-autonomy.md)，当前 .228 为核对基线，实施状态见[逐版本记录](161-bep-implementation.md)。按编号单线推进，上阶段有证据再启用下一阶段。原 BC、EV 编号仅作追溯，不重复立项。不占用现有版本号，不改变既有 GA 验收与发行规则。
+依据 [PR #121](160-bot-superagent-autonomy.md)，以 .228 为核对基线，.229–.243 交付体验范围，企业现场待验项见[联合记录](../openspec/changes/bot-event-continuity/verification.md)，实施状态见[逐版本记录](161-bep-implementation.md)。按编号单线推进，上阶段有证据再启用下一阶段。原 BC、EV 编号仅作追溯，不重复立项。不占用现有版本号，不改变既有 GA 验收与发行规则。
 
 [Bot 架构](63-my-bot-architecture.md#bep) · [逐项技术方案](../openspec/changes/bot-event-continuity/design.md) · [工单清单](../openspec/changes/bot-event-continuity/tasks.md) · [验收场景](../openspec/changes/bot-event-continuity/specs/bot-event-continuity/spec.md)
 

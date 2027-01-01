@@ -8,9 +8,9 @@ import (
 	"time"
 )
 
-func sampleInbox(t *testing.T) (*Service, EventSource, ProjectBot, string) {
+func sampleInbox(t *testing.T, paths ...string) (*Service, EventSource, ProjectBot, string) {
 	t.Helper()
-	s, err := open(t.TempDir(), nil)
+	s, err := open(t.TempDir(), paths)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,5 +139,15 @@ func TestReviewContinuation(t *testing.T) {
 	view, err := s.BotObservations(bot.ID)
 	if err != nil || len(view.Recent) != 1 || len(view.Recent[0].Effects) != 1 || view.Recent[0].Effects[0].Proof != tip {
 		t.Fatal("receipt", err)
+	}
+
+	e.ID, e.Revision, e.Head, e.Type, e.Status = "merge-1", "2", tip, "mr", "merged"
+	e.OccurredAt = time.Now().Add(time.Second).Format(time.RFC3339Nano)
+	if _, err = (producer{v.Instance, v.Account, ""}).accept(s.db, []sourceEvent{e}, []string{"observe"}, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	_, closed, err := readTicketTask(s.db, x.Ticket)
+	if err != nil || closed.Ticket.State != "completed" || closed.SessionID != u.SessionID || closed.ExecutionID == u.ExecutionID {
+		t.Fatal(err, closed.Ticket)
 	}
 }

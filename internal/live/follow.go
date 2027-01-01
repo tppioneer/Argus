@@ -99,6 +99,8 @@ func (s *Service) followBotTask(c FollowRequest, source, kind string) (string, e
 		t.Sources = append(t.Sources, len(b.Sources))
 		if kind != "material" {
 			t.Checks = append(t.Checks, "同范围补充 · "+c.Text)
+		} else {
+			t.Checks = append(t.Checks, "原任务参考材料 · 保持验收范围")
 		}
 		t.Follows = append(t.Follows, FollowNote{c.ID, topic, t.ExecutionID, t.SessionID, "linked"})
 		cmd = Command{ID: c.ID, Text: c.Text, Session: a.ID, Directory: a.Directory, ProjectID: a.ProjectID, Agent: t.Agent, Program: a.Program, Turn: a.Turn}

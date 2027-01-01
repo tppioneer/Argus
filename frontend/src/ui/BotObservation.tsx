@@ -21,6 +21,7 @@ type Rule = {
   Head: string
   Target: string
   Branch: string
+  Goal: string
   Auto: string
   Assignee: string
   Worker: string
@@ -55,6 +56,7 @@ type Proof = EffectTools & {
   Revision: string
 }
 type Entry = {
+  CanPush: boolean
   Effects?: Proof[]
   Kind: string
   Receipt: string
@@ -334,6 +336,36 @@ export function BotObservation({
                 >
                   添加观察
                 </button>
+                {src.Runtime === 'mcp' &&
+                  ticket &&
+                  (src.Events.includes('mr') || src.Events.includes('dts')) && (
+                    <>
+                      <small>
+                        仅跟踪此资源，需映射平台状态、变更时间和来源人员。保留原任务资源至完成或停止跟踪。
+                      </small>
+                      <button
+                        disabled={busy || !actor.trim() || !repo.trim() || !resource.trim()}
+                        onClick={() =>
+                          save({
+                            Instance: instance,
+                            SourceRevision: src.Revision,
+                            Bot: bot.ID,
+                            Project: bot.ProjectID,
+                            Topic: topic,
+                            Ticket: ticket,
+                            Resource: resource.trim(),
+                            Repo: repo.trim(),
+                            Actor: actor.trim(),
+                            Priority: priority,
+                            Active: true,
+                            Goal: src.Events.includes('mr') ? 'merge' : 'closure',
+                          })
+                        }
+                      >
+                        跟踪至{src.Events.includes('mr') ? '合入' : '关闭'} · 仅读取
+                      </button>
+                    </>
+                  )}
                 {src.Runtime === 'mcp' && !ticket && src.Events.includes('dts') && (
                   <>
                     <h4>新指派 · 独立只读分析</h4>
@@ -473,10 +505,16 @@ export function BotObservation({
                   <button
                     disabled={busy || (r.Active ? false : !source?.Enabled)}
                     onClick={() =>
-                      save({ ...r, Auto: '', Active: !r.Active, SourceRevision: source?.Revision })
+                      save({
+                        ...r,
+                        Goal: '',
+                        Auto: '',
+                        Active: !r.Active,
+                        SourceRevision: source?.Revision,
+                      })
                     }
                   >
-                    {r.Active ? '暂停订阅' : '重新启用观察'}
+                    {r.Active ? (r.Goal || r.Auto ? '停止跟进' : '暂停订阅') : '重新启用观察'}
                   </button>
                   <button onClick={() => jump(r.Topic, target?.batch ?? '')}>返回原对话</button>
                 </article>
@@ -488,7 +526,20 @@ export function BotObservation({
                 <strong>
                   {x.Resource} · {x.Title}
                 </strong>
-                <small>{x.Reason}</small>
+                <small>
+                  {x.Reason} · {x.Receipt.slice(0, 8)}
+                </small>
+                {x.Ticket && tasks.some((t) => t.value === x.Ticket) && (
+                  <button
+                    onClick={() => {
+                      const t = tasks.find((row) => row.value === x.Ticket)
+                      const r = data.Rules?.find((rule) => rule.ID === x.Chosen)
+                      if (t && r) jump(r.Topic, t.batch)
+                    }}
+                  >
+                    查看原任务
+                  </button>
+                )}
                 {x.Ticket && data.Rules?.some((r) => r.ID === x.Chosen) && (
                   <EffectMenu entry={x} reload={load} />
                 )}
@@ -574,7 +625,7 @@ function EffectMenu({ entry, reload }: { entry: Entry; reload: () => Promise<voi
           )}
         </div>
       ))}
-      {!done('push') && entry.Reason.includes('复验通过') && (
+      {!done('push') && entry.CanPush && (
         <button disabled={busy} onClick={() => apply(push)}>
           核对再推送范围
         </button>
