@@ -188,3 +188,36 @@ func checkTitleSync(t *testing.T, s *Service, id string, indexed bool, title str
 	}
 	t.Log("native title confirmed", p.Agent, indexed)
 }
+
+func TestWorkspaceConversationSwitch(t *testing.T) {
+	s, err := open(t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer Close(s)
+	work := useDefaultProject(t, s)
+	a := newSession()
+	a.Session = Session{ID: uid(), ProjectID: work.ID, Directory: work.Directory, State: "offline", Title: "分页"}
+	a.put(Item{ID: uid(), Role: "user", Text: "检索原会话记录", State: "complete"})
+	s.sessions[a.ID] = a
+	s.order = append(s.order, a.ID)
+	if err = s.commit(a, nil); err != nil {
+		t.Fatal(err)
+	}
+	overview, err := s.WorkspaceChanges(-1, "")
+	if err != nil || len(overview.Sessions) != 1 {
+		t.Fatal(err, overview)
+	}
+	row := overview.Sessions[0]
+	if !row.SummaryOnly || row.MessageCount != 1 || len(row.Messages) != 0 {
+		t.Fatal("background transcript was retained")
+	}
+	ids, err := s.SearchWorkspaceMessages(work.ID, "原会话")
+	if err != nil || len(ids) != 1 || ids[0] != a.ID {
+		t.Fatal(err, ids)
+	}
+	opened, err := s.WorkspaceChanges(-1, a.ID)
+	if err != nil || opened.Sessions[0].Messages[0].Text != "检索原会话记录" {
+		t.Fatal(err, opened)
+	}
+}

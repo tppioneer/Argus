@@ -59,7 +59,7 @@ export function PerformanceSettings() {
           title="详细采样"
           note={until
             ? '每 5 秒按进程记录，将于 ' + new Date(until).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) + ' 恢复每分钟采样。'
-            : '每 5 秒按进程记录，30 分钟后自动恢复。'}
+            : '每 5 秒记录进程、页面元素、可用的 JS 堆与显存指标，30 分钟后恢复。'}
         >
           <button disabled={busy || !status?.Enabled} onClick={() => control(until ? 'normal' : 'detail')}>
             {until ? '结束详细采样' : '开始详细采样'}

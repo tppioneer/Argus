@@ -169,7 +169,10 @@ func (c *collector) processes(previous map[identity]process) []process {
 	return result
 }
 
-func Start(s *Service, hwnd uintptr) {
+func Start(s *Service, hwnd uintptr, request func(uint32, bool)) {
+	s.page.request = request
+	s.system = systemMemory
+	s.graphics = graphicsMemory
 	c := &collector{hwnd: windows.HWND(hwnd)}
 	s.read = c.processes
 	s.window = c.window

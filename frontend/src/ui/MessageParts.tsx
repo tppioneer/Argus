@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   WrapText,
   ChevronDown,
@@ -72,6 +72,8 @@ export function ToolTrace({
 }
 export function CopyText({ value, label }: { value: string; label: string }) {
   const [state, set] = useState('')
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
   async function copy() {
     try {
       if (window.wails) await window.wails.Clipboard.SetText(value)
@@ -80,7 +82,8 @@ export function CopyText({ value, label }: { value: string; label: string }) {
     } catch {
       set('复制失败')
     }
-    setTimeout(() => set(''), 1600)
+    clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => set(''), 1600)
   }
   return (
     <button className="copy-text" title={state || label} aria-label={state || label} onClick={copy}>
@@ -247,7 +250,7 @@ export function MessageBlock({
       ) : (
         <pre className={wrap ? 'wrap-code' : undefined}>
           <code>
-            {text.split('\n').map((line, i) => (
+            {text.length > 32000 || (streaming && text.length > 4096) ? text : text.split('\n').map((line, i) => (
               <span className="code-line" key={i} data-line={i + 1}>
                 {highlight(line, lang)}
               </span>

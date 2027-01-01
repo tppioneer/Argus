@@ -48,6 +48,9 @@ type Heap struct {
 	AllocatedBytes, LiveAfterGCBytes, GCCycles, Goroutines uint64
 }
 type Sample struct {
+	Page                 *Page           `json:",omitempty"`
+	System               *SystemMemory   `json:",omitempty"`
+	WebViewGPU           *GraphicsMemory `json:",omitempty"`
 	UTC                  time.Time
 	Version, Run, Event  string
 	UptimeMS, IntervalMS int64

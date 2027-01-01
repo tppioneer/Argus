@@ -139,7 +139,7 @@ func (row Sample) valid() bool {
 	return true
 }
 
-func readSamples(path string, enc *json.Encoder, report *trends) error {
+func readSamples(path string, visit func(Sample) error) error {
 	f, err := os.Open(path)
 	if err != nil {
 		return err
@@ -152,10 +152,9 @@ func readSamples(path string, enc *json.Encoder, report *trends) error {
 		if json.Unmarshal(scan.Bytes(), &row) != nil || !row.valid() {
 			continue
 		}
-		if err := enc.Encode(row); err != nil {
+		if err := visit(row); err != nil {
 			return err
 		}
-		report.add(row)
 	}
 	return scan.Err()
 }
@@ -172,8 +171,14 @@ func (dir logs) archive(dst io.Writer) error {
 	}
 	enc := json.NewEncoder(data)
 	var report trends
+	var paths []string
 	for _, f := range files {
-		if err := readSamples(dir.path(f.Name()), enc, &report); err != nil {
+		path := dir.path(f.Name())
+		paths = append(paths, path)
+		if err := readSamples(path, func(row Sample) error {
+			report.add(row)
+			return enc.Encode(row)
+		}); err != nil {
 			return err
 		}
 	}
@@ -185,6 +190,13 @@ func (dir logs) archive(dst io.Writer) error {
 		return err
 	}
 	if err := report.write(summary); err != nil {
+		return err
+	}
+	timeline, err := z.Create("webview.csv")
+	if err != nil {
+		return err
+	}
+	if err = writeTimeline(timeline, paths); err != nil {
 		return err
 	}
 	return z.Close()

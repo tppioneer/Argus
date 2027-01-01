@@ -1,6 +1,6 @@
 import { useDirectory } from '../client/directory.js'
 import { AvailabilityHint } from './AvailabilityHint.js'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ChevronRight,
   ChevronLeft,
@@ -68,13 +68,27 @@ export function LiveProjectPage({
     agents = ids(sources)
   const rows = projectEntries(p.ID, sessions, sync.rows)
   const {product} = useDirectory()
+  const query = text.trim().toLowerCase()
+  const [matches, setMatches] = useState(new Set<string>())
+  const revision = rows.reduce((seq, row) => Math.max(seq, row.local?.Seq ?? 0), 0)
+  useEffect(() => {
+    setMatches(new Set())
+    if (!query) return
+    let disposed = false
+    const timer = setTimeout(() => {
+      host<string[]>('SearchWorkspaceMessages', p.ID, query)
+        .then((ids) => { if (!disposed) setMatches(new Set(ids)) })
+        .catch(() => { if (!disposed) sync.warn('检索本地消息失败') })
+    }, 150)
+    return () => {
+      disposed = true
+      clearTimeout(timer)
+    }
+  }, [p.ID, query, revision])
   const visible = rows.filter(
     (x) =>
       (agent === 'all' || product(x.agent) === agent) &&
-      [x.title, x.meta?.Label, ...(x.local?.Messages || []).map((m) => m.Text)]
-        .join(' ')
-        .toLowerCase()
-        .includes(text.trim().toLowerCase()),
+      (!query || [x.title, x.meta?.Label].join(' ').toLowerCase().includes(query) || matches.has(x.id)),
   )
   const last = Math.max(0, Math.ceil(visible.length / 7) - 1),
     n = Math.min(last, page)

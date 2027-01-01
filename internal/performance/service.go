@@ -26,6 +26,9 @@ type request struct {
 // Service exposes only fixed operations. The webview cannot name an input file,
 // a process to inspect or an export target.
 type Service struct {
+	page       pageProbe
+	system     func() *SystemMemory
+	graphics   func([]process) *GraphicsMemory
 	requests   chan request
 	stop, done chan struct{}
 	stopOnce   sync.Once
@@ -88,6 +91,16 @@ func (s *Service) record(event string) {
 	now := time.Now()
 	list := s.read(s.sampler.previous)
 	row := s.sampler.sample(now, event, s.window(), s.load(), list, !s.until.IsZero())
+	if s.system != nil {
+		row.System = s.system()
+	}
+	if event != "exit" && event != "start" {
+		detailed := !s.until.IsZero()
+		row.Page = s.page.sample(detailed, s.stop)
+		if detailed && s.graphics != nil {
+			row.WebViewGPU = s.graphics(list)
+		}
+	}
 	s.status.Warning = ""
 	if list == nil {
 		s.status.Warning = "本次无法读取进程计数器"
@@ -164,6 +177,9 @@ func (s *Service) run(dir logs) {
 					s.sampler.last = time.Time{}
 					s.until = time.Time{}
 					s.status = Status{}
+					if s.page.request != nil {
+						s.page.request(0, false)
+					}
 				}
 			case "detail", "normal":
 				if !s.status.Enabled {

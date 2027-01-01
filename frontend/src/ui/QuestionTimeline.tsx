@@ -19,6 +19,8 @@ export function QuestionTimeline({
   turns,
   hidden,
   reveal,
+  newer,
+  latest,
 }: {
   reader: RefObject<HTMLDivElement | null>
   follow: RefObject<boolean>
@@ -27,6 +29,8 @@ export function QuestionTimeline({
   turns: number[]
   hidden: number
   reveal: (index: number) => void
+  newer: number
+  latest: () => void
 }) {
   const count = turns.length
   const [position, setPosition] = useState({ index: 0, previous: -1, ticks: 0, latest: true })
@@ -78,7 +82,7 @@ export function QuestionTimeline({
     const scroll = () => {
       if (!anchor.current || Math.abs(el.scrollTop - anchor.current.top) > 1) {
         anchor.current = null
-        follow.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 3
+        follow.current = !newer && el.scrollHeight - el.scrollTop - el.clientHeight <= 3
       }
       schedule()
     }
@@ -95,7 +99,7 @@ export function QuestionTimeline({
       resize.disconnect()
       el.removeEventListener('scroll', scroll)
     }
-  }, [reader, follow, count, hidden])
+  }, [reader, follow, count, hidden, newer])
 
   useLayoutEffect(() => {
     const el = reader.current
@@ -227,9 +231,8 @@ export function QuestionTimeline({
           className="back-latest"
           onClick={() => {
             anchor.current = null
-            follow.current = true
+            latest()
             setPosition((p) => ({ ...p, index: count - 1, previous: count - 1, latest: true }))
-            if (reader.current) reader.current.scrollTop = reader.current.scrollHeight
           }}
         >
           <ArrowDown size={14} />

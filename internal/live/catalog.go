@@ -239,3 +239,33 @@ func (s *Service) SearchCatalog(query string) ([]CatalogHit, error) {
 func projectIcon(icon string) bool {
 	return slices.Contains([]string{"orbit", "nova", "copy", "pixel", "slate", "folder"}, icon)
 }
+
+// SearchWorkspaceMessages does not copy background transcripts into the webview.
+func (s *Service) SearchWorkspaceMessages(project, query string) ([]string, error) {
+	q := strings.ToLower(strings.TrimSpace(query))
+	matches := []string{}
+	if q == "" {
+		return matches, nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return nil, unavailable
+	}
+	for _, a := range s.sessions {
+		owner := a.ListProjectID
+		if owner == "" || s.projectRemoved(owner) {
+			owner = a.ProjectID
+		}
+		if owner != project || a.Archived || a.Detached || a.Planner || s.projectRemoved(a.ProjectID) {
+			continue
+		}
+		for i := range a.Items {
+			if strings.Contains(strings.ToLower(a.Items[i].Text), q) {
+				matches = append(matches, a.ID)
+				break
+			}
+		}
+	}
+	return matches, nil
+}

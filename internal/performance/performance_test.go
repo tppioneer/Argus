@@ -105,3 +105,20 @@ func TestDailyRecording(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestPageSampling(t *testing.T) {
+	s := New(nil, nil)
+	s.page.request = func(serial uint32, detailed bool) {
+		result := Page{MountedMessages: 20, LoadedMessages: 2000}
+		if detailed {
+			result.Detail = &PageDetail{Elements: 850, Tables: 10, CodeBlocks: 10}
+		}
+		s.PageSample(serial, result)
+	}
+	if p := s.page.sample(false, s.stop); p.MountedMessages != 20 || p.LoadedMessages != 2000 {
+		t.Fatal(p)
+	}
+	if p := s.page.sample(true, s.stop); p.Detail.Elements != 850 {
+		t.Fatal(p)
+	}
+}

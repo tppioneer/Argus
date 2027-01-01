@@ -53,7 +53,9 @@ func openMainWindow(app *application.App, db *storage.Service, diagnostics *perf
 	p.X, p.Y, p.Width, p.Height = opts.X, opts.Y, opts.Width, opts.Height
 	p.Maximised = maximise
 	win := app.Window.NewWithOptions(opts)
-	performance.Start(diagnostics, uintptr(win.NativeWindow()))
+	performance.Start(diagnostics, uintptr(win.NativeWindow()), func(serial uint32, detail bool) {
+		app.Event.Emit("argus:performance", map[string]any{"serial": serial, "detail": detail})
+	})
 	// ApplicationStarted runs after the window manager is active. NewWithOptions
 	// completes native placement synchronously. Correct any rounding from creation
 	// on a monitor with a different DPI while the window is still normal.

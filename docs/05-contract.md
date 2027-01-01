@@ -1067,3 +1067,8 @@ AgentPreferences.Products 按产品增加可选 Efforts（模型 ID 到原生档
 - `Command.AssistantRefs` 携带 Revision 和去掉正文的 Sources。仅新建会话显式引用，本次发送正文包含用户预览的补充说明和相对路径。目标模型沿用当前选择，包括自动轮询。
 - `ReviewWorkspaces(project, revision)` 返回可核对的交集。AssistantView.Overlaps 与 AssistantBadge.Notices 分别供详情和会话使用。按需响应不自动调度。
 - `ActOnOverlap({Project,Revision,ID,Version,Target,Action,Text})` 处理 later、ignored、useful、incorrect 或原生 steer、enqueue、send。发送方向由当前能力与状态决定，成功返回目标会话 ID。变更后要求重新核对。模型不能调用此接口。
+
+### PERF-01 · 普通会话与诊断采样
+
+- WorkspaceChanges(after, open) 复用 Snapshot 结构。当前会话支持原有 Patch，切换 open 时须以 after = -1 重新读取。后台会话示例 `{"SummaryOnly":true,"MessageCount":2000,"Messages":[]}`。完整 Snapshot、ReadEvents、ReadChanges 契约保持不变。SearchWorkspaceMessages(project, query) 返回本项目正文命中的本地会话 ID。
+- 宿主事件 argus:performance 携带临时采样序号和详细开关。序号 0 表示停用。页面通过 performance.Service.PageSample(serial, page) 只回传数值与流式状态，例如 `{"LoadedMessages":2000,"MountedMessages":20,"BackgroundSessions":3,"CachedMessages":0,"Streaming":false,"Switched":1,"HistoryLoads":0}`。Detailed 模式的 Detail 字段与导出见[性能诊断](162-windows-performance.md)。
