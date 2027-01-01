@@ -184,6 +184,12 @@ func (s *Service) linkAfterReply(a *session, id, correction string) (*Batch, err
 		if t.ID != a.TaskID || a.ID != t.SessionID {
 			continue
 		}
+		if t.Ticket != nil {
+			var n int
+			if s.db.QueryRow("SELECT count(*) FROM bot_effects WHERE ticket=? AND state='sending'", t.Ticket.ID).Scan(&n) != nil || n != 0 {
+				return nil, stale
+			}
+		}
 		if !canExplain(*t) || b.State == "paused" {
 			return nil, stale
 		}

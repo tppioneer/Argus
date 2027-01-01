@@ -33,6 +33,9 @@ func (s *Service) batchesLocked() ([]Batch, error) {
 	return list, rows.Err()
 }
 func (s *Service) restartBatches() error {
+	if _, err := s.db.Exec("UPDATE bot_effects SET state='unknown', data=json_set(data,'$.State','unknown','$.Note','执行中断 · 仅回读') WHERE state='sending'"); err != nil {
+		return err
+	}
 	if _, err := s.db.Exec("UPDATE bot_actions SET state='review' WHERE state IN ('queued','sending','sent')"); err != nil {
 		return err
 	}

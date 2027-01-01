@@ -319,3 +319,4 @@
 .bot-observe button:hover, .event-conflict button:hover { color:var(--accent); }
 .event-conflict { padding:12px; border-bottom:var(--rule); }
 .event-conflict button { display:block; margin-top:8px; }
+.effect-menu { overflow-wrap: anywhere; }

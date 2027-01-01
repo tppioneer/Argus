@@ -26,6 +26,8 @@ type BotSubscription struct {
 	Active                                                           bool
 }
 type Observation struct {
+	Effects                                                           []EffectReceipt
+	Kind                                                              string
 	Receipt, State, Reason, Chosen, Title, Resource, Ticket, Instance string
 	Options                                                           []string
 }
@@ -161,6 +163,16 @@ func chooseSubscription(rules []BotSubscription) (string, string) {
 }
 
 func routeObserved(tx *sql.Tx, v EventSource, receipt string, e sourceEvent) error {
+	if e.Parent != "" {
+		var n int
+		if err := tx.QueryRow("SELECT count(*) FROM bot_effects a JOIN bot_incoming i ON a.receipt=i.receipt WHERE i.instance=? AND i.account=? AND (a.id=? OR json_extract(a.data,'$.Proof')=?) AND json_extract(a.data,'$.Resource')=?", v.Instance, v.Account, e.Parent, e.Parent, e.Resource).Scan(&n); err != nil {
+			return err
+		}
+		if n > 0 {
+			_, err := tx.Exec("UPDATE bot_routes SET state='echo',reason='写入回声' WHERE receipt=?", receipt)
+			return err
+		}
+	}
 	rows, err := tx.Query(`SELECT s.data FROM bot_subscriptions s JOIN bot_incoming i ON i.instance=s.instance
  JOIN project_bots b ON s.bot=b.id JOIN bot_conversations c ON c.id=json_extract(s.data,'$.Topic') AND c.bot=b.id
  WHERE i.receipt=? AND i.seq>s.watermark AND s.active=1 AND c.removed=0 AND coalesce(json_extract(b.data,'$.Removed'),0)=0 ORDER BY s.id`, receipt)
@@ -290,11 +302,34 @@ func (s *Service) BotObservations(bot string) (BotObservation, error) {
 			continue
 		}
 		seen[x.Receipt] = true
+		x.Kind = e.Type
 		x.Title = shortToolText(e.Summary, 140)
 		x.Resource = e.Resource
 		view.Recent = append(view.Recent, x)
 	}
-	return view, rows.Err()
+	if err = rows.Err(); err != nil {
+		return view, err
+	}
+	rows.Close()
+	effects, err := s.db.Query("SELECT e.data FROM bot_effects e JOIN bot_tickets t ON e.ticket=t.id WHERE t.bot=? ORDER BY e.rowid DESC LIMIT 300", bot)
+	if err != nil {
+		return view, err
+	}
+	defer effects.Close()
+	for effects.Next() {
+		var raw []byte
+		var effect EffectReceipt
+		if effects.Scan(&raw) != nil || json.Unmarshal(raw, &effect) != nil {
+			return view, stale
+		}
+		for j, r := range view.Recent {
+			if r.Receipt == effect.Receipt {
+				view.Recent[j].Effects = append(r.Effects, effect)
+				break
+			}
+		}
+	}
+	return view, effects.Err()
 }
 
 type ObservationChoice struct{ ID, Name string }

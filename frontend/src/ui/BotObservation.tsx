@@ -35,7 +35,28 @@ type Evidence = {
   Head: string
   Type: string
 }
+type EffectTools = { Kind: string; ReadTool: string; WriteTool: string }
+type Proof = EffectTools & {
+  ID: string
+  State: string
+  Token: string
+  Note: string
+  Repo: string
+  Remote: string
+  Branch: string
+  Target: string
+  Before: string
+  Base: string
+  After: string
+  Proof: string
+  Server: string
+  Account: string
+  Resource: string
+  Revision: string
+}
 type Entry = {
+  Effects?: Proof[]
+  Kind: string
   Receipt: string
   Resource: string
   Title: string
@@ -468,11 +489,177 @@ export function BotObservation({
                   {x.Resource} · {x.Title}
                 </strong>
                 <small>{x.Reason}</small>
+                {x.Ticket && data.Rules?.some((r) => r.ID === x.Chosen) && (
+                  <EffectMenu entry={x} reload={load} />
+                )}
               </article>
             ))}
           </>
         )}
       </section>
     </Dialog>
+  )
+}
+
+const labels: Record<string, string> = {
+  push: '同分支再次推送',
+  review: '发布检视',
+  reply: '回复检视',
+  'mr-note': '更新 MR 说明',
+  'dts-status': '更新 DTS 状态',
+  'im-reply': '回复 IM',
+}
+const push: EffectTools = { Kind: 'push', ReadTool: '', WriteTool: '' }
+function EffectMenu({ entry, reload }: { entry: Entry; reload: () => Promise<void> }) {
+  const [tools, set] = useState<EffectTools[]>([])
+  const [selected, pick] = useState<EffectTools>()
+  const [message, edit] = useState('')
+  const [proof, show] = useState<Proof>()
+  const [note, report] = useState('')
+  const [busy, lock] = useState(false)
+  async function run(f: () => Promise<void>) {
+    if (busy) return
+    lock(true)
+    report('')
+    try {
+      await f()
+    } catch {
+      report('未能核对，请刷新事件并检查权限、工具契约和远端版本。')
+      show(undefined)
+    } finally {
+      lock(false)
+    }
+  }
+  const done = (k: string) => entry.Effects?.some((x) => x.Kind === k)
+  const apply = (tool: EffectTools, token = '') =>
+    run(async () => {
+      const r = await native<Proof>('ApplyBotEffect', {
+        ...tool,
+        Receipt: entry.Receipt,
+        Ticket: entry.Ticket,
+        Message: tool.Kind === 'push' ? '' : message,
+        Token: token,
+      })
+      if (!token) {
+        show(r)
+        pick(tool)
+      } else {
+        show(undefined)
+        pick(undefined)
+        edit('')
+        report(r.Note)
+        await reload()
+      }
+    })
+  return (
+    <div className="effect-menu">
+      {entry.Effects?.map((r) => (
+        <div key={r.ID}>
+          <small>
+            {labels[r.Kind]} · {r.Note || '正在核对'} {r.Before && r.Before.slice(0, 10) + ' → '}
+            {r.Proof || r.After}
+          </small>
+          {r.State === 'unknown' && (
+            <button
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  await native('RecheckBotEffect', r.ID)
+                  await reload()
+                })
+              }
+            >
+              只回读核对
+            </button>
+          )}
+        </div>
+      ))}
+      {!done('push') && entry.Reason.includes('复验通过') && (
+        <button disabled={busy} onClick={() => apply(push)}>
+          核对再推送范围
+        </button>
+      )}
+      <button
+        disabled={busy}
+        onClick={() =>
+          run(async () => {
+            const options = await native<EffectTools[]>('BotEffectTools', entry.Receipt)
+            set(options)
+            if (!options.length) report('此服务未声明兼容的写入和回读工具。')
+          })
+        }
+      >
+        查看分项回写
+      </button>
+      {tools
+        .filter((v) => !done(v.Kind))
+        .map((t) => (
+          <button
+            disabled={busy}
+            key={t.WriteTool + '-' + t.ReadTool}
+            onClick={() => {
+              pick(t)
+              show(undefined)
+              edit('')
+            }}
+          >
+            {labels[t.Kind]} · {t.WriteTool} / {t.ReadTool}
+          </button>
+        ))}
+      {selected && !done(selected.Kind) && (
+        <>
+          {selected.Kind !== 'push' && (
+            <label>
+              {labels[selected.Kind]}
+              <input
+                disabled={busy}
+                value={message}
+                onChange={(e) => {
+                  edit(e.target.value)
+                  show(undefined)
+                }}
+                placeholder="确认本次写入的内容或状态值"
+              />
+            </label>
+          )}
+          {!proof && selected.Kind !== 'push' && (
+            <button disabled={busy || !message.trim()} onClick={() => apply(selected)}>
+              核对资源版本
+            </button>
+          )}
+          {proof && (
+            <>
+              <p>
+                {proof.Server} · {proof.Account} · {proof.Repo} · {proof.Resource} · 版本{' '}
+                {proof.Revision}
+              </p>
+              {proof.Kind === 'push' ? (
+                <p>
+                  {proof.Remote} · 仅推送 {proof.Branch}（{proof.Before.slice(0, 10)}），目标{' '}
+                  {proof.Target}（{proof.Base.slice(0, 10)}）。不建 MR，不合并。
+                </p>
+              ) : (
+                <p>
+                  {proof.WriteTool} · 仅本次 · 通过 {proof.ReadTool} 回读
+                </p>
+              )}
+              <button disabled={busy} onClick={() => apply(selected, proof.Token)}>
+                授权并执行一次 · {labels[selected.Kind]}
+              </button>
+            </>
+          )}
+          <button
+            disabled={busy}
+            onClick={() => {
+              pick(undefined)
+              show(undefined)
+            }}
+          >
+            取消
+          </button>
+        </>
+      )}
+      {note && <small role="status">{note}</small>}
+    </div>
   )
 }
