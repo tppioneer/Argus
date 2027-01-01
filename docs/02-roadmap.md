@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## PA-13 · 项目助手复核与历史知识
+
+Windows 0.6.0.227 按 P0 可靠性、P1 分级与证据、P2 历史授权、七轮实测合并交付。[工单](../openspec/changes/reliable-project-assistant/tasks.md) 见[技术方案](158-assistant-review.md)。
+
 ## PA-12 · 只读项目助手
 
 Windows 0.6.0.226 按授权迁移、工具隔离、模型分析、界面和主流程验证顺序交付。见[工单](../openspec/changes/project-context-agent/tasks.md)。 见[设计与契约](157-project-context-agent.md)。本节优先于 PA-11 的旧检索策略。 [验证记录](../openspec/changes/project-context-agent/verification.md)

@@ -1,5 +1,9 @@
 # Windows 本地存储 · SQLite v1
 
+## PA-13 · 项目助手复核与历史知识
+
+沿用 assistant_activity，pending/ 只保存会话、执行与授权代次，quiet/ 保存静默活动。两者均不计入未读。 见[技术方案](158-assistant-review.md)。
+
 ## PA-12 · 只读项目助手
 
 配置 JSON 新增 ContextVersion，旧授权不能升级。保留历史活动，新增工具读取元数据。 见[设计与契约](157-project-context-agent.md)。本节优先于 PA-11 的旧检索策略。

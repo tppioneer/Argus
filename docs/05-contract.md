@@ -1,5 +1,9 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+## PA-13 · 项目助手复核与历史知识
+
+AssistantConfig.IncludeSynced 默认关闭。AssistantView.Pending 与 RetryProjectReviews(project,revision) 负责补核。Activity.Level、VerifiedReads 区分分析等级和成功读取次数。 见[技术方案](158-assistant-review.md)。
+
 ## PA-12 · 只读项目助手
 
 Live 使用 SaveProjectWithAssistant、AskProjectAssistant 和 ReadProjectAssistant，增加 ContextVersion 与只读调用记录。 见[设计与契约](157-project-context-agent.md)。本节优先于 PA-11 的旧检索策略。
