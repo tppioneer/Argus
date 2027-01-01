@@ -111,11 +111,12 @@ func (a *session) treeOwner() string {
 	}
 	return ""
 }
-func (s *Service) createTree(a *session, x *Change) error {
+func (s *Service) createTree(a *session, x *Change) error { return s.createTreeFrom(a, x, "HEAD") }
+func (s *Service) createTreeFrom(a *session, x *Change, ref string) error {
 	if a.treeOwner() == "" || a.Workspace != "" {
 		return nil
 	}
-	head, e := gitAt(a.Directory, "rev-parse", "HEAD")
+	head, e := gitAt(a.Directory, "rev-parse", "--verify", ref)
 	if e != nil || x.Commit != head || !validBranch(a.TaskBranch) {
 		return baselineChanged
 	}

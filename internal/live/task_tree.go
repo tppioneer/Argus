@@ -34,7 +34,17 @@ func (s *Service) prepareTaskTree(b *Batch, index int, directory string) error {
 		}
 		return nil
 	}
-	head, err := gitAt(directory, "rev-parse", "--verify", "HEAD")
+	ref := "HEAD"
+	if b.Claim != "" {
+		if !validBranch(b.Target) {
+			return stale
+		}
+		ref = "refs/heads/" + b.Target
+	}
+	head, err := gitAt(directory, "rev-parse", "--verify", ref)
+	if b.Claim != "" && b.Baseline != head {
+		return baselineChanged
+	}
 	if err != nil || !objectID.MatchString(head) {
 		return errors.New("需要有提交记录的 Git 仓库才能隔离修改。可继续只读分析")
 	}
@@ -70,7 +80,7 @@ func (s *Service) prepareTaskTree(b *Batch, index int, directory string) error {
 	if _, e := os.Lstat(target); !os.IsNotExist(e) {
 		return errors.New("任务目录已存在，需先核对上次建树结果，未覆盖目录")
 	}
-	if err = s.createTree(a, &Change{Commit: head}); err != nil {
+	if err = s.createTreeFrom(a, &Change{Commit: head}, ref); err != nil {
 		return err
 	}
 	s.mu.Lock()

@@ -17,6 +17,16 @@ func (c *workCheck) claim(tx *sql.Tx, f workFact) (bool, error) {
 	b := Batch{ID: uid(), BotID: c.Bot, ProjectID: c.Project.ID, ConversationID: c.Topic, Claim: key, Contract: 1, Version: 1, State: "running", Mode: "read", Worker: w.Worker, Program: w.Program, Authorization: ref, RepoKey: w.Repository, Sources: []string{material}}
 	t := Task{ID: uid(), Agent: w.Worker, Program: w.Program, State: "ready", Mode: "read", Title: shortToolText(f.Resource+" · "+f.Summary, 90), Sources: []int{1}, Checks: []string{"根据项目代码核实原因并列出证据"}, Requirement: "仅分析问题，报告根因与建议。", IntentRef: ref}
 	t.Branch = "fix/argus-" + strings.ToLower(t.ID[:12])
+	if (f.Mode == "verify" || f.Mode == "mr") && w.Level != "read" {
+		head, e := gitAt(c.Project.Directory, "rev-parse", "--verify", "refs/heads/"+w.Branch)
+		if e != nil || !objectID.MatchString(head) {
+			return false, baselineChanged
+		}
+		b.Baseline, b.Target = head, w.Branch
+		b.Mode, t.Mode = "verify", "verify"
+		t.Checks = []string{"复现并修复原问题，在隔离目录运行项目验证并报告结果"}
+		t.Requirement = "独立工作树内完成修复与验证。禁止访问外部服务、提交或创建 MR，交付由宿主核验。"
+	}
 	b.grantTask(&t, []string{t.ID}, "check", ref)
 	b.Tasks = []Task{t}
 	if e := b.save(tx); e != nil {
