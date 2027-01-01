@@ -115,6 +115,9 @@ func (s *Service) followBotTask(c FollowRequest, source string) (string, error) 
 	if e == nil {
 		defer tx.Rollback()
 		if e = b.save(tx); e == nil {
+			if e = recordFollow(tx, b, c); e != nil {
+				return "", e
+			}
 			if source == "" {
 				e = addMessage(tx, c.ID, topic, "user", c.Text, b.ID)
 			} else {
