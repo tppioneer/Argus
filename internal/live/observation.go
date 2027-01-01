@@ -233,3 +233,69 @@ func (s *Service) BotObservations(bot string) (BotObservation, error) {
 	}
 	return view, rows.Err()
 }
+
+type ObservationChoice struct{ ID, Name string }
+type ObservationConflict struct {
+	Receipt, Title, Resource string
+	Options                  []ObservationChoice
+}
+
+func (s *Service) ObservationConflicts() ([]ObservationConflict, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return nil, unavailable
+	}
+	rows, err := s.db.Query(`SELECT i.receipt,i.data,x.id,json_extract(b.data,'$.Name'),x.data
+ FROM bot_candidates c JOIN bot_incoming i ON c.receipt=i.receipt JOIN json_each(c.alternatives) a JOIN bot_subscriptions x ON x.id=a.value
+ JOIN project_bots b ON x.bot=b.id JOIN event_sources v ON v.id=x.instance
+ WHERE c.state='conflict' AND x.active=1 AND x.watermark<i.seq AND v.enabled=1 AND v.revision=json_extract(x.data,'$.SourceRevision') AND coalesce(json_extract(b.data,'$.Removed'),0)=0 ORDER BY i.seq DESC,x.id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []ObservationConflict{}
+	for rows.Next() {
+		var id string
+		var raw, rule []byte
+		var choice ObservationChoice
+		var evt sourceEvent
+		var sub BotSubscription
+		if rows.Scan(&id, &raw, &choice.ID, &choice.Name, &rule) != nil || json.Unmarshal(raw, &evt) != nil || json.Unmarshal(rule, &sub) != nil {
+			return nil, stale
+		}
+		if sub.Ticket != "" {
+			choice.Name += " · " + sub.Ticket[:min(8, len(sub.Ticket))]
+		}
+		if len(out) == 0 || out[len(out)-1].Receipt != id {
+			out = append(out, ObservationConflict{Receipt: id, Title: shortToolText(evt.Summary, 120), Resource: evt.Resource})
+		}
+		item := &out[len(out)-1]
+		item.Options = append(item.Options, choice)
+	}
+	return out, rows.Err()
+}
+func (s *Service) ResolveObservation(receipt, choice string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return unavailable
+	}
+	tx, e := s.db.Begin()
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback()
+	r, e := tx.Exec(`UPDATE bot_candidates SET chosen=?,state='reviewed',reason='手动确认归属 · 仅观察' WHERE receipt=? AND state='conflict' AND EXISTS(
+ SELECT 1 FROM json_each(bot_candidates.alternatives) a JOIN bot_subscriptions x ON x.id=a.value JOIN event_sources v ON v.id=x.instance JOIN bot_incoming i ON i.receipt=bot_candidates.receipt WHERE a.value=? AND x.active=1 AND x.watermark<i.seq AND v.enabled=1 AND v.revision=json_extract(x.data,'$.SourceRevision'))`, choice, receipt, choice)
+	if e != nil {
+		return e
+	}
+	if n, _ := r.RowsAffected(); n != 1 {
+		return stale
+	}
+	if _, e = tx.Exec("UPDATE bot_routes SET reason=CASE WHEN binding=? THEN '已确认归属 · 仅观察' ELSE '已交由其他订阅观察' END WHERE receipt=?", choice, receipt); e != nil {
+		return e
+	}
+	return tx.Commit()
+}

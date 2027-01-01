@@ -83,3 +83,11 @@ SourceEvidence 与 ReadDeliveryEvidence 在宿主只读核对。映射 Fields.mr
 一个事件只保存一份候选决定。观察期不派发，启用前历史不追派。
 
 Live v27。TestObserveTwoBots 用两个真实 SQLite Bot 和一条样本输入验证单一拟认领者，TestChooseObservation 验证先归原任务。Go 主流程通过。
+
+### BEP-11 · 工作台与事件跟进 · 0.6.0.239
+
+在我的 Bot 更多操作中配置观察来源、关联原任务，查看证据、暂停订阅并返回对话。
+
+同一归属冲突集中到待处理，确认只影响观察归属，工作台保留等待原因。
+
+双 Bot 优先级与原任务样本、前端与 Go 主流程通过。当前仅观察，企业服务待实测。

@@ -1,3 +1,4 @@
+import {ConflictList} from './BotObservation.js'
 import { accessSummary } from './SessionAccess.js'
 import { useEffect, useId, useState } from 'react'
 import { CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react'
@@ -282,6 +283,7 @@ export function DecisionInbox({
               monitor(false)
             }}
           />
+          {pick && !done && <ConflictList/>}
           {rows.map(({ s, d }) => (
             <button
               key={d.ID}

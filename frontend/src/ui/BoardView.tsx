@@ -123,7 +123,7 @@ function Preview({ card: c, mini, worker }: { card: Card; mini: boolean; worker?
         </strong>
       )}
       {worker && !mini && c.Ticket && <small className="bb-ticket">{c.Ticket}</small>}
-      <span className="wb-brief">{c.Summary || c.ProjectName}</span>
+      <span className="wb-brief" title={c.Outcome ? (c.Outcome.Waiting || c.Outcome.State) + " · " + c.Outcome.ID.slice(0,8) : undefined}>{c.Outcome?.Waiting || c.Summary || c.ProjectName}</span>
       <span className="wb-foot">
         {mini ? agent : status}
         {c.Queue > 0 && <small>排队 {c.Queue}</small>}
