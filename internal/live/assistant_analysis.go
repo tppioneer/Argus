@@ -11,6 +11,9 @@ import (
 // An analysis is an ephemeral restricted turn. Never insert it in live_sessions,
 // bot_conversations or the user's native session list.
 type assistantRun struct {
+	spans                          map[string]sourceSpan
+	verified                       int
+	origins                        map[string]map[string]bool
 	id, project, session, question string
 	config                         AssistantConfig
 	refs                           []*subjectEvidence
@@ -71,7 +74,11 @@ func (s *Service) scheduleHelper(id string, h *projectHelper) {
 			return
 		}
 		if h.config.contextEnabled() && h.config.Mode == "assist" {
-			s.beginAnalysis(id, h, "")
+			if _, err := s.beginAnalysis(id, h, ""); err != nil {
+				h.completed = nil
+				h.problem = "未能启动复核，请核对项目配置后重试"
+				s.helperChanged(id)
+			}
 		}
 	})
 }
@@ -111,29 +118,46 @@ func (s *Service) beginAnalysis(id string, h *projectHelper, q string) (string, 
 			if h.completed[x.ID] != x.execution || x.result == "" || x.Followed || x.answer == "" {
 				continue
 			}
+			// Only consume this wake-up. pending/<session> remains durable
+			// until the review and its evidence have committed.
 			delete(h.completed, x.ID)
 			var n int
-			if s.db.QueryRow("SELECT count(*) FROM assistant_reviews WHERE project=? AND session=? AND evidence=?", id, x.ID, x.Version).Scan(&n) != nil || n > 0 {
+			if s.db.QueryRow("SELECT count(*) FROM assistant_reviews WHERE project=? AND session=? AND evidence=?", id, x.ID, x.Version).Scan(&n) != nil {
+				continue
+			}
+			if n > 0 {
+				_, _ = s.db.Exec("DELETE FROM assistant_activity WHERE project=? AND id=? AND data=?", id, "pending/"+x.ID, string(encode(pendingReview{x.ID, x.execution, h.config.Revision})))
+				continue
+			}
+			if localEdit(x.goal, x.answer) {
+				if err := s.quietEdit(id, x, h.config.Revision); err != nil {
+					h.problem = "未能保存静默记录"
+				}
+				s.helperChanged(id)
 				continue
 			}
 			r.reviewed[x.ID] = true
 		}
+		if q == toolCheckQuestion {
+			break
+		}
 		ref := r.sessionRef(x)
-		inputs = append(inputs, object{"Ref": ref, "session": x.ID, "title": brief(reportExcerpt(x.Title)), "goal": x.Goal, "status": x.Phase, "reply": x.answer, "pending": pendingExcerpt(x)})
-		if len(inputs) == 12 {
+		inputs = append(inputs, object{"Ref": ref, "session": x.ID, "title": brief(reportExcerpt(x.Title)), "goal": x.Goal, "status": x.Phase, "reply": excerptRunes(x.answer, 480), "pending": pendingExcerpt(x)})
+		if len(inputs) == 12 || q != "" && len(inputs) == 4 {
 			break
 		}
 	}
 	if q == "" {
 		if len(inputs) == 0 {
 			clear(h.completed)
+			s.helperChanged(id)
 			return "", nil
 		}
 		h.pending = len(h.completed) > 0
 	}
 	// A project-only turn still has one valid reference for reporting lack of evidence.
 	r.refs = append(r.refs, &subjectEvidence{AssistantSubject: AssistantSubject{ID: "source/project/" + r.id, Title: "项目范围", Phase: "项目"}})
-	context := object{"project": reportExcerpt(p.Name), "root": ".", "projectRef": len(r.refs), "sessions": inputs, "question": q}
+	context := object{"includeSynced": h.config.IncludeSynced, "project": reportExcerpt(p.Name), "root": ".", "projectRef": len(r.refs), "sessions": inputs, "question": q}
 	if safeLine(p.Branch) && p.Branch != "" {
 		context["branch"] = p.Branch
 	}
@@ -148,13 +172,15 @@ func (s *Service) beginAnalysis(id string, h *projectHelper, q string) (string, 
 			}
 		}
 		rows.Close()
-		if len(pins) > 0 {
+		if len(pins) > 0 && q != toolCheckQuestion {
 			context["pinnedLocations"] = pins
 		}
 	}
 	prompt := assistantInstructions
-	if q == "" {
-		prompt += "本次只分析刚结束的任务。结合既有实现、历史决策和仍在执行的任务判断是否有值得提醒的重复开发、关联影响或明确验证缺口。没有需干预的问题时仅简述事实。"
+	if q == toolCheckQuestion {
+		prompt = "ARGUS_PROJECT_CONTEXT_V1 仅调用一次 argus.list_files，query 为 README。无需查看内容，仅返回一条 fact 引用 projectRef。"
+	} else if q == "" {
+		prompt += "本次只分析刚结束的任务。结合既有实现、历史决策和仍在执行的任务判断是否有值得提醒的重复开发、关联影响或明确验证缺口。没有需干预的问题时仅简述事实。仅提出能改变下一步的建议，不复述方案，不写无需干预的建议。"
 	}
 	h.run = r
 	h.problem = ""
@@ -234,8 +260,21 @@ func (s *Service) finishAnalysis(r *assistantRun, body string, usage *ContextUsa
 		w.evidence = append(w.evidence, Evidence{SessionID: x.ID, ExecutionID: x.execution, ResultID: x.result, Title: x.Title})
 	}
 	body = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(body), "```json"), "```"))
-	if err := json.Unmarshal([]byte(w.validate(body)), &report); err != nil {
+	if r.question == toolCheckQuestion && r.verified == 0 {
+		h.problem = r.missingTool()
+		return
+	}
+	if r.question == toolCheckQuestion && r.verified > 0 {
+		report.Findings = []Finding{{Kind: "fact", Text: "项目只读工具检查通过 · 已收到工具返回", Refs: []Evidence{w.evidence[0]}}}
+	} else if err := json.Unmarshal([]byte(w.validate(body)), &report); err != nil {
 		h.problem = "未取得可核对的只读答复，请检查助手连接、工具支持与模型输出后重试"
+		if len(r.reads) > 0 {
+			s.saveReadTrace(r)
+		}
+		return
+	}
+	if r.verified == 0 && !r.receiptOnly(report) {
+		h.problem = r.missingTool()
 		if len(r.reads) > 0 {
 			s.saveReadTrace(r)
 		}
@@ -247,12 +286,12 @@ func (s *Service) finishAnalysis(r *assistantRun, body string, usage *ContextUsa
 			current[x.ID] = x
 			continue
 		}
-		if y := s.subject(s.sessions[x.ID], r.project); y != nil && y.Version == x.Version && x.Phase == y.Phase {
+		if y := s.resolveSubject(x, r); y != nil && y.Version == x.Version && x.Phase == y.Phase {
 			current[x.ID] = x
 		}
 	}
 	gaps := map[string]string{}
-	entry := AssistantActivity{ID: r.id, Sources: r.sources, Reads: r.reads, Kind: "review", Question: reportExcerpt(r.question), Model: r.config.Model, Usage: usage}
+	entry := AssistantActivity{ID: r.id, VerifiedReads: r.verified, Level: "quiet", Sources: r.sources, Reads: r.reads, Kind: "review", Question: reportExcerpt(r.question), Model: r.config.Model, Usage: usage}
 	for _, f := range report.Findings {
 		valid := true
 		for _, ref := range f.Refs {
@@ -267,19 +306,28 @@ func (s *Service) finishAnalysis(r *assistantRun, body string, usage *ContextUsa
 		if f.Text == "" {
 			continue
 		}
+		r.verifyAttribution(&f)
+		if f.Kind == "next" && entry.Level == "quiet" {
+			entry.Level = "advice"
+		}
 		entry.Findings = append(entry.Findings, f)
 		if f.Kind == "gap" && len(f.Refs) == 1 {
 			key := f.Refs[0].SessionID
 			if x := current[key]; (r.question != "" || r.reviewed[key]) && !x.Followed && x.Phase == "已回复" && x.result != "" {
 				gaps[key] = f.Text
+				entry.Level = "action"
 			}
 		}
 	}
 	if r.question != "" {
 		entry.Kind = "answer"
+		entry.Level = "answer"
+	} else if entry.Level == "quiet" {
+		entry.ID = "quiet/" + r.id
 	}
 	if len(entry.Findings) == 0 {
 		h.problem = "材料已更新或引用不完整，请重新核对"
+		return
 	}
 	tx, e := s.db.Begin()
 	if e != nil {
@@ -298,6 +346,16 @@ func (s *Service) finishAnalysis(r *assistantRun, body string, usage *ContextUsa
    ON CONFLICT(project,session) DO UPDATE SET suggestion=excluded.suggestion,evidence=excluded.evidence,later=CASE WHEN evidence=excluded.evidence THEN later ELSE 0 END`, r.project, key, x.Version, gaps[key])
 		if e != nil {
 			break
+		}
+	}
+	if e == nil {
+		for key := range r.reviewed {
+			if x := current[key]; x != nil {
+				e = settleReview(tx, r.project, pendingReview{key, x.execution, r.config.Revision})
+				if e != nil {
+					break
+				}
+			}
 		}
 	}
 	if e == nil && (len(entry.Findings) > 0 || len(entry.Reads) > 0) {

@@ -605,3 +605,42 @@ dialog:has(> .project-form .pa-settings) {
   overflow: hidden;
   color: var(--argus-chat-ink);
 }
+
+.pa-consent-copy .pa-synced {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 3px 0 7px;
+  cursor: pointer;
+}
+.pa-consent-copy .pa-synced input {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+.pa-check,
+.pa-retry {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pa-check {
+  padding-bottom: 10px;
+  border-bottom: var(--rule);
+  font-size: 13px;
+}
+.pa-check small {
+  display: block;
+}
+.pa-history .pa-check button {
+  width: auto;
+  color: light-dark(#155ab6, #8ac2ff);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  padding: 6px 10px;
+  border-radius: 7px;
+}

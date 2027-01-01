@@ -34,6 +34,7 @@ import './assistant.css'
 type Mode = 'assist' | 'demand'
 export type HelperConfig = {
   ContextVersion?: number
+  IncludeSynced?: boolean
   Enabled: boolean
   Mode: Mode
   Agent: string
@@ -67,6 +68,8 @@ type Subject = {
 type Activity = {
   Sources?: Evidence[]
   Reads?: string[]
+  Level?: 'action' | 'advice' | 'quiet' | 'answer'
+  VerifiedReads?: number
   Model?: string
   Usage?: { Used: number; Capacity: number }
   ID: string
@@ -84,6 +87,7 @@ type View = {
   Sessions: Subject[]
   Activity: Activity[]
   Problem?: string
+  Pending?: number
   Cursor: number
 }
 const modes = [
@@ -96,7 +100,7 @@ const modes = [
   {
     value: 'assist',
     label: '主动协助',
-    description: '新任务完成后分析可复用的实现、关联影响和验证缺口。草稿只在本机匹配。',
+    description: '复核已完成的普通任务，简短文字编辑可静默跳过。草稿只在本机匹配。',
     icon: <Sparkles size={15} />,
   },
 ]
@@ -189,7 +193,9 @@ export function HelperSettings({
           role="switch"
           aria-label="项目助手"
           aria-checked={c.Enabled}
-          onClick={() => set({ ...c, Enabled: !c.Enabled, ContextVersion: 0 })}
+          onClick={() =>
+            set({ ...c, Enabled: !c.Enabled, IncludeSynced: false, ContextVersion: 0 })
+          }
         >
           <i />
         </button>
@@ -219,6 +225,7 @@ export function HelperSettings({
                   if (!o) return
                   set({
                     ...c,
+                    IncludeSynced: false,
                     ContextVersion: 0,
                     Agent: o.Agent,
                     Program: o.Program,
@@ -236,7 +243,7 @@ export function HelperSettings({
                 triggerLabel={c.Model || '请选择'}
                 busy={!current}
                 options={(current?.Models || []).map((label) => ({ label, value: label }))}
-                select={(Model) => set({ ...c, Model, ContextVersion: 0 })}
+                select={(Model) => set({ ...c, Model, IncludeSynced: false, ContextVersion: 0 })}
               />
             </div>
           </div>
@@ -271,6 +278,23 @@ export function HelperSettings({
                   助手可将本项目的代码、文档、Git 历史及在 Argus
                   发起或续聊的普通会话内容发给所选模型，可能消耗额度。助手不能改仓或派发任务。
                 </p>
+                <label className="pa-synced">
+                  <input
+                    type="checkbox"
+                    checked={!!c.IncludeSynced}
+                    onChange={(e) =>
+                      set({
+                        ...c,
+                        IncludeSynced: e.target.checked,
+                        ContextVersion: e.target.checked ? 0 : c.ContextVersion,
+                      })
+                    }
+                  />
+                  <span>
+                    允许向该模型提供本项目已同步的历史问答
+                    <small>仅限已完整载入的普通会话。仅有标题的会话需先打开并载入。</small>
+                  </span>
+                </label>
                 {c.Model && (
                   <small>
                     接收方　{registry.labels[c.Agent] || c.Agent} · {c.Model}
@@ -589,7 +613,7 @@ export function ProjectAssistant({
   const item = entries.find((a) => a.ID === answer)
   const review =
     repo && !plain && !item
-      ? entries.find((a) => a.Kind === 'review' && a.Findings?.length)
+      ? entries.find((a) => a.Kind === 'review' && a.Level !== 'quiet' && a.Findings?.length)
       : undefined
   const insight = review?.Findings?.find((f) => f.Kind === 'next') || review?.Findings?.[0]
   const selected = rows.find((x) => x.ID === recalled && x.Suggestion && !x.Followed)
@@ -616,7 +640,11 @@ export function ProjectAssistant({
       <>
         {!!a.Reads?.length && (
           <small className="pa-access-log">
-            只读工具 · {a.Reads.length} 次　
+            只读工具 ·{' '}
+            {a.VerifiedReads === undefined
+              ? a.Reads.length + ' 次'
+              : a.VerifiedReads + ' / ' + a.Reads.length + ' 次成功'}
+            　
             {Array.from(new Set(a.Reads))
               .map((n) => readLabels[n] || n)
               .join('、')}
@@ -668,7 +696,7 @@ export function ProjectAssistant({
                               '[data-location="' + CSS.escape(r.Title) + '"] > button',
                             )
                             ?.click()
-                        : visit(r.SessionID)
+                        : visit(r.SessionID.replace(/^sync\//, ''))
                     }
                   >
                     {r.Title}
@@ -724,6 +752,22 @@ export function ProjectAssistant({
               <button onClick={settings}>前往项目设置</button>
             </div>
           )}
+          {!!data.Pending && repo && !data.Busy && (
+            <div className="pa-note pa-retry">
+              <span>{data.Pending} 项任务待复核 · 仅重新分析，可能消耗模型额度</span>
+              <button
+                disabled={busy}
+                onClick={() =>
+                  operate(async () => {
+                    await host('RetryProjectReviews', id, c.Revision)
+                    focus('')
+                  })
+                }
+              >
+                重新复核
+              </button>
+            </div>
+          )}
           {review && insight && !suggestion && (
             <button
               className="pa-note pa-insight"
@@ -733,7 +777,7 @@ export function ProjectAssistant({
               }}
             >
               <Sparkles size={15} />
-              <b>最近分析</b>
+              <b>{review.Level === 'advice' ? '改进建议' : '最近分析'}</b>
               <span>{insight.Text}</span>
               <small>{clock(review.At)}</small>
               <ChevronRight size={15} />
@@ -981,12 +1025,45 @@ export function ProjectAssistant({
                   {x.Later ? '已暂缓' : '待核对'} · {x.Title} ↗
                 </button>
               ))}
+            {repo && (
+              <div className="pa-check">
+                <span>
+                  通过 {c.Model} 检查只读工具<small>列出 README 路径，可能消耗额度</small>
+                </span>
+                <button
+                  disabled={busy || data.Busy}
+                  onClick={() => {
+                    show(false)
+                    void operate(async () => {
+                      const run = await host<string>(
+                        'AskProjectAssistant',
+                        id,
+                        c.Revision,
+                        '检查项目助手只读工具',
+                      )
+                      focus('')
+                      expect(run)
+                    })
+                  }}
+                >
+                  检查工具
+                </button>
+              </div>
+            )}
             {!entries.length && <p>暂无跟进记录</p>}
             {entries.map((a) => (
               <section key={a.ID} data-activity={a.ID}>
                 <small>
-                  {new Date(a.At).toLocaleDateString()}　{clock(a.At)}　{a.Question || '助手跟进'}　
-                  {a.Model} {a.Usage?.Used ? '· 上下文 ' + a.Usage.Used.toLocaleString() : ''}
+                  {new Date(a.At).toLocaleDateString()}　{clock(a.At)}　
+                  {a.Question ||
+                    (a.Level === 'quiet'
+                      ? '静默记录'
+                      : a.Level === 'advice'
+                        ? '改进建议'
+                        : a.Level === 'action'
+                          ? '待核对'
+                          : '助手跟进')}
+                  　{a.Model} {a.Usage?.Used ? '· 上下文 ' + a.Usage.Used.toLocaleString() : ''}
                 </small>
                 {findings(a)}
                 {readings(a)}

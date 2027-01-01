@@ -159,7 +159,7 @@ func (l *projectLibrary) index(p Project) ([]sourceFile, bool, error) {
 	if e != nil || l.cancelled.Load() {
 		return nil, false, stale
 	}
-	if st, err := root.Lstat(".git"); err == nil && st.IsDir() {
+	if projectGitRoot(p.Directory) {
 		log, err := localGit(p.Directory, "log", "-80", "--no-show-signature", "--format=%H%x09%s", "HEAD")
 		if err == nil {
 			for _, row := range strings.Split(log, "\n") {

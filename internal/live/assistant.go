@@ -34,6 +34,8 @@ type AssistantSubject struct {
 	Activity                                                                            int64
 }
 type AssistantActivity struct {
+	Level                                    string          `json:",omitempty"`
+	VerifiedReads                            int             `json:",omitempty"`
 	Reads                                    []string        `json:",omitempty"`
 	Sources                                  []ProjectSource `json:",omitempty"`
 	ID, Kind, Session, Text, Question, Model string
@@ -42,6 +44,7 @@ type AssistantActivity struct {
 	Usage                                    *ContextUsage
 }
 type AssistantView struct {
+	Pending  int
 	Overlaps []WorkspaceOverlap
 	Config   AssistantConfig
 	Sessions []AssistantSubject
@@ -210,7 +213,7 @@ func (s *Service) AssistantBadges() map[string]AssistantBadge {
 			continue
 		}
 		var seq, read int64
-		s.db.QueryRow("SELECT COALESCE(MAX(seq),0) FROM assistant_activity WHERE project=? AND id NOT LIKE 'overlap/%'", id).Scan(&seq)
+		s.db.QueryRow("SELECT COALESCE(MAX(seq),0) FROM assistant_activity WHERE project=? AND id NOT LIKE 'overlap/%' AND id NOT LIKE 'quiet/%' AND id NOT LIKE 'pending/%'", id).Scan(&seq)
 		s.db.QueryRow("SELECT ack_seq FROM consumer_offsets WHERE consumer_id=?", "pa-read/"+id).Scan(&read)
 		badge := AssistantBadge{Revision: h.config.Revision, Busy: h.run != nil, Unread: seq > read}
 		if h.config.Mode == "assist" && hasNotice(h) {
@@ -262,11 +265,26 @@ func (s *Service) ReadProjectAssistant(id string) (AssistantView, error) {
 	v.Busy = h.run != nil
 	v.Problem = h.problem
 	valid := map[string]bool{}
-	for _, x := range s.subjects(id) {
+	subjects := s.subjects(id)
+	if !v.Busy && h.timer == nil && len(h.completed) == 0 {
+		waiting, err := s.pendingReviews(id, h.config, subjects)
+		if err != nil {
+			return v, err
+		}
+		v.Pending = len(waiting)
+	}
+	for _, x := range subjects {
 		v.Sessions = append(v.Sessions, x.AssistantSubject)
 		valid[x.ID] = true
 	}
-	rows, e := s.db.Query("SELECT seq,data FROM assistant_activity WHERE project=? AND id NOT LIKE 'overlap/%' AND (id LIKE 'pin/%' OR seq IN (SELECT seq FROM assistant_activity WHERE project=? ORDER BY seq DESC LIMIT 100)) ORDER BY seq DESC", id, id)
+	if h.config.IncludeSynced {
+		for _, a := range s.sessions {
+			if canReadSynced(a, id, h.config) {
+				valid[syncedPrefix+a.ID] = true
+			}
+		}
+	}
+	rows, e := s.db.Query("SELECT seq,data FROM assistant_activity WHERE project=? AND id NOT LIKE 'overlap/%' AND id NOT LIKE 'pending/%' AND (id LIKE 'pin/%' OR seq IN (SELECT seq FROM assistant_activity WHERE project=? AND id NOT LIKE 'pending/%' ORDER BY seq DESC LIMIT 100)) ORDER BY seq DESC", id, id)
 	if e != nil {
 		return v, e
 	}
@@ -357,6 +375,9 @@ func (s *Service) consumeAssistant(wake bool) error {
 					completed[id] = map[string]string{}
 				}
 				completed[id][sid] = r.ExecutionID
+				if c := s.helperConfig(id); c.contextEnabled() && c.Mode == "assist" {
+					return queueReview(tx, id, pendingReview{sid, r.ExecutionID, c.Revision})
+				}
 			}
 			return nil
 		})

@@ -20,6 +20,7 @@ CREATE INDEX assistant_recent ON assistant_activity(project,seq);
 `
 
 type AssistantConfig struct {
+	IncludeSynced               bool
 	ContextVersion              int
 	Enabled                     bool
 	Agent, Program, Model, Mode string
@@ -117,6 +118,7 @@ func (s *Service) checkAssistant(c AssistantConfig) error {
 func (s *Service) SaveProjectWithAssistant(id, token, name, icon string, c AssistantConfig) (string, error) {
 	if !c.Enabled {
 		c.ContextVersion = 0
+		c.IncludeSynced = false
 	} else if !c.contextEnabled() {
 		return "", errors.New("请先确认只读项目助手的访问范围")
 	}
@@ -127,8 +129,12 @@ func (s *Service) SaveProjectWithAssistant(id, token, name, icon string, c Assis
 }
 
 func saveHelper(tx *sql.Tx, id string, c AssistantConfig) error {
+	if _, e := tx.Exec("DELETE FROM assistant_activity WHERE project=? AND id LIKE 'pending/%'", id); e != nil {
+		return e
+	}
 	if !c.Enabled {
 		c.ContextVersion = 0
+		c.IncludeSynced = false
 		if _, err := tx.Exec("DELETE FROM assistant_activity WHERE project=? AND (id LIKE 'pin/%' OR id LIKE 'overlap/%')", id); err != nil {
 			return err
 		}
