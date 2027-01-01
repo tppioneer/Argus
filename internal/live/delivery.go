@@ -345,7 +345,19 @@ func (s *Service) startGit(a *session, row GitScope, r GitReceipt, files []gitFi
 			a.Ship = &v
 			return s.commit(a, nil) == nil
 		}
-		stage, note := deliverGit(dir, &r, message, files, save)
+		allowed := func() bool {
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			if s.closed || s.broken {
+				return false
+			}
+			if a.TaskID == "" {
+				return true
+			}
+			b, err := batchFrom(s.db, a.BatchID)
+			return err == nil && b.State != "paused" && s.claimValid(b)
+		}
+		stage, note := deliverGitChecked(dir, &r, message, files, save, allowed)
 		if row.Count > len(files) {
 			note += " · 其他改动保留在工作区"
 		}
@@ -380,7 +392,10 @@ func deliverGit(dir string, r *GitReceipt, message string, files []gitFile, save
 }
 func deliverGitChecked(dir string, r *GitReceipt, message string, files []gitFile, save func(GitReceipt) bool, allowed func() bool) (string, string) {
 	git := func(args ...string) (string, error) { return gitAt(dir, args...) }
-	current := func() bool { origin, _ := remoteInfo(dir); return branch(dir) == r.Branch && origin == r.Origin }
+	current := func() bool {
+		origin, _ := remoteInfo(dir)
+		return branch(dir) == r.Branch && origin == r.Origin && allowed()
+	}
 	head := func() string { v, _ := git("rev-parse", "HEAD"); return v }
 	if !current() || head() != r.Head {
 		return "stopped", "仓库发生变化"
@@ -510,7 +525,7 @@ func deliverGitChecked(dir string, r *GitReceipt, message string, files []gitFil
 
 func (s *Service) authorizedDelivery(a *session) {
 	b, e := batchFrom(s.db, a.BatchID)
-	if e != nil || b.State == "paused" || !automatic(b.Mode) || b.Authorization == "" || b.Baseline == "" {
+	if e != nil || !s.claimValid(b) || b.State == "paused" || !automatic(b.Mode) || b.Authorization == "" || b.Baseline == "" {
 		return
 	}
 	for _, t := range b.Tasks {

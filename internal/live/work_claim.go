@@ -27,6 +27,13 @@ func (c *workCheck) claim(tx *sql.Tx, f workFact) (bool, error) {
 		t.Checks = []string{"复现并修复原问题，在隔离目录运行项目验证并报告结果"}
 		t.Requirement = "独立工作树内完成修复与验证。禁止访问外部服务、提交或创建 MR，交付由宿主核验。"
 	}
+	if f.Mode == "mr" && w.Level == "mr" {
+		origin, _ := remoteInfo(c.Project.Directory)
+		if origin == "" || origin != w.Origin || b.Target == t.Branch {
+			return false, stale
+		}
+		b.Mode, t.Mode, b.Origin = "mr", "mr", origin
+	}
 	b.grantTask(&t, []string{t.ID}, "check", ref)
 	b.Tasks = []Task{t}
 	if e := b.save(tx); e != nil {

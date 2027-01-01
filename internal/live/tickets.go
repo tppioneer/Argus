@@ -140,6 +140,12 @@ func (b *Batch) syncTickets(tx *sql.Tx) error {
 			v.Goal = taskGoal(*t)
 		}
 		v.reconcile(*t)
+		if b.Claim != "" && t.Mode == "mr" && t.Review != nil && t.Review.MR != "" && t.Review.Delivery == "done" && v.Goal != "merge" {
+			v.Goal, v.State, v.Waiting, v.Evidence = "merge", "open", "等待平台检视", t.Review.MR
+			if _, e := tx.Exec("UPDATE bot_ownership SET state='watch' WHERE batch=?", b.ID); e != nil {
+				return e
+			}
+		}
 		if v != before || v.Revision == 0 {
 			v.Revision++
 			r, e := tx.Exec(`INSERT INTO bot_tickets VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,revision=excluded.revision,plan=excluded.plan WHERE bot_tickets.revision=excluded.revision-1`, v.ID, b.ProjectID, b.BotID, topic, b.ID, t.ID, b.Version, v.Revision, string(encode(v)))
