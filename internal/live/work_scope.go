@@ -122,8 +122,8 @@ func (s *Service) PreviewBotWork(b ProjectBot, c WorkConfig) (WorkScope, error) 
 		if he != nil || !objectID.MatchString(head) {
 			return WorkScope{}, errors.New("请先检出本地基线分支")
 		}
-		if !channelFor(w.Worker).bot.worker {
-			return WorkScope{}, errors.New("当前 Agent 不支持隔离执行")
+		if ch := channelFor(w.Worker).bot; !ch.worker || !ch.changes && !ch.contractChanges {
+			return WorkScope{}, errors.New("该通道仅支持分析，请在高级选项中选择仅分析")
 		}
 		if c.Level == "mr" {
 			w.Origin, w.Remote = remoteInfo(p.Directory)

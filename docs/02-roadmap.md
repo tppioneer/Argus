@@ -11,9 +11,9 @@
 Windows 0.6.0.244 交付进程描述和本机性能诊断，现场长时观察另行记录。见[设计与验收](162-windows-performance.md)。
 
 <a id="baw"></a>
-## BAW-01 至 BAW-12 · 我的 Bot 自主工作 V1（设计完成，开发待启动）
+## BAW-01 至 BAW-12 · 我的 Bot 自主工作 V1（.245 体验版）
 
-从 BEP-15 的 .243 接续，按编号单线实施。一项交付包含对应的设计差异、实现、主流程证据和发行核验。版本号在实施时依据最新 main 和发布占用确定。尚未正式发版，BAW 不安排旧库迁移、双轨运行或升级验收。以全新工作区及同版本恢复验收。本次文档不占用版本。现有发行、GA 与非 Bot 计划保持不变。
+在 PERF-01 .244 上按 BAW-01 至 BAW-12 顺序集成，统一交付 Windows 0.6.0.245。保留手动批量，新增按需开启的定时检查。首次使用需用户明确核对工作范围。按全新工作区和同版恢复核对，旧插件不自动转成新规则。企业平台联测与正式版放行独立记录。见[实现、截图和验证分层](163-baw-implementation.md)。
 
 [原型与 BEP 处置表](162-bot-proactive-work.md) · [架构](63-my-bot-architecture.md#baw) · [技术设计](../openspec/changes/bot-proactive-work/design.md) · [工单](../openspec/changes/bot-proactive-work/tasks.md) · [验收门槛](../openspec/changes/bot-proactive-work/verification.md)
 

@@ -5,24 +5,24 @@
 桌面 performance.Service.Control(action) 支持 status、enable、disable、detail、normal、open、export、clear。返回 Enabled 布尔值、DetailUntil 毫秒时间戳（普通模式为 0）、Warning 提示。示例 `{"Enabled":true,"DetailUntil":0,"Warning":""}`。导出只由原生保存窗口选择路径。见[设计与验收](162-windows-performance.md)。
 
 <a id="baw"></a>
-## BAW · 主动工作宿主契约（提案，未生成绑定）
+## BAW · 主动工作宿主契约（.245）
 
-下表为候选语义，最终命名随工单实现。保留现有 BotPort 和 Live Service，Mock 同形返回。Wails 只提交意图、对象 ID 与期望版本，稳定身份、快照摘要与凭证由宿主生成。所有变更包含 requestId、botId（新建用 draftId）、expectedRevision。重复命令读取原结果；冲突返回当前修订和可核对差异，不重放。
+由 BotPort 调用 Live Service。前端模型见 `BotWork.tsx` 与 `projectBots.ts`，宿主类型见 `work_scope.go`。配置不携带密钥。原生安装和现有项目由宿主核对。
 
-| 操作 | 输入 | 返回与约束 |
+| 方法 | 输入 | 返回与约束 |
 | --- | --- | --- |
-| DiscoverBotService | projectId、安装引用、serviceRef | 复用原生目录。返回账号别名、能力组、可用性、工具指纹与限制。没有用户令牌、服务密钥或可执行命令 |
-| PreviewBotWork | 名称、项目、基线、Agent/模型、服务引用、工作指令、运行方式、间隔、可选高级设置 | previewId、预期修订、项目和远端、绑定账号、查询与分项写入上限、保留操作、能力缺口及变化。预览不派发 |
-| ConfirmBotWork | previewId、明确确认、所选动作范围 | botId、topicId、policyRevision、运行状态、下次检查。宿主重新核对预览，修订失效则返回差异 |
-| ControlBotWork | checkNow、pauseChecks、resumeChecks、revoke 或 stopTracking（另带 ticketId） | 返回合并后的检查标识、受影响任务、在途动作及原因。暂停不取消已派发任务 |
-| ReadBotWork | botId、可选 ticketId、游标 | 卡片版本、目标、本轮、检查时间、暂停原因、记忆摘要、去重证据、决定和回执。分页仅返回脱敏摘要与引用 |
-| ResolveDecision（沿用） | 原决定、任务、执行、版本与答复 | 返回原对象状态，文字补充不能代替外部写入许可。三视图按同一修订刷新 |
+| BotToolCatalog / BotWorkBranches | 项目、Agent、安装、空服务名 / 项目 ID | 原生目录的服务标识和来源指纹 / 已存在的本地分支 |
+| PreviewBotWork | ProjectBot、WorkConfig | 重新连接选定服务取得 WorkScope，包括 Key、Readers、Reply、Readback、来源、接收方、远端摘要与分支。预览不派发 |
+| CreateWorkingBot / UpdateBotWork | WorkRequest，含 Bot、Config、Key、Revision | 重算预览核对，创建时 Revision 为零，返回 ProjectBot；编辑成功后重读 BotWork |
+| BotWork | Bot ID | WorkView，含 Scope、Topic、State、Revision、Due、Checking 和最近 30 条 History。时间为 Unix 毫秒。未配置返回 manual |
+| ControlBotWork | Bot ID、当前修订、check / pause / resume / revoke | 写入修订，成功后重读。暂停只停新检查，已派发任务保留。变更接收方进入 review |
+| StopBotTurn | Bot ID、对话 ID、流式消息 ID、Turn | 仅可停止该用户主控回合。子任务、检查和后台汇总不接收此信号 |
+| PostBotMessage / ApprovePlan / ResolveDecision | 沿用原对话、批次及待决定对象的身份与修订 | 手动按需批量、分项派发与原任务答复。定时工作无权代替用户扩大范围 |
 
-**内部 MCP。** 沿用 get_task_status、get_task_result、create_tasks、dispatch_tasks、continue_task、wait_for_tasks，给主动检查增加读取记忆、提交观察证据和提出任务意图的受限能力。主动请求带宿主绑定的 runRef、evidenceRefs、任务修订和预期目标，不能自报用户指令、签发许可、自由写账本或修改水位。定时来源使用专用校验分支，保留手动 dispatch_tasks 的原话校验。子 Agent 只请求自己任务的动作及参数，宿主按授权、执行者、证据和幂等键核定。主控不能调用外部写工具。
+WorkConfig 包含 Server、Source、Branch、Instruction、Level 和 Minutes。Level 取 read、verify 或 mr，检查周期为 5、15、30 或 60 分钟。新增服务只能从设置中的工具与技能进入。手动 Bot 无需绑定服务。
 
-运行状态和业务结果分开。至少区分「检查中、无变化、等待决定、能力不足、待回读、已停止、已核实」。未知结果只可核对。实现时同步 DTO、Mock 样本、Wails 绑定和正常流程契约验证。见[技术设计](../openspec/changes/bot-proactive-work/design.md)。
+检查回合只挂载 `lookup_*` 和 `finish_check`。后者要求 complete、items 以及与本轮查询相符的标识、版本和 proof。外部读工具需声明 readOnlyHint，返回 structuredContent 或单个 JSON 文本块。动作声明、回读格式和现场限制见[实现记录](163-baw-implementation.md)。
 
-**对话与收纳补充。** 沿用 BotConversations、InitialBotConversation、OpenBotConversation 和 DeleteBotConversation。成功移除最后一段可见对话时，宿主返回或刷新得到唯一的默认话题 ID。前端只选中该 ID，不以空列表轮询反复调用显式新建接口。已有其他对话时保留当前项或选中最近一段。Mock 和 Live 采用同一语义。收纳策略由后端计算，界面只读展示实际归属和可打开的子线程，不提交 NativeGroup 开关或成员移动请求。事件源选择只传服务引用，新增服务复用原生 MCP 管理契约。
 
 ## BEP · 原规划中的宿主契约（历史参考）
 
