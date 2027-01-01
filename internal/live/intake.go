@@ -124,7 +124,7 @@ func (p producer) accept(db *sql.DB, events []sourceEvent, bindings []string, fr
 	return acks, nil
 }
 
-func recordFollow(tx *sql.Tx, b Batch, c FollowRequest) error {
+func recordFollow(tx *sql.Tx, b Batch, c FollowRequest, queued bool) error {
 	for _, t := range b.Tasks {
 		if t.ID != c.TaskID || t.Ticket == nil {
 			continue
@@ -137,7 +137,11 @@ func recordFollow(tx *sql.Tx, b Batch, c FollowRequest) error {
 		if ack.Status != "accepted" {
 			return stale
 		}
-		_, err = tx.Exec("UPDATE bot_routes SET ticket=?,state='linked' WHERE receipt=?", t.Ticket.ID, ack.Receipt)
+		state := "linked"
+		if queued {
+			state = "queued"
+		}
+		_, err = tx.Exec("UPDATE bot_routes SET ticket=?,state=?,reason=? WHERE receipt=?", t.Ticket.ID, state, followScope(b, t), ack.Receipt)
 		return err
 	}
 	return stale

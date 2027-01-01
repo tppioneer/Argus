@@ -75,6 +75,7 @@ func (s *Service) followBotTask(c FollowRequest, source, kind string) (string, e
 		return "", stale
 	}
 	var cmd Command
+	queued := false
 	for i := range b.Tasks {
 		t := &b.Tasks[i]
 		if t.ID != c.TaskID || t.SessionID != c.SessionID || t.ExecutionID != c.ExecutionID {
@@ -110,6 +111,8 @@ func (s *Service) followBotTask(c FollowRequest, source, kind string) (string, e
 		}
 		if canExplain(*t) && a.State == "ready" && a.ExecutionID == "" {
 			cmd.Action = "send"
+		} else if cmd.Action == "" && t.State == "running" {
+			queued = true
 		}
 		break
 	}
@@ -121,7 +124,9 @@ func (s *Service) followBotTask(c FollowRequest, source, kind string) (string, e
 	if e == nil {
 		defer tx.Rollback()
 		if e = b.save(tx); e == nil {
-			if e = recordFollow(tx, b, c); e != nil {
+			if e = recordFollow(tx, b, c, queued); e != nil {
+				tx.Rollback()
+				s.mu.Unlock()
 				return "", e
 			}
 			if source == "" {
@@ -136,7 +141,11 @@ func (s *Service) followBotTask(c FollowRequest, source, kind string) (string, e
 			}
 		}
 		if e == nil {
-			e = addMessage(tx, uid(), topic, "follow", "已关联原任务 · 未扩大授权", b.ID)
+			label := "已关联原任务 · 未扩大授权"
+			if queued {
+				label = "已排队 · 原执行完成后继续只读追问"
+			}
+			e = addMessage(tx, uid(), topic, "follow", label, b.ID)
 		}
 		if e == nil {
 			e = tx.Commit()
@@ -145,6 +154,9 @@ func (s *Service) followBotTask(c FollowRequest, source, kind string) (string, e
 	s.mu.Unlock()
 	if e != nil {
 		return "", e
+	}
+	if queued {
+		return "queued", nil
 	}
 	if cmd.Action != "" {
 		cmd.expectedTask = c.TaskID

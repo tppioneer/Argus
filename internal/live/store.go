@@ -501,6 +501,16 @@ func (s *Service) commitSession(a *session, c *Command, unlinkBoard string) (err
 			return err
 		}
 	}
+	if c != nil && c.Action == "answer" && a.TaskID != "" {
+		var owner, ticket string
+		if err = tx.QueryRow("SELECT bot,id FROM bot_tickets WHERE batch=? AND task=?", a.BatchID, a.TaskID).Scan(&owner, &ticket); err == nil {
+			if err = recordDecisionRoute(tx, *c, owner, ticket); err != nil {
+				return err
+			}
+		} else if err != sql.ErrNoRows {
+			return err
+		}
+	}
 	if a.mergeBoardAlias {
 		if err = mergeBoardSubject(tx, a); err != nil {
 			return err
