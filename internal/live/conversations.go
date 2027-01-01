@@ -162,7 +162,7 @@ func (s *Service) BotConversations(bot string) ([]Conversation, error) {
 			if a.coordinator != nil && (a.link != nil || a.checkCancel != nil) {
 				c.Turn = a.ExecutionID
 			}
-			c.Messages = append(c.Messages, BotMessage{ID: a.ID, Kind: "stream", Body: a.plannerText()})
+			c.Messages = append(c.Messages, BotMessage{ID: a.ID, Kind: "stream", Body: a.discussionText(s.db)})
 		}
 	}
 	return out, messages.Err()

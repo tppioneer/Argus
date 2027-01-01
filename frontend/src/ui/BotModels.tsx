@@ -2,6 +2,7 @@ import { useDirectory } from '../client/directory.js'
 import { useState, useEffect } from 'react'
 import {
   Check,
+  CircleHelp,
   Layers,
   MessagesSquare,
   Minus,
@@ -185,10 +186,10 @@ export function BotModels({
   }
   return (
     <Dialog title="执行配置" close={close} busy={saving}>
-      <div className="exec-form">
+      <div className="exec-form exec-modal">
         <section>
           <div className="exec-heading">
-            <MessagesSquare size={17} />
+            <MessagesSquare size={18} />
             <b>主控</b>
             <small>负责对话、分派和汇总</small>
           </div>
@@ -227,7 +228,7 @@ export function BotModels({
         </section>
         <section>
           <div className="exec-heading">
-            <Layers size={17} />
+            <Layers size={18} />
             <b>子任务</b>
             <small>手动派发和主动接单共用</small>
           </div>
@@ -317,7 +318,10 @@ export function BotModels({
               <small>优先分配给占用会话较少的模型，负载相同时依次轮询。</small>
             </>
           ) : (
-            <p>子任务由 {title(agent)} 执行，使用该 Agent 的默认模型设置。</p>
+            <div className="exec-help">
+              <CircleHelp size={16} aria-hidden />
+              <span>子任务将由 {title(agent)} 执行，使用该 Agent 的默认模型设置。</span>
+            </div>
           )}
           {policy !== 'inherit' && !models?.length && (
             <small>{models ? '暂无可选模型，请检查 Agent 接入。' : '正在读取模型…'}</small>
@@ -347,11 +351,13 @@ export function BotModels({
           </div>
         </section>
         {!hosts && (
-          <small>已派发任务保留原配置。{proactive ? '修改接收方需核对主动工作范围。' : ''}</small>
+          <small className="exec-footnote">
+            更改仅对后续分配生效。{proactive ? '修改接收方需核对主动工作范围。' : '正在执行的任务继续使用原配置。'}
+          </small>
         )}
         {error && <p role="alert">{error}</p>}
       </div>
-      <div className="review-actions">
+      <div className="exec-actions">
         <button disabled={saving} onClick={close}>
           取消
         </button>

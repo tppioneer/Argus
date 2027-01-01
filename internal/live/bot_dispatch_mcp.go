@@ -21,6 +21,42 @@ func selectedTasks(b Batch, deferred []string) []string {
 	}
 	return ids
 }
+
+// A card can be approved while the planner is still producing its reply.
+// Only acknowledge a receipt from this exact plan. Never re-apply the tool's
+// proposed selection, executor or mode over a user's saved decision.
+func (m *coordinator) cardReceipt(db dbReader) (Batch, bool) {
+	plan := m.newPlan
+	if plan.ID == "" || m.run == "" {
+		return Batch{}, false
+	}
+	b, err := batchFrom(db, plan.ID)
+	if err != nil || b.PlannerID != m.run || b.BotID != m.bot || b.ConversationID != m.conversation || b.Version != plan.Version || b.Revision <= plan.Revision || b.Authorization == "" {
+		return Batch{}, false
+	}
+	for _, t := range b.Tasks {
+		if g := t.Mandate; g != nil && (g.Source == "approval" || g.Source == "handoff") && b.permits(t) {
+			return b, true
+		}
+	}
+	return Batch{}, false
+}
+
+func (m *coordinator) confirmedPlan() object {
+	s := m.host
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return nil
+	}
+	b, ok := m.cardReceipt(s.db)
+	if !ok {
+		return nil
+	}
+	m.handled = "dispatch"
+	return object{"terminal": true, "status": "alreadyTracked", "state": b.State, "batchId": b.ID, "planVersion": b.Version, "revision": b.Revision, "next": "User confirmed the card. Acknowledge its current state and end this turn."}
+}
+
 func (m *coordinator) dispatchTasks(args json.RawMessage) (object, error) {
 	var r struct {
 		Outcome, IntentRef, Instruction, AnalysisRequest, BatchID string
@@ -34,6 +70,11 @@ func (m *coordinator) dispatchTasks(args json.RawMessage) (object, error) {
 	c.requirement = r.AnalysisRequest
 	b := m.snapshot
 	if m.created != "" {
+		if r.BatchID == m.created {
+			if receipt := m.confirmedPlan(); receipt != nil {
+				return receipt, nil
+			}
+		}
 		// Only current-turn sources can be dispatched without a second decision.
 		if !m.direct {
 			return object{"status": "needsApproval", "batchId": m.created}, nil
@@ -81,6 +122,11 @@ func (m *coordinator) dispatchTasks(args json.RawMessage) (object, error) {
 		return object{"status": "alreadyTracked", "state": b.State}, nil
 	}
 	if err != nil {
+		if err == stale && m.created != "" {
+			if receipt := m.confirmedPlan(); receipt != nil {
+				return receipt, nil
+			}
+		}
 		return nil, err
 	}
 	m.handled = "dispatch"

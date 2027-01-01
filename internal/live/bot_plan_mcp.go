@@ -62,7 +62,7 @@ func planTool() object {
 	props["workerRequest"] = object{"type": "string", "description": "Only when the user explicitly names the executor for a single new analysis, copy the product name verbatim (Codex, OpenCode, DSH, ZCode, agy). This is a proposal only. Wait for local approval."}
 	props["source"] = object{"type": "string", "enum": []string{"current", "previous", "plan"}}
 	props["dispatchRead"] = object{"type": "object", "description": "Only for explicit immediate analysis of multiple independent current items. Include intentRef and exact unchanged user instruction. An accepted dispatch is terminal.", "properties": object{"intentRef": object{"type": "string"}, "instruction": object{"type": "string"}}, "additionalProperties": false, "required": []string{"intentRef", "instruction"}}
-	return tool("create_tasks", "Save one reviewable plan for current lines, previous materials or existing plan. For revisions use plan. For a ticket, include its ID and symptom in Title. Sources are 1-based line numbers, each exactly once. Supply Facts aligned one per source as verbatim single-issue excerpts including the issue number, excluding batch instructions, planning, selection and timing. Checks align one per source and concern analysis only. Depends references earlier 1-based tasks. Leave Question and Options empty unless a business decision blocks read-only analysis.", props, "Tasks")
+	return tool("create_tasks", "Save one reviewable plan for current lines, previous materials or existing plan. For revisions use plan. For a ticket, include its ID and symptom in Title. Sources are 1-based indexes in the selected source array, each exactly once. Never count instruction lines outside that array. Supply Facts aligned one per source as verbatim single-issue excerpts including the issue number, excluding batch instructions, planning, selection and timing. Checks align one per source and concern analysis only. Depends references earlier 1-based tasks. Leave Question and Options empty unless a business decision blocks read-only analysis.", props, "Tasks")
 }
 
 // The optional fast path saves the plan first. Keep the original identity,
@@ -100,6 +100,9 @@ func (m *coordinator) savePlan(raw json.RawMessage) (object, error) {
 		return nil, stale
 	}
 	if m.created != "" {
+		if receipt := m.confirmedPlan(); receipt != nil {
+			return receipt, nil
+		}
 		return object{"batchId": m.created, "state": "review"}, nil
 	}
 	c := m.input
@@ -111,6 +114,7 @@ func (m *coordinator) savePlan(raw json.RawMessage) (object, error) {
 	}
 	c.BatchID = ""
 	c.Revision = 0
+	header := false
 	switch req.Source {
 	case "plan":
 		if m.snapshot.State != "review" && m.snapshot.State != "incomplete" {
@@ -122,6 +126,10 @@ func (m *coordinator) savePlan(raw json.RawMessage) (object, error) {
 		c.instruction = c.Text
 		c.Text = strings.Join(m.prior, "\n")
 	case "current":
+		header = hasTicketHeader(sourceLines(c.Text))
+		if header {
+			c.instruction = c.Text
+		}
 		c.Text = strings.Join(m.sources, "\n")
 	default:
 		return nil, stale
@@ -132,7 +140,7 @@ func (m *coordinator) savePlan(raw json.RawMessage) (object, error) {
 		return nil, e
 	}
 	// Decode only proposal fields. Never accept execution identities, rules or grants from the model.
-	if !b.acceptPlan(string(raw)) {
+	if !b.acceptSources(string(raw), header) {
 		return nil, stale
 	}
 	if req.WorkerRequest != "" {

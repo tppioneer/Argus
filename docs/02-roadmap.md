@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## BEX-11 · Bot 执行稳定性与弹窗（.248）
+
+接续 .247，见[设计与验收](../openspec/changes/stabilize-bot-dispatch/design.md)和[实施与实测记录](166-bex-stability.md)。P0 先修多行派发与快速确认，P1 清除移交等待残留并分测优化 OpenCode 建连。合入 UCD 1.3 两处弹窗修订。验收采用相同材料七次云端实测、前端明暗及缩放对照和主流程验证，合发一次体验版。
+
 <a id="bex"></a>
 ## BEX-01 至 BEX-10 · 我的 Bot 执行配置与子任务移交（UCD 1.3，.246）
 

@@ -168,6 +168,26 @@ func (a *session) plannerText() string {
 	}
 	return ""
 }
+
+// The visible stream and final journal entry must agree even if a card is
+// confirmed after the planner's last tool call. Read under the service lock.
+func (a *session) discussionText(db dbReader) string {
+	if m := a.coordinator; m != nil {
+		if b, ok := m.cardReceipt(db); ok {
+			switch b.State {
+			case "running":
+				return "已按你确认的范围安排执行，进度见任务卡片。"
+			case "done":
+				return "你确认的任务已结束，结果见任务卡片。"
+			case "approved":
+				return "已确认方案，等待开始执行。"
+			}
+			return "已收到你的确认，任务状态以当前任务卡片为准。"
+		}
+	}
+	return a.plannerText()
+}
+
 func (a *session) persistDiscussion(tx *sql.Tx) error {
 	if a.coordinator != nil && a.coordinator.check != nil {
 		return nil
@@ -190,7 +210,7 @@ func (a *session) persistDiscussion(tx *sql.Tx) error {
 	if a.ExecutionID != "" || len(a.states) == 0 {
 		return nil
 	}
-	msg := a.plannerText()
+	msg := a.discussionText(tx)
 	if msg == "" {
 		msg = "未取得讨论回复，材料已保留。" + a.Notice
 	}

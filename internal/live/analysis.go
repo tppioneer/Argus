@@ -93,6 +93,12 @@ func assessAnalysis(body string) (string, string) {
 			continue
 		}
 		key = strings.Trim(key, " *")
+		switch key {
+		case "可能原因（推断）", "可能原因(推断)":
+			key = "可能原因"
+		case "验证办法（建议）", "验证办法(建议)":
+			key = "验证办法"
+		}
 		v = strings.Trim(v, " *。.")
 		if key == "分析状态" && v != "已分析" {
 			reason = "子 Agent 报告尚未完成分析"

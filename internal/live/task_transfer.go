@@ -285,5 +285,19 @@ func (t *Task) restartTransfer(b *Batch, restore bool, id, path, model, tree str
 	}
 	t.Review, t.Context, t.Evidence = nil, nil, nil
 	t.Requeued = b.Revision + 1
-	b.Notice = "已保留原任务，等待执行名额"
+	b.Notice = waitingForTransfer
+}
+
+const waitingForTransfer = "已保留原任务，等待执行名额"
+
+func (b *Batch) refreshTransferNotice() {
+	if b.Notice != waitingForTransfer {
+		return
+	}
+	for _, t := range b.Tasks {
+		if h := t.Handoff; b.State == "running" && t.State == "ready" && h != nil && (h.Stage == "queued" || h.Stage == "restoring") {
+			return
+		}
+	}
+	b.Notice = ""
 }
