@@ -92,14 +92,40 @@ func (r *assistantRun) missingTool() string {
 	return hint
 }
 
-var editOnly = regexp.MustCompile("(?i)^(请|麻烦|只|仅|帮我|please|just|only|\\s)*(润色|翻译|改写|校对|纠正错别字|polish|translate|rephrase|proofread)")
-var engineeringWork = regexp.MustCompile("(?i)(修复|实现|提交|验证|测试|排查|部署|仓库|需求|升级|设计|重构|代码|核实|核对|分析|[{}]|https?://|\\b(test|fix|code|verify|deploy|review|repo|build|implement)\\b)")
+// Skip only a standalone transformation of one explicitly quoted text.
+// Free-form and mixed requests always go through the ordinary review.
+var singleEdit = regexp.MustCompile(`(?i)^(?:(?:请|帮我|只|仅|麻烦|please|only|just)\s*)*(?:润色|改写|翻译|校对|polish|translate|rephrase|proofread)\s*(?:这句|下列|以下|下面的|这段|一下|this|the following)?\s*(?:使用提示|文案|提示语|文本|文字|句子|sentence|text)?(?:[，,、 ]*(?:保留(?:原意|含义)|[0-9]{1,3}字以内|不超过[0-9]{1,3}字))*[。:： ]*([「“"][^「“"」”\n]+[」”"])[。.!！ ]*$`)
 
-func localEdit(goal, reply string) bool {
-	return utf8.RuneCountInString(goal) <= 240 && utf8.RuneCountInString(reply) <= 160 &&
-		editOnly.MatchString(strings.TrimSpace(goal)) && !engineeringWork.MatchString(goal+" "+reply)
+func localEdit(a *session, x *subjectEvidence) bool {
+	if a == nil || len(a.Changes) > 0 || utf8.RuneCountInString(x.goal) > 240 || utf8.RuneCountInString(x.answer) > 160 || !singleEdit.MatchString(x.goal) {
+		return false
+	}
+	users, replies := 0, 0
+	for i := len(a.Items) - 1; i >= 0; i-- {
+		it := &a.Items[i]
+		if it.ExecutionID != x.execution {
+			continue
+		}
+		if len(it.Files) > 0 || len(it.References) > 0 {
+			return false
+		}
+		switch it.Role {
+		case "user":
+			if strings.TrimSpace(it.Text) != x.goal {
+				return false
+			}
+			users++
+		case "assistant":
+			if strings.TrimSpace(it.Text) != x.answer {
+				return false
+			}
+			replies++
+		default:
+			return false
+		}
+	}
+	return users == 1 && replies == 1
 }
-
 func (s *Service) quietEdit(project string, x *subjectEvidence, rev int64) error {
 	tx, e := s.db.Begin()
 	if e != nil {
@@ -120,8 +146,8 @@ type sourceSpan struct {
 	start, end int
 }
 
-var lineCitation = regexp.MustCompile(`([A-Za-z0-9_./-]+\.(?:go|tsx?|js|py|rs|md|css|java|cpp|cs))(?::|#L)([0-9]+)`)
-var ticket = regexp.MustCompile("\\b[A-Z][A-Z0-9]{1,9}-[0-9]+\\b|\\b[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+\\b")
+var lineCitation = regexp.MustCompile(`([A-Za-z0-9_./-]+\.(?:go|tsx?|js|py|rs|md|css|java|cpp|cs))(?::|#L|\s*第\s*)([0-9]+)`)
+var assistantTicket = regexp.MustCompile("\\b[A-Z][A-Z0-9]{1,9}-[0-9]+\\b|\\b[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+\\b")
 
 func (r *assistantRun) verifyAttribution(f *Finding) {
 	for _, match := range lineCitation.FindAllStringSubmatch(f.Text, -1) {
@@ -143,7 +169,7 @@ func (r *assistantRun) verifyAttribution(f *Finding) {
 	if f.Kind == "gap" {
 		return
 	}
-	for _, tag := range ticket.FindAllString(f.Text, -1) {
+	for _, tag := range assistantTicket.FindAllString(f.Text, -1) {
 		found := false
 		for _, ref := range f.Refs {
 			if r.origins[ref.SessionID][tag] {

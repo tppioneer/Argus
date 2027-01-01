@@ -95,19 +95,7 @@ func (m *coordinator) readProject(name string, raw json.RawMessage) (object, err
 			return nil, stale
 		}
 		out = r.contextOutput(page)
-		if name == "git_history" && args.Symbol != "" {
-			if r.origins == nil {
-				r.origins = map[string]map[string]bool{}
-			}
-			for _, row := range out["items"].([]object) {
-				ref := r.refs[row["Ref"].(int)-1]
-				tags := map[string]bool{}
-				for _, v := range ticket.FindAllString(row["text"].(string), -1) {
-					tags[v] = true
-				}
-				r.origins[ref.ID] = tags
-			}
-		}
+
 	}
 	if e != nil {
 		return nil, e
@@ -117,6 +105,19 @@ func (m *coordinator) readProject(name string, raw json.RawMessage) (object, err
 		r.refs = r.refs[:refs]
 		r.sources = r.sources[:sources]
 		return nil, stale
+	}
+	if name == "git_history" && args.Symbol != "" {
+		if r.origins == nil {
+			r.origins = map[string]map[string]bool{}
+		}
+		for _, row := range out["items"].([]object) {
+			ref := r.refs[row["Ref"].(int)-1]
+			tags := map[string]bool{}
+			for _, v := range assistantTicket.FindAllString(row["text"].(string), -1) {
+				tags[v] = true
+			}
+			r.origins[ref.ID] = tags
+		}
 	}
 	if name == "read_file" || name == "search_code" {
 		for _, row := range out["items"].([]object) {

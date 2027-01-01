@@ -153,3 +153,27 @@ func TestProjectAssistantResumeReview(t *testing.T) {
 		t.Fatal(v, calls.Load())
 	}
 }
+
+func TestAssistantQuietCopyEdit(t *testing.T) {
+	s, e := open(t.TempDir(), nil)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer Close(s)
+	p := useDefaultProject(t, s)
+	a := newSession()
+	x := &subjectEvidence{goal: "请润色这句文案：「按需响应时，提问后才会调用模型。」", answer: "按需响应模式下，仅在提问时调用模型。", execution: uid()}
+	x.ID = uid()
+	a.put(Item{ID: uid(), ExecutionID: x.execution, Role: "user", State: "recorded", Text: x.goal})
+	a.put(Item{ID: uid(), ExecutionID: x.execution, Role: "assistant", State: "complete", Text: x.answer})
+	s.helpers[p.ID] = &projectHelper{config: AssistantConfig{Enabled: true, ContextVersion: 1, Mode: "assist", Revision: 1}}
+	if !localEdit(a, x) {
+		t.Fatal("未识别简短文字编辑")
+	}
+	if err := s.quietEdit(p.ID, x, 1); err != nil {
+		t.Fatal(err)
+	}
+	if s.AssistantBadges()[p.ID].Unread {
+		t.Fatal("静默记录产生未读提醒")
+	}
+}

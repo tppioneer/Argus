@@ -644,7 +644,7 @@ export function ProjectAssistant({
             {a.VerifiedReads === undefined
               ? a.Reads.length + ' 次'
               : a.VerifiedReads + ' / ' + a.Reads.length + ' 次成功'}
-            　
+            {' · '}
             {Array.from(new Set(a.Reads))
               .map((n) => readLabels[n] || n)
               .join('、')}

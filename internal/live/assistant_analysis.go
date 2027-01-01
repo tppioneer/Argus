@@ -129,7 +129,7 @@ func (s *Service) beginAnalysis(id string, h *projectHelper, q string) (string, 
 				_, _ = s.db.Exec("DELETE FROM assistant_activity WHERE project=? AND id=? AND data=?", id, "pending/"+x.ID, string(encode(pendingReview{x.ID, x.execution, h.config.Revision})))
 				continue
 			}
-			if localEdit(x.goal, x.answer) {
+			if localEdit(s.sessions[x.ID], x) {
 				if err := s.quietEdit(id, x, h.config.Revision); err != nil {
 					h.problem = "未能保存静默记录"
 				}
