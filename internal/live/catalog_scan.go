@@ -144,6 +144,12 @@ func (s *Service) scanCatalog(ctx context.Context, agents []string, scope []Proj
 		if !refresh {
 			a.rows = slices.DeleteFunc(a.rows, func(r nativeRow) bool { return r.archived })
 		}
+		grouped, e := s.groupedThreads()
+		if e != nil {
+			issues[a.agent] = "无法核对子会话收纳记录"
+			continue
+		}
+		a.rows = slices.DeleteFunc(a.rows, func(r nativeRow) bool { return grouped[nativeProduct(a.agent)+"/"+r.thread] })
 		b.collect(a.rows, scope, a.agent)
 	}
 	b.at = time.Now()

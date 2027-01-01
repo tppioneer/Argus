@@ -85,6 +85,10 @@ func (s *Service) DiscoverNative(agentID, path, project string) ([]NativeCandida
 	out := []NativeCandidate{}
 	seen := map[string]bool{}
 	owned := map[string]bool{}
+	grouped, groupErr := s.groupedThreads()
+	if groupErr != nil {
+		return nil, groupErr
+	}
 	for _, a := range s.sessions {
 		if nativeProduct(a.Installation.Agent) != nativeProduct(agentID) || a.Thread == "" {
 			continue
@@ -97,7 +101,7 @@ func (s *Service) DiscoverNative(agentID, path, project string) ([]NativeCandida
 	}
 	for _, r := range rows {
 		k := r.namespace + "/" + r.thread
-		if r.thread == "" || r.namespace == "" || seen[k] || owned[r.thread] {
+		if r.thread == "" || r.namespace == "" || seen[k] || owned[r.thread] || grouped[nativeProduct(agentID)+"/"+r.thread] {
 			continue
 		}
 		seen[k] = true

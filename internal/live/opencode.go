@@ -351,8 +351,9 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 	if auto {
 		args = append(args, "--auto")
 	}
-	if a.Thread != "" {
-		args = append(args, "--session", a.Thread)
+	thread, groupErr := s.prepareOpenGroup(ctx, a)
+	if thread != "" {
+		args = append(args, "--session", thread)
 	}
 	cmd := agentCommand(ctx, a.Program, args...)
 	prepare(cmd)
@@ -364,7 +365,7 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 	if a.TaskID != "" {
 		restrictOpenTasks(cmd, a.Version)
 	}
-	var e error
+	e := groupErr
 	cmd.Stdin = strings.NewReader(text)
 	parts, ok, failed, limited := 0, false, false, false
 	if e == nil {
@@ -455,6 +456,9 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 	if ctx.Err() != nil {
 		state = "stopped"
 		a.Notice = "运行已结束"
+	} else if groupErr != nil {
+		state = "failed"
+		a.Notice = errGroupChild.Error()
 	} else if !ok || failed || e != nil || parts == 0 {
 		state = "failed"
 		a.Notice = "未取得完整回答，请核对登录和模型。Run 不支持交互授权，需要确认时请使用 OpenCode ACP。"

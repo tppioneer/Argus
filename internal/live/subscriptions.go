@@ -131,6 +131,10 @@ func (s *Service) subscriptionView() (SubscriptionView, error) {
 			linked[indexKey(a.Installation.Agent, a.Namespace, a.Thread)] = a
 		}
 	}
+	grouped, groupErr := s.groupedThreads()
+	if groupErr != nil {
+		return v, groupErr
+	}
 	rows, e := s.db.Query("SELECT data FROM session_index")
 	if e != nil {
 		return v, e
@@ -142,7 +146,7 @@ func (s *Service) subscriptionView() (SubscriptionView, error) {
 		if rows.Scan(&b) != nil || json.Unmarshal(b, &r) != nil {
 			return v, unavailable
 		}
-		if r.Removed || s.projectRemoved(r.Project) {
+		if grouped[nativeProduct(r.Agent)+"/"+r.Thread] || r.Removed || s.projectRemoved(r.Project) {
 			continue
 		}
 		if s.projectRemoved(r.ListProjectID) {

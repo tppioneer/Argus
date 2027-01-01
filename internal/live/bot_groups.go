@@ -76,3 +76,22 @@ func (s *Service) SetBotGrouping(id string, revision int, enabled bool) (Project
 	_ = s.db.QueryRow("SELECT board FROM bot_boards WHERE bot=?", id).Scan(&bot.BoardID)
 	return bot, nil
 }
+
+// Use the same product keys as native history. OpenCode run and ACP share
+// a store, so a change of transport must not surface a second item.
+func (s *Service) groupedThreads() (map[string]bool, error) {
+	out := map[string]bool{}
+	rows, e := s.db.Query(`SELECT agent,thread FROM bot_native_members WHERE thread<>'' UNION ALL SELECT agent,native_id FROM bot_native_containers WHERE kind='parent' AND native_id<>''`)
+	if e != nil {
+		return nil, e
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var ag, id string
+		if e = rows.Scan(&ag, &id); e != nil {
+			return nil, e
+		}
+		out[productID(ag)+"/"+id] = true
+	}
+	return out, rows.Err()
+}

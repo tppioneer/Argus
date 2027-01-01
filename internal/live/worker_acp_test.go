@@ -128,7 +128,7 @@ func workerACPScenario(t *testing.T, root, exe string, info agent.Installation, 
 		}
 	}
 	pid := useDefaultProject(t, s).ID
-	bot := ProjectBot{ID: uid(), ProjectID: pid, Name: "修复"}
+	bot := ProjectBot{NativeGroup: true, ID: uid(), ProjectID: pid, Name: "修复"}
 	if _, e = s.db.Exec("INSERT INTO project_bots VALUES(?,?,1,?)", bot.ID, pid, string(encode(bot))); e != nil {
 		t.Fatal(e)
 	}
@@ -192,6 +192,14 @@ func workerACPScenario(t *testing.T, root, exe string, info agent.Installation, 
 			if thread != "" {
 				if task.Context.Thread != thread || len(task.Evidence) != 6 || task.Evidence[5].Path != "notes.txt" {
 					t.Fatal("resume", current.State, task.State, len(task.Evidence))
+				}
+				if info.Agent == "opencode-acp" && info.Version == "1.19.6" {
+					s.mu.Lock()
+					member := s.sessions[task.SessionID].Session
+					s.mu.Unlock()
+					if member.GroupState != "parent" || member.GroupContainer == "" || member.Thread != thread {
+						t.Fatal(member.GroupState, member.Version, member.GroupEnabled)
+					}
 				}
 				t.Log(info.Version, info.Agent, "→ worker MCP → two files → resumed", thread)
 				return

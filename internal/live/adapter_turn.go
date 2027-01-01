@@ -205,7 +205,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 			a.Installation.Reply = "已收到模型回复"
 			a.Installation.Account = "当前会话可用"
 		}
-		if errors.Is(err, errEffortReceipt) {
+		if errors.Is(err, errGroupChild) || errors.Is(err, errEffortReceipt) {
 			a.Notice = err.Error()
 		}
 		if errors.Is(err, errAccessReceipt) {
@@ -350,6 +350,12 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	}
 	if s.connection != nil {
 		cmd = s.connection(ctx, n)
+	}
+	if n.botTask && n.agent == "opencode-acp" && newOpenThread {
+		n.thread, e = s.prepareOpenGroup(ctx, a)
+		if e != nil {
+			return "", e
+		}
 	}
 	c, e := startACP(cmd)
 	if e != nil {
