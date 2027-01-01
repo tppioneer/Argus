@@ -6,6 +6,12 @@ import type { LiveItem } from '../client/live.js'
 const batch = 6
 const capacity = 16
 
+function selecting(el: HTMLElement) {
+  const selection = window.getSelection()
+  return selection && !selection.isCollapsed &&
+    (el.contains(selection.anchorNode) || el.contains(selection.focusNode))
+}
+
 export function useLiveTranscript(
   id: string,
   messages: LiveItem[],
@@ -43,8 +49,7 @@ export function useLiveTranscript(
     if (!el || el.querySelector('dialog[open]')) return
     const next = Math.max(0, Math.min(start + direction * batch, Math.max(0, count - 10)))
     if (next === start) return
-    const selection = window.getSelection()
-    if (!explicit && selection && !selection.isCollapsed && el.contains(selection.anchorNode)) return
+    if (!explicit && selecting(el)) return
     const nodes = el.querySelectorAll<HTMLElement>('[data-question]')
     const node = direction < 0 ? nodes[0] : nodes[nodes.length - 1]
     if (!node) return
@@ -73,7 +78,11 @@ export function useLiveTranscript(
       el.scrollTop = el.scrollHeight
     }
     if (saved === undefined || saved !== start) move(start)
-    if (newer && follow.current && !changed) latest()
+    if (newer && follow.current && !changed) {
+      // Keep the selected nodes mounted until the reader chooses to move on.
+      if (selecting(el)) follow.current = false
+      else latest()
+    }
     let previous = el.scrollTop
     function scroll() {
       if (!el) return

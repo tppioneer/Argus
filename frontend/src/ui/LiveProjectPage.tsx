@@ -71,8 +71,16 @@ export function LiveProjectPage({
   const query = text.trim().toLowerCase()
   const [matches, setMatches] = useState(new Set<string>())
   const revision = rows.reduce((seq, row) => Math.max(seq, row.local?.Seq ?? 0), 0)
+  // Debounce background updates separately. A streaming session should never
+  // clear the current search results or keep a new search from running.
+  const [settled, setSettled] = useState(revision)
   useEffect(() => {
-    setMatches(new Set())
+    if (!query || settled === revision) return
+    const timer = setTimeout(() => setSettled(revision), 500)
+    return () => clearTimeout(timer)
+  }, [revision, query, settled])
+  useEffect(() => { setMatches(new Set()) }, [p.ID, query])
+  useEffect(() => {
     if (!query) return
     let disposed = false
     const timer = setTimeout(() => {
@@ -84,7 +92,7 @@ export function LiveProjectPage({
       disposed = true
       clearTimeout(timer)
     }
-  }, [p.ID, query, revision])
+  }, [p.ID, query, settled])
   const visible = rows.filter(
     (x) =>
       (agent === 'all' || product(x.agent) === agent) &&
