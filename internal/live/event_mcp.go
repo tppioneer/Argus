@@ -123,7 +123,7 @@ func mapPage(cfg SourceMapping, raw json.RawMessage) ([]sourceEvent, string, err
 	out := make([]sourceEvent, 0, len(rows))
 	for _, row := range rows {
 		get := func(k string) string { return scalar(field(row, cfg.Fields[k])) }
-		e := sourceEvent{ID: get("id"), Revision: get("revision"), Resource: get("resource"), Type: cfg.Kind, Summary: get("summary"), Status: get("status"), Actor: get("actor"), Thread: get("thread"), OccurredAt: get("time"), Repo: get("repo"), Head: get("sha"), Branch: get("branch"), Target: get("target"), Parent: get("parent")}
+		e := sourceEvent{ID: get("id"), Revision: get("revision"), Resource: get("resource"), Type: cfg.Kind, Summary: get("summary"), Status: get("status"), Assignee: get("assignee"), Actor: get("actor"), Thread: get("thread"), OccurredAt: get("time"), Repo: get("repo"), Head: get("sha"), Branch: get("branch"), Target: get("target"), Parent: get("parent")}
 		if ref := get("mr"); ref != "" {
 			e.Evidence = []string{ref}
 		}

@@ -34,6 +34,17 @@ func configureAuto(tx *sql.Tx, x *BotSubscription, v EventSource) error {
 	if x.Auto != "" && (v.Runtime != "mcp" || strings.TrimSpace(x.Actor) == "" || strings.TrimSpace(x.Repo) == "" || x.Budget < 1) {
 		return stale
 	}
+	if x.Auto == "new" {
+		if x.Ticket != "" || x.Budget > 50 || x.Worker == "" || x.Program == "" || x.RepoKey == "" || strings.TrimSpace(x.Assignee) == "" || v.Mapping == nil || v.Mapping.Kind != "dts" {
+			return stale
+		}
+		for _, k := range []string{"assignee", "actor", "time", "status", "repo", "summary"} {
+			if v.Mapping.Fields[k] == "" {
+				return stale
+			}
+		}
+		return nil
+	}
 	if x.Auto != "" && x.Auto != "follow" {
 		return stale
 	}

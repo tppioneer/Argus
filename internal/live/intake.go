@@ -22,6 +22,7 @@ CREATE INDEX routes_pending ON bot_routes(state, binding);
 // select a Bot, task, installation, permission, cursor partition or account.
 type producer struct{ instance, account, filter string }
 type sourceEvent struct {
+	Assignee   string   `json:"assignee,omitempty"`
 	ID         string   `json:"eventId"`
 	Revision   string   `json:"revision"`
 	Type       string   `json:"type"`

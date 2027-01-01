@@ -291,6 +291,12 @@ func (s *Service) nextLocked() (Batch, Command, bool) {
 			s.saveBatch(&b)
 			continue
 		}
+		if !s.claimValid(b) {
+			b.Notice = "接手规则已变更，请核对独立任务"
+			b.State = "paused"
+			s.saveBatch(&b)
+			continue
+		}
 		next := -1
 		for j, u := range b.Tasks {
 			if b.eligible(u) && (next < 0 || u.Requeued < b.Tasks[next].Requeued) {
