@@ -1,0 +1,299 @@
+.ev-scope {
+  padding: 10px 0 0;
+  border-top: var(--rule);
+}
+.ev-scope > div,
+.ev-head,
+.ev-line,
+.ev-line button,
+.ev-scope button,
+.ev-policy,
+.ev-hint,
+.ev-hint button,
+.ev-tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.ev-scope > div > b,
+.ev-head > b,
+.ev-hint > span:not(.relay-face),
+.ev-line button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.ev-scope button,
+.ev-hint button,
+.ev-list svg,
+.ev-tools button {
+  color: var(--accent);
+}
+.ev-body {
+  font-size: 14px;
+  padding: 16px 22px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.ev-body p {
+  margin: 0;
+}
+.ev-body small,
+.ev-line small,
+.ev-scope small,
+.ev-tools small {
+  color: var(--muted);
+  font-size: 12px;
+  display: block;
+}
+.ev-policy {
+  border: var(--rule);
+  padding: 12px;
+  border-radius: 10px;
+  text-align: left;
+  gap: 12px;
+}
+.ev-policy i {
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  flex: none;
+}
+.ev-policy[aria-pressed='true'] i {
+  border: 4px solid var(--accent);
+}
+.ev-policy[aria-pressed='true'],
+.ev-hint,
+.ev-src [data-hit='true'],
+.ev-list button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.ev-list {
+  border: var(--rule);
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 8px 0 14px;
+}
+.ev-line {
+  padding: 4px 10px;
+  gap: 2px;
+}
+.ev-line + .ev-line {
+  border-top: var(--rule);
+}
+.ev-line button:first-child {
+  padding: 8px;
+  gap: 12px;
+  text-align: left;
+  justify-content: flex-start;
+}
+.ev-line button span {
+  flex: 1;
+  min-width: 0;
+}
+.ev-line button b,
+.ev-line button small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ev-line button b {
+  font-weight: 500;
+  margin-top: 3px;
+}
+.ev-line button:hover,
+.ev-policy:hover,
+.ev-hint button:hover {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.ev-src {
+  font:
+    13px/1.8 Consolas,
+    monospace;
+  overflow: auto;
+  min-height: 0;
+  max-height: calc(100vh - 185px);
+}
+.ev-src > div {
+  display: flex;
+  gap: 12px;
+}
+.ev-src em {
+  flex: none;
+  width: 3em;
+  text-align: right;
+  color: var(--muted);
+  font-style: normal;
+}
+.ev-src code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ev-hint {
+  width: 100%;
+  padding: 9px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 12px;
+  line-height: 1.55;
+  font-size: 13px;
+  margin: 6px 0 8px;
+  text-align: left;
+}
+.ev-hint > span:not(.relay-face) {
+  color: var(--argus-chat-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ev-tools {
+  justify-content: space-between;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.ev-overlap {
+  margin: 10px 0 16px;
+  border: var(--rule);
+  border-radius: 14px;
+  padding: 16px;
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.ev-overlap .ev-head {
+  margin-bottom: 5px;
+  font-size: 17px;
+}
+.ev-overlap .ev-head svg,
+.ev-overlap .ev-head small,
+.ev-warning button,
+.ev-warning > svg {
+  color: light-dark(#a65a06, #f2b766);
+}
+.ev-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ev-pair > div {
+  background: color-mix(in srgb, var(--muted) 5%, transparent);
+  border: var(--rule);
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 13px;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ev-pair small,
+.ev-chart span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ev-pair button {
+  justify-content: flex-start;
+  padding: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ev-pair button:last-child {
+  color: var(--accent);
+}
+.ev-chart {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ev-chart > div {
+  display: grid;
+  grid-template-columns: minmax(70px, 24%) 1fr;
+  gap: 12px;
+}
+.ev-chart > div > div {
+  position: relative;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--muted) 7%, transparent);
+  height: 23px;
+}
+.ev-chart i,
+.ev-chart em {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--accent) 23%, transparent);
+}
+.ev-chart > div:last-child i {
+  background: #8a75ed44;
+}
+.ev-chart em {
+  background: #ea980a19;
+  border: 1px dashed light-dark(#b76705, #f3bc65);
+}
+.ev-diff {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 7px 12px;
+  background: #dc565615;
+  color: light-dark(#9e3135, #ffb3b5);
+  margin: 2px 0;
+  font-size: 13px;
+}
+.ev-diff[data-add] {
+  background: #20997917;
+  color: light-dark(#076953, #6ce3be);
+}
+.ev-warning {
+  background: var(--argus-warning-bg);
+  border-color: #d1843644;
+}
+.ev-body textarea {
+  min-height: 144px;
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  line-height: 1.7;
+  border: var(--rule);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+.pa-row > i.ev-dot {
+  background: light-dark(#b56509, #f5bc74);
+}
+
+.ev-hint > .relay-face {
+  flex: none;
+  font-size: 14px;
+}
+.ev-hint + .composer {
+  margin-top: 0;
+}
+.ev-chart .ev-axis {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.ev-chart .ev-axis small {
+  font-size: 11px;
+}
+.ev-hint dialog {
+  text-align: left;
+  color: var(--argus-chat-ink);
+}
+.ev-note {
+  font-size: 13px;
+  color: var(--muted);
+  border-left: 2px solid var(--accent);
+  padding-left: 10px;
+}

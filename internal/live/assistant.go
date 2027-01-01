@@ -4,21 +4,30 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
 )
 
 type projectHelper struct {
-	config  AssistantConfig
-	run     *assistantRun
-	timer   *time.Timer
-	problem string
-	pending bool
+	reviewAt     time.Time
+	reviewTimer  *time.Timer
+	reviewing    bool
+	overlaps     []WorkspaceOverlap
+	library      projectLibrary
+	lastQuestion string
+	lastSources  []ProjectSource
+	config       AssistantConfig
+	run          *assistantRun
+	timer        *time.Timer
+	problem      string
+	pending      bool
 }
 type AssistantBadge struct {
-	Revision     int64
-	Busy, Unread bool
+	Revision              int64
+	Busy, Unread, Overlap bool
+	Notices               map[string]string `json:",omitempty"`
 }
 type AssistantSubject struct {
 	ID, Title, Agent, Model, Status, Phase, Summary, Request, Version, Suggestion, Goal string
@@ -26,12 +35,15 @@ type AssistantSubject struct {
 	Activity                                                                            int64
 }
 type AssistantActivity struct {
+	Shared                                   int
+	Sources                                  []ProjectSource `json:",omitempty"`
 	ID, Kind, Session, Text, Question, Model string
 	At                                       int64
 	Findings                                 []Finding
 	Usage                                    *ContextUsage
 }
 type AssistantView struct {
+	Overlaps []WorkspaceOverlap
 	Config   AssistantConfig
 	Sessions []AssistantSubject
 	Activity []AssistantActivity
@@ -199,9 +211,25 @@ func (s *Service) AssistantBadges() map[string]AssistantBadge {
 			continue
 		}
 		var seq, read int64
-		s.db.QueryRow("SELECT COALESCE(MAX(seq),0) FROM assistant_activity WHERE project=?", id).Scan(&seq)
+		s.db.QueryRow("SELECT COALESCE(MAX(seq),0) FROM assistant_activity WHERE project=? AND id NOT LIKE 'overlap/%'", id).Scan(&seq)
 		s.db.QueryRow("SELECT ack_seq FROM consumer_offsets WHERE consumer_id=?", "pa-read/"+id).Scan(&read)
-		out[id] = AssistantBadge{h.config.Revision, h.run != nil, seq > read}
+		badge := AssistantBadge{Revision: h.config.Revision, Busy: h.run != nil, Unread: seq > read}
+		if h.config.Mode == "assist" && hasNotice(h) {
+			badge.Overlap = true
+			badge.Notices = map[string]string{}
+			for _, x := range h.overlaps {
+				if x.State == "new" {
+					for _, side := range x.Sides {
+						interval := fmt.Sprint(x.Start)
+						if x.End != x.Start {
+							interval += fmt.Sprint("–", x.End)
+						}
+						badge.Notices[side.Session] = x.Symbol + " · 第 " + interval + " 行"
+					}
+				}
+			}
+		}
+		out[id] = badge
 	}
 	return out
 }
@@ -231,6 +259,7 @@ func (s *Service) ReadProjectAssistant(id string) (AssistantView, error) {
 	}
 	h := s.helpers[id]
 	v.Config = h.config
+	v.Overlaps = h.overlaps
 	v.Busy = h.run != nil
 	v.Problem = h.problem
 	valid := map[string]bool{}
@@ -238,7 +267,7 @@ func (s *Service) ReadProjectAssistant(id string) (AssistantView, error) {
 		v.Sessions = append(v.Sessions, x.AssistantSubject)
 		valid[x.ID] = true
 	}
-	rows, e := s.db.Query("SELECT seq,data FROM assistant_activity WHERE project=? ORDER BY seq DESC LIMIT 100", id)
+	rows, e := s.db.Query("SELECT seq,data FROM assistant_activity WHERE project=? AND id NOT LIKE 'overlap/%' AND (id LIKE 'pin/%' OR seq IN (SELECT seq FROM assistant_activity WHERE project=? ORDER BY seq DESC LIMIT 100)) ORDER BY seq DESC", id, id)
 	if e != nil {
 		return v, e
 	}
@@ -254,9 +283,13 @@ func (s *Service) ReadProjectAssistant(id string) (AssistantView, error) {
 		if a.Session != "" && !valid[a.Session] {
 			continue
 		}
+		if !h.config.ReadRepository {
+			a.Sources = nil
+		}
+		a.Sources = slices.DeleteFunc(a.Sources, func(src ProjectSource) bool { return src.Session != "" && !valid[src.Session] })
 		a.Findings = slices.DeleteFunc(a.Findings, func(f Finding) bool {
 			for _, r := range f.Refs {
-				if !valid[r.SessionID] {
+				if !valid[r.SessionID] && !(h.config.ReadRepository && strings.HasPrefix(r.SessionID, "source/")) {
 					return true
 				}
 			}
@@ -336,6 +369,7 @@ func (s *Service) consumeAssistant(wake bool) error {
 	for id, review := range touched {
 		h := s.helpers[id]
 		s.helperChanged(id)
+		s.scheduleOverlap(id, h, time.Second)
 		if review && h.config.Mode == "assist" {
 			s.scheduleHelper(id, h)
 		}
@@ -348,6 +382,9 @@ func (s *Service) afterAssistantCommit(a *session, c *Command) {
 		return
 	}
 	id := a.ProjectID
+	if c != nil && a.Isolated {
+		s.scheduleOverlap(id, s.helpers[id], time.Second)
+	}
 	if s.helperConfig(id).Enabled && (c != nil || a.Archived || a.Detached || a.Removed || a.SourceArchived || a.LocalArchived) {
 		s.helperChanged(id)
 	}

@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -14,10 +15,16 @@ type assistantRun struct {
 	id, project, session, question string
 	config                         AssistantConfig
 	refs                           []*subjectEvidence
+	sources                        []ProjectSource
+	shared                         int
 	timeout                        *time.Timer
 }
 
 func (h *projectHelper) stop(s *Service) {
+	h.library.cancelled.Store(true)
+	if h.reviewTimer != nil {
+		h.reviewTimer.Stop()
+	}
 	if h.timer != nil {
 		h.timer.Stop()
 	}
@@ -38,6 +45,10 @@ func (h *projectHelper) stop(s *Service) {
 }
 
 func (s *Service) scheduleHelper(id string, h *projectHelper) {
+	if h.config.ReadRepository {
+		s.scheduleOverlap(id, h, time.Second)
+		return
+	}
 	if h.run != nil {
 		h.pending = true
 		return
@@ -88,7 +99,38 @@ func (s *Service) beginAnalysis(id string, h *projectHelper, q string) (string, 
 		Title, Goal, Reply, State, Pending string
 	}
 	var input []source
-	for _, x := range s.subjects(id) {
+	subjects := s.subjects(id)
+	if q != "" && h.config.ReadRepository && q == h.lastQuestion {
+		for _, src := range h.lastSources {
+			loc := src
+			loc.Excerpt = ""
+			r.sources = append(r.sources, loc)
+			if src.Kind == "session" {
+				for i, x := range subjects {
+					if x.ID == src.Session {
+						x.goal = "相关历史用户消息：" + src.Excerpt + "。最近目标：" + x.goal
+						subjects[0], subjects[i] = subjects[i], subjects[0]
+						break
+					}
+				}
+				continue
+			}
+			if !h.config.ShareSnippets || r.shared >= 6 || len(src.Excerpt) > 1024 || !safeLine(src.Excerpt) {
+				continue
+			}
+			if src.Kind != "commit" {
+				if _, err := locateSource(p, src); err != nil {
+					continue
+				}
+			}
+			name := src.location()
+			ref := "source/" + r.id + "/" + strconv.Itoa(len(r.sources))
+			r.refs = append(r.refs, &subjectEvidence{AssistantSubject: AssistantSubject{ID: ref, Title: name, Phase: "本地依据"}})
+			input = append(input, source{len(r.refs), name, "", src.Excerpt, src.Kind, ""})
+			r.shared++
+		}
+	}
+	for _, x := range subjects {
 		if q == "" {
 			if x.result == "" || x.Followed || x.Phase != "已回复" || x.answer == "" {
 				continue
@@ -107,6 +149,21 @@ func (s *Service) beginAnalysis(id string, h *projectHelper, q string) (string, 
 		r.refs = append(r.refs, x)
 		input = append(input, source{len(r.refs), brief(reportExcerpt(x.Title)), x.goal, x.answer, x.Phase, pendingExcerpt(x)})
 	}
+	if len(input) == 0 && h.config.ReadRepository {
+		tx, err := s.db.Begin()
+		if err != nil {
+			return "", err
+		}
+		defer tx.Rollback()
+		if err = logHelper(tx, id, AssistantActivity{ID: r.id, Kind: "answer", Question: reportExcerpt(q), Text: "仅本机检索。请核对以下来源，暂缺可供模型分析的会话摘要。", Sources: r.sources}); err != nil {
+			return "", err
+		}
+		if err = tx.Commit(); err != nil {
+			return "", err
+		}
+		s.helperChanged(id)
+		return r.id, nil
+	}
 	if len(input) == 0 {
 		return "", errors.New("当前没有可核对的会话")
 	}
@@ -117,6 +174,12 @@ func (s *Service) beginAnalysis(id string, h *projectHelper, q string) (string, 
 	if q == "" {
 		prompt += "检查每项遗漏，未发现时仅说明可见事实。"
 	} else {
+		if h.config.ReadRepository {
+			if r.shared > 0 {
+				prompt = strings.Replace(prompt, "仅核对本项目的会话摘要", "仅核对本项目获准的会话摘要和仓库摘录", 1)
+			}
+			prompt += "区分历史约定、当前实现、可能的关联和缺少的依据。概括可沿用的实现和还要补的部分。不能用推断代替当时的理由。"
+		}
 		prompt += "本次问题：" + q
 	}
 	cmd := Command{ID: r.id, Agent: h.config.Agent, Program: h.config.Program, Model: h.config.Model, Action: "new", ProjectID: id, Directory: p.Directory, Text: prompt + "\n资料：" + string(encode(input)), analysis: r}
@@ -196,12 +259,16 @@ func (s *Service) finishAnalysis(r *assistantRun, body string, usage *ContextUsa
 	}
 	current := map[string]*subjectEvidence{}
 	for _, x := range r.refs {
+		if strings.HasPrefix(x.ID, "source/") {
+			current[x.ID] = x
+			continue
+		}
 		if y := s.subject(s.sessions[x.ID], r.project); y != nil && y.Version == x.Version && x.Phase == y.Phase {
 			current[x.ID] = x
 		}
 	}
 	gaps := map[string]string{}
-	entry := AssistantActivity{ID: r.id, Kind: "review", Question: reportExcerpt(r.question), Model: r.config.Model, Usage: usage}
+	entry := AssistantActivity{ID: r.id, Sources: r.sources, Shared: r.shared, Kind: "review", Question: reportExcerpt(r.question), Model: r.config.Model, Usage: usage}
 	for _, f := range report.Findings {
 		valid := true
 		for _, ref := range f.Refs {

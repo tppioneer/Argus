@@ -1018,3 +1018,12 @@ PreviewBotChanges 传入 BatchID、Revision 和以任务号为键的 Paths。仅
 ## UI-07 · 会话输入配置
 
 AgentPreferences.Products 按产品增加可选 Efforts（模型 ID 到原生档位的映射）和 SteerOnEnter（布尔）。缺省分别代表原生默认和排队。Session.SteerOnEnter 记录新建时的选择。普通固定模型发送沿用 Effort / EffortModel 临时偏好，AUTO 在分配后按模型读取发送时的配置。Dispatch 新增 editQueued（Target 为排队 ID，Text 为新正文）、moveQueued（Target 移到 Destination 当前的位置），只处理同会话 queued 项，沿用命令 ID 去重。例：Target=q2、Destination=q1 将第二条移到第一条的位置。Mock 同名命令用 sessionId、itemId、text 或 destination，desktop.composer 按 Agent 保存等价偏好。
+
+### PA-11 · Windows .224 Live 增量
+
+- `AssistantConfig` 增加 ReadRepository、ShareSnippets，旧配置均为 false。使用 SaveProjectWithAssistant 原子保存。更换 Agent、安装或模型时界面重置片段许可。
+- `QueryProjectEvidence(project, revision, question, draft)` 返回 Sources 和 Partial。来源带 Kind、Path、Line、Version，可带 Session、Message、Excerpt。草稿只做本机匹配。提问先检索，再由 AskProjectAssistant 按相同问题、修订及配置处理。缺少模型可用材料时返回本机来源。
+- `ResolveEvidence(project, revision, source)` 返回 Start 与 Lines。按受管目录、相对路径、摘要与行号复核。`PinProjectSource(project, revision, source, on)` 存取定位。ReadProjectAssistant 的 Activity 增加 Sources 与 Shared，后者为交给助手模型的仓库摘录数。
+- `Command.AssistantRefs` 携带 Revision 和去掉正文的 Sources。仅新建会话显式引用，本次发送正文包含用户预览的补充说明和相对路径。目标模型沿用当前选择，包括自动轮询。
+- `ReviewWorkspaces(project, revision)` 返回可核对的交集。AssistantView.Overlaps 与 AssistantBadge.Notices 分别供详情和会话使用。按需响应不自动调度。
+- `ActOnOverlap({Project,Revision,ID,Version,Target,Action,Text})` 处理 later、ignored、useful、incorrect 或原生 steer、enqueue、send。发送方向由当前能力与状态决定，成功返回目标会话 ID。变更后要求重新核对。模型不能调用此接口。

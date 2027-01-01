@@ -79,6 +79,7 @@ type Session struct {
 	Origin, LimitReason                                                                           string
 	Snapshots                                                                                     []Change
 	Imported, Promoted                                                                            bool
+	TreeBase                                                                                      string `json:",omitempty"`
 	Workspace, TreeKey, TaskBranch                                                                string
 	BatchID, TaskID                                                                               string
 	Planner                                                                                       bool
@@ -119,6 +120,8 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	coordination                                                *coordination
+	AssistantRefs                                               *DraftEvidence `json:",omitempty"`
 	analysis                                                    *assistantRun
 	follow                                                      *FollowUp
 	defaults                                                    map[string]string
@@ -316,6 +319,9 @@ func open(root string, programs []string) (*Service, error) {
 		}
 	}
 	s.loaded = true
+	for id, h := range s.helpers {
+		s.scheduleOverlap(id, h, 2*time.Second)
+	}
 	return s, nil
 }
 func (s *Service) load() error {

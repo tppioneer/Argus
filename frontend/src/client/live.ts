@@ -152,6 +152,7 @@ export type Intent =
   | 'close'
   | 'review'
 type Command = {
+  AssistantRefs?: { Revision:number; Sources: {Path:string;Kind:string;Line:number;Version:string}[] }
   References?: import('./extensions.js').ToolReference[]
   ClientStartMs?: number
   Destination?:string

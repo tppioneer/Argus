@@ -131,6 +131,9 @@ func (s *Service) createTree(a *session, x *Change) error {
 		return e
 	}
 	a.Workspace = target
+	if a.Isolated && a.TaskID == "" {
+		a.TreeBase = head
+	}
 	a.TreeKey = identity(target)
 	x.Branch = a.TaskBranch
 	if !a.validTree() {

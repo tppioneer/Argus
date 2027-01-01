@@ -19,9 +19,10 @@ CREATE INDEX assistant_recent ON assistant_activity(project,seq);
 `
 
 type AssistantConfig struct {
-	Enabled                     bool
-	Agent, Program, Model, Mode string
-	Revision                    int64
+	ReadRepository, ShareSnippets bool
+	Enabled                       bool
+	Agent, Program, Model, Mode   string
+	Revision                      int64
 }
 
 type AssistantOption struct {
@@ -110,6 +111,12 @@ func (s *Service) checkAssistant(c AssistantConfig) error {
 }
 
 func (s *Service) SaveProjectWithAssistant(id, token, name, icon string, c AssistantConfig) (string, error) {
+	if !c.Enabled {
+		c.ReadRepository = false
+	}
+	if !c.ReadRepository {
+		c.ShareSnippets = false
+	}
 	if err := s.checkAssistant(c); err != nil {
 		return "", err
 	}
@@ -117,6 +124,11 @@ func (s *Service) SaveProjectWithAssistant(id, token, name, icon string, c Assis
 }
 
 func saveHelper(tx *sql.Tx, id string, c AssistantConfig) error {
+	if !c.Enabled || !c.ReadRepository {
+		if _, err := tx.Exec("DELETE FROM assistant_activity WHERE project=? AND (id LIKE 'pin/%' OR id LIKE 'overlap/%')", id); err != nil {
+			return err
+		}
+	}
 	_, e := tx.Exec("INSERT OR REPLACE INTO project_assistants(project,data) VALUES(?,?)", id, string(encode(c)))
 	return e
 }

@@ -1,3 +1,4 @@
+import { ReuseHint, referenceNote, type DraftLinks } from './ReuseHint.js'
 import { ProjectAssistant, useHelperBadges } from './ProjectAssistant.js'
 import { useDirectory } from '../client/directory.js'
 import { codexReply } from '../client/codexReply.js'
@@ -541,6 +542,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           ? fixed || 'default'
           : 'auto'
   const program = session?.Program || installation?.Path || ''
+  const [assistantLinks, attachLinks] = useState<DraftLinks>()
+  const rev = badges[projectID]?.Revision || 0
+  const linkScope = JSON.stringify([key, rev, agentId, program, model])
+  const currentLinks = assistantLinks?.scope === linkScope ? assistantLinks : undefined
+  useEffect(() => {
+    attachLinks(undefined)
+  }, [linkScope])
   const features = installation?.Features
   const accessKey = JSON.stringify([key, agentId, program, isolated, catalog, bots, wb.page?.id])
   const [accessDraft, setAccessDraft] = useState({ key: '', override: false, mode: '' })
@@ -1024,9 +1032,21 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         checkConversation(key)
         setSendStage('正在准备续聊…')
       }
+      const added = action === 'new' && !hasCommand ? currentLinks : undefined
       const next = await livePort.dispatch(
         {
           ID: command,
+          AssistantRefs: added
+            ? {
+                Revision: added.Revision,
+                Sources: added.Sources.map(({ Kind, Path, Line, Version }) => ({
+                  Kind,
+                  Path,
+                  Line,
+                  Version,
+                })),
+              }
+            : undefined,
           ClientStartMs: action === 'send' || action === 'new' ? clientStart : undefined,
           References: include && refs.length ? [...refs] : undefined,
           ObservedSeq: session?.Seq,
@@ -1043,7 +1063,13 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
           Files:
             include && attachments.files.length ? await encodeFiles(attachments.files) : undefined,
           Session: id,
-          Text: include ? message : action === 'editQueued' ? value : '',
+          Text: include
+            ? added
+              ? message + '\n\n' + referenceNote(added)
+              : message
+            : action === 'editQueued'
+              ? value
+              : '',
           Destination: action === 'moveQueued' ? value : undefined,
           Target: target,
           Turn: session?.Turn ?? '',
@@ -1063,6 +1089,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       if (include) {
         refs.splice(0)
         refreshRefs((n) => n + 1)
+        attachLinks(undefined)
         draft.set('')
         attachments.clear()
         memory.positions.delete(key)
@@ -1825,6 +1852,25 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                   edit={async (target, text) => !!(await submit('editQueued', target, text))}
                   move={(target, to) => void submit('moveQueued', target, to)}
                 />
+                {id && badges[projectID]?.Notices?.[id] && (
+                  <div className="ev-hint ev-warning">
+                    <span>两段会话改到了同一处　{badges[projectID]?.Notices?.[id]}</span>
+                    <button onClick={() => openHelper(projectID)}>查看重叠</button>
+                  </div>
+                )}
+                {!id && !hasCommand && rev > 0 && (
+                  <ReuseHint
+                    key={linkScope}
+                    id={projectID}
+                    rev={rev}
+                    scope={linkScope}
+                    draft={draft}
+                    links={currentLinks}
+                    set={attachLinks}
+                    recipient={agentLabel + ' · ' + model}
+                    input={input}
+                  />
+                )}
                 <section className="composer" {...attachments.events}>
                   {attachments.tray}
                   <ReferenceInput

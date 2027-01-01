@@ -85,6 +85,12 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 		return "", unavailable
 	}
 	a := s.sessions[c.Session]
+	if err := s.checkDraftEvidence(c); err != nil {
+		return "", err
+	}
+	if c.coordination != nil && !s.validCoordination(a, c) {
+		return "", assistantStale
+	}
 	if c.follow != nil {
 		if _, err := s.confirmFollow(*c.follow); err != nil {
 			return "", err
