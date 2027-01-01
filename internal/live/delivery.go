@@ -541,3 +541,12 @@ func (s *Service) GitPrompt(branch string, p GitPlan) (string, error) {
 	}
 	return gitPrompt(branch, p), nil
 }
+func remoteHead(dir, branch string) (string, error) {
+	ref := "refs/heads/" + branch
+	raw, err := gitAt(dir, "ls-remote", "--heads", "origin", ref)
+	sha, name, ok := strings.Cut(raw, "\t")
+	if err != nil || !ok || name != ref || !objectID.MatchString(sha) {
+		return "", stale
+	}
+	return sha, nil
+}

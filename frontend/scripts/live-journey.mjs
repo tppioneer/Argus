@@ -37,7 +37,6 @@ async function verifyBotMenu(page, capture, withHistory) {
     (await buttons.allTextContents()).map((name) => name.trim().split(' · ')[0]),
     [
       '子会话收纳',
-      '事件跟进',
       'Bot 模型设置',
       '主控 MCP 工具',
       '工具调用记录',

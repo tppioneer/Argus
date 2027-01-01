@@ -113,15 +113,6 @@ func (p producer) accept(db *sql.DB, events []sourceEvent, bindings []string, fr
 		if err != nil {
 			return nil, err
 		}
-		if ack.Status == "accepted" && len(bindings) == 1 && bindings[0] == "observe" {
-			v, e1 := loadEventSource(tx, p.instance)
-			if e1 != nil || !v.Enabled || v.Account != p.account {
-				return nil, stale
-			}
-			if e1 = routeObserved(tx, v, ack.Receipt, e); e1 != nil {
-				return nil, e1
-			}
-		}
 		acks = append(acks, ack)
 	}
 	if to != "" || from != "" {

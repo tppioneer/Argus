@@ -199,3 +199,20 @@ func migrateTickets(tx *sql.Tx) error {
 	}
 	return nil
 }
+
+func readTicketTask(db dbReader, id string) (Batch, Task, error) {
+	var batch, task, bot, project string
+	err := db.QueryRow("SELECT batch,task,bot,project FROM bot_tickets WHERE id=?", id).Scan(&batch, &task, &bot, &project)
+	if err != nil {
+		return Batch{}, Task{}, err
+	}
+	b, err := batchFrom(db, batch)
+	if err == nil && b.BotID == bot && b.ProjectID == project {
+		for _, t := range b.Tasks {
+			if t.ID == task && t.Ticket != nil && t.Ticket.ID == id {
+				return b, t, nil
+			}
+		}
+	}
+	return Batch{}, Task{}, stale
+}
