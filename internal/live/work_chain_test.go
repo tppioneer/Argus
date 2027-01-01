@@ -202,5 +202,13 @@ func TestWorkEndToEndFixture(t *testing.T) {
 	if updated.Tasks[0].Ticket.State != "completed" {
 		t.Fatal("goal not complete")
 	}
+	s.mu.Unlock()
+	projection, err := s.BotBatches(bot.ID)
+	s.mu.Lock()
+	check(err)
+	progress := projection[0].WorkProgress
+	if progress == nil || progress.Confirmed != 1 || progress.Comments != 1 || progress.Comment != "统一改成43" {
+		t.Fatal("missing review evidence", progress)
+	}
 	t.Log("same ticket, same session, verified two commits, one reply and readback, closed with platform evidence", time.Since(start))
 }

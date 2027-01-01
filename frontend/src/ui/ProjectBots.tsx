@@ -74,6 +74,22 @@ type Props = {
   folder: () => void
 }
 const icons = { 任务: ListChecks, 分析: Search, 资料: FileText }
+function ExecutionRecord({
+  collapsed,
+  children,
+}: {
+  collapsed: boolean
+  children: React.ReactNode
+}) {
+  if (!collapsed) return <>{children}</>
+  return (
+    <details className="work-details">
+      <summary>执行记录与任务操作</summary>
+      {children}
+    </details>
+  )
+}
+
 export function ProjectBots(props: Props) {
   const host = useBotPort()
   const { visible, projects, initial, programs, folder } = props
@@ -622,6 +638,11 @@ export function ProjectBots(props: Props) {
       ? '所选子 Agent 不可用，请重新选择。'
       : ''
   const activity = activeWork && activeWork.Topic === thread ? activeWork : undefined
+  const detailsOnly =
+    !!batch?.Claim &&
+    ['running', 'done'].includes(batch.State) &&
+    batch.Tasks?.length === 1 &&
+    ['ready', 'running', 'verified', 'analyzed'].includes(batch.Tasks[0]!.State)
   const chatting = !!batch || !!conversation?.Messages?.length
   const send = () => {
     const text = draft.read()
@@ -1007,7 +1028,8 @@ export function ProjectBots(props: Props) {
                       {bot.Name}
                     </strong>
                     {batch.Tasks?.length &&
-                    (['running', 'paused'].includes(batch.State) ||
+                    (batch.Claim ||
+                      ['running', 'paused'].includes(batch.State) ||
                       batch.Tasks.some((t) => t.Ticket?.Goal === 'merge')) ? (
                       <WorkCard
                         batch={batch}
@@ -1016,45 +1038,47 @@ export function ProjectBots(props: Props) {
                         open={() => panel('项目任务')}
                       />
                     ) : null}
-                    <BotPlan
-                      selection={selection}
-                      hasSummary={
-                        !!conversation?.Messages?.some(
-                          (m) => m.Kind === 'summary' && m.Ref === batch.ID,
-                        )
-                      }
-                      sessions={props.sessions}
-                      control={control}
-                      visit={(sid) => props.pick(batch.ProjectID, sid)}
-                      key={batch.ID + batch.Version}
-                      batch={batch}
-                      root={project?.Directory ?? ''}
-                      busy={busy}
-                      candidates={programs.length ? ['codex', ...candidate] : candidate}
-                      approve={(
-                        Mode,
-                        Target,
-                        Scope,
-                        Workers,
-                        Deferred,
-                        Start,
-                        SyncTarget,
-                        BranchPattern,
-                      ) =>
-                        action('ApprovePlan', {
-                          SyncTarget,
-                          BranchPattern,
-                          BatchID: batch.ID,
-                          Revision: batch.Revision,
+                    <ExecutionRecord key={batch.ID} collapsed={!!detailsOnly}>
+                      <BotPlan
+                        selection={selection}
+                        hasSummary={
+                          !!conversation?.Messages?.some(
+                            (m) => m.Kind === 'summary' && m.Ref === batch.ID,
+                          )
+                        }
+                        sessions={props.sessions}
+                        control={control}
+                        visit={(sid) => props.pick(batch.ProjectID, sid)}
+                        key={batch.ID + batch.Version}
+                        batch={batch}
+                        root={project?.Directory ?? ''}
+                        busy={busy}
+                        candidates={programs.length ? ['codex', ...candidate] : candidate}
+                        approve={(
                           Mode,
                           Target,
                           Scope,
                           Workers,
                           Deferred,
                           Start,
-                        })
-                      }
-                    />
+                          SyncTarget,
+                          BranchPattern,
+                        ) =>
+                          action('ApprovePlan', {
+                            SyncTarget,
+                            BranchPattern,
+                            BatchID: batch.ID,
+                            Revision: batch.Revision,
+                            Mode,
+                            Target,
+                            Scope,
+                            Workers,
+                            Deferred,
+                            Start,
+                          })
+                        }
+                      />
+                    </ExecutionRecord>
                   </div>
                 )}
               </BotTranscript>

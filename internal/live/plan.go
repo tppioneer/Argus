@@ -49,7 +49,8 @@ type Task struct {
 	Checks                                                []string
 }
 type Batch struct {
-	Claim                                                                                      string `json:",omitempty"`
+	WorkProgress                                                                               *WorkProgress `json:",omitempty"`
+	Claim                                                                                      string        `json:",omitempty"`
 	workerPreference                                                                           string
 	SyncTarget                                                                                 bool   `json:",omitempty"`
 	BranchPattern                                                                              string `json:",omitempty"`
@@ -218,6 +219,9 @@ func (s *Service) BotBatches(bot string) ([]Batch, error) {
 		}
 	}
 	s.taskProjection(out)
+	if err := s.projectWorkProgress(bot, out); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 

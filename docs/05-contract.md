@@ -1092,3 +1092,7 @@ AgentPreferences.Products 按产品增加可选 Efforts（模型 ID 到原生档
 
 - WorkspaceChanges(after, open) 复用 Snapshot 结构。当前会话支持原有 Patch，切换 open 时须以 after = -1 重新读取。后台会话示例 `{"SummaryOnly":true,"MessageCount":2000,"Messages":[]}`。完整 Snapshot、ReadEvents、ReadChanges 契约保持不变。SearchWorkspaceMessages(project, query) 返回本项目正文命中的本地会话 ID。展开 Bot 已分析的任务时，WorkspaceReply(id, execution) 只返回指定会话中该次执行最后一条已完成的助手回复，收起即释放。
 - 宿主事件 argus:performance 携带临时采样序号和详细开关。序号 0 表示停用。页面通过 performance.Service.PageSample(serial, page) 只回传数值与流式状态，例如 `{"LoadedMessages":2000,"MountedMessages":20,"BackgroundSessions":3,"CachedMessages":0,"Streaming":false,"Switched":1,"HistoryLoads":0}`。Detailed 模式的 Detail 字段与导出见[性能诊断](162-windows-performance.md)。
+
+#### BAW-12 · 单据卡片的检视进度
+
+BotBatches 读取已有 Claim 和单张 Ticket 时，可返回只读 WorkProgress。按单据和最新一轮检视取意见条数 Comments、首条文本摘要 Comment、阶段 State，并以该轮、MR、提交号逐项核对已回读的回复数 Confirmed 和待核对数 Unconfirmed。只在查询结果附加，不参与授权、任务签名或新一轮指派。平台等待、原会话复验、更新原分支、已回读、已合入分别呈现。只有 Ticket 完成且目标为 merge 时才显示已合入。不得把等待平台检视计作需要用户操作。

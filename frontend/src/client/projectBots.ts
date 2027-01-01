@@ -133,6 +133,14 @@ export type BotTask = {
   Checks: string[]
 }
 export type Batch = {
+  Claim?: string
+  WorkProgress?: {
+    State: string
+    Comment: string
+    Comments: number
+    Confirmed: number
+    Unconfirmed: number
+  }
   Contract?: number
   Preview?: string[]
   Active?: number

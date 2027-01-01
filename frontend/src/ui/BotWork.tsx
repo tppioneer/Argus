@@ -395,6 +395,8 @@ export function WorkCard({
   open: (id?: string) => void
   limit: number
 }) {
+  if (batch.Claim && batch.Tasks?.length === 1)
+    return <ClaimCard batch={batch} project={project} open={open} />
   const tasks = batch.Tasks || []
   const running = tasks.filter((t) => t.State === 'running' && !t.QueuePosition).length
   const queued = tasks.filter(
@@ -462,6 +464,145 @@ export function WorkCard({
         <ShieldCheck size={14} />
         {batch.Mode === 'read' ? '仅本批次，不修改代码或提交 MR。' : '按本次确认的工作范围执行。'}
         <button onClick={() => open()}>项目任务 ›</button>
+      </footer>
+    </section>
+  )
+}
+
+function ClaimCard({
+  batch,
+  project,
+  open,
+}: {
+  batch: Batch
+  project: string
+  open: (id?: string) => void
+}) {
+  const task = batch.Tasks![0]!
+  const ticket = task.Ticket
+  const progress = batch.WorkProgress
+  const review = task.Review
+  const merged = ticket?.Goal === 'merge' && ticket.State === 'completed'
+  const delivered = review?.Delivery === 'done' && review.MR ? review : undefined
+  const validated =
+    !!review?.Result && review.Result === task.ResultID && review.Validation === 'passed'
+  const active = task.State === 'running' && !task.QueuePosition
+  const queued = task.State === 'ready' || !!task.QueuePosition
+  const manual =
+    progress?.State === 'review' || progress?.State === 'unknown' || !!progress?.Unconfirmed
+  const following = delivered && ticket?.Goal === 'merge' && !merged
+  function currentStage() {
+    if (merged) return '已合入'
+    if (manual) return '待核对'
+    if (batch.State === 'paused') return '已暂停'
+    if (queued) return '已接单'
+    if (active) {
+      if (progress) return '复验中'
+      return task.Mode === 'read' ? '分析中' : '修复中'
+    }
+    if (task.State === 'decision' || task.State === 'needs_review') return taskState(task)
+    if (following) {
+      if (progress?.State === 'queued') return '待复验'
+      if (progress?.State === 'done' && progress.Confirmed < progress.Comments) return '回复中'
+      return '等待检视'
+    }
+    return ticket?.State === 'completed' ? '已完成' : taskState(task)
+  }
+  const stage = currentStage()
+  const edits = new Set(
+    task.Evidence?.filter(
+      (e) => e.ExecutionID === task.ExecutionID && e.Tool === 'repo_edit' && e.Path,
+    ).map((e) => e.Path),
+  )
+  const metadata = [project, batch.Target, agentNames[task.Agent] || task.Agent]
+    .filter(Boolean)
+    .join('　·　')
+  return (
+    <section className="work-card work-claim">
+      <header>
+        <Layers size={19} />
+        <div>
+          <strong>{task.Title}</strong>
+          <small>{metadata}</small>
+        </div>
+        <em data-state={merged ? '已完成' : stage}>{stage}</em>
+      </header>
+      <div className="claim-body">
+        {progress && (
+          <div className="claim-comment">
+            <strong>检视意见 · {progress.Comments} 条</strong>
+            {progress.Comment}
+          </div>
+        )}
+        {active || queued ? (
+          <div>
+            {active ? <LoaderCircle size={16} /> : <Clock3 size={16} />}
+            {queued
+              ? '等待空闲执行名额'
+              : progress
+                ? '原子会话继续修复并复验'
+                : task.Mode === 'read'
+                  ? '子 Agent 正在只读分析'
+                  : '子 Agent 正在独立工作树中处理'}
+          </div>
+        ) : null}
+        {edits.size > 0 && (
+          <div>
+            <FolderGit2 size={16} />
+            本轮修改 {edits.size} 个文件
+          </div>
+        )}
+        {validated && (
+          <div>
+            <CheckCircle2 size={16} />
+            项目验证通过
+          </div>
+        )}
+        {delivered && (
+          <div>
+            <CheckCircle2 size={16} />
+            <span>
+              {progress && progress.State === 'done' ? '已更新原分支' : '已创建 MR'}　{delivered.MR}
+            </span>
+            <code>{delivered.Commit?.slice(0, 8)}</code>
+          </div>
+        )}
+        {progress && progress.Confirmed > 0 && (
+          <div>
+            <CheckCircle2 size={16} />
+            检视回复已回读　{progress.Confirmed} / {progress.Comments}
+          </div>
+        )}
+        {merged && (
+          <div>
+            <CheckCircle2 size={16} />
+            平台已确认合入 {batch.Target}
+          </div>
+        )}
+        {manual && (
+          <div>
+            <Clock3 size={16} />
+            请核对检视处理结果，尚未确认的操作不会自动重发。
+          </div>
+        )}
+        {!active && !queued && !delivered && !manual && (
+          <div>{ticket?.Waiting || task.Summary || task.Checks?.[0] || stage}</div>
+        )}
+      </div>
+      <footer>
+        <ShieldCheck size={14} />
+        <span>
+          {merged
+            ? '未关闭原问题单。'
+            : following && !manual
+              ? '继续跟进该 MR，不自动合入。'
+              : task.Mode === 'read'
+                ? '仅分析，不修改代码。'
+                : task.Mode === 'mr'
+                  ? '验证通过后按授权交付 MR。'
+                  : '仅在独立工作树中修复与验证。'}
+        </span>
+        <button onClick={() => open(task.SessionID)}>项目任务 ›</button>
       </footer>
     </section>
   )
