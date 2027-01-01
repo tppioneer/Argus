@@ -16,6 +16,8 @@ CREATE TABLE bot_actions(id TEXT PRIMARY KEY, ticket TEXT NOT NULL, binding TEXT
 `
 
 type BotSubscription struct {
+	Worker, Program, Assignee, RepoKey                               string
+	BotRevision                                                      int
 	Auto, Scope, Head, Branch, Target                                string
 	Budget                                                           int
 	Since                                                            int64
@@ -24,6 +26,8 @@ type BotSubscription struct {
 	Active                                                           bool
 }
 type Observation struct {
+	Effects                                                           []EffectReceipt
+	Kind                                                              string
 	Receipt, State, Reason, Chosen, Title, Resource, Ticket, Instance string
 	Options                                                           []string
 }
@@ -33,6 +37,31 @@ type BotObservation struct {
 }
 
 func (s *Service) SaveObservation(x BotSubscription) (BotSubscription, error) {
+	x.Program, x.RepoKey = "", ""
+	if x.Auto == "new" && x.Active && x.Worker == "codex" {
+		if s.catalog != nil {
+			for _, i := range s.catalog.Preferred(func(id string) bool { return id == "codex" }) {
+				if i.Usable() {
+					x.Program = i.Path
+					break
+				}
+			}
+		}
+	} else if x.Auto == "new" && x.Active {
+		installs, err := s.workerPrograms(func(id string) bool { return id == x.Worker })
+		if err != nil {
+			return x, err
+		}
+		for _, a := range installs {
+			if a.Agent == x.Worker {
+				x.Program = a.Path
+				break
+			}
+		}
+		if x.Program == "" {
+			return x, stale
+		}
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || s.broken || len(encode(x)) > 4096 || x.Priority < 0 || x.Priority > 100 {
@@ -41,6 +70,19 @@ func (s *Service) SaveObservation(x BotSubscription) (BotSubscription, error) {
 	b, err := s.bot(x.Bot)
 	if err != nil || b.ProjectID != x.Project {
 		return x, stale
+	}
+	if x.Auto == "new" && x.Active {
+		if x.Worker == "codex" && b.hostID() == "codex" {
+			x.Program = b.Program
+		}
+		if b.Revision != x.BotRevision {
+			return x, stale
+		}
+		p, err := s.botProject(b.ProjectID)
+		if err != nil {
+			return x, err
+		}
+		x.RepoKey = digest(encode([]string{p.ID, p.key, p.Directory}))
 	}
 	v, e := loadEventSource(s.db, x.Instance)
 	if x.Active && (e != nil || !v.Enabled || v.Revision != x.SourceRevision) {
@@ -121,6 +163,16 @@ func chooseSubscription(rules []BotSubscription) (string, string) {
 }
 
 func routeObserved(tx *sql.Tx, v EventSource, receipt string, e sourceEvent) error {
+	if e.Parent != "" {
+		var n int
+		if err := tx.QueryRow("SELECT count(*) FROM bot_effects a JOIN bot_incoming i ON a.receipt=i.receipt WHERE i.instance=? AND i.account=? AND (a.id=? OR json_extract(a.data,'$.Proof')=?) AND json_extract(a.data,'$.Resource')=?", v.Instance, v.Account, e.Parent, e.Parent, e.Resource).Scan(&n); err != nil {
+			return err
+		}
+		if n > 0 {
+			_, err := tx.Exec("UPDATE bot_routes SET state='echo',reason='写入回声' WHERE receipt=?", receipt)
+			return err
+		}
+	}
 	rows, err := tx.Query(`SELECT s.data FROM bot_subscriptions s JOIN bot_incoming i ON i.instance=s.instance
  JOIN project_bots b ON s.bot=b.id JOIN bot_conversations c ON c.id=json_extract(s.data,'$.Topic') AND c.bot=b.id
  WHERE i.receipt=? AND i.seq>s.watermark AND s.active=1 AND c.removed=0 AND coalesce(json_extract(b.data,'$.Removed'),0)=0 ORDER BY s.id`, receipt)
@@ -135,7 +187,7 @@ func routeObserved(tx *sql.Tx, v EventSource, receipt string, e sourceEvent) err
 			rows.Close()
 			return stale
 		}
-		if x.SourceRevision != v.Revision || x.Actor != "" && x.Actor != e.Actor || x.Repo != "" && x.Repo != e.Repo || x.Resource != "" && x.Resource != e.Resource {
+		if x.Auto == "new" && x.Assignee != e.Assignee || x.SourceRevision != v.Revision || x.Actor != "" && x.Actor != e.Actor || x.Repo != "" && x.Repo != e.Repo || x.Resource != "" && x.Resource != e.Resource {
 			continue
 		}
 		eligible = append(eligible, x)
@@ -174,6 +226,15 @@ func routeObserved(tx *sql.Tx, v EventSource, receipt string, e sourceEvent) err
 		}
 	}
 	var options []string
+	for _, x := range matches {
+		if x.ID == chosen && x.Auto == "new" {
+			why, err = acceptAssignment(tx, x, v, e, receipt)
+			if err != nil {
+				return err
+			}
+
+		}
+	}
 	for _, x := range eligible {
 		reason := why
 		if x.ID != chosen && state != "conflict" {
@@ -241,11 +302,34 @@ func (s *Service) BotObservations(bot string) (BotObservation, error) {
 			continue
 		}
 		seen[x.Receipt] = true
+		x.Kind = e.Type
 		x.Title = shortToolText(e.Summary, 140)
 		x.Resource = e.Resource
 		view.Recent = append(view.Recent, x)
 	}
-	return view, rows.Err()
+	if err = rows.Err(); err != nil {
+		return view, err
+	}
+	rows.Close()
+	effects, err := s.db.Query("SELECT e.data FROM bot_effects e JOIN bot_tickets t ON e.ticket=t.id WHERE t.bot=? ORDER BY e.rowid DESC LIMIT 300", bot)
+	if err != nil {
+		return view, err
+	}
+	defer effects.Close()
+	for effects.Next() {
+		var raw []byte
+		var effect EffectReceipt
+		if effects.Scan(&raw) != nil || json.Unmarshal(raw, &effect) != nil {
+			return view, stale
+		}
+		for j, r := range view.Recent {
+			if r.Receipt == effect.Receipt {
+				view.Recent[j].Effects = append(r.Effects, effect)
+				break
+			}
+		}
+	}
+	return view, effects.Err()
 }
 
 type ObservationChoice struct{ ID, Name string }

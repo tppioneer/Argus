@@ -25,6 +25,8 @@ type GitScope struct {
 	Last                                                            *GitReceipt
 }
 type GitReceipt struct {
+	RecheckTarget                                                  string      `json:",omitempty"`
+	RecheckBase                                                    string      `json:",omitempty"`
 	Verification                                                   *WorkerFact `json:",omitempty"`
 	Files                                                          string
 	Plan                                                           GitPlan
@@ -374,6 +376,9 @@ func (s *Service) finishDelivery(a *session, r GitReceipt, stage, note string) {
 var mrLink = regexp.MustCompile(`https?://[^\s<>"]+|![0-9]+`)
 
 func deliverGit(dir string, r *GitReceipt, message string, files []gitFile, save func(GitReceipt) bool) (string, string) {
+	return deliverGitChecked(dir, r, message, files, save, func() bool { return true })
+}
+func deliverGitChecked(dir string, r *GitReceipt, message string, files []gitFile, save func(GitReceipt) bool, allowed func() bool) (string, string) {
 	git := func(args ...string) (string, error) { return gitAt(dir, args...) }
 	current := func() bool { origin, _ := remoteInfo(dir); return branch(dir) == r.Branch && origin == r.Origin }
 	head := func() string { v, _ := git("rev-parse", "HEAD"); return v }
@@ -460,6 +465,13 @@ func deliverGit(dir string, r *GitReceipt, message string, files []gitFile, save
 	}
 	if r.Push == "" {
 		ref := "refs/heads/" + target
+		if r.RecheckTarget != "" {
+			expected, err := remoteHead(dir, r.Branch)
+			base, be := remoteHead(dir, r.RecheckTarget)
+			if err != nil || be != nil || expected != r.Head || base != r.RecheckBase || !allowed() {
+				return "stopped", "分支或授权已变化 · 未推送"
+			}
+		}
 		_, e := git("push", "origin", r.Commit+":"+ref)
 		actual, check := git("ls-remote", "--heads", "origin", ref)
 		if check != nil {

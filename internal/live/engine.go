@@ -63,6 +63,9 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			return "", missingAssistant
 		}
 	}
+	if batch != nil && !s.claimValid(*batch) {
+		return "", stale
+	}
 	if batch != nil && batch.controller != nil {
 		m := batch.controller
 		b, e := s.bot(m.bot)

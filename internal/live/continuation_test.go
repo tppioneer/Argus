@@ -1,7 +1,9 @@
 package live
 
 import (
-	"strings"
+	"io"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -30,10 +32,42 @@ func sampleInbox(t *testing.T) (*Service, EventSource, ProjectBot, string) {
 }
 func TestReviewContinuation(t *testing.T) {
 	s, v, bot, topic := sampleInbox(t)
-	sha := strings.Repeat("a", 40)
-	b := Batch{ID: uid(), ProjectID: bot.ProjectID, BotID: bot.ID, ConversationID: topic, State: "done", Contract: 1, Version: 1, Target: "main", Origin: "origin", Baseline: sha, Authorization: uid(), Sources: []string{"修复导出"}}
-	u := Task{ID: uid(), SessionID: uid(), ExecutionID: uid(), Mode: "mr", Title: "修复导出", Sources: []int{1}, Branch: "fix/export", State: "verified", Workspace: t.TempDir(), ResultID: "r", Review: &WorkerReview{Result: "r", Delivery: "done", Commit: sha, MR: "!12"}}
-	u.Lease = &TreeLease{Owner: u.ID, State: "ready"}
+	project, err := s.botProject(bot.ProjectID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo := project.Directory
+	git := func(args ...string) string {
+		r, err := gitAt(repo, args...)
+		if err != nil {
+			t.Fatal(args[0], err)
+		}
+		return r
+	}
+	remote := t.TempDir()
+	wt := filepath.Join(t.TempDir(), "work")
+	git("init", "-b", "main")
+	git("config", "user.name", "Argus")
+	git("config", "user.email", "test@example.invalid")
+	before, after := []byte("package export\n"), []byte("package export\n// Include last row.\n")
+	if err = os.WriteFile(filepath.Join(repo, "export.go"), before, 0600); err != nil {
+		t.Fatal(err)
+	}
+	git("add", "export.go")
+	git("commit", "-m", "Initial export")
+	git("init", "--bare", remote)
+	git("remote", "add", "origin", remote)
+	git("worktree", "add", "-b", "fix/export", wt)
+	git("push", "origin", "main", "fix/export")
+	sha := git("rev-parse", "HEAD")
+	origin, _ := remoteInfo(repo)
+	v.Mapping = &SourceMapping{Kind: "review", Service: SourceTool{Server: "sample"}}
+	if _, err = s.db.Exec("UPDATE event_sources SET manifest=? WHERE id=?", string(encode(v)), v.Instance); err != nil {
+		t.Fatal(err)
+	}
+	b := Batch{ID: uid(), ProjectID: bot.ProjectID, BotID: bot.ID, ConversationID: topic, State: "done", Contract: 1, Version: 1, Target: "main", Origin: origin, Baseline: sha, Authorization: uid(), Sources: []string{"修复导出"}}
+	u := Task{ID: uid(), SessionID: uid(), ExecutionID: uid(), Mode: "mr", Title: "修复导出", Sources: []int{1}, Branch: "fix/export", State: "verified", Workspace: wt, ResultID: "r", Review: &WorkerReview{Result: "r", Delivery: "done", Commit: sha, MR: "!12"}}
+	u.Lease = &TreeLease{Key: identity(wt), Owner: u.ID, State: "ready"}
 	b.grantTask(&u, []string{u.ID}, "card", uid())
 	b.Tasks = []Task{u}
 	if err := s.saveBatch(&b); err != nil {
@@ -54,9 +88,54 @@ func TestReviewContinuation(t *testing.T) {
 	if _, err = s.db.Exec("UPDATE bot_actions SET state='sending' WHERE id=?", id); err != nil {
 		t.Fatal(err)
 	}
-	a := &session{Session: Session{ID: u.SessionID, BatchID: b.ID, TaskID: u.ID}}
+	a := &session{Session: Session{Directory: repo, ProjectID: bot.ProjectID, Workspace: wt, TreeKey: identity(wt), TaskBranch: u.Branch, State: "ready", ID: u.SessionID, BatchID: b.ID, TaskID: u.ID}}
 	follow, err := s.linkAfterReply(a, uid(), id)
 	if err != nil || follow.Tasks[0].Continuation != id || follow.Tasks[0].Ticket.Goal != "merge" {
 		t.Fatal(err)
+	}
+
+	if err = s.saveBatch(follow); err != nil {
+		t.Fatal(err)
+	}
+	s.sessions[a.ID] = a
+	if err = os.WriteFile(filepath.Join(wt, "export.go"), after, 0600); err != nil {
+		t.Fatal(err)
+	}
+	hash, err := projectTar(wt, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	task := &follow.Tasks[0]
+	task.ScopeCount = 1
+	task.ResultID = "rechecked"
+	task.Attempt = follow.attempt(*task)
+	task.State = "verified"
+	task.Review = &WorkerReview{Result: task.ResultID, Validation: "passed", Delivery: "none"}
+	task.Evidence = []WorkerFact{{ExecutionID: task.ExecutionID, Tool: "repo_edit", Path: "export.go", Before: digest(before), After: digest(after)}, {ExecutionID: task.ExecutionID, Tool: "repo_test", Image: "sample", Snapshot: hash}}
+	follow.State = "done"
+	if err = s.saveBatch(follow); err != nil {
+		t.Fatal(err)
+	}
+	var receipt string
+	if err = s.db.QueryRow("SELECT receipt FROM bot_actions WHERE id=? AND state='verified'", id).Scan(&receipt); err != nil {
+		t.Fatal(err)
+	}
+	q := EffectRequest{Ticket: x.Ticket, Receipt: receipt, Kind: "push"}
+	preview, err := s.ApplyBotEffect(q)
+	if err != nil {
+		t.Fatal("preview", err)
+	}
+	q.Token = preview.Token
+	proof, err := s.ApplyBotEffect(q)
+	if err != nil || proof.State != "done" || proof.After == sha {
+		t.Fatal("push", err, proof.Note)
+	}
+	tip, err := remoteHead(wt, u.Branch)
+	if err != nil || tip != proof.After {
+		t.Fatal("readback", err)
+	}
+	view, err := s.BotObservations(bot.ID)
+	if err != nil || len(view.Recent) != 1 || len(view.Recent[0].Effects) != 1 || view.Recent[0].Effects[0].Proof != tip {
+		t.Fatal("receipt", err)
 	}
 }

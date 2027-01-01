@@ -49,6 +49,7 @@ type Task struct {
 	Checks                                                []string
 }
 type Batch struct {
+	Claim                                                                                      string `json:",omitempty"`
 	workerPreference                                                                           string
 	SyncTarget                                                                                 bool   `json:",omitempty"`
 	BranchPattern                                                                              string `json:",omitempty"`

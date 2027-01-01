@@ -28,7 +28,7 @@ const sample = (mr = false) =>
               branch: 'sourceBranch',
               target: 'targetBranch',
             }
-          : {}),
+          : { assignee: 'assignee.id', repo: 'repositoryId' }),
       },
     },
     null,
