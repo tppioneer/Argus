@@ -239,3 +239,51 @@ func (s *Service) SearchCatalog(query string) ([]CatalogHit, error) {
 func projectIcon(icon string) bool {
 	return slices.Contains([]string{"orbit", "nova", "copy", "pixel", "slate", "folder"}, icon)
 }
+
+// SearchWorkspaceMessages does not copy background transcripts into the webview.
+func (s *Service) SearchWorkspaceMessages(project, query string) ([]string, error) {
+	q := strings.ToLower(strings.TrimSpace(query))
+	matches := []string{}
+	if q == "" {
+		return matches, nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.broken {
+		return nil, unavailable
+	}
+	for _, a := range s.sessions {
+		owner := a.ListProjectID
+		if owner == "" || s.projectRemoved(owner) {
+			owner = a.ProjectID
+		}
+		if owner != project || a.Archived || a.Detached || a.Planner || s.projectRemoved(a.ProjectID) {
+			continue
+		}
+		for i := range a.Items {
+			if strings.Contains(strings.ToLower(a.Items[i].Text), q) {
+				matches = append(matches, a.ID)
+				break
+			}
+		}
+	}
+	return matches, nil
+}
+
+// WorkspaceReply reads a single completed answer for an expanded task.
+// Bringing the entire source session into the renderer would defeat summaries.
+func (s *Service) WorkspaceReply(id, execution string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a := s.sessions[id]
+	if s.closed || s.broken || a == nil || a.Planner || a.Detached || s.projectRemoved(a.ProjectID) || execution == "" {
+		return "", unavailable
+	}
+	for i := len(a.Items) - 1; i >= 0; i-- {
+		m := &a.Items[i]
+		if m.ExecutionID == execution && m.Role == "assistant" && m.State == "complete" {
+			return m.Text, nil
+		}
+	}
+	return "", unavailable
+}

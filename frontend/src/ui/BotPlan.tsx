@@ -5,7 +5,7 @@ import { IntegrationPanel, TestResults } from './Verification.js'
 import { Branches } from './GitDelivery.js'
 import { useState, useEffect, useLayoutEffect } from 'react'
 import { LiveReply } from './LiveReply.js'
-import { type Batch } from '../client/projectBots.js'
+import { type Batch, type BotTask } from '../client/projectBots.js'
 import { Dialog } from './Controls.js'
 import { Dropdown } from './Dropdown.js'
 type DeliveryDefaults = {
@@ -94,17 +94,7 @@ export function BotPlan({
   const [limit, setMode] = useState(defaultMode)
   const mode = onlyRead ? 'read' : limit
   const byId = new Map(sessions.map((s) => [s.ID, s]))
-  function body(t: (typeof items)[number]) {
-    if (t.State === 'analyzed') {
-      const messages = byId.get(t.SessionID)?.Messages ?? []
-      for (let i = messages.length - 1; i >= 0; i--) {
-        const m = messages[i]
-        if (m?.ExecutionID === t.ExecutionID && m.Role === 'assistant' && m.State === 'complete')
-          return m.Text
-      }
-    }
-    return t.Summary
-  }
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [scope, setScope] = useState<{
     Remote: string
     Root: string
@@ -373,6 +363,11 @@ export function BotPlan({
             className="bot-task"
             data-state={postponed.includes(task.ID) ? 'deferred' : task.State}
             key={task.ID}
+            onToggle={(event) => {
+              if (event.target !== event.currentTarget) return
+              const open = event.currentTarget.open
+              setExpanded((old) => ({ ...old, [task.ID]: open }))
+            }}
             open={task.State === 'unavailable' || !!task.QueuePosition || undefined}
           >
             <summary>
@@ -591,7 +586,14 @@ export function BotPlan({
                 ))}
               </details>
             )}
-            {body(task) && <LiveReply text={body(task)} visit={() => visit(task.SessionID)} />}
+            {expanded[task.ID] && (
+              <TaskReply
+                key={task.SessionID + '/' + task.ExecutionID}
+                task={task}
+                session={byId.get(task.SessionID)}
+                visit={visit}
+              />
+            )}
             {task.Question && (
               <p>
                 {task.Question} · {task.Rule?.Answers?.rule ?? '待决定'}
@@ -833,4 +835,36 @@ export function BotPlan({
       )}
     </section>
   )
+}
+
+// Collapsing the task releases its Markdown subtree and the fetched answer.
+function TaskReply({ task, session, visit }: {
+  task: BotTask
+  session?: import('../client/live.js').LiveSession
+  visit: (id: string) => void
+}) {
+  const host = useBotPort()
+  const [answer, setAnswer] = useState<string>()
+  const { SessionID, ExecutionID, State } = task
+  const fetchReply = State === 'analyzed' && !!session?.SummaryOnly && !!ExecutionID
+  useEffect(() => {
+    if (!fetchReply) return
+    let active = true
+    host<string>('WorkspaceReply', SessionID, ExecutionID)
+      .then((text) => { if (active) setAnswer(text) })
+      .catch(() => { if (active) setAnswer('') })
+    return () => { active = false }
+  }, [host, SessionID, ExecutionID, fetchReply])
+  if (fetchReply && answer === undefined) return <small role="status">正在读取回复…</small>
+  let text = (fetchReply && answer) || task.Summary
+  if (State === 'analyzed' && session?.Messages) {
+    for (let i = session.Messages.length - 1; i >= 0; i--) {
+      const m = session.Messages[i]!
+      if (m.ExecutionID === ExecutionID && m.Role === 'assistant' && m.State === 'complete') {
+        text = m.Text
+        break
+      }
+    }
+  }
+  return text ? <LiveReply text={text} visit={() => visit(SessionID)} /> : null
 }

@@ -129,6 +129,8 @@ export type LiveSession = {
   State: string
   Notice: string
   Paused: boolean
+  SummaryOnly?: boolean
+  MessageCount?: number
   Messages: LiveItem[] | null
   Queue: LiveItem[] | null
 }
@@ -182,11 +184,18 @@ type Command = {
 function call<T>(method: string, ...args: unknown[]) {
   return window.wails.Call.ByName<T>('argus.local/desktop/internal/live.Service.' + method, ...args)
 }
+// The desktop owns one live workspace subscription. Direct refreshes use its current projection.
+let focusedSession = ''
 export const livePort = {
   setAccess: (id: string, seq: number, mode: string) =>
     call<void>('SetSessionAccess', id, seq, mode),
   async snapshot() {
-    const snap = await call<Snapshot>('Snapshot')
+    let current: string
+    let snap: Snapshot
+    do {
+      current = focusedSession
+      snap = await call<Snapshot>('WorkspaceChanges', -1, current)
+    } while (current !== focusedSession)
     return { ...snap, Sessions: snap.Sessions.filter((s) => !s.Detached) }
   },
   choose: () => call<{ Token: string; Directory: string }>('PickProjectDirectory'),
@@ -211,7 +220,8 @@ export const livePort = {
     }
   },
   // A single reader pulls changes in order, even on a slow WebView.
-  subscribe(update: (data: Snapshot) => void, failed: () => void) {
+  subscribe(update: (data: Snapshot) => void, failed: () => void, focus: string) {
+    focusedSession = focus
     let timer = 0,
       closed = false,
       cursor = -1,
@@ -253,7 +263,7 @@ export const livePort = {
       reading = true
       try {
         let snap =
-          cursor < 0 ? await livePort.snapshot() : await call<Snapshot>('ReadChanges', cursor)
+          cursor < 0 ? await livePort.snapshot() : await call<Snapshot>('WorkspaceChanges', cursor, focus)
         if (closed) return
         let batch = merge(snap)
         // Project membership may change without any message event. A fresh
@@ -291,6 +301,7 @@ export const livePort = {
     wake()
     return () => {
       closed = true
+      focusedSession = ''
       off?.()
       window.clearTimeout(timer)
     }

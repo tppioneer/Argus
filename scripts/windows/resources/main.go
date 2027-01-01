@@ -2,6 +2,8 @@
 package main
 
 import (
+	"argus.local/desktop/internal/product"
+
 	"bytes"
 	"debug/pe"
 	"flag"
@@ -77,9 +79,9 @@ func main() {
 	var v version.Info
 	v.Flags.Prerelease = true
 	check(v.Set(version.LangDefault, version.ProductName, "Argus"))
-	check(v.Set(version.LangDefault, version.FileDescription, "Argus Windows Codex"))
-	check(v.Set(version.LangDefault, version.FileVersion, "0.6.0.243"))
-	check(v.Set(version.LangDefault, version.ProductVersion, "0.6.0.243"))
+	check(v.Set(version.LangDefault, version.FileDescription, "Argus"))
+	check(v.Set(version.LangDefault, version.FileVersion, product.Version))
+	check(v.Set(version.LangDefault, version.ProductVersion, product.Version))
 	check(v.Set(version.LangDefault, version.OriginalFilename, "Argus.exe"))
 	res.SetVersionInfo(v)
 	var object bytes.Buffer

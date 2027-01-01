@@ -51,7 +51,7 @@ export function useAttention(
         const project = snapshot.Projects.find((p) => p.ID === s.ProjectID)?.Name || 'Argus'
         // An automatically generated title can be a verbatim user prompt.
         const source = s.Messages?.find((m) => m.Role === 'user')?.Text
-        const title = source?.startsWith(s.Title) ? '会话 · ' + s.Installation.Agent : s.Title
+        const title = s.SummaryOnly || source?.startsWith(s.Title) ? '会话 · ' + s.Installation.Agent : s.Title
         accept(d, project, title, seeded.current.sessions)
       }
     }

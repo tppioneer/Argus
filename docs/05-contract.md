@@ -1,5 +1,9 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+## PERF-01 · Windows 进程与性能诊断
+
+桌面 performance.Service.Control(action) 支持 status、enable、disable、detail、normal、open、export、clear。返回 Enabled 布尔值、DetailUntil 毫秒时间戳（普通模式为 0）、Warning 提示。示例 `{"Enabled":true,"DetailUntil":0,"Warning":""}`。导出只由原生保存窗口选择路径。见[设计与验收](162-windows-performance.md)。
+
 ## BEP · 规划中的宿主契约
 
 以下为设计约束，尚未生成 Wails 绑定。保留 BotBatches、ReadBotBoard、FollowBotTask 与 ResolveDecision 的既有入口。新增视图通过 BotPort 与设置服务注入，Mock 只使用样本。正式实现时逐项同步类型、样例及验证记录。
@@ -1063,3 +1067,8 @@ AgentPreferences.Products 按产品增加可选 Efforts（模型 ID 到原生档
 - `Command.AssistantRefs` 携带 Revision 和去掉正文的 Sources。仅新建会话显式引用，本次发送正文包含用户预览的补充说明和相对路径。目标模型沿用当前选择，包括自动轮询。
 - `ReviewWorkspaces(project, revision)` 返回可核对的交集。AssistantView.Overlaps 与 AssistantBadge.Notices 分别供详情和会话使用。按需响应不自动调度。
 - `ActOnOverlap({Project,Revision,ID,Version,Target,Action,Text})` 处理 later、ignored、useful、incorrect 或原生 steer、enqueue、send。发送方向由当前能力与状态决定，成功返回目标会话 ID。变更后要求重新核对。模型不能调用此接口。
+
+### PERF-01 · 普通会话与诊断采样
+
+- WorkspaceChanges(after, open) 复用 Snapshot 结构。当前会话支持原有 Patch，切换 open 时须以 after = -1 重新读取。后台会话示例 `{"SummaryOnly":true,"MessageCount":2000,"Messages":[]}`。完整 Snapshot、ReadEvents、ReadChanges 契约保持不变。SearchWorkspaceMessages(project, query) 返回本项目正文命中的本地会话 ID。展开 Bot 已分析的任务时，WorkspaceReply(id, execution) 只返回指定会话中该次执行最后一条已完成的助手回复，收起即释放。
+- 宿主事件 argus:performance 携带临时采样序号和详细开关。序号 0 表示停用。页面通过 performance.Service.PageSample(serial, page) 只回传数值与流式状态，例如 `{"LoadedMessages":2000,"MountedMessages":20,"BackgroundSessions":3,"CachedMessages":0,"Streaming":false,"Switched":1,"HistoryLoads":0}`。Detailed 模式的 Detail 字段与导出见[性能诊断](162-windows-performance.md)。

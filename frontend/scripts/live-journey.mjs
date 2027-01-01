@@ -1,3 +1,4 @@
+import { checkPageSample, checkLongConversations, seedLongConversations } from './long-conversation.mjs'
 import { finishSettings } from './finish-settings.mjs'
 import { startSession } from './project-create.mjs'
 import { createInterface } from 'node:readline'
@@ -1072,7 +1073,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await dialog.waitFor({ state: 'hidden' })
     })
     if (checkArchive) await fixtureArchive(true)
-    await run(async (page, click, capture) => {
+    await run(async (page, click, capture, { home: profile }) => {
       page.setDefaultTimeout(30000)
       if (await page.locator('[data-source=mock]').count())
         await page.locator('button.mock').click()
@@ -1125,6 +1126,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       assert.equal(await page.locator('[data-role=user]').count(), 3)
       await verifyChatBody(page.locator('[data-role=user] .user-message').last())
       await verifyChatBody(page.locator('[data-role=assistant] .live-rich p').last())
+      await checkPageSample(page, profile)
       await capture('codex-resume')
       await page.emulateMedia({ colorScheme: 'dark' })
       await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark')
@@ -1393,7 +1395,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.keyboard.press('Escape')
       await page.locator('.execution-records').waitFor({ state: 'detached' })
     })
-    await run(async (page, click, capture) => {
+    await run(async (page, click, capture, { home: profile }) => {
       await enter(page)
       const captureBot = async (name) => {
         for (const colorScheme of ['dark', 'light']) {
@@ -2087,7 +2089,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.getByRole('combobox', { name: '分配模型' }).click()
       assert.equal(await page.locator('.model-control [role=option]').count(), 3)
       await page.keyboard.press('Escape')
-      // Import one anonymous history copy in the disposable CLI home.
+      // Import anonymous history copies in the disposable CLI home.
       const snapshot = () =>
         page.evaluate(() =>
           window.wails.Call.ByName('argus.local/desktop/internal/live.Service.Snapshot'),
@@ -2095,6 +2097,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       const cwd = (await snapshot()).Projects.find((p) => p.Available).Directory
       const source = join(home, 'sessions')
       mkdirSync(source, { recursive: true })
+      seedLongConversations(source, cwd)
       const id = 'argus-history-example'
       const records = [{ type: 'session_meta', payload: { id, cwd } }]
       for (const [role, text] of [
@@ -2145,6 +2148,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       )
       await capture('codex-imported')
       await save()
+      await checkLongConversations(page, profile, (await snapshot()).Sessions)
     })
     await run(async (page, click, capture) => {
       if (await page.locator('[data-source=live]').count()) await click('切换到 Mock')

@@ -39,7 +39,7 @@ const pages = [
   ],
   ['工具与技能', Puzzle, 'MCP 服务 Skill 技能 Plugin 插件 市场'],
   ['项目与会话', FolderKanban, '默认工作模式 导入历史 折叠 工作树 归档 回收'],
-  ['关于 Argus', Info, '版本 Windows 本地 模拟'],
+  ['关于 Argus', Info, '版本 Windows 本地 模拟 性能诊断 内存 CPU 日志 采样'],
   ['个人资料', Pencil, '用户 显示名称 昵称 账户'],
 ] as const
 export type Page = (typeof pages)[number][0]

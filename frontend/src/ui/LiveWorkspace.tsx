@@ -15,7 +15,9 @@ import {
   CommandApproval,
   commandApproval,
 } from './ExecutionStrip.js'
-import { useTranscript, UserMessage, ReplyActions } from './Transcript.js'
+import { usePageDiagnostics } from './usePageDiagnostics.js'
+import { useLiveTranscript } from './LiveTranscript.js'
+import { UserMessage, ReplyActions } from './Transcript.js'
 import { Sun, Moon } from 'lucide-react'
 import { InCaption } from './WindowSlots.js'
 import {
@@ -268,7 +270,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     return () => off?.()
   }, [])
   const [recovering, recover] = useState(false)
-  useEffect(() => livePort.subscribe(update, () => fail(true)), [])
+  useLayoutEffect(() => livePort.subscribe(update, () => fail(true), id), [id, update])
   const sessions = data?.Sessions ?? []
   const session = sessions.find((s) => s.ID === id)
   // A just-created session can be selected before its first snapshot arrives.
@@ -649,7 +651,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const queue = session?.Queue ?? []
   const active = state === 'running'
   const queueing = (active && !!features?.Queue) || state === 'starting' || queue.length > 0
-  const unconfirmed = busyItem(session)
+  const unconfirmed = !!session?.SummaryOnly || busyItem(session)
   const ready = state === 'ready'
   const [notes, setNotes] = useState(memory.notes)
   const [side, inspect] = useState('')
@@ -857,7 +859,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     !unconfirmed &&
     !failure
   const messages = session?.Messages ?? []
-  const historySlice = useTranscript(id, messages, (m) => m.Role === 'user', reader, follow)
+  const historySlice = useLiveTranscript(id, messages, reader, follow)
+  usePageDiagnostics(id, sessions, historySlice.offset)
   function putInDraft(text: string) {
     const current = draft.read()
     draft.set(current ? current + '\n' + text : text)
@@ -888,7 +891,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     el.focus({ preventScroll: true })
     el.setSelectionRange(pos?.start ?? el.value.length, pos?.end ?? el.value.length, pos?.direction)
     el.scrollTop = pos?.top ?? 0
-  }, [key, showing, memory, paProject, bots, catalog, wb.page?.id])
+  }, [key, showing, memory, paProject, bots, catalog, wb.page?.id, session?.SummaryOnly])
   useLayoutEffect(() => {
     const node = reader.current
     if (node && follow.current) node.scrollTop = node.scrollHeight
@@ -1572,6 +1575,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           已关联原会话 · 可续聊，较早消息未展示
                         </small>
                       )}
+                      {session?.SummaryOnly && <small role="status">正在读取对话…</small>}
                       {historySlice.earlier}
                       {historySlice.visible.map((m, relative) => {
                         const index = relative + historySlice.offset
@@ -1720,6 +1724,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           </section>
                         )
                       })}
+                      {historySlice.later}
                       {active && !!session?.Steps?.length && <TurnSteps steps={session.Steps} />}
                       {inlineApproval && pending && (
                         <CommandApproval
@@ -1746,6 +1751,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     turns={historySlice.turns}
                     hidden={historySlice.hidden}
                     reveal={historySlice.reveal}
+                    newer={historySlice.newer}
+                    latest={historySlice.latest}
                   />
                 </div>
               )}
@@ -1799,9 +1806,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     jump={
                       inlineApproval
                         ? () => {
-                            follow.current = true
-                            if (reader.current)
-                              reader.current.scrollTop = reader.current.scrollHeight
+                            historySlice.latest()
                           }
                         : undefined
                     }

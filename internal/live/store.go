@@ -97,6 +97,8 @@ type Session struct {
 type StepProgress struct{ Step, Status string }
 type ContextUsage struct{ Used, Capacity int64 }
 type View struct {
+	SummaryOnly                  bool           `json:",omitempty"`
+	MessageCount                 int            `json:",omitempty"`
 	IndexID                      string         `json:",omitempty"`
 	Context                      *ContextUsage  `json:",omitempty"`
 	Steps                        []StepProgress `json:",omitempty"`
@@ -668,9 +670,16 @@ func (s *Service) commitSession(a *session, c *Command, unlinkBoard string) (err
 func (s *Service) Snapshot() (Snapshot, error) { return s.ReadEvents(-1) }
 
 // Coalesced latest projections for every session touched after the caller's cursor.
-func (s *Service) ReadEvents(after int64) (Snapshot, error)  { return s.readEvents(after, false) }
-func (s *Service) ReadChanges(after int64) (Snapshot, error) { return s.readEvents(after, true) }
-func (s *Service) readEvents(after int64, incremental bool) (Snapshot, error) {
+func (s *Service) ReadEvents(after int64) (Snapshot, error)  { return s.readEvents(after, false, nil) }
+func (s *Service) ReadChanges(after int64) (Snapshot, error) { return s.readEvents(after, true, nil) }
+
+// WorkspaceChanges keeps full history in the host. Switching the open session
+// starts a fresh projection, so a message patch never targets a summary.
+func (s *Service) WorkspaceChanges(after int64, open string) (Snapshot, error) {
+	return s.readEvents(after, true, &open)
+}
+
+func (s *Service) readEvents(after int64, incremental bool, open *string) (Snapshot, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.broken || s.closed {
@@ -687,13 +696,20 @@ func (s *Service) readEvents(after int64, incremental bool) (Snapshot, error) {
 		}
 		var patch *MessagePatch
 		offset := 0
-		if incremental && after > 0 && after < s.seq {
+		summary := open != nil && id != *open
+		if summary {
+			offset = len(a.Items)
+		} else if incremental && after > 0 && after < s.seq {
 			patch = a.patchFrom(after)
 			if patch != nil {
 				offset = patch.Offset
 			}
 		}
 		v := View{Context: a.usage, ArchiveBlock: a.archiveBlock(), ArchiveFailure: a.archiveFailure(), LocalOption: a.localOption(), AccessChoice: a.accessChoice, Patch: patch, LatestReply: a.latestReply, LatestFailed: a.latestFailed, LatestCompleted: a.latestCompleted, LocalArchiveReason: localArchiveReason(a), Seq: a.seq, Session: a.Session, Messages: slices.Clone(a.Items[offset:])}
+		if open != nil {
+			v.SummaryOnly = summary
+			v.MessageCount = len(a.Items)
+		}
 		if a.Imported && a.Namespace != "" && a.Thread != "" {
 			v.IndexID = indexKey(a.Installation.Agent, a.Namespace, a.Thread)
 		}

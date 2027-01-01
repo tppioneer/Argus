@@ -413,7 +413,7 @@ func executeCheck(ctx context.Context, dir, program string, args []string) (stri
 	cmd.Stderr = &log
 	err := cmd.Start()
 	if err == nil {
-		release, e := supervise(cmd)
+		release, e := superviseAs(cmd, "")
 		if e != nil {
 			cmd.Process.Kill()
 			cmd.Wait()

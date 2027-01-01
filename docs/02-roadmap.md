@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## PERF-01 · Windows 进程与性能诊断
+
+Windows 0.6.0.244 交付进程描述和本机性能诊断，现场长时观察另行记录。见[设计与验收](162-windows-performance.md)。
+
 <a id="bep"></a>
 ## BEP-01 至 BEP-15 · Bot 持续跟进与事件源插件
 
