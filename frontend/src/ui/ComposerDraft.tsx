@@ -55,6 +55,24 @@ type InputProps = Omit<
 
 export function DraftInput({ draft, input, minimum, change, ...props }: InputProps) {
   const value = useSyncExternalStore(draft.subscribe, draft.read)
+  return (
+    <ComposerTextarea
+      {...props}
+      input={input}
+      minimum={minimum}
+      text={value}
+      onChange={(e) => (change ?? draft.set)(e.target.value)}
+    />
+  )
+}
+
+export function ComposerTextarea({
+  text: value,
+  input,
+  minimum,
+  ...props
+}: Omit<ComponentPropsWithoutRef<'textarea'>, 'value' | 'defaultValue'> &
+  Pick<InputProps, 'input' | 'minimum'> & { text: string }) {
   const local = useRef<HTMLTextAreaElement>(null)
   const target = input ?? local
   useLayoutEffect(() => {
@@ -69,7 +87,5 @@ export function DraftInput({ draft, input, minimum, change, ...props }: InputPro
     el.style.height = minimum + 'px'
     el.style.height = Math.min(105, Math.max(minimum, el.scrollHeight)) + 'px'
   }, [target, minimum, value])
-  return (
-    <textarea {...props} ref={target} onChange={(e) => (change ?? draft.set)(e.target.value)} />
-  )
+  return <textarea {...props} ref={target} />
 }

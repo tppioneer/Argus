@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## UI-08 · 桌面交互一致性（Windows 0.6.0.225）
+
+将 #113 至 #118 作为同一批交付。 见[交互与验收](156-desktop-consistency.md)。
+
 ## PA-11 · 项目助手 V4（Windows 0.6.0.224）
 
 PA-11 为单个 Windows 工单，P1 只读、P2 记忆、P3 复用、P4 并发、P5 协调复核依次集成。每阶段按 [工单表](../openspec/changes/project-assistant-evidence/tasks.md) 留证。 详见[架构与契约](155-assistant-evidence.md)和[验收](../openspec/changes/project-assistant-evidence/specs/project-assistant/spec.md)。本次[验证记录与截图](../openspec/changes/project-assistant-evidence/verification.md)。

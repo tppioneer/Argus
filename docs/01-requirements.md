@@ -1,5 +1,9 @@
 # Argus 首版需求与验收清单
 
+## UI-08 · 桌面交互一致性
+
+统一窗口操作、检索选项、助手阅读与输入体验，减少新会话重复选项和工具栏跳动。 见[交互与验收](156-desktop-consistency.md)。
+
 ## PA-11 · 项目助手 V4
 
 项目设置按项目选择本机检索及允许发送必要片段。已选模型与接收方明确，新功能不经 Bot。 详见[架构与契约](155-assistant-evidence.md)和[验收](../openspec/changes/project-assistant-evidence/specs/project-assistant/spec.md)。

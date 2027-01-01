@@ -1,5 +1,9 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+## UI-08 · 桌面交互一致性
+
+对齐检索选项，统一问答排版与输入框，并在执行期间保留权限箭头。 见[交互与验收](156-desktop-consistency.md)。
+
 ## PA-11 · 项目助手 V4
 
 沿用现有项目设置、侧栏助手和普通会话。输入框上方提供可关闭的复用或协调提示，原文和附件保持不变。 详见[架构与契约](155-assistant-evidence.md)和[验收](../openspec/changes/project-assistant-evidence/specs/project-assistant/spec.md)。

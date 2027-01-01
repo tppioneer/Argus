@@ -31,7 +31,32 @@ export function indexDirectory(data: Directory) {
   const labels: Record<string, string> = Object.fromEntries(
     channels.map((c) => [c.ChannelID, c.Label]),
   )
-  return { products, channels, labels, product, supports, history, owners }
+  // Only fresh conversations share a picker entry. Existing threads keep
+  // their transport identity, as do the settings and delegation screens.
+  const draftChannel = (id: string, available: readonly string[]) => {
+    if (product(id) !== 'opencode') return id
+    return (
+      channels.find(
+        (c) =>
+          product(c.ChannelID) === 'opencode' &&
+          c.Actions.includes('chat') &&
+          available.includes(c.ChannelID),
+      )?.ChannelID ?? id
+    )
+  }
+  const draftLabel = (id: string) =>
+    product(id) === 'opencode' ? (owners.get(id)?.Name ?? id) : labels[id] || id
+  return {
+    products,
+    channels,
+    labels,
+    product,
+    supports,
+    history,
+    owners,
+    draftChannel,
+    draftLabel,
+  }
 }
 
 // Browser previews and the Mock workspace never fetch the live directory.

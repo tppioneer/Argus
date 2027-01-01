@@ -1,4 +1,4 @@
-import { Monitor } from 'lucide-react'
+import { Monitor, Copy } from 'lucide-react'
 import { WindowSlots } from './WindowSlots.js'
 import './caption.css'
 import { useDisplay, displayStyle, RailGrip } from './Display.js'
@@ -78,6 +78,33 @@ export function DesktopFrame({ children, ...header }: HeaderProps & { children: 
   )
 }
 
+function useMaximised(controls: Controls) {
+  const [maximised, setMaximised] = useState(false)
+  useLayoutEffect(() => {
+    if (!controls) return
+    let revision = 0
+    const refresh = () => {
+      const current = ++revision
+      void controls
+        .IsMaximised()
+        .then((value) => {
+          if (current === revision) setMaximised(value)
+        })
+        .catch(() => {}) // The native window may already be closing.
+    }
+    const events = ['common:WindowMaximise', 'common:WindowUnMaximise', 'common:WindowRestore']
+    const listeners = events.map((event) => window.wails.Events?.On(event, refresh))
+    window.addEventListener('resize', refresh)
+    refresh()
+    return () => {
+      revision++
+      window.removeEventListener('resize', refresh)
+      listeners.forEach((off) => off?.())
+    }
+  }, [controls])
+  return maximised
+}
+
 function Titlebar({
   titleRef,
   toolsRef,
@@ -104,9 +131,21 @@ function Titlebar({
   titleRef: (el: HTMLDivElement | null) => void
   toolsRef: (el: HTMLDivElement | null) => void
 }) {
+  const maximised = useMaximised(controls)
+  const action = maximised ? '还原' : '最大化'
   const label = collapsed ? '展开项目栏' : '收起项目栏'
   return (
-    <header className="titlebar">
+    <header
+      className="titlebar"
+      onDoubleClick={(event) => {
+        const target = event.target
+        if (!controls || event.button !== 0 || !(target instanceof HTMLElement)) return
+        if (!target.matches('.titlebar, .brand, .crumbs, .caption-title, .live-bar, .thread-title'))
+          return
+        if (getComputedStyle(target).getPropertyValue('--wails-draggable').trim() === 'drag')
+          controls.ToggleMaximise()
+      }}
+    >
       <div className="brand">
         <img src={brand} width="25" height="25" alt="" draggable={false} />
         <span>Argus</span>
@@ -212,10 +251,11 @@ function Titlebar({
         </button>
         <button
           disabled={!controls}
-          aria-label="最大化或还原"
+          aria-label={action}
+          title={action}
           onClick={() => controls?.ToggleMaximise()}
         >
-          <Square size={12} />
+          {maximised ? <Copy size={13} /> : <Square size={12} />}
         </button>
         <button
           disabled={!controls || busy}

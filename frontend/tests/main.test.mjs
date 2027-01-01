@@ -1328,6 +1328,12 @@ test('目录按产品展示，双通道共用历史来源，普通对话扩展�
   assert.equal(d.channels.length, 7)
   assert.equal(d.product('opencode-acp'), 'opencode')
   assert.equal(d.history('opencode'), 'opencode-acp')
+  const available = ['codex', 'opencode', 'opencode-acp']
+  const draft = available.map((id) => d.draftChannel(id, available))
+  assert.deepEqual([...new Set(draft)], ['codex', 'opencode-acp'])
+  assert.equal(d.draftLabel(draft[1]), 'OpenCode')
+  assert.equal(d.labels['opencode-acp'], 'OpenCode ACP')
+  assert.equal(d.draftChannel('opencode-acp', ['opencode']), 'opencode')
   assert.equal(d.product('sample-acp'), 'sample-acp')
   assert.equal(d.labels['sample-acp'], 'Sample')
   assert.equal(d.supports('sample-acp', 'chat'), true)

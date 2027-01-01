@@ -63,7 +63,7 @@
   transform: scale(0.8);
   margin-left: -3px;
 }
-.live .live-stream section:is([data-role='user'], [data-role='guide']) > .user-message,
+:is(.live, .pa-page) .live-stream section:is([data-role='user'], [data-role='guide']) > .user-message,
 .bot-scroll .bot-user,
 .conversation .reader .user-message {
   border-radius: 22px;
@@ -77,7 +77,7 @@
 .conversation .reader .user-message {
   max-width: 70%;
 }
-.window :is(.live-stream, .bot-bubble, .conversation) .live-rich {
+.window :is(.live-stream, .bot-bubble, .conversation, .pa-findings) .live-rich {
   color: var(--reading-ink);
   font:
     430 var(--argus-chat-body-size)/var(--argus-chat-body-line-height) 'Segoe UI',
@@ -285,14 +285,14 @@
 .previous-turns svg:last-child {
   margin-left: auto;
 }
-.live .live-stream {
+:is(.live, .pa-page) .live-stream {
   margin: 28px auto;
   gap: 21px;
 }
-.live .live-stream section:is([data-role='user'], [data-role='guide']) {
+:is(.live, .pa-page) .live-stream section:is([data-role='user'], [data-role='guide']) {
   max-width: 80%;
 }
-.live .live-stream section:is([data-role='user'], [data-role='guide']) > .user-message,
+:is(.live, .pa-page) .live-stream section:is([data-role='user'], [data-role='guide']) > .user-message,
 .conversation .reader .user-message {
   position: relative;
   border-radius: 19px 19px 5px 19px;

@@ -10,12 +10,12 @@
   min-height: 0;
   flex: 1;
 }
-.live .live-stream section:is([data-role='user'], [data-role='guide']) {
+:is(.live, .pa-page) .live-stream section:is([data-role='user'], [data-role='guide']) {
   max-width: 70%;
   width: fit-content;
   align-self: flex-end;
 }
-.live .live-stream section:is([data-role='user'], [data-role='guide']) > .user-message {
+:is(.live, .pa-page) .live-stream section:is([data-role='user'], [data-role='guide']) > .user-message {
   box-sizing: border-box;
   max-width: 100%;
   width: fit-content;
