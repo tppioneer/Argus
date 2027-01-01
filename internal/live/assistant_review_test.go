@@ -162,7 +162,7 @@ func TestAssistantQuietCopyEdit(t *testing.T) {
 	defer Close(s)
 	p := useDefaultProject(t, s)
 	a := newSession()
-	x := &subjectEvidence{goal: "请润色这句文案：「按需响应时，提问后才会调用模型。」", answer: "按需响应模式下，仅在提问时调用模型。", execution: uid()}
+	x := &subjectEvidence{goal: "请润色这句文案，保留含义，30字以内。「按需响应时，提问后才会调用模型。」仅输出文案，不做其他操作。", answer: "按需响应模式下，仅在提问时调用模型。", execution: uid()}
 	x.ID = uid()
 	a.put(Item{ID: uid(), ExecutionID: x.execution, Role: "user", State: "recorded", Text: x.goal})
 	a.put(Item{ID: uid(), ExecutionID: x.execution, Role: "assistant", State: "complete", Text: x.answer})

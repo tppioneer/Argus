@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 )
@@ -290,7 +291,7 @@ func (s *Service) finishAnalysis(r *assistantRun, body string, usage *ContextUsa
 			current[x.ID] = x
 		}
 	}
-	gaps := map[string]string{}
+	gaps := map[string][]string{}
 	entry := AssistantActivity{ID: r.id, VerifiedReads: r.verified, Level: "quiet", Sources: r.sources, Reads: r.reads, Kind: "review", Question: reportExcerpt(r.question), Model: r.config.Model, Usage: usage}
 	for _, f := range report.Findings {
 		valid := true
@@ -314,7 +315,9 @@ func (s *Service) finishAnalysis(r *assistantRun, body string, usage *ContextUsa
 		if f.Kind == "gap" && len(f.Refs) == 1 {
 			key := f.Refs[0].SessionID
 			if x := current[key]; (r.question != "" || r.reviewed[key]) && !x.Followed && x.Phase == "已回复" && x.result != "" {
-				gaps[key] = f.Text
+				if !slices.Contains(gaps[key], f.Text) {
+					gaps[key] = append(gaps[key], f.Text)
+				}
 				entry.Level = "action"
 			}
 		}
@@ -339,11 +342,11 @@ func (s *Service) finishAnalysis(r *assistantRun, body string, usage *ContextUsa
 		if x.Followed || x.result == "" || x.Phase != "已回复" {
 			continue
 		}
-		if !r.reviewed[key] && gaps[key] == "" {
+		if !r.reviewed[key] && len(gaps[key]) == 0 {
 			continue
 		}
 		_, e = tx.Exec(`INSERT INTO assistant_reviews(project,session,evidence,suggestion) VALUES(?,?,?,?)
-   ON CONFLICT(project,session) DO UPDATE SET suggestion=excluded.suggestion,evidence=excluded.evidence,later=CASE WHEN evidence=excluded.evidence THEN later ELSE 0 END`, r.project, key, x.Version, gaps[key])
+   ON CONFLICT(project,session) DO UPDATE SET suggestion=excluded.suggestion,evidence=excluded.evidence,later=CASE WHEN evidence=excluded.evidence THEN later ELSE 0 END`, r.project, key, x.Version, strings.Join(gaps[key], "　•　"))
 		if e != nil {
 			break
 		}

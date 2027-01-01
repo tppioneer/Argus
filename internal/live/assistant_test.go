@@ -234,7 +234,12 @@ func TestAssistantVerifiedReport(t *testing.T) {
 }
 
 func TestProjectAssistantActiveReview(t *testing.T) {
-	s, p, _, calls := assistantFixture(t)
+	s, p, _, calls := assistantFixture(t, func(_ string, _ int) object {
+		return object{"findings": []object{
+			{"kind": "gap", "text": "支付回调检查待核实", "refs": []int{1}},
+			{"kind": "gap", "text": "缺少单元测试结果", "refs": []int{1}},
+		}}
+	})
 	defer Close(s)
 	exe := os.Getenv("ARGUS_TEST_CODEX")
 	cfg := AssistantConfig{Enabled: true, ContextVersion: 1, Agent: "codex", Program: exe, Model: "gpt-5.4", Mode: "assist"}
@@ -252,7 +257,7 @@ func TestProjectAssistantActiveReview(t *testing.T) {
 			t.Fatal(e, v.Problem)
 		}
 		if len(v.Activity) > 0 && !v.Busy {
-			if len(v.Sessions) != 1 || v.Sessions[0].Suggestion == "" || calls.Load() != 1 || !s.AssistantBadges()[p].Unread {
+			if len(v.Sessions) != 1 || v.Sessions[0].Suggestion != "支付回调检查待核实　•　缺少单元测试结果" || calls.Load() != 1 || !s.AssistantBadges()[p].Unread {
 				t.Fatal(v)
 			}
 			t.Log("first turn through active review", time.Since(start), "analyses", calls.Load())

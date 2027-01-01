@@ -94,7 +94,14 @@ func (r *assistantRun) missingTool() string {
 
 // Skip only a standalone transformation of one explicitly quoted text.
 // Free-form and mixed requests always go through the ordinary review.
-var singleEdit = regexp.MustCompile(`(?i)^(?:(?:请|帮我|只|仅|麻烦|please|only|just)\s*)*(?:润色|改写|翻译|校对|polish|translate|rephrase|proofread)\s*(?:这句|下列|以下|下面的|这段|一下|this|the following)?\s*(?:使用提示|文案|提示语|文本|文字|句子|sentence|text)?(?:[，,、 ]*(?:保留(?:原意|含义)|[0-9]{1,3}字以内|不超过[0-9]{1,3}字))*[。:： ]*([「“"][^「“"」”\n]+[」”"])[。.!！ ]*$`)
+var singleEdit = regexp.MustCompile(
+	`(?i)^(?:(?:请|帮我|只|仅|麻烦|please|only|just)\s*)*` +
+		`(?:润色|改写|翻译|校对|polish|translate|rephrase|proofread)\s*` +
+		`(?:这句|下列|以下|下面的|这段|一下|this|the following)?\s*(?:使用提示|文案|提示语|文本|文字|句子|sentence|text)?` +
+		`(?:[，,、 ]*(?:保留(?:原意|含义)|[0-9]{1,3}字以内|不超过[0-9]{1,3}字))*[。:： ]*` +
+		`(?:「[^「」\n]+」|“[^“”\n]+”|"[^"\n]+")[。.!！ ,，]*` +
+		`(?:(?:只|仅)(?:回复|给出|输出|返回)(?:润色后的|修改后的|翻译后的)?(?:文案|文本|结果|正文|译文|句子)|(?:return|output) (?:only the (?:text|result)|text only))?` +
+		`(?:[，,。 ]*(?:不做其他操作|不要解释|无需解释|无需说明|不加说明))?[。.!！ ]*$`)
 
 func localEdit(a *session, x *subjectEvidence) bool {
 	if a == nil || len(a.Changes) > 0 || utf8.RuneCountInString(x.goal) > 240 || utf8.RuneCountInString(x.answer) > 160 || !singleEdit.MatchString(x.goal) {
