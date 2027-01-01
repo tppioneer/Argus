@@ -75,3 +75,11 @@ Live v26。受信的 stdio 入口使用 Windows Job Object，重装须先停用�
 MR 编号或链接、仓库、分支和提交分别核对。保留过期结果，未合入关闭与已合入分别记录。
 
 SourceEvidence 与 ReadDeliveryEvidence 在宿主只读核对。映射 Fields.mr 为平台返回的原 URL 或编号，resource 为稳定 MR 标识，sha 为完整提交 ID。TestObserveMR 与 Go 主流程通过。订阅和界面在后续两项交付，未调用企业服务。
+
+### BEP-10 · 订阅过滤与归属预演 · 0.6.0.238
+
+按 Bot、项目、来源、资源与发送者预演任务归属。优先匹配已有任务，跨 Bot 的新指派按优先级比较。
+
+一个事件只保存一份候选决定。观察期不派发，启用前历史不追派。
+
+Live v27。TestObserveTwoBots 用两个真实 SQLite Bot 和一条样本输入验证单一拟认领者，TestChooseObservation 验证先归原任务。Go 主流程通过。

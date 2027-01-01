@@ -128,6 +128,11 @@ func TestManagedSourceProtocol(t *testing.T) {
 	v := EventSource{Instance: "producer", EventManifest: EventManifest{Account: "fixture", Runtime: "stdio", Events: []string{"mention"}}}
 	p := &sourceProcess{cancel: func() {}}
 	s.producers = map[string]*sourceProcess{v.Instance: p}
+	v.Enabled = true
+	v.Revision = 1
+	if _, e = s.db.Exec("INSERT INTO event_sources VALUES(?,1,?,1,0)", v.Instance, string(encode(v))); e != nil {
+		t.Fatal(e)
+	}
 	var lines bytes.Buffer
 	for _, r := range []string{`{"jsonrpc":"2.0","id":1,"result":{"protocol":1}}`, `{"jsonrpc":"2.0","id":2,"method":"event","params":{"eventId":"m1","revision":"1","resource":"im/dev/1","type":"mention","summary":"review"}}`} {
 		lines.WriteString(r + "\n")
