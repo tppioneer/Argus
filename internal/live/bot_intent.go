@@ -169,6 +169,9 @@ func (a *session) plannerText() string {
 	return ""
 }
 func (a *session) persistDiscussion(tx *sql.Tx) error {
+	if a.coordinator != nil && a.coordinator.check != nil {
+		return nil
+	}
 	if m := a.coordinator; m != nil && m.report != nil {
 		if a.initialBatch != nil || a.ExecutionID != "" || len(a.states) == 0 {
 			return nil

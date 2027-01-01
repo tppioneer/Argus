@@ -159,6 +159,7 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	workStop         chan struct{}
 	groupMu          sync.Mutex
 	helpers          map[string]*projectHelper
 	notifyHelper     func(string)
@@ -325,6 +326,10 @@ func open(root string, programs []string) (*Service, error) {
 		}
 	}
 	s.loaded = true
+	if err = s.startWorkClock(); err != nil {
+		db.Close()
+		return nil, err
+	}
 	for id, h := range s.helpers {
 		s.scheduleOverlap(id, h, 2*time.Second)
 	}
@@ -739,6 +744,9 @@ func (s *Service) readEvents(after int64, incremental bool, open *string) (Snaps
 // Close is intentionally not a Wails method.
 func Close(s *Service) {
 	s.mu.Lock()
+	if s.workStop != nil {
+		close(s.workStop)
+	}
 	s.closed = true
 	if s.assistantTimer != nil {
 		s.assistantTimer.Stop()

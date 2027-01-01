@@ -20,6 +20,7 @@ import (
 
 // Each coordinator owns a fresh endpoint. No MCP identity is deserialized from the UI.
 type coordinator struct {
+	check          *workCheck
 	analysis       bool
 	routes         map[string]toolRoute
 	peers          []*botPeer
@@ -55,6 +56,10 @@ func tool(name, description string, props object, required ...string) object {
 	return object{"name": name, "description": description, "inputSchema": schema}
 }
 func (m *coordinator) defineTools() {
+	if m.check != nil {
+		m.tools = checkTools()
+		return
+	}
 	if m.analysis {
 		m.tools = assistantTools()
 		return
@@ -82,7 +87,12 @@ func (m *coordinator) listen(ctx context.Context, cmd *exec.Cmd) (func(), error)
 		return nil, e
 	}
 	m.defineTools()
-	if cmd == nil && !m.analysis {
+	if m.check != nil {
+		if e := m.mountCheck(ctx); e != nil {
+			ln.Close()
+			return nil, e
+		}
+	} else if cmd == nil && !m.analysis {
 		if e := m.mount(ctx); e != nil {
 			ln.Close()
 			return nil, e
@@ -230,6 +240,9 @@ func (m *coordinator) call(name string, args json.RawMessage) (object, error) {
 	// Keep explicit subscriptions for clients using the earlier contract.
 	if m.handled == "dispatch" && name != "wait_for_tasks" {
 		return object{"status": "turnEnded", "terminal": true, "completion": "event", "next": "Reply now. No further tools this turn."}, nil
+	}
+	if m.check != nil {
+		return m.checkCall(name, args)
 	}
 	if route, ok := m.routes[name]; ok {
 		return m.forward(route, args)

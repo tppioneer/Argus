@@ -7,7 +7,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS bot_one_effect ON bot_effects(ticket) WHERE st
 CREATE INDEX IF NOT EXISTS bot_effect_receipts ON bot_effects(receipt);
 CREATE TABLE bot_policies(bot TEXT PRIMARY KEY,revision INTEGER NOT NULL,topic TEXT NOT NULL,state TEXT NOT NULL,due INTEGER NOT NULL,lease TEXT NOT NULL DEFAULT '',data TEXT NOT NULL);
 CREATE TABLE bot_scopes(bot TEXT NOT NULL,revision INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(bot,revision));
-CREATE TABLE bot_checks(id TEXT PRIMARY KEY,bot TEXT NOT NULL,revision INTEGER NOT NULL,started INTEGER NOT NULL,finished INTEGER NOT NULL DEFAULT 0,state TEXT NOT NULL,detail TEXT NOT NULL DEFAULT '');
+CREATE TABLE bot_checks(id TEXT PRIMARY KEY,bot TEXT NOT NULL,revision INTEGER NOT NULL,started INTEGER NOT NULL,scope TEXT NOT NULL,finished INTEGER NOT NULL DEFAULT 0,state TEXT NOT NULL,detail TEXT NOT NULL DEFAULT '');
 CREATE INDEX check_history ON bot_checks(bot,started);
 CREATE TABLE bot_seen(scope TEXT NOT NULL,resource TEXT NOT NULL,version TEXT NOT NULL,proof TEXT NOT NULL,PRIMARY KEY(scope,resource,version));
 CREATE TABLE bot_ownership(resource TEXT PRIMARY KEY,bot TEXT NOT NULL,scope TEXT NOT NULL,batch TEXT NOT NULL UNIQUE,ticket TEXT NOT NULL,proof TEXT NOT NULL,state TEXT NOT NULL);

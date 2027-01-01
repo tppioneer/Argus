@@ -148,7 +148,7 @@ func (s *Service) BotConversations(bot string) ([]Conversation, error) {
 	// with the same key as the single committed journal entry.
 	for j := len(s.order) - 1; j >= 0; j-- {
 		a := s.sessions[s.order[j]]
-		if a == nil || a.coordinator != nil && a.coordinator.report != nil || !a.Planner || a.Discussion == "" || a.ExecutionID == "" {
+		if a == nil || a.coordinator != nil && (a.coordinator.report != nil || a.coordinator.check != nil) || !a.Planner || a.Discussion == "" || a.ExecutionID == "" {
 			continue
 		}
 		if i, ok := index[a.Discussion]; ok {

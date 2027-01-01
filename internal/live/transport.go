@@ -338,6 +338,11 @@ func (s *Service) controllerCleanup(a *session, m *coordinator) func() {
 	started := time.Now()
 	return func() {
 		defer s.releaseTurn(m.conversation, m.done)
+		if m.check != nil {
+			for _, p := range m.check.Peers {
+				p.close()
+			}
+		}
 		// The process and endpoint have stopped before this deferred cleanup.
 		// Keep persisted history, not live credentials, attachments or snapshots.
 
@@ -347,6 +352,10 @@ func (s *Service) controllerCleanup(a *session, m *coordinator) func() {
 			s.releaseQueries(m.grants)
 			a.coordinator = nil
 			if !s.closed && !s.broken {
+				if m.check != nil {
+					m.check.fail(s.db)
+					return
+				}
 				label := "主控对话"
 				if m.report != nil {
 					label = "只读汇总"
