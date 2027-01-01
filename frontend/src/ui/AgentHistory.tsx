@@ -271,8 +271,12 @@ function SettingsProducts({
               : '未检测到 CLI',
       connect:
         connected && !ready ? (
-          <button className="guide" onClick={() => update({ ...profile, Disconnected: false })}>
-            接入 {title}
+          <button
+            className="guide"
+            aria-label={'接入 ' + title}
+            onClick={() => update({ ...profile, Disconnected: false })}
+          >
+            接入
           </button>
         ) : undefined,
       disconnect: ready ? () => update({ ...profile, Disconnected: true }) : undefined,

@@ -651,6 +651,12 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
   const state = session?.State ?? ''
   const queue = session?.Queue ?? []
   const active = state === 'running'
+  const summarizing =
+    !!session?.HandoffReview &&
+    !!session.ExecutionID &&
+    session.Messages?.some(
+      (message) => message.ID === session.HandoffReview && message.ExecutionID === session.ExecutionID,
+    )
   const queueing = (active && !!features?.Queue) || state === 'starting' || queue.length > 0
   const unconfirmed = !!session?.SummaryOnly || busyItem(session)
   const ready = state === 'ready'
@@ -1371,7 +1377,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
               {!code && !reviewing && <ConversationScene />}
               {session && !code && !reviewing && (
                 <LiveWheel
-                  sessions={sessions}
+                  projectName={project?.Name}
                   key={session.ID}
                   session={session}
                   settings={settings}
@@ -1800,8 +1806,9 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     {failure ? '无法读取真实会话，请重启 Argus。' : restoreHint}
                   </div>
                 )}
-                {active && (
+                {(active || summarizing) && (
                   <ExecutionStrip
+                    handoff={summarizing ? agentLabel : undefined}
                     start={session?.StartedAt}
                     steps={session?.Steps}
                     pending={pending}

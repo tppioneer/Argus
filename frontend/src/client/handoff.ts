@@ -1,34 +1,5 @@
-import type { Session, Snapshot, TransferInfo } from '../contracts/argus.js'
-import { modelsFor, type Agent } from './agents.js'
-import { relayTasks } from './relay.js'
+import type { Session, TransferInfo } from '../contracts/argus.js'
 
-export function handoffTargets(state: Snapshot, origin: Session, agent: Agent) {
-  const project = state.projects.find((p) => p.id === origin.projectId)
-  const source = origin.workspace ?? project
-  if (!source || origin.agentId === agent) return []
-  const assigned = new Set(relayTasks(state).map((t) => t.sessionId))
-  return state.sessions.filter((s) => {
-    const destination = s.workspace ?? project
-    return (
-      s.projectId === origin.projectId &&
-      s.agentId === agent &&
-      destination?.path === source.path &&
-      destination.branch === source.branch &&
-      !!s.turnId &&
-      !s.history &&
-      !s.archived &&
-      !s.assignment &&
-      !s.queue?.length &&
-      !s.planPausedUntil &&
-      !s.pending &&
-      !assigned.has(s.id) &&
-      (s.status === 'completed' || s.status === 'idle') &&
-      modelsFor(state, agent).includes(s.modelId)
-    )
-  })
-}
-
-// A handoff starts a new task even when its destination already has earlier answers.
 export function currentChoice(session: Session) {
   for (let i = session.messages.length - 1; i >= 0; i--) {
     const message = session.messages[i]!

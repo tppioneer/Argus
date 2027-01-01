@@ -8,6 +8,14 @@ function windows(method: string, ...args: unknown[]) {
   )?.catch(() => {})
 }
 
+let locating = ''
+export function confirmLocation(initial: string | undefined, selected: string | undefined) {
+  if (initial && initial === locating) {
+    locating = ''
+    void windows('Located', selected === initial)
+  }
+}
+
 type Rule = { Title: string; Directory: string; Decisions: LiveDecision[] }
 export function useAttention(
   count: number,
@@ -23,7 +31,12 @@ export function useAttention(
   useEffect(() => {
     const off = window.wails?.Events?.On('argus:decision', ({ data }) => {
       const id = Array.isArray(data) ? data[0] : data
-      if (typeof id === 'string' && active.current.has(id)) target.current(id)
+      if (typeof id !== 'string' || !active.current.has(id)) {
+        void windows('Located', false)
+        return
+      }
+      locating = id
+      target.current(id)
     })
     return () => {
       off?.()
@@ -36,13 +49,22 @@ export function useAttention(
   useEffect(() => {
     if (!snapshot) return
     const pending = new Set<string>()
-    function accept(d: LiveDecision, project: string, title: string, seeded: boolean) {
+    function accept(d: LiveDecision, project: string, title: string, seeded: boolean, bot = false) {
       if (d.State !== 'pending') return
       pending.add(d.ID)
       if (seen.current.has(d.ID)) return
       seen.current.add(d.ID)
-      if (seeded && (document.hidden || !document.hasFocus()))
-        void windows('Pending', d.ID, project, title)
+      const kind = bot ? 'bot' : !d.Permission && d.Kind === 'question' ? 'question' : 'approval'
+      const foreground = !document.hidden && document.hasFocus()
+      void windows(
+        'Pending',
+        d.ID,
+        seeded && !foreground ? project : '',
+        seeded && !foreground ? title : '',
+        kind,
+        !seeded,
+        foreground,
+      )
     }
     for (const s of snapshot.Sessions) {
       if (s.Archived || !s.Decisions?.length) continue
@@ -51,7 +73,8 @@ export function useAttention(
         const project = snapshot.Projects.find((p) => p.ID === s.ProjectID)?.Name || 'Argus'
         // An automatically generated title can be a verbatim user prompt.
         const source = s.Messages?.find((m) => m.Role === 'user')?.Text
-        const title = s.SummaryOnly || source?.startsWith(s.Title) ? '会话 · ' + s.Installation.Agent : s.Title
+        const title =
+          s.SummaryOnly || source?.startsWith(s.Title) ? '会话 · ' + s.Installation.Agent : s.Title
         accept(d, project, title, seeded.current.sessions)
       }
     }
@@ -60,7 +83,7 @@ export function useAttention(
       for (const r of rules)
         for (const d of r.Decisions) {
           const name = snapshot.Projects.find((p) => p.Directory === r.Directory)?.Name || 'Argus'
-          accept(d, name, r.Title || 'Bot 会话', seeded.current.rules)
+          accept(d, name, r.Title || 'Bot 会话', seeded.current.rules, true)
         }
       seeded.current.rules = true
     }

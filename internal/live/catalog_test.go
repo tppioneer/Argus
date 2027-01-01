@@ -35,7 +35,7 @@ func TestLiveCatalog(t *testing.T) {
 		}
 	}()
 	pref, e := s.Preferences()
-	backups, _ := filepath.Glob(filepath.Join(dir, "codex-v9-*.db"))
+	backups, _ := filepath.Glob(filepath.Join(dir, "live-v9-*.db"))
 	if e != nil || pref.DisplayName != "Argus Team" || len(backups) != 1 {
 		t.Fatal(pref, e, backups)
 	}

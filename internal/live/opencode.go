@@ -82,7 +82,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 				a.RenameSpace = digest(encode([]string{"opencode", data}))
 			}
 		}
-		a.inherit(source)
+		a.inherit(source, c)
 		if err := s.allocateNew(a, c.Model, info, batch); err != nil {
 			return "", err
 		}

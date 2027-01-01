@@ -1,7 +1,7 @@
 import { independent } from '../client/catalog.js'
 import { performanceSample } from './performance.js'
 import { captureOrigin } from '../client/handoff-history.js'
-import { currentChoice, handoffContext, handoffTargets, handoffText } from '../client/handoff.js'
+import { currentChoice, handoffContext, handoffText } from '../client/handoff.js'
 import { batchOverview } from '../client/overview.js'
 import { baseProfile, currentBot, profiles } from '../client/bots.js'
 import { actionKey, submission, planError, commitReceipt } from '../client/actions.js'
@@ -237,6 +237,15 @@ export function createMock(options: MockOptions = {}) {
     if (choice) db.clocks[s.id]!.reply = followup(text, choice)
     const user = append(s, 'user', text)
     if (transfer) user.transfer = transfer
+    if (transfer?.summaryOnly) {
+      db.clocks[s.id]!.reply = [
+        '移交摘要（模拟） · ' + transfer.prompt,
+        transfer.analysis || '已保留原会话供核对。',
+        '请核对摘要后发送下一步要求。',
+      ]
+      append(s, 'agent', '')
+      return user
+    }
     const links = linkSample(text, projectOf(s).name)
     const sample = performanceSample(text)
     if (sample) {
@@ -708,21 +717,16 @@ export function createMock(options: MockOptions = {}) {
         return stale()
       const model = modelsFor(state, c.agentId)[0]
       if (!model || !origin.turnId) return stale()
-      const destination = c.target
-      const s = destination
-        ? handoffTargets(state, origin, c.agentId).find(
-            (item) =>
-              item.id === destination.sessionId && item.turnId === destination.previousTurnId,
-          )
-        : makeSession(origin.projectId, model)
-      if (!s) return fail('BUSY', '接手会话已变化，请重新选择。')
-      if (!destination && origin.workspace) {
+      if ('target' in c || (c.body !== undefined && !c.body.trim())) return stale()
+      const s = makeSession(origin.projectId, model)
+      if (origin.workspace) {
         const project = state.projects.find((p) => p.id === origin.projectId)
         if (!project) return stale()
         s.workspace = isolatedWorkspace(project, s.id)
       }
       const info: TransferInfo = {
-        ...handoffContext(origin),
+        ...(c.body ? { prompt: c.body.trim() } : handoffContext(origin)),
+        ...(c.summaryOnly ? { summaryOnly: true } : {}),
         from: origin.id,
         agentId: origin.agentId,
         branch: projectOf(origin).branch,
@@ -738,7 +742,7 @@ export function createMock(options: MockOptions = {}) {
       }
       const receipt = begin(s, handoffText(info), info)
       receipt.originView = captureOrigin(origin, projectOf(origin), info.reportId)
-      if (!destination) s.title = origin.title
+      s.title = origin.title
       changed(s)
       return ok({ sessionId: s.id, projectId: s.projectId, turnId: s.turnId! })
     }

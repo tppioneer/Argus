@@ -617,12 +617,12 @@ Session 的可选 reportInterrupted 只记录显式生成报告被中断。状�
 {"type":"startAuto","commandId":"independent-21","projectId":"orbit","agentId":"codex","text":"分析登录回调","isolated":true}
 ```
 
-## Q22 接手已有会话
+## Q22 · 移交到新会话（#128 修订）
 
-[交接与恢复](45-session-handoff.md)。handoff 可选 note 及 target。target 指定空闲目标的 sessionId 和 previousTurnId，目标仍在原项目原分支内，沿用原模型。未指定时新建。消息的 transfer 可选字段保存当时的任务、来源、引用和接手工作区。业务决定以最后一条交接之后的回答为准，未再次回答时使用本次接手的选择。
+`handoff` 仅新建会话，拒绝旧参数 `target`。可选 `note` 补充下一步、`body` 替换默认正文、`summaryOnly` 模拟先整理。保留既有消息的来源与只读交接记录。
 
 ```json
-{"type":"handoff","commandId":"switch-22","sessionId":"session-1","previousTurnId":"turn-3","agentId":"opencode","target":{"sessionId":"session-8","previousTurnId":"turn-10"},"note":"先核对登录回调，再补充测试。"}
+{"type":"handoff","commandId":"switch-22","sessionId":"session-1","previousTurnId":"turn-3","agentId":"opencode","summaryOnly":true,"note":"先核对登录回调，再补充测试。"}
 ```
 
 ## Q23 交接时的只读记录
@@ -956,9 +956,9 @@ BatchReport 与 SaveBatchPreview 沿用现有参数。首段记录批次修订�
 ### UI-RE-05 · 消息展示
 Markdown 围栏 mermaid 使用隔离的渲染线程，chart 支持 JSON 数值数组或带 labels 和 values 的折线数据。summary 围栏只展示 Agent 提供的工作摘要。内联图片限消息携带的 PNG、JPEG、GIF、WebP 数据。外部资源只能点击后走既有 OpenReference 核对。Mock 只提供预览提示。普通代码保留原文和复制操作。
 
-### UI-RE-08 已有会话接手
+### UI-RE-08 · Agent 移交（#128 修订）
 
-交接预览仍使用 HandoffFor。新会话传 new。已选空闲会话传 send、Session、TargetRevision（用户点选时的 Seq）、Origin、TransferScope 和预览正文加备注。宿主在同一把锁内复核两端修订、程序、目录、项目、执行和授权状态。只追加用户消息，保留接手线程自己的标题与历史，不复制源会话的权限、草稿、队列或工作树。
+`HandoffFor` 生成本地预览，`ReviewHandoff(source,target,path,scope,text)` 校验修订与接手程序并绑定正文。使用 `Action=new`、空 Session、Origin、TransferScope 及确认文本发送。原会话保留，接手方只获得确认的文本，UI 可查原变更快照。选择先整理时首条消息要求仅总结，HandoffReview 关联对应命令。与模型的交互沿用该新会话的执行和权限机制。
 
 ### AG-13 · 本机 CLI 多版本选择
 
@@ -1096,3 +1096,10 @@ AgentPreferences.Products 按产品增加可选 Efforts（模型 ID 到原生档
 #### BAW-12 · 单据卡片的检视进度
 
 BotBatches 读取已有 Claim 和单张 Ticket 时，可返回只读 WorkProgress。按单据和最新一轮检视取意见条数 Comments、首条文本摘要 Comment、阶段 State，并以该轮、MR、提交号逐项核对已回读的回复数 Confirmed 和待核对数 Unconfirmed。只在查询结果附加，不参与授权、任务签名或新一轮指派。平台等待、原会话复验、更新原分支、已回读、已合入分别呈现。只有 Ticket 完成且目标为 merge 时才显示已合入。不得把等待平台检视计作需要用户操作。
+
+## UI-09 · #124–#129 工作区修正
+
+- #124、#126、#127 共用主界面底栏高度、统一未接入操作区和 Bot 高级选项的布局。界面调整不改变接入、授权与任务调度规则。
+- #125 Windows 通知仅由待确认项触发。首次快照和前台请求只记录跳过类型。系统提交回执与实际显示分开，收件箱选中后才记录定位。日志不写请求标识、内容和原始错误。
+- #128 正式和模拟移交均只新建。HandoffFor 基于来源版本、项目、目标程序和本地摘录返回预览。显示中途要求、结构化决定、最近原文和变更摘要的取舍，原附件不传递。可修订正文并指定下一步。确认时再次核对来源和目标。可选由接手 Agent 在新会话首轮只整理摘要，确认前不调用模型。整理沿用运行中会话的后台、计时与停止机制，不自动发送第二轮。未发草稿、旧权限和队列留在原会话。
+- #129 参见 [数据库文件归属](07-storage.md)。真实和模拟使用独立文件。支持旧文件自动备份及迁移。

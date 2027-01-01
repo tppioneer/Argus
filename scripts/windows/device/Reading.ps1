@@ -2,7 +2,7 @@
     Add-Type -TypeDefinition (Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'Reading.cs'))
 }
 function Get-ArgusSample([string] $TemporaryHome) {
-    $db = Join-Path $TemporaryHome '.argus/db/argus.db'
+    $db = Join-Path $TemporaryHome '.argus/db/mock.db'
     $sessions = 0
     $queued = 0
     $messages = 0

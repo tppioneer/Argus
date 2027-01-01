@@ -798,9 +798,9 @@ test('同项目两条自动会话使用独立工作区，批准后仅更新所�
   )
 })
 
-test('交给同分支的空闲会话继续，保留原线程、报告引用和备注', async () => {
+test('移交始终新建会话，已有线程保持不变，保留报告引用和备注', async () => {
   const { createMock } = await import('../dist/mock/index.js')
-  const { handoffTargets, currentChoice } = await import('../dist/client/handoff.js')
+  const { currentChoice } = await import('../dist/client/handoff.js')
   const { projects } = await import('../dist/mock/fixture.js')
   const service = createMock({ agentStatus: 'connected' })
   const send = async (commandId, command) => {
@@ -836,7 +836,7 @@ test('交给同分支的空闲会话继续，保留原线程、报告引用和�
     (s) => s.agentId === 'opencode' && s.projectId === source.projectId,
   )
   await send('move-thread', { type: 'organize', action: 'moveIn', ids: [existing.id] })
-  const [target] = handoffTargets(await read(), source, 'opencode')
+  const target = (await read()).sessions.find(s=>s.id===existing.id)
   const note = '先补充回调测试'
   const received = await send('pass-on', {
     type: 'handoff',
@@ -844,15 +844,15 @@ test('交给同分支的空闲会话继续，保留原线程、报告引用和�
     previousTurnId: source.turnId,
     agentId: 'opencode',
     note,
-    target: { sessionId: target.id, previousTurnId: target.turnId },
+    summaryOnly: true,
   })
-  assert.equal(received.sessionId, target.id)
+  assert.notEqual(received.sessionId, target.id)
   const restored = createMock({ checkpoint: service.dump() })
   const { sessions } = (await restored.port.snapshot()).value
-  const active = sessions.find((s) => s.id === target.id)
-  assert.equal(active.threadId, target.threadId)
-  assert.equal(active.title, target.title)
-  assert.deepEqual(active.messages.slice(0, target.messages.length), target.messages)
+  const active = sessions.find((s) => s.id === received.sessionId)
+  assert.notEqual(active.threadId, target.threadId)
+  assert.deepEqual(sessions.find(s => s.id === target.id), target)
+  assert.equal(active.messages[0].transfer.summaryOnly, true)
   const record = active.messages.find((m) => m.transfer).transfer
   assert.equal(record.note, note)
   assert.equal(record.from, source.id)

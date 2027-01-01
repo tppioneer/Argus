@@ -280,6 +280,7 @@ small {
   margin-left: auto;
 }
 .profile {
+  flex: none;
   height: var(--argus-toolbar-height);
   margin: 0 19px;
   padding: 0 6px;

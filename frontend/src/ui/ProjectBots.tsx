@@ -1438,8 +1438,9 @@ export function ProjectBots(props: Props) {
                   )}
                   {!editingWork && (
                     <>
-                      <div className="review-row">
-                        任务并发数
+                      <div className="grant-summary bot-task-limit">
+                        <Layers size={18} />
+                        <b>任务并发数</b>
                         <Dropdown
                           label="任务并发数"
                           heading="同时执行的子任务上限"

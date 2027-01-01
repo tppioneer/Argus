@@ -160,6 +160,8 @@ function AgentSettings({
               同时索引两个 Agent 的模拟历史
             </label>
             <button
+              className="guide"
+              aria-label="接入 OpenCode"
               onClick={() => {
                 choose('opencode')
                 update({
@@ -170,7 +172,7 @@ function AgentSettings({
                 })
               }}
             >
-              接入 OpenCode
+              接入
             </button>
           </div>
         </div>
@@ -494,7 +496,7 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
           <div className="pref-about">
             <img src={brand} width="72" alt="" />
             <h2>Argus</h2>
-            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.245'} · Mock</small>
+            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.246'} · Mock</small>
           </div>
           <div className="pref-group">
             <Row title="本地演示" note="使用预设数据演示对话、工具记录与代码变更。">

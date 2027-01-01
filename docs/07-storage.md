@@ -1,5 +1,14 @@
 # Windows 本地存储 · SQLite v1
 
+## #129 · 工作区数据库命名
+
+| 当前文件 | 数据 | 旧文件（至 0.6.0.245） | 新备份前缀 |
+| --- | --- | --- | --- |
+| `argus.db` | Live v29，所有 Agent 的会话、项目、Bot 和执行历史 | `codex.db` | `live-v` |
+| `mock.db` | Mock v4，模拟状态以及原有的通用界面和窗口偏好 | `argus.db` | `mock-v` |
+
+数据库仍在同一用户的 `.argus/db` 下。首次打开时先用表结构识别旧模拟库，完成备份、合并 WAL 和改名，再处理旧真实库。每个文件单独改名，第二步尚未完成时重启可继续。遇到目标冲突、未知结构或无法取得独占访问时停止对应迁移，保留数据。只改文件归属，不改变 schema 版本和两套工作区的访问权限。下文历史工单中的文件名指各版本发布时的路径。恢复步骤见[安装与恢复](21-windows-release.md)。
+
 <a id="baw"></a>
 ## BAW · 主动工作存储（Live schema 29）
 
@@ -107,9 +116,10 @@ Windows 启动时由 Go 的 `os.UserHomeDir()` 解析当前用户目录，首次
 ```text
 %USERPROFILE%\.argus\
 ├── db\
-│   ├── argus.db          SQLite 主文件
-│   ├── argus.db-wal      SQLite 管理的写前日志，按需出现
-│   └── argus.db-shm      SQLite 共享内存文件，按需出现
+│   ├── argus.db          真实工作区
+│   ├── mock.db           模拟工作区及界面偏好
+│   ├── *.db-wal          SQLite 管理的写前日志，按需出现
+│   └── *.db-shm          SQLite 共享内存文件，按需出现
 └── log\
     └── argus.log         服务启动记录，使用 UTC
 ```
@@ -200,7 +210,7 @@ LocalData 新增 SaveSettings(Preferences, string)。含业务配置的保存操
 <a id="execution-storage"></a>
 ## 真实执行与任务存储规划
 
-以下为分期逻辑表，已落库部分见文末各工单说明。当前真实会话在用户目录的 `.argus/db/codex.db`，已有 live_sessions、live_items、live_operations、live_events。保留旧路径，未来在同一真实库内单事务追加通用执行记录，保持 Mock 库与真实库隔离。多 Agent 通过 agent_id 和 profile 区分，不能各自复制任务账本。
+以下为分期逻辑表，已落库部分见文末各工单说明。当前真实会话在用户目录的 `.argus/db/argus.db`，已有 live_sessions、live_items、live_operations、live_events。保留旧路径，未来在同一真实库内单事务追加通用执行记录，保持 Mock 库与真实库隔离。多 Agent 通过 agent_id 和 profile 区分，不能各自复制任务账本。
 
 | 阶段 | 逻辑表与键 | 约束 |
 | --- | --- | --- |

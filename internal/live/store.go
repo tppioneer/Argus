@@ -1,4 +1,4 @@
-// Package live owns real Codex sessions. The demo engine has no access to these tables.
+// Package live owns real Agent sessions. The demo engine has no access to these tables.
 package live
 
 import (
@@ -44,6 +44,7 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	HandoffReview                                                                                 string           `json:",omitempty"`
 	BotOwner, GroupState, GroupContainer, GroupScope                                              string           `json:",omitempty"`
 	GroupEnabled                                                                                  bool             `json:",omitempty"`
 	SteerOnEnter                                                                                  bool             `json:",omitempty"`
@@ -148,7 +149,6 @@ type Command struct {
 	expectedTask                                                string
 	expectedRevision                                            int
 	Files                                                       []Attachment `json:",omitempty"`
-	TargetRevision                                              int64        `json:",omitempty"`
 	Isolated                                                    bool         `json:",omitempty"`
 	ReadPath                                                    string       `json:",omitempty"`
 	Origin, TransferScope                                       string       `json:",omitempty"`
@@ -291,11 +291,10 @@ func open(root string, programs []string) (*Service, error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return nil, err
 	}
-	db, err := sql.Open("sqlite", filepath.Join(dir, "codex.db")+"?_pragma=busy_timeout(5000)")
+	db, err := profile.Open(dir, profile.Live)
 	if err != nil {
 		return nil, err
 	}
-	db.SetMaxOpenConns(1)
 	s := &Service{db: db, sessions: make(map[string]*session), directory: filepath.Join(root, "conversation")}
 	s.registerPrograms(root, programs)
 	s.DiscoverAgents()
@@ -343,7 +342,7 @@ func (s *Service) load() error {
 	if path, err := filepath.EvalSymlinks(s.directory); err == nil && samePath(path, s.directory) {
 		s.directory = path
 	}
-	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "codex", 29, migrateLive)
+	version, err := profile.Upgrade(s.db, filepath.Join(filepath.Dir(s.directory), "db"), "live", profile.LiveVersion, migrateLive)
 	if err != nil {
 		return err
 	}
