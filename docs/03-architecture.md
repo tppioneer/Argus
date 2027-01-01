@@ -4,7 +4,14 @@
 
 后台串行读取受管进程树与 Go 运行时指标，以创建时间校验归属，按 UTC 日和容量轮转本机白名单日志。见[设计与验收](162-windows-performance.md)。
 
-## BEP · Bot 连续任务（规划）
+<a id="baw"></a>
+## BAW · 主动工作运行时（待开发）
+
+Windows Live 在现有 Go Service 内增加 Bot 级检查调度、范围核验和记忆分区。用户回合、定时检查、原任务回执、只读汇总分开处理。主控使用受限 MCP 读取与内置编排工具。子 Agent 通过已有任务、工作树和核验工具执行，Go 统一签发和结算。SQLite 只扩充事实与索引，不复制执行引擎。前端订阅同一投影，Mock 仅回放。普通会话、Bot 和项目助手共享输入区展示规范，分别提供可用动作。宿主管理空话题补建与能力驱动的子会话收纳。
+
+[Bot 架构](63-my-bot-architecture.md#baw) · [数据与恢复](07-storage.md#baw) · [代码对照](162-bot-proactive-work.md) · [技术方案](../openspec/changes/bot-proactive-work/design.md)
+
+## BEP · Bot 连续任务（.243 历史基线）
 
 Live 宿主管理事件接收、归属和版本化动作，SQLite 在同一事务保存任务与兼容投影。任务事实、单次执行与外部等待分别跟踪。现有 Bot 调度、模型池、工作树、决定和只读汇总继续负责执行链。独立插件只负责采集，Wails 仅暴露受控视图和命令。详见[职责和恢复顺序](63-my-bot-architecture.md#bep)及[技术方案](../openspec/changes/bot-event-continuity/design.md)。
 
