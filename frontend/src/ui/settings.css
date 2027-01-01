@@ -334,6 +334,10 @@ dialog[open]:has(> .settings-center) {
   background: var(--argus-blue);
 }
 .pref-switch {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0;
   width: 39px;
   background: var(--muted);
   border-radius: 16px;
@@ -342,6 +346,7 @@ dialog[open]:has(> .settings-center) {
   padding: 3px;
 }
 .pref-switch span {
+  flex-shrink: 0;
   background: white;
   width: 16px;
   height: 16px;

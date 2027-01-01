@@ -40,6 +40,8 @@ func assistantFixture(t *testing.T, steps ...func(string, int) object) (*Service
 		if strings.Contains(string(b), "ARGUS_PROJECT_CONTEXT_V1") {
 			analyses.Add(1)
 			text = `{"findings":[{"kind":"gap","text":"要求修复后运行支付回调单元测试。原会话已回复，尚未看到测试结果。","refs":[1]}]}`
+		} else if strings.Contains(string(b), "NO_PREDICTION") && strings.Contains(string(b), text) {
+			text = "请运行支付回调的单元测试。"
 		} else if strings.Contains(string(b), "请核对上一轮") {
 			text = "已补充验证，支付回调单元测试通过。"
 		}

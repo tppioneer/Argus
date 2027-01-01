@@ -11,6 +11,23 @@
 .composer:has(.native-status) textarea {
   padding-right: 34px;
 }
+.composer .prediction-hint {
+  position: absolute;
+  top: 14px;
+  right: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: var(--argus-font-caption);
+  pointer-events: none;
+}
+.window.live .conversation .composer > .prediction-hint + textarea {
+  padding-right: 106px;
+}
+.prediction-hint + textarea::placeholder {
+  color: var(--muted);
+}
 .composer:has(.reference-options, .input-note, .reference-chips) {
   position: relative;
 }
@@ -116,6 +133,7 @@
   padding: 10px 16px;
   color: var(--argus-chrome-muted);
 }
+.prediction-hint kbd,
 .input-keys kbd {
   font: inherit;
   font-size: 11px;

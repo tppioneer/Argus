@@ -20,6 +20,7 @@ export type Product = {
   status?: string
   accessBadge?: string
   access?: ReactNode
+  composerOptions?: ReactNode
   update: (value: ProductModels) => void
   details?: ReactNode
   connect?: ReactNode
@@ -90,6 +91,7 @@ export function ProductCenter({
         back={() => open('')}
         update={product.update}
         access={product.access}
+        composerOptions={product.composerOptions}
         disconnect={
           product.disconnect
             ? () => {

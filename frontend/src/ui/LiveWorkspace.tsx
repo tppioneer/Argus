@@ -1917,6 +1917,23 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                       !deleted &&
                       !session?.Archived
                     }
+                    predictionTurn={session && !session.SummaryOnly ? session.PredictionTurn : null}
+                    allowPrediction={
+                      agentId === 'codex' &&
+                      !!profile.ComposerPredictions &&
+                      !profile.Disconnected &&
+                      ready &&
+                      !!canSend &&
+                      !pending &&
+                      !session?.PendingNative &&
+                      !session?.Paused &&
+                      !queue.length &&
+                      !attachments.files.length &&
+                      !reviewReady &&
+                      !dialog &&
+                      !code &&
+                      !reviewing
+                    }
                     onSelection={() => refreshRefs((n) => n + 1)}
                     selected={refs}
                     draft={draft}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type Features = Partial<
   Record<
+    | 'ComposerPredictions'
     | 'ReviewInput'
     | 'CompactInput'
     | 'SkillInput'

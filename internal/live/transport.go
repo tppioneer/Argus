@@ -18,6 +18,7 @@ type frame struct {
 	Params, Result, Error json.RawMessage
 }
 type link struct {
+	prediction  *composerPrediction // guarded by Service.mu, scoped to this connection
 	accessReply chan threadPolicy
 	submitted   string // most recent turn/start written to this pipe, under Service.mu
 	warm        bool
@@ -219,9 +220,15 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		case <-ctx.Done():
 			return
 		case q := <-l.probes:
-			id := uid()
-			queries[id] = q
-			if json.NewEncoder(in).Encode(object{"method": q.method, "params": q.params, "id": id}) != nil {
+			if q.method == "thread/sample/cancel" {
+				// Forget the sample. Neither late text nor the cancel ack is a turn.
+				if requestID, ok := q.params["requestId"].(string); ok {
+					delete(queries, requestID)
+				}
+			} else {
+				queries[q.id] = q
+			}
+			if json.NewEncoder(in).Encode(object{"method": q.method, "params": q.params, "id": q.id}) != nil {
 				return
 			}
 		case c := <-l.out:
@@ -283,7 +290,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 					l.recovery.auth, _ = os.Stat(filepath.Join(hello.CodexHome, "auth.json"))
 				}
 			}
-			before := a.Installation.Features
+			before, sourceTurn := a.Installation.Features, a.Turn
 			next, changed, why := grouping.receive(s, a, c, f)
 			if isApproval(f.Method) && changed && why == "" && len(a.Decisions) > 0 {
 				a.Decisions[len(a.Decisions)-1].Origin = s.permissionOrigin(a)
@@ -300,6 +307,9 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 			}
 			if changed {
 				err = s.commit(a, nil)
+				if err == nil && f.Method == "turn/completed" {
+					s.offerPrediction(a, sourceTurn)
+				}
 				if err == nil && a.Planner && a.State == "ready" {
 					l.cancel()
 				}

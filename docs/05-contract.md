@@ -1,5 +1,15 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+## INPUT-09 · Codex 下一条消息预测（.248）
+
+仅限 Live。产品偏好 `AgentPreferences.Products.codex.ComposerPredictions` 为可选布尔值，缺省关闭，沿用 Preferences / SavePreferences 与原 SQLite JSON。安装探测将原生采样、取消、返回字段的支持情况记在 `Installation.Features.ComposerPredictions`，不影响普通会话接入。
+
+- `View.PredictionTurn?: string` 是连接内刚完成的原生轮次标识。摘要和详情共享标识，切换视图不补发。它不写入历史，也不包含建议正文。
+- `PredictNext(sessionID, turnID) → string` 仅接受宿主已提供的同一会话与轮次，最多领取一次。空串表示不展示建议。宿主在现有连接调用 `thread/sample`，传入原线程、`expectedTurnId` 和固定提示。支持时选用 low 推理强度，沿用会话模型。
+- `CancelPrediction(sessionID, turnID)` 仅取消该次预测。宿主上限 35 秒，按原始请求 ID 发送 `thread/sample/cancel`。发起新轮、切换会话或开始编辑时丢弃在途结果。采纳后的文字仍走已有草稿与发送契约。
+
+示例：当前会话 `s1` 成功回答后，视图携带 `PredictionTurn: "t1"`。输入框为空时调用 `PredictNext("s1", "t1")` 得到「请运行支付回调的单元测试。」。按 Tab 后只更新本地草稿，用户编辑并发送才会调用 Dispatch。
+
 <a id="bex"></a>
 ## BEX · BotPort 执行配置与移交（.246）
 

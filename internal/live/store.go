@@ -98,6 +98,7 @@ type Session struct {
 type StepProgress struct{ Step, Status string }
 type ContextUsage struct{ Used, Capacity int64 }
 type View struct {
+	PredictionTurn               string         `json:",omitempty"`
 	SummaryOnly                  bool           `json:",omitempty"`
 	MessageCount                 int            `json:",omitempty"`
 	IndexID                      string         `json:",omitempty"`
@@ -637,6 +638,9 @@ func (s *Service) commitSession(a *session, c *Command, unlinkBoard string) (err
 	}
 	s.afterAssistantCommit(a, c)
 	s.trackIdle(a)
+	if a.link != nil && a.link.prediction != nil && !a.canPredict() {
+		a.clearPrediction()
+	}
 	clear(a.dirty)
 	if reviewed {
 		s.signalBot()
@@ -708,6 +712,11 @@ func (s *Service) readEvents(after int64, incremental bool, open *string) (Snaps
 			}
 		}
 		v := View{Context: a.usage, ArchiveBlock: a.archiveBlock(), ArchiveFailure: a.archiveFailure(), LocalOption: a.localOption(), AccessChoice: a.accessChoice, Patch: patch, LatestReply: a.latestReply, LatestFailed: a.latestFailed, LatestCompleted: a.latestCompleted, LocalArchiveReason: localArchiveReason(a), Seq: a.seq, Session: a.Session, Messages: slices.Clone(a.Items[offset:])}
+		// Keep the same turn marker when a sidebar summary becomes the open
+		// conversation. Loading history must not look like a new completion.
+		if a.link != nil && a.link.prediction != nil {
+			v.PredictionTurn = a.link.prediction.turn
+		}
 		if open != nil {
 			v.SummaryOnly = summary
 			v.MessageCount = len(a.Items)

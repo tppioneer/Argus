@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## INPUT-09 · Codex 下一条消息预测（.248 开发分支）
+
+[设计](../openspec/changes/codex-composer-predictions/design.md) · [验证记录](../openspec/changes/codex-composer-predictions/verification.md) · 仅向支持原生预测的 Codex 普通会话提供可选的下一条消息建议。按 Tab 接受为草稿，发送仍由用户确认。
+
 <a id="bex"></a>
 ## BEX-01 至 BEX-10 · 我的 Bot 执行配置与子任务移交（UCD 1.3，.246）
 

@@ -11,6 +11,7 @@ import './products.css'
 export type ProductModels = {
   Efforts?: Record<string, string> | null
   SteerOnEnter?: boolean
+  ComposerPredictions?: boolean
   Pool?: string[] | null
   Extra?: Record<string, string> | null
   Disconnected?: boolean
@@ -44,6 +45,7 @@ export function ProductDetail({
   update,
   disconnect,
   access,
+  composerOptions,
   children,
 }: {
   id: string
@@ -60,6 +62,7 @@ export function ProductDetail({
   update: (profile: ProductModels) => void
   disconnect?: () => void
   access?: ReactNode
+  composerOptions?: ReactNode
   children?: ReactNode
 }) {
   const { supports } = useDirectory()
@@ -93,7 +96,9 @@ export function ProductDetail({
         )}
       </div>
       {access}
+      {composerOptions && <h3>会话输入</h3>}
       <div className="pref-group">
+        {composerOptions}
         <div className="pref-row">
           <div>
             <strong>新会话连续发送</strong>

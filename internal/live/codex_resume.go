@@ -12,13 +12,14 @@ import (
 // The transport's only stdout reader routes these replies. Never allow the
 // renderer to select a method or pass arbitrary JSON to the running process.
 type readQuery struct {
+	id       string
 	method   string
 	params   object
 	response chan frame
 }
 
 func (l *link) query(ctx context.Context, method string, params object, out any) bool {
-	q := &readQuery{method, params, make(chan frame, 1)}
+	q := &readQuery{uid(), method, params, make(chan frame, 1)}
 	select {
 	case l.probes <- q:
 	case <-ctx.Done():
@@ -30,10 +31,12 @@ func (l *link) query(ctx context.Context, method string, params object, out any)
 	case f := <-q.response:
 		return len(f.Error) == 0 && json.Unmarshal(f.Result, out) == nil
 	case <-ctx.Done():
-		return false
+		if method == "thread/sample" {
+			l.cancelSample(q.id)
+		}
 	case <-l.stopped:
-		return false
 	}
+	return false
 }
 
 // Membership must be checked under the current account when acquiring a

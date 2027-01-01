@@ -86,6 +86,6 @@ export function ComposerTextarea({
     // Older WebView2 runtimes lack native content sizing.
     el.style.height = minimum + 'px'
     el.style.height = Math.min(105, Math.max(minimum, el.scrollHeight)) + 'px'
-  }, [target, minimum, value])
+  }, [target, minimum, value, props.placeholder])
   return <textarea {...props} ref={target} />
 }

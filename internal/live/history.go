@@ -17,14 +17,15 @@ const agentPrefsSchema = `CREATE TABLE agent_preferences(id INTEGER PRIMARY KEY 
 INSERT INTO agent_preferences VALUES(1,'{}');`
 
 type ProductModels struct {
-	Efforts       map[string]string `json:",omitempty"`
-	SteerOnEnter  bool              `json:",omitempty"`
-	Default       string
-	DefaultAccess string `json:",omitempty"`
-	Extra         map[string]string
-	Disconnected  bool
-	Disabled      []string
-	Pool          []string
+	ComposerPredictions bool              `json:",omitempty"`
+	Efforts             map[string]string `json:",omitempty"`
+	SteerOnEnter        bool              `json:",omitempty"`
+	Default             string
+	DefaultAccess       string `json:",omitempty"`
+	Extra               map[string]string
+	Disconnected        bool
+	Disabled            []string
+	Pool                []string
 }
 type AgentPreferences struct {
 	Delivery                   map[string]DeliveryDefaults `json:",omitempty"`
@@ -80,6 +81,11 @@ func (s *Service) SavePreferences(p AgentPreferences) error {
 	}
 	_, e = s.db.Exec("UPDATE agent_preferences SET data=?", string(encode(p)))
 	if e == nil {
+		if codex := p.Products["codex"]; !codex.ComposerPredictions || codex.Disconnected {
+			for _, a := range s.sessions {
+				a.clearPrediction()
+			}
+		}
 		s.releaseFirstTurns()
 	}
 	return e

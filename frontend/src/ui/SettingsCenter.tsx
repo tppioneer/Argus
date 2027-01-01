@@ -25,33 +25,14 @@ import {
 } from '../client/settings.js'
 import type { DesktopSettings, HistoryScope, PoolSettings } from '../contracts/argus.js'
 import { AgentIcon } from './Agent.js'
-import { SettingsFrame, GeneralSettings, Timing, Row, Choice, type Page } from './SettingsFrame.js'
+import {
+  SettingsFrame, GeneralSettings, Timing, Row, Choice, Toggle, type Page,
+} from './SettingsFrame.js'
 import { ScheduleLog } from './ScheduleLog.js'
 import type { Navigation } from './useNavigation.js'
 import brand from './Argus.svg'
 type Theme = SettingsDraft['theme']
 
-function Toggle({
-  label,
-  checked,
-  change,
-}: {
-  label: string
-  checked: boolean
-  change: (t: boolean) => void
-}) {
-  return (
-    <button
-      className="pref-switch"
-      role="switch"
-      aria-label={label}
-      aria-checked={checked}
-      onClick={() => change(!checked)}
-    >
-      <span />
-    </button>
-  )
-}
 type Change = (patch: Partial<SettingsDraft>) => void
 function AgentSettings({
   nav,
@@ -496,7 +477,7 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
           <div className="pref-about">
             <img src={brand} width="72" alt="" />
             <h2>Argus</h2>
-            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.247'} · Mock</small>
+            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.248'} · Mock</small>
           </div>
           <div className="pref-group">
             <Row title="本地演示" note="使用预设数据演示对话、工具记录与代码变更。">
