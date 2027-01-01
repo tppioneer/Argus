@@ -2,7 +2,13 @@
 
 ## BG-01 至 BG-05 · Bot 会话收纳
 
-Bot 详情按 ID 读取收纳成员。更改策略校验 Bot 修订号，存量整理先预览再确认。 见[设计与验收](159-bot-native-groups.md)。
+从 Snapshot.Sessions 读取 BotOwner 和 GroupState，按稳定 Bot ID 展示未归档成员。状态为 local、project、parent、private、manual、pending，分别表示仅本地、Codex 项目、OpenCode 父会话、ZCode 桌面专库、用户已调整、待核对。
+
+- SaveBot 接收新建时的 NativeGroup。SetBotGrouping(id, revision, enabled) 返回更新后的 ProjectBot，原线程保持不变。
+- PreviewBotGrouping(bot, revision, id) 对单个 Codex 会话返回 Token、Name、Thread。预览不创建项目。
+- ApplyBotGrouping(bot, revision, id, token) 复检后原地整理，重新读取归属。未取得确认回执则展示待核对，不发起新对话。
+
+见[设计与验收](159-bot-native-groups.md)。
 
 ## PA-13 · 项目助手复核与历史知识
 

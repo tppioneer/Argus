@@ -35,6 +35,9 @@ func TestLiveProfileUpgradeAndRestore(t *testing.T) {
 		check(err)
 		defer Close(s)
 		check(profiletest.Verify(s.db))
+		if a := s.sessions["s1"]; a == nil || a.BotOwner != "bot1" || a.GroupState != "local" || a.Thread != "thread-1" {
+			t.Fatal("missing migrated Bot member")
+		}
 		for _, query := range []string{"#1055", "original view", "Search OK", "review/108"} {
 			hits, e := s.SearchCatalog(query)
 			check(e)

@@ -14,3 +14,11 @@
 
 ## 实测依据
 Codex 0.179.0 原生项目及目录可独立指定。OpenCode 1.19.6 同仓跨工作树的三个子项复用一个父节点，独立 ACP 可恢复同一 ID。DSH 0.3.0-rc.4 与 0.4.0-rc.2、ZCode 4.2.0 独立运行时均验证目录筛选及回环续聊。Antigravity 1.6.2 已核对握手和参数，Google 登录后实际归属仍待核实。参见 [Google 项目](https://antigravity.google/docs/projects/)、[OpenCode](https://opencode.ai/docs/server/) 与 [ZCode 组织职责](https://github.com/zai-org/ZCode/blob/82a618d43999f50b22115cfba5d602ec2c6b9e8b/packages/services/src/task-groups/CONTRACT.md)。
+
+## Windows 0.6.0.228 交付记录
+
+- 从「我的 Bot → 更多操作 → 子会话收纳」打开原子会话。普通侧栏不列出已归组的任务，手动置顶例外。取消置顶后仍在 Bot 内。原生项目与父会话按来源单独绑定，Argus 只显示一个逻辑入口。
+- TestBotGroupMembers 用三路本地生产者模拟两个同名 Bot、四批、五款来源、50 个子任务。SQLite 重开后各 25 项，50 个原线程 ID、目录、所有者和搜索记录一致。TestLiveProfileUpgradeAndRestore 复核历史子项本地归属、原线程及升级备份。该数据量验证不代表 50 次真实模型执行。
+- Codex 0.179.0 的 TestCodexWorkerTools 和 TestCodexOrganizeWorker 分别经过自动建组与旧成员预览、确认、整理。关闭原进程后重新打开真实 App Server，调用 thread/resume，核对 thread ID、project ID 和工作树目录。恢复请求不传 projectId。另一次直接协议核对中，同一个 project/create 键重复请求返回同一个项目。
+- TestOpenCodeWorker 在 1.19.6 真实服务上验证临时本机鉴权、父子 ID、工作树目录、ACP 工具执行及同一子线程追问。父节点不接收提示词。限定已验版本，保留其他版本原有执行方式。组织服务禁用项目配置，创建回执不明时按已存标识核对，不重复提交任务。
+- 上述模型使用本机回环响应，工程文件操作、协议、Git 和数据库均为实际执行。前端 npm run verify 通过 37 项及契约回放，Go 主流程和 Windows x64 交叉构建通过。Windows WebView2 入口截图由发布流水线的 codex-bot-groups 采集。未验证五家原生桌面最近列表的呈现或企业账号，未更改用户外部项目。

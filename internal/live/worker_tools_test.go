@@ -1,6 +1,7 @@
 package live
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
@@ -176,12 +177,19 @@ func codexWorkerScenario(t *testing.T, image string, automatic bool) {
 			facts := s.sessions[task.SessionID].WorkerFacts
 			member := s.sessions[task.SessionID].Session
 			s.mu.Unlock()
+			Close(s)
+			s, err = open(root, []string{exe})
+			if err != nil {
+				t.Fatal(err)
+			}
+			s.mu.Lock()
+			stored := s.sessions[member.ID].Session
+			s.mu.Unlock()
+			if stored.Thread != member.Thread || stored.GroupContainer != member.GroupContainer || stored.BotOwner != bot.ID {
+				t.Fatal("worker binding changed on restart")
+			}
+			member = stored
 			if !automatic {
-				Close(s)
-				s, err = open(root, []string{exe})
-				if err != nil {
-					t.Fatal(err)
-				}
 				updated, e := s.SetBotGrouping(bot.ID, bot.Revision, true)
 				if e != nil {
 					t.Fatal(e)
@@ -208,7 +216,20 @@ func codexWorkerScenario(t *testing.T, image string, automatic bool) {
 			if len(facts) != 4 || facts[3].Check != "go/parse" || !strings.Contains(string(data), "answer = 2") || !strings.Contains(string(original), "answer = 1") {
 				t.Fatal("execution", task.State, task.Summary, calls.Load(), facts)
 			}
-			t.Log("App Server search, read, edit, Go syntax verified", task.Context.ExecutionID)
+			ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+			defer cancel()
+			err = withCodexHistory(ctx, member.Installation, Project{Directory: task.Workspace}, func(call codexRPC, _, profile string) error {
+				req := (&session{Session: member}).threadCall(nil)
+				var resumed result
+				if profile != member.Profile || req.method != "thread/resume" || req.params["projectId"] != nil || !call("resume", req.method, req.params, &resumed) || resumed.Thread.ID != member.Thread || resumed.Thread.ProjectID != member.GroupContainer || !samePath(resumed.Thread.Cwd, task.Workspace) {
+					return fmt.Errorf("resume checks profile=%t thread=%t project=%t cwd=%t", profile == member.Profile, resumed.Thread.ID == member.Thread, resumed.Thread.ProjectID == member.GroupContainer, samePath(resumed.Thread.Cwd, task.Workspace))
+				}
+				return nil
+			})
+			if err != nil {
+				t.Fatal("resume original grouped worker", err)
+			}
+			t.Log("App Server search, read, edit, Go syntax and original project/thread resume verified", task.Context.ExecutionID)
 			break
 		}
 		if time.Now().After(until) {

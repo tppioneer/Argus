@@ -2,7 +2,7 @@
 
 ## BG-01 至 BG-05 · Bot 会话收纳
 
-Live SQLite 22 增加原生容器和成员映射，保留原始会话身份与工程权限。 见[设计与验收](159-bot-native-groups.md)。
+Live SQLite 22 增加原生容器和成员映射，保留原始会话身份与工程权限。按 bot_batches.bot 回填已有子项，不触发原生写入。bot_native_containers 的主键为 Bot、产品和来源范围。bot_native_members 以本地会话为主键，与 live_sessions 在同一事务更新，供原生扫描与目录同步去重。见[设计与验收](159-bot-native-groups.md)。
 
 ## PA-13 · 项目助手复核与历史知识
 
