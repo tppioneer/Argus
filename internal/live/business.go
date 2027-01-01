@@ -34,7 +34,7 @@ func (s *Service) BotDecisions() ([]BusinessRequest, error) {
 	if s.closed || s.broken {
 		return nil, unavailable
 	}
-	rows, err := s.db.Query("SELECT b.data,coalesce(c.id,''),coalesce(c.title,'') FROM bot_batches b LEFT JOIN bot_links l ON l.batch=b.id LEFT JOIN bot_conversations c ON l.conversation=c.id WHERE json_extract(b.data,'$.State') IN ('approved','running','paused') ORDER BY b.rowid")
+	rows, err := s.db.Query("SELECT b.data,coalesce(c.id,''),coalesce(c.title,'') FROM bot_batches b LEFT JOIN bot_links l ON l.batch=b.id LEFT JOIN bot_conversations c ON l.conversation=c.id WHERE json_extract(b.data,'$.State') IN ('review','approved','running','paused') ORDER BY b.rowid")
 	if err != nil {
 		return nil, err
 	}
@@ -55,6 +55,15 @@ func (s *Service) BotDecisions() ([]BusinessRequest, error) {
 			}
 		}
 		for _, t := range b.Tasks {
+			if id, question := b.taskDecision(t); id != "" {
+				for _, p := range s.projects {
+					if p.ID == b.ProjectID {
+						decision := Decision{ID: id, Kind: "botExecution", SessionID: b.ID, ExecutionID: t.ID, Revision: b.Revision, State: "pending", Blocking: true, Questions: []Question{{ID: "execution", Question: question, Header: t.Title}}}
+						out = append(out, BusinessRequest{BotID: b.BotID, Topic: topic, TopicTitle: title, Title: t.Title, Directory: p.Directory, Decisions: []Decision{decision}})
+						break
+					}
+				}
+			}
 			if t.Rule == nil || t.Rule.State != "pending" {
 				continue
 			}
@@ -177,4 +186,14 @@ func (b *Batch) allowReads(r Resolution) error {
 	b.Notice = "已授权所选项只读分析，执行结果见任务详情"
 	b.regroup()
 	return nil
+}
+
+func (b Batch) taskDecision(t Task) (string, string) {
+	if t.Once != nil && b.State == "review" {
+		return "once-" + t.Once.IntentRef, "核对本次执行者 · " + t.Title
+	}
+	if t.Handoff != nil && t.Handoff.Stage == "review" && t.State == "interrupted" {
+		return t.Handoff.ID, "确认移交或恢复原执行者 · " + t.Title
+	}
+	return "", ""
 }

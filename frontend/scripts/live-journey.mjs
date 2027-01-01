@@ -1,4 +1,8 @@
-import { checkPageSample, checkLongConversations, seedLongConversations } from './long-conversation.mjs'
+import {
+  checkPageSample,
+  checkLongConversations,
+  seedLongConversations,
+} from './long-conversation.mjs'
 import { finishSettings } from './finish-settings.mjs'
 import { startSession } from './project-create.mjs'
 import { createInterface } from 'node:readline'
@@ -35,13 +39,7 @@ async function verifyBotMenu(page, capture, withHistory) {
   )
   assert.deepEqual(
     (await buttons.allTextContents()).map((name) => name.trim().split(' · ')[0]),
-    [
-      '历史对话',
-      'Bot 模型设置',
-      '主控 MCP 工具',
-      '工具调用记录',
-      ...(withHistory ? ['回收空间'] : []),
-    ],
+    ['历史对话', '执行配置', '主控 MCP 工具', '工具调用记录', ...(withHistory ? ['回收空间'] : [])],
   )
   for (const row of rows) assert.deepEqual(row, rows[0])
   await capture(withHistory ? 'codex-bot-actions' : 'codex-bot-actions-empty')
@@ -571,16 +569,19 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
     if (product === 'codex') assert.match(expected, /^npm install -g @openai\/codex$/m)
   }
   const readEffortProbe = (page, model, force = false) =>
-    page.evaluate(async ({ model, force }) => {
-      const rows = await window.wails.Call.ByName(
-        'argus.local/desktop/internal/live.Service.ScanAgent',
-        'codex',
-        '',
-        force,
-      )
-      if (!rows[0]?.Reasoning) throw new Error('Missing Codex effort catalog')
-      return { ...rows[0].ModelProbe, fixedLevels: rows[0].Reasoning[model]?.length ?? 0 }
-    }, { model, force })
+    page.evaluate(
+      async ({ model, force }) => {
+        const rows = await window.wails.Call.ByName(
+          'argus.local/desktop/internal/live.Service.ScanAgent',
+          'codex',
+          '',
+          force,
+        )
+        if (!rows[0]?.Reasoning) throw new Error('Missing Codex effort catalog')
+        return { ...rows[0].ModelProbe, fixedLevels: rows[0].Reasoning[model]?.length ?? 0 }
+      },
+      { model, force },
+    )
   // Observe the loaded composer before asking for a cached or forced probe.
   // The configured model can be absent from the CLI's public model/list.
   const inspectEffort = async (page, capture, label, force = false) => {
@@ -1428,11 +1429,29 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('我的 Bot')
       await click('新建 Bot')
       await page.getByLabel('Bot 名称').fill('巡检助手')
+      const toggle = page.getByRole('switch', { name: '主动工作' })
+      for (const checked of [false, true, false]) {
+        if (checked) await toggle.click()
+        else if (await toggle.isChecked()) await toggle.press('Space')
+        await page.waitForTimeout(300)
+        const geometry = await toggle.evaluate((el) => {
+          const a = el.getBoundingClientRect(),
+            b = el.firstElementChild.getBoundingClientRect(),
+            scale = a.width / 40
+          return [a.height, b.width, b.height, b.left - a.left, b.top - a.top].map((v) =>
+            Math.round(v / scale),
+          )
+        })
+        assert.equal(await toggle.isChecked(), checked)
+        assert.deepEqual(geometry, [22, 16, 16, checked ? 21 : 3, 3])
+        if (checked) await capture('codex-bot-toggle-on')
+      }
       await capture('codex-bot-ucd-create')
       for (const [name, shot] of [
         ['绑定项目', 'codex-bot-project-choices'],
         ['主控 Agent', 'codex-bot-host-choices'],
       ]) {
+        if (name === '主控 Agent') await click('执行配置')
         const trigger = page.getByRole('combobox', { name, exact: true })
         await trigger.click()
         const choices = page.getByRole('listbox', { name, exact: true })
@@ -1450,6 +1469,11 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         await capture(shot)
         await trigger.press('Escape')
         await choices.waitFor({ state: 'hidden' })
+        if (name === '主控 Agent')
+          await page
+            .getByRole('dialog', { name: '执行配置' })
+            .getByRole('button', { name: '完成', exact: true })
+            .click()
       }
       await page.getByText('高级选项', { exact: true }).click()
       assert.ok(
@@ -1503,10 +1527,10 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('关闭面板')
       await click('更多操作')
       await verifyBotMenu(page, capture, false)
-      await page.locator('.bot-options').getByRole('button', { name: 'Bot 模型设置' }).click()
-      const modelSettings = page.getByRole('dialog', { name: 'Bot 模型设置' })
+      await page.locator('.bot-options').getByRole('button', { name: '执行配置' }).click()
+      const modelSettings = page.getByRole('dialog', { name: '执行配置' })
       await modelSettings.getByRole('combobox', { name: '主控模型', exact: true }).waitFor()
-      await modelSettings.getByRole('combobox', { name: '子 Agent 轮询池', exact: true }).waitFor()
+      await modelSettings.getByRole('combobox', { name: '默认执行 Agent', exact: true }).waitFor()
       await capture('codex-bot-models')
       await modelSettings.getByRole('button', { name: '取消', exact: true }).click()
       await modelSettings.waitFor({ state: 'detached' })
@@ -1665,6 +1689,8 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await click('确认并派发 5 项')
       await page.locator('.work-card').waitFor()
       await capture('codex-bot-ucd-running')
+      const record = page.locator('details.work-details:not([open]) > summary')
+      if (await record.isVisible()) await record.click()
       await click('展开任务')
       await page.locator('.delegate-overview').filter({ hasText: '按任务授权' }).waitFor()
       await capture('codex-bot-plan')

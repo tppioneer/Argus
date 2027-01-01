@@ -1,5 +1,22 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+<a id="bex"></a>
+## BEX · BotPort 执行配置与移交（.246）
+
+Live 通过 Wails 调用 Go，Mock 注入同一视图。安装由宿主从已接入目录解析，模型名与目录核对。以下参数沿用大写 JSON 字段。
+
+| 操作 | 宿主处理 |
+| --- | --- |
+| ProjectBots、GetBotExecution(BotID) | 取 ProjectBot 和配置修订。后者还返回 Scope 和 PolicyRevision。创建用 BotHosts、WorkerPrograms 及可用 Codex 安装，模型目录复用 BotModelChoices |
+| PreviewBotExecution(ExecutionChange) | 带 RequestID、BotID、Revision、PolicyRevision、HostModel。修改整组配置再带 Binding、Pools、Limit。Binding 缺省只调整主控模型，Agent 为空表示跟随，Policy 为 inherit、fixed 或 rotate。预览若要复核则返回新 Scope 和 Key |
+| ApplyBotExecution(ExecutionChange) | 原请求加已核对的 PreviewKey。重算范围并以双修订条件提交。重复旧修订不再生效。BotLimit 仅更新并发。普通 SaveBot 更新只接受示例改动，无法覆盖已建主控 |
+| create_tasks、ApprovePlan | 可选 workerRequest 仅提出单次意向。宿主绑定当前用户消息、单任务及计划。BotDecisions 提供回原卡入口。批准走原 BatchID、Revision、Mode=read 和 Start，Workers 空映射表示仍用默认，指定时只映射本任务 |
+| BotBatches、PrepareTaskTransfer | 当前 Task 含 Routing、Context、CanTransfer、Once、Handoff。传 BatchID、TaskID、Attempt、目标 Agent、Model、Note。宿主绑定源会话和执行轮，持久化停止意图，成功返回仅表示已受理 |
+| PreviewTaskTransfer | 传批次、任务、源 Attempt、移交 ID。核验停止回执和在途状态，返回 Directory、Content 和 Key。预览无模型调用 |
+| DecideTaskTransfer | 原定位加 Key 和 Restore。核对上下文与工作树后消费该决定。恢复走原会话，移交走新尝试。两者都进入原调度器，实际执行以任务回执为准 |
+
+待处理只导航到原决定卡，不提供绕过预览的通用同意按钮。普通会话移交和项目助手契约不变。
+
 ## PERF-01 · Windows 进程与性能诊断
 
 桌面 performance.Service.Control(action) 支持 status、enable、disable、detail、normal、open、export、clear。返回 Enabled 布尔值、DetailUntil 毫秒时间戳（普通模式为 0）、Warning 提示。示例 `{"Enabled":true,"DetailUntil":0,"Warning":""}`。导出只由原生保存窗口选择路径。见[设计与验收](162-windows-performance.md)。

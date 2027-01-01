@@ -218,6 +218,40 @@ export function BotPlan({
     decision: '等待决定',
   }
 
+  const single = items[0],
+    q = single?.Once
+  if (b.State === 'review' && q && single)
+    return (
+      <section className="work-card exec-once">
+        <header>
+          <div>
+            <strong>{single.Title}</strong>
+            <small>仅分析 · 本次任务</small>
+          </div>
+          <em>待确认</em>
+        </header>
+        <p>
+          本次执行　{programNames[primary] || primary}　→　{programNames[q.Agent] || q.Agent}
+        </p>
+        <p>{q.Quote}</p>
+        <small>
+          按接收方的模型设置分配。仅提供本单材料和项目只读权限。不会更改 Bot 的默认执行配置。
+        </small>
+        <footer>
+          仅本任务生效
+          <button disabled={busy} onClick={() => approve('read', '', '', {}, [], true)}>
+            仍用 {programNames[primary] || primary}
+          </button>
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() => approve('read', '', '', { [single.ID]: q.Agent }, [], true)}
+          >
+            本次使用 {programNames[q.Agent] || q.Agent}
+          </button>
+        </footer>
+      </section>
+    )
   return (
     <section className="bot-plan" data-compact={compact && fold}>
       {!(compact && fold) && (
@@ -508,7 +542,7 @@ export function BotPlan({
                 查看第 {k + 1} 次执行
               </button>
             ))}
-            {task.State === 'interrupted' && (
+            {task.State === 'interrupted' && task.Handoff?.Stage !== 'review' && (
               <button
                 className="guide"
                 disabled={busy}

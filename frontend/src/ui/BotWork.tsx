@@ -38,6 +38,9 @@ export type Scope = Config & {
   Remote: string
   Readers: string[]
   Reply: string
+  Agent?: string
+  WorkerModels?: string[]
+  Concurrency?: number
   Worker: string
   Model: string
 }
@@ -77,6 +80,7 @@ export function Recipient({
 }
 export function WorkForm({
   project,
+  execution,
   form,
   value,
   set,
@@ -86,6 +90,7 @@ export function WorkForm({
   busy,
   manage,
 }: {
+  execution?: React.ReactNode
   project?: React.ReactNode
   form: ProjectBot
   value: Config
@@ -154,6 +159,7 @@ export function WorkForm({
           </div>
         </div>
       </div>
+      {execution}
       <div className="work-field">
         事件源（MCP）
         {catalog.length ? (
@@ -258,8 +264,13 @@ export function ScopeCard({ scope, project }: { scope: Scope; project: string })
         </strong>
         <p>{scope.Instruction}</p>
         <small>
-          {scope.Server} · {scope.Account}　/　{agentNames[scope.Worker] || scope.Worker} ·{' '}
-          {scope.Model || '默认模型'}
+          {scope.Server} · {scope.Account}
+          <br />
+          主控 {agentNames[scope.Agent || 'codex']} ·{scope.Model || '沿用 Agent 设置'}
+          <br />
+          子任务 {agentNames[scope.Worker] || scope.Worker} ·{' '}
+          {scope.WorkerModels?.join('、') || '沿用 Agent 设置'}{' '}
+          {scope.Concurrency ? ' · 并发 ' + scope.Concurrency : ''}
         </small>
       </section>
       <b>
@@ -388,15 +399,24 @@ export function WorkCard({
   batch,
   project,
   open,
+  detail,
   limit,
 }: {
   batch: Batch
   project: string
   open: (id?: string) => void
+  detail: (id: string) => void
   limit: number
 }) {
   if (batch.Claim && batch.Tasks?.length === 1)
-    return <ClaimCard batch={batch} project={project} open={open} />
+    return (
+      <ClaimCard
+        batch={batch}
+        project={project}
+        open={open}
+        detail={() => detail(batch.Tasks![0]!.ID)}
+      />
+    )
   const tasks = batch.Tasks || []
   const running = tasks.filter((t) => t.State === 'running' && !t.QueuePosition).length
   const queued = tasks.filter(
@@ -428,19 +448,22 @@ export function WorkCard({
         </em>
       </header>
       {tasks.map((t) => {
-        const label = t.Ticket?.Waiting
-          ? '待处理'
-          : t.Ticket?.State === 'completed'
-            ? '已完成'
-            : t.State === 'running' && !t.QueuePosition
-              ? '执行中'
-              : t.State === 'ready'
-                ? '排队中'
-                : taskState(t)
+        const label =
+          t.Handoff?.Stage === 'review'
+            ? '待确认'
+            : t.Ticket?.Waiting
+              ? '待处理'
+              : t.Ticket?.State === 'completed' || t.State === 'analyzed'
+                ? '已完成'
+                : t.State === 'running' && !t.QueuePosition
+                  ? '执行中'
+                  : t.State === 'ready'
+                    ? '排队中'
+                    : taskState(t)
         const content = t.Ticket?.Waiting || t.Summary || t.Checks?.[0] || '等待执行'
         const ref = batch.Sources?.[(t.Sources?.[0] || 1) - 1]?.match(/\d{5,}/)?.[0]
         return (
-          <button key={t.ID} onClick={() => open(t.SessionID)} title={content}>
+          <button key={t.ID} onClick={() => detail(t.ID)} title={content}>
             <span>
               {label === '已完成' ? (
                 <CheckCircle2 size={17} />
@@ -451,8 +474,22 @@ export function WorkCard({
               )}
             </span>
             <div>
-              <strong>{t.Title}</strong>
-              <small>{content}</small>
+              <strong>
+                {t.Title}
+                {t.Handoff?.Stage === 'transferred' && <span className="exec-done">已移交</span>}
+              </strong>
+              <small>
+                {(t.SessionID || t.Routing?.Agent) && (
+                  <>
+                    {agentNames[t.Agent] || t.Agent} {t.Context?.Model || t.Routing?.Fixed} ·
+                  </>
+                )}
+                {t.Handoff?.Stage === 'review'
+                  ? '待确认移交'
+                  : t.Handoff?.Stage === 'stopping'
+                    ? '正在暂停'
+                    : content}
+              </small>
             </div>
             <small>{ref}</small>
             <em data-state={label}>{label}</em>
@@ -473,7 +510,9 @@ function ClaimCard({
   batch,
   project,
   open,
+  detail,
 }: {
+  detail: () => void
   batch: Batch
   project: string
   open: (id?: string) => void
@@ -602,6 +641,7 @@ function ClaimCard({
                   ? '验证通过后按授权交付 MR。'
                   : '仅在独立工作树中修复与验证。'}
         </span>
+        <button onClick={detail}>子任务详情</button>
         <button onClick={() => open(task.SessionID)}>项目任务 ›</button>
       </footer>
     </section>

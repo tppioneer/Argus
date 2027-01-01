@@ -285,18 +285,12 @@ func (s *Service) BotLimit(id string, limit int) (ProjectBot, error) {
 	if e != nil || limit < 1 || limit > 8 {
 		return ProjectBot{}, stale
 	}
-	active, e := s.batchesLocked()
-	if e != nil {
-		return b, e
-	}
-	for _, v := range active {
-		if v.BotID == id {
-			return b, errors.New("当前有活动批次，结束后可调整并发数")
-		}
-	}
 	b.Limit = limit
 	b.Revision++
 	_, e = s.db.Exec("UPDATE project_bots SET revision=?,data=? WHERE id=?", b.Revision, string(encode(b)), id)
+	if e == nil {
+		s.wake()
+	}
 	return b, e
 }
 

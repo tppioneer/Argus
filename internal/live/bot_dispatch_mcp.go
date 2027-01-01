@@ -44,7 +44,7 @@ func (m *coordinator) dispatchTasks(args json.RawMessage) (object, error) {
 	} else if c.Revision != b.Revision || b.ID == "" {
 		return nil, stale
 	}
-	if previewOnly.MatchString(c.Text) {
+	if (len(b.Tasks) == 1 && b.Tasks[0].Once != nil) || previewOnly.MatchString(c.Text) {
 		return object{"status": "needsApproval", "batchId": b.ID}, nil
 	}
 	if r.ExpectedRevision == 0 && r.PlanVersion == 0 {

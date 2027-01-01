@@ -8,7 +8,7 @@ import { Trash2, ArrowUpRight, Clock3, Layers, X } from 'lucide-react'
 import type { Batch, Conversation, BotTask } from '../client/projectBots.js'
 import { useDirectory } from '../client/directory.js'
 export const taskState = (t: BotTask) =>
-  t.QueuePosition
+  t.Handoff?.Stage==='review'?'待确认移交':t.Handoff?.Stage==='stopping'?'暂停中':t.QueuePosition
     ? '排队中'
     : {
         decision: '需要你决定',

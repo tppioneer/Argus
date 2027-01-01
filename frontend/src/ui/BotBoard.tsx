@@ -14,7 +14,7 @@ import type { BotBoardData, BoardTopic } from '../client/boards.js'
 import { relative } from '../client/subscriptions.js'
 import './bot-board.css'
 
-export type BotNavigation = { bot: string; topic: string; history?: boolean }
+export type BotNavigation = { bot: string; topic: string; batch?:string; task?:string; history?: boolean }
 export type BotControls = {
   data: BotBoardData
   select: (topic: string) => void

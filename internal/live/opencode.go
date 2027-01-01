@@ -285,7 +285,12 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			text = x.request(text)
 		}
 		if c.Action == "send" {
-			if a.TaskID != "" && c.EditPath == "" {
+			if b := c.restoreTask; b != nil {
+				a.initialBatch = b
+				b.Tasks[b.launch-1].ExecutionID = execution
+				b.Tasks[b.launch-1].State = "running"
+				card = b.dispatchCard()
+			} else if a.TaskID != "" && c.EditPath == "" {
 				if a.WorkerAccess == "" {
 					text = analysisFollow(text)
 				} else {

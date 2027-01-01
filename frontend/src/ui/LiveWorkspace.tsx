@@ -797,6 +797,14 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
     }
   }
   function renderDecision(d: LiveDecision, later?: () => void) {
+    if(d.Kind==='botExecution'){
+      const source=rules.find(r=>r.Decisions.some(row=>row.ID===d.ID))
+      return source&&<div className="bot-plan"><h2>{d.Questions[0]?.Question}</h2><p>请在原对话中核对接收方和授权范围。</p><button className="primary" onClick={()=>{
+        wb.leave();open('');showCatalog(false);leaveHelper()
+        setBotTarget({bot:source.BotID,topic:source.Topic,batch:d.SessionID,task:d.ID.startsWith('once-')?'':d.ExecutionID})
+        enterBots(k=>k+1);showBots(true)
+      }}>前往核对</button></div>
+    }
     if (d.Kind === 'plan' || d.Kind === 'command') {
       const owner = sessions.find((x) => x.ID === d.SessionID)
       const review = owner?.Changes?.find(

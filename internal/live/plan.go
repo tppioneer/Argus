@@ -17,21 +17,25 @@ CREATE TABLE bot_revisions(batch TEXT NOT NULL REFERENCES bot_batches(id),revisi
 `
 
 type Task struct {
-	Continuation                                          string        `json:",omitempty"`
-	Readback                                              string        `json:",omitempty"`
-	Ticket                                                *Ticket       `json:",omitempty"`
-	Stage                                                 string        `json:",omitempty"`
-	Review                                                *WorkerReview `json:",omitempty"`
-	Evidence                                              []WorkerFact  `json:",omitempty"`
-	MaterialOnly                                          bool          `json:",omitempty"`
-	Lease                                                 *TreeLease    `json:",omitempty"`
-	Mandate                                               *TaskMandate  `json:",omitempty"`
-	Context                                               *TaskContext  `json:",omitempty"`
-	Facts                                                 []string      `json:",omitempty"`
-	Requirement                                           string        `json:",omitempty"`
-	IntentRef                                             string        `json:",omitempty"`
-	Grant                                                 *BotEdit      `json:",omitempty"`
-	Follows                                               []FollowNote  `json:",omitempty"`
+	CanTransfer                                           bool
+	Once                                                  *WorkerProposal `json:",omitempty"`
+	Handoff                                               *TaskTransfer   `json:",omitempty"`
+	Routing                                               *TaskRouting    `json:",omitempty"`
+	Continuation                                          string          `json:",omitempty"`
+	Readback                                              string          `json:",omitempty"`
+	Ticket                                                *Ticket         `json:",omitempty"`
+	Stage                                                 string          `json:",omitempty"`
+	Review                                                *WorkerReview   `json:",omitempty"`
+	Evidence                                              []WorkerFact    `json:",omitempty"`
+	MaterialOnly                                          bool            `json:",omitempty"`
+	Lease                                                 *TreeLease      `json:",omitempty"`
+	Mandate                                               *TaskMandate    `json:",omitempty"`
+	Context                                               *TaskContext    `json:",omitempty"`
+	Facts                                                 []string        `json:",omitempty"`
+	Requirement                                           string          `json:",omitempty"`
+	IntentRef                                             string          `json:",omitempty"`
+	Grant                                                 *BotEdit        `json:",omitempty"`
+	Follows                                               []FollowNote    `json:",omitempty"`
 	Attempt                                               string
 	QueuePosition                                         int  `json:",omitempty"`
 	Integrated                                            bool `json:",omitempty"`
@@ -306,10 +310,7 @@ func (s *Service) preparePlan(c PlanIntent) (Batch, Command, error) {
 			b.Worker = agents[0].Agent
 		}
 		if b.Program == "" {
-			if bot.hostID() != "codex" {
-				return b, cmd, errors.New("请先选择子 Agent")
-			}
-			b.Program = bot.Program
+			b.Worker, b.Program = bot.defaultExecutor()
 		}
 		for _, line := range strings.Split(c.Text, "\n") {
 			if v := strings.TrimSpace(line); v != "" {
@@ -550,10 +551,23 @@ func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 	if e != nil {
 		return Batch{}, e
 	}
+	owner, err := s.bot(b.BotID)
+	if err != nil {
+		return Batch{}, err
+	}
 	matched := 0
 	for i := range b.Tasks {
 		t := &b.Tasks[i]
 		t.Agent, t.Program = b.executor(*t)
+		if q := t.Once; q != nil {
+			if input != nil || r.Mode != "read" || len(r.Deferred) > 0 || len(b.Tasks) != 1 {
+				return Batch{}, stale
+			}
+			if selected, ok := r.Workers[t.ID]; ok && selected != q.Agent {
+				return Batch{}, stale
+			}
+			q.Confirmed = r.Workers[t.ID] == q.Agent
+		}
 		if selected, ok := r.Workers[t.ID]; ok {
 			matched++
 			if selected == t.Agent {
@@ -678,6 +692,18 @@ func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 		}
 		b.Tasks[i].State = "ready"
 		b.requestRule(&b.Tasks[i])
+	}
+	prefs, err := s.preferences()
+	if err != nil {
+		return Batch{}, err
+	}
+	for i := range b.Tasks {
+		t := &b.Tasks[i]
+		t.Routing = owner.routing(t.Agent, t.Program)
+		if t.Once != nil && t.Once.Confirmed {
+			t.Routing = &TaskRouting{Agent: t.Agent, Program: t.Program}
+		}
+		t.Routing.inherit(prefs)
 	}
 	b.Authorization = digest(encode([]any{b.ID, b.Version, b.ProjectID, b.Program, b.Tasks, b.Baseline, "origin", b.Origin, b.Target, b.Mode}))
 	if input != nil {

@@ -87,12 +87,12 @@ func TestBotModelAllocation(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer Close(s)
-	bot := ProjectBot{ID: uid(), Revision: 1, HostAgent: "codex", ProjectID: useDefaultProject(t, s).ID, Name: "材料分析", Limit: 3}
+	bot := ProjectBot{ID: uid(), Revision: 1, HostAgent: "codex", ProjectID: useDefaultProject(t, s).ID, Name: "材料分析", Limit: 3, HostModel: "host", WorkerPools: map[string][]string{"codex": {"one", "two", "three"}}}
 	if _, err = s.db.Exec("INSERT INTO project_bots VALUES(?,?,?,?)", bot.ID, bot.ProjectID, 1, string(encode(bot))); err != nil {
 		t.Fatal(err)
 	}
 	info := agent.Installation{Agent: "codex", Models: []string{"host", "one", "two", "three"}}
-	if _, err = s.SaveBotModels(bot.ID, 1, "host", map[string][]string{"codex": {"one", "two", "three"}}); err != nil {
+	if err = bot.validateModels(); err != nil {
 		t.Fatal(err)
 	}
 	if err = s.SavePreferences(AgentPreferences{ModelMode: "fixed", Products: map[string]ProductModels{"codex": {Default: "two"}}}); err != nil {

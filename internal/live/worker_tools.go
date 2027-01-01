@@ -310,7 +310,7 @@ func (s *Service) executeWorkerTool(ctx context.Context, a *session, l *link, ag
 			break
 		}
 	}
-	if t == nil || !b.permits(*t) || t.SessionID != a.ID || t.State != "running" || t.ExecutionID != a.ExecutionID || t.Attempt != b.attempt(*t) || t.Agent != agent || a.Installation.Agent != agent || a.Program != t.Program || t.Mandate.ID != a.WorkerAccess {
+	if t == nil || t.transferring() || !b.permits(*t) || t.SessionID != a.ID || t.State != "running" || t.ExecutionID != a.ExecutionID || t.Attempt != b.attempt(*t) || t.Agent != agent || a.Installation.Agent != agent || a.Program != t.Program || t.Mandate.ID != a.WorkerAccess {
 		s.mu.Unlock()
 		return nil, stale
 	}
@@ -329,6 +329,8 @@ func (s *Service) executeWorkerTool(ctx context.Context, a *session, l *link, ag
 	if t.Continuation != "" {
 		write = write && validContinuation(s.db, t.Continuation, b, *t)
 	}
+	a.workerCalls++
+	defer func() { s.mu.Lock(); a.workerCalls--; s.mu.Unlock() }()
 	fact := WorkerFact{ExecutionID: a.ExecutionID, CallID: id, Tool: name}
 	s.mu.Unlock()
 	if !snapshot.validTree() {
