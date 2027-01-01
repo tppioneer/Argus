@@ -1,5 +1,9 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+## PA-11 · 项目助手 V4
+
+沿用现有项目设置、侧栏助手和普通会话。输入框上方提供可关闭的复用或协调提示，原文和附件保持不变。 详见[架构与契约](155-assistant-evidence.md)和[验收](../openspec/changes/project-assistant-evidence/specs/project-assistant/spec.md)。
+
 ## EXT-15 · 会话与设置（.223）
 
 - 会话输入框由上下边框各 1 px、上下内边距各 12 px、最小 44 px 文字区、5 px 间隔和 32 px 工具行组成。原生自适应和回退均保留 105 px 文字区上限。初次设置在重新检测旁提示 CLI 要求，打开五端指引。

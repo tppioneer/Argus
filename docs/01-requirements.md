@@ -1,5 +1,9 @@
 # Argus 首版需求与验收清单
 
+## PA-11 · 项目助手 V4
+
+项目设置按项目选择本机检索及允许发送必要片段。已选模型与接收方明确，新功能不经 Bot。 详见[架构与契约](155-assistant-evidence.md)和[验收](../openspec/changes/project-assistant-evidence/specs/project-assistant/spec.md)。
+
 <a id="pa"></a>
 ## PA · 项目助手 V2.1（.222）
 

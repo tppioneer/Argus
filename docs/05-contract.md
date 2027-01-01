@@ -1,5 +1,9 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+## PA-11 · 项目助手 V4
+
+新增项目取证、定位、固定和工作区关联接口。配置修订决定查询作用域。确认消息沿用原会话准入。 详见[架构与契约](155-assistant-evidence.md)和[验收](../openspec/changes/project-assistant-evidence/specs/project-assistant/spec.md)。
+
 ## EXT-15 · 原生复制（.223）
 
 - ReadNativeCatalog 的条目增加 ID 和 Group，分别标识原端条目与同范围列表分组。远程 MCP 只展示来源站点，命令参数和认证值留在本机宿主。

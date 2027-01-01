@@ -1,5 +1,9 @@
 # Argus 软件设计 · V0.1.0-mock
 
+## PA-11 · 项目助手 V4
+
+宿主限定检索范围，单独复核模型、工作区及草稿修订。仅在用户确认后向原会话发送。 详见[架构与契约](155-assistant-evidence.md)和[验收](../openspec/changes/project-assistant-evidence/specs/project-assistant/spec.md)。
+
 <a id="pa"></a>
 ## PA · 项目助手 V2.1（.222）
 
