@@ -156,6 +156,7 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	mappingPreviews  map[string]pendingSource
 	producers        map[string]*sourceProcess
 	groupMu          sync.Mutex
 	helpers          map[string]*projectHelper

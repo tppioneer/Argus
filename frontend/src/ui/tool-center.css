@@ -296,3 +296,17 @@
 .event-sources small { color: var(--muted); display: block; margin: 10px 0; }
 .event-sources button { margin-right: 8px; }
 .event-sources .tool-filters label { flex: 1; min-width: min(240px,100%); }
+.event-sources textarea, .event-sources pre {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 13px/1.5 Consolas, monospace;
+  background: transparent;
+  color: inherit;
+  border: var(--rule);
+  padding: 10px;
+  border-radius: 8px;
+  margin-top: 10px;
+}

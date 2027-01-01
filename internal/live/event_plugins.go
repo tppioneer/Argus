@@ -27,6 +27,7 @@ type EventManifest struct {
 	Config                                     map[string]string
 }
 type EventSource struct {
+	Mapping *SourceMapping `json:",omitempty"`
 	EventManifest
 	Instance, Hash, Binary, Health string
 	Revision                       int
@@ -195,6 +196,7 @@ func (s *Service) EventSources() ([]EventSource, error) {
 				v.Health = p.health
 			}
 		}
+		v.Mapping = nil
 		list = append(list, v)
 	}
 	return list, rows.Err()
@@ -272,6 +274,10 @@ func (s *Service) startSource(v EventSource) {
 	}()
 }
 func (s *Service) runSource(ctx context.Context, v EventSource, p *sourceProcess) {
+	if v.Runtime == "mcp" {
+		s.pollMCP(ctx, v, p)
+		return
+	}
 	if v.Runtime == "bridge" {
 		s.serveBridge(ctx, v, p)
 		return

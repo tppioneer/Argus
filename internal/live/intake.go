@@ -96,7 +96,7 @@ func (p producer) accept(db *sql.DB, events []sourceEvent, bindings []string, fr
 		return nil, err
 	}
 	defer tx.Rollback()
-	if to != "" {
+	if to != "" || from != "" {
 		current, err := p.cursor(tx)
 		if err != nil {
 			return nil, err
@@ -113,7 +113,7 @@ func (p producer) accept(db *sql.DB, events []sourceEvent, bindings []string, fr
 		}
 		acks = append(acks, ack)
 	}
-	if to != "" {
+	if to != "" || from != "" {
 		if _, err = tx.Exec("INSERT INTO bot_offsets VALUES(?,?) ON CONFLICT(partition) DO UPDATE SET cursor=excluded.cursor", p.partition(), to); err != nil {
 			return nil, err
 		}

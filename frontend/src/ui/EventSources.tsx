@@ -1,3 +1,4 @@
+import {SourceMapping} from './SourceMapping.js'
 import { useEffect, useState } from 'react'
 import { PackageOpen, Radio } from 'lucide-react'
 import { host } from '../client/projectBots.js'
@@ -52,6 +53,7 @@ export function EventSources({ mock }: { mock: boolean }) {
           onChange={e=>{edit(e.target.value); show(undefined)}} /></label>
         <button disabled={busy || !path.trim()} onClick={()=>act(async()=>show(await host<Source>('PreviewEventSource',path.trim())))}>核对插件包</button>
       </div>
+      <SourceMapping refresh={refresh}/>
       {note && <p role="alert">{note}</p>}
       {preview && <article>
         <strong>{preview.Name} · {preview.Version} · {preview.Runtime}</strong>
