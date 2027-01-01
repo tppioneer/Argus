@@ -289,9 +289,11 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 				if a.WorkerAccess == "" {
 					text = analysisFollow(text)
 				} else {
-					text += explainScope
+					if c.correction == "" {
+						text += explainScope
+					}
 				}
-				b, e := s.linkAfterReply(a, execution)
+				b, e := s.linkAfterReply(a, execution, c.correction)
 				if e != nil {
 					return "", e
 				}

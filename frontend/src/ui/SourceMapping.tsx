@@ -18,7 +18,8 @@ const sample = (mr = false) =>
         resource: mr ? 'mrId' : 'id',
         revision: 'updatedAt',
         summary: 'title',
-        actor: 'assignee',
+        actor: mr ? 'author.id' : 'actor.id',
+        time: mr ? 'createdAt' : 'assignedAt',
         status: 'state',
         ...(mr
           ? {

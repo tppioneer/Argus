@@ -142,6 +142,7 @@ type Command struct {
 	verified                                                    int64
 	entered                                                     time.Time
 	attempt                                                     *resumeAttempt
+	correction                                                  string
 	expectedTask                                                string
 	expectedRevision                                            int
 	Files                                                       []Attachment `json:",omitempty"`

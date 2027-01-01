@@ -220,6 +220,9 @@ func (s *Service) beginGit(a *session, req GitRequest) error {
 		})
 		if i >= 0 && b.Contract == 1 && automatic(b.Tasks[i].Mode) {
 			t := b.Tasks[i]
+			if t.Continuation != "" {
+				return stale
+			}
 			if !b.permits(t) || b.State == "paused" || p.Method != t.Mode || p.Target != t.Mandate.Target || p.Sync != t.Mandate.SyncTarget || p.Method != "commit" && row.Origin != t.Mandate.Origin {
 				return stale
 			}

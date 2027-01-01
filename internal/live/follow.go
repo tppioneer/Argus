@@ -174,7 +174,7 @@ func canExplain(t Task) bool {
 
 const explainScope = "\n本轮仅作只读追问。核对原任务的目标和证据，解释已有结果。若涉及新目标、写入或重新交付，列明原因和需要主控决定的动作，禁止自行执行。"
 
-func (s *Service) linkAfterReply(a *session, id string) (*Batch, error) {
+func (s *Service) linkAfterReply(a *session, id, correction string) (*Batch, error) {
 	b, e := batchFrom(s.db, a.BatchID)
 	if e != nil {
 		return nil, e
@@ -191,6 +191,13 @@ func (s *Service) linkAfterReply(a *session, id string) (*Batch, error) {
 			t.Results = append(t.Results, t.ResultID)
 		}
 		t.Readback = id
+		t.Continuation = correction
+		if correction != "" {
+			if !validContinuation(s.db, correction, b, *t) {
+				return nil, stale
+			}
+			t.Readback = ""
+		}
 		t.ExecutionID = id
 		t.State = "running"
 		t.ResultID = ""

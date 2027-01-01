@@ -18,6 +18,11 @@ type Rule = {
   Active: boolean
   Topic: string
   Priority: number
+  Head: string
+  Target: string
+  Branch: string
+  Auto: string
+  Budget: number
 }
 type Evidence = {
   Receipt: string
@@ -111,6 +116,7 @@ export function BotObservation({
   const [resource, edit] = useState('')
   const [actor, filter] = useState('')
   const [repo, setRepo] = useState('')
+  const [budget, limit] = useState(1)
   const [priority, rank] = useState(1)
   const [events, set] = useState<Evidence[]>([])
   const [busy, lock] = useState(false)
@@ -148,15 +154,28 @@ export function BotObservation({
   const tasks = history.flatMap((b) =>
     (b.Tasks ?? [])
       .filter((t) => t.Ticket)
-      .map((t) => ({ value: t.Ticket!.ID, label: t.Title, batch: b.ID })),
+      .map((t) => ({
+        value: t.Ticket!.ID,
+        label: t.Title,
+        batch: b.ID,
+        task: t,
+        target: b.Target,
+      })),
   )
+  const selected = tasks.find((v) => v.value === ticket)
   async function save(x: Partial<Rule>) {
     if (busy || !real) return
     lock(true)
     try {
       await call('SaveObservation', x)
       await load()
-      report(x.Active ? '已开启观察，仅处理此后的变化' : '已暂停订阅')
+      report(
+        x.Active && x.Auto
+          ? '已授权，仅处理此后的新事件'
+          : x.Active
+            ? '已开启观察，仅处理此后的变化'
+            : '已暂停订阅',
+      )
     } catch {
       report('订阅已变化或已存在，请核对来源及对话')
     } finally {
@@ -170,7 +189,7 @@ export function BotObservation({
           <p>Mock · 模拟观察，未连接外部来源</p>
         ) : (
           <>
-            <p>已有任务优先。只观察新变化，不自动接单或对外回复。</p>
+            <p>已有任务优先。默认仅观察，自动跟进需单独授权。</p>
             <div className="tool-filters">
               <Dropdown
                 label="选择事件源"
@@ -273,6 +292,51 @@ export function BotObservation({
                 >
                   添加观察
                 </button>
+                {src.Runtime === 'mcp' && selected?.task.Review?.MR && (
+                  <>
+                    <h4>原工作树内修正与复验</h4>
+                    <p>
+                      {repo || '请填写仓库'} · {selected.task.Branch} → {selected.target} ·{' '}
+                      {selected.task.Review.MR} · {selected.task.Review.Commit.slice(0, 10)}
+                    </p>
+                    <small>
+                      仅处理指定人员的新检视和检查失败，跟进至合入。需映射事件时间、分支和提交。不授权推送或回复。
+                    </small>
+                    <Dropdown
+                      label="最多续办"
+                      heading="每个任务"
+                      value={String(budget)}
+                      busy={busy}
+                      options={['1', '2'].map((value) => ({ value, label: value + ' 次' }))}
+                      select={(x) => limit(Number(x))}
+                    />
+                    <button
+                      disabled={busy || !actor.trim() || !repo.trim() || !resource.trim()}
+                      onClick={() =>
+                        save({
+                          Instance: instance,
+                          SourceRevision: src.Revision,
+                          Bot: bot.ID,
+                          Project: bot.ProjectID,
+                          Topic: topic,
+                          Ticket: ticket,
+                          Resource: resource.trim(),
+                          Repo: repo.trim(),
+                          Actor: actor.trim(),
+                          Priority: priority,
+                          Active: true,
+                          Auto: 'follow',
+                          Budget: budget,
+                          Head: selected.task.Review?.Commit,
+                          Branch: selected.task.Branch,
+                          Target: selected.target,
+                        })
+                      }
+                    >
+                      授权原任务自动续办
+                    </button>
+                  </>
+                )}
               </>
             )}
             {note && <p role="status">{note}</p>}
@@ -283,7 +347,12 @@ export function BotObservation({
               return (
                 <article key={r.ID}>
                   <strong>
-                    {source?.Name ?? '来源已卸载'} · {active ? '观察中' : '已暂停'}
+                    {source?.Name ?? '来源已卸载'} ·{' '}
+                    {active
+                      ? r.Auto
+                        ? '自动跟进 · 最多 ' + r.Budget + ' 次'
+                        : '观察中'
+                      : '已暂停'}
                   </strong>
                   <small>
                     {source?.Health} · {target?.label ?? '新工作'} · {r.Resource || '全部资源'} ·
@@ -292,10 +361,10 @@ export function BotObservation({
                   <button
                     disabled={busy || !source?.Enabled}
                     onClick={() =>
-                      save({ ...r, Active: !active, SourceRevision: source?.Revision })
+                      save({ ...r, Auto: '', Active: !active, SourceRevision: source?.Revision })
                     }
                   >
-                    {active ? '暂停订阅' : '重新核对并启用'}
+                    {active ? '暂停订阅' : '重新启用观察'}
                   </button>
                   <button onClick={() => jump(r.Topic, target?.batch ?? '')}>返回原对话</button>
                 </article>

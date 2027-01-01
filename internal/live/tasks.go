@@ -33,6 +33,9 @@ func (s *Service) batchesLocked() ([]Batch, error) {
 	return list, rows.Err()
 }
 func (s *Service) restartBatches() error {
+	if _, err := s.db.Exec("UPDATE bot_actions SET state='review' WHERE state IN ('queued','sending','sent')"); err != nil {
+		return err
+	}
 	if _, err := s.db.Exec("UPDATE bot_assignments SET state='interrupted' WHERE state='active'"); err != nil {
 		return err
 	}
@@ -320,6 +323,20 @@ func (s *Service) dispatchReady() {
 	defer s.wg.Done()
 	for {
 		s.mu.Lock()
+		if c, id := s.nextCorrection(); id != "" {
+			s.mu.Unlock()
+			_, err := s.Dispatch(c)
+			s.mu.Lock()
+			if !s.closed {
+				state := "sent"
+				if err != nil {
+					state = "review"
+				}
+				s.finishContinuation(id, state)
+			}
+			s.mu.Unlock()
+			continue
+		}
 		if c, receipt := s.nextExplanation(); receipt != "" {
 			s.mu.Unlock()
 			_, err := s.Dispatch(c)

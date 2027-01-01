@@ -16,6 +16,9 @@ CREATE TABLE bot_actions(id TEXT PRIMARY KEY, ticket TEXT NOT NULL, binding TEXT
 `
 
 type BotSubscription struct {
+	Auto, Scope, Head, Branch, Target                                string
+	Budget                                                           int
+	Since                                                            int64
 	ID, Instance, Bot, Project, Topic, Ticket, Resource, Repo, Actor string
 	Revision, Priority, SourceRevision                               int
 	Active                                                           bool
@@ -70,6 +73,9 @@ func (s *Service) SaveObservation(x BotSubscription) (BotSubscription, error) {
 		return x, e
 	}
 	defer tx.Rollback()
+	if e = configureAuto(tx, &x, v); e != nil {
+		return x, e
+	}
 	r, e := tx.Exec(`INSERT INTO bot_subscriptions VALUES(?,?,?,?,(SELECT coalesce(max(seq),0) FROM bot_incoming),?,?)
  ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,watermark=excluded.watermark,active=excluded.active,data=excluded.data WHERE bot_subscriptions.revision=excluded.revision-1`, x.ID, x.Bot, x.Instance, x.Revision, x.Active, string(encode(x)))
 	if e != nil {
@@ -159,6 +165,14 @@ func routeObserved(tx *sql.Tx, v EventSource, receipt string, e sourceEvent) err
 	if reasons[chosen] != "" {
 		why = reasons[chosen]
 	}
+	for _, x := range matches {
+		if x.ID == chosen && x.Auto == "follow" {
+			why, err = queueCorrection(tx, x, v, e, receipt)
+			if err != nil {
+				return err
+			}
+		}
+	}
 	var options []string
 	for _, x := range eligible {
 		reason := why
@@ -208,7 +222,7 @@ func (s *Service) BotObservations(bot string) (BotObservation, error) {
 		view.Rules = append(view.Rules, x)
 	}
 	rows.Close()
-	rows, err = s.db.Query(`SELECT i.receipt,i.instance,c.state,c.chosen,r.reason,r.ticket,i.data,c.alternatives
+	rows, err = s.db.Query(`SELECT i.receipt,i.instance,c.state,c.chosen,coalesce((SELECT CASE a.state WHEN 'verified' THEN '复验通过 · 等待单独授权交付' WHEN 'review' THEN '需人工核对 · 未自动重发' WHEN 'sent' THEN '原任务复验中' END FROM bot_actions a WHERE a.receipt=r.receipt AND a.binding=r.binding LIMIT 1),r.reason),r.ticket,i.data,c.alternatives
  FROM bot_candidates c JOIN bot_incoming i ON i.receipt=c.receipt JOIN bot_routes r ON r.receipt=i.receipt JOIN bot_subscriptions x ON x.id=r.binding
  WHERE x.bot=? ORDER BY i.seq DESC,(r.binding=c.chosen) DESC LIMIT 100`, bot)
 	if err != nil {
