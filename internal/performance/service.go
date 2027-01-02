@@ -20,6 +20,7 @@ type response struct {
 }
 type request struct {
 	prediction   *Prediction
+	feedback     *predictionFeedback
 	at           time.Time
 	action, path string
 	reply        chan response
@@ -46,7 +47,7 @@ type Service struct {
 }
 
 func New(load func() *Activity, choose func() (string, error)) *Service {
-	return &Service{requests: make(chan request, 4), stop: make(chan struct{}), done: make(chan struct{}), load: load, choose: choose}
+	return &Service{requests: make(chan request, 8), stop: make(chan struct{}), done: make(chan struct{}), load: load, choose: choose}
 }
 
 func (s *Service) send(action, path string) (Status, error) {
@@ -137,6 +138,7 @@ func (s *Service) run(dir logs) {
 		}
 		timer.Reset(interval)
 	}
+	var predictions predictionWindow
 	schedule("start")
 	for {
 		select {
@@ -154,8 +156,8 @@ func (s *Service) run(dir logs) {
 				schedule("tick")
 			}
 		case r := <-s.requests:
-			if r.prediction != nil {
-				if s.status.Enabled && dir.addPrediction(r.at, *r.prediction) != nil {
+			if r.prediction != nil || r.feedback != nil {
+				if s.status.Enabled && predictions.record(dir, r) != nil {
 					s.status.Warning = "无法写入输入框预测统计，请检查本机日志目录"
 				}
 				continue
@@ -184,6 +186,7 @@ func (s *Service) run(dir logs) {
 					s.sampler.previous = nil
 					s.sampler.last = time.Time{}
 					s.until = time.Time{}
+					predictions = predictionWindow{}
 					s.status = Status{}
 					if s.page.request != nil {
 						s.page.request(0, false)
@@ -208,6 +211,7 @@ func (s *Service) run(dir logs) {
 			case "export":
 				err = dir.export(r.path)
 			case "clear":
+				predictions = predictionWindow{}
 				if errors.Join(dir.clear(), dir.prunePredictions(time.Time{})) != nil {
 					err = errors.New("无法清空诊断日志，请检查文件是否被占用")
 				}

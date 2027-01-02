@@ -19,8 +19,11 @@ func TestPredictionStatisticsWorkflow(t *testing.T) {
 	go service.run(dir)
 	defer Stop(service)
 
-	p := Prediction{Route: "codex_shared", Outcome: "produced", Elapsed: 320 * time.Millisecond, Input: new(int64(10)), Output: new(int64(4)), Total: new(int64(14))}
+	p := Prediction{Ticket: "test-receipt", Route: "codex_shared", Outcome: "produced", Elapsed: 320 * time.Millisecond, Input: new(int64(10)), Output: new(int64(4)), Total: new(int64(14))}
 	RecordPrediction(service, p)
+	service.PredictionFeedback(p.Ticket, "shown")
+	service.PredictionFeedback(p.Ticket, "tab")
+	service.PredictionFeedback(p.Ticket, "sent_original")
 	// A normal NO_PREDICTION response still consumes provider tokens.
 	RecordPrediction(service, Prediction{Route: "opencode_api", Outcome: "abstained", Elapsed: 180 * time.Millisecond, Input: new(int64(8)), Output: new(int64(2)), Total: new(int64(10))})
 	if _, err := service.Control("export"); err != nil {
@@ -39,6 +42,9 @@ func TestPredictionStatisticsWorkflow(t *testing.T) {
 	if v.Attempts != 2 || v.Produced != 1 || v.Abstained != 1 || v.YieldPercent != 50 || v.AverageMS != 250 || v.MaxMS != 320 || v.UsageReported != 2 || *v.InputTokens != 18 || *v.OutputTokens != 6 || *v.TotalTokens != 24 {
 		t.Fatalf("prediction statistics %+v", v)
 	}
+	if v.Shown != 1 || v.TabAccepted != 1 || v.SentOriginal != 1 || *v.AcceptancePercent != 100 || *v.TokensPerAcceptedSend != 24 || *report.Routes[p.Route].TokensPerAcceptedSend != 14 {
+		t.Fatalf("prediction adoption %+v", v)
+	}
 	z, err := zip.OpenReader(path)
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +56,7 @@ func TestPredictionStatisticsWorkflow(t *testing.T) {
 	}
 	defer f.Close()
 	var exported predictionDay
-	if err = json.NewDecoder(f).Decode(&exported); err != nil || exported.Overall.Attempts != 2 || exported.Routes["codex_shared"].Produced != 1 || exported.Routes["opencode_api"].Abstained != 1 {
+	if err = json.NewDecoder(f).Decode(&exported); err != nil || exported.Overall.Attempts != 2 || exported.Overall.SentOriginal != 1 || exported.Routes["codex_shared"].Produced != 1 || exported.Routes["opencode_api"].Abstained != 1 {
 		t.Fatal("exported statistics", err)
 	}
 	if _, err = service.Control("clear"); err != nil {

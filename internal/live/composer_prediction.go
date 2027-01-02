@@ -73,17 +73,22 @@ func (m *predictionAttempt) usage(u *ThreadUsage) {
 	}
 }
 
-func (s *Service) PredictNext(sessionID, turnID string) string {
+// The ticket correlates anonymous local counters, never a session or its contents.
+type PredictionResult struct {
+	Text, Ticket string
+}
+
+func (s *Service) PredictNext(sessionID, turnID string) PredictionResult {
 	s.mu.Lock()
 	a := s.sessions[sessionID]
 	if s.closed || s.broken || s.predicting || !a.canPredict() || s.projectRemoved(a.ProjectID) {
 		s.mu.Unlock()
-		return ""
+		return PredictionResult{}
 	}
 	p := a.prediction
 	if p == nil || p.turn != turnID || p.cancel != nil {
 		s.mu.Unlock()
-		return ""
+		return PredictionResult{}
 	}
 	started := time.Now()
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
@@ -92,7 +97,7 @@ func (s *Service) PredictNext(sessionID, turnID string) string {
 	if prompt == "" {
 		cancel()
 		s.mu.Unlock()
-		return ""
+		return PredictionResult{}
 	}
 	s.predicting = true
 	s.wg.Add(1)
@@ -120,6 +125,7 @@ func (s *Service) PredictNext(sessionID, turnID string) string {
 		m.Outcome = "invalid"
 	default:
 		m.Outcome = "produced"
+		m.Ticket = uid()
 	}
 	s.mu.Unlock()
 	if record != nil {
@@ -127,9 +133,9 @@ func (s *Service) PredictNext(sessionID, turnID string) string {
 		record(m.Prediction)
 	}
 	if m.Outcome != "produced" {
-		return ""
+		return PredictionResult{}
 	}
-	return text
+	return PredictionResult{Text: text, Ticket: m.Ticket}
 }
 
 func (s *Service) CancelPrediction(sessionID, turnID string) {

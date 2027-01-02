@@ -15,6 +15,7 @@ import (
 // Prediction contains only counters and fixed classifications. It never carries
 // user text, model names, session identifiers, endpoint or exception strings.
 type Prediction struct {
+	Ticket               string `json:"-"`
 	Route, Outcome       string
 	Elapsed              time.Duration
 	Input, Output, Total *int64
@@ -30,24 +31,33 @@ func RecordPrediction(s *Service, p Prediction) {
 }
 
 type predictionStats struct {
-	Attempts      int64   `json:"attempts"`
-	Produced      int64   `json:"produced"`
-	YieldPercent  float64 `json:"yield_percent"`
-	Abstained     int64   `json:"abstained"`
-	Invalid       int64   `json:"invalid"`
-	Unavailable   int64   `json:"unavailable"`
-	Failed        int64   `json:"failed"`
-	Canceled      int64   `json:"canceled"`
-	Timeout       int64   `json:"timeout"`
-	Stale         int64   `json:"stale"`
-	ElapsedMS     int64   `json:"elapsed_ms"`
-	AverageMS     float64 `json:"average_ms"`
-	MaxMS         int64   `json:"max_ms"`
-	InputTokens   *int64  `json:"input_tokens"`
-	OutputTokens  *int64  `json:"output_tokens"`
-	TotalTokens   *int64  `json:"total_tokens"`
-	UsageReported int64   `json:"usage_reported"`
-	UsageUnknown  int64   `json:"usage_unknown"`
+	Attempts              int64    `json:"attempts"`
+	Shown                 int64    `json:"shown"`
+	TabAccepted           int64    `json:"tab_accepted"`
+	Dismissed             int64    `json:"dismissed"`
+	SentOriginal          int64    `json:"sent_original"`
+	SentEdited            int64    `json:"sent_edited"`
+	ManualExact           int64    `json:"manual_exact"`
+	ManualNormalized      int64    `json:"manual_normalized"`
+	AcceptancePercent     *float64 `json:"acceptance_percent"`
+	TokensPerAcceptedSend *float64 `json:"tokens_per_accepted_send"`
+	Produced              int64    `json:"produced"`
+	YieldPercent          float64  `json:"yield_percent"`
+	Abstained             int64    `json:"abstained"`
+	Invalid               int64    `json:"invalid"`
+	Unavailable           int64    `json:"unavailable"`
+	Failed                int64    `json:"failed"`
+	Canceled              int64    `json:"canceled"`
+	Timeout               int64    `json:"timeout"`
+	Stale                 int64    `json:"stale"`
+	ElapsedMS             int64    `json:"elapsed_ms"`
+	AverageMS             float64  `json:"average_ms"`
+	MaxMS                 int64    `json:"max_ms"`
+	InputTokens           *int64   `json:"input_tokens"`
+	OutputTokens          *int64   `json:"output_tokens"`
+	TotalTokens           *int64   `json:"total_tokens"`
+	UsageReported         int64    `json:"usage_reported"`
+	UsageUnknown          int64    `json:"usage_unknown"`
 }
 
 func addTokens(sum **int64, value *int64) {
@@ -136,13 +146,13 @@ func readPredictionDay(path string) (predictionDay, error) {
 
 // The app is single-instance, with a single diagnostics worker. Replace the
 // day atomically so a restart can resume from the last complete snapshot.
-func (dir logs) addPrediction(at time.Time, p Prediction) error {
+func (dir logs) updatePrediction(at time.Time, route string, update func(*predictionStats)) error {
 	folder := dir.path("statics")
 	if err := os.Mkdir(folder, 0700); err != nil && !os.IsExist(err) {
 		return err
 	}
 	info, err := os.Lstat(folder)
-	if err != nil || !info.IsDir() || !slices.Contains(predictionRoutes, p.Route) {
+	if err != nil || !info.IsDir() || !slices.Contains(predictionRoutes, route) {
 		return os.ErrInvalid
 	}
 	path := filepath.Join(folder, "input-prediction-"+at.UTC().Format("20060102")+".json")
@@ -150,11 +160,19 @@ func (dir logs) addPrediction(at time.Time, p Prediction) error {
 	if err != nil {
 		return err
 	}
-	day.Overall.add(p)
-	if day.Routes[p.Route] == nil {
-		day.Routes[p.Route] = new(predictionStats)
+	if day.Routes[route] == nil {
+		day.Routes[route] = new(predictionStats)
 	}
-	day.Routes[p.Route].add(p)
+	for _, row := range []*predictionStats{&day.Overall, day.Routes[route]} {
+		update(row)
+		row.TokensPerAcceptedSend = nil
+		if row.Shown > 0 {
+			row.AcceptancePercent = new(math.Round(10000*float64(row.TabAccepted)/float64(row.Shown)) / 100)
+		}
+		if n := row.SentOriginal + row.SentEdited; n > 0 && row.UsageUnknown == 0 && row.TotalTokens != nil {
+			row.TokensPerAcceptedSend = new(math.Round(100*float64(*row.TotalTokens)/float64(n)) / 100)
+		}
+	}
 	f, err := os.CreateTemp(folder, ".prediction-*.tmp")
 	if err != nil {
 		return err

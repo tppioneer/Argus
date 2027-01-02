@@ -190,7 +190,7 @@ function call<T>(method: string, ...args: unknown[]) {
 // The desktop owns one live workspace subscription. Direct refreshes use its current projection.
 let focusedSession = ''
 export const livePort = {
-  predictNext: (id: string, turn: string) => call<string>('PredictNext', id, turn),
+  predictNext: (id: string, turn: string) => call<import('./predictionFeedback.js').PredictionResult>('PredictNext', id, turn),
   cancelPrediction: (id: string, turn: string) => call<void>('CancelPrediction', id, turn),
   setAccess: (id: string, seq: number, mode: string) =>
     call<void>('SetSessionAccess', id, seq, mode),

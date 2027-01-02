@@ -1,3 +1,4 @@
+import { predictionFeedback } from '../client/predictionFeedback.js'
 import {
   useLayoutEffect,
   useMemo,
@@ -16,9 +17,11 @@ export function useComposerDraft(drafts: Map<string, string>, key: string, initi
   return useMemo(() => {
     const suggested = accepted.get(drafts) ?? new Set<string>()
     accepted.set(drafts, suggested)
+    const feedback = predictionFeedback(drafts, key)
     const listeners = new Set<() => void>()
     const read = () => drafts.get(key) ?? initial
     return {
+      feedback,
       read,
       hasText: () => !!read().trim(),
       fromSuggestion: () => suggested.has(key),
@@ -27,7 +30,10 @@ export function useComposerDraft(drafts: Map<string, string>, key: string, initi
         this.set(value)
       },
       set(value: string) {
-        if (!value) suggested.delete(key)
+        if (!value) {
+          suggested.delete(key)
+          feedback.clear()
+        }
         drafts.set(key, value)
         listeners.forEach((notify) => notify())
       },

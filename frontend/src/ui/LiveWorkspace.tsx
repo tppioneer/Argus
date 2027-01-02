@@ -1023,6 +1023,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
       clientStart = Date.now()
     const include = ['new', 'send', 'enqueue', 'steer'].includes(action)
     const text = draft.read()
+    const recordSend = include && text ? draft.feedback.onSent(text) : undefined
     const selectedCommand = refs.find((r) => r.Kind === 'command')
     const message = text.trim()
       ? text
@@ -1113,6 +1114,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
         setAccessDraft({ key: '', override: false, mode: '' })
       }
       if (include) {
+        recordSend?.()
         refs.splice(0)
         refreshRefs((n) => n + 1)
         attachLinks(undefined)
