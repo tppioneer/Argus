@@ -130,8 +130,11 @@ func (b Batch) advanceWatches(tx *sql.Tx) error {
 	// A blocked business decision must not prevent unrelated verified
 	// branches from receiving their independent assessment.
 	var ready []string
-	blocked := true
+	blocked, decision := true, false
 	for _, t := range b.Tasks {
+		if t.Rule != nil && t.Rule.State == "pending" {
+			decision = true
+		}
 		if t.hasReceipt() && t.verdict() == "" {
 			ready = append(ready, t.ID)
 		}
@@ -139,7 +142,7 @@ func (b Batch) advanceWatches(tx *sql.Tx) error {
 			blocked = false
 		}
 	}
-	if blocked && len(ready) > 0 && len(ready) < len(all) {
+	if blocked && decision && len(ready) > 0 && len(ready) < len(all) {
 		complete := true
 		for _, t := range b.Tasks {
 			if slices.Contains(all, t.ID) && !t.hasReceipt() {

@@ -27,4 +27,4 @@ Expand-Archive -LiteralPath $archive2 -DestinationPath "$root/v2"
 $env:ARGUS_TEST_OPENCODE = (Get-ChildItem "$root/v2" -Recurse -File -Filter opencode.exe | Select-Object -First 1).FullName
 if (!$env:ARGUS_TEST_OPENCODE) { throw 'Missing OpenCode 2 executable' }
 go test -mod=readonly -count=1 -v -run '^TestOpenCodeWorker$' ./internal/live
-if ($LASTEXITCODE) { throw 'OpenCode 2 MCP worker failed' }
+if ($LASTEXITCODE) { throw 'OpenCode 2 native worker failed' }

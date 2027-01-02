@@ -889,7 +889,7 @@ func TestCodexConversation(t *testing.T) {
 		t.Setenv("DEEPSEEK_BASE_URL", local.URL)
 		workers[batch.Tasks[2].ID] = "dsh"
 	}
-	approved, e := s.ApprovePlan(Approval{Workers: workers, Scope: deliveryScope.Token, BatchID: batch.ID, Revision: batch.Revision, Mode: "mr", Target: "release/next"})
+	approved, e := s.ApprovePlan(Approval{Workers: workers, BatchID: batch.ID, Revision: batch.Revision, Mode: "read"})
 	if e != nil || approved.Authorization == "" || approved.Tasks[4].Depends[0] != 4 {
 		t.Fatal("approval", e)
 	}
@@ -1118,21 +1118,28 @@ func TestCodexConversation(t *testing.T) {
 		t.Fatal("independent worktree", independent.Ship)
 	}
 	t.Log("independent source verified with no automatic delivery")
-	git("config", "alias.mr", "!echo https://example.invalid/merge_requests/1051")
-	a = expanded.Tasks[1].SessionID
+	// Select a second analysis for a local change. External delivery belongs to
+	// the native worker, covered with a disposable remote in TestWorkEndToEndFixture.
+	refreshed := awaitBatch(final.ID)
+	a = refreshed.Tasks[1].SessionID
 	updatingTask.Store(true)
-	_, err = s.Dispatch(Command{ID: uid(), Session: a, Action: "send", Text: "明确返回值", EditPath: "sum.js", Directory: s.directory})
-	if err != nil {
-		t.Fatal(err)
+	selection = BotEditRequest{BatchID: refreshed.ID, Revision: refreshed.Revision, Paths: map[string]string{refreshed.Tasks[1].ID: "sum.js"}}
+	approvedEdit, err = s.PreviewBotChanges(selection)
+	if err != nil || len(approvedEdit.Items) != 1 {
+		t.Fatal(approvedEdit, err)
+	}
+	selection.Token = approvedEdit.Token
+	if notes, e := s.AuthorizeBotChanges(selection); e != nil || len(notes) > 0 {
+		t.Fatal(notes, e)
 	}
 	decision("plan", "approve", "")
 	updatingTask.Store(false)
 	decision("command", "run", "")
-	shipped := wait(a, func(v View) bool { return ready(v) && v.Ship != nil && v.Ship.Stage == "done" })
-	if shipped.Ship == nil || shipped.Ship.Stage != "done" || shipped.Ship.MR != "https://example.invalid/merge_requests/1051" || shipped.Ship.Push != expanded.Tasks[1].Branch || shipped.Ship.Plan.Target != "release/next" || shipped.Workspace == "" || !strings.HasPrefix(git("ls-remote", "origin", "refs/heads/"+shipped.TaskBranch), shipped.Ship.Commit+"\t") {
-		t.Fatal("verified branch delivery", shipped.Ship, shipped.Notice, shipped.Workspace, shipped.Changes)
+	local := wait(a, ready)
+	if local.Workspace == "" || local.Changes[0].State != "verified" || git("rev-parse", local.TaskBranch) != deliveryScope.Head {
+		t.Fatal("selected worktree", local.Changes)
 	}
-	t.Log("approved task worktree edited, tested, committed, pushed to local origin, and recorded the enterprise fixture MR")
+	t.Log("two separately authorized local changes verified")
 	verifiedBatch := awaitBatch(final.ID)
 	late, e := s.ControlBatch(BatchAction{BatchID: final.ID, Revision: verifiedBatch.Revision, Action: "link", TaskID: verifiedBatch.Tasks[1].ID, Text: "#1058 confirm acceptance for #1051"})
 	if e != nil || !late.Tasks[1].pending() || late.Tasks[1].ScopeCount != 2 {
@@ -1142,7 +1149,7 @@ func TestCodexConversation(t *testing.T) {
 	s = start()
 	restored := awaitBatch(final.ID)
 	report, e := s.BatchReport(restored.ID, restored.Revision, false)
-	if e != nil || !strings.Contains(report, fmt.Sprintf("批次修订 %d", restored.Revision)) || !strings.Contains(report, "原路退款") || !strings.Contains(report, "待核对 · #1058") || !strings.Contains(report, shipped.Ship.Commit) {
+	if e != nil || !strings.Contains(report, fmt.Sprintf("批次修订 %d", restored.Revision)) || !strings.Contains(report, "原路退款") || !strings.Contains(report, "待核对 · #1058") || !strings.Contains(report, "#1051") {
 		t.Fatal("supplement after reopen", e, report)
 	}
 	if len(workers) > 0 && (!strings.Contains(report, "hello dsh") || restored.Tasks[2].Agent != "dsh") {

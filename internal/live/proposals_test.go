@@ -12,8 +12,8 @@ import (
 	"time"
 )
 
-// Both official CLIs talk only to local fixtures. The host writes two real
-// worktrees, runs both test commands and commits only the selected branch.
+// Both official CLIs talk only to local fixtures. Two independent proposals
+// are verified before the external worker fixture publishes one branch.
 func TestParallelProposals(t *testing.T) {
 	exe, bin := os.Getenv("ARGUS_TEST_OPENCODE"), os.Getenv("ARGUS_TEST_DSH_BIN")
 	if exe == "" || bin == "" {
@@ -174,27 +174,23 @@ func TestParallelProposals(t *testing.T) {
 		}
 		t.Log(a.Installation.Agent, a.TaskBranch, x.State)
 	}
-	row, e := s.GitPreview(ids[0])
-	if e != nil {
-		t.Fatal(e)
+	// The fixture acts as the selected external executor. No Bot session should
+	// use the ordinary conversation's SubmitGit pathway.
+	worker := wait(ids[0], "ready")
+	apply := func(args ...string) string {
+		v, err := gitAt(worker.Workspace, args...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
 	}
-	if e = s.SubmitGit(GitRequest{Session: ids[0], Token: row.Token, Plan: GitPlan{Method: "commit"}}); e != nil {
-		t.Fatal(e)
+	apply("add", "sum.js")
+	apply("commit", "-m", "fix: update sum")
+	head := apply("rev-parse", "HEAD")
+	apply("push", "origin", worker.TaskBranch)
+	mr := apply("mr")
+	if head == base || git("rev-parse", "fix/argus-1") != base || git("rev-parse", "HEAD") != base || !strings.HasPrefix(git("ls-remote", "origin", "refs/heads/"+worker.TaskBranch), head+"\t") || mr != "https://example.invalid/merge_requests/1051" {
+		t.Fatal("selected delivery", head, mr)
 	}
-	shipped := wait(ids[0], "shipped")
-	if shipped.Ship.Commit == "" || git("rev-parse", "fix/argus-1") != base || git("rev-parse", "HEAD") != base {
-		t.Fatal(shipped.Ship.Note)
-	}
-	row, e = s.GitPreview(ids[0])
-	if e != nil || row.Owned != 0 {
-		t.Fatal("follow-up", e)
-	}
-	if e = s.SubmitGit(GitRequest{Session: ids[0], Token: row.Token, Plan: GitPlan{Method: "mr", Target: "main"}}); e != nil {
-		t.Fatal(e)
-	}
-	delivered := wait(ids[0], "shipped")
-	if delivered.Ship.Commit != shipped.Ship.Commit || delivered.Ship.MR != "https://example.invalid/merge_requests/1051" || git("rev-parse", "fix/argus-1") != base || !strings.HasPrefix(git("ls-remote", "origin", "refs/heads/fix/argus-0"), shipped.Ship.Commit+"\t") {
-		t.Fatal(delivered.Ship)
-	}
-	t.Log("same selected commit pushed and MR receipt recorded")
+	t.Log("only the selected worker branch was published to the disposable remote")
 }
