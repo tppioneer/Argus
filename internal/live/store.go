@@ -165,6 +165,7 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	onPrediction     predictionRecorder
 	predicting       bool
 	goalQueue        []goalAction
 	workDone         chan struct{}

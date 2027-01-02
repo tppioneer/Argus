@@ -73,6 +73,9 @@ func assistantFixture(t *testing.T, steps ...func(string, int) object) (*Service
 		emit("response.output_item.done", object{"output_index": 0, "item": item})
 		resp["status"] = "completed"
 		resp["output"] = []object{item}
+		if strings.Contains(string(b), "NO_PREDICTION") {
+			resp["usage"] = object{"input_tokens": 10, "output_tokens": 4, "total_tokens": 14}
+		}
 		emit("response.completed", object{"response": resp})
 	}))
 	t.Cleanup(srv.Close)

@@ -19,6 +19,9 @@ type response struct {
 	err    error
 }
 type request struct {
+	prediction   *Prediction
+	feedback     *predictionFeedback
+	at           time.Time
 	action, path string
 	reply        chan response
 }
@@ -44,11 +47,11 @@ type Service struct {
 }
 
 func New(load func() *Activity, choose func() (string, error)) *Service {
-	return &Service{requests: make(chan request, 4), stop: make(chan struct{}), done: make(chan struct{}), load: load, choose: choose}
+	return &Service{requests: make(chan request, 8), stop: make(chan struct{}), done: make(chan struct{}), load: load, choose: choose}
 }
 
 func (s *Service) send(action, path string) (Status, error) {
-	r := request{action, path, make(chan response, 1)}
+	r := request{action: action, path: path, reply: make(chan response, 1)}
 	unavailable := errors.New("性能诊断暂不可用，请稍后重试")
 	select {
 	case s.requests <- r:
@@ -105,7 +108,7 @@ func (s *Service) record(event string) {
 	if list == nil {
 		s.status.Warning = "本次无法读取进程计数器"
 	}
-	if err := s.dir.append(row); err != nil {
+	if err := errors.Join(s.dir.append(row), s.dir.prunePredictions(now)); err != nil {
 		s.status.Warning = "无法写入诊断日志，请检查本机日志目录"
 	}
 }
@@ -135,6 +138,7 @@ func (s *Service) run(dir logs) {
 		}
 		timer.Reset(interval)
 	}
+	var predictions predictionWindow
 	schedule("start")
 	for {
 		select {
@@ -152,6 +156,12 @@ func (s *Service) run(dir logs) {
 				schedule("tick")
 			}
 		case r := <-s.requests:
+			if r.prediction != nil || r.feedback != nil {
+				if s.status.Enabled && predictions.record(dir, r) != nil {
+					s.status.Warning = "无法写入输入框预测统计，请检查本机日志目录"
+				}
+				continue
+			}
 			var err error
 			switch r.action {
 			case "status":
@@ -176,6 +186,7 @@ func (s *Service) run(dir logs) {
 					s.sampler.previous = nil
 					s.sampler.last = time.Time{}
 					s.until = time.Time{}
+					predictions = predictionWindow{}
 					s.status = Status{}
 					if s.page.request != nil {
 						s.page.request(0, false)
@@ -200,7 +211,8 @@ func (s *Service) run(dir logs) {
 			case "export":
 				err = dir.export(r.path)
 			case "clear":
-				if dir.clear() != nil {
+				predictions = predictionWindow{}
+				if errors.Join(dir.clear(), dir.prunePredictions(time.Time{})) != nil {
 					err = errors.New("无法清空诊断日志，请检查文件是否被占用")
 				}
 			default:

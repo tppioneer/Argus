@@ -43,7 +43,7 @@ export function PerformanceSettings() {
     <>
       <h3>性能诊断</h3>
       <div className="pref-group perf-settings">
-        <Row title="记录本机性能" note="每分钟记录 CPU、内存、句柄和任务数量。仅保存在本机，最多 7 天、50 MiB。">
+        <Row title="记录本机性能" note="每分钟采集 CPU、内存、句柄和任务数，性能样本上限 50 MiB。输入框预测按天汇总，均在本机保留 7 天。">
           <button
             className="pref-switch"
             role="switch"
@@ -82,7 +82,7 @@ export function PerformanceSettings() {
         </div>
       </div>
       <p className="pref-note" role="status">
-        {error || status?.Warning || notice || '更改立即生效。导出包含样本和趋势表，不含对话、命令行、路径或密钥。'}
+        {error || status?.Warning || notice || '更改立即生效。导出包含样本、趋势表和预测统计，不含对话、命令行、路径或密钥。'}
       </p>
     </>
   )

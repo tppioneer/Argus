@@ -36,14 +36,16 @@ func TestComposerPrediction(t *testing.T) {
 		if r.Header.Get("Authorization") != "Bearer fixture" || r.URL.Path != "/v1/chat/completions" || json.NewDecoder(r.Body).Decode(&request) != nil || request.Model != "small" || len(request.Messages) != 1 || !strings.Contains(request.Messages[0].Content, "open PR") || !strings.Contains(request.Messages[0].Content, "已修复，测试通过") {
 			t.Error("forecast request")
 		}
-		json.NewEncoder(w).Encode(object{"model": "small", "choices": []object{{"finish_reason": "stop", "message": object{"content": answer}}}})
+		json.NewEncoder(w).Encode(object{"model": "small", "usage": object{"prompt_tokens": 10, "completion_tokens": 4, "total_tokens": 14}, "choices": []object{{"finish_reason": "stop", "message": object{"content": answer}}}})
 	}))
 	defer server.Close()
 	t.Setenv("ARGUS_TEST_PREDICT", "fixture")
 	target := predictionTarget{base: server.URL + "/v1", model: "small", env: "ARGUS_TEST_PREDICT"}
-	if got := target.complete(context.Background(), prompt); got != answer {
+	var sample predictionAttempt
+	if got := target.complete(context.Background(), prompt, &sample); got != answer {
 		t.Fatal(got)
 	}
+	checkPredictionUsage(t, sample)
 }
 
 // Optional native run against a throwaway profile and a loopback provider.
@@ -75,7 +77,7 @@ func TestComposerPredictionOpenCode(t *testing.T) {
 			t.Error("native prediction request")
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
-		fmt.Fprint(w, "data: "+string(encode(object{"id": "fixture", "object": "chat.completion.chunk", "model": "tiny", "created": 12345, "choices": []object{{"index": 0, "delta": object{"role": "assistant", "content": "请运行测试"}, "finish_reason": "stop"}}}))+"\n\ndata: [DONE]\n\n")
+		fmt.Fprint(w, "data: "+string(encode(object{"usage": object{"prompt_tokens": 10, "completion_tokens": 4, "total_tokens": 14}, "id": "fixture", "object": "chat.completion.chunk", "model": "tiny", "created": 12345, "choices": []object{{"index": 0, "delta": object{"role": "assistant", "content": "请运行测试"}, "finish_reason": "stop"}}}))+"\n\ndata: [DONE]\n\n")
 	}))
 	defer server.Close()
 	cfg := object{"provider": object{"local": object{"npm": "@ai-sdk/openai-compatible", "options": object{"baseURL": server.URL + "/v1"}, "models": object{"tiny": object{}}}}}
@@ -90,9 +92,11 @@ func TestComposerPredictionOpenCode(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
-	if got := target.predictOpen(ctx, t.TempDir(), predictionPrompt+"已修复回调"); got != "请运行测试" {
+	var sample predictionAttempt
+	if got := target.predictOpen(ctx, t.TempDir(), predictionPrompt+"已修复回调", &sample); got != "请运行测试" {
 		t.Fatalf("received %q", got)
 	}
+	checkPredictionUsage(t, sample)
 }
 
 func TestComposerPredictionIndependentCodex(t *testing.T) {
@@ -100,8 +104,17 @@ func TestComposerPredictionIndependentCodex(t *testing.T) {
 	defer Close(s)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	got := isolatedCodex(ctx, os.Getenv("ARGUS_TEST_CODEX"), t.TempDir(), "argus", "gpt-5.4", predictionPrompt+"已在支付回调中加入幂等检查，还没有运行单元测试。")
+	var sample predictionAttempt
+	got := isolatedCodex(ctx, os.Getenv("ARGUS_TEST_CODEX"), t.TempDir(), "argus", "gpt-5.4", predictionPrompt+"已在支付回调中加入幂等检查，还没有运行单元测试。", &sample)
 	if got != "请运行支付回调的单元测试。" {
 		t.Fatalf("independent Codex result %q", got)
+	}
+	checkPredictionUsage(t, sample)
+}
+
+func checkPredictionUsage(t *testing.T, p predictionAttempt) {
+	t.Helper()
+	if !p.replied || p.Input == nil || *p.Input != 10 || p.Output == nil || *p.Output != 4 || p.Total == nil || *p.Total != 14 {
+		t.Fatalf("prediction receipt %s", encode(p.Prediction))
 	}
 }

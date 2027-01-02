@@ -199,6 +199,9 @@ func (dir logs) archive(dst io.Writer) error {
 	if err = writeTimeline(timeline, paths); err != nil {
 		return err
 	}
+	if err = dir.exportPredictions(z); err != nil {
+		return err
+	}
 	return z.Close()
 }
 

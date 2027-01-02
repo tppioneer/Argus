@@ -1,6 +1,7 @@
 package live
 
 import (
+	"argus.local/desktop/internal/performance"
 	"context"
 	"slices"
 	"strings"
@@ -59,44 +60,82 @@ func (a *session) clearPrediction() {
 	a.prediction = nil
 }
 
-func (s *Service) PredictNext(sessionID, turnID string) string {
+// Only the caller owns this sample. Transports report usage independently
+// from the final disposition (a canceled or discarded reply may cost tokens).
+type predictionAttempt struct {
+	performance.Prediction
+	replied bool
+}
+
+func (m *predictionAttempt) usage(u *ThreadUsage) {
+	if u != nil {
+		m.Input, m.Output, m.Total = u.InputTokens, u.OutputTokens, u.TotalTokens
+	}
+}
+
+// The ticket correlates anonymous local counters, never a session or its contents.
+type PredictionResult struct {
+	Text, Ticket string
+}
+
+func (s *Service) PredictNext(sessionID, turnID string) PredictionResult {
 	s.mu.Lock()
 	a := s.sessions[sessionID]
 	if s.closed || s.broken || s.predicting || !a.canPredict() || s.projectRemoved(a.ProjectID) {
 		s.mu.Unlock()
-		return ""
+		return PredictionResult{}
 	}
 	p := a.prediction
 	if p == nil || p.turn != turnID || p.cancel != nil {
 		s.mu.Unlock()
-		return ""
+		return PredictionResult{}
 	}
+	started := time.Now()
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	p.cancel = cancel
 	prompt := s.predictionPrompt(a, p.stage)
 	if prompt == "" {
 		cancel()
 		s.mu.Unlock()
-		return ""
+		return PredictionResult{}
 	}
 	s.predicting = true
 	s.wg.Add(1)
-	info, l := a.Installation, a.link
+	info, l, record := a.Installation, a.link, s.onPrediction
 	s.mu.Unlock()
 	defer s.wg.Done()
 	defer cancel()
-	answer := s.runPrediction(ctx, p.settings, info, l, prompt)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.predicting = false
-	if ctx.Err() != nil || s.closed || s.broken || s.sessions[sessionID] != a || a.prediction != p || !a.canPredict() || s.projectRemoved(a.ProjectID) {
-		return ""
-	}
+	var m predictionAttempt
+	m.Route, m.Outcome = "unresolved", "unavailable"
+	answer := s.runPrediction(ctx, p.settings, info, l, prompt, &m)
 	text := strings.TrimSpace(answer)
-	if text == "" || strings.EqualFold(text, "NO_PREDICTION") || utf8.RuneCountInString(text) > 160 || strings.IndexFunc(text, unicode.IsControl) >= 0 || strings.HasPrefix(text, "/") {
-		return ""
+	s.mu.Lock()
+	s.predicting = false
+	switch {
+	case ctx.Err() == context.DeadlineExceeded:
+		m.Outcome = "timeout"
+	case ctx.Err() != nil:
+		m.Outcome = "canceled"
+	case s.closed || s.broken || s.sessions[sessionID] != a || a.prediction != p || !a.canPredict() || s.projectRemoved(a.ProjectID):
+		m.Outcome = "stale"
+	case !m.replied: // Keep transport failure or unavailable route.
+	case text == "" || strings.EqualFold(text, "NO_PREDICTION"):
+		m.Outcome = "abstained"
+	case utf8.RuneCountInString(text) > 160 || strings.IndexFunc(text, unicode.IsControl) >= 0 || strings.HasPrefix(text, "/"):
+		m.Outcome = "invalid"
+	default:
+		m.Outcome = "produced"
+		m.Ticket = uid()
 	}
-	return text
+	s.mu.Unlock()
+	if record != nil {
+		m.Elapsed = time.Since(started)
+		record(m.Prediction)
+	}
+	if m.Outcome != "produced" {
+		return PredictionResult{}
+	}
+	return PredictionResult{Text: text, Ticket: m.Ticket}
 }
 
 func (s *Service) CancelPrediction(sessionID, turnID string) {

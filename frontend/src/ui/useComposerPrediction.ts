@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import type { PredictionResult } from '../client/predictionFeedback.js'
 import { livePort } from '../client/live.js'
 import type { useComposerDraft } from './ComposerDraft.js'
 
@@ -13,13 +14,21 @@ export function useComposerPrediction(
   const seen = useRef(turn)
   const composing = useRef(false)
   const dismiss = useRef<() => void>(() => {})
-  const [text, suggest] = useState('')
+  const [result, suggest] = useState<PredictionResult>()
+  const text = result?.Text ?? ''
+
+  // Count committed hints only. A host response may arrive after the draft changed.
+  useLayoutEffect(() => {
+    if (result && enabled && !draft.read() && !document.hidden && document.hasFocus())
+      draft.feedback.shown(result)
+  }, [result, enabled, draft])
 
   useLayoutEffect(() => {
     // null marks a sidebar summary / loading state. The first full snapshot
     // establishes a baseline even if a background turn finished while loading.
     const fresh = seen.current !== null && turn !== seen.current
     seen.current = turn
+    if (fresh && turn) draft.feedback.clear()
     if (
       !fresh ||
       !turn ||
@@ -36,7 +45,7 @@ export function useComposerPrediction(
     const cancel = () => {
       if (!active) return
       active = false
-      suggest('')
+      suggest(undefined)
       if (pending) void livePort.cancelPrediction(session, turn).catch(() => {})
     }
     dismiss.current = cancel
@@ -48,7 +57,7 @@ export function useComposerPrediction(
     void livePort.predictNext(session, turn).then(
       (candidate) => {
         pending = false
-        if (active && candidate && !draft.read()) suggest(candidate)
+        if (active && candidate.Text && !draft.read()) suggest(candidate)
       },
       () => {
         pending = false
@@ -85,6 +94,7 @@ export function useComposerPrediction(
     e.stopPropagation()
     dismiss.current()
     if (e.key === 'Tab') draft.accept(text)
+    draft.feedback.keyDown(e.key === 'Tab' ? 'tab' : 'escape')
     return true
   }
 

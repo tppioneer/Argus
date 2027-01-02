@@ -1,5 +1,9 @@
 # Windows 本地存储 · SQLite v1
 
+## INPUT-10 · 输入框预测统计（.252）
+
+在 `%USERPROFILE%\.argus\log\statics\input-prediction-YYYYMMDD.json` 保存 [Live 输入框预测日统计](171-prediction-statics.md)。按 UTC 日期累计，保留 7 天。不改数据库结构。
+
 ## INPUT-09 · 输入框预测（.251）
 
 复用现有 agent_preferences 与 live_sessions 的 JSON 字段，无 schema 迁移。预测设置与默认 Agent、模型轮询池独立。Habits 仅保存阶段、动作类别和时间戳，同一会话同一阶段只记一次，随会话数据管理。只读取同项目、其他未归档且未解除关联会话最近 90 天内的最多 5 个样本，同一动作至少 3 次且占比至少 75% 才附加到提示。关闭后不再学习或调用，切换 Agent 保留证据。候选不进入 live_items，采纳后由用户发送的消息按普通会话存储。

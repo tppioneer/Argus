@@ -3,6 +3,7 @@ package live
 import (
 	"context"
 	"encoding/json"
+	"sync/atomic"
 	"time"
 )
 
@@ -11,6 +12,12 @@ import (
 type predictionThread struct {
 	id     string
 	events chan frame
+	usage  atomic.Pointer[predictionUsage]
+}
+
+type predictionUsage struct {
+	TurnID     string
+	TokenUsage struct{ Total *ThreadUsage }
 }
 
 func (t *predictionThread) receive(f frame) bool {
@@ -22,6 +29,13 @@ func (t *predictionThread) receive(f frame) bool {
 		return false
 	}
 	switch f.Method {
+	case "thread/tokenUsage/updated":
+		// A temporary thread has exactly one turn. Store the latest cumulative
+		// snapshot separately so progress events cannot fill the response channel.
+		var u predictionUsage
+		if json.Unmarshal(f.Params, &u) == nil && u.TokenUsage.Total != nil {
+			t.usage.Store(&u)
+		}
 	case "item/completed", "turn/completed", "thread/closed":
 		select {
 		case t.events <- f:
@@ -31,7 +45,7 @@ func (t *predictionThread) receive(f frame) bool {
 	return true
 }
 
-func (l *link) predictCodex(ctx context.Context, dir, provider, model, prompt string) string {
+func (l *link) predictCodex(ctx context.Context, dir, provider, model, prompt string, m *predictionAttempt) string {
 	if l.predictionBlocked.Load() {
 		return ""
 	}
@@ -62,10 +76,16 @@ func (l *link) predictCodex(ctx context.Context, dir, provider, model, prompt st
 		l.predictionBlocked.Store(true)
 		return ""
 	}
-	t := &predictionThread{started.Thread.ID, make(chan frame, 16)}
+	t := &predictionThread{id: started.Thread.ID, events: make(chan frame, 16)}
 	l.forecast.Store(t)
 	defer l.forecast.Store(nil)
 	var running result
+	// Sample after unsubscribe to include usage emitted at completion.
+	defer func() {
+		if u := t.usage.Load(); u != nil && running.Turn.ID != "" && u.TurnID == running.Turn.ID {
+			m.usage(u.TokenUsage.Total)
+		}
+	}()
 	finished := false
 	defer func() {
 		cleanup, release := context.WithTimeout(context.Background(), 3*time.Second)
@@ -125,6 +145,7 @@ func (l *link) predictCodex(ctx context.Context, dir, provider, model, prompt st
 				}
 				finished = true
 				if e.Turn.Status == "completed" {
+					m.replied = true
 					return answer
 				}
 				return ""
@@ -137,7 +158,7 @@ func (l *link) predictCodex(ctx context.Context, dir, provider, model, prompt st
 
 // When the foreground session is using another Agent, start one private
 // App Server for this job. Its lifetime and cancellation belong only to us.
-func isolatedCodex(ctx context.Context, path, dir, provider, model, prompt string) string {
+func isolatedCodex(ctx context.Context, path, dir, provider, model, prompt string, m *predictionAttempt) string {
 	proc, err := startACP(codexServer(ctx, path, dir))
 	if err != nil {
 		return ""
@@ -205,5 +226,5 @@ func isolatedCodex(ctx context.Context, path, dir, provider, model, prompt strin
 	if !l.query(ctx, "initialize", object{"clientInfo": object{"name": "argus", "version": "1"}, "capabilities": object{"experimentalApi": true}}, &hello) {
 		return ""
 	}
-	return l.predictCodex(ctx, dir, provider, model, prompt)
+	return l.predictCodex(ctx, dir, provider, model, prompt, m)
 }

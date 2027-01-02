@@ -2,6 +2,7 @@ package live
 
 import (
 	"argus.local/desktop/internal/agent"
+	"argus.local/desktop/internal/performance"
 	"encoding/json"
 	"os"
 	"testing"
@@ -107,8 +108,14 @@ func TestCodexNativeComposerPrediction(t *testing.T) {
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	if text := s.PredictNext(id, before.PredictionTurn); text != "请运行支付回调的单元测试。" {
-		t.Fatalf("native suggestion = %q", text)
+	var samples []performance.Prediction
+	OnPrediction(s, func(p performance.Prediction) { samples = append(samples, p) })
+	result := s.PredictNext(id, before.PredictionTurn)
+	if result.Ticket == "" || result.Text != "请运行支付回调的单元测试。" {
+		t.Fatalf("native suggestion = %q", result.Text)
+	}
+	if len(samples) != 1 || samples[0].Ticket != result.Ticket || samples[0].Outcome != "produced" || samples[0].Route != "codex_shared" || samples[0].Elapsed <= 0 || samples[0].Total == nil || *samples[0].Total != 14 {
+		t.Fatalf("prediction statistics %s", encode(samples))
 	}
 	after := read()
 	if after.Thread != before.Thread || after.State != "ready" || len(after.Messages) != 2 ||

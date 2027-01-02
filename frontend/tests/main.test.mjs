@@ -1340,3 +1340,12 @@ test('目录按产品展示，双通道共用历史来源，普通对话扩展�
   assert.equal(d.supports('sample-acp', 'worker'), false)
   assert.equal(mockDirectory.products.length, 5)
 })
+
+test('预测按 Tab 采纳后发送与手动命中分别统计', async () => {
+  const { classifySend } = await import('../dist/client/predictionFeedback.js')
+  const suggestion = '提交代码并创建 PR。'
+  assert.equal(classifySend(suggestion, suggestion, true), 'sent_original')
+  assert.equal(classifySend(suggestion, '提交代码并创建 PR，然后合并。', true), 'sent_edited')
+  assert.equal(classifySend(suggestion, suggestion, false), 'manual_exact')
+  assert.equal(classifySend(suggestion, '提交代码并创建PR', false), 'manual_normalized')
+})
