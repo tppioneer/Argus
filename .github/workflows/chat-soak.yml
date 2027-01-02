@@ -5,7 +5,7 @@ on:
       suite:
         type: choice
         default: continuous
-        options: [continuous, comparison, both]
+        options: [continuous, comparison, both, paired]
   push:
     branches: [main]
     paths:
@@ -18,7 +18,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: windows-chat-soak
+  group: windows-chat-soak-${{ inputs.suite == 'paired' && 'paired' || 'standard' }}
   cancel-in-progress: false
 jobs:
   soak:
@@ -26,7 +26,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON((github.event_name == 'push' || inputs.suite == 'both') && '["continuous","comparison"]' || (inputs.suite == 'comparison' && '["comparison"]' || '["continuous"]')) }}
+        suite: >-
+          ${{ fromJSON(
+            inputs.suite == 'paired' && '["paired-on","paired-off"]' ||
+            inputs.suite == 'comparison' && '["comparison"]' ||
+            inputs.suite == 'continuous' && '["continuous"]' ||
+            '["continuous","comparison"]') }}
     name: Windows WebView2 ${{ matrix.suite }}
     runs-on: windows-latest
     timeout-minutes: 200
@@ -61,6 +66,12 @@ jobs:
       - name: Exercise two hours, same-process recovery and three fresh launches
         if: matrix.suite == 'continuous'
         working-directory: frontend
+        run: ../scripts/windows/desktop-journey.ps1 -Live
+      - name: Run the matched two-hour page workload and ten minutes of rest
+        if: startsWith(matrix.suite, 'paired-')
+        working-directory: frontend
+        env:
+          ARGUS_SOAK_CASE: ${{ matrix.suite }}
         run: ../scripts/windows/desktop-journey.ps1 -Live
       - name: Compare fixed and growing histories with and without a debugger
         if: matrix.suite == 'comparison'

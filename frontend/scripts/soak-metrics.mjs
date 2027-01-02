@@ -7,7 +7,16 @@ import assert from 'node:assert/strict'
 
 const variant = process.env.ARGUS_SOAK_CASE || 'continuous'
 assert(
-  ['continuous', 'fixed-on', 'fixed-off', 'growing-on', 'growing-off', 'driver'].includes(variant),
+  [
+    'continuous',
+    'paired-on',
+    'paired-off',
+    'fixed-on',
+    'fixed-off',
+    'growing-on',
+    'growing-off',
+    'driver',
+  ].includes(variant),
 )
 const directory = resolve('../build/soak', variant)
 const rows = []

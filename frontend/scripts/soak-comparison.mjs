@@ -77,21 +77,22 @@ function install({ ids, growing, rounds, period, warm }) {
 
 export async function compare(page, info, ids, warm, drive) {
   const variant = process.env.ARGUS_SOAK_CASE
-  const growing = variant.startsWith('growing') || variant === 'driver'
-  const rounds = 60
-  const period = 5000
+  const paired = variant.startsWith('paired-')
+  const growing = paired || variant.startsWith('growing') || variant === 'driver'
+  const rounds = paired ? 240 : 60
+  const period = paired ? 30000 : 5000
   const take = (phase, i) => external(info.pid, phase, i)
   take('before', 0)
   const start = performance.now()
   const wait = (offset) => delay(Math.max(0, start + offset - performance.now()))
   const duration = rounds * period
   const measure = async () => {
-    for (let i = 1; i <= 20; i++) {
-      await wait(4000 + (duration * i) / 20)
+    for (let i = 1; i <= (paired ? rounds : 20); i++) {
+      await wait(4000 + (paired ? period * i - 5000 : (duration * i) / 20))
       take('exercise', i)
     }
-    for (let i = 1; i <= 4; i++) {
-      await wait(4000 + duration + i * 15000)
+    for (let i = 1; i <= (paired ? 20 : 4); i++) {
+      await wait(4000 + duration + i * (paired ? 30000 : 15000))
       take('after', i)
     }
   }
