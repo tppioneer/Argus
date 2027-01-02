@@ -10,4 +10,4 @@
 证据见 [WIN-01](../../../docs/169-windows-quality.md)。独立跟踪现场验收。
 
 - [ ] #135 在原始 Antigravity 环境复核旧会话
-- [ ] #123 Windows 长时间稳定性与诊断档位开销对照
+- [x] #123 [Windows 长时间稳定性与诊断档位开销对照](../../../docs/170-windows-chat-soak.md)，资源增长另行跟踪

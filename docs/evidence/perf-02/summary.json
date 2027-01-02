@@ -1,0 +1,1330 @@
+{
+  "version": "158.0.4370.61",
+  "os": "10.0.26100",
+  "cores": 4,
+  "duration": 7204,
+  "turns": 68,
+  "distribution": [
+    "p50",
+    "p95",
+    "max"
+  ],
+  "groups": [
+    {
+      "name": "idle1",
+      "n": 10,
+      "rendererMiB": [
+        69.45,
+        74.52,
+        74.52
+      ],
+      "hostMiB": [
+        79.6,
+        83.63,
+        83.63
+      ],
+      "gpuMiB": [
+        16.47,
+        16.57,
+        16.57
+      ],
+      "heapMiB": [
+        8.93,
+        10.1,
+        10.1
+      ],
+      "rendererCPU": [
+        0.23,
+        0.31,
+        0.31
+      ],
+      "hostCPU": [
+        0.22,
+        0.26,
+        0.26
+      ],
+      "tasks": [
+        0,
+        0,
+        0
+      ],
+      "taskMS": [
+        0,
+        0,
+        0
+      ],
+      "inputMS": [
+        null,
+        null,
+        null
+      ],
+      "switchMS": [
+        null,
+        null,
+        null
+      ],
+      "probeCount": [
+        6,
+        6,
+        6
+      ],
+      "cached": [
+        0,
+        0,
+        0
+      ],
+      "mounted": [
+        2,
+        2,
+        2
+      ],
+      "handles": [
+        441,
+        448,
+        448
+      ],
+      "dedicatedMiB": [
+        0,
+        0,
+        0
+      ],
+      "sharedMiB": [
+        0,
+        0,
+        0
+      ],
+      "mainThreadMS": [
+        182.03,
+        259.84,
+        259.84
+      ],
+      "controlMS": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "idle2",
+      "n": 10,
+      "rendererMiB": [
+        70.47,
+        76.08,
+        76.08
+      ],
+      "hostMiB": [
+        81.14,
+        81.2,
+        81.2
+      ],
+      "gpuMiB": [
+        16.37,
+        16.47,
+        16.47
+      ],
+      "heapMiB": [
+        8.81,
+        10.07,
+        10.07
+      ],
+      "rendererCPU": [
+        0.2,
+        0.31,
+        0.31
+      ],
+      "hostCPU": [
+        0.22,
+        0.3,
+        0.3
+      ],
+      "tasks": [
+        0,
+        0,
+        0
+      ],
+      "taskMS": [
+        0,
+        0,
+        0
+      ],
+      "inputMS": [
+        null,
+        null,
+        null
+      ],
+      "switchMS": [
+        null,
+        null,
+        null
+      ],
+      "probeCount": [
+        6,
+        6,
+        6
+      ],
+      "cached": [
+        0,
+        0,
+        0
+      ],
+      "mounted": [
+        2,
+        2,
+        2
+      ],
+      "handles": [
+        439,
+        446,
+        446
+      ],
+      "dedicatedMiB": [
+        0,
+        0,
+        0
+      ],
+      "sharedMiB": [
+        0,
+        0,
+        0
+      ],
+      "mainThreadMS": [
+        190.81,
+        252.7,
+        252.7
+      ],
+      "controlMS": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "idle3",
+      "n": 10,
+      "rendererMiB": [
+        69.98,
+        74.59,
+        74.59
+      ],
+      "hostMiB": [
+        78.9,
+        80.82,
+        80.82
+      ],
+      "gpuMiB": [
+        16.36,
+        16.46,
+        16.46
+      ],
+      "heapMiB": [
+        8.82,
+        10.03,
+        10.03
+      ],
+      "rendererCPU": [
+        0.21,
+        0.33,
+        0.33
+      ],
+      "hostCPU": [
+        0.2,
+        0.34,
+        0.34
+      ],
+      "tasks": [
+        0,
+        0,
+        0
+      ],
+      "taskMS": [
+        0,
+        0,
+        0
+      ],
+      "inputMS": [
+        null,
+        null,
+        null
+      ],
+      "switchMS": [
+        null,
+        null,
+        null
+      ],
+      "probeCount": [
+        6,
+        6,
+        6
+      ],
+      "cached": [
+        0,
+        0,
+        0
+      ],
+      "mounted": [
+        2,
+        2,
+        2
+      ],
+      "handles": [
+        433,
+        438,
+        438
+      ],
+      "dedicatedMiB": [
+        0,
+        0,
+        0
+      ],
+      "sharedMiB": [
+        0,
+        0,
+        0
+      ],
+      "mainThreadMS": [
+        189.86,
+        275.12,
+        275.12
+      ],
+      "controlMS": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "settled",
+      "n": 8,
+      "rendererMiB": [
+        425.71,
+        686.79,
+        686.79
+      ],
+      "hostMiB": [
+        82.8,
+        85.94,
+        85.94
+      ],
+      "gpuMiB": [
+        16.35,
+        16.48,
+        16.48
+      ],
+      "heapMiB": [
+        13.98,
+        15.92,
+        15.92
+      ],
+      "rendererCPU": [
+        0.2,
+        0.3,
+        0.3
+      ],
+      "hostCPU": [
+        0.2,
+        0.29,
+        0.29
+      ],
+      "tasks": [
+        0,
+        0,
+        0
+      ],
+      "taskMS": [
+        0,
+        0,
+        0
+      ],
+      "inputMS": [
+        null,
+        null,
+        null
+      ],
+      "switchMS": [
+        null,
+        null,
+        null
+      ],
+      "probeCount": [
+        1,
+        7,
+        7
+      ],
+      "cached": [
+        0,
+        0,
+        0
+      ],
+      "mounted": [
+        26,
+        30,
+        30
+      ],
+      "handles": [
+        454,
+        454,
+        454
+      ],
+      "dedicatedMiB": [
+        0,
+        0,
+        0
+      ],
+      "sharedMiB": [
+        0,
+        0,
+        0
+      ],
+      "mainThreadMS": [
+        189.89,
+        220.72,
+        220.72
+      ],
+      "controlMS": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "control-off",
+      "n": 4,
+      "rendererMiB": [
+        425.78,
+        637.85,
+        637.85
+      ],
+      "hostMiB": [
+        82.13,
+        85.94,
+        85.94
+      ],
+      "gpuMiB": [
+        16.35,
+        16.37,
+        16.37
+      ],
+      "heapMiB": [
+        11.56,
+        20.15,
+        20.15
+      ],
+      "rendererCPU": [
+        0,
+        25.5,
+        25.5
+      ],
+      "hostCPU": [
+        0,
+        3.86,
+        3.86
+      ],
+      "tasks": [
+        0,
+        13,
+        13
+      ],
+      "taskMS": [
+        0,
+        731,
+        731
+      ],
+      "inputMS": [
+        null,
+        null,
+        null
+      ],
+      "switchMS": [
+        null,
+        null,
+        null
+      ],
+      "probeCount": [
+        0,
+        2,
+        2
+      ],
+      "cached": [
+        null,
+        null,
+        null
+      ],
+      "mounted": [
+        26,
+        28,
+        28
+      ],
+      "handles": [
+        null,
+        null,
+        null
+      ],
+      "dedicatedMiB": [
+        null,
+        null,
+        null
+      ],
+      "sharedMiB": [
+        null,
+        null,
+        null
+      ],
+      "mainThreadMS": [
+        4.2,
+        9634.54,
+        9634.54
+      ],
+      "controlMS": [
+        5,
+        6,
+        6
+      ]
+    },
+    {
+      "name": "control-normal",
+      "n": 4,
+      "rendererMiB": [
+        326.53,
+        666.04,
+        666.04
+      ],
+      "hostMiB": [
+        83.9,
+        87.75,
+        87.75
+      ],
+      "gpuMiB": [
+        16.35,
+        16.53,
+        16.53
+      ],
+      "heapMiB": [
+        13.59,
+        17.27,
+        17.27
+      ],
+      "rendererCPU": [
+        0.11,
+        0.79,
+        0.79
+      ],
+      "hostCPU": [
+        0.17,
+        0.18,
+        0.18
+      ],
+      "tasks": [
+        0,
+        0,
+        0
+      ],
+      "taskMS": [
+        0,
+        0,
+        0
+      ],
+      "inputMS": [
+        null,
+        null,
+        null
+      ],
+      "switchMS": [
+        null,
+        null,
+        null
+      ],
+      "probeCount": [
+        2,
+        2,
+        2
+      ],
+      "cached": [
+        0,
+        0,
+        0
+      ],
+      "mounted": [
+        20,
+        22,
+        22
+      ],
+      "handles": [
+        454,
+        454,
+        454
+      ],
+      "dedicatedMiB": [
+        null,
+        null,
+        null
+      ],
+      "sharedMiB": [
+        null,
+        null,
+        null
+      ],
+      "mainThreadMS": [
+        194.01,
+        201.01,
+        201.01
+      ],
+      "controlMS": [
+        8,
+        9,
+        9
+      ]
+    },
+    {
+      "name": "control-detail",
+      "n": 4,
+      "rendererMiB": [
+        379.11,
+        678.05,
+        678.05
+      ],
+      "hostMiB": [
+        82.82,
+        85.77,
+        85.77
+      ],
+      "gpuMiB": [
+        16.33,
+        16.41,
+        16.41
+      ],
+      "heapMiB": [
+        14.6,
+        15.97,
+        15.97
+      ],
+      "rendererCPU": [
+        0.24,
+        2.53,
+        2.53
+      ],
+      "hostCPU": [
+        0,
+        0.84,
+        0.84
+      ],
+      "tasks": [
+        0,
+        0,
+        0
+      ],
+      "taskMS": [
+        0,
+        0,
+        0
+      ],
+      "inputMS": [
+        null,
+        null,
+        null
+      ],
+      "switchMS": [
+        null,
+        null,
+        null
+      ],
+      "probeCount": [
+        1,
+        2,
+        2
+      ],
+      "cached": [
+        0,
+        0,
+        0
+      ],
+      "mounted": [
+        30,
+        32,
+        32
+      ],
+      "handles": [
+        454,
+        454,
+        454
+      ],
+      "dedicatedMiB": [
+        0,
+        0,
+        0
+      ],
+      "sharedMiB": [
+        0,
+        0,
+        0
+      ],
+      "mainThreadMS": [
+        6.39,
+        209.49,
+        209.49
+      ],
+      "controlMS": [
+        8,
+        16,
+        16
+      ]
+    },
+    {
+      "name": "off",
+      "n": 80,
+      "rendererMiB": [
+        503.89,
+        676.59,
+        689.67
+      ],
+      "hostMiB": [
+        84.08,
+        86.72,
+        88.73
+      ],
+      "gpuMiB": [
+        16.41,
+        16.56,
+        16.6
+      ],
+      "heapMiB": [
+        13.87,
+        17.13,
+        21.34
+      ],
+      "rendererCPU": [
+        0.47,
+        1.13,
+        18.4
+      ],
+      "hostCPU": [
+        0.22,
+        0.37,
+        3.9
+      ],
+      "tasks": [
+        0,
+        1,
+        1
+      ],
+      "taskMS": [
+        0,
+        52,
+        57
+      ],
+      "inputMS": [
+        21,
+        30,
+        30
+      ],
+      "switchMS": [
+        95,
+        124,
+        146
+      ],
+      "probeCount": [
+        0,
+        0,
+        0
+      ],
+      "cached": [
+        null,
+        null,
+        null
+      ],
+      "mounted": [
+        28,
+        32,
+        32
+      ],
+      "handles": [
+        null,
+        null,
+        null
+      ],
+      "dedicatedMiB": [
+        null,
+        null,
+        null
+      ],
+      "sharedMiB": [
+        null,
+        null,
+        null
+      ],
+      "mainThreadMS": [
+        424.79,
+        861.34,
+        969.85
+      ],
+      "controlMS": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "normal",
+      "n": 80,
+      "rendererMiB": [
+        392.59,
+        691.43,
+        701.81
+      ],
+      "hostMiB": [
+        84.59,
+        87.16,
+        87.67
+      ],
+      "gpuMiB": [
+        16.42,
+        16.57,
+        16.66
+      ],
+      "heapMiB": [
+        13.88,
+        17.65,
+        18.53
+      ],
+      "rendererCPU": [
+        0.53,
+        1.22,
+        19.17
+      ],
+      "hostCPU": [
+        0.23,
+        0.35,
+        2.93
+      ],
+      "tasks": [
+        0,
+        1,
+        1
+      ],
+      "taskMS": [
+        0,
+        53,
+        58
+      ],
+      "inputMS": [
+        22,
+        29,
+        32
+      ],
+      "switchMS": [
+        93,
+        113,
+        119
+      ],
+      "probeCount": [
+        0,
+        1,
+        1
+      ],
+      "cached": [
+        0,
+        122,
+        200
+      ],
+      "mounted": [
+        26,
+        30,
+        30
+      ],
+      "handles": [
+        454,
+        454,
+        454
+      ],
+      "dedicatedMiB": [
+        null,
+        null,
+        null
+      ],
+      "sharedMiB": [
+        null,
+        null,
+        null
+      ],
+      "mainThreadMS": [
+        430.99,
+        868.75,
+        1019.51
+      ],
+      "controlMS": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "detail",
+      "n": 80,
+      "rendererMiB": [
+        437.54,
+        710.32,
+        729.37
+      ],
+      "hostMiB": [
+        84.11,
+        86.6,
+        87.23
+      ],
+      "gpuMiB": [
+        16.42,
+        16.64,
+        16.66
+      ],
+      "heapMiB": [
+        13.62,
+        17.16,
+        18.87
+      ],
+      "rendererCPU": [
+        0.49,
+        1.11,
+        16.85
+      ],
+      "hostCPU": [
+        0.25,
+        0.45,
+        3.43
+      ],
+      "tasks": [
+        0,
+        1,
+        1
+      ],
+      "taskMS": [
+        0,
+        50,
+        56
+      ],
+      "inputMS": [
+        22,
+        29,
+        31
+      ],
+      "switchMS": [
+        94,
+        111,
+        118
+      ],
+      "probeCount": [
+        6,
+        6,
+        6
+      ],
+      "cached": [
+        0,
+        0,
+        2000
+      ],
+      "mounted": [
+        22,
+        32,
+        32
+      ],
+      "handles": [
+        454,
+        454,
+        454
+      ],
+      "dedicatedMiB": [
+        0,
+        0,
+        0
+      ],
+      "sharedMiB": [
+        0,
+        0,
+        0
+      ],
+      "mainThreadMS": [
+        421.33,
+        857.61,
+        982.77
+      ],
+      "controlMS": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "block1",
+      "n": 60,
+      "rendererMiB": [
+        271.29,
+        332.14,
+        344.05
+      ],
+      "hostMiB": [
+        83.44,
+        85.39,
+        85.66
+      ],
+      "gpuMiB": [
+        16.4,
+        16.56,
+        16.6
+      ],
+      "heapMiB": [
+        13.34,
+        17.3,
+        21.34
+      ],
+      "rendererCPU": [
+        0.44,
+        1.03,
+        15.79
+      ],
+      "hostCPU": [
+        0.22,
+        0.45,
+        2.54
+      ],
+      "tasks": [
+        0,
+        1,
+        1
+      ],
+      "taskMS": [
+        0,
+        52,
+        57
+      ],
+      "inputMS": [
+        23,
+        29,
+        30
+      ],
+      "switchMS": [
+        95,
+        113,
+        128
+      ],
+      "probeCount": [
+        0,
+        6,
+        6
+      ],
+      "cached": [
+        0,
+        200,
+        200
+      ],
+      "mounted": [
+        26,
+        32,
+        32
+      ],
+      "handles": [
+        454,
+        454,
+        454
+      ],
+      "dedicatedMiB": [
+        0,
+        0,
+        0
+      ],
+      "sharedMiB": [
+        0,
+        0,
+        0
+      ],
+      "mainThreadMS": [
+        411.83,
+        849.6,
+        969.85
+      ],
+      "controlMS": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "block2",
+      "n": 60,
+      "rendererMiB": [
+        420.98,
+        498.82,
+        503.89
+      ],
+      "hostMiB": [
+        83.75,
+        86.13,
+        88.73
+      ],
+      "gpuMiB": [
+        16.38,
+        16.54,
+        16.57
+      ],
+      "heapMiB": [
+        13.74,
+        16.29,
+        17.65
+      ],
+      "rendererCPU": [
+        0.48,
+        1.07,
+        17.6
+      ],
+      "hostCPU": [
+        0.23,
+        0.33,
+        3.43
+      ],
+      "tasks": [
+        0,
+        1,
+        1
+      ],
+      "taskMS": [
+        0,
+        51,
+        57
+      ],
+      "inputMS": [
+        21,
+        29,
+        30
+      ],
+      "switchMS": [
+        95,
+        119,
+        146
+      ],
+      "probeCount": [
+        0,
+        6,
+        6
+      ],
+      "cached": [
+        0,
+        200,
+        2000
+      ],
+      "mounted": [
+        26,
+        32,
+        32
+      ],
+      "handles": [
+        454,
+        454,
+        454
+      ],
+      "dedicatedMiB": [
+        0,
+        0,
+        0
+      ],
+      "sharedMiB": [
+        0,
+        0,
+        0
+      ],
+      "mainThreadMS": [
+        416.41,
+        840.86,
+        906.08
+      ],
+      "controlMS": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "block3",
+      "n": 60,
+      "rendererMiB": [
+        577.65,
+        650.87,
+        657.62
+      ],
+      "hostMiB": [
+        84.84,
+        86.72,
+        87.49
+      ],
+      "gpuMiB": [
+        16.36,
+        16.53,
+        16.57
+      ],
+      "heapMiB": [
+        13.87,
+        17.16,
+        18.53
+      ],
+      "rendererCPU": [
+        0.53,
+        1.13,
+        19.17
+      ],
+      "hostCPU": [
+        0.24,
+        0.37,
+        2.93
+      ],
+      "tasks": [
+        0,
+        1,
+        1
+      ],
+      "taskMS": [
+        0,
+        52,
+        58
+      ],
+      "inputMS": [
+        22,
+        29,
+        32
+      ],
+      "switchMS": [
+        95,
+        111,
+        115
+      ],
+      "probeCount": [
+        0,
+        6,
+        6
+      ],
+      "cached": [
+        0,
+        2,
+        108
+      ],
+      "mounted": [
+        24,
+        32,
+        32
+      ],
+      "handles": [
+        454,
+        454,
+        454
+      ],
+      "dedicatedMiB": [
+        0,
+        0,
+        0
+      ],
+      "sharedMiB": [
+        0,
+        0,
+        0
+      ],
+      "mainThreadMS": [
+        430.85,
+        868.75,
+        982.77
+      ],
+      "controlMS": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "block4",
+      "n": 60,
+      "rendererMiB": [
+        688.59,
+        710.64,
+        729.37
+      ],
+      "hostMiB": [
+        84.88,
+        87.53,
+        88
+      ],
+      "gpuMiB": [
+        16.48,
+        16.66,
+        16.66
+      ],
+      "heapMiB": [
+        14.08,
+        17.29,
+        18.87
+      ],
+      "rendererCPU": [
+        0.49,
+        1.22,
+        18.4
+      ],
+      "hostCPU": [
+        0.22,
+        0.35,
+        3.9
+      ],
+      "tasks": [
+        0,
+        1,
+        1
+      ],
+      "taskMS": [
+        0,
+        51,
+        54
+      ],
+      "inputMS": [
+        21,
+        30,
+        31
+      ],
+      "switchMS": [
+        92,
+        111,
+        114
+      ],
+      "probeCount": [
+        0,
+        6,
+        6
+      ],
+      "cached": [
+        0,
+        122,
+        122
+      ],
+      "mounted": [
+        24,
+        32,
+        32
+      ],
+      "handles": [
+        454,
+        454,
+        454
+      ],
+      "dedicatedMiB": [
+        0,
+        0,
+        0
+      ],
+      "sharedMiB": [
+        0,
+        0,
+        0
+      ],
+      "mainThreadMS": [
+        430.53,
+        861.34,
+        1019.51
+      ],
+      "controlMS": [
+        null,
+        null,
+        null
+      ]
+    }
+  ]
+}

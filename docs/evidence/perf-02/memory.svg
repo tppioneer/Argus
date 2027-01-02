@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 498" width="940" height="498" role="img" aria-labelledby="t d">
+<title id="t">Argus Windows 两小时长会话验证</title>
+<desc id="d">每十分钟二十次取最近秩中位数。渲染进程私有提交量逐段增长，工作集也有上升。宿主和 JS 堆变化较小。</desc>
+<rect width="940" height="498" rx="16" fill="#f8fafc"/>
+<g font-family="Segoe UI,Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="16" fill="#3f526a">
+<text x="40" y="47" font-size="24" font-weight="bold" fill="#17293d">连续会话 120 分钟  ·  Windows WebView2</text>
+<text x="40" y="79">每 10 分钟取 20 个样本的 P50，单位为 MiB</text>
+<path stroke="#dce4ef" d="M80 394.0H850"/><text text-anchor="end" x="66" y="399.0">0</text>
+<path stroke="#dce4ef" d="M80 324.0H850"/><text text-anchor="end" x="66" y="329.0">200</text>
+<path stroke="#dce4ef" d="M80 254.0H850"/><text text-anchor="end" x="66" y="259.0">400</text>
+<path stroke="#dce4ef" d="M80 184.0H850"/><text text-anchor="end" x="66" y="189.0">600</text>
+<path stroke="#dce4ef" d="M80 114.0H850"/><text text-anchor="end" x="66" y="119.0">800</text>
+<text text-anchor="middle" x="94" y="423">10</text>
+<text text-anchor="middle" x="159" y="423">20</text>
+<text text-anchor="middle" x="224" y="423">30</text>
+<text text-anchor="middle" x="289" y="423">40</text>
+<text text-anchor="middle" x="354" y="423">50</text>
+<text text-anchor="middle" x="419" y="423">60</text>
+<text text-anchor="middle" x="484" y="423">70</text>
+<text text-anchor="middle" x="549" y="423">80</text>
+<text text-anchor="middle" x="614" y="423">90</text>
+<text text-anchor="middle" x="679" y="423">100</text>
+<text text-anchor="middle" x="744" y="423">110</text>
+<text text-anchor="middle" x="809" y="423">120</text>
+<text x="851" y="423">分钟</text>
+<polyline fill="none" stroke="#1c5dcd" stroke-width="3" points="94,316.03 159,299.64 224,281.53 289,265.26 354,246.66 419,228.43 484,212.67 549,191.82 614,174.46 679,159.59 744,153.32 809,147.81"/>
+<circle cx="94" cy="316.03" r="4" fill="#1c5dcd"/>
+<circle cx="159" cy="299.64" r="4" fill="#1c5dcd"/>
+<circle cx="224" cy="281.53" r="4" fill="#1c5dcd"/>
+<circle cx="289" cy="265.26" r="4" fill="#1c5dcd"/>
+<circle cx="354" cy="246.66" r="4" fill="#1c5dcd"/>
+<circle cx="419" cy="228.43" r="4" fill="#1c5dcd"/>
+<circle cx="484" cy="212.67" r="4" fill="#1c5dcd"/>
+<circle cx="549" cy="191.82" r="4" fill="#1c5dcd"/>
+<circle cx="614" cy="174.46" r="4" fill="#1c5dcd"/>
+<circle cx="679" cy="159.59" r="4" fill="#1c5dcd"/>
+<circle cx="744" cy="153.32" r="4" fill="#1c5dcd"/>
+<circle cx="809" cy="147.81" r="4" fill="#1c5dcd"/>
+<text x="827" y="151.81" fill="#1c5dcd" font-weight="bold">703.4</text><circle cx="48" cy="463" r="6" fill="#1c5dcd"/><text x="63" y="469">渲染进程私有提交量</text>
+<polyline fill="none" stroke="#078274" stroke-width="3" points="94,335.20 159,334.93 224,331.38 289,327.25 354,323.01 419,317.71 484,314.33 549,311.30 614,309.07 679,303.75 744,300.22 809,294.89"/>
+<circle cx="94" cy="335.20" r="4" fill="#078274"/>
+<circle cx="159" cy="334.93" r="4" fill="#078274"/>
+<circle cx="224" cy="331.38" r="4" fill="#078274"/>
+<circle cx="289" cy="327.25" r="4" fill="#078274"/>
+<circle cx="354" cy="323.01" r="4" fill="#078274"/>
+<circle cx="419" cy="317.71" r="4" fill="#078274"/>
+<circle cx="484" cy="314.33" r="4" fill="#078274"/>
+<circle cx="549" cy="311.30" r="4" fill="#078274"/>
+<circle cx="614" cy="309.07" r="4" fill="#078274"/>
+<circle cx="679" cy="303.75" r="4" fill="#078274"/>
+<circle cx="744" cy="300.22" r="4" fill="#078274"/>
+<circle cx="809" cy="294.89" r="4" fill="#078274"/>
+<text x="827" y="298.89" fill="#078274" font-weight="bold">283.2</text><circle cx="292" cy="463" r="6" fill="#078274"/><text x="307" y="469">渲染进程工作集</text>
+<polyline fill="none" stroke="#8a4cc4" stroke-width="3" points="94,364.80 159,364.82 224,364.71 289,364.77 354,364.77 419,364.57 484,364.41 549,364.44 614,364.27 679,364.44 744,364.16 809,364.27"/>
+<circle cx="94" cy="364.80" r="4" fill="#8a4cc4"/>
+<circle cx="159" cy="364.82" r="4" fill="#8a4cc4"/>
+<circle cx="224" cy="364.71" r="4" fill="#8a4cc4"/>
+<circle cx="289" cy="364.77" r="4" fill="#8a4cc4"/>
+<circle cx="354" cy="364.77" r="4" fill="#8a4cc4"/>
+<circle cx="419" cy="364.57" r="4" fill="#8a4cc4"/>
+<circle cx="484" cy="364.41" r="4" fill="#8a4cc4"/>
+<circle cx="549" cy="364.44" r="4" fill="#8a4cc4"/>
+<circle cx="614" cy="364.27" r="4" fill="#8a4cc4"/>
+<circle cx="679" cy="364.44" r="4" fill="#8a4cc4"/>
+<circle cx="744" cy="364.16" r="4" fill="#8a4cc4"/>
+<circle cx="809" cy="364.27" r="4" fill="#8a4cc4"/>
+<text x="827" y="363.27" fill="#8a4cc4" font-weight="bold">84.9</text><circle cx="504" cy="463" r="6" fill="#8a4cc4"/><text x="519" y="469">宿主私有提交量</text>
+<polyline fill="none" stroke="#ad5700" stroke-width="3" points="94,389.32 159,389.30 224,389.67 289,389.18 354,389.25 419,389.14 484,389.00 549,389.19 614,389.15 679,388.97 744,389.12 809,389.23"/>
+<circle cx="94" cy="389.32" r="4" fill="#ad5700"/>
+<circle cx="159" cy="389.30" r="4" fill="#ad5700"/>
+<circle cx="224" cy="389.67" r="4" fill="#ad5700"/>
+<circle cx="289" cy="389.18" r="4" fill="#ad5700"/>
+<circle cx="354" cy="389.25" r="4" fill="#ad5700"/>
+<circle cx="419" cy="389.14" r="4" fill="#ad5700"/>
+<circle cx="484" cy="389.00" r="4" fill="#ad5700"/>
+<circle cx="549" cy="389.19" r="4" fill="#ad5700"/>
+<circle cx="614" cy="389.15" r="4" fill="#ad5700"/>
+<circle cx="679" cy="388.97" r="4" fill="#ad5700"/>
+<circle cx="744" cy="389.12" r="4" fill="#ad5700"/>
+<circle cx="809" cy="389.23" r="4" fill="#ad5700"/>
+<text x="827" y="396.23" fill="#ad5700" font-weight="bold">13.6</text><circle cx="724" cy="463" r="6" fill="#ad5700"/><text x="739" y="469">JS 堆</text>
+</g></svg>
