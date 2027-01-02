@@ -68,15 +68,23 @@ async function boot(home) {
   })
   let calls = 0
   const server = createServer(async (req, res) => {
-    for await (const chunk of req) {
-      /* discard the synthetic request */
-    }
+    const chunks = []
+    for await (const chunk of req) chunks.push(chunk)
     if (!req.url.endsWith('/responses')) {
       res.writeHead(404)
       res.end()
       return
     }
-    await respond(res, ++calls)
+    // Request counts include auxiliary operations. Identify a synthetic turn
+    // by the last user marker so transport retries cannot renumber a reply.
+    const ids = [
+      ...Buffer.concat(chunks)
+        .toString()
+        .matchAll(/ARGUS_SOAK_TURN_(\d+)/g),
+    ]
+    const turn = Number(ids.at(-1)?.[1] || 0)
+    console.log('Provider', ++calls, 'turn', turn)
+    await respond(res, turn)
   })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
@@ -95,12 +103,44 @@ wire_api = "responses"
 
 async function send(page, n) {
   const input = page.getByRole('textbox', { name: 'Codex 消息', exact: true })
-  await input.fill('请核对分页结果 ' + n)
-  await input.press('Enter')
   const reader = page.locator('.live-reader')
-  if (n === 1) await reader.locator('pre code').first().waitFor({ timeout: 60000 })
-  await reader.getByText(label(n), { exact: true }).last().waitFor({ timeout: 60000 })
-  await page.locator('.live-bar[data-state="ready"]').waitFor()
+  const prompt = 'ARGUS_SOAK_TURN_' + n
+  try {
+    await input.fill(prompt)
+    await page.locator('button.send[aria-label="发送"]:enabled').waitFor()
+    assert.equal(await input.inputValue(), prompt)
+    await input.press('Enter')
+    await reader
+      .locator('[data-role=user]')
+      .getByText(prompt, { exact: true })
+      .last()
+      .waitFor({ timeout: 15000 })
+    if (n === 1) await reader.locator('pre code').first().waitFor({ timeout: 60000 })
+    await reader.getByText(label(n), { exact: true }).last().waitFor({ timeout: 60000 })
+    await page.locator('.live-bar[data-state="ready"]').waitFor()
+    console.log('Visible receipt', n)
+  } catch (err) {
+    const sessions = (await live(page, 'Snapshot')).Sessions
+    const active = sessions.find((s) => !s.Imported)
+    const msgs = active?.Messages ?? []
+    console.log(
+      'Turn diagnostic',
+      JSON.stringify({
+        n,
+        users: msgs.filter((x) => x.Role === 'user').length,
+        answers: msgs.filter((x) => x.Role === 'assistant').length,
+        submitted: msgs.some((x) => x.Text === prompt),
+        received: msgs.some((x) => x.Text?.includes(label(n))),
+        ready: active?.State === 'ready',
+        notice: !!active?.Notice,
+        pending: active?.Decisions?.length,
+        draft: (await input.inputValue().catch(() => '')).length,
+        visible: await reader.locator('[data-question]').count(),
+        jump: await page.locator('.back-latest').isVisible(),
+      }),
+    )
+    throw err
+  }
   if (n === 1)
     assert(
       await reader
@@ -185,8 +225,19 @@ async function exercise(page, info, iteration, groups) {
   await live(page, 'OrganizeSession', thread.ID, 'pin', '')
   await row(thread.ID).waitFor()
   await sample('detail', 'streamed')
+  // Exercise the first moving window before the timed intervals.
+  for (let n = 2; n <= 20; n++) {
+    await openHistory(1000)
+    await openHistory(1)
+    await row(thread.ID).click()
+    await reader
+      .getByText(label(n - 1), { exact: true })
+      .last()
+      .waitFor()
+    await send(page, n)
+  }
   const start = performance.now()
-  let turns = 1
+  let turns = 20
   // Each ten-minute interval has the same 20 round trips. Balance order across blocks.
   const order = [
     'off',
@@ -240,6 +291,14 @@ async function exercise(page, info, iteration, groups) {
       assert(result.mounted > 0 && result.mounted <= 32)
     }
     await sleepUntil(phaseStart + 10 * minute + 25)
+    // Sampling during a transition can capture the prior projection. Verify
+    // cache release separately after 30 seconds at rest, on the current turn.
+    if (mode !== 'off') {
+      await control(page, mode)
+      const settled = await sample(mode, 'settled', { interval, block })
+      console.log('Settled', interval, settled.cached, settled.loaded, settled.probeAgeSec)
+      assert(settled.cached === 0 && settled.loaded === turns * 2 && settled.probeAgeSec < 10)
+    }
     summarize('interval' + interval, (r) => r.interval === interval && r.phase === 'active')
   }
   const duration = Math.floor((performance.now() - start) / 1000)

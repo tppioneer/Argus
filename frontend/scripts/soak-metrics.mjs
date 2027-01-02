@@ -175,6 +175,7 @@ export function report(duration, turns, version, other) {
   const modes = ['off', 'normal', 'detail']
   const groups = [
     ...other,
+    summarize('settled', (r) => r.phase === 'settled'),
     ...modes.map((m) => summarize('control-' + m, (r) => r.mode === m && r.phase === 'transition')),
     ...modes.map((m) => summarize(m, (r) => r.mode === m && r.phase === 'active')),
     ...[0, 1, 2, 3].map((i) =>
@@ -221,11 +222,11 @@ export function report(duration, turns, version, other) {
         '\n',
     )
   }
-  assert(duration >= 7200 && turns === 49 && other.length === 3 && other.every((g) => g.n === 10))
+  assert(duration >= 7200 && turns === 68 && other.length === 3 && other.every((g) => g.n === 10))
   assert(rows.filter((r) => r.phase === 'active').length === 240)
   for (const m of modes) {
     const observed = rows.filter((r) => r.mode === m && r.phase === 'active')
-    assert(observed.length >= 30 && observed.every((r) => r.cached == null || r.cached === 0))
+    assert.equal(observed.length, 80)
     assert(
       m === 'off'
         ? observed.slice(1).every((r) => !r.probeCount)
