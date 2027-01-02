@@ -792,3 +792,29 @@ dialog:has(.sc-first)::backdrop {
 .sc-entry .live-session-menu .dropdown-trigger > svg {
   display: none;
 }
+
+dialog:has(> .setup-progress) {
+  width: min(472px, 92vw);
+  padding: 0;
+  border: var(--rule);
+  background: var(--argus-history-surface);
+  color: var(--argus-history-ink);
+  border-radius: 16px;
+  box-shadow: 0 16px 55px #09162f28;
+}
+.setup-progress { padding: 24px; font-size: 14px; }
+.setup-progress header { display:flex; align-items:center; gap:10px; font-size:16px; }
+.setup-progress header span { margin-left:auto; color:var(--muted); font-size:13px }
+.setup-progress progress { width:100%; height:6px; border:0; margin:20px 0 6px; display:block }
+.setup-progress progress::-webkit-progress-bar { border-radius:4px; background:color-mix(in srgb, currentColor 9%,transparent) }
+.setup-progress progress::-webkit-progress-value { border-radius:4px; background:var(--accent) }
+.setup-progress ul { list-style:none; padding:0; margin:0 0 16px; max-height:45vh; overflow:auto }
+.setup-progress li { display:grid; grid-template-columns:16px minmax(0,1fr) auto; gap:4px 10px; padding:13px 0; align-items:center; border-bottom:var(--rule) }
+.setup-progress li span { grid-column:2; font-size:12px; color:var(--muted) }
+.setup-progress li small { grid-column:3; grid-row:1/3; color:var(--muted) }
+.setup-progress footer { font-size:12px; color:var(--muted) }
+.setup-spin { color:var(--accent); animation:setup-turn 1s linear infinite }
+.setup-ready { color:var(--argus-chat-green) }
+@keyframes setup-turn { to { transform:rotate(360deg) } }
+.sc-skip-note { border-radius:8px; padding:10px 14px; font-size:13px; margin-bottom:10px; background:color-mix(in srgb,var(--accent) 9%,transparent); overflow-wrap:anywhere }
+.sc-first .sc-warn { max-height:84px; overflow:auto; overflow-wrap:anywhere }

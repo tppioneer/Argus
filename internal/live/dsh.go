@@ -102,6 +102,8 @@ func inspectDSH(ctx context.Context, i agent.Installation) agent.Installation {
 		}
 	}
 	if err != nil {
+		_, current, _ := data.model()
+		i.MissingModel = current == "" && ctx.Err() == nil
 		return i
 	}
 	i.DefaultModel, i.Models, i.ModelSource = catalog.DefaultModel, catalog.Models, catalog.ModelSource

@@ -22,6 +22,9 @@ func checkBotMandate(t *testing.T, direct bool) {
 		t.Fatal(err)
 	}
 	c := PlanIntent{ID: uid(), ConversationID: topic.ID, BotID: bot.ID, Text: "查清 104821、104822 的根因，先别改"}
+	if direct {
+		c.Text = "请并行派发以下问题单，只读分析。\nDTS 104821 上传\nDTS 104822 下载"
+	}
 	if _, err = s.db.Exec("INSERT INTO bot_messages(id,conversation,kind,body) VALUES(?,?,'user',?)", c.ID, topic.ID, c.Text); err != nil {
 		t.Fatal(err)
 	}
@@ -50,6 +53,12 @@ func checkBotMandate(t *testing.T, direct bool) {
 	b, err := batchFrom(s.db, m.created)
 	if err != nil || len(b.Tasks) != 2 || !b.eligible(b.Tasks[0]) || !b.eligible(b.Tasks[1]) || b.Tasks[0].Mandate.ID == b.Tasks[1].Mandate.ID || b.Tasks[0].Mandate.IntentRef != c.ID {
 		t.Fatal(err, b)
+	}
+	if direct {
+		receipt, e := s.ApprovePlan(Approval{BatchID: b.ID, Revision: m.newPlan.Revision, Mode: "read", Start: true})
+		if e != nil || receipt.Revision != b.Revision || receipt.Authorization != b.Authorization || len(receipt.Sources) != 2 {
+			t.Fatal(e, receipt)
+		}
 	}
 	next, err := s.ControlBatch(BatchAction{Action: "append", BatchID: b.ID, Revision: b.Revision, Text: "104823 另查缓存"})
 	if err != nil || len(next.Tasks) != 3 || next.Tasks[0].Mandate.ID != b.Tasks[0].Mandate.ID || next.Tasks[2].Mandate.SelectionDigest == b.Tasks[0].Mandate.SelectionDigest || next.Tasks[2].Mandate.Outcome != "analyze" {

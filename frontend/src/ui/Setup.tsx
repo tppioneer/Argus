@@ -22,6 +22,7 @@ import { Dropdown } from './Dropdown.js'
 import { CodexIcon } from './Workspace.js'
 import brand from './Argus.svg'
 import './setup.css'
+import { useSetupProgress, type SetupLog } from './SetupProgress.js'
 
 // Decorative paths from the frozen setup frame.
 function Orbits() {
@@ -258,8 +259,12 @@ function SetupFrame({
   )
 }
 
-export function LocalSetup({ finish }: { finish: (ids: string[], project?: string) => void }) {
-  const {product: owner, labels: programNames} = useDirectory()
+export function LocalSetup({
+  finish,
+}: {
+  finish: (ids: string[], project?: string, trace?: SetupLog) => void
+}) {
+  const { product: owner, labels: programNames } = useDirectory()
   const [agents, found] = useState<Installation[]>([])
   const [selection, select] = useState<string[]>([])
   const [generation, rescan] = useState(0)
@@ -268,11 +273,26 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
   const [checking, check] = useState(false)
   const [note, tell] = useState('')
   const [models, choose] = useState<Record<string, string>>({})
+  const setup = useSetupProgress()
+  const [skipped, setSkipped] = useState('')
+  const [retry, setRetry] = useState(false)
+  function exit(ids: string[], project?: string) {
+    const trace = setup.begin('workspace', ids.length)
+    trace('route', project ? 'accepted' : 'skipped', '', ids.length)
+    finish(ids, project, trace)
+  }
   const [connected, setConnected] = useState<string[]>()
   const [yoloEnabled, setYoloEnabled] = useState(false)
   const [confirmedYolo, setConfirmedYolo] = useState<Record<string, string>>({})
   const [yoloReview, setYoloReview] = useState<{
-    eligible: { agent: string; product: string; name: string; mode: string; modeLabel: string; impact: string }[]
+    eligible: {
+      agent: string
+      product: string
+      name: string
+      mode: string
+      modeLabel: string
+      impact: string
+    }[]
     excluded: { agent: string; name: string; reason: string }[]
   }>()
   async function inspect(id: string, force: boolean) {
@@ -286,6 +306,7 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
   async function toggleYolo() {
     if (checking || loading || !selection.length) return
     if (yoloEnabled) {
+      setup.begin('access', selection.length)('confirm', 'disabled')
       setYoloEnabled(false)
       setConfirmedYolo({})
       return
@@ -293,7 +314,7 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
     check(true)
     tell('')
     try {
-      const scans = await Promise.all(selection.map((id) => inspect(id, false)))
+      const scans = await setup.scan('access', selection, (id) => inspect(id, false))
       found((items) =>
         items.map((item) => {
           const idx = selection.indexOf(item.Agent)
@@ -335,21 +356,26 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
           })
         }
       }
+      setup.log.current('access', 'ok', '', eligible.length)
       setYoloReview({ eligible, excluded })
     } catch {
       tell('无法核对所选 Agent 的权限能力，请重试。')
     } finally {
+      setup.clear()
       check(false)
     }
   }
   async function preview(id: string) {
     check(true)
     try {
-      const candidate = await inspect(id, true)
-      if (candidate)
-        found((items) =>
-          items.map((item) => (item.Agent === id ? { ...candidate, Agent: id } : item)),
-        )
+      const [candidate] = await setup.scan('preview', [id], (key) => inspect(key, true))
+      if (!candidate) {
+        tell('未能核对模型，可稍后在设置中重试。')
+        return
+      }
+      found((items) =>
+        items.map((item) => (item.Agent === id ? { ...candidate, Agent: id } : item)),
+      )
       tell(
         candidate?.Reason ||
           (!candidate?.Models?.length ? '程序未返回模型列表，可沿用本机默认。' : ''),
@@ -357,75 +383,113 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
     } catch {
       tell('未能核对模型，可稍后在设置中重试。')
     } finally {
+      setup.clear()
       check(false)
     }
   }
   async function connect() {
+    if (checking || loading || !selection.length) return
     check(true)
     tell('')
+    const force = retry
+    setRetry(false)
+    let step = '检测'
     try {
-      const scans = await Promise.all(selection.map((id) => inspect(id, false)))
+      const scans = await setup.scan(force ? 'retry' : 'next', selection, (id) =>
+        inspect(id, force),
+      )
+      const trace = setup.log.current
+      const name = (id: string) => programNames[owner(id)] || programNames[id] || id
       const ready = selection.filter((_, i) => scans[i] && usable(scans[i]!))
-      if (ready.length === selection.length) {
-        const prefs = await host<AgentSettings>('Preferences')
-        const Products = { ...prefs.Products }
-        for (const item of agents) {
-          const id = owner(item.Agent)
-          const picked = ready.includes(item.Agent)
-          const current = scans[selection.indexOf(item.Agent)]
-          const model = models[item.Agent]
-          const savedMode =
-            picked && yoloEnabled && confirmedYolo[id] && current && supportsYolo(current, current.Agent)
-              ? confirmedYolo[id]
-              : ''
-          Products[id] = {
-            ...Products[id],
-            Disconnected: !picked,
-            DefaultAccess: savedMode,
-            ...(model && current?.Models?.includes(model) ? { Default: model } : {}),
-          }
-        }
-        const ids = scans.map((i) => i!.Agent)
-        await host('SavePreferences', {
-          ...prefs,
-          Products,
-          DefaultAgent: ids[0],
-          ...(models[selection[0] || ''] ? { ModelMode: 'fixed' } : {}),
-        })
-        setConnected(ids)
-        return
-      }
+      const missing = selection.filter((_, i) => scans[i]?.MissingModel && !usable(scans[i]!))
+      const blocked = selection.filter((id) => !ready.includes(id) && !missing.includes(id))
       found((items) =>
         items.map((item) => {
           const info = scans[selection.indexOf(item.Agent)]
           return info ? { ...info, Agent: item.Agent } : item
         }),
       )
-      select(ready)
-      const unavailable = selection
-        .filter((id) => !ready.includes(id))
-        .map((id) => programNames[id] || id)
-      tell(unavailable.join('、') + ' 暂不可用。可稍后在设置中查看诊断。')
+      if (blocked.length) {
+        trace('next', 'blocked', '', blocked.length)
+        tell(
+          blocked
+            .map((id) => {
+              const current = scans[selection.indexOf(id)]
+              return (
+                name(id) +
+                ' · ' +
+                (current?.ModelIssue || current?.Reason || '未能完成检测，请检查安装。')
+              )
+            })
+            .join('  '),
+        )
+        setRetry(true)
+        return
+      }
+      step = '读取偏好'
+      const prefs = await setup.measure(trace, 'preferences', '', () =>
+        host<AgentSettings>('Preferences'),
+      )
+      const Products = { ...prefs.Products }
+      for (const item of agents) {
+        const id = owner(item.Agent)
+        const picked = ready.includes(item.Agent)
+        const current = scans[selection.indexOf(item.Agent)]
+        const model = models[item.Agent]
+        const savedMode =
+          picked &&
+          yoloEnabled &&
+          confirmedYolo[id] &&
+          current &&
+          supportsYolo(current, current.Agent)
+            ? confirmedYolo[id]
+            : ''
+        Products[id] = {
+          ...Products[id],
+          Disconnected: !picked,
+          DefaultAccess: savedMode,
+          ...(picked && model && current?.Models?.includes(model) ? { Default: model } : {}),
+        }
+      }
+      const ids = ready.map((id) => scans[selection.indexOf(id)]!.Agent)
+      step = '保存偏好'
+      await setup.measure(trace, 'save', '', () =>
+        host('SavePreferences', {
+          ...prefs,
+          Products,
+          DefaultAgent: ids[0] || '',
+          ...(ready[0] && models[ready[0]] ? { ModelMode: 'fixed' } : {}),
+        }),
+      )
+      for (const id of ready)
+        trace('permission', Products[owner(id)]?.DefaultAccess ? 'enabled' : 'disabled', id)
+      setSkipped(missing.map(name).join('、'))
+      trace('route', 'start', '', ids.length)
+      setConnected(ids)
     } catch {
-      tell('无法核对程序，请重新检测。')
+      setup.log.current('next', 'error')
+      tell(step + '失败。请重试，已保留本次选择。')
+      setRetry(true)
     } finally {
+      setup.clear()
       check(false)
     }
   }
   useEffect(() => {
     tell('')
     let closed = false
+    setRetry(false)
     scan(true)
     fail(false)
     const pause = new Promise<void>((resolve) => setTimeout(resolve, 900))
-    Promise.all([nativeAgents.discover(), pause])
+    const trace = setup.begin(generation ? 'retry' : 'agents', 0)
+    Promise.all([setup.measure(trace, 'discover', '', () => nativeAgents.discover()), pause])
       .then(([list]) => {
         if (closed) return
         const items = list.filter(
-          (p, i) =>
-            list.findIndex((q) => owner(q.Agent) === owner(p.Agent)) ===
-            i,
+          (p, i) => list.findIndex((q) => owner(q.Agent) === owner(p.Agent)) === i,
         )
+        trace('agents', 'shown', '', items.length)
         found(items)
         select((previous) => {
           const kept = previous.filter((id) => items.some((p) => p.Agent === id))
@@ -450,13 +514,19 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
     return (
       <SyncPicker
         request={{ agents: connected }}
-        back={() => setConnected(undefined)}
-        close={() => finish(connected)}
-        done={async (id) => finish(connected, id)}
+        trace={setup.log.current}
+        skipped={skipped}
+        back={() => {
+          setup.begin('back', 0)('agents', 'shown')
+          setConnected(undefined)
+        }}
+        close={() => exit(connected)}
+        done={async (id) => exit(connected, id)}
       />
     )
   return (
     <main className="sc-intro">
+      {setup.progress}
       <section className="sync-form narrow sc-first">
         <div className="sc-top">
           <div className="sc-symbol">
@@ -548,12 +618,15 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
         {note && (
           <p role="status" className="sc-warn">
             {note}
+            {retry && (
+              <button className="sc-link" disabled={checking} onClick={connect}>
+                重试
+              </button>
+            )}
           </p>
         )}
         <div className="sc-auto sc-yolo">
-          <div className="sc-symbol">
-            {yoloEnabled ? <ShieldAlert /> : <ShieldCheck />}
-          </div>
+          <div className="sc-symbol">{yoloEnabled ? <ShieldAlert /> : <ShieldCheck />}</div>
           <div>
             <b>为所选 Agent 一键开启完全访问 / YOLO</b>
             <small>
@@ -604,7 +677,10 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
             <Dialog
               title="为所选 Agent 一键开启完全访问 / YOLO？"
               busy={checking}
-              close={() => setYoloReview(undefined)}
+              close={() => {
+                setup.log.current('confirm', 'cancelled')
+                setYoloReview(undefined)
+              }}
             >
               <div className="access-confirm sc-yolo-confirm">
                 {yoloReview.eligible.length > 0 ? (
@@ -644,7 +720,13 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
                 </p>
               </div>
               <footer>
-                <button data-initial-focus onClick={() => setYoloReview(undefined)}>
+                <button
+                  data-initial-focus
+                  onClick={() => {
+                    setup.log.current('confirm', 'cancelled')
+                    setYoloReview(undefined)
+                  }}
+                >
                   取消
                 </button>
                 <button
@@ -653,6 +735,7 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
                   onClick={() => {
                     const next: Record<string, string> = {}
                     for (const item of yoloReview.eligible) next[item.product] = item.mode
+                    setup.log.current('confirm', 'accepted', '', yoloReview.eligible.length)
                     setConfirmedYolo(next)
                     setYoloEnabled(true)
                     setYoloReview(undefined)
@@ -665,7 +748,7 @@ export function LocalSetup({ finish }: { finish: (ids: string[], project?: strin
             document.body,
           )}
         <div className="sc-foot">
-          <button className="sc-link" disabled={checking} onClick={() => finish([])}>
+          <button className="sc-link" disabled={checking} onClick={() => exit([])}>
             稍后设置
           </button>
           <small className="sc-right">已选 {selection.length} 款</small>

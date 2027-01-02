@@ -1,5 +1,10 @@
 # 我的 Bot · 项目级任务编排架构
 
+<a id="bto"></a>
+## BTO · 我的 Bot 任务编排与独立复核
+
+沿用 R1–R6。单项和批量共享执行逻辑。宿主保存来源和授权，子 Agent 在授权内自主选择方法。原有只读汇总模型按用户目标逐项复核，非阻塞提醒不触发续办。宿主核对测试和 Git 收据，按目标版本限制自动补充，禁止复核扩大范围。前台、子线程和复核上下文保持隔离。 BTO-01 至 08 已完成开发和云端验证，前台线程复用仅作实验。见[验收记录](168-bto-verification.md)、[技术方案与验收](167-bot-outcomes.md)和[OpenSpec](../openspec/changes/review-bot-outcomes/design.md)。
+
 <a id="bex"></a>
 ## BEX · 固定主控与子任务移交（UCD 1.3，.246）
 

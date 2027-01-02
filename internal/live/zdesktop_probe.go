@@ -56,6 +56,10 @@ func inspectZDesktop(ctx context.Context, i agent.Installation) agent.Installati
 	}
 	catalog := snap.catalog()
 	if catalog.DefaultModel == "" {
+		i.MissingModel = ctx.Err() == nil
+		if i.MissingModel {
+			i.Reason = "ZCode 尚未配置默认模型"
+		}
 		return i
 	}
 	i.DefaultModel, i.ModelSource, i.Models = catalog.DefaultModel, "ZCode 桌面版 · 原生模型", catalog.Models

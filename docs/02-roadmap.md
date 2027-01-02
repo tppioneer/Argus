@@ -1,8 +1,26 @@
 # Argus 首版迭代与版本规划
 
-## INPUT-09 · Codex 下一条消息预测（.248 开发分支）
+## INPUT-09 · 输入框预测（.251）
 
-[设计](../openspec/changes/codex-composer-predictions/design.md) · [验证记录](../openspec/changes/codex-composer-predictions/verification.md) · 仅向支持原生预测的 Codex 普通会话提供可选的下一条消息建议。按 Tab 接受为草稿，发送仍由用户确认。
+[方案与验收范围](../openspec/changes/codex-composer-predictions/design.md) · [验证记录](../openspec/changes/codex-composer-predictions/verification.md)。覆盖普通会话、独立模型、后台习惯学习、轻量直连和原生隔离调用，Mock 全程模拟。
+
+## PERF-02 · Windows 长会话持续验证
+
+[独立执行 #123 长测](170-windows-chat-soak.md)，在主线发布之外按需运行。主流程、长时间资源变化及用户现场验证分开记录。
+
+
+## WIN-01 · Windows 会话与首次使用
+
+[六项修复及验收](169-windows-quality.md) · [OpenSpec](../openspec/changes/repair-windows-conversations/design.md)。0.6.0.250 合发 #135、#134、#133、#132、#123、#136。#135 现场复核和 #123 Windows 长时间观察单列。输入预测由 PR #131 独立跟踪。
+
+<a id="bto"></a>
+## BTO · 我的 Bot 任务编排与独立复核
+
+P0 先做 BTO-01 目标与计量、02 原回复与事实、03 汇总内逐项复核，核对后做 04 同范围续办和交付。P1 做 05 合并只读派发、06 上下文统一。P2 做 07 前台线程对照、08 七组复测及工程主流程。合发一个体验版。 BTO-01 至 08 已完成开发和云端验证，前台线程复用仅作实验。见[验收记录](168-bto-verification.md)、[技术方案与验收](167-bot-outcomes.md)和[OpenSpec](../openspec/changes/review-bot-outcomes/design.md)。
+
+## BEX-11 · Bot 执行稳定性与弹窗（.248）
+
+接续 .247，见[设计与验收](../openspec/changes/stabilize-bot-dispatch/design.md)和[实施与实测记录](166-bex-stability.md)。P0 先修多行派发与快速确认，P1 清除移交等待残留并分测优化 OpenCode 建连。合入 UCD 1.3 两处弹窗修订。验收采用相同材料七次云端实测、前端明暗及缩放对照和主流程验证，合发一次体验版。
 
 <a id="bex"></a>
 ## BEX-01 至 BEX-10 · 我的 Bot 执行配置与子任务移交（UCD 1.3，.246）

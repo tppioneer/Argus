@@ -20,7 +20,16 @@ export function useComposerPrediction(
     // establishes a baseline even if a background turn finished while loading.
     const fresh = seen.current !== null && turn !== seen.current
     seen.current = turn
-    if (!fresh || !turn || !enabled || draft.read() || composing.current || document.hidden) return
+    if (
+      !fresh ||
+      !turn ||
+      !enabled ||
+      draft.read() ||
+      composing.current ||
+      document.hidden ||
+      !document.hasFocus()
+    )
+      return
 
     let active = true
     let pending = true
@@ -34,6 +43,7 @@ export function useComposerPrediction(
     // Subscribe locally; typing should not re-render the transcript. External
     // edits (such as inserting a quote) take precedence just like keystrokes.
     const unsubscribe = draft.subscribe(cancel)
+    window.addEventListener('blur', cancel)
     document.addEventListener('visibilitychange', cancel)
     void livePort.predictNext(session, turn).then(
       (candidate) => {
@@ -46,6 +56,7 @@ export function useComposerPrediction(
     )
     return () => {
       unsubscribe()
+      window.removeEventListener('blur', cancel)
       document.removeEventListener('visibilitychange', cancel)
       cancel()
     }
@@ -73,7 +84,7 @@ export function useComposerPrediction(
     e.preventDefault()
     e.stopPropagation()
     dismiss.current()
-    if (e.key === 'Tab') draft.set(text)
+    if (e.key === 'Tab') draft.accept(text)
     return true
   }
 

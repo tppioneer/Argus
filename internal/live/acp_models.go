@@ -128,6 +128,9 @@ func (s acpSession) detectModels(ctx context.Context, dir string, i *agent.Insta
 	cmd.WaitDelay = time.Second
 	data, err := cmd.Output()
 	if err != nil || len(data) > 65536 {
+		if i.DefaultModel == "" {
+			i.ModelIssue = "无法读取模型列表，请重试"
+		}
 		return
 	}
 	n := len(i.Models)

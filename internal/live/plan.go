@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -17,6 +18,9 @@ CREATE TABLE bot_revisions(batch TEXT NOT NULL REFERENCES bot_batches(id),revisi
 `
 
 type Task struct {
+	Goal                                                  *TaskGoal    `json:",omitempty"`
+	Outcome                                               *GoalOutcome `json:",omitempty"`
+	Supplement                                            string       `json:",omitempty"`
 	CanTransfer                                           bool
 	Once                                                  *WorkerProposal `json:",omitempty"`
 	Handoff                                               *TaskTransfer   `json:",omitempty"`
@@ -108,6 +112,7 @@ func (t Task) pending() bool {
 // Legacy verified tasks may have gained sources since the edit was proposed.
 // The earliest immutable revision for that execution is the approved input.
 func (b *Batch) restoreScope(db dbReader) {
+	b.refreshTransferNotice()
 	for i := range b.Tasks {
 		t := &b.Tasks[i]
 		if t.Review != nil || t.State != "verified" || t.ScopeRevision != 0 || t.ExecutionID == "" {
@@ -131,6 +136,7 @@ func batchFrom(db dbReader, id string) (Batch, error) {
 	return b, nil
 }
 func (b *Batch) save(tx *sql.Tx) error {
+	b.refreshTransferNotice()
 	if b.Revision == 0 && b.ConversationID == "" {
 		b.ConversationID = "legacy-" + b.ID
 		if _, err := tx.Exec("INSERT INTO bot_conversations(id,bot,title) VALUES(?,?,?)", b.ConversationID, b.BotID, shortTitle(strings.Join(b.Sources, " "))); err != nil {
@@ -373,9 +379,27 @@ func planSchema() object {
 	return object{"type": "object", "properties": object{"Tasks": object{"type": "array", "items": task}}, "required": []string{"Tasks"}, "additionalProperties": false}
 }
 func (b *Batch) acceptPlan(text string) bool {
+	return b.acceptSources(text, false)
+}
+
+func (b *Batch) acceptSources(text string, header bool) bool {
 	var plan struct{ Tasks []Task }
 	if len(text) > 128000 || json.Unmarshal([]byte(text), &plan) != nil {
 		return false
+	}
+	// Some planners index the original non-empty lines (2..N+1).
+	// Shift only the whole proposal, then require exact coverage as usual.
+	if header {
+		for _, t := range plan.Tasks {
+			if slices.Contains(t.Sources, len(b.Sources)+1) {
+				for _, item := range plan.Tasks {
+					for i := range item.Sources {
+						item.Sources[i]--
+					}
+				}
+				break
+			}
+		}
 	}
 	seen := map[int]bool{}
 	var tasks []Task
@@ -516,6 +540,34 @@ func (b Batch) executor(t Task) (string, string) {
 func (s *Service) ApprovePlan(r Approval) (Batch, error) {
 	return s.approvePlan(r, nil)
 }
+
+// The controller may win the race against a click on the briefly visible
+// review card. Return the existing result only for the identical read-only
+// selection and its original plan. This path never writes or schedules work.
+func (b Batch) matchesReadDispatch(db dbReader, r Approval) bool {
+	if !r.Start || r.Mode != "read" || len(r.Deferred) != 0 || len(r.Workers) != 0 || r.Target != "" || r.Scope != "" || r.BranchPattern != "" || r.SyncTarget {
+		return false
+	}
+	if b.Contract != 1 || b.Mode != "read" || b.Authorization == "" || b.PlannerID == "" || b.Revision <= r.Revision || (b.State != "running" && b.State != "done") || len(b.Tasks) == 0 {
+		return false
+	}
+	var raw []byte
+	var prior Batch
+	if db.QueryRow("SELECT data FROM bot_revisions WHERE batch=? AND revision=?", b.ID, r.Revision).Scan(&raw) != nil || json.Unmarshal(raw, &prior) != nil || prior.State != "review" || prior.Version != b.Version || prior.PlannerID != b.PlannerID || len(prior.Tasks) != len(b.Tasks) {
+		return false
+	}
+	ids := selectedTasks(prior, nil)
+	slices.Sort(ids)
+	selected := digest(encode(ids))
+	for i, t := range b.Tasks {
+		g := t.Mandate
+		if prior.Tasks[i].ID != t.ID || t.Mode != "read" || g == nil || g.Source != "message" || g.SelectionDigest != selected || !b.permits(t) {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 	var available []agent.Installation
 	var codex string
@@ -544,6 +596,9 @@ func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 		return Batch{}, unavailable
 	}
 	b, e := batchFrom(s.db, r.BatchID)
+	if e == nil && input == nil && b.matchesReadDispatch(s.db, r) {
+		return b, nil
+	}
 	if e != nil || b.Revision != r.Revision || b.State != "review" {
 		return Batch{}, stale
 	}
@@ -682,9 +737,12 @@ func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 				}
 			}
 		}
-		if input != nil {
-			b.Tasks[i].MaterialOnly = includes(input.Text, "仅根据材料", "只看材料", "不要读仓", "不读仓", "仅整理材料", "仅基于材料") ||
-				b.Mode == "read" && includes(input.Text, "材料只读分析", "仅依据材料", "仅看材料")
+		t := &b.Tasks[i]
+		if input != nil && materialRestriction(input.Text) {
+			t.MaterialOnly = true
+		}
+		if t.MaterialOnly && b.Mode != "read" {
+			return Batch{}, errors.New("本轮只允许使用材料，请重新确认修改范围")
 		}
 		b.Tasks[i].Mode = b.Mode
 		if readOnly(b.Tasks[i].Agent) {

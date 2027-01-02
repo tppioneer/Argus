@@ -1071,6 +1071,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 })),
               }
             : undefined,
+          ManualContinuation:
+            (action === 'send' && !restore && !draft.fromSuggestion() && !hasCommand) || undefined,
           ClientStartMs: action === 'send' || action === 'new' ? clientStart : undefined,
           References: include && refs.length ? [...refs] : undefined,
           ObservedSeq: session?.Seq,
@@ -1620,7 +1622,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           messages[index - 1]?.ExecutionID === m.ExecutionID
                         const prompt =
                           m.Role === 'assistant' && index === messages.length - 1
-                            ? [...messages].reverse().find((x) => x.Role === 'user')
+                            ? messages[historySlice.turns.at(-1) ?? -1]
                             : undefined
                         const assignment =
                           m.Assignment ??
@@ -1645,6 +1647,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                             data-role={m.Role}
                             data-question={m.Role === 'user' ? m.ID : undefined}
                           >
+                            {m.GoalReview && <div className="pa-origin">主控复核 · 自动补充</div>}
                             {m.AssistantOrigin && (
                               <div className="pa-origin">项目助手 · 经你确认</div>
                             )}
@@ -1919,8 +1922,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                     }
                     predictionTurn={session && !session.SummaryOnly ? session.PredictionTurn : null}
                     allowPrediction={
-                      agentId === 'codex' &&
-                      !!profile.ComposerPredictions &&
+                      !!preferences.Prediction?.Enabled &&
+                      !!preferences.Prediction.Route &&
                       !profile.Disconnected &&
                       ready &&
                       !!canSend &&

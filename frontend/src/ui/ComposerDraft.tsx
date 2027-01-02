@@ -8,16 +8,26 @@ import {
   type RefObject,
 } from 'react'
 
+const accepted = new WeakMap<Map<string, string>, Set<string>>()
+
 // Keep the session map as the source of truth, including in async send handlers.
 // Only the editor and its actions subscribe. The transcript never reads on input.
 export function useComposerDraft(drafts: Map<string, string>, key: string, initial = '') {
   return useMemo(() => {
+    const suggested = accepted.get(drafts) ?? new Set<string>()
+    accepted.set(drafts, suggested)
     const listeners = new Set<() => void>()
     const read = () => drafts.get(key) ?? initial
     return {
       read,
       hasText: () => !!read().trim(),
+      fromSuggestion: () => suggested.has(key),
+      accept(value: string) {
+        suggested.add(key)
+        this.set(value)
+      },
       set(value: string) {
+        if (!value) suggested.delete(key)
         drafts.set(key, value)
         listeners.forEach((notify) => notify())
       },

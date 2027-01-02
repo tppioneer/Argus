@@ -1,14 +1,27 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
-## INPUT-09 · Codex 下一条消息预测（.248）
+## INPUT-09 · 输入框预测（.251）
 
-仅限 Live。产品偏好 `AgentPreferences.Products.codex.ComposerPredictions` 为可选布尔值，缺省关闭，沿用 Preferences / SavePreferences 与原 SQLite JSON。安装探测将原生采样、取消、返回字段的支持情况记在 `Installation.Features.ComposerPredictions`，不影响普通会话接入。
+Live 的 AgentPreferences.Prediction 和 Mock 的 DesktopSettings.prediction 具有 Enabled、Agent、Model、Route 四个字段。旧记录缺省关闭。Route 是宿主对调用路径、安装路径、提供商、地址、凭据引用名与模型的摘要。Mock 固定使用 mock。原生密钥及令牌不经前端。保存示例为 `{"Enabled":true,"Agent":"codex","Model":"gpt-5.4","Route":"<PredictionRoute 返回的 ID>"}`。
 
-- `View.PredictionTurn?: string` 是连接内刚完成的原生轮次标识。摘要和详情共享标识，切换视图不补发。它不写入历史，也不包含建议正文。
-- `PredictNext(sessionID, turnID) → string` 仅接受宿主已提供的同一会话与轮次，最多领取一次。空串表示不展示建议。宿主在现有连接调用 `thread/sample`，传入原线程、`expectedTurnId` 和固定提示。支持时选用 low 推理强度，沿用会话模型。
-- `CancelPrediction(sessionID, turnID)` 仅取消该次预测。宿主上限 35 秒，按原始请求 ID 发送 `thread/sample/cancel`。发起新轮、切换会话或开始编辑时丢弃在途结果。采纳后的文字仍走已有草稿与发送契约。
+| Live 调用 | 结果与约束 |
+| --- | --- |
+| PredictionRoute(agent, model) | ID、Mode、Destination。Mode 为 codex、acp 或 api。空 ID 表示无法确认可用路径 |
+| PredictNext(sessionID, turnID) | View.PredictionTurn 指定的本轮候选。仅返回单行文字或空串，不接收草稿、提示词、URL 或凭据 |
+| CancelPrediction(sessionID, turnID) | 仅取消对应预测，不改变主对话和队列 |
 
-示例：当前会话 `s1` 成功回答后，视图携带 `PredictionTurn: "t1"`。输入框为空时调用 `PredictNext("s1", "t1")` 得到「请运行支付回调的单元测试。」。按 Tab 后只更新本地草稿，用户编辑并发送才会调用 Dispatch。
+普通 send 的可选 ManualContinuation 表示用户自行编写的续聊。采纳后再编辑的草稿不设置此标志，宿主还需验证来源、回合成功与项目范围。Mock 使用已完成的模拟消息，不访问 Live 服务。
+
+## WIN-01 · Windows 会话与首次使用
+
+[六项修复及验收](169-windows-quality.md) · [OpenSpec](../openspec/changes/repair-windows-conversations/design.md)。Installation.MissingModel 表示已确认未配置模型。SetupTrace(SetupEvent) 仅接受枚举与计数。既有消息 ID、执行 ID 和原线程绑定继续有效。
+
+<a id="bto"></a>
+## BTO · 我的 Bot 任务编排与独立复核
+
+Bot 的只读汇总模型仅返回 `reviews` 数组。每项含 `index`（从 1 开始且本轮每份回执恰有一项）、`verdict`（met、noted、missing、decision）、`text` 与 `note`。除 met 外均须说明提醒、缺口或待决定事项。宿主将序号解析为本次任务、会话、执行及结果引用，核对测试凭证后再投影到已有 Findings 和 Sources。模型不能提交执行命令。项目助手继续单独使用 findings 契约。
+
+内置派发工具支持引用本轮消息，宿主据此取回原输入并沿用来源及授权检查。用户确认的移交说明随目标进入复核及补充回合。 见[技术方案与验收](167-bot-outcomes.md)和[OpenSpec](../openspec/changes/review-bot-outcomes/design.md)。
 
 <a id="bex"></a>
 ## BEX · BotPort 执行配置与移交（.246）

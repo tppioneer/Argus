@@ -149,7 +149,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 		m.instructions(p)
 		n.text = p["baseInstructions"].(string) + "\n" + p["developerInstructions"].(string) + "\n" + n.text
 		if m.report != nil {
-			n.text += "\nReturn JSON only, matching this schema: " + string(encode(summarySchema()))
+			n.text += "\nReturn JSON only, matching this schema: " + string(encode(goalSchema()))
 		}
 	}
 	a.attachment = nil
@@ -237,6 +237,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 			}
 			x.State = "not_applied"
 		}
+		sourceTurn := a.Turn
 		a.transition(a.ExecutionID, state)
 		a.ExecutionID = ""
 		a.Turn = ""
@@ -252,6 +253,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 		if s.commit(a, nil) != nil {
 			return
 		}
+		s.offerPrediction(a, sourceTurn)
 		if len(a.Queue) > 0 && !a.Paused && a.State == "ready" {
 			s.nextNative(a)
 		}
@@ -502,14 +504,22 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	if e != nil {
 		return "", e
 	}
-	var b strings.Builder
-	item := uid()
+	var reply acpText
+	tools := acpTools{}
 	c.promptSent = func() { n.promptSent = true }
 	c.written = func(key string) { s.nativeWritten(a, key) }
 	c.event = func(method string, id, p json.RawMessage) any {
 		if len(id) > 0 && (method == "session/request_permission" || method == "elicitation/create") {
 			if n.controller != nil {
 				return nil
+			}
+			var ref struct{ SessionID string }
+			if json.Unmarshal(p, &ref) == nil && ref.SessionID == n.thread {
+				s.mu.Lock()
+				if !s.closed && !s.broken && a.ExecutionID == n.identity {
+					reply.finish(a)
+				}
+				s.mu.Unlock()
 			}
 			reply := s.nativeRequest(ctx, a, n, method, id, p)
 			if n.agent == "agy" && reply != nil {
@@ -528,9 +538,9 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		var u struct {
 			SessionID string
 			Update    struct {
-				SessionUpdate, ToolCallID, Status, Title string
-				Used                                     *int64
-				Size                                     int64
+				SessionUpdate, ToolCallID, Status, Title, MessageID string
+				Used                                                *int64
+				Size                                                int64
 				acpSession
 				Content struct{ Type, Text string }
 			}
@@ -571,10 +581,14 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 			if u.Update.Content.Type != "text" {
 				return nil
 			}
-			b.WriteString(u.Update.Content.Text)
-			a.put(Item{ID: item, Role: "assistant", Turn: a.Turn, Text: b.String(), State: "streaming"})
+			reply.append(a, u.Update.MessageID, u.Update.Content.Text)
 		case "tool_call", "tool_call_update":
-			a.put(Item{ID: digest(encode([]string{a.ExecutionID, u.Update.ToolCallID})), Role: "tool", Text: strings.TrimSpace(u.Update.Title + " " + u.Update.Status), State: "recorded", Turn: a.Turn})
+			tool, first := tools.update(u.Update.ToolCallID, u.Update.Title, u.Update.Status)
+			if first {
+				reply.finish(a)
+			}
+			tool.Turn = a.Turn
+			a.put(*tool)
 		default:
 			return nil
 		}
@@ -618,14 +632,17 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 	if result.StopReason == "cancelled" {
 		return "stopped", nil
 	}
-	if n.agent == "agy" && result.StopReason == "end_turn" && b.Len() == 0 {
+	if n.agent == "agy" && result.StopReason == "end_turn" && reply.count == 0 {
 		return "", errAgyEmpty
 	}
-	if result.StopReason != "end_turn" || b.Len() == 0 {
+	if result.StopReason != "end_turn" || reply.count == 0 {
 		return "", errors.New("未收到完整模型答复")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	a.put(Item{ID: item, Role: "assistant", Turn: a.Turn, Text: b.String(), State: "complete"})
+	reply.finish(a)
+	if reply.count > 1 {
+		s.eventLog("acp.turn segments=%d order=%s", reply.count, acpOrder(a.Items, nil))
+	}
 	return "completed", nil
 }

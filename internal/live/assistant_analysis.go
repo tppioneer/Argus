@@ -256,9 +256,9 @@ func (s *Service) finishAnalysis(r *assistantRun, body string, usage *ContextUsa
 		defer s.scheduleHelper(r.project, h)
 	}
 	var report citedReport
-	w := synthesis{}
+	var evidence []Evidence
 	for _, x := range r.refs {
-		w.evidence = append(w.evidence, Evidence{SessionID: x.ID, ExecutionID: x.execution, ResultID: x.result, Title: x.Title})
+		evidence = append(evidence, Evidence{SessionID: x.ID, ExecutionID: x.execution, ResultID: x.result, Title: x.Title})
 	}
 	body = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(body), "```json"), "```"))
 	if r.question == toolCheckQuestion && r.verified == 0 {
@@ -266,8 +266,8 @@ func (s *Service) finishAnalysis(r *assistantRun, body string, usage *ContextUsa
 		return
 	}
 	if r.question == toolCheckQuestion && r.verified > 0 {
-		report.Findings = []Finding{{Kind: "fact", Text: "项目只读工具检查通过 · 已收到工具返回", Refs: []Evidence{w.evidence[0]}}}
-	} else if err := json.Unmarshal([]byte(w.validate(body)), &report); err != nil {
+		report.Findings = []Finding{{Kind: "fact", Text: "项目只读工具检查通过 · 已收到工具返回", Refs: []Evidence{evidence[0]}}}
+	} else if err := json.Unmarshal([]byte(validateAssistantFindings(body, evidence)), &report); err != nil {
 		h.problem = "未取得可核对的只读答复，请检查助手连接、工具支持与模型输出后重试"
 		if len(r.reads) > 0 {
 			s.saveReadTrace(r)

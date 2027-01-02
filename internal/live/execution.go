@@ -25,6 +25,7 @@ func (a *session) transition(id, state string) {
 				if it.Turn == a.Turn && it.Role == "assistant" && it.State == "complete" && it.Text != "" {
 					a.latestReply = id
 					a.latestCompleted = true
+					a.learn(id)
 					if a.startedAt > 0 {
 						a.Items[j].ElapsedMs = time.Now().UnixMilli() - a.startedAt
 						a.dirty[j] = true

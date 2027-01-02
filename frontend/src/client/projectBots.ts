@@ -60,6 +60,16 @@ export const newBot = (project: string, program: string): ProjectBot => ({
   ],
 })
 export type BotTask = {
+  Goal?: { Message: string; Request: string }
+  Outcome?: {
+    Key: string
+    Scope: string
+    Result: string
+    Verdict: 'met' | 'noted' | 'missing' | 'decision'
+    Text: string
+    Note: string
+  }
+  Supplement?: string
   CanTransfer?: boolean
   Continuation?: string
   Readback?: string

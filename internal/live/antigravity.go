@@ -65,6 +65,8 @@ func inspectAgy(ctx context.Context, i agent.Installation) agent.Installation {
 	i.SetupStage = "models"
 	data.detectModels(ctx, dir, &i)
 	if i.DefaultModel == "" {
+		_, current, _ := data.model()
+		i.MissingModel = current == "" && ctx.Err() == nil && i.ModelIssue == ""
 		return agyProblem(ctx, i, nil, "ACP 未返回默认模型，请检查账号模型权限和 agy models 后重新检测。")
 	}
 	if h.AgentCapabilities.MCPCapabilities.HTTP {

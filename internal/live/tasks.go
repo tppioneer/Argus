@@ -244,7 +244,7 @@ func (b *Batch) dispatchCard() *DispatchCard {
 		}
 	}
 	if h := t.Handoff; h != nil && (h.Stage == "queued" || h.Stage == "restoring") {
-		card.Requirement += "\n交接资料（不得扩大授权）：" + transferContent(t)
+		card.Requirement += "\n交接资料（按原授权继续，补充说明中用户要求的答复内容须一并给出）：" + transferContent(t)
 	}
 	if t.Rule != nil {
 		card.Decision = t.Rule.Answers["rule"]
@@ -341,6 +341,21 @@ func (s *Service) dispatchReady() {
 	defer s.wg.Done()
 	for {
 		s.mu.Lock()
+		if c, ok := s.nextGoalAction(); ok {
+			s.mu.Unlock()
+			if c.ID != "" {
+				if _, err := s.Dispatch(c); err != nil {
+					s.mu.Lock()
+					if !s.closed {
+						if a := s.sessions[c.Session]; a != nil {
+							_, _ = s.db.Exec("INSERT OR IGNORE INTO bot_messages(id,conversation,kind,body,ref) SELECT ?,conversation,'activity','复核补充未能投递，请查看原任务',batch FROM bot_wakes WHERE id=?", c.ID, c.goalReview)
+						}
+					}
+					s.mu.Unlock()
+				}
+			}
+			continue
+		}
 		if c, id := s.nextCorrection(); id != "" {
 			s.mu.Unlock()
 			_, err := s.Dispatch(c)
@@ -503,7 +518,10 @@ func (a *session) finishTask(tx *sql.Tx) error {
 		}
 		if outcome == "verified" {
 			t.State = "verified"
-			t.Summary = "测试通过 · " + a.Changes[len(a.Changes)-1].Path
+			x := a.Changes[len(a.Changes)-1]
+			t.Summary = "测试通过 · " + x.Path + "\n" + x.Summary
+			t.Review = &WorkerReview{Edited: true, Version: 1, Result: result, Validation: "passed", Delivery: "none"}
+			t.requestDelivery()
 		}
 		if outcome == "completed" {
 			for j := len(a.Items) - 1; j >= 0; j-- {

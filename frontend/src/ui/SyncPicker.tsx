@@ -1,3 +1,4 @@
+import { SetupDestination, type SetupLog } from './SetupProgress.js'
 import { useDirectory } from '../client/directory.js'
 import { useEffect, useState } from 'react'
 import {
@@ -34,11 +35,15 @@ import { Dropdown } from './Dropdown.js'
 import './subscriptions.css'
 const count = (arr: SyncSource[]) => arr.reduce((n, x) => n + x.Count, 0)
 export function SyncPicker({
+  trace,
+  skipped,
   request,
   close,
   done,
   back,
 }: {
+  trace?: SetupLog
+  skipped?: string
   request: Picker
   close: () => void
   done: (id: string) => Promise<void>
@@ -66,6 +71,10 @@ export function SyncPicker({
     fail('')
     async function query() {
       const list = agents ?? (await nativeAgents.discover()).map((i) => i.Agent)
+      if (back && !list.length) {
+        if (live) set({ Scan: '', Projects: [], Issues: [] })
+        return
+      }
       const prefs = await host<{ Products?: Record<string, { Disconnected?: boolean }> }>(
         'Preferences',
       )
@@ -220,6 +229,27 @@ export function SyncPicker({
       : back
         ? '选择要同步的项目'
         : '从 Agent 同步项目'
+  if (back && agents?.length === 0)
+    return (
+      <Dialog custom title={title} busy={false} close={close}>
+        <section className="sync-form narrow sc-first">
+          <div className="sc-top">
+            <div>
+              <small>初次设置　 2 / 2</small>
+              <h2>{title}</h2>
+              <p>暂时没有可同步的 Agent，可先进入工作区。</p>
+            </div>
+            <button aria-label="关闭" className="sc-right" onClick={close}><X /></button>
+          </div>
+          <SetupDestination trace={trace} skipped={skipped} />
+          <div className="sc-foot">
+            <span className="sc-right" />
+            <button className="sc-btn" onClick={back}>上一步</button>
+            <button className="primary" onClick={close}>暂时跳过</button>
+          </div>
+        </section>
+      </Dialog>
+    )
   const visible = projects.filter(
     (p) =>
       (!agent || p.Sources?.some((s) => s.Agent === agent)) &&
@@ -250,6 +280,7 @@ export function SyncPicker({
             <X />
           </button>
         </div>
+        <SetupDestination trace={trace} skipped={skipped} />
         {!detail && (
           <>
             <div className="sc-filters">

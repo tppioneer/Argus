@@ -14,8 +14,8 @@ func TestComposerModelPreferencesAndQueue(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	profile := ProductModels{ComposerPredictions: true, SteerOnEnter: true, Pool: []string{"beta", "alpha"}, Efforts: map[string]string{"alpha": "low", "beta": "high"}}
-	if err = s.SavePreferences(AgentPreferences{Products: map[string]ProductModels{"codex": profile}}); err != nil {
+	profile := ProductModels{SteerOnEnter: true, Pool: []string{"beta", "alpha"}, Efforts: map[string]string{"alpha": "low", "beta": "high"}}
+	if err = s.SavePreferences(AgentPreferences{Prediction: PredictionSettings{true, "codex", "alpha", "local"}, Products: map[string]ProductModels{"codex": profile}}); err != nil {
 		t.Fatal(err)
 	}
 	Close(s)
@@ -35,7 +35,7 @@ func TestComposerModelPreferencesAndQueue(t *testing.T) {
 	if err = s.allocate(a, c.Model, a.Installation, false); err != nil {
 		t.Fatal(err)
 	}
-	if !prefs.Products["codex"].ComposerPredictions || !c.steerOnEnter || !a.Automatic || a.Model != "beta" {
+	if !prefs.predictionEnabled() || !c.steerOnEnter || !a.Automatic || a.Model != "beta" {
 		t.Fatal("composer preferences", a.Model)
 	}
 	a.ProjectID, err = s.UseDefaultProject()
@@ -78,7 +78,11 @@ func TestComposerModelPreferencesAndQueue(t *testing.T) {
 func TestCodexNativeComposerPrediction(t *testing.T) {
 	s, project, _, _ := assistantFixture(t)
 	defer Close(s)
-	if err := s.SavePreferences(AgentPreferences{Products: map[string]ProductModels{"codex": {ComposerPredictions: true}}}); err != nil {
+	route := s.PredictionRoute("codex", "gpt-5.4")
+	if route.Mode != "codex" {
+		t.Fatal("Codex prediction support", route)
+	}
+	if err := s.SavePreferences(AgentPreferences{Prediction: PredictionSettings{true, "codex", "gpt-5.4", route.ID}}); err != nil {
 		t.Fatal(err)
 	}
 	id, err := s.Dispatch(Command{

@@ -52,6 +52,10 @@ func TestBotExecutionConfigurationAndApproval(t *testing.T) {
 	if e != nil || r.Tasks[0].Once == nil || !r.Tasks[0].Once.Confirmed || r.Tasks[0].Routing.Agent != "codex" || r.Tasks[0].Once.IntentRef != c.ID {
 		t.Fatal(e, r)
 	}
+	receipt, err := m.dispatchTasks(encode(object{"batchId": b.ID, "instruction": c.Text, "intentRef": c.ID, "selectedTaskIds": selectedTasks(b, nil), "expectedRevision": b.Revision, "planVersion": b.Version}))
+	if err != nil || receipt["status"] != "alreadyTracked" || receipt["revision"] != r.Revision {
+		t.Fatal(err, receipt)
+	}
 }
 
 func TestTaskTransferReceipt(t *testing.T) {
@@ -117,6 +121,15 @@ func TestTaskTransferReceipt(t *testing.T) {
 	if x.Ticket.ID != original || !b.eligible(*x) || x.Previous[0] != a.ID || x.Agent != "codex" || x.Mandate.ID == item.Mandate.ID || x.Routing.Fixed != "new-model" {
 		t.Fatal(x)
 	}
+	if b.Notice != waitingForTransfer {
+		t.Fatal(b.Notice)
+	}
+	x.State = "running"
+	x.Handoff.Stage = "transferred"
+	b.refreshTransferNotice()
+	if b.Notice != "" {
+		t.Fatal(b.Notice)
+	}
 }
 
 func TestTransferManagedWorktree(t *testing.T) {
@@ -166,5 +179,12 @@ func TestTransferManagedWorktree(t *testing.T) {
 	after, e := transferTree(b.Tasks[0])
 	if e != nil || tree == "" || tree != after || !b.permits(x) {
 		t.Fatal(e)
+	}
+}
+
+func TestQualifiedAnalysisReceipt(t *testing.T) {
+	const body = "证据：同秒多单且无第二排序字段。\n可能原因（推断）：同秒记录顺序不确定。\n验证办法（建议）：增加唯一键后反复翻页。\n分析状态：已分析"
+	if state, txt := assessAnalysis(body); state != "analyzed" || txt != body {
+		t.Fatal(state, txt)
 	}
 }

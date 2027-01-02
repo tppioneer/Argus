@@ -176,7 +176,7 @@ func canExplain(t Task) bool {
 
 const explainScope = "\n本轮仅作只读追问。核对原任务的目标和证据，解释已有结果。若涉及新目标、写入或重新交付，列明原因和需要主控决定的动作，禁止自行执行。"
 
-func (s *Service) linkAfterReply(a *session, id, correction string) (*Batch, error) {
+func (s *Service) linkAfterReply(a *session, id, correction, review string) (*Batch, error) {
 	b, e := batchFrom(s.db, a.BatchID)
 	if e != nil {
 		return nil, e
@@ -195,10 +195,20 @@ func (s *Service) linkAfterReply(a *session, id, correction string) (*Batch, err
 		if !canExplain(*t) || b.State == "paused" {
 			return nil, stale
 		}
+		if review != "" {
+			if !t.maySupplement() || t.Outcome.Key != review || !t.supplementScope(a) || !b.permits(*t) || !s.claimValid(b) || t.Attempt != b.attempt(*t) || b.Authorization == "" || b.State != "done" && b.State != "running" {
+				return nil, stale
+			}
+			t.Supplement = t.goalKey()
+			t.Follows = append(t.Follows, FollowNote{id, review, t.ExecutionID, t.SessionID, "review"})
+		}
 		if t.ResultID != "" {
 			t.Results = append(t.Results, t.ResultID)
 		}
 		t.Readback = id
+		if review != "" && t.Mode != "read" {
+			t.Readback = ""
+		}
 		t.Continuation = correction
 		if correction != "" {
 			if !validContinuation(s.db, correction, b, *t) {

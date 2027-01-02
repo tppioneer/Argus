@@ -185,7 +185,8 @@
   justify-content: space-between;
   white-space: nowrap;
 }
-.pref-group.product-default > div + div {
+.pref-group.product-default > div + div,
+.prediction-select > div + div {
   border-top: none;
   border-left: var(--rule);
   padding-left: 20px;
@@ -336,7 +337,8 @@
   .product-default {
     flex-wrap: wrap;
   }
-  .pref-group.product-default > div + div {
+  .pref-group.product-default > div + div,
+  .prediction-select > div + div {
     padding-left: 0;
     border: 0;
   }
@@ -520,4 +522,14 @@ dialog[open]:has(> .product-form) {
 .product-models .dropdown-menu {width:148px}
 .product-models .model-head {
  position:sticky;top:0;z-index:1;background:var(--argus-chat-surface);font-size:12px;color:var(--muted);min-height:35px
+}
+.prediction-note {
+  color: var(--muted);
+  font-size: var(--argus-font-caption);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  margin-top: 8px;
+}
+.prediction-select > div {
+  min-width: 0;
 }

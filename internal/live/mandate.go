@@ -85,8 +85,28 @@ func (b Batch) permits(t Task) bool {
 // pasted on one line. Preserve the user's full instruction in bot_messages.
 var ticketList = regexp.MustCompile(`[0-9]{4,}(?:[、,，\s]+[0-9]{4,})+`)
 
+// Only detach an instruction when every remaining line identifies a ticket.
+// The full text remains the authority for intent, scope and approval.
+var batchInstruction = regexp.MustCompile(`(?i)派发|下发|分派|分工|逐[一项单]|每[张项单]|(?:以下|下列|这些).*(?:分析|处理|问题|任务)|\b(?:dispatch|assign|each ticket)\b`)
+var ticketStart = regexp.MustCompile(`(?i)^(?:[-*•]\s*|\d{1,3}[.)、]\s*)?(?:(?:DTS|issue|问题单)\s*[-:：#]?\s*)?(?:[0-9]{4,}|#[0-9]+)(?:[^0-9]|$)`)
+
+func hasTicketHeader(lines []string) bool {
+	if len(lines) < 3 || issueNumber.MatchString(lines[0]) || !batchInstruction.MatchString(lines[0]) {
+		return false
+	}
+	for _, line := range lines[1:] {
+		if !ticketStart.MatchString(line) {
+			return false
+		}
+	}
+	return true
+}
+
 func botSources(text string) []string {
 	lines := sourceLines(text)
+	if hasTicketHeader(lines) {
+		return lines[1:]
+	}
 	if len(lines) != 1 {
 		return lines
 	}

@@ -4,7 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"io"
 	"net/url"
+	"os"
+	"path/filepath"
 )
 
 type openGroupSession struct {
@@ -67,6 +70,46 @@ func (s *Service) openParent(h *groupServer, g *botGroup, repo, project string) 
 
 var errGroupChild = errors.New("OpenCode 子会话归属待核对，本次没有发送任务")
 
+// OpenCode 1.19.6 assigns directories outside Git to "global", which
+// cannot host a native Bot parent. A .git file also counts (worktrees).
+// On any uncertainty retain the native project check.
+func outsideGitProject(dir string) bool {
+	if !filepath.IsAbs(dir) {
+		return false
+	}
+	dir, e := filepath.EvalSymlinks(dir)
+	if e != nil {
+		return false
+	}
+	for {
+		marker := filepath.Join(dir, ".git")
+		info, err := os.Lstat(marker)
+		if err == nil {
+			// A reserved but empty .git directory has no native project.
+			// Continue walking in case a parent is a real repository.
+			if !info.IsDir() {
+				return false
+			}
+			f, e := os.Open(marker)
+			if e != nil {
+				return false
+			}
+			_, e = f.Readdirnames(1)
+			f.Close()
+			if e != io.EOF {
+				return false
+			}
+		} else if !os.IsNotExist(err) {
+			return false
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return true
+		}
+		dir = parent
+	}
+}
+
 func (s *Service) prepareOpenGroup(ctx context.Context, a *session) (string, error) {
 	s.mu.Lock()
 	snap := a.Session
@@ -79,6 +122,9 @@ func (s *Service) prepareOpenGroup(ctx context.Context, a *session) (string, err
 		return snap.Thread, nil
 	}
 	if snap.Thread != "" || !snap.GroupEnabled || snap.BotOwner == "" || snap.Version != "1.19.6" || s.connection != nil {
+		return fallback()
+	}
+	if !uncertain && outsideGitProject(snap.Directory) {
 		return fallback()
 	}
 	data, e := openCodeData()

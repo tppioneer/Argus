@@ -18,16 +18,17 @@ type frame struct {
 	Params, Result, Error json.RawMessage
 }
 type link struct {
-	prediction  *composerPrediction // guarded by Service.mu, scoped to this connection
-	accessReply chan threadPolicy
-	submitted   string // most recent turn/start written to this pipe, under Service.mu
-	warm        bool
-	idle        *time.Timer
-	added       bool
-	addedAt     int64
-	ready       chan struct{}
-	probes      chan *readQuery
-	recovery    *threadRecovery
+	forecast          atomic.Pointer[predictionThread]
+	predictionBlocked atomic.Bool
+	accessReply       chan threadPolicy
+	submitted         string // most recent turn/start written to this pipe, under Service.mu
+	warm              bool
+	idle              *time.Timer
+	added             bool
+	addedAt           int64
+	ready             chan struct{}
+	probes            chan *readQuery
+	recovery          *threadRecovery
 
 	private string
 	stopped chan struct{}
@@ -220,14 +221,11 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		case <-ctx.Done():
 			return
 		case q := <-l.probes:
-			if q.method == "thread/sample/cancel" {
-				// Forget the sample. Neither late text nor the cancel ack is a turn.
-				if requestID, ok := q.params["requestId"].(string); ok {
-					delete(queries, requestID)
-				}
-			} else {
-				queries[q.id] = q
+			if q.method == "" {
+				delete(queries, q.id)
+				continue
 			}
+			queries[q.id] = q
 			if json.NewEncoder(in).Encode(object{"method": q.method, "params": q.params, "id": q.id}) != nil {
 				return
 			}
@@ -238,6 +236,12 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		case f, ok := <-frames:
 			if !ok {
 				return
+			}
+			if t := l.forecast.Load(); t != nil && t.receive(f) {
+				if len(f.ID) > 0 && json.NewEncoder(in).Encode(object{"id": f.ID, "error": object{"code": -32601, "message": "unsupported"}}) != nil {
+					return
+				}
+				continue
 			}
 			var request waiting
 			var c action

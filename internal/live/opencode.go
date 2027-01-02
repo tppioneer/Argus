@@ -153,7 +153,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		}
 		if a.State == "waiting_model" {
 			a.attachment = attachment
-			return s.waitForModel(a, c, Item{References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: uid(), Role: "user", Text: instruction, Assignment: card, Files: c.Files}, text)
+			return s.waitForModel(a, c, Item{GoalReview: c.goalReview, References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: uid(), Role: "user", Text: instruction, Assignment: card, Files: c.Files}, text)
 		}
 		s.sessions[a.ID] = a
 		if c.analysis != nil {
@@ -205,7 +205,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		if !a.Installation.Features.Queue || a.State != "running" && len(a.Queue) == 0 || strings.TrimSpace(c.Text) == "" {
 			return "", stale
 		}
-		it := Item{References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: uid(), Role: "user", Text: c.Text, Files: c.Files, State: "queued"}
+		it := Item{GoalReview: c.goalReview, References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: uid(), Role: "user", Text: c.Text, Files: c.Files, State: "queued"}
 		it.applyDefault(a.Model, c.defaults)
 		a.Queue = append(a.Queue, it)
 	case "remove":
@@ -294,11 +294,11 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 				if a.WorkerAccess == "" {
 					text = analysisFollow(text)
 				} else {
-					if c.correction == "" {
+					if c.correction == "" && (c.goalReview == "" || !a.WorkerWrite) {
 						text += explainScope
 					}
 				}
-				b, e := s.linkAfterReply(a, execution, c.correction)
+				b, e := s.linkAfterReply(a, execution, c.correction, c.goalReview)
 				if e != nil {
 					return "", e
 				}
@@ -315,7 +315,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			}
 			if a.State == "waiting_model" {
 				a.attachment = attachment
-				return s.waitForModel(a, c, Item{References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: execution, Role: "user", Text: c.Text, Files: c.Files}, text)
+				return s.waitForModel(a, c, Item{GoalReview: c.goalReview, References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: execution, Role: "user", Text: c.Text, Files: c.Files}, text)
 			}
 		}
 		a.ExecutionID = execution
@@ -325,7 +325,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 		a.Turn = uid()
 		a.State = "running"
 		a.Notice = ""
-		it := Item{References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: a.ExecutionID, Role: "user", State: "complete", Assignment: card, Text: instruction, Files: fileLabels(c.Files), Turn: a.Turn}
+		it := Item{GoalReview: c.goalReview, References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, ID: c.ID, ExecutionID: a.ExecutionID, Role: "user", State: "complete", Assignment: card, Text: instruction, Files: fileLabels(c.Files), Turn: a.Turn}
 		it.applyDefault(a.Model, c.defaults)
 		a.put(it)
 		a.transition(a.ExecutionID, "running")
@@ -475,11 +475,14 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 			a.Notice = "429 · 可切换执行者"
 		}
 	}
+	sourceTurn := a.Turn
 	a.transition(a.ExecutionID, state)
 	a.State = "ready"
 	a.ExecutionID = ""
 	a.Turn = ""
-	s.commit(a, nil)
+	if s.commit(a, nil) == nil {
+		s.offerPrediction(a, sourceTurn)
+	}
 }
 
 func onlyAnalysis(id string) bool { return external(id) && !channelFor(id).bot.changes }

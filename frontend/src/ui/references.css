@@ -1,4 +1,4 @@
-.composer:has(.native-status) {
+.composer:has(.native-status, .prediction-hint) {
   position: relative;
 }
 .composer .native-status {
@@ -22,6 +22,7 @@
   font-size: var(--argus-font-caption);
   pointer-events: none;
 }
+.write-space .composer > .prediction-hint + textarea,
 .window.live .conversation .composer > .prediction-hint + textarea {
   padding-right: 106px;
 }

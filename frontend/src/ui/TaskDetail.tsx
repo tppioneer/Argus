@@ -1,5 +1,14 @@
 import { useState, useEffect } from 'react'
-import { Activity, ArrowRightLeft, ChevronLeft, ChevronRight, ShieldCheck, X } from 'lucide-react'
+import {
+  Activity,
+  ArrowRightLeft,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  FileText,
+  ShieldCheck,
+  X,
+} from 'lucide-react'
 import type { Batch, BotTask } from '../client/projectBots.js'
 import { agentNames } from '../client/extensions.js'
 import { AgentIcon } from './Agent.js'
@@ -114,38 +123,60 @@ export function TaskDetail({
     </div>
   )
   const alert = error && <p role="alert">{error}</p>
-  if (review && view && h)
+  if (review && view && h) {
+    const hasTitle = view.Content.startsWith(t.Title + '\n')
+    const content = hasTitle ? view.Content.slice(t.Title.length + 1) : view.Content
     return (
       <Dialog title="确认移交" busy={busy} close={close}>
-        <div className="exec-form">
-          <aside className="exec-safe">原执行者已停止。核对后由 {title(h.Agent)} 接手。</aside>
+        <div className="exec-form exec-modal exec-confirm">
+          <div className="exec-safe" role="status">
+            <CircleCheck size={16} aria-hidden />
+            <span>
+              原执行者已停止，{t.Workspace ? '工作树已保留' : '原会话已保留'}。尚未向 {title(h.Agent)} 发送。
+            </span>
+          </div>
           <dl className="exec-fields">
             <dt>原执行者</dt>
-            <dd>{actual}</dd>
+            <dd>
+              <AgentIcon id={t.Agent} />
+              <span>{title(t.Agent)}</span>
+              <span>{t.Context?.Model || t.Routing?.Fixed || h.OldModel || '沿用 Agent 设置'}</span>
+            </dd>
             <dt>接手方</dt>
             <dd>
               <AgentIcon id={h.Agent} />
-              {title(h.Agent)}　{h.Model || '沿用 Agent 设置'}
+              <span>{title(h.Agent)}</span>
+              <span>{h.Model || '沿用 Agent 设置'}</span>
             </dd>
-            <dt>工作目录</dt>
+            <dt>{t.Workspace ? '保留工作树' : t.MaterialOnly ? '可用材料' : '工作目录'}</dt>
             <dd>
               {view.Directory}
-              {t.Workspace && ' · ' + t.Branch}
+              {t.Workspace && t.Branch && '　/　' + t.Branch}
             </dd>
             <dt>本次授权</dt>
             <dd>
-              仅本任务，{mode}
+              仅本任务 · {mode}
               {batch.Target && ' · ' + batch.Target}
             </dd>
           </dl>
-          <b>即将发送的交接内容</b>
-          <pre>{view.Content}</pre>
-          <small>
-            其他任务、主控私有对话及凭据不会随交接发送。恢复原执行者将沿用原授权，在原会话中继续。
-          </small>
+          <section>
+            <div className="exec-heading">
+              <FileText size={17} aria-hidden />
+              <b>即将发送的交接内容</b>
+              {ticket && <small>DTS {ticket}</small>}
+            </div>
+            <div className="exec-preview" tabIndex={0} aria-label="交接内容" role="region">
+              {hasTitle && <strong>{t.Title}</strong>}
+              <div>{content}</div>
+              {t.Mode === 'read' && (
+                <small>只做分析，结果回传原任务。禁止修改文件、提交代码和创建 MR。</small>
+              )}
+            </div>
+          </section>
+          <small>原会话的完整消息、草稿、凭据和已有授权不会转交。</small>
           {alert}
         </div>
-        <div className="review-actions">
+        <div className="exec-actions">
           <button disabled={busy} onClick={() => submit(true)}>
             恢复原执行者
           </button>
@@ -155,6 +186,7 @@ export function TaskDetail({
         </div>
       </Dialog>
     )
+  }
   if (edit && t.State === 'running' && !pending)
     return (
       <Dialog title="移交子任务" close={() => setEdit(false)} busy={busy}>

@@ -1,6 +1,6 @@
 import type { Root, Element } from 'hast'
-import { MessageLink, MessageBlock, MessageImage } from './MessageParts.js'
-import { Children, isValidElement, type ReactNode } from 'react'
+import { CopyText, MessageLink, MessageBlock, MessageImage } from './MessageParts.js'
+import { Children, createContext, isValidElement, useContext, type ReactNode } from 'react'
 const embedded = /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i
 import Markdown, { defaultUrlTransform } from 'react-markdown'
 import gfm from 'remark-gfm'
@@ -8,7 +8,7 @@ import { X, Maximize2, Minimize2 } from 'lucide-react'
 import { sourceLanguage } from '../client/sources.js'
 import { SourceLines } from './Inspector.js'
 import { Dialog } from './Controls.js'
-import { memo, useState } from 'react'
+import { memo, useLayoutEffect, useRef, useState } from 'react'
 export type CodePage = { Path: string; Text: string; Line?: number; External?: boolean }
 const link =
   /((?:https?:\/\/|(?:localhost|(?:\d{1,3}\.){3}\d{1,3}):\d+)[^\s<>"，。！？）]*|(?:[A-Za-z]:)?[\w\p{L}\p{N}@./\\-]+\.(?:go|tsx?|jsx?|mjs|cjs|py|java|kt|rs|c|h|cpp|hpp|cs|ps1|json|sql|sh|css|html|ya?ml|md)\b(?:#L\d+(?:-L?\d+)?|:\d+(?::\d+)?)?)/giu
@@ -76,17 +76,77 @@ export function linkedText(value: ReactNode, visit?: (path: string) => void): Re
     : value
 }
 
-export const LiveReply = memo(function LiveReply({
-  text,
-  visit,
-  streaming,
-  citations,
-}: {
+type ReplyProps = {
   citations?: ReactNode
   text: string
   visit?: (path: string) => void
   streaming?: boolean
-}) {
+}
+
+// The transcript keeps the full stream. For a long, unfinished answer coalesce
+// Markdown parsing (including large tables) while more chunks are arriving.
+// A final reply bypasses the timer, even when the last update is very short.
+export const LiveReply = memo(function LiveReply(props: ReplyProps) {
+  if (props.streaming && props.text.length > 4096) return <LongStream {...props} />
+  return <MarkdownReply {...props} />
+})
+
+function LongStream(props: ReplyProps) {
+  const [rendered, display] = useState(props.text)
+  const latest = useRef(props.text)
+  const timer = useRef<number | undefined>(undefined)
+  useLayoutEffect(() => {
+    latest.current = props.text
+    if (timer.current === undefined && props.text !== rendered) {
+      timer.current = window.setTimeout(() => {
+        timer.current = undefined
+        display(latest.current)
+      }, 80)
+    }
+  }, [props.text, rendered])
+  useLayoutEffect(() => () => window.clearTimeout(timer.current), [])
+  return <MarkdownReply {...props} text={rendered} />
+}
+
+const InsideLink = createContext(false)
+
+function InlineValue({ value, visit }: { value: string; visit?: ReplyProps['visit'] }) {
+  if (useContext(InsideLink)) return <code>{value}</code>
+  // Preserve real links, including file references with their line number.
+  const path = /^(?:[a-z]:[\\/]|\\\\|~[\\/]|[.]{1,2}[\\/]|[/])/i.test(value)
+  const file =
+    /^(?:[a-z]:[\\/])?[^<>|"\r\n]+\.(?:go|tsx?|jsx?|mjs|cjs|py|java|kt|rs|c|h|cpp|hpp|cs|ps1|json|sql|sh|css|html|ya?ml|md)(?:#L\d+(?:-L?\d+)?|:\d+(?::\d+)?)?$/i.test(
+      value,
+    )
+  if (
+    visit &&
+    ((file && (path || !/\s/.test(value))) ||
+      /^(?:https?:\/\/|localhost:|(?:\d{1,3}\.){3}\d{1,3}:)\S+$/i.test(value))
+  )
+    return (
+      <code>
+        <MessageLink value={value} visit={visit}>
+          {value}
+        </MessageLink>
+      </code>
+    )
+  return (
+    <span className="literal-copy">
+      <code>{value}</code>
+      <CopyText value={value} label={path ? '复制路径' : '复制行内代码'} />
+    </span>
+  )
+}
+
+const MarkdownReply = memo(function MarkdownReply({
+  text,
+  visit,
+  streaming,
+  citations,
+}: ReplyProps) {
+  const componentsCode = ({ children }: { children?: ReactNode }) => (
+    <InlineValue value={String(children)} visit={visit} />
+  )
   const pieces = (value: ReactNode) => linkedText(value, visit)
   return (
     <article className="live-rich">
@@ -114,7 +174,7 @@ export const LiveReply = memo(function LiveReply({
           a: ({ href, children }) =>
             href ? (
               <MessageLink value={href} visit={visit}>
-                {children}
+                <InsideLink.Provider value={true}>{children}</InsideLink.Provider>
               </MessageLink>
             ) : (
               children
@@ -136,10 +196,15 @@ export const LiveReply = memo(function LiveReply({
               <table>{children}</table>
             </div>
           ),
-          p: ({ children }) => <p>{pieces(children)}</p>,
+          p: ({ node, children }) => {
+            const first = node?.children[0]
+            const literal =
+              node?.children.length === 1 && first?.type === 'element' && first.tagName === 'code'
+            return <p className={literal ? 'value-line' : undefined}>{pieces(children)}</p>
+          },
           li: ({ node: _node, children, ...props }) => <li {...props}>{pieces(children)}</li>,
           td: ({ node: _node, children, ...props }) => <td {...props}>{pieces(children)}</td>,
-          code: ({ children }) => <code>{pieces(String(children))}</code>,
+          code: componentsCode,
           pre: ({ node, children }) => {
             const child = node?.children[0]
             const meta = child?.type === 'element' ? child.data?.meta : undefined

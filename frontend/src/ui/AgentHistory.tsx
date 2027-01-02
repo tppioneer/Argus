@@ -10,7 +10,7 @@ import { ProductCenter, type Product } from './ProductCenter.js'
 import { InstallationPanel, diagnosticLabel } from './AgentCapabilities.js'
 import { usable, useInstallation } from '../client/capabilities.js'
 import { Dialog } from './Controls.js'
-import { Row, Toggle } from './SettingsFrame.js'
+import type { PredictionSettings } from '../contracts/argus.js'
 import { Dropdown } from './Dropdown.js'
 import {
   accessDescriptions,
@@ -22,6 +22,7 @@ import {
 } from '../client/access.js'
 type Probe = ReturnType<typeof useInstallation>
 export type AgentSettings = {
+  Prediction?: PredictionSettings
   Products?: Record<string, ProductModels> | null
   DefaultAgent?: string
   ModelMode?: string
@@ -258,22 +259,6 @@ function SettingsProducts({
       accessBadge:
         savedAccess && savedAccessSupported ? accessLabel(channel, savedAccess) : undefined,
       access: accessSection,
-      composerOptions: id === 'codex' && (
-        <Row
-          title="预测下一条消息"
-          note={
-            connected && !info?.Features.ComposerPredictions
-              ? '当前 Codex 未提供原生预测，请更新后再试。'
-              : 'Codex 回答后可根据当前对话生成建议，可能消耗额外模型用量。按 Tab 填入草稿。'
-          }
-        >
-          <Toggle
-            label="预测下一条消息"
-            checked={!!profile.ComposerPredictions}
-            change={(on) => update({ ...profile, ComposerPredictions: on })}
-          />
-        </Row>
-      ),
       update,
       status: probe.loading
         ? '检测中'
@@ -353,6 +338,9 @@ function SettingsProducts({
       <ProductCenter
         catalogTarget={catalogTarget}
         products={products}
+        prediction={form.Prediction}
+        predict={(Prediction) => edit({ ...form, Prediction })}
+        resolvePrediction={(id, model) => host('PredictionRoute', id, model)}
         preferred={preferred}
         select={(DefaultAgent) => edit({ ...form, DefaultAgent })}
         mode={form.ModelMode || 'auto'}

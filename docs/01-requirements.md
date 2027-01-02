@@ -1,5 +1,18 @@
 # Argus 首版需求与验收清单
 
+## INPUT-09 · 输入框预测（.251）
+
+普通会话回复结束后，可选用另一个已接入的 Agent 和固定模型预测下一条完整消息。默认关闭。只看已发送的上下文与同项目习惯，草稿字符不参与推理。Tab 采纳后可编辑，Esc 放弃，均不发送。
+
+## WIN-01 · Windows 会话与首次使用
+
+[六项修复及验收](169-windows-quality.md) · [OpenSpec](../openspec/changes/repair-windows-conversations/design.md)。旧会话只恢复可证明等价的消息分段。首次使用可以跳过所有未配置模型的 Agent，仍保留权限确认。复制命令不打开文件或执行命令。
+
+<a id="bto"></a>
+## BTO · 我的 Bot 任务编排与独立复核
+
+即使一个任务也须按用户目标复核。分析建议无需提交证明，要求修复和测试时则核对实际凭据。保留单次指定确认，不按任务难度分流。 见[技术方案与验收](167-bot-outcomes.md)和[OpenSpec](../openspec/changes/review-bot-outcomes/design.md)。
+
 <a id="bex"></a>
 ## BEX · 我的 Bot 执行配置与移交（UCD 1.3，.246）
 

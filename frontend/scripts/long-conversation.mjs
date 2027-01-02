@@ -4,8 +4,8 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const lengths = [100, 500, 1000]
-export function seedLongConversations(source, cwd) {
-  for (const count of lengths) {
+export function seedLongConversations(source, cwd, counts = lengths) {
+  for (const count of counts) {
     const id = 'argus-performance-' + count
     const rows = [{ type: 'session_meta', payload: { id, cwd } }]
     for (let i = 1; i <= count; i++) {

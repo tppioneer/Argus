@@ -55,6 +55,14 @@ func (v *Ticket) reconcile(t Task) {
 		return
 	}
 	v.State, v.Waiting, v.Evidence = "open", "", ""
+	if t.verdict() == "missing" || t.verdict() == "decision" {
+		v.Waiting = "等待核对复核结论"
+		return
+	}
+	if t.Goal != nil && t.hasReceipt() && t.verdict() == "" {
+		v.Waiting = "等待主控复核"
+		return
+	}
 	if t.Rule != nil && t.Rule.State == "pending" || t.State == reviewState {
 		v.Waiting = "等待决定"
 		return

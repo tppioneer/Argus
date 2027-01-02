@@ -159,6 +159,7 @@ export async function liveJourney(run) {
         !body.includes('attachment-removed')
     }
     const payload = Buffer.concat(chunks).toString()
+    const discussion = payload.includes('本次：先看看这两张单有没有重复')
     const dispatch = payload.includes('本次：照刚刚那份安排去查吧')
     const follow = payload.includes('本次：再补一个复现条件')
     const report = payload.includes('ARGUS_EVIDENCE_V1')
@@ -191,7 +192,7 @@ export async function liveJourney(run) {
               Reason: '按复现路径分组',
             })),
           })
-        : n === 16
+        : discussion
           ? reply
           : n >= 11
             ? [
@@ -309,17 +310,23 @@ export async function liveJourney(run) {
       if (reportPrompt.includes('消息通知') && reportPrompt.includes('报表排序'))
         assert.match(reportPrompt, /用户主动排除/)
       const sources = JSON.parse(reportPrompt.split('\n').find((line) => line.startsWith('[{')))
-      const refs = sources.filter((item) => item.state !== 'needs_review').map((item) => item.index)
       assert.ok(sources.length)
-      const findings = refs.length
-        ? [{ kind: 'inference', text: '现有线索可作为**排查起点**，尚不足以确认根因。', refs }]
-        : []
       sample = JSON.stringify({
-        findings: [
-          ...findings,
-          { kind: 'gap', text: '尚无修复后的回归结果。', refs: [1] },
-          { kind: 'next', text: '先核对复现步骤，再确定修改范围。', refs: [1] },
-        ],
+        reviews: sources.map(({ index, body, proofGap }) => {
+          // The five engineering cards intentionally return only Markdown.
+          // Their target files still require a business decision. A "noted"
+          // verdict would correctly be overridden and start a worker follow-up.
+          if (proofGap)
+            return {
+              index,
+              verdict: 'decision',
+              text: '已分析现有材料，尚未修改或验证。',
+              note: '请确认需要修改的目标模块。',
+            }
+          return body.includes('只完成了分工规划')
+            ? { index, verdict: 'decision', text: '分析待核对', note: '请确认下一步范围。' }
+            : { index, verdict: 'noted', text: '现有线索可作为**排查起点**。', note: '尚未实测。' }
+        }),
       })
     } else if (follow) {
       if (!payload.includes('call_continue_task')) {
@@ -382,7 +389,8 @@ export async function liveJourney(run) {
         })
       sample = '建议分工已生成，请核对所选任务。'
     }
-    if (n === 16) {
+    if (discussion) {
+      assert.equal(n, 16)
       if (!payload.includes('call_workers')) {
         assert.ok(payload.includes('mcp__argus'))
         const tool = {
@@ -462,9 +470,9 @@ export async function liveJourney(run) {
         content_index: 0,
         item_id: message.id,
       })
-    const cut = n === 16 ? opening.length : 8
+    const cut = discussion ? opening.length : 8
     delta(sample.slice(0, cut))
-    if (n === 16) await botGate
+    if (discussion) await botGate
     if (n === 1) await gate
     if (n === 14 || n === 15) await lastTwo
     if (res.destroyed) return
@@ -734,7 +742,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
     return page.getByRole('textbox', { name: 'Codex 消息' })
   }
   try {
-    await run(async (page, click, capture) => {
+    await run(async (page, click, capture, { home: profile }) => {
       page.setDefaultTimeout(30000)
       await page.locator('.detected-agents button').filter({ hasText: 'Codex' }).waitFor()
       await page
@@ -749,6 +757,19 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await capture('codex-sync-onboarding')
       await click('暂时跳过')
       await page.getByRole('button', { name: '使用默认目录' }).waitFor()
+      // Check only the fixed event codes. Never print or upload the local log.
+      const file = join(profile, '.argus', 'log', 'argus.log')
+      const codes = ['next:start', 'scan:ok', 'save:ok', 'projects:shown', 'workspace:shown']
+      const observed = new Set()
+      for (let i = 0; i < 30 && observed.size < codes.length; i++) {
+        await page.waitForTimeout(100)
+        for (const hit of readFileSync(file, 'utf8').matchAll(/stage=(\w+) result=(\w+)/g)) {
+          const code = hit[1] + ':' + hit[2]
+          if (codes.includes(code)) observed.add(code)
+        }
+      }
+      assert.equal(observed.size, codes.length, 'Windows onboarding log')
+      console.log('Setup trace verified', codes.join(', '))
       await click('切换到 Mock')
       if (!(await page.locator('.scan').isVisible())) await click('重新检测')
       await page.locator('.agent-card').waitFor()
@@ -1752,6 +1773,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.getByRole('dialog').waitFor({ state: 'detached' })
       await page.locator('.bot-insight').last().waitFor()
       await page.locator('.bot-insight').last().scrollIntoViewIfNeeded()
+      assert.equal(await page.locator('.bot-insight [data-kind=decision]').count(), 5)
       await captureBot('codex-bot-summary')
       await click('核对交付结果')
       const editTasks = page.getByRole('dialog', { name: '交付结果', exact: true })
@@ -2006,6 +2028,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         await receipts
           .locator('.bot-insight .live-rich strong')
           .filter({ hasText: '排查起点' })
+          .first()
           .waitFor()
         const layout = await receipts
           .locator('.bot-finding')
@@ -2015,7 +2038,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
             const text = rect('.live-rich p')
             return {
               offset: Math.abs(text.top - rect('.finding-kind').top),
-              inline: rect('.finding-sources').top < text.bottom,
+              inline: rect('.finding-sources').top < rect('.live-rich p:last-of-type').bottom,
               lines: new Set(
                 [...row.querySelectorAll('.finding-sources button')].map((b) => b.offsetTop),
               ).size,
@@ -2034,7 +2057,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         assert.equal(await receipts.locator('.receipt-title').count(), 3)
         assert.equal(
           await receipts
-            .locator('.bot-finding:has([data-kind=inference]) .finding-sources button')
+            .locator('.bot-finding:has([data-kind=noted]) .finding-sources button')
             .count(),
           reviewReceipt ? 2 : 3,
         )

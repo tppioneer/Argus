@@ -31,8 +31,10 @@ func (l *link) query(ctx context.Context, method string, params object, out any)
 	case f := <-q.response:
 		return len(f.Error) == 0 && json.Unmarshal(f.Result, out) == nil
 	case <-ctx.Done():
-		if method == "thread/sample" {
-			l.cancelSample(q.id)
+		select {
+		case l.probes <- &readQuery{id: q.id}:
+		case <-l.stopped:
+		case <-time.After(time.Second):
 		}
 	case <-l.stopped:
 	}

@@ -22,10 +22,13 @@ func (t Task) reviewing() bool {
 	return t.Review != nil && t.Review.Result == t.ResultID && t.Review.Pending != ""
 }
 func (t Task) receiptKey() string {
-	if t.Review == nil || t.Review.Result != t.ResultID {
-		return t.ResultID
+	// A later delivery updates the receipt card, not the evidence that the
+	// model already reviewed. Do not wake it again for a Git status change.
+	facts := []any{t.goalKey(), t.Attempt, t.ResultID, t.Evidence}
+	if v := t.Review; v != nil && v.Result == t.ResultID {
+		facts = append(facts, v.Edited, v.Validation, v.Profile)
 	}
-	return digest(encode([]any{t.ResultID, t.Review, t.Evidence}))
+	return digest(encode(facts))
 }
 func (t Task) reviewFacts() object {
 	v := t.Review
@@ -109,13 +112,12 @@ func (t *Task) reviewExecution(a *session) {
 }
 func (t *Task) requestDelivery() {
 	if t.Continuation == "" && automatic(t.Mode) && !t.Integrated {
-		t.Review.Pending = "git"
-		t.Review.Delivery = "pending"
+		t.Review.Delivery = "awaiting_review"
 	}
 }
 func (b *Batch) settle() {
 	for _, t := range b.Tasks {
-		if t.State != "deferred" && t.State != "cancelled" && !t.hasReceipt() {
+		if t.State != "deferred" && t.State != "cancelled" && (!t.hasReceipt() || t.awaitingGoal()) {
 			return
 		}
 	}
@@ -123,12 +125,25 @@ func (b *Batch) settle() {
 		b.State = "done"
 	}
 }
+
+// For an explicitly approved file change use its own execution proof.
+// Native worker tools additionally require the bound mandate.
+func (t Task) matchesWorker(a *session) bool {
+	if a.WorkerAccess != "" {
+		return t.Mandate != nil && t.Mandate.ID == a.WorkerAccess
+	}
+	if len(a.Changes) == 0 {
+		return false
+	}
+	x := a.Changes[len(a.Changes)-1]
+	return x.ExecutionID == t.ExecutionID && x.State == "verified" && x.Exit != nil && *x.Exit == 0
+}
 func (s *Service) pendingReview(a *session) (Batch, *Task) {
 	b, err := batchFrom(s.db, a.BatchID)
 	if err == nil {
 		for i := range b.Tasks {
 			t := &b.Tasks[i]
-			if t.ID == a.TaskID && t.SessionID == a.ID && t.reviewing() && t.Attempt == b.attempt(*t) && b.permits(*t) && t.Mandate != nil && t.Mandate.ID == a.WorkerAccess {
+			if t.ID == a.TaskID && t.SessionID == a.ID && t.reviewing() && t.Attempt == b.attempt(*t) && b.permits(*t) && t.matchesWorker(a) {
 				return b, t
 			}
 		}
@@ -201,18 +216,10 @@ func (s *Service) advanceReview(a *session) {
 		a.put(Item{ID: uid(), Role: "result", ExecutionID: t.ExecutionID, Text: v.Note, State: "complete"})
 		b.settle()
 		a.reviewBatch = &b
-		if s.commit(a, nil) == nil {
-			if v.Pending == "git" {
-				s.advanceReview(a)
-			}
-
-		}
+		_ = s.commit(a, nil)
 	}()
 }
 func (s *Service) endReview(a *session, r GitReceipt) {
-	if a.WorkerAccess == "" {
-		return
-	}
 	b, t := s.pendingReview(a)
 	if t == nil || t.Review.Pending != "git" {
 		return

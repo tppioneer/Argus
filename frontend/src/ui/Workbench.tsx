@@ -22,6 +22,7 @@ import { Dialog, DesktopFrame, type Controls } from './Controls.js'
 import { Draft, ProjectList, Welcome } from './Workspace.js'
 
 import { Sidebar } from './Sidebar.js'
+import type { SetupLog } from './SetupProgress.js'
 import { Setup, LocalSetup } from './Setup.js'
 import { useNavigation } from './useNavigation.js'
 import { ProjectPage } from './Sessions.js'
@@ -62,6 +63,13 @@ export function Workbench({
     () => !!controls && localStorage.getItem('argus-source') !== 'mock',
   )
   const [intro, showIntro] = useState(() => !localStorage.getItem('argus-agents'))
+  const pendingSetup = useRef<SetupLog | undefined>(undefined)
+  useLayoutEffect(() => {
+    if (live && !intro && pendingSetup.current) {
+      pendingSetup.current('workspace', 'shown')
+      pendingSetup.current = undefined
+    }
+  }, [live, intro])
   function setLive(next: boolean) {
     localStorage.setItem('argus-source', next ? 'live' : 'mock')
     switchSource(next)
@@ -259,7 +267,8 @@ export function Workbench({
             switchMode={() => setLive(false)}
           >
             <LocalSetup
-              finish={(ids, project) => {
+              finish={(ids, project, trace) => {
+                pendingSetup.current = trace
                 if (project) {
                   memory.project = project
                   memory.catalog = true

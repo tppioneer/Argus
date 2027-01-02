@@ -6,7 +6,7 @@ import { ExecutionStrip } from './ExecutionStrip.js'
 import { FocusSummary } from './Focus.js'
 import { modelName } from '../client/pool.js'
 import { agentName, isAutomatic } from '../client/agents.js'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Monitor, ShieldCheck, Square } from 'lucide-react'
 import type { Session } from '../contracts/argus.js'
 import type { Navigation } from './useNavigation.js'
@@ -42,6 +42,30 @@ export function ThreadComposer({
   const waiting = session.status === 'waiting'
   const input = useRef<HTMLTextAreaElement>(null)
   const queue = session.queue ?? []
+  const [hint, suggest] = useState('')
+  const previous = useRef({ id: session.id, running })
+  const prediction = nav.state.desktop?.prediction
+  const eligible =
+    prediction?.Enabled &&
+    prediction.Route === 'mock' &&
+    !text &&
+    !blocked &&
+    !queue.length &&
+    session.status === 'completed'
+  useLayoutEffect(() => {
+    const fresh = previous.current.id === session.id && previous.current.running && !running
+    previous.current = { id: session.id, running }
+    if (!eligible || !fresh || document.hidden || !document.hasFocus()) return
+    const message = session.messages[session.messages.length - 1]
+    if (message?.role !== 'agent' || !message.text) return
+    suggest(message.text.includes('测试') ? '请总结一下测试结果。' : '请帮我整理下一步的操作。')
+    const clear = () => suggest('')
+    window.addEventListener('blur', clear)
+    return () => {
+      window.removeEventListener('blur', clear)
+      clear()
+    }
+  }, [eligible, running, session.id, prediction?.Route])
   const canAdd =
     !preparing && !!text.trim() && !disabled && !blocked && session.phase === 'analysis'
   const submit = () => {
@@ -99,11 +123,19 @@ export function ThreadComposer({
         move={(id, destination) => void nav.updateQueue(id, { type: 'moveQueued', destination })}
       />
       <section className="composer">
+        {hint && (
+          <span className="prediction-hint" aria-hidden="true">
+            <kbd>Tab</kbd>采纳
+          </span>
+        )}
         <textarea
           ref={input}
           aria-label="消息草稿"
+          aria-description={hint ? hint + '　按 Tab 采纳，按 Esc 忽略。' : undefined}
+          onCompositionStart={() => suggest('')}
           placeholder={
-            session.planPausedUntil
+            hint ||
+            (session.planPausedUntil
               ? '会话已暂停，可先写下草稿…'
               : running && session.phase === 'repair'
                 ? '正在模拟修复，可先保留草稿…'
@@ -115,11 +147,29 @@ export function ThreadComposer({
                       ? session.steerOnEnter
                         ? '补充要求，按 Enter 立即引导当前任务…'
                         : '输入后续任务，按 Enter 排队…'
-                      : '给 ' + agentName(session.agentId) + ' 发送消息…'
+                      : '给 ' + agentName(session.agentId) + ' 发送消息…')
           }
           value={text}
           onChange={(e) => edit(e.target.value)}
-          onKeyDown={(e) => enterToSend(e, submit)}
+          onKeyDown={(e) => {
+            if (
+              hint &&
+              !e.nativeEvent.isComposing &&
+              !e.repeat &&
+              !e.shiftKey &&
+              !e.ctrlKey &&
+              !e.altKey &&
+              !e.metaKey &&
+              (e.key === 'Tab' || e.key === 'Escape')
+            ) {
+              e.preventDefault()
+              e.stopPropagation()
+              if (e.key === 'Tab') edit(hint)
+              suggest('')
+              return
+            }
+            enterToSend(e, submit)
+          }}
         />
         <div>
           <span className="mock-permission">

@@ -418,3 +418,62 @@
   flex: none;
   color: var(--accent);
 }
+
+/* Keep the copy target in the layout even when only the literal is visible. */
+.window .live-rich .literal-copy {
+  --copy-room: 23px;
+  position: relative;
+  overflow-wrap: anywhere;
+  padding-right: var(--copy-room);
+}
+.window .live-rich .literal-copy > button.copy-text {
+  position: absolute;
+  inset: auto 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 21px;
+  padding: 0;
+  color: var(--muted);
+  opacity: 0;
+  font-size: 0;
+  border-radius: 5px;
+}
+.window .live-rich .literal-copy > button.copy-text svg { width: 14px; height: 14px }
+.window .live-rich .literal-copy:is(:hover, :focus-within) > button,
+.window .live-rich .literal-copy > button:is([aria-label="已复制"],[aria-label="复制失败"]) { opacity:1; color:var(--accent) }
+.window .live-rich .literal-copy > button:hover { background:var(--hover) }
+.window .live-rich .literal-copy > button[aria-label="复制失败"] {color:light-dark(#a11919,#ff9898)}
+.window .live-rich p.value-line > .literal-copy:only-child > button { opacity:1 }
+.window .live-rich p.value-line > :is(.literal-copy,code:has(.message-link)):only-child {
+  display:block;
+  width:100%;
+  max-width:100%;
+  padding:5px 32px 5px 9px;
+  border-radius:8px;
+  background:var(--reading-fill);
+}
+.window .live-rich p.value-line > .literal-copy:only-child > code { background:none; padding:0 }
+.window .live-rich p.value-line > .literal-copy:only-child > button { right:5px; bottom:50%; transform:translateY(50%) }
+.window .live-rich li + li { margin-top:.32em }
+.window .live-rich :is(ul,ol) + p { margin-top:.8em }
+.window .live-rich .reply-table :is(th,td):last-child { padding-right:0 }
+.window .live-rich .reply-table th { color:var(--muted); line-height:1.45 }
+.window .live-rich .message-link { max-width:100%; overflow-wrap:anywhere }
+.window .live-rich .message-link .guide { min-width:0; overflow-wrap:anywhere; white-space:normal; text-align:left }
+.window .live-stream details.tool p { white-space:pre-wrap; overflow-wrap:anywhere; user-select:text }
+
+.window .live-rich p.value-line > code:has(.message-link):only-child { padding-right:5px; }
+.window .live-rich p.value-line .message-link { display:flex; align-items:center; min-height:var(--reading-line, 24px); }
+.window .live-rich p.value-line .message-link .guide { padding:0; }
+.window .live-rich .message-link .copy-text {
+  display:inline-flex;
+  justify-content:center;
+  padding:0;
+  font-size:0;
+  gap:0;
+  width:22px;
+  height:21px;
+  margin-left:auto;
+}
+.window .live-rich .message-link .copy-text:hover { background:var(--hover); border-radius:5px; }

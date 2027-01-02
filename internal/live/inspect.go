@@ -108,8 +108,8 @@ func (c codexAdapter) Inspect(ctx context.Context, info agent.Installation) agen
 	}
 	f := &info.Features
 	f.Permission = true
-	f.ComposerPredictions = req.method("thread/sample", "threadId", "expectedTurnId", "prompt", "threadSource", "turnTrigger", "effort", "disableMcp", "interruptOnCancel", "responsesapiClientMetadata") &&
-		req.method("thread/sample/cancel", "requestId") && loadSchema(root, "v2/ThreadSampleResponse").Properties.has("sourceTurnId", "text")
+	f.ComposerPredictions = req.method("thread/start", "ephemeral", "config", "environments", "isolatedDynamicTools", "dynamicTools") &&
+		req.method("thread/unsubscribe", "threadId") && req.method("turn/interrupt", "threadId", "turnId") && notes.method("thread/closed", "threadId")
 	f.ReviewInput = req.method("review/start", "threadId", "target")
 	f.CompactInput = req.method("thread/compact/start", "threadId")
 	f.SkillInput = req.method("skills/list", "cwds", "forceReload") && nativeInput(root, "skill")

@@ -26,7 +26,7 @@ func (b Batch) recordRound(tx *sql.Tx, t Task) error {
 	}
 	state := "settled"
 	switch {
-	case t.reviewing() || t.State == "running" || t.State == "checking":
+	case t.reviewing() || t.awaitingGoal() || t.State == "running" || t.State == "checking":
 		state = "active"
 	case t.State == "interrupted" || t.State == "unconfirmed" || t.State == "failed":
 		state = "interrupted"

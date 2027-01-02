@@ -127,6 +127,31 @@ func (b Batch) advanceWatches(tx *sql.Tx) error {
 	if len(all) == 0 {
 		return nil
 	}
+	// A blocked business decision must not prevent unrelated verified
+	// branches from receiving their pre-delivery assessment.
+	var ready []string
+	blocked := true
+	for _, t := range b.Tasks {
+		if t.awaitingGoal() && t.verdict() == "" {
+			ready = append(ready, t.ID)
+		}
+		if b.eligible(t) || t.State == "running" || t.reviewing() {
+			blocked = false
+		}
+	}
+	if blocked && len(ready) > 0 && len(ready) < len(all) {
+		complete := true
+		for _, t := range b.Tasks {
+			if slices.Contains(all, t.ID) && !t.hasReceipt() {
+				complete = false
+			}
+		}
+		if !complete {
+			if _, e := b.track(tx, ready, "results", false); e != nil {
+				return e
+			}
+		}
+	}
 	for _, condition := range []string{"results", "decision"} {
 		if _, e := b.track(tx, all, condition, b.Contract == 0); e != nil {
 			return e

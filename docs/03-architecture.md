@@ -1,5 +1,18 @@
 # Argus 软件设计 · V0.1.0-mock
 
+## INPUT-09 · 输入框预测（.251）
+
+Service 仅为已落库的普通会话完成事件生成一次性预测机会。全局最多一个在途预测，25 秒超时，另有短暂的原生回执及清理窗口。根据用户级配置和已授权的固定目标选择单一路径。Codex 复用同一安装的来源连接，按请求、线程与回合分发。其他来源按需启动独立 App Server。OpenCode ACP 使用隔离配置与内存库，用完退出。仅已识别的 OpenAI 兼容 Chat Completions 环境变量配置可直接调用，不跟随重定向，不改用其他服务重试。
+
+## WIN-01 · Windows 会话与首次使用
+
+[六项修复及验收](169-windows-quality.md) · [OpenSpec](../openspec/changes/repair-windows-conversations/design.md)。ACP 保持原有会话绑定与核对流程。以执行标识划定旧回复的重排范围，按位置事务写回。首次接入沿用 ScanAgent 和偏好服务。
+
+<a id="bto"></a>
+## BTO · 我的 Bot 任务编排与独立复核
+
+复用 bot_wakes、任务修订、子线程和隔离测试。独立复核只生成带引用的结论，宿主负责状态、续办和交付。 见[技术方案与验收](167-bot-outcomes.md)和[OpenSpec](../openspec/changes/review-bot-outcomes/design.md)。
+
 <a id="bex"></a>
 ## BEX · 执行配置与任务归属（.246）
 
