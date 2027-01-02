@@ -1,0 +1,63 @@
+name: Windows chat soak
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/chat-soak.yml
+      - frontend/scripts/chat-soak.mjs
+      - frontend/scripts/soak-metrics.mjs
+      - scripts/windows/soak-process.ps1
+      - scripts/windows/soakfixture/**
+permissions:
+  contents: read
+concurrency:
+  group: windows-chat-soak
+  cancel-in-progress: false
+jobs:
+  soak:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'PERF-02 [soak]')
+    name: Windows WebView2 120 min
+    runs-on: windows-latest
+    timeout-minutes: 185
+    env:
+      ARGUS_CHAT_SOAK: '1'
+      ARGUS_TEST_VERSION: '0.179.0'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22.x'
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: go.sum
+      - name: Verify official Codex x64 archive for this runner
+        run: |
+          $dir = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/argus-cli"
+          $archive = "$dir/codex.tgz"
+          Invoke-WebRequest 'https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-win32-x64.tgz' -OutFile $archive
+          $hash = (Get-FileHash -Algorithm SHA512 $archive).Hash
+          if ([Convert]::ToBase64String([Convert]::FromHexString($hash)) -cne '+5PWoSzczP4pq5IiBTSSyQme0kbpYBRYqKbpZ8lxkH3InEa93WlHhYEAJ/yWem1zE2/YboHeF4hgoSC8Aj+mdg==') { throw 'Codex package does not match npm integrity' }
+          tar -xzf $archive -C $dir
+          $exe = (Resolve-Path "$dir/package/vendor/x86_64-pc-windows-msvc/bin/codex.exe").Path
+          "ARGUS_TEST_CODEX=$exe" >> $env:GITHUB_ENV
+      - name: Build WebView2 capture host and synthetic project fixture
+        run: |
+          ./scripts/windows/build.ps1 -BuildCaptureHost
+          go build -mod=readonly -tags argus_capture -o build/capture/soakfixture.exe ./scripts/windows/soakfixture
+      - name: Exercise history, three idle windows, minimisation and two hours of active use
+        working-directory: frontend
+        run: ../scripts/windows/desktop-journey.ps1 -Live
+      - name: Save numeric samples only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Windows-chat-soak
+          path: |
+            build/soak/samples.jsonl
+            build/soak/summary.json
+          if-no-files-found: warn
+          retention-days: 30

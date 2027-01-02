@@ -30,7 +30,8 @@ const suites = new Map([
   ['--history', historyPreview],
   ['--continuity', continuity],
 ])
-const journeySuite = process.argv[2] ? suites.get(process.argv[2]) : walkthrough
+const soak = process.argv[2] === '--live' && process.env.ARGUS_CHAT_SOAK === '1'
+const journeySuite = soak ? (await import('./chat-soak.mjs')).chatSoak : process.argv[2] ? suites.get(process.argv[2]) : walkthrough
 import { chromium } from 'playwright'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
@@ -99,7 +100,7 @@ async function run(journey) {
       if (m.type() === 'error') console.error(m.text())
     })
     await page.locator('[data-host=windows]').waitFor()
-    if (journeySuite !== boardJourney && journeySuite !== liveJourney && (await page.locator('[data-source=live]').count())) {
+    if (!soak && journeySuite !== boardJourney && journeySuite !== liveJourney && (await page.locator('[data-source=live]').count())) {
       await page.getByRole('button', { name: '切换到 Mock' }).click()
       await page.locator('[data-source=mock]').waitFor()
     }
@@ -129,7 +130,7 @@ async function run(journey) {
     const [code] = await exited
     assert.equal(code, 0)
   } catch (error) {
-    if (page && !page.isClosed())
+    if (!soak && page && !page.isClosed())
       console.error(
         await page
           .locator('body')
@@ -143,7 +144,8 @@ async function run(journey) {
   }
 }
 
-await journeySuite(run)
+if (soak) await journeySuite(run, home)
+else await journeySuite(run)
 if (journeySuite === continuity) await checkMessageSources(run)
 assert(statSync(join(home, '.argus/db/mock.db')).size > 0)
 console.log('Windows desktop journey completed with SQLite persistence.')

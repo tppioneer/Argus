@@ -1,5 +1,10 @@
 # Argus 首版迭代与版本规划
 
+## PERF-02 · Windows 长会话持续验证
+
+[独立执行 #123 长测](170-windows-chat-soak.md)，在主线发布之外按需运行。主流程、长时间资源变化及用户现场验证分开记录。
+
+
 ## WIN-01 · Windows 会话与首次使用
 
 [六项修复及验收](169-windows-quality.md) · [OpenSpec](../openspec/changes/repair-windows-conversations/design.md)。0.6.0.250 合发 #135、#134、#133、#132、#123、#136。#135 现场复核和 #123 Windows 长时间观察单列。输入预测由 PR #131 独立跟踪。
