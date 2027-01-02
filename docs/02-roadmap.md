@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## INPUT-10 · 输入框预测统计（.252）
+
+[后台统计与验收](171-prediction-statics.md)覆盖可用建议产出率、已知 token 用量和端到端耗时。复用本机性能诊断，不增加配置项。
+
 ## INPUT-09 · 输入框预测（.251）
 
 [方案与验收范围](../openspec/changes/codex-composer-predictions/design.md) · [验证记录](../openspec/changes/codex-composer-predictions/verification.md)。覆盖普通会话、独立模型、后台习惯学习、轻量直连和原生隔离调用，Mock 全程模拟。

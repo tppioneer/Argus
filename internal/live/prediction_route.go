@@ -158,7 +158,7 @@ func predictionProvider(info agent.Installation, model string) predictionTarget 
 	return predictionTarget{kind: "api", provider: provider, model: name, base: base, env: env}
 }
 
-func (s *Service) runPrediction(ctx context.Context, p PredictionSettings, source agent.Installation, l *link, prompt string) string {
+func (s *Service) runPrediction(ctx context.Context, p PredictionSettings, source agent.Installation, l *link, prompt string, m *predictionAttempt) string {
 	target, view := s.predictionTarget(p.Agent, p.Model)
 	if view.ID == "" || p.Route != view.ID || ctx.Err() != nil {
 		return ""
@@ -180,8 +180,10 @@ func (s *Service) runPrediction(ctx context.Context, p PredictionSettings, sourc
 	if !slices.Contains(models, p.Model) || ctx.Err() != nil {
 		return ""
 	}
+	m.Outcome = "failed"
 	if target.kind == "api" {
-		return target.complete(ctx, prompt)
+		m.Route = p.Agent + "_api"
+		return target.complete(ctx, prompt, m)
 	}
 	dir, err := os.MkdirTemp("", "argus-prediction-*")
 	if err != nil {
@@ -189,15 +191,18 @@ func (s *Service) runPrediction(ctx context.Context, p PredictionSettings, sourc
 	}
 	defer os.RemoveAll(dir)
 	if target.kind == "acp" {
-		return target.predictOpen(ctx, dir, prompt)
+		m.Route = "opencode_acp"
+		return target.predictOpen(ctx, dir, prompt, m)
 	}
 	if l != nil && source.Agent == "codex" && source.Features.ComposerPredictions && samePath(source.Path, target.installation.Path) {
-		return l.predictCodex(ctx, dir, target.provider, p.Model, prompt)
+		m.Route = "codex_shared"
+		return l.predictCodex(ctx, dir, target.provider, p.Model, prompt, m)
 	}
-	return isolatedCodex(ctx, target.installation.Path, dir, target.provider, p.Model, prompt)
+	m.Route = "codex_isolated"
+	return isolatedCodex(ctx, target.installation.Path, dir, target.provider, p.Model, prompt, m)
 }
 
-func (t predictionTarget) complete(ctx context.Context, prompt string) string {
+func (t predictionTarget) complete(ctx context.Context, prompt string, m *predictionAttempt) string {
 	key := os.Getenv(t.env)
 	if key == "" {
 		return ""
@@ -216,19 +221,32 @@ func (t predictionTarget) complete(ctx context.Context, prompt string) string {
 	}
 	defer resp.Body.Close()
 	var result struct {
+		Usage   json.RawMessage
 		Model   string
 		Choices []struct {
 			Message struct{ Content string }
 			Finish  string `json:"finish_reason"`
 		}
 	}
-	if resp.StatusCode != 200 || json.NewDecoder(io.LimitReader(resp.Body, 65536)).Decode(&result) != nil || result.Model != t.model || len(result.Choices) != 1 || result.Choices[0].Finish != "stop" {
+	if resp.StatusCode != 200 || json.NewDecoder(io.LimitReader(resp.Body, 65536)).Decode(&result) != nil {
 		return ""
 	}
+	var usage struct {
+		Input  *int64 `json:"prompt_tokens"`
+		Output *int64 `json:"completion_tokens"`
+		Total  *int64 `json:"total_tokens"`
+	}
+	if json.Unmarshal(result.Usage, &usage) == nil {
+		m.Input, m.Output, m.Total = usage.Input, usage.Output, usage.Total
+	}
+	if result.Model != t.model || len(result.Choices) != 1 || result.Choices[0].Finish != "stop" {
+		return ""
+	}
+	m.replied = true
 	return result.Choices[0].Message.Content
 }
 
-func (t predictionTarget) predictOpen(ctx context.Context, dir, prompt string) string {
+func (t predictionTarget) predictOpen(ctx context.Context, dir, prompt string, m *predictionAttempt) string {
 	path, model := t.installation.Path, t.model
 	cmd := openACPCommand(ctx, path, dir)
 	cfg := object{"model": model, "small_model": model, "agent": object{"title": object{"disable": true}, "build": object{"prompt": predictionPrompt, "permission": object{"*": "deny"}}}, "permission": object{"*": "deny"}, "mcp": object{}, "share": "disabled", "autoupdate": false}
@@ -264,9 +282,22 @@ func (t predictionTarget) predictOpen(ctx context.Context, dir, prompt string) s
 		}
 		return nil
 	}
-	var response struct{ StopReason string }
-	if c.call("session/prompt", object{"sessionId": session.SessionID, "prompt": []object{{"type": "text", "text": prompt}}}, &response) != nil || response.StopReason != "end_turn" {
+	var response struct {
+		StopReason string
+		Usage      json.RawMessage
+	}
+	if c.call("session/prompt", object{"sessionId": session.SessionID, "prompt": []object{{"type": "text", "text": prompt}}}, &response) != nil {
 		return ""
 	}
+	// usage_update.used is context occupancy. Only the final prompt receipt
+	// carries per-request token counts.
+	var usage ThreadUsage
+	if json.Unmarshal(response.Usage, &usage) == nil {
+		m.usage(&usage)
+	}
+	if response.StopReason != "end_turn" {
+		return ""
+	}
+	m.replied = true
 	return answer.String()
 }

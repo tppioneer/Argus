@@ -40,3 +40,12 @@ func PerformanceActivity(s *Service) *performance.Activity {
 	}
 	return &load
 }
+
+type predictionRecorder func(performance.Prediction)
+
+// OnPrediction connects the live workspace to local diagnostics only.
+func OnPrediction(s *Service, record func(performance.Prediction)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.onPrediction = record
+}

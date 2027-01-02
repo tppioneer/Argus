@@ -53,6 +53,7 @@ func main() {
 	diagnostics := performance.New(func() *performance.Activity { return live.PerformanceActivity(codex) }, func() (string, error) {
 		return application.Get().Dialog.SaveFile().SetFilename("Argus-performance.zip").AddFilter("ZIP", "*.zip").PromptForSingleSelection()
 	})
+	live.OnPrediction(codex, func(p performance.Prediction) { performance.RecordPrediction(diagnostics, p) })
 	alerts := attention.New()
 	app := application.New(application.Options{
 		Windows:        windowsOptions,
