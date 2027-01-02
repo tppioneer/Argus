@@ -25,33 +25,20 @@ import {
 } from '../client/settings.js'
 import type { DesktopSettings, HistoryScope, PoolSettings } from '../contracts/argus.js'
 import { AgentIcon } from './Agent.js'
-import { SettingsFrame, GeneralSettings, Timing, Row, Choice, type Page } from './SettingsFrame.js'
+import {
+  SettingsFrame,
+  GeneralSettings,
+  Timing,
+  Row,
+  Choice,
+  Toggle,
+  type Page,
+} from './SettingsFrame.js'
 import { ScheduleLog } from './ScheduleLog.js'
 import type { Navigation } from './useNavigation.js'
 import brand from './Argus.svg'
 type Theme = SettingsDraft['theme']
 
-function Toggle({
-  label,
-  checked,
-  change,
-}: {
-  label: string
-  checked: boolean
-  change: (t: boolean) => void
-}) {
-  return (
-    <button
-      className="pref-switch"
-      role="switch"
-      aria-label={label}
-      aria-checked={checked}
-      onClick={() => change(!checked)}
-    >
-      <span />
-    </button>
-  )
-}
 type Change = (patch: Partial<SettingsDraft>) => void
 function AgentSettings({
   nav,
@@ -182,6 +169,8 @@ function AgentSettings({
   return (
     <ProductCenter
       products={products}
+      prediction={desktop.prediction}
+      predict={(prediction) => update({ desktop: { ...desktop, prediction } })}
       preferred={
         desktop.defaultModel && openCodeModels.includes(desktop.defaultModel) ? 'opencode' : 'codex'
       }
@@ -290,11 +279,14 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
   const { desktop, apps, continuousSummary } = draft
   const { busy, close } = nav
   const changed = JSON.stringify(draft) !== JSON.stringify(original)
-  const invalid = !desktop.displayName.trim()
-    ? '请填写显示名称'
-    : !draft.codex.enabled.length || draft.opencode?.enabled.length === 0
-      ? '请为每个 Agent 至少选择一个轮询模型'
-      : ''
+  const invalid =
+    desktop.prediction?.Enabled && !desktop.prediction.Route
+      ? '请在 Agent 与模型中选择可用的预测模型'
+      : !desktop.displayName.trim()
+        ? '请填写显示名称'
+        : !draft.codex.enabled.length || draft.opencode?.enabled.length === 0
+          ? '请为每个 Agent 至少选择一个轮询模型'
+          : ''
   function update(patch: Partial<SettingsDraft>) {
     if (patch.theme) preview(patch.theme)
     set((old) => ({ ...old, ...patch }))
@@ -328,7 +320,12 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
           connected: nav.connected,
           codex: { enabled, limit: enabled.length },
           opencode: nav.state.openCode ? openCodePool() : undefined,
-          desktop: { ...desktop, history: initial.history, defaultModel: '' },
+          desktop: {
+            ...desktop,
+            history: initial.history,
+            defaultModel: '',
+            prediction: undefined,
+          },
         })
         break
       }
@@ -496,7 +493,7 @@ export function SettingsCenter({ nav, preview }: { nav: Navigation; preview: (t:
           <div className="pref-about">
             <img src={brand} width="72" alt="" />
             <h2>Argus</h2>
-            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.247'} · Mock</small>
+            <small>Windows · {import.meta.env.VITE_ARGUS_VERSION ?? '0.6.0.251'} · Mock</small>
           </div>
           <div className="pref-group">
             <Row title="本地演示" note="使用预设数据演示对话、工具记录与代码变更。">

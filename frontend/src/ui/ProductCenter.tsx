@@ -1,3 +1,4 @@
+import { PredictionOptions, type PredictionProps } from './PredictionOptions.js'
 import { useState, type ReactNode } from 'react'
 import { ChevronRight, Info, Plus, RefreshCw, Search } from 'lucide-react'
 import { AgentIcon } from './Agent.js'
@@ -33,6 +34,9 @@ function chosen(p: Product) {
   return [p.profile.Default, p.current].find((m) => m && active.includes(m)) || active[0]
 }
 export function ProductCenter({
+  prediction,
+  predict,
+  resolvePrediction,
   catalogTarget,
   products,
   preferred,
@@ -43,7 +47,7 @@ export function ProductCenter({
   busy,
   pool,
   add,
-}: {
+}: PredictionProps & {
   catalogTarget?: string
   products: Product[]
   preferred: string
@@ -171,6 +175,12 @@ export function ProductCenter({
               </p>
             </>
           )}
+          <PredictionOptions
+            products={active}
+            prediction={prediction}
+            predict={predict}
+            resolvePrediction={resolvePrediction}
+          />
           {[
             [active, '已接入'],
             [other, '本机未接入'],

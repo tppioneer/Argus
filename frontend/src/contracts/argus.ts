@@ -199,7 +199,9 @@ export type RelayBatch = {
   items: RelayTask[]
 }
 export type HistoryScope = 'off' | 'existing' | 'all'
+export type PredictionSettings = { Enabled: boolean; Agent: string; Model: string; Route: string }
 export type DesktopSettings = {
+  prediction?: PredictionSettings
   composer?: Partial<
     Record<
       Session['agentId'],

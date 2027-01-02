@@ -27,6 +27,7 @@ type ProductModels struct {
 	Pool          []string
 }
 type AgentPreferences struct {
+	Prediction                 PredictionSettings
 	Delivery                   map[string]DeliveryDefaults `json:",omitempty"`
 	CodexSync                  map[string]SyncPreference
 	Cursors                    map[string]int
@@ -80,6 +81,12 @@ func (s *Service) SavePreferences(p AgentPreferences) error {
 	}
 	_, e = s.db.Exec("UPDATE agent_preferences SET data=?", string(encode(p)))
 	if e == nil {
+		if saved.Prediction != p.Prediction || !p.predictionEnabled() {
+			for _, a := range s.sessions {
+				a.clearPrediction()
+				a.learning = nil
+			}
+		}
 		s.releaseFirstTurns()
 	}
 	return e

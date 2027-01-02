@@ -10,6 +10,7 @@ import { ProductCenter, type Product } from './ProductCenter.js'
 import { InstallationPanel, diagnosticLabel } from './AgentCapabilities.js'
 import { usable, useInstallation } from '../client/capabilities.js'
 import { Dialog } from './Controls.js'
+import type { PredictionSettings } from '../contracts/argus.js'
 import { Dropdown } from './Dropdown.js'
 import {
   accessDescriptions,
@@ -21,6 +22,7 @@ import {
 } from '../client/access.js'
 type Probe = ReturnType<typeof useInstallation>
 export type AgentSettings = {
+  Prediction?: PredictionSettings
   Products?: Record<string, ProductModels> | null
   DefaultAgent?: string
   ModelMode?: string
@@ -336,6 +338,9 @@ function SettingsProducts({
       <ProductCenter
         catalogTarget={catalogTarget}
         products={products}
+        prediction={form.Prediction}
+        predict={(Prediction) => edit({ ...form, Prediction })}
+        resolvePrediction={(id, model) => host('PredictionRoute', id, model)}
         preferred={preferred}
         select={(DefaultAgent) => edit({ ...form, DefaultAgent })}
         mode={form.ModelMode || 'auto'}

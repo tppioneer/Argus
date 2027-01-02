@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef, useId, type ComponentProps } from 'react'
 import { DraftInput } from './ComposerDraft.js'
+import { useComposerPrediction } from './useComposerPrediction.js'
 import { references, type ToolReference, type InputScope } from '../client/extensions.js'
 import {
   Wrench,
@@ -30,6 +31,8 @@ import { useDirectory } from '../client/directory.js'
 import './references.css'
 
 type Props = ComponentProps<typeof DraftInput> & {
+  predictionTurn?: string | null
+  allowPrediction?: boolean
   scope: InputScope
   enabled: boolean
   selected: ToolReference[]
@@ -113,7 +116,15 @@ function options(
 }
 const category = (r: ToolReference) =>
   r.Kind === 'skill' ? '技能' : r.Scope === '自定义' ? '项目命令' : ''
-export function ReferenceInput({ scope, enabled, selected, onSelection, ...props }: Props) {
+export function ReferenceInput({
+  scope,
+  enabled,
+  selected,
+  onSelection,
+  predictionTurn,
+  allowPrediction,
+  ...props
+}: Props) {
   const { labels: programNames } = useDirectory()
   const { Session: session, Agent: agent } = scope
   const [choices, show] = useState<ToolReference[]>([])
@@ -126,6 +137,12 @@ export function ReferenceInput({ scope, enabled, selected, onSelection, ...props
     generation = useRef(0)
   const range = useRef({ text: '', start: 0, end: 0, query: '' })
   const listId = useId()
+  const prediction = useComposerPrediction(
+    session,
+    predictionTurn,
+    !!allowPrediction && enabled && !props.readOnly && !selected.length && !trigger && !status,
+    props.draft,
+  )
   const el = () => props.input?.current
   function clear() {
     generation.current++
@@ -425,15 +442,31 @@ export function ReferenceInput({ scope, enabled, selected, onSelection, ...props
           </div>
         </section>
       )}
+      {prediction.text && (
+        <span className="prediction-hint" aria-hidden="true">
+          <kbd>Tab</kbd>采纳
+        </span>
+      )}
       <DraftInput
         {...props}
+        placeholder={prediction.text || props.placeholder}
+        aria-description={
+          prediction.text ? prediction.text + '　按 Tab 采纳，按 Esc 忽略。' : undefined
+        }
+        aria-keyshortcuts={prediction.text ? 'Tab Escape' : undefined}
         aria-controls={trigger ? listId : undefined}
         aria-activedescendant={choices[active] ? listId + active : undefined}
         onInput={(e) => {
           if (!(e.nativeEvent as InputEvent).isComposing) search(e.currentTarget)
         }}
-        onCompositionStart={clear}
-        onCompositionEnd={(e) => search(e.currentTarget)}
+        onCompositionStart={() => {
+          prediction.compositionStart()
+          clear()
+        }}
+        onCompositionEnd={(e) => {
+          prediction.compositionEnd()
+          search(e.currentTarget)
+        }}
         onBlur={clear}
         onClick={(e) => search(e.currentTarget)}
         onKeyDown={(e) => {
@@ -457,6 +490,7 @@ export function ReferenceInput({ scope, enabled, selected, onSelection, ...props
             }
             return
           }
+          if (prediction.keyDown(e)) return
           if (!e.currentTarget.value && e.key === 'Backspace' && selected.length && !e.repeat) {
             remove(selected.length - 1)
             return

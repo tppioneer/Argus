@@ -3,7 +3,9 @@ package live
 import (
 	"argus.local/desktop/internal/agent"
 	"encoding/json"
+	"os"
 	"testing"
+	"time"
 )
 
 func TestComposerModelPreferencesAndQueue(t *testing.T) {
@@ -13,7 +15,7 @@ func TestComposerModelPreferencesAndQueue(t *testing.T) {
 		t.Fatal(err)
 	}
 	profile := ProductModels{SteerOnEnter: true, Pool: []string{"beta", "alpha"}, Efforts: map[string]string{"alpha": "low", "beta": "high"}}
-	if err = s.SavePreferences(AgentPreferences{Products: map[string]ProductModels{"codex": profile}}); err != nil {
+	if err = s.SavePreferences(AgentPreferences{Prediction: PredictionSettings{true, "codex", "alpha", "local"}, Products: map[string]ProductModels{"codex": profile}}); err != nil {
 		t.Fatal(err)
 	}
 	Close(s)
@@ -33,7 +35,7 @@ func TestComposerModelPreferencesAndQueue(t *testing.T) {
 	if err = s.allocate(a, c.Model, a.Installation, false); err != nil {
 		t.Fatal(err)
 	}
-	if !c.steerOnEnter || !a.Automatic || a.Model != "beta" {
+	if !prefs.predictionEnabled() || !c.steerOnEnter || !a.Automatic || a.Model != "beta" {
 		t.Fatal("composer preferences", a.Model)
 	}
 	a.ProjectID, err = s.UseDefaultProject()
@@ -68,5 +70,49 @@ func TestComposerModelPreferencesAndQueue(t *testing.T) {
 	next := saved.Queue[1]
 	if !saved.SteerOnEnter || next.Text != "检查登录回调" || next.ExecutionID != execution || a.start(next).params["effort"] != "high" {
 		t.Fatal("queued turn", next)
+	}
+}
+
+// Use the same isolated CLI and loopback Responses fixture as Windows CI.
+// The fixture suggests a follow-up only when the original reply is in context.
+func TestCodexNativeComposerPrediction(t *testing.T) {
+	s, project, _, _ := assistantFixture(t)
+	defer Close(s)
+	route := s.PredictionRoute("codex", "gpt-5.4")
+	if route.Mode != "codex" {
+		t.Fatal("Codex prediction support", route)
+	}
+	if err := s.SavePreferences(AgentPreferences{Prediction: PredictionSettings{true, "codex", "gpt-5.4", route.ID}}); err != nil {
+		t.Fatal(err)
+	}
+	id, err := s.Dispatch(Command{
+		ID: uid(), Action: "new", Agent: "codex", Program: os.Getenv("ARGUS_TEST_CODEX"),
+		ProjectID: project, Directory: s.directory, Model: "gpt-5.4", Text: "检查支付回调的幂等处理。",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := func() View {
+		t.Helper()
+		snap, err := s.WorkspaceChanges(-1, id)
+		if err != nil || len(snap.Sessions) != 1 || snap.Sessions[0].ID != id {
+			t.Fatal("read conversation", err)
+		}
+		return snap.Sessions[0]
+	}
+	before := read()
+	for start := time.Now(); before.PredictionTurn == ""; before = read() {
+		if time.Since(start) > 25*time.Second || before.State == "offline" {
+			t.Fatal("waiting for prediction offer", before.State, before.Notice)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if text := s.PredictNext(id, before.PredictionTurn); text != "请运行支付回调的单元测试。" {
+		t.Fatalf("native suggestion = %q", text)
+	}
+	after := read()
+	if after.Thread != before.Thread || after.State != "ready" || len(after.Messages) != 2 ||
+		after.LatestReply != before.LatestReply || len(after.Queue) != 0 {
+		t.Fatal("the prediction must leave the finished conversation unchanged")
 	}
 }

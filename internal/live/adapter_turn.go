@@ -237,6 +237,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 			}
 			x.State = "not_applied"
 		}
+		sourceTurn := a.Turn
 		a.transition(a.ExecutionID, state)
 		a.ExecutionID = ""
 		a.Turn = ""
@@ -252,6 +253,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 		if s.commit(a, nil) != nil {
 			return
 		}
+		s.offerPrediction(a, sourceTurn)
 		if len(a.Queue) > 0 && !a.Paused && a.State == "ready" {
 			s.nextNative(a)
 		}

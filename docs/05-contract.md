@@ -1,5 +1,17 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+## INPUT-09 · 输入框预测（.251）
+
+Live 的 AgentPreferences.Prediction 和 Mock 的 DesktopSettings.prediction 具有 Enabled、Agent、Model、Route 四个字段。旧记录缺省关闭。Route 是宿主对调用路径、安装路径、提供商、地址、凭据引用名与模型的摘要。Mock 固定使用 mock。原生密钥及令牌不经前端。保存示例为 `{"Enabled":true,"Agent":"codex","Model":"gpt-5.4","Route":"<PredictionRoute 返回的 ID>"}`。
+
+| Live 调用 | 结果与约束 |
+| --- | --- |
+| PredictionRoute(agent, model) | ID、Mode、Destination。Mode 为 codex、acp 或 api。空 ID 表示无法确认可用路径 |
+| PredictNext(sessionID, turnID) | View.PredictionTurn 指定的本轮候选。仅返回单行文字或空串，不接收草稿、提示词、URL 或凭据 |
+| CancelPrediction(sessionID, turnID) | 仅取消对应预测，不改变主对话和队列 |
+
+普通 send 的可选 ManualContinuation 表示用户自行编写的续聊。采纳后再编辑的草稿不设置此标志，宿主还需验证来源、回合成功与项目范围。Mock 使用已完成的模拟消息，不访问 Live 服务。
+
 ## WIN-01 · Windows 会话与首次使用
 
 [六项修复及验收](169-windows-quality.md) · [OpenSpec](../openspec/changes/repair-windows-conversations/design.md)。Installation.MissingModel 表示已确认未配置模型。SetupTrace(SetupEvent) 仅接受枚举与计数。既有消息 ID、执行 ID 和原线程绑定继续有效。

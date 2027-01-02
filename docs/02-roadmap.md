@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## INPUT-09 · 输入框预测（.251）
+
+[方案与验收范围](../openspec/changes/codex-composer-predictions/design.md) · [验证记录](../openspec/changes/codex-composer-predictions/verification.md)。覆盖普通会话、独立模型、后台习惯学习、轻量直连和原生隔离调用，Mock 全程模拟。
+
 ## PERF-02 · Windows 长会话持续验证
 
 [独立执行 #123 长测](170-windows-chat-soak.md)，在主线发布之外按需运行。主流程、长时间资源变化及用户现场验证分开记录。 已完成 7204 秒连续验证和三档对照。交互主流程通过，#123 保留开放，继续定位 WebView2 渲染进程私有提交量增长。

@@ -45,6 +45,7 @@ type Item struct {
 	Assignment                                       *DispatchCard `json:",omitempty"`
 }
 type Session struct {
+	Habits                                                                                        []habitSample    `json:",omitempty"`
 	HandoffReview                                                                                 string           `json:",omitempty"`
 	BotOwner, GroupState, GroupContainer, GroupScope                                              string           `json:",omitempty"`
 	GroupEnabled                                                                                  bool             `json:",omitempty"`
@@ -99,6 +100,7 @@ type Session struct {
 type StepProgress struct{ Step, Status string }
 type ContextUsage struct{ Used, Capacity int64 }
 type View struct {
+	PredictionTurn               string         `json:",omitempty"`
 	SummaryOnly                  bool           `json:",omitempty"`
 	MessageCount                 int            `json:",omitempty"`
 	IndexID                      string         `json:",omitempty"`
@@ -126,6 +128,7 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	ManualContinuation                                          bool `json:",omitempty"`
 	goalReview                                                  string
 	restoreTask                                                 *Batch
 	coordination                                                *coordination
@@ -162,6 +165,7 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	predicting       bool
 	goalQueue        []goalAction
 	workDone         chan struct{}
 	workStop         chan struct{}
@@ -213,6 +217,8 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	prediction    *composerPrediction
+	learning      *habitSample
 	threadUsage   *ThreadUsage
 	workerCalls   int
 	analysis      *assistantRun
@@ -516,6 +522,9 @@ func (s *Service) commitSession(a *session, c *Command, unlinkBoard string) (err
 			return err
 		}
 	}
+	if c != nil && c.Action == "send" && c.ManualContinuation && a.prediction != nil && a.ExecutionID != "" && len(c.Files) == 0 && len(c.References) == 0 {
+		a.learning = &habitSample{Stage: a.prediction.stage, Action: habitAction(c.Text), At: time.Now().Unix(), execution: a.ExecutionID}
+	}
 	if c != nil && c.Action == "answer" && a.TaskID != "" {
 		var owner, ticket string
 		if err = tx.QueryRow("SELECT bot,id FROM bot_tickets WHERE batch=? AND task=?", a.BatchID, a.TaskID).Scan(&owner, &ticket); err == nil {
@@ -647,6 +656,9 @@ func (s *Service) commitSession(a *session, c *Command, unlinkBoard string) (err
 	}
 	s.afterAssistantCommit(a, c)
 	s.trackIdle(a)
+	if a.prediction != nil && !a.canPredict() {
+		a.clearPrediction()
+	}
 	clear(a.dirty)
 	if reviewed {
 		s.signalBot()
@@ -718,6 +730,11 @@ func (s *Service) readEvents(after int64, incremental bool, open *string) (Snaps
 			}
 		}
 		v := View{Context: a.usage, ArchiveBlock: a.archiveBlock(), ArchiveFailure: a.archiveFailure(), LocalOption: a.localOption(), AccessChoice: a.accessChoice, Patch: patch, LatestReply: a.latestReply, LatestFailed: a.latestFailed, LatestCompleted: a.latestCompleted, LocalArchiveReason: localArchiveReason(a), Seq: a.seq, Session: a.Session, Messages: slices.Clone(a.Items[offset:])}
+		// Keep the same turn marker when a sidebar summary becomes the open
+		// conversation. Loading history must not look like a new completion.
+		if a.prediction != nil {
+			v.PredictionTurn = a.prediction.turn
+		}
 		if open != nil {
 			v.SummaryOnly = summary
 			v.MessageCount = len(a.Items)
@@ -760,6 +777,9 @@ func Close(s *Service) {
 		close(s.workStop)
 	}
 	s.closed = true
+	for _, a := range s.sessions {
+		a.clearPrediction()
+	}
 	if s.assistantTimer != nil {
 		s.assistantTimer.Stop()
 	}

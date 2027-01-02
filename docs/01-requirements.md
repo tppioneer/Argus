@@ -1,5 +1,9 @@
 # Argus 首版需求与验收清单
 
+## INPUT-09 · 输入框预测（.251）
+
+普通会话回复结束后，可选用另一个已接入的 Agent 和固定模型预测下一条完整消息。默认关闭。只看已发送的上下文与同项目习惯，草稿字符不参与推理。Tab 采纳后可编辑，Esc 放弃，均不发送。
+
 ## WIN-01 · Windows 会话与首次使用
 
 [六项修复及验收](169-windows-quality.md) · [OpenSpec](../openspec/changes/repair-windows-conversations/design.md)。旧会话只恢复可证明等价的消息分段。首次使用可以跳过所有未配置模型的 Agent，仍保留权限确认。复制命令不打开文件或执行命令。

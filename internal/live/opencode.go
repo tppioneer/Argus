@@ -475,11 +475,14 @@ func (s *Service) runOpen(ctx context.Context, cancel context.CancelFunc, a *ses
 			a.Notice = "429 · 可切换执行者"
 		}
 	}
+	sourceTurn := a.Turn
 	a.transition(a.ExecutionID, state)
 	a.State = "ready"
 	a.ExecutionID = ""
 	a.Turn = ""
-	s.commit(a, nil)
+	if s.commit(a, nil) == nil {
+		s.offerPrediction(a, sourceTurn)
+	}
 }
 
 func onlyAnalysis(id string) bool { return external(id) && !channelFor(id).bot.changes }

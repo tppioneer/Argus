@@ -1,5 +1,9 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+## INPUT-09 · 输入框预测（.251）
+
+「Agent 与模型 → Agent 接入 → 输入框预测」沿用设置保存与取消，开启后才显示预测 Agent 和固定模型。切换 Agent 清空模型，提示保留本地习惯。展示服务、用量和内存参考。新回复时，只有可见且空白的普通会话输入框显示灰字与 Tab 提示。输入、开始组词、失焦、切走或新回合清理候选。详见[设置与输入交互](../openspec/changes/codex-composer-predictions/design.md)。
+
 ## WIN-01 · Windows 会话与首次使用
 
 [六项修复及验收](169-windows-quality.md) · [OpenSpec](../openspec/changes/repair-windows-conversations/design.md)。首次接入共用逐项进度与确认页。大段流式回复合并中间绘制，历史窗口和最终原文保持不变。路径按钮分开提供复制与打开。

@@ -1071,6 +1071,8 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                 })),
               }
             : undefined,
+          ManualContinuation:
+            (action === 'send' && !restore && !draft.fromSuggestion() && !hasCommand) || undefined,
           ClientStartMs: action === 'send' || action === 'new' ? clientStart : undefined,
           References: include && refs.length ? [...refs] : undefined,
           ObservedSeq: session?.Seq,
@@ -1917,6 +1919,23 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                       !session?.BatchID &&
                       !deleted &&
                       !session?.Archived
+                    }
+                    predictionTurn={session && !session.SummaryOnly ? session.PredictionTurn : null}
+                    allowPrediction={
+                      !!preferences.Prediction?.Enabled &&
+                      !!preferences.Prediction.Route &&
+                      !profile.Disconnected &&
+                      ready &&
+                      !!canSend &&
+                      !pending &&
+                      !session?.PendingNative &&
+                      !session?.Paused &&
+                      !queue.length &&
+                      !attachments.files.length &&
+                      !reviewReady &&
+                      !dialog &&
+                      !code &&
+                      !reviewing
                     }
                     onSelection={() => refreshRefs((n) => n + 1)}
                     selected={refs}

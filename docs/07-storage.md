@@ -1,5 +1,9 @@
 # Windows 本地存储 · SQLite v1
 
+## INPUT-09 · 输入框预测（.251）
+
+复用现有 agent_preferences 与 live_sessions 的 JSON 字段，无 schema 迁移。预测设置与默认 Agent、模型轮询池独立。Habits 仅保存阶段、动作类别和时间戳，同一会话同一阶段只记一次，随会话数据管理。只读取同项目、其他未归档且未解除关联会话最近 90 天内的最多 5 个样本，同一动作至少 3 次且占比至少 75% 才附加到提示。关闭后不再学习或调用，切换 Agent 保留证据。候选不进入 live_items，采纳后由用户发送的消息按普通会话存储。
+
 ## BTO · 回执及复核
 
 沿用 bot_batches 与 bot_revisions 的任务 JSON。Goal 引用本轮用户消息及要求，Outcome 保存复核键、结果、证据范围、结论、依据和提醒，Supplement 记录已自动补充的目标摘要。移交说明沿用 Handoff.Note。bot_wakes 保存引用和逐项判定投影。复核事务提交后才加入内存动作队列，重启不重放自动发送或推送。

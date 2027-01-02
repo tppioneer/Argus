@@ -55,7 +55,8 @@ export type SessionAccess = {
   Native: string
 }
 export type LiveSession = {
-  SteerOnEnter?:boolean
+  SteerOnEnter?: boolean
+  PredictionTurn?: string
   IndexID?: string
   InstallAdvice?: boolean
   BatchID?: string
@@ -160,6 +161,7 @@ export type Intent =
 type Command = {
   AssistantRefs?: { Revision:number; Sources: {Path:string;Kind:string;Line:number;Version:string}[] }
   References?: import('./extensions.js').ToolReference[]
+  ManualContinuation?:boolean
   ClientStartMs?: number
   Destination?:string
   Effort?: string
@@ -188,6 +190,8 @@ function call<T>(method: string, ...args: unknown[]) {
 // The desktop owns one live workspace subscription. Direct refreshes use its current projection.
 let focusedSession = ''
 export const livePort = {
+  predictNext: (id: string, turn: string) => call<string>('PredictNext', id, turn),
+  cancelPrediction: (id: string, turn: string) => call<void>('CancelPrediction', id, turn),
   setAccess: (id: string, seq: number, mode: string) =>
     call<void>('SetSessionAccess', id, seq, mode),
   async snapshot() {

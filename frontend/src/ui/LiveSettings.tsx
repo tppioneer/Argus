@@ -69,7 +69,7 @@ export function LiveSettings({
     report('')
     switch (page) {
       case 'Agent 与模型':
-        edit({ ...form, DefaultAgent: '', ModelMode: 'auto' })
+        edit({ ...form, DefaultAgent: '', ModelMode: 'auto', Prediction: undefined })
         break
       case '常规':
         decoration.reset()
@@ -103,6 +103,11 @@ export function LiveSettings({
         report('')
       }}
       displayName={form.DisplayName}
+      invalid={
+        form.Prediction?.Enabled && !form.Prediction.Route
+          ? '请在 Agent 与模型中选择可用的预测模型'
+          : ''
+      }
       busy={busy || decoration.loading}
       close={cancel}
       done={done}
@@ -185,7 +190,7 @@ export function LiveSettings({
           <div className="pref-about">
             <img src={brand} width="72" alt="" />
             <h2>Argus</h2>
-            <small>Windows x64 · 0.6.0.247</small>
+            <small>Windows x64 · 0.6.0.251</small>
           </div>
           <div className="pref-group">
             <Row title="本机工作区" note="本机 Agent 独立运行，使用本机账号和授权。">

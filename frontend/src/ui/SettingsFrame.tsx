@@ -35,7 +35,7 @@ const pages = [
   [
     'Agent 与模型',
     AgentSymbol,
-    '安装 指引 DeepSeek Harness DSH Antigravity agy ZCode 接入 Codex OpenCode 模型池 429 限流 登录 自动轮询 并发 名额 调度 历史索引',
+    '安装 指引 DeepSeek Harness DSH Antigravity agy ZCode 接入 Codex OpenCode 模型池 429 限流 登录 自动轮询 并发 名额 调度 历史索引 预测 下一条消息',
   ],
   ['工具与技能', Puzzle, 'MCP 服务 Skill 技能 Plugin 插件 市场'],
   ['项目与会话', FolderKanban, '默认工作模式 导入历史 折叠 工作树 归档 回收'],
@@ -69,6 +69,27 @@ export function Row({
       </div>
       {children}
     </div>
+  )
+}
+export function Toggle({
+  label,
+  checked,
+  change,
+}: {
+  label: string
+  checked: boolean
+  change: (t: boolean) => void
+}) {
+  return (
+    <button
+      className="pref-switch"
+      role="switch"
+      aria-label={label}
+      aria-checked={checked}
+      onClick={() => change(!checked)}
+    >
+      <span />
+    </button>
   )
 }
 export function Choice({
