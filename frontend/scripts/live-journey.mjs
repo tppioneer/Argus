@@ -159,6 +159,7 @@ export async function liveJourney(run) {
         !body.includes('attachment-removed')
     }
     const payload = Buffer.concat(chunks).toString()
+    const discussion = payload.includes('本次：先看看这两张单有没有重复')
     const dispatch = payload.includes('本次：照刚刚那份安排去查吧')
     const follow = payload.includes('本次：再补一个复现条件')
     const report = payload.includes('ARGUS_EVIDENCE_V1')
@@ -191,7 +192,7 @@ export async function liveJourney(run) {
               Reason: '按复现路径分组',
             })),
           })
-        : n === 16
+        : discussion
           ? reply
           : n >= 11
             ? [
@@ -311,11 +312,21 @@ export async function liveJourney(run) {
       const sources = JSON.parse(reportPrompt.split('\n').find((line) => line.startsWith('[{')))
       assert.ok(sources.length)
       sample = JSON.stringify({
-        reviews: sources.map(({ index, body }) =>
-          body.includes('只完成了分工规划')
+        reviews: sources.map(({ index, body, proofGap }) => {
+          // The five engineering cards intentionally return only Markdown.
+          // Their target files still require a business decision. A "noted"
+          // verdict would correctly be overridden and start a worker follow-up.
+          if (proofGap)
+            return {
+              index,
+              verdict: 'decision',
+              text: '已分析现有材料，尚未修改或验证。',
+              note: '请确认需要修改的目标模块。',
+            }
+          return body.includes('只完成了分工规划')
             ? { index, verdict: 'decision', text: '分析待核对', note: '请确认下一步范围。' }
-            : { index, verdict: 'noted', text: '现有线索可作为**排查起点**。', note: '尚未实测。' },
-        ),
+            : { index, verdict: 'noted', text: '现有线索可作为**排查起点**。', note: '尚未实测。' }
+        }),
       })
     } else if (follow) {
       if (!payload.includes('call_continue_task')) {
@@ -378,7 +389,8 @@ export async function liveJourney(run) {
         })
       sample = '建议分工已生成，请核对所选任务。'
     }
-    if (n === 16) {
+    if (discussion) {
+      assert.equal(n, 16)
       if (!payload.includes('call_workers')) {
         assert.ok(payload.includes('mcp__argus'))
         const tool = {
@@ -458,9 +470,9 @@ export async function liveJourney(run) {
         content_index: 0,
         item_id: message.id,
       })
-    const cut = n === 16 ? opening.length : 8
+    const cut = discussion ? opening.length : 8
     delta(sample.slice(0, cut))
-    if (n === 16) await botGate
+    if (discussion) await botGate
     if (n === 1) await gate
     if (n === 14 || n === 15) await lastTwo
     if (res.destroyed) return
@@ -1748,6 +1760,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await page.getByRole('dialog').waitFor({ state: 'detached' })
       await page.locator('.bot-insight').last().waitFor()
       await page.locator('.bot-insight').last().scrollIntoViewIfNeeded()
+      assert.equal(await page.locator('.bot-insight [data-kind=decision]').count(), 5)
       await captureBot('codex-bot-summary')
       await click('核对交付结果')
       const editTasks = page.getByRole('dialog', { name: '交付结果', exact: true })
