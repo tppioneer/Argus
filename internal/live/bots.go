@@ -17,6 +17,7 @@ type BotExample struct {
 	Hidden            bool
 }
 type ProjectBot struct {
+	Execution                    ExecutionPolicy
 	Binding                      WorkerBinding
 	NativeGroup                  bool                `json:",omitempty"`
 	HostModel                    string              `json:",omitempty"`
@@ -86,6 +87,7 @@ func (s *Service) SaveBot(input ProjectBot) (ProjectBot, error) {
 func (s *Service) saveBot(input ProjectBot, work *WorkScope) (ProjectBot, error) {
 	if input.Revision == 0 {
 		input.NativeGroup = true
+		input.Execution = ExecutionPolicy{}
 		info, err := s.InspectAgent(input.hostID(), input.Program, false)
 		if err != nil || info.Path == "" || !controllerSupported(info.Agent, info.Version) || info.Agent == "codex" && (!info.Features.ReadOnly || !info.Features.Text) || info.Agent != "codex" && (!info.Usable() || !info.Features.WorkerTools) {
 			return ProjectBot{}, errors.New("请先在设置中核对主控 Agent 的连接与隔离能力")

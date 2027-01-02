@@ -43,7 +43,7 @@ func openModels(ctx context.Context, i *agent.Installation) {
 	cmd := agentCommand(ctx, i.Path, "models")
 	cmd.Dir = root
 	if openV2(i.Version) {
-		acp, e := openPolicyCommand(ctx, i.Path, root, i.Version, false)
+		acp, e := openPolicyCommand(ctx, i.Path, root, i.Version)
 		if e != nil {
 			i.ModelIssue = e.Error()
 			return

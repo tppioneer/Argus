@@ -15,8 +15,8 @@ type workFact struct {
 
 func checkTools() map[string]object {
 	str := object{"type": "string"}
-	item := object{"type": "object", "properties": object{"resource": str, "version": str, "summary": str, "proof": str, "action": object{"type": "string", "enum": []string{"seen", "claim", "review", "merged"}}, "mode": object{"type": "string", "enum": []string{"read", "verify", "mr"}}, "mr": str, "head": str, "branch": str, "target": str, "comment": str}, "required": []string{"resource", "version", "proof", "summary", "action"}, "additionalProperties": false}
-	return map[string]object{"finish_check": tool("finish_check", "Commit one complete scan, only after all pages. Copy exact resource ID and version from the same evidence record. For a claim choose the least mode instructed. For review/merged supply exact mr URL, head SHA, branch, target, and comment ID for review.", object{"items": object{"type": "array", "items": item}, "complete": object{"type": "boolean"}}, "items", "complete")}
+	item := object{"type": "object", "properties": object{"resource": str, "version": str, "summary": str, "proof": str, "action": object{"type": "string", "enum": []string{"seen", "claim", "published", "review", "merged", "closed"}}, "mode": object{"type": "string", "enum": []string{"read", "verify", "mr"}}, "mr": str, "head": str, "branch": str, "target": str, "comment": str}, "required": []string{"resource", "version", "proof", "summary", "action"}, "additionalProperties": false}
+	return map[string]object{"finish_check": tool("finish_check", "Commit one complete scan, only after all pages. Copy exact resource ID and version from the same evidence record. For a claim choose the least mode instructed. For published/review/merged/closed supply exact mr URL, head SHA, branch, target, and comment ID for review.", object{"items": object{"type": "array", "items": item}, "complete": object{"type": "boolean"}}, "items", "complete")}
 }
 func (m *coordinator) checkCall(name string, raw json.RawMessage) (object, error) {
 	s, c := m.host, m.check
@@ -36,7 +36,7 @@ func (m *coordinator) checkCall(name string, raw json.RawMessage) (object, error
 			return nil, stale
 		}
 		for _, v := range x.Items {
-			if v.Resource == "" || v.Version == "" || len(v.Resource) > 220 || len(v.Version) > 200 || len(v.Summary) > 3000 || !slices.Contains([]string{"seen", "claim", "review", "merged"}, v.Action) || !matchesRecord(c.Proofs[v.Proof], v) {
+			if v.Resource == "" || v.Version == "" || len(v.Resource) > 220 || len(v.Version) > 200 || len(v.Summary) > 3000 || !slices.Contains([]string{"seen", "claim", "published", "review", "merged", "closed"}, v.Action) || !matchesRecord(c.Proofs[v.Proof], v) {
 				return nil, stale
 			}
 		}
@@ -99,11 +99,17 @@ func matchesRecord(x any, v workFact) bool {
 		if !fields[v.Resource] || !fields[v.Version] {
 			return false
 		}
-		if v.Action == "review" || v.Action == "merged" {
+		if v.Action == "published" || v.Action == "closed" || v.Action == "review" || v.Action == "merged" {
 			for _, part := range []string{v.MR, v.Head, v.Branch, v.Target} {
 				if part == "" || !fields[part] {
 					return false
 				}
+			}
+			if v.Action == "published" {
+				return a["mr"] == v.MR || a["url"] == v.MR || a["web_url"] == v.MR
+			}
+			if v.Action == "closed" {
+				return a["state"] == "closed" || a["status"] == "closed"
 			}
 			if v.Action == "merged" {
 				return a["merged"] == true || a["state"] == "merged" || a["status"] == "merged"
@@ -143,7 +149,9 @@ func (c *workCheck) finish(db *sql.DB, items []workFact) (int, error) {
 			if !known {
 				changed, e = c.claim(tx, v)
 			}
-		case "review", "merged":
+		case "published":
+			changed, e = c.published(tx, v)
+		case "review", "merged", "closed":
 			changed, e = c.follow(tx, v)
 		}
 		if e != nil {

@@ -527,7 +527,7 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	} else {
 		cmd = zCommand(ctx, n.program, n.root)
 	}
-	if desktop || n.thread == "" || n.namespace != "" || n.nativeWorkspace {
+	if desktop || n.worker || n.thread == "" || n.namespace != "" || n.nativeWorkspace {
 		cmd.Dir = n.cwd
 		workspace = n.cwd
 	}
@@ -545,7 +545,7 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 	} else {
 		defer c.close()
 	}
-	z := zPeer{pipe: c, botTask: n.botTask, desktop: desktop, native: true, access: n.access, effort: n.effort}
+	z := zPeer{pipe: c, botTask: n.botTask, desktop: desktop, native: !n.material, access: n.access, effort: n.effort}
 	if personal && n.thread != "" {
 		z.beforeSwitch = func(phase string) error {
 			return s.checkZ(ctx, profile, phase, n.thread, workspace, c.proc.Process.Pid, nil)
@@ -559,19 +559,8 @@ func (s *Service) speakZ(ctx context.Context, kill context.CancelFunc, a *sessio
 			z.hostTools = append(z.hostTools, "mcp__argus__"+name)
 		}
 	}
-	if n.worker {
-		if !zWorkerSupported(n.version, desktop) || n.namespace != "" {
-			return "", stale
-		}
-		server, stop, err := s.workerEndpoint(ctx, a, n)
-		if err != nil {
-			return "", err
-		}
-		defer stop()
-		server["isolation"] = "session"
-		server["alwaysLoad"] = true
-		z.worker = server
-
+	if n.worker && n.namespace != "" {
+		return "", stale
 	}
 	snap, e := z.connect(workspace, n.thread, n.expected, n.model)
 	if e == nil && n.controller != nil {

@@ -120,7 +120,7 @@ func (s *Service) connectFirst(a *session) {
 	a.link = l
 	s.wg.Add(1)
 	dir := a.Directory
-	if a.WorkerAccess != "" || a.Isolated {
+	if a.WorkerAccess != "" || a.Isolated || a.MaterialAnalysis {
 		dir = a.writeDir()
 	}
 	go s.run(ctx, a, l, a.Program, dir)

@@ -20,6 +20,7 @@ import (
 
 // Each coordinator owns a fresh endpoint. No MCP identity is deserialized from the UI.
 type coordinator struct {
+	question       *factRequest
 	check          *workCheck
 	analysis       bool
 	routes         map[string]toolRoute
@@ -65,6 +66,13 @@ func (m *coordinator) defineTools() {
 		return
 	}
 	str := object{"type": "string"}
+	if m.question != nil {
+		m.tools = map[string]object{
+			"get_pending_requests": tool("get_pending_requests", "Read the bound question and available fact references.", object{}),
+			"answer_task_question": tool("answer_task_question", "Supply an exact known fact once. Never approve or select a new course of action.", object{"request": str, "fact": str}, "request", "fact"),
+		}
+		return
+	}
 	m.tools = map[string]object{
 		"dispatch_tasks":  dispatchTool(),
 		"create_tasks":    planTool(),
@@ -292,6 +300,8 @@ func (m *coordinator) execute(name string, args json.RawMessage) (object, error)
 	}
 	s := m.host
 	switch name {
+	case "get_pending_requests", "answer_task_question":
+		return m.answerFact(name, args)
 	case "wait_for_tasks":
 		return m.subscribe(args)
 	case "request_approval", "continue_task":

@@ -23,11 +23,13 @@ function SymbolIcon({ name }: { name: string }) {
   return <Icon size={16} color={Icon === GitMerge ? '#e07838' : 'var(--accent)'} />
 }
 export function ToolPicker({
+  worker,
   bot,
   project,
   close,
   save,
 }: {
+  worker?: boolean
   bot: ProjectBot
   project: string
   close: () => void
@@ -79,7 +81,11 @@ export function ToolPicker({
   const match = (v: string) => v.toLowerCase().includes(query.trim().toLowerCase())
   const removed = (bot.Tools ?? []).filter((t) => !chosen.some((c) => same(c, t))).length
   return (
-    <Dialog title={bot.ID ? '管理主控 MCP 工具' : '选择主控 MCP 工具'} close={close} busy={saving}>
+    <Dialog
+      title={worker ? '选择子任务 MCP 工具' : bot.ID ? '管理主控 MCP 工具' : '选择主控 MCP 工具'}
+      close={close}
+      busy={saving}
+    >
       <div className="grant-editor">
         <div className="grant-crumb">
           <Bot size={16} />
@@ -88,9 +94,13 @@ export function ToolPicker({
         <div className="grant-note">
           <b>
             <SlidersHorizontal size={16} />
-            仅对此 Bot 的主对话生效
+            {worker ? '仅用于此 Bot 的工程子任务' : '仅对此 Bot 的主对话生效'}
           </b>
-          <div>主控只能调用勾选的外部工具。工具可能修改外部数据，请按需选择。</div>
+          <div>
+            {worker
+              ? '只向原生会话开放所选 MCP 工具。交付仍须单独授权。'
+              : '主控仅可使用已授权的工具查询信息。'}
+          </div>
         </div>
         <div className="grant-search">
           <Search size={16} />
@@ -191,9 +201,11 @@ export function ToolPicker({
         </div>
         <p className="grant-crumb">
           <Info size={15} />
-          {bot.ID
-            ? '更改将停止此 Bot 运行中的主控回合。已发送的数据无法收回。'
-            : '新增工具默认不勾选。子 Agent 不继承这里的授权。'}
+          {worker
+            ? '选择后返回执行配置，保存时生效。'
+            : bot.ID
+              ? '更改将停止此 Bot 运行中的主控回合。已发送的数据无法收回。'
+              : '新增工具默认不勾选。子 Agent 不继承这里的授权。'}
         </p>
         {error && <p role="alert">{error}</p>}
       </div>

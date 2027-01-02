@@ -128,11 +128,11 @@ func (b Batch) advanceWatches(tx *sql.Tx) error {
 		return nil
 	}
 	// A blocked business decision must not prevent unrelated verified
-	// branches from receiving their pre-delivery assessment.
+	// branches from receiving their independent assessment.
 	var ready []string
 	blocked := true
 	for _, t := range b.Tasks {
-		if t.awaitingGoal() && t.verdict() == "" {
+		if t.hasReceipt() && t.verdict() == "" {
 			ready = append(ready, t.ID)
 		}
 		if b.eligible(t) || t.State == "running" || t.reviewing() {
@@ -222,6 +222,7 @@ func (s *Service) signalBot() {
 		if e = tx.Commit(); e != nil {
 			return
 		}
+		s.scheduleFacts()
 		s.scheduleReports()
 	}()
 }

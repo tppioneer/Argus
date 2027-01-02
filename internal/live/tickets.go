@@ -63,7 +63,7 @@ func (v *Ticket) reconcile(t Task) {
 		v.Waiting = "等待主控复核"
 		return
 	}
-	if t.Rule != nil && t.Rule.State == "pending" || t.State == reviewState {
+	if t.Rule != nil && t.Rule.State == "pending" || t.State == reviewState && !(t.satisfied() && t.Review != nil && t.Review.Native && t.Review.Delivery == "done") {
 		v.Waiting = "等待决定"
 		return
 	}
@@ -131,7 +131,7 @@ func (b *Batch) syncTickets(tx *sql.Tx) error {
 		if t.Continuation != "" && t.State != "running" && !t.reviewing() && v.State == "open" {
 			state := "review"
 			if t.State == "verified" && t.Review != nil && t.Review.Result == t.ResultID && t.Review.Validation == "passed" {
-				state = "verified"
+				state = "observed"
 			}
 			res, e := tx.Exec("UPDATE bot_actions SET state=? WHERE id=? AND state IN ('sending','sent')", state, t.Continuation)
 			if e != nil {
@@ -139,8 +139,8 @@ func (b *Batch) syncTickets(tx *sql.Tx) error {
 			}
 			if n, _ := res.RowsAffected(); n == 1 {
 				v.Waiting = "等待核对续办结果"
-				if state == "verified" {
-					v.Waiting = "复验通过 · 等待交付授权"
+				if state == "observed" {
+					v.Waiting = "复验通过 · 等待平台核对"
 				}
 			}
 		}

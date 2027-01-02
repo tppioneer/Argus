@@ -150,7 +150,7 @@ func (s *Service) nativeRequest(ctx context.Context, a *session, n *nativeTurn, 
 		if len(q.replies) == 0 {
 			return nil
 		}
-		if n.agent == "opencode-acp" && n.access == "auto" && !n.worker && r.ToolCall.ToolCallID != "" && len(r.ToolCall.Meta) == 0 && auto != "" && slices.Contains([]string{"read", "search", "edit", "execute"}, r.ToolCall.Kind) {
+		if n.agent == "opencode-acp" && n.access == "auto" && (!n.worker || n.write) && r.ToolCall.ToolCallID != "" && len(r.ToolCall.Meta) == 0 && auto != "" && slices.Contains([]string{"read", "search", "edit", "execute"}, r.ToolCall.Kind) {
 			if s.recordAutoApproval(a, n, string(id), q.question, auto) {
 				return q.replies[auto]
 			}
@@ -169,7 +169,8 @@ func (s *Service) nativeRequest(ctx context.Context, a *session, n *nativeTurn, 
 func (s *Service) recordAutoApproval(a *session, n *nativeTurn, key string, q Question, label string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.closed || s.broken || a.State != "running" || a.Planner || a.TaskID != "" || a.BatchID != "" || a.WorkerAccess != "" || a.ExecutionID != n.identity || a.Thread != n.thread || a.accessChoice != "auto" || a.Installation.Agent != "opencode-acp" || a.pendingAnswer != nil || a.requests[key] != "" {
+	worker := n.worker && n.write && a.WorkerWrite && a.WorkerPolicy.Autonomous && s.currentWorker(a)
+	if s.closed || s.broken || a.State != "running" || a.Planner || !worker && (a.TaskID != "" || a.BatchID != "" || a.WorkerAccess != "" || a.accessChoice != "auto") || a.ExecutionID != n.identity || a.Thread != n.thread || a.Installation.Agent != "opencode-acp" || a.pendingAnswer != nil || a.requests[key] != "" {
 		return false
 	}
 	d := Decision{ID: uid(), Kind: "question", SessionID: a.ID, Turn: a.Turn, ExecutionID: n.identity, Revision: 1, State: "submitted", Permission: true, Questions: []Question{q}, Origin: a.permissionSource() + " · Argus 自动审批", Access: a.Access, Answers: map[string]string{q.ID: label}}

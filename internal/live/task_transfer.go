@@ -39,7 +39,7 @@ func (s *Service) transferSource(r TransferRequest) (Batch, *Task, *session, err
 			continue
 		}
 		a := s.sessions[t.SessionID]
-		if a == nil || a.BatchID != b.ID || a.TaskID != t.ID || a.Program != t.Program || a.ProjectID != b.ProjectID || a.Workspace != t.Workspace || a.workerCalls > 0 || a.shipping() || a.waiting() || a.PendingNative || a.unconfirmed() || len(a.Queue) != 0 || a.checking {
+		if a == nil || a.BatchID != b.ID || a.TaskID != t.ID || a.Program != t.Program || a.ProjectID != b.ProjectID || a.Workspace != t.Workspace || a.observing || a.shipping() || a.waiting() || a.PendingNative || a.unconfirmed() || len(a.Queue) != 0 || a.checking {
 			return Batch{}, nil, nil, errors.New("请先核对原执行者的在途操作")
 		}
 		p, e := s.botProject(b.ProjectID)
@@ -66,7 +66,7 @@ func (s *Service) transferTarget(agent, model, path, mode string) (string, error
 		if path != "" && i.Path != path {
 			continue
 		}
-		if mode != "read" && (external(agent) && !i.Features.WorkerTools && !(i.Features.Propose && i.Features.Apply && i.Features.Verify) || onlyAnalysis(agent) && !channelFor(agent).bot.contractChanges || agent == "codex" && !i.Features.StructuredEdit) {
+		if mode != "read" && !workerCapabilities(i).Write {
 			continue
 		}
 		if model != "" {
@@ -134,6 +134,14 @@ func transferTree(t Task) (string, error) {
 	l := t.Lease
 	if l == nil || l.Owner != t.ID || l.Path != t.Workspace || l.Key != t.TreeKey || l.State != "ready" || l.Branch != t.Branch || t.Workspace == "" {
 		return "", baselineChanged
+	}
+	// An interrupted delivery can already have published a commit.
+	// Never issue a second write mandate for that head.
+	if automatic(t.Mode) {
+		head, err := gitAt(t.Workspace, "rev-parse", "HEAD")
+		if err != nil || head != l.Baseline || t.Review != nil && t.Review.Delivery != "none" && t.Review.Delivery != "" {
+			return "", errors.New("原执行已产生提交或交付待核对，暂停移交以免重复写入")
+		}
 	}
 	hash := sha256.New()
 	for _, args := range [][]string{{"rev-parse", "HEAD"}, {"diff", "--no-ext-diff", "--no-textconv", "--binary", "--cached"}, {"diff", "--no-ext-diff", "--no-textconv", "--binary"}} {

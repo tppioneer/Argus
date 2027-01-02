@@ -446,12 +446,22 @@ export function botFixture(scene: number) {
             Pools: ProjectBot['WorkerPools']
           }
           const owner = bots.find((v) => v.ID === x.BotID)!
-          const next = { ...owner, HostModel: x.HostModel, Revision: (owner.Revision || 0) + 1 }
+          const next = {
+            ...owner,
+            Execution: x.Execution ?? owner.Execution,
+            HostModel: x.HostModel,
+            Revision: (owner.Revision || 0) + 1,
+          }
           if (x.Binding)
             Object.assign(next, { Binding: x.Binding, WorkerPools: x.Pools, Limit: x.Limit })
           const w = policies.get(x.BotID)
           const nextScope = w ? scope(w.Scope, next) : undefined
-          if (method === 'PreviewBotExecution') result = { Bot: next, Scope: nextScope }
+          if (method === 'PreviewBotExecution')
+            result = {
+              Bot: next,
+              Scope: nextScope,
+              TrustKey: x.Execution?.Autonomous ? 'mock-project' : '',
+            }
           else {
             if (w && nextScope) {
               w.Scope = nextScope

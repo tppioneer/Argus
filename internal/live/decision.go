@@ -152,6 +152,9 @@ func (a *session) persistDecisions(tx *sql.Tx) error {
 func (s *Service) ResolveDecision(r Resolution) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.resolveDecision(r)
+}
+func (s *Service) resolveDecision(r Resolution) (string, error) {
 	if s.broken || s.closed {
 		return "", unavailable
 	}

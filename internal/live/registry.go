@@ -116,7 +116,7 @@ func builtins() []productSpec {
 			}},
 		{settingsOrder: 4, id: "agy", name: "Antigravity", vendor: "Google",
 			guide: "https://antigravity.google/product/antigravity-cli", channels: []channelSpec{
-				{id: "agy", extensions: agyExtensions, bot: botProvider{worker: true, controller: agyHostVersion, launch: agyController},
+				{id: "agy", extensions: agyExtensions, bot: botProvider{worker: true, contractChanges: true, controller: agyHostVersion, launch: agyController},
 					permission: permissionProvider{defaults: []string{"default", "accept-edits", "auto", "plan", "yolo"}, keepDefault: true, onChoice: agyChoice},
 					history:    acpHistory,
 					link:       linkedACP{"Antigravity ACP Server", linkedAgy},

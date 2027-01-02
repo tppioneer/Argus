@@ -14,6 +14,8 @@ type WorkerBinding struct {
 	Agent, Program, Policy, Fixed string
 }
 type ExecutionChange struct {
+	Execution                *ExecutionPolicy
+	TrustKey                 string
 	RequestID, BotID         string
 	Revision, PolicyRevision int
 	HostModel                string
@@ -23,6 +25,7 @@ type ExecutionChange struct {
 	PreviewKey               string
 }
 type ExecutionPreview struct {
+	TrustKey       string
 	Bot            ProjectBot
 	Scope          *WorkScope
 	PolicyRevision int
@@ -137,7 +140,9 @@ func (s *Service) PreviewBotExecution(r ExecutionChange) (ExecutionPreview, erro
 	if e != nil || r.RequestID == "" || v.Bot.Revision != r.Revision || r.PolicyRevision != v.PolicyRevision {
 		return ExecutionPreview{}, stale
 	}
+	priorPolicy := v.Bot.Execution.Trust
 	old := workRecipient(v.Bot)
+	prior := policyDigest(v.Bot.Execution)
 	b := &v.Bot
 	b.HostModel = r.HostModel
 	if r.Binding != nil {
@@ -149,7 +154,10 @@ func (s *Service) PreviewBotExecution(r ExecutionChange) (ExecutionPreview, erro
 	if e = s.resolveBinding(b); e != nil {
 		return ExecutionPreview{}, e
 	}
-	needsScope := old != workRecipient(*b)
+	if e = s.preparePolicy(&v, r); e != nil {
+		return ExecutionPreview{}, e
+	}
+	needsScope := old != workRecipient(*b) || priorPolicy != b.Execution.Trust || prior != policyDigest(b.Execution)
 	if v.Scope != nil {
 		pref, err := s.Preferences()
 		if err != nil {
@@ -174,6 +182,9 @@ func (s *Service) ApplyBotExecution(r ExecutionChange) (ProjectBot, error) {
 	out, e := s.PreviewBotExecution(r)
 	if e != nil {
 		return ProjectBot{}, e
+	}
+	if out.TrustKey != r.TrustKey {
+		return ProjectBot{}, errors.New("请先核对项目并确认自主执行权限")
 	}
 	b := out.Bot
 	s.mu.Lock()
@@ -222,6 +233,7 @@ func (s *Service) ApplyBotExecution(r ExecutionChange) (ProjectBot, error) {
 	if e = tx.Commit(); e != nil {
 		return ProjectBot{}, e
 	}
+	s.stopOldWorkers(b)
 	_ = s.db.QueryRow("SELECT board FROM bot_boards WHERE bot=?", b.ID).Scan(&b.BoardID)
 	s.wake()
 	return b, nil

@@ -154,20 +154,23 @@ func (s *Service) botBoard(board, selected string, details bool) (BotBoardView, 
 	if e = rows.Err(); e != nil {
 		return v, e
 	}
-	goals, e := s.db.Query("SELECT batch,task,data FROM bot_tickets WHERE bot=(SELECT bot FROM bot_boards WHERE board=?)", board)
+	goals, e := s.db.Query("SELECT g.batch,g.task,g.data,COALESCE(json_extract(b.data,'$.Tasks[0].Review.MR'),'') FROM bot_tickets g LEFT JOIN bot_batches b ON b.id=g.batch AND json_extract(b.data,'$.Tasks[0].ID')=g.task WHERE g.bot=(SELECT bot FROM bot_boards WHERE board=?)", board)
 	if e != nil {
 		return v, e
 	}
+	published := map[[2]string]bool{}
 	tickets := map[[2]string]Ticket{}
 	for goals.Next() {
 		var b, id string
 		var raw []byte
 		var info Ticket
-		if goals.Scan(&b, &id, &raw) != nil || json.Unmarshal(raw, &info) != nil {
+		var mr string
+		if goals.Scan(&b, &id, &raw, &mr) != nil || json.Unmarshal(raw, &info) != nil {
 			goals.Close()
 			return v, unavailable
 		}
 		tickets[[2]string{b, id}] = info
+		published[[2]string{b, id}] = mr != ""
 	}
 	if e = goals.Err(); e != nil {
 		return v, e
@@ -213,6 +216,15 @@ func (s *Service) botBoard(board, selected string, details bool) (BotBoardView, 
 	projectCard := func(a *session, c BoardCard) BoardCard {
 		if info, ok := tickets[[2]string{a.BatchID, a.TaskID}]; ok {
 			c.Outcome = &info
+			if published[[2]string{a.BatchID, a.TaskID}] && a.ExecutionID == "" && a.WorkerReview != nil && a.WorkerReview.Delivery == "checking" {
+				c.Phase, c.Summary, c.Group = "已创建 MR", "平台已核实 MR", "done"
+				if info.Goal == "merge" && info.State == "completed" {
+					c.Phase, c.Summary = "已合并", "平台已确认合入"
+				}
+				if info.State == "stopped" {
+					c.Phase, c.Summary = "已停止", info.Waiting
+				}
+			}
 			if info.State == "open" && info.Waiting != "" && c.Group == "done" {
 				c.Group = "wait"
 				c.Summary = info.Waiting

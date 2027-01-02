@@ -154,7 +154,7 @@ func openController(ctx context.Context, n *nativeTurn, names []string) (*exec.C
 	if err := prepareOpenHost(n); err != nil {
 		return nil, err
 	}
-	return openPolicyCommand(ctx, n.program, n.root, n.version, false, names...)
+	return openPolicyCommand(ctx, n.program, n.root, n.version, names...)
 }
 func dshController(ctx context.Context, n *nativeTurn, _ []string) (*exec.Cmd, error) {
 	return dshCommand(ctx, n.program, n.root)

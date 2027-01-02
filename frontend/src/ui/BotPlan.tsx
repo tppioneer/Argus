@@ -447,8 +447,8 @@ export function BotPlan({
                       ' 条待核对'
                     : task.Sources.length +
                       ' 条 · ' +
-                      (task.Review?.Pending === 'test'
-                        ? '正在补验'
+                      (task.Review?.Pending === 'observe'
+                        ? '正在核实执行结果'
                         : task.Review?.Pending === 'git'
                           ? '正在交付'
                           : task.Stage || labels[task.State] || task.State)}
@@ -597,18 +597,24 @@ export function BotPlan({
                 </div>
               ))}
             </dl>
-            {!!task.Evidence?.length && (
+            {(!!task.Evidence?.length || task.Review?.Native) && (
               <details>
                 <summary>
-                  执行证据 · {task.Evidence.length} 条{task.Review && ` · v${task.Review.Version}`}
-                  {task.Review?.Pending === 'test'
-                    ? ' · 正在补验'
+                  执行证据 · {task.Evidence?.length ?? 0} 条
+                  {task.Review && ` · v${task.Review.Version}`}
+                  {task.Review?.Pending === 'observe'
+                    ? ' · 正在核实执行结果'
                     : task.Review?.Pending === 'git'
                       ? ' · 正在交付'
                       : ''}
                 </summary>
                 {task.Review && (
                   <>
+                    {task.Review.Native && (
+                      <p>
+                        {task.Review.Effective} · {task.Review.MCP} · {task.Review.EvidenceSource}
+                      </p>
+                    )}
                     {!!task.Review.Attempts?.length && (
                       <p>自动补验 {task.Review.Attempts.length} 次</p>
                     )}
@@ -616,15 +622,24 @@ export function BotPlan({
                     {!!task.Review.Commit && (
                       <p>
                         提交 {task.Review.Commit.slice(0, 12)}{' '}
-                        {task.Review.Push && ' · origin/' + task.Review.Push} {task.Review.MR}
+                        {task.Review.Push &&
+                          ' · origin/' + (task.Review.Native ? task.Branch : task.Review.Push)}{' '}
+                        {task.Review.MR}
                       </p>
                     )}
                   </>
                 )}
-                {task.Evidence.map((fact, i) => (
+                {task.Evidence?.map((fact, i) => (
                   <p key={i}>
-                    {fact.Tool} · {fact.Path || fact.Check || '项目检索'}
-                    {fact.Tool === 'repo_test' &&
+                    {(
+                      {
+                        native_check: '原生验证',
+                        native_edit: '文件修改',
+                        native_change: '工作树差异',
+                      } as Record<string, string>
+                    )[fact.Tool] || '历史记录'}{' '}
+                    · {fact.Path || fact.Check || '项目检索'}
+                    {fact.Tool === 'native_check' &&
                       (fact.Exit < 0 ? ' · 未执行' : ' · 退出码 ' + fact.Exit)}
                   </p>
                 ))}
@@ -732,11 +747,9 @@ export function BotPlan({
             )}
             {b.Contract === 1 && (
               <small>
-                按执行者实际能力检索项目源码。
-                {items.some((t) => selected(t) === 'agy') &&
-                  'Antigravity 仅分析，仓库工具需本机核实。'}
-                {mode !== 'read' && '可写任务各用独立工作树。'}静态检查不代表测试通过。
-                {mode !== 'read' && '项目测试仅使用本地已有的隔离容器。'}
+                {mode === 'read'
+                  ? '只读读仓需要原生权限支持。仅分析材料时使用提供的内容。'
+                  : '子 Agent 各用独立工作树，自行修改、验证并按授权范围交付。'}
               </small>
             )}
             {automatic && (

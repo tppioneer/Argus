@@ -25,7 +25,7 @@ func (c *workCheck) claim(tx *sql.Tx, f workFact) (bool, error) {
 		b.Baseline, b.Target = head, w.Branch
 		b.Mode, t.Mode = "verify", "verify"
 		t.Checks = []string{"复现并修复原问题，在隔离目录运行项目验证并报告结果"}
-		t.Requirement = "独立工作树内完成修复与验证。禁止访问外部服务、提交或创建 MR，交付由宿主核验。"
+		t.Requirement = "独立工作树内完成修复与验证。禁止访问外部服务、提交或创建 MR。"
 	}
 	if f.Mode == "mr" && w.Level == "mr" {
 		origin, _ := remoteInfo(c.Project.Directory)
@@ -33,6 +33,7 @@ func (c *workCheck) claim(tx *sql.Tx, f workFact) (bool, error) {
 			return false, stale
 		}
 		b.Mode, t.Mode, b.Origin = "mr", "mr", origin
+		t.Requirement = "独立工作树内完成修复、验证并提交到工作分支，创建 MR 后返回链接，不合并。"
 	}
 	b.grantTask(&t, []string{t.ID}, "check", ref)
 	b.Tasks = []Task{t}

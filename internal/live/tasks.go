@@ -521,7 +521,7 @@ func (a *session) finishTask(tx *sql.Tx) error {
 			x := a.Changes[len(a.Changes)-1]
 			t.Summary = "测试通过 · " + x.Path + "\n" + x.Summary
 			t.Review = &WorkerReview{Edited: true, Version: 1, Result: result, Validation: "passed", Delivery: "none"}
-			t.requestDelivery()
+
 		}
 		if outcome == "completed" {
 			for j := len(a.Items) - 1; j >= 0; j-- {

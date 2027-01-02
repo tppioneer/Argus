@@ -2,24 +2,21 @@ package live
 
 import (
 	"context"
-	"crypto/subtle"
+
 	"encoding/json"
 	"errors"
-	"net"
-	"net/http"
+
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"sync"
-	"time"
 )
 
 func openV2(version string) bool {
 	return strings.HasPrefix(strings.TrimPrefix(version, "opencode v"), "2.")
 }
 
-func openPolicyCommand(ctx context.Context, path, root, version string, worker bool, hostTools ...string) (*exec.Cmd, error) {
+func openPolicyCommand(ctx context.Context, path, root, version string, hostTools ...string) (*exec.Cmd, error) {
 	if !openV2(version) {
 		cmd := openACPCommand(ctx, path, root)
 		if len(hostTools) > 0 {
@@ -29,17 +26,11 @@ func openPolicyCommand(ctx context.Context, path, root, version string, worker b
 			}
 			cmd.Env[len(cmd.Env)-1] = "OPENCODE_CONFIG_CONTENT=" + string(encode(object{"permission": perm, "mcp": object{}, "share": "disabled", "autoupdate": false}))
 		}
-		if worker {
-			cmd.Env[len(cmd.Env)-1] = `OPENCODE_CONFIG_CONTENT={"permission":{"*":"deny","bash":"deny","task":"deny","external_directory":"deny","argus_repo_*":"allow"},"mcp":{},"share":"disabled","autoupdate":false}`
-		}
 		return cmd, nil
 	}
 	rules := []object{}
 	for _, name := range []string{"*", "shell", "subagent", "external_directory"} {
 		rules = append(rules, object{"action": name, "resource": "*", "effect": "deny"})
-	}
-	if worker {
-		rules = append(rules, object{"action": "argus_repo_*", "resource": "*", "effect": "allow"})
 	}
 	for _, name := range hostTools {
 		rules = append(rules, object{"action": "argus_" + name, "resource": "*", "effect": "allow"})
@@ -100,43 +91,4 @@ func openPolicyCommand(ctx context.Context, path, root, version string, worker b
 		return nil, issue
 	}
 	return command("acp"), nil
-}
-
-// A credential is minted per ACP turn and never stored in the repo, a task
-// or the model prompt. Calls are serialized and re-bound to the current run.
-func (s *Service) workerEndpoint(ctx context.Context, a *session, n *nativeTurn) (object, func(), error) {
-	ln, e := net.Listen("tcp4", "127.0.0.1:0")
-	if e != nil {
-		return nil, nil, e
-	}
-	token := "Bearer " + uid() + uid()
-	tools := map[string]object{}
-	for _, v := range workerTools(n.write) {
-		delete(v, "type")
-		tools[v["name"].(string)] = v
-	}
-	var calls sync.Mutex
-	invoke := func(name string, raw json.RawMessage) (object, error) {
-		var args repoRequest
-		if tools[name] == nil || json.Unmarshal(raw, &args) != nil {
-			return nil, stale
-		}
-		s.mu.Lock()
-		thread := a.Thread
-		s.mu.Unlock()
-		return s.executeWorkerTool(ctx, a, nil, n.agent, n.identity, thread, n.turn, uid(), name, args)
-	}
-	srv := &http.Server{ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 10 * time.Second, IdleTimeout: 15 * time.Second, Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if ctx.Err() != nil || r.Host != ln.Addr().String() || r.URL.RequestURI() != "/mcp" || r.Header.Get("Origin") != "" || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte(token)) != 1 {
-			http.NotFound(w, r)
-			return
-		}
-		if r.Method != "POST" {
-			w.WriteHeader(405)
-			return
-		}
-		serveTools(w, r, tools, &calls, invoke)
-	})}
-	go srv.Serve(ln)
-	return object{"type": "http", "name": "argus", "url": "http://" + ln.Addr().String() + "/mcp", "headers": []object{{"name": "Authorization", "value": token}}}, func() { srv.Close(); calls.Lock(); calls.Unlock() }, nil
 }

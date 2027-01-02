@@ -3,7 +3,7 @@ package live
 import (
 	"errors"
 	"fmt"
-	"io"
+
 	"net/url"
 	"os"
 	"path/filepath"
@@ -108,6 +108,10 @@ func (s *Service) GitPreview(id string) (GitScope, error) {
 func (s *Service) gitScope(a *session) (GitScope, []gitFile) {
 	dir := a.writeDir()
 	row := GitScope{Session: a.ID, Directory: dir, Last: a.Ship, Branch: branch(dir)}
+	if a.TaskID != "" {
+		row.Reason = "Bot 交付由子 Agent 在原任务内执行"
+		return row, nil
+	}
 	if _, e := s.bind(a.ProjectID, a.Directory); e != nil || !a.validTree() || !validBranch(row.Branch) || a.Imported || a.Archived || a.Planner {
 		row.Reason = "需要已登记项目的可用 Git 分支"
 		return row, nil
@@ -149,12 +153,6 @@ func (s *Service) gitScope(a *session) (GitScope, []gitFile) {
 		}
 		files = append(files, gitFile{path, x.After})
 	}
-	if len(a.WorkerFacts) > 0 && a.Workspace != "" {
-		if owned, _ := workerFiles(dir, a.WorkerFacts); len(owned) > 0 {
-			files = owned
-			row.Verified = true
-		}
-	}
 	row.Owned = len(files)
 	if a.Ship != nil && (a.Ship.Stage == "unknown" || a.Ship.Stage == "reconcile") {
 		row.Reason = "请先核对上次交付结果"
@@ -169,25 +167,7 @@ func (s *Service) gitScope(a *session) (GitScope, []gitFile) {
 	if len(files) == 0 && !canContinue(row) {
 		row.Reason = "没有可归属的已验证改动"
 	}
-	var taskScope any
-	if a.TaskID != "" {
-		b, e := batchFrom(s.db, a.BatchID)
-		if e != nil {
-			row.Reason = "请核对任务来源"
-			return row, nil
-		}
-		for _, t := range b.Tasks {
-			if t.ID == a.TaskID && t.SessionID == a.ID {
-				taskScope = []any{t.ID, t.Sources, t.ScopeRevision, t.Mode, t.ResultID}
-				break
-			}
-		}
-		if taskScope == nil {
-			row.Reason = "任务已转交，请返回原批次"
-			return row, nil
-		}
-	}
-	row.Token = digest(encode([]any{a.ID, a.seq, taskScope, row.Head, row.Origin, row.Branch, status, fileSet(files)}))
+	row.Token = digest(encode([]any{a.ID, a.seq, row.Head, row.Origin, row.Branch, status, fileSet(files)}))
 	return row, files
 }
 func normalizeSource(text string) string {
@@ -212,36 +192,14 @@ func (s *Service) beginGit(a *session, req GitRequest) error {
 	if row.Token == "" || row.Token != req.Token || !validPlan(row.Branch, p) || a.shipping() {
 		return stale
 	}
-	if a.TaskID != "" {
-		b, e := batchFrom(s.db, a.BatchID)
-		if e != nil {
-			return e
-		}
-		i := slices.IndexFunc(b.Tasks, func(t Task) bool {
-			return t.SessionID == a.ID && t.ID == a.TaskID && t.Branch == row.Branch && !t.pending() && t.ResultID != "" && t.Attempt != "" && t.State == "verified" && (t.Mode == "verify" || automatic(t.Mode))
-		})
-		if i >= 0 && b.Contract == 1 && automatic(b.Tasks[i].Mode) {
-			t := b.Tasks[i]
-			if t.Continuation != "" {
-				return stale
-			}
-			if !b.permits(t) || b.State == "paused" || p.Method != t.Mode || p.Target != t.Mandate.Target || p.Sync != t.Mandate.SyncTarget || p.Method != "commit" && row.Origin != t.Mandate.Origin {
-				return stale
-			}
-		}
-		if i < 0 || req.SaveOnly {
-			return stale
-		}
-	} else {
-		if p.Method == "commit" {
-			return stale
-		}
-		if req.SaveOnly {
-			a.SubmitPlan = &p
-			a.SavedBranch = row.Branch
-			a.SavedOrigin = row.Origin
-			return s.commit(a, nil)
-		}
+	if p.Method == "commit" {
+		return stale
+	}
+	if req.SaveOnly {
+		a.SubmitPlan = &p
+		a.SavedBranch = row.Branch
+		a.SavedOrigin = row.Origin
+		return s.commit(a, nil)
 	}
 	if row.Reason != "" {
 		return errors.New(row.Reason)
@@ -253,13 +211,6 @@ func (s *Service) beginGit(a *session, req GitRequest) error {
 		return errors.New("同步需要独立的干净基线，已保留工作区")
 	}
 	r := GitReceipt{Files: fileSet(files), Plan: p, Execution: uid(), Branch: row.Branch, Head: row.Head, Origin: row.Origin, Stage: "prompt"}
-	if len(a.WorkerFacts) > 0 && len(files) > 0 {
-		owned, f := workerFiles(row.Directory, a.WorkerFacts)
-		if len(owned) == 0 || fileSet(owned) != r.Files {
-			return stale
-		}
-		r.Verification = &f
-	}
 	if len(files) == 0 {
 		if !canContinue(row) || p.Method == "commit" || p.Sync {
 			return stale
@@ -271,11 +222,9 @@ func (s *Service) beginGit(a *session, req GitRequest) error {
 			return errors.New("已完成推送，请检查分支回执")
 		}
 	}
-	if a.TaskID == "" {
-		a.SubmitPlan = &p
-		a.SavedBranch = row.Branch
-		a.SavedOrigin = row.Origin
-	}
+	a.SubmitPlan = &p
+	a.SavedBranch = row.Branch
+	a.SavedOrigin = row.Origin
 	if a.Ship != nil {
 		a.Deliveries = append(a.Deliveries, *a.Ship)
 	}
@@ -312,13 +261,8 @@ func (s *Service) finishPrompt(a *session, state string) {
 	row, files := s.gitScope(a)
 	a.Ship = &r
 	if a.TaskID != "" {
-		b, err := batchFrom(s.db, a.BatchID)
-		if err != nil || b.State == "paused" || !slices.ContainsFunc(b.Tasks, func(t Task) bool {
-			return t.ID == a.TaskID && t.SessionID == a.ID && t.State == "verified" && !t.pending() && b.permits(t)
-		}) {
-			s.finishDelivery(a, r, "stopped", "当前任务已暂停或范围变化")
-			return
-		}
+		s.finishDelivery(a, r, "stopped", "旧任务交付请先核对执行结果")
+		return
 	}
 	if fileSet(files) != r.Files || row.Branch != r.Branch || row.Head != r.Head || row.Origin != r.Origin || len(files) == 0 && r.Commit == "" || r.Plan.Sync && row.Count != len(files) {
 		s.finishDelivery(a, r, "stopped", "仓库或改动已变化，请重新核对")
@@ -373,7 +317,7 @@ func (s *Service) finishDelivery(a *session, r GitReceipt, stage, note string) {
 	r.Stage = stage
 	r.Note = note
 	a.Ship = &r
-	s.endReview(a, r)
+
 	if a.State == "delivering" {
 		if a.link == nil && !a.canPropose() {
 			a.State = "offline"
@@ -428,32 +372,11 @@ func deliverGitChecked(dir string, r *GitReceipt, message string, files []gitFil
 		if !current() {
 			return "stopped", "分支已变化"
 		}
-		if f := r.Verification; f != nil {
-			if r.Plan.Sync {
-				if !verifyDelivery(dir, f) {
-					return "stopped", "同步后的项目未通过复测"
-				}
-			} else if hash, err := projectTar(dir, io.Discard); err != nil || hash != f.Snapshot {
-				return "stopped", "验证后的项目已变化"
-			}
-		}
-		parent := head()
 		args := []string{"commit", "--only", "-m", message, "--"}
 		for _, f := range files {
 			data, e := os.ReadFile(filepath.Join(dir, f.path))
-			if r.Verification != nil && os.IsNotExist(e) && f.content == "" {
-				if _, err := git("ls-files", "--error-unmatch", "--", f.path); err != nil {
-					return "stopped", "未能确认原文件"
-				}
-			} else if e != nil || string(data) != f.content {
+			if e != nil || string(data) != f.content {
 				return "stopped", "内容已变化，请重新验证"
-			}
-			if r.Verification != nil && e == nil {
-				if _, err := git("ls-files", "--error-unmatch", "--", f.path); err != nil {
-					if _, err = git("add", "--intent-to-add", "--", f.path); err != nil {
-						return "stopped", "无法登记新文件"
-					}
-				}
 			}
 			args = append(args, f.path)
 		}
@@ -461,9 +384,6 @@ func deliverGitChecked(dir string, r *GitReceipt, message string, files []gitFil
 			return "stopped", "未取得提交，请核对 Git 配置和预检结果"
 		}
 		r.Commit = head()
-		if r.Verification != nil && !confirmedWorkerTree(dir, parent, r, files) {
-			return "reconcile", "提交内容需重新核实，未推送"
-		}
 		if r.Commit == "" || !save(*r) {
 			return "unknown", "请核对本地提交"
 		}
@@ -521,33 +441,6 @@ func deliverGitChecked(dir string, r *GitReceipt, message string, files []gitFil
 		return "unknown", "已推送，未识别 MR 标识，请核对"
 	}
 	return "done", "MR 已创建，等待人工合并"
-}
-
-func (s *Service) authorizedDelivery(a *session) {
-	b, e := batchFrom(s.db, a.BatchID)
-	if e != nil || !s.claimValid(b) || b.State == "paused" || !automatic(b.Mode) || b.Authorization == "" || b.Baseline == "" {
-		return
-	}
-	for _, t := range b.Tasks {
-		if !b.permits(t) || !t.satisfied() || t.Integrated || t.SessionID != a.ID || t.pending() || t.Mode != b.Mode || t.State != "verified" || t.Branch != a.TaskBranch {
-			continue
-		}
-		row, _ := s.gitScope(a)
-		plan := GitPlan{Method: b.Mode, Target: b.Target, Sync: b.SyncTarget}
-		if b.Mode == "push" {
-			plan.Target = t.Branch
-		}
-		if b.Mode != "commit" && row.Origin != b.Origin || row.Head != b.Baseline || row.Branch != t.Branch || row.Reason != "" || row.Owned == 0 {
-			a.Notice = "验证已完成，请在批次中重新核对交付范围"
-			s.commit(a, nil)
-			return
-		}
-		if err := s.beginGit(a, GitRequest{Session: a.ID, Token: row.Token, Plan: plan}); err != nil {
-			a.Notice = err.Error()
-			s.commit(a, nil)
-		}
-		return
-	}
 }
 
 func (s *Service) GitPrompt(branch string, p GitPlan) (string, error) {

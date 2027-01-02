@@ -98,7 +98,7 @@ ZCode 4.2.0 在原独立协议中通过 session/create、session/resume 分别�
 
 ### 受控联验 · Windows 版本 0.6.0.155 对应源码
 
-[主流程用例](../internal/live/portfolio_test.go) 在 Linux 以 Codex App Server 和 DSH ACP 两个真实 CLI 驱动。使用固定的十项分工输入、临时仓库、空白专用配置、独立 SQLite、隔离 Linux 容器和本机裸仓库。两个供应端的首次请求互相等待，以确认实际重叠。模型内容和企业 `git mr` 回执由本机模拟。样本仅验证任务链路，未测在线模型的决策质量。
+[主流程用例](https://github.com/tppioneer/Argus/blob/c70403a96a841871273e7199543bdb76ce506c5f/internal/live/portfolio_test.go) 在 Linux 以 Codex App Server 和 DSH ACP 两个真实 CLI 驱动。使用固定的十项分工输入、临时仓库、空白专用配置、独立 SQLite、隔离 Linux 容器和本机裸仓库。两个供应端的首次请求互相等待，以确认实际重叠。模型内容和企业 `git mr` 回执由本机模拟。样本仅验证任务链路，未测在线模型的决策质量。
 
 以一次授权开始计时，单位为秒。两轮与其他构建同机运行，耗时不作版本性能对比。
 

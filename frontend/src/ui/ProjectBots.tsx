@@ -147,7 +147,8 @@ export function ProjectBots(props: Props) {
   const [role, tab] = useState<'Host' | 'Worker'>('Host')
   const [drafts] = useState(() => new Map<string, string>())
   const [confirmConfig, confirmChange] = useState<{
-    scope: Scope
+    scope?: Scope
+    trust?: ProjectBot
     request: Record<string, unknown>
   }>()
   const [taskId, showTask] = useState('')
@@ -655,11 +656,20 @@ export function ProjectBots(props: Props) {
         Binding: next.Binding,
         Pools: next.WorkerPools,
         Limit: next.Limit,
+        Execution: next.Execution,
       }
-      if (!confirmed && activeWork) {
-        const { Scope } = await host<{ Scope?: Scope }>('PreviewBotExecution', request)
-        if (Scope) {
-          confirmChange({ scope: Scope, request: { ...request, PreviewKey: Scope.Key } })
+      if (!confirmed && (activeWork || next.Execution || bot.Execution?.Autonomous)) {
+        const { Scope, TrustKey, Bot } = await host<{
+          Scope?: Scope
+          TrustKey?: string
+          Bot: ProjectBot
+        }>('PreviewBotExecution', request)
+        if (Scope || TrustKey) {
+          confirmChange({
+            scope: Scope,
+            trust: TrustKey ? Bot : undefined,
+            request: { ...request, TrustKey, PreviewKey: Scope?.Key },
+          })
           return
         }
       }
@@ -670,7 +680,7 @@ export function ProjectBots(props: Props) {
       setFeedback(
         updated.HostModel !== bot.HostModel
           ? '主控模型已更新，本 Bot 下次调用生效。'
-          : '已保存执行配置，已派发任务保持不变。',
+          : '已保存执行配置，权限变更时请核对在途任务。',
       )
       window.setTimeout(() => setFeedback(''), 3800)
       if (activeWork) updateWork(await host<Work>('BotWork', updated.ID))
@@ -1618,7 +1628,25 @@ export function ProjectBots(props: Props) {
             <br />
             下方为变更后的范围。现有任务不改派，超出新范围的后续操作需要重新核对。
           </div>
-          <ScopeCard scope={confirmConfig.scope} project={project?.Name ?? ''} />
+          {confirmConfig.trust && (
+            <div className="exec-prior exec-trust">
+              <b>确认信任此项目并开启自主执行</b>
+              <p>
+                {project?.Directory} ·{' '}
+                {
+                  agentNames[
+                    confirmConfig.trust.Binding?.Agent || confirmConfig.trust.HostAgent || 'codex'
+                  ]
+                }
+              </p>
+              <p>{confirmConfig.trust.Binding?.Program || confirmConfig.trust.Program}</p>子 Agent
+              可自动执行命令，可能访问工作区外文件、网络和本机凭据。Worktree 只隔离项目改动。Git
+              交付仍按任务授权，完全权限下需依靠账号和服务端保护限制实际操作。
+            </div>
+          )}
+          {confirmConfig.scope && (
+            <ScopeCard scope={confirmConfig.scope} project={project?.Name ?? ''} />
+          )}
           {error && <p role="alert">{error}</p>}
           <div className="review-actions">
             <button disabled={busy} onClick={() => confirmChange(undefined)}>

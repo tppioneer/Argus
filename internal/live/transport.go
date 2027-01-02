@@ -73,7 +73,7 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 		s.mu.Unlock()
 	}
 	cmd := codexServer(ctx, program, dir)
-	if a.materialAnalysis && a.Thread == "" {
+	if a.MaterialAnalysis {
 		cmd.Args = append(cmd.Args, "-c", "project_doc_max_bytes=0", "-c", "features.memories=false", "-c", "features.js_repl=false", "-c", "features.tool_search=false", "-c", "features.view_image=false")
 	} else if !a.restrictedContext() {
 		cmd = agentCommand(ctx, program, "app-server", "--listen", "stdio://")
@@ -141,26 +141,6 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 			}
 		}
 	}()
-	tools := make(chan frame, 8)
-	if a.WorkerAccess != "" {
-		s.wg.Add(1)
-		go func() {
-			defer s.wg.Done()
-			for {
-				select {
-				case <-ctx.Done():
-					return
-				case f := <-tools:
-					response := s.workerCall(ctx, a, l, f)
-					select {
-					case <-ctx.Done():
-						return
-					case l.out <- response:
-					}
-				}
-			}
-		}()
-	}
 	queries := map[string]*readQuery{}
 	var grouping codexGroupStart
 	pending := map[string]waiting{}
@@ -245,15 +225,6 @@ func (s *Service) run(ctx context.Context, a *session, l *link, program, dir str
 			}
 			var request waiting
 			var c action
-			if f.Method == "item/tool/call" && len(f.ID) > 0 && a.WorkerAccess != "" {
-				select {
-				case tools <- f:
-				default:
-					reason = "子会话工具队列繁忙，请核对任务"
-					return
-				}
-				continue
-			}
 			if f.Method != "" && len(f.ID) > 0 && f.Method != "item/tool/requestUserInput" && !isApproval(f.Method) {
 				reason = "收到未支持的 Codex 授权或提问，已停止连接，未代为确认"
 				return

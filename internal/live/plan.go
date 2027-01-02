@@ -18,9 +18,10 @@ CREATE TABLE bot_revisions(batch TEXT NOT NULL REFERENCES bot_batches(id),revisi
 `
 
 type Task struct {
-	Goal                                                  *TaskGoal    `json:",omitempty"`
-	Outcome                                               *GoalOutcome `json:",omitempty"`
-	Supplement                                            string       `json:",omitempty"`
+	Capabilities                                          *WorkerCapabilities `json:",omitempty"`
+	Goal                                                  *TaskGoal           `json:",omitempty"`
+	Outcome                                               *GoalOutcome        `json:",omitempty"`
+	Supplement                                            string              `json:",omitempty"`
 	CanTransfer                                           bool
 	Once                                                  *WorkerProposal `json:",omitempty"`
 	Handoff                                               *TaskTransfer   `json:",omitempty"`

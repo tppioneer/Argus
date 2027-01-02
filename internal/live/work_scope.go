@@ -161,7 +161,11 @@ func workRecipient(b ProjectBot) string {
 	if len(b.WorkerPools) == 0 {
 		b.WorkerPools = nil
 	}
-	return digest(encode([]any{b.Program, b.hostID(), b.HostModel, b.Binding, b.WorkerPools}))
+	parts := []any{b.Program, b.hostID(), b.HostModel, b.Binding, b.WorkerPools}
+	if policyDigest(b.Execution) != policyDigest(ExecutionPolicy{}) {
+		parts = append(parts, policyDigest(b.Execution))
+	}
+	return digest(encode(parts))
 }
 
 func workView(db dbReader, bot string) (WorkView, error) {

@@ -80,6 +80,9 @@ func (a *session) proposedChange(path, execution, command string) (Change, error
 }
 
 func (a *session) writeDir() string {
+	if a.MaterialAnalysis && a.MaterialRoot != "" {
+		return a.MaterialRoot
+	}
 	if a.Workspace != "" {
 		return a.Workspace
 	}

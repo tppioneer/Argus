@@ -550,7 +550,7 @@ function ClaimCard({
   const stage = currentStage()
   const edits = new Set(
     task.Evidence?.filter(
-      (e) => e.ExecutionID === task.ExecutionID && e.Tool === 'repo_edit' && e.Path,
+      (e) => e.ExecutionID === task.ExecutionID && e.Tool === 'native_change' && e.Path,
     ).map((e) => e.Path),
   )
   const metadata = [project, batch.Target, agentNames[task.Agent] || task.Agent]

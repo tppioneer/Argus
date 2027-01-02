@@ -56,6 +56,18 @@ func goalSchema() object {
 
 // A positive semantic assessment cannot replace a missing engineering receipt.
 func (t Task) proofGap() string {
+	if v := t.Review; v != nil && v.Result == t.ResultID && v.Native {
+		if automatic(t.Mode) && v.Delivery != "done" {
+			return "交付待核对，禁止重发"
+		}
+		if v.Validation == "failed" {
+			return "验证命令未通过"
+		}
+		if !v.Edited && t.Mode != "read" {
+			return "未能核实本轮实际修改"
+		}
+		return ""
+	}
 	if v := t.Review; v != nil && v.Result == t.ResultID && v.Edited && v.Validation != "passed" {
 		return "缺少最终改动的测试通过记录"
 	}
@@ -111,15 +123,15 @@ func (t Task) verdict() string {
 	return ""
 }
 func (t Task) satisfied() bool { return t.verdict() == "met" || t.verdict() == "noted" }
-func (t Task) awaitingGoal() bool {
-	return t.Review != nil && t.Review.Result == t.ResultID && t.Review.Delivery == "awaiting_review"
-}
 
 // An automatic supplement never inherits authority from a different attempt.
 // Material and ordinary follow-up rounds remain read-only. A write round
 // must already own a current, unshipped workspace and its original tools.
 func (t Task) maySupplement() bool {
 	if t.verdict() != "missing" || t.Supplement == t.goalKey() || !canExplain(t) || t.transferring() || t.Continuation != "" || t.pending() {
+		return false
+	}
+	if automatic(t.Mode) {
 		return false
 	}
 	if t.Mode == "read" {
@@ -149,15 +161,12 @@ func (w *synthesis) apply(b *Batch) {
 			if t.State == "analyzed" && t.Mode == "read" {
 				t.State = reviewState
 			}
-			if t.awaitingGoal() {
-				t.Review.Delivery = "held"
-			}
+
 		}
 		if b.State != "running" && b.State != "done" || !b.permits(*t) || t.Attempt != b.attempt(*t) {
 			continue
 		}
-		supplement := t.maySupplement()
-		if supplement || t.awaitingGoal() && t.satisfied() {
+		if t.maySupplement() {
 			w.actions = append(w.actions, goalAction{b.ID, t.ID, t.ResultID, w.key})
 		}
 	}
@@ -202,20 +211,7 @@ func (s *Service) nextGoalAction() (Command, bool) {
 			a := s.sessions[t.SessionID]
 			if a == nil || a.State != "ready" || a.Thread == "" || a.Paused || a.Archived || a.waiting() || a.ExecutionID != "" || a.TaskID != t.ID || a.BatchID != b.ID || a.Program != t.Program || len(a.Queue) != 0 || a.shipping() || a.PendingNative {
 				b.Notice = "原线程不可用，请核对复核建议。未自动执行"
-				if t.awaitingGoal() {
-					t.Review.Delivery = "held"
-					b.settle()
-				}
 				_ = s.saveBatch(&b)
-				break
-			}
-			if t.awaitingGoal() && t.satisfied() && t.State == "verified" && t.Review.Validation == "passed" && t.matchesWorker(a) && automatic(t.Mode) && !t.Integrated {
-				t.Review.Pending = "git"
-				t.Review.Delivery = "pending"
-				b.State = "running"
-				if s.saveBatch(&b) == nil {
-					s.advanceReview(a)
-				}
 				break
 			}
 			if t.maySupplement() && t.supplementScope(a) {

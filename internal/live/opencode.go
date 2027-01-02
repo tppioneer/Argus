@@ -110,7 +110,7 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			}
 			t := &batch.Tasks[batch.launch-1]
 			worker, path := batch.executor(*t)
-			if worker != info.Agent || path != info.Path || !batch.eligible(*t) || t.Mode != "read" && !(batch.Contract == 1 && info.Features.WorkerTools) && (!info.Features.Propose || !info.Features.Apply || !info.Features.Verify) {
+			if worker != info.Agent || path != info.Path || !batch.eligible(*t) || t.Mode != "read" && batch.Contract != 1 && (!info.Features.Propose || !info.Features.Apply || !info.Features.Verify) {
 				return "", stale
 			}
 			a.Workspace = t.Workspace
@@ -123,9 +123,8 @@ func (s *Service) openCommand(c Command, a *session, info agent.Installation, so
 			a.BatchID = batch.ID
 			a.TaskID = t.ID
 			s.bindBotGroup(a, batch)
-			if batch.Contract == 1 && info.Features.WorkerTools && !t.MaterialOnly {
-				a.WorkerAccess = t.Mandate.ID
-				a.WorkerWrite = t.Mode != "read" && t.Lease != nil && t.Lease.State == "ready"
+			if err := s.bindExecution(a, batch, t, info); err != nil {
+				return "", err
 			}
 			card, instruction = batch.workerInput(a, c.Text)
 			text = withTextFiles(referenceText(instruction, c.References), c.Files)

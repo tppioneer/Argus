@@ -10,7 +10,14 @@ export type BotToolService = {
   Tools: { Name: string; Title: string; Description: string }[]
 }
 export type WorkerBinding = { Agent: string; Program: string; Policy: string; Fixed: string }
+export type ExecutionPolicy = {
+  Autonomous: boolean
+  MCP: string
+  Instruction: string
+  Tools: BotTool[]
+}
 export type ProjectBot = {
+  Execution?: ExecutionPolicy
   Binding?: WorkerBinding
   NativeGroup?: boolean
   HostAgent?: string
@@ -97,6 +104,11 @@ export type BotTask = {
   }
   Stage?: string
   Review?: {
+    Native?: boolean
+    Effective?: string
+    MCP?: string
+    EvidenceSource?: string
+    ReportedMR?: string
     Edited?: boolean
     Version: number
     Result: string

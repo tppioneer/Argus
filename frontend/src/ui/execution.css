@@ -549,3 +549,49 @@ dialog:has(> .exec-modal) > header button:not(:hover) {
 .exec-confirm > small {
   margin-top: 18px;
 }
+.exec-native small,
+.exec-native details {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 20px;
+  margin-top: 5px;
+}
+.exec-native details {
+  margin: 12px 0;
+}
+.exec-native summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.exec-form .exec-native > .exec-count {
+  margin-top: 0;
+}
+.exec-native details .exec-count {
+  margin: 10px 0 4px;
+  justify-content: space-between;
+}
+.exec-native .dropdown {
+  max-width: min(56%, 230px);
+}
+.exec-native textarea {
+  width: 100%;
+  margin-top: 10px;
+  min-height: 66px;
+}
+.exec-native .exec-select-tools {
+  color: var(--accent);
+  padding: 6px 0;
+}
+.exec-native .pref-switch {
+  display: flex;
+  border: 0;
+  min-width: 39px;
+  padding: 3px;
+  gap: 0;
+  justify-content: flex-start;
+}
+.exec-trust {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}

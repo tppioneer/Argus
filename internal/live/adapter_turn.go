@@ -54,7 +54,7 @@ func inspectOpenACP(ctx context.Context, i agent.Installation) agent.Installatio
 		return i
 	}
 	defer os.RemoveAll(dir)
-	cmd, e := openPolicyCommand(ctx, i.Path, dir, i.Version, false)
+	cmd, e := openPolicyCommand(ctx, i.Path, dir, i.Version)
 	if e != nil {
 		i.Reason = e.Error()
 		return i
@@ -85,7 +85,7 @@ type nativeTurn struct {
 	nativeWorkspace                                     bool
 	private                                             bool
 	prior                                               []Item
-	botTask, worker, write                              bool
+	material, botTask, worker, write                    bool
 	version, turn                                       string
 	attempt                                             *resumeAttempt
 	cwd, namespace, expected                            string
@@ -99,7 +99,7 @@ type nativeTurn struct {
 }
 
 func (s *Service) startNative(a *session, text string, files []Attachment, attempt *resumeAttempt) {
-	n := nativeTurn{botTask: a.TaskID != "", controller: a.coordinator, effort: a.turnPreference(), nativeWorkspace: a.NativeWorkspace, attempt: attempt, worker: a.WorkerAccess != "" && !a.shipping() && a.change() == nil, write: a.WorkerWrite, version: a.Version, turn: a.Turn,
+	n := nativeTurn{material: a.MaterialAnalysis, botTask: a.TaskID != "", controller: a.coordinator, effort: a.turnPreference(), nativeWorkspace: a.NativeWorkspace, attempt: attempt, worker: a.WorkerAccess != "" && !a.shipping() && a.change() == nil, write: a.WorkerWrite, version: a.Version, turn: a.Turn,
 		cwd: a.writeDir(), namespace: a.Namespace, files: files, identity: a.ExecutionID,
 		thread: a.Thread, model: a.Model, program: a.Program, agent: a.Installation.Agent,
 		root: filepath.Join(filepath.Dir(s.directory), "sessions", a.ID),
@@ -124,6 +124,9 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 	ordinary := !a.Planner && a.TaskID == "" && a.BatchID == "" && a.WorkerAccess == "" && a.coordinator == nil && !a.shipping() && a.change() == nil
 	ctx, cancel := n.trace.turnContext(n.agent == "agy" && ordinary)
 	a.checkCancel = cancel
+	if n.worker {
+		n.access = a.workerMode()
+	}
 	if ordinary && allowsAccess(a.Installation, a.accessChoice) {
 		n.access = a.accessChoice
 	}
@@ -341,7 +344,7 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 		}
 	}
 	if n.agent == "agy" && n.access == "yolo" {
-		if n.worker || n.controller != nil {
+		if n.controller != nil || n.worker && !n.write {
 			return "", errAccessReceipt
 		}
 		access, e = agyYOLOAccess(ctx, cmd, n.program, s.connection != nil)
@@ -379,14 +382,6 @@ func (s *Service) speakACP(ctx context.Context, kill context.CancelFunc, a *sess
 			return "", stale
 		}
 		params["mcpServers"] = []object{m.server()}
-	}
-	if n.worker && h.AgentCapabilities.MCPCapabilities.HTTP {
-		server, closeTools, err := s.workerEndpoint(ctx, a, n)
-		if err != nil {
-			return "", err
-		}
-		defer closeTools()
-		params["mcpServers"] = []object{server}
 	}
 	if n.namespace != "" {
 		if !strings.EqualFold(h.AgentInfo.Name, spec.name) {

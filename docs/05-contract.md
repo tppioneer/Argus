@@ -1,5 +1,26 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+<a id="bne"></a>
+## BNE V2.1 · 子任务原生执行契约（.254 体验版）
+
+[.254 实施范围、运行截图与验证记录](evidence/bne-254/README.md) · 本地回放、云端账号与企业实机分项记录。
+
+[职责与分期](173-bot-native-execution.md) · [持久化](07-storage.md#bne)。下表说明契约语义。已有执行配置请求携带 Execution，预览返回 TrustKey，应用时回传。运行通道及有效权限以任务 Capabilities 和 Review 回执为准。
+
+| 契约位置 | 契约增量 | 宿主规则 |
+|---|---|---|
+| `GetBotExecution / PreviewBotExecution / ApplyBotExecution` | 在 `ExecutionChange` 与 `ExecutionPreview` 增加自主执行偏好、原生模式、MCP 策略、执行指令、信任范围摘要及分通道能力 | 复用 Revision、PolicyRevision、PreviewKey。预览不执行任务，保存时校验项目、执行者和用户确认的范围。有效状态由宿主返回 |
+| 能力描述 | 安装指纹、通道、角色、可用模式、问答、恢复、工具限制强度、依据与原因 | 区分已支持、待验证、不支持。能力变化重新预览。前端不传程序路径或密钥 |
+| 任务启动 | TaskMandate 引用、目标版本、任务与执行 ID、尝试、线程引用、工作区租约、有效策略、材料与交付对象引用 | 绑定当前尝试。已有 `read / verify / commit / push / mr` 含义见[验收设计](173-bot-native-execution.md)。权限值不修改目标 |
+| 原生事件 | 事件 ID、执行 ID、序号、类型、来源、时间、必要的脱敏摘要与证据引用 | 按执行归属去重，终态与用量分开。区分本轮用量与线程累计量 |
+| 结果投影 | 目标、执行状态、验证证据、提交、远端引用、MR、跟进状态、待决定事项、复核结论 | 区分执行者报告、协议观测、本地回查、远端回查。旧尝试仅作历史证据 |
+
+主控保留 `create_tasks`、`dispatch_tasks`、`get_task_status`、`get_task_result`、`continue_task`、`request_approval`、`wait_for_tasks` 等现有接口。下列增量仅向具备问答职责的主控回合暴露。复核回合继续只读。
+
+- `get_pending_requests` 返回当前 Bot 与来源对话中可代答的问题摘要、可选项及可引用的已确认事实。
+- `answer_task_question` 只提交 request 与 fact。任务、尝试、执行 ID、原生请求、修订号和可选事实由宿主绑定，回答值由宿主按引用还原。宿主根据原连接校验来源、类型、引用和有效状态。只响应一次，依据不足转用户。原生审批、授权请求和登录不得通过此接口应答。
+- 无阻塞式回调的自然语言问题由主控用原任务续聊。断线后先校验真实等待，不能构造请求、重发旧回复或将投递成功记作执行完成。
+
 ## INPUT-09 至 INPUT-11 · 输入框预测（.251–.253）
 
 Live 的 AgentPreferences.Prediction 和 Mock 的 DesktopSettings.prediction 具有 Enabled、Agent、Model、Route 四个字段。旧记录缺省关闭。Route 是宿主对调用路径、安装路径、提供商、地址、凭据引用名与模型的摘要。Mock 固定使用 mock。原生密钥及令牌不经前端。保存示例为 `{"Enabled":true,"Agent":"codex","Model":"gpt-5.4","Route":"<PredictionRoute 返回的 ID>"}`。

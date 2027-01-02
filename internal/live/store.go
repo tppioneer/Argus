@@ -56,23 +56,27 @@ type Session struct {
 	NativeWorkspace                                                                               bool             `json:",omitempty"`
 	ConnectionIssue                                                                               *ConnectionIssue `json:",omitempty"`
 	WorkerReview                                                                                  *WorkerReview    `json:",omitempty"`
-	WorkerAccess                                                                                  string           `json:",omitempty"`
-	WorkerWrite                                                                                   bool             `json:",omitempty"`
-	WorkerFacts                                                                                   []WorkerFact     `json:",omitempty"`
-	CodexProject                                                                                  string           `json:",omitempty"`
-	Activity                                                                                      int64            `json:",omitempty"`
-	Discussion                                                                                    string           `json:",omitempty"`
-	ModelChoice                                                                                   string           `json:",omitempty"`
-	PreviousModel                                                                                 *priorModel      `json:",omitempty"`
-	Namespace, Coverage                                                                           string           `json:",omitempty"`
-	Removed, SourceArchived, LocalArchived                                                        bool             `json:",omitempty"`
-	Detached                                                                                      bool             `json:",omitempty"`
-	ListOrder                                                                                     int64            `json:",omitempty"`
-	NativeState, NativeReason                                                                     string           `json:",omitempty"`
-	Automatic                                                                                     bool             `json:",omitempty"`
-	Isolated                                                                                      bool             `json:",omitempty"`
-	Pinned, History                                                                               bool             `json:",omitempty"`
-	ListProjectID                                                                                 string           `json:",omitempty"`
+	MaterialRoot                                                                                  string           `json:",omitempty"`
+	MaterialAnalysis                                                                              bool             `json:",omitempty"`
+	WorkerOwner, WorkerRevision                                                                   string
+	WorkerPolicy                                                                                  ExecutionPolicy
+	WorkerAccess                                                                                  string       `json:",omitempty"`
+	WorkerWrite                                                                                   bool         `json:",omitempty"`
+	WorkerFacts                                                                                   []WorkerFact `json:",omitempty"`
+	CodexProject                                                                                  string       `json:",omitempty"`
+	Activity                                                                                      int64        `json:",omitempty"`
+	Discussion                                                                                    string       `json:",omitempty"`
+	ModelChoice                                                                                   string       `json:",omitempty"`
+	PreviousModel                                                                                 *priorModel  `json:",omitempty"`
+	Namespace, Coverage                                                                           string       `json:",omitempty"`
+	Removed, SourceArchived, LocalArchived                                                        bool         `json:",omitempty"`
+	Detached                                                                                      bool         `json:",omitempty"`
+	ListOrder                                                                                     int64        `json:",omitempty"`
+	NativeState, NativeReason                                                                     string       `json:",omitempty"`
+	Automatic                                                                                     bool         `json:",omitempty"`
+	Isolated                                                                                      bool         `json:",omitempty"`
+	Pinned, History                                                                               bool         `json:",omitempty"`
+	ListProjectID                                                                                 string       `json:",omitempty"`
 	PendingNative                                                                                 bool
 	NativeCursor                                                                                  int64
 	NativeRequest                                                                                 string
@@ -218,10 +222,13 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
-	prediction    *composerPrediction
-	learning      *habitSample
-	threadUsage   *ThreadUsage
-	workerCalls   int
+	factAttempt  string
+	observing    bool
+	workerLoaded map[string]bool
+	prediction   *composerPrediction
+	learning     *habitSample
+	threadUsage  *ThreadUsage
+
 	analysis      *assistantRun
 	inputCommands []inputCommand
 	toolStatus    []sessionTool
@@ -252,11 +259,11 @@ type session struct {
 	assignment, limited, limitNote string
 	nextCursor                     int
 	rotationKey                    string
-	materialAnalysis               bool
-	initialBatch                   *Batch
-	reviewBatch                    *Batch
-	checkCancel                    context.CancelFunc
-	requests                       map[string]string
+
+	initialBatch *Batch
+	reviewBatch  *Batch
+	checkCancel  context.CancelFunc
+	requests     map[string]string
 	Session
 	states         map[string]string
 	link           *link
@@ -665,6 +672,9 @@ func (s *Service) commitSession(a *session, c *Command, unlinkBoard string) (err
 		a.clearPrediction(reason)
 	}
 	clear(a.dirty)
+	if a.WorkerAccess != "" && a.waiting() {
+		s.signalBot()
+	}
 	if reviewed {
 		s.signalBot()
 		s.wake()
@@ -676,17 +686,9 @@ func (s *Service) commitSession(a *session, c *Command, unlinkBoard string) (err
 	if a.Ship != nil && a.Ship.Stage == "prompt" && a.ExecutionID == "" {
 		terminal = a.states[a.Ship.Execution]
 	}
-	workerDone := false
-	if a.WorkerAccess != "" && terminal == "" && a.ExecutionID == "" {
-		for _, f := range a.WorkerFacts {
-			if a.states[f.ExecutionID] == "completed" {
-				workerDone = true
-			}
-		}
-	}
 	clear(a.states)
-	if workerDone {
-		s.advanceReview(a)
+	if !reviewed && a.WorkerReview != nil && a.WorkerReview.Pending == "observe" && a.ExecutionID == "" {
+		s.observeWorker(a)
 	}
 	if !inUse(a) && a.State != "waiting_model" {
 		s.releaseFirstTurns()

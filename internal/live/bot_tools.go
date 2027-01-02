@@ -140,7 +140,7 @@ func (s *Service) BotToolCatalog(project, id, program, server string) ([]BotTool
 	}
 	var t ToolTarget
 	for _, v := range targets {
-		if v.Agent == id && (v.ID == program || sameHostProgram(v.program, program)) {
+		if v.Agent == id && (program == "" || v.ID == program || sameHostProgram(v.program, program)) {
 			t = v
 			break
 		}

@@ -16,9 +16,6 @@ import (
 // Inject structured discoveries and worker results, then exercise the real
 // claim, Git, isolated check and review paths against disposable services.
 func TestWorkEndToEndFixture(t *testing.T) {
-	if os.Getenv("ARGUS_TEST_CHECK_IMAGE") == "" {
-		t.Skip("requires a local verification fixture")
-	}
 	check := func(e error) {
 		t.Helper()
 		if e != nil {
@@ -26,8 +23,6 @@ func TestWorkEndToEndFixture(t *testing.T) {
 		}
 	}
 	start := time.Now()
-	checkProfiles["fixture"] = [2]string{os.Getenv("ARGUS_TEST_CHECK_IMAGE"), "/usr/local/bin/argus-check"}
-	defer delete(checkProfiles, "fixture")
 	var lock sync.Mutex
 	count, reads := 0, 0
 	var response replyWork
@@ -124,40 +119,70 @@ func TestWorkEndToEndFixture(t *testing.T) {
 	a.WorkerAccess = b.Tasks[0].Mandate.ID
 	a.Isolated = true
 	s.sessions[a.ID] = a
-	prepare := func(body, before, exec string) []WorkerFact {
-		var list []WorkerFact
-		for _, name := range []string{"answer.txt", "expected.txt"} {
-			f := WorkerFact{ExecutionID: exec, Tool: "repo_edit"}
-			_, e := runRepoTool(tree, "repo_edit", repoRequest{Path: name, Before: before, After: body}, true, &f)
-			check(e)
-			list = append(list, f)
-		}
-		f := WorkerFact{ExecutionID: exec, Tool: "repo_test"}
-		result, e := isolatedTest(context.Background(), tree, "fixture", &f)
-		check(e)
-		if f.Exit != 0 {
-			t.Fatal(result)
-		}
-		return append(list, f)
+	// Simulate the external worker on a real, disposable remote.
+	deliver := func(body string) string {
+		check(os.WriteFile(filepath.Join(tree, "answer.txt"), []byte(body), 0600))
+		git(tree, "add", "answer.txt")
+		git(tree, "commit", "-m", "fix: answer")
+		git(tree, "push", "origin", branch)
+		return git(tree, "rev-parse", "HEAD")
 	}
 	exec := uid()
-	facts := prepare("42\n", "", exec)
-	files, proof := workerFiles(tree, facts)
-	receipt := GitReceipt{Verification: &proof, Branch: branch, Head: b.Baseline, Origin: origin, Plan: GitPlan{Method: "mr", Target: "main"}}
-	state, note := deliverGitChecked(tree, &receipt, "fix: initial", files, func(GitReceipt) bool { return true }, func() bool { return s.claimValid(b) })
-	if state != "done" {
-		t.Fatal(state, note)
-	}
+	receipt := GitReceipt{Commit: deliver("42"), MR: git(tree, "mr")}
 	task := &b.Tasks[0]
 	task.SessionID = a.ID
 	task.Workspace = tree
 	task.ExecutionID = exec
+	task.State = "running"
+	task.Attempt = b.attempt(*task)
+	a.ExecutionID = exec
+	a.Turn = uid()
+	a.State = "running"
+	check(s.saveBatch(&b))
+	q := &Decision{ID: uid(), Kind: "question", Blocking: true, State: "pending", ExecutionID: exec, Turn: a.Turn, Questions: []Question{{Question: "请确认 MR 目标分支"}}}
+	f := s.factRequest(a, q)
+	if f == nil || f.Facts["targetBranch"] != "main" || f.Facts["workBranch"] != branch {
+		t.Fatal("missing confirmed scope", f)
+	}
+	a.WorkerOwner = bot.ID
+	a.WorkerRevision = digest(encode(bot.Execution))
+	q.SessionID = a.ID
+	q.Questions[0].ID = "target"
+	a.Decisions = []Decision{*q}
+	a.requests = map[string]string{"request": q.ID}
+	a.pendingAnswer = &nativeAnswer{key: "request", answers: make(chan map[string]string, 1)}
+	_, e = s.answerFactLocked(f, "targetBranch")
+	check(e)
+	select {
+	case answers := <-a.pendingAnswer.answers:
+		if answers["target"] != "main" || a.Decisions[0].Origin != "主控代答 · targetBranch" {
+			t.Fatal(answers)
+		}
+	default:
+		t.Fatal("missing native response")
+	}
+	s.mu.Unlock()
+	s.nativeWritten(a, "request")
+	s.mu.Lock()
+	if a.Decisions[0].State != "delivered" {
+		t.Fatal("missing receipt")
+	}
+	a.State = "ready"
+	a.ExecutionID = ""
+	a.Turn = ""
 	task.State = "verified"
 	task.ResultID = uid()
+	task.Lease = &TreeLease{Owner: task.ID, Key: identity(tree), Baseline: b.Baseline, State: "ready"}
+	task.Review = &WorkerReview{Native: true, Result: task.ResultID, Validation: "passed", ReportedMR: receipt.MR}
+	first, facts := observeGit(*task)
+	if first.Commit != receipt.Commit || first.Push != receipt.Commit || first.Delivery != "checking" {
+		t.Fatal(first)
+	}
 	task.Evidence = facts
-	task.Review = &WorkerReview{Version: 1, Result: task.ResultID, Validation: "passed", Delivery: "done", MR: receipt.MR, Commit: receipt.Commit, Push: branch}
+	task.Review = &first
 	b.State = "done"
 	check(s.saveBatch(&b))
+	run(workFact{Resource: "mr-42", Version: "1", Action: "published", MR: receipt.MR, Target: "main", Branch: branch, Head: receipt.Commit, Proof: uid()})
 	t.Log("first MR", receipt.MR, "after", time.Since(start))
 	comment := workFact{Resource: "review-01", Version: "2", Action: "review", MR: receipt.MR, Target: "main", Head: receipt.Commit, Branch: branch, Comment: "review-01", Summary: "统一改成43", Proof: uid()}
 	run(comment)
@@ -169,46 +194,25 @@ func TestWorkEndToEndFixture(t *testing.T) {
 	check(e)
 	check(s.saveBatch(current))
 	s.finishContinuation(action, "sent")
-	more := prepare("43\n", "42\n", cmd.ID)
+	head := deliver("43")
 	v := &current.Tasks[0]
 	v.State = "verified"
 	v.ResultID = uid()
-	v.Review = &WorkerReview{Version: 2, Result: v.ResultID, Validation: "passed"}
+	v.Review = &WorkerReview{Native: true, Result: v.ResultID, Validation: "passed", ReportedMR: receipt.MR}
+	observation, more := observeGit(*v)
+	v.Review = &observation
 	v.Evidence = more
 	current.State = "done"
 	check(s.saveBatch(current))
-	s.nextWorkPush()
-	s.mu.Unlock()
-	s.wg.Wait()
-	s.mu.Lock()
-	updated, e := batchFrom(s.db, id)
-	check(e)
-	head := git(tree, "rev-parse", "HEAD")
-	if head == receipt.Commit || updated.Tasks[0].Review.Commit != head {
-		t.Fatal("push missing", updated.Tasks[0].Review)
-	}
-	s.nextWorkReply()
-	s.mu.Unlock()
-	s.wg.Wait()
-	s.mu.Lock()
-	var status string
-	check(s.db.QueryRow("SELECT state FROM bot_effects WHERE kind='reply'").Scan(&status))
-	if status != "done" || count != 1 || reads != 1 {
-		t.Fatal(status, count, reads)
+	run(workFact{Resource: "mr-42", Version: "2", Action: "published", MR: receipt.MR, Target: "main", Branch: branch, Head: head, Proof: uid()})
+	if head == receipt.Commit || v.Review.Push != head || count != 0 || reads != 0 {
+		t.Fatal("worker delivery", head, count, reads)
 	}
 	run(workFact{Resource: "mr-42", Version: "3", Action: "merged", MR: receipt.MR, Target: "main", Head: head, Branch: branch, Proof: uid()})
-	updated, e = batchFrom(s.db, id)
+	updated, e := batchFrom(s.db, id)
 	check(e)
 	if updated.Tasks[0].Ticket.State != "completed" {
 		t.Fatal("goal not complete")
 	}
-	s.mu.Unlock()
-	projection, err := s.BotBatches(bot.ID)
-	s.mu.Lock()
-	check(err)
-	progress := projection[0].WorkProgress
-	if progress == nil || progress.Confirmed != 1 || progress.Comments != 1 || progress.Comment != "统一改成43" {
-		t.Fatal("missing review evidence", progress)
-	}
-	t.Log("same ticket, same session, verified two commits, one reply and readback, closed with platform evidence", time.Since(start))
+	t.Log("same ticket, one MR, two commits, platform merge confirmed")
 }

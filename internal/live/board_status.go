@@ -309,10 +309,10 @@ func (a *session) boardCard(key, project, name string, indexTime int64, includeS
 			c.Summary = brief(r.Note)
 		}
 		switch {
-		case r.Pending == "test":
-			c.Group, c.Phase = "run", "正在补验"
-		case r.Pending == "git":
-			c.Group, c.Phase = "run", "正在交付"
+		case r.Pending == "observe":
+			c.Group, c.Phase = "run", "正在核对执行证据"
+		case r.Validation == "failed":
+			c.Phase = "验证未通过"
 		case r.Delivery == "done" && r.MR != "":
 			c.Group, c.Phase = "done", "已创建 MR"
 		case r.Delivery == "done" && r.Push != "":
@@ -323,8 +323,8 @@ func (a *session) boardCard(key, project, name string, indexTime int64, includeS
 			c.Phase = "交付待核实"
 		case r.Validation == "passed":
 			c.Group, c.Phase = "done", "验证通过"
-		case r.Validation == "failed":
-			c.Phase = "验证未通过"
+		case r.Validation == "reported":
+			c.Phase = "仅执行者报告"
 		case r.Validation == "unavailable" || r.Validation == "unconfirmed":
 			c.Phase = "验证待核实"
 		case r.Validation == "not_run" && r.Edited:

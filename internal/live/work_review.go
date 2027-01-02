@@ -3,6 +3,7 @@ package live
 import (
 	"database/sql"
 	"encoding/json"
+	"net/url"
 	"strings"
 )
 
@@ -27,6 +28,16 @@ func (c *workCheck) follow(tx *sql.Tx, v workFact) (bool, error) {
 		return false, stale
 	}
 	goal := *t.Ticket
+	if v.Action == "closed" {
+		goal.State, goal.Waiting, goal.Evidence = "stopped", "已关闭，未合并", v.Proof
+		if _, e = tx.Exec("UPDATE bot_ownership SET state='closed' WHERE ticket=?", ticket); e != nil {
+			return false, e
+		}
+		if e = saveGoal(tx, b, goal); e != nil {
+			return false, e
+		}
+		return true, addMessage(tx, uid(), c.Topic, "discussion", "MR 已关闭，未合并。已停止跟进。", b.ID)
+	}
 	if v.Action == "merged" {
 		goal.State, goal.Waiting, goal.Evidence = "completed", "", v.Proof
 		if _, e = tx.Exec("UPDATE bot_ownership SET state='merged' WHERE ticket=?", ticket); e != nil {
@@ -66,4 +77,51 @@ func (c *workCheck) follow(tx *sql.Tx, v workFact) (bool, error) {
 		return false, e
 	}
 	return true, addMessage(tx, uid(), c.Topic, "activity", "收到检视意见 · "+v.MR, b.ID)
+}
+
+// A worker report is only a hint. Join the authorized service's evidence to
+// the actual pushed SHA, source branch and target before opening a watch.
+func (c *workCheck) published(tx *sql.Tx, v workFact) (bool, error) {
+	if c.Scope.Level != "mr" || v.Target != c.Scope.Branch || v.MR == "" || !objectID.MatchString(v.Head) || !validBranch(v.Branch) {
+		return false, stale
+	}
+	u, err := url.Parse(v.MR)
+	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return false, stale
+	}
+	var id string
+	err = tx.QueryRow(`SELECT o.ticket FROM bot_ownership o JOIN bot_batches b ON o.batch=b.id
+ WHERE o.bot=? AND o.scope=? AND o.state IN ('claimed','watch') AND json_extract(b.data,'$.Tasks[0].Review.Push')=?
+ AND json_extract(b.data,'$.Tasks[0].Branch')=?`, c.Bot, c.Scope.Key, v.Head, v.Branch).Scan(&id)
+	if err == sql.ErrNoRows {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	b, t, e := readTicketTask(tx, id)
+	if e != nil || len(b.Tasks) != 1 || b.Origin != c.Scope.Origin || b.Target != v.Target || t.Mode != "mr" || t.Review == nil || !t.Review.Native || t.Review.Commit != v.Head || t.Review.Delivery != "checking" || !b.permits(t) {
+		return false, nil
+	}
+	if t.Ticket.Goal == "merge" && t.Ticket.Evidence != v.MR {
+		return false, stale
+	}
+	previousNote := t.Review.Note
+	r := b.Tasks[0].Review
+	b.Tasks[0].Outcome = nil
+	r.MR = v.MR
+	r.Delivery = "done"
+	r.Version++
+	r.Note = "平台已核实 MR，等待检视"
+	r.EvidenceSource += " · MCP 回查"
+	if t.Continuation != "" {
+		if _, e = tx.Exec("UPDATE bot_actions SET state='done' WHERE id=? AND ticket=?", t.Continuation, id); e != nil {
+			return false, e
+		}
+	}
+	b.Tasks[0].Summary = r.Note + "\n" + strings.TrimPrefix(t.Summary, previousNote+"\n")
+	if e = b.save(tx); e != nil {
+		return false, e
+	}
+	return true, addMessage(tx, uid(), c.Topic, "activity", r.Note+" · "+v.MR, b.ID)
 }

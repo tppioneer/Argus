@@ -189,7 +189,7 @@ func (a *session) discussionText(db dbReader) string {
 }
 
 func (a *session) persistDiscussion(tx *sql.Tx) error {
-	if a.coordinator != nil && a.coordinator.check != nil {
+	if a.coordinator != nil && (a.coordinator.check != nil || a.coordinator.question != nil) {
 		return nil
 	}
 	if m := a.coordinator; m != nil && m.report != nil {

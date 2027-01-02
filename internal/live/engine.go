@@ -195,9 +195,12 @@ func (s *Service) dispatch(c Command, batch *Batch) (string, error) {
 			return "", stale
 		}
 	}
+	if a != nil && a.TaskID != "" && (c.Action == "send" || c.Action == "resume" || c.Action == "steer" || c.Action == "enqueue" || c.Action == "continue") && !s.currentWorker(a) {
+		return "", errors.New("原任务执行配置已变更，请核对后重新派发")
+	}
 	if b := c.restoreTask; b != nil {
 		t := b.Tasks[b.launch-1]
-		if a == nil || a.BatchID != b.ID || a.ID != t.SessionID || t.Handoff == nil || t.Handoff.Stage != "restoring" || t.Handoff.Session != a.ID || a.State != "ready" || a.Model != t.Handoff.OldModel || a.ModelChoice != "" || !b.eligible(t) || !s.claimValid(*b) || !a.validTree() || a.PendingNative || a.waiting() || a.workerCalls != 0 || a.Thread == "" {
+		if a == nil || a.BatchID != b.ID || a.ID != t.SessionID || t.Handoff == nil || t.Handoff.Stage != "restoring" || t.Handoff.Session != a.ID || a.State != "ready" || a.Model != t.Handoff.OldModel || a.ModelChoice != "" || !b.eligible(t) || !s.claimValid(*b) || !a.validTree() || a.PendingNative || a.waiting() || a.observing || a.Thread == "" {
 			return "", stale
 		}
 	} else if a != nil && a.TaskID != "" && (c.Action == "send" || c.Action == "steer" || c.Action == "enqueue") {
@@ -343,15 +346,14 @@ func (s *Service) codexCommand(c Command, a *session, info agent.Installation, s
 			} else {
 				t := &batch.Tasks[batch.launch-1]
 				worker, path := batch.executor(*t)
-				if worker != "codex" || path != c.Program || t.Mode != "read" && !info.Features.StructuredEdit {
+				if worker != "codex" || path != c.Program || t.Mode != "read" && batch.Contract != 1 && !info.Features.StructuredEdit {
 					return "", stale
 				}
 				a.TaskID = t.ID
 				s.bindBotGroup(a, batch)
-				a.materialAnalysis = t.Mode == "read" && t.MaterialOnly
-				if batch.Contract == 1 && info.Features.WorkerTools && batch.permits(*t) && !t.MaterialOnly {
-					a.WorkerAccess = t.Mandate.ID
-					a.WorkerWrite = t.Mode != "read" && t.Lease != nil && t.Lease.State == "ready"
+				a.MaterialAnalysis = t.Mode == "read" && t.MaterialOnly
+				if err := s.bindExecution(a, batch, t, info); err != nil {
+					return "", err
 				}
 				a.Workspace = t.Workspace
 				a.TreeKey = t.TreeKey
