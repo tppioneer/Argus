@@ -443,6 +443,10 @@ func inspectZ(ctx context.Context, i agent.Installation) agent.Installation {
 	i.Tools = "独立配置 · 原生执行权限"
 	catalog := snap.catalog()
 	if catalog.DefaultModel == "" {
+		i.MissingModel = ctx.Err() == nil
+		if i.MissingModel {
+			i.Reason = "ZCode 尚未配置默认模型"
+		}
 		return i
 	}
 	i.DefaultModel, i.ModelSource, i.Models = catalog.DefaultModel, catalog.ModelSource, catalog.Models

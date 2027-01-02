@@ -1,5 +1,9 @@
 # Argus 首版需求与验收清单
 
+## WIN-01 · Windows 会话与首次使用
+
+[六项修复及验收](169-windows-quality.md) · [OpenSpec](../openspec/changes/repair-windows-conversations/design.md)。旧会话只恢复可证明等价的消息分段。首次使用可以跳过所有未配置模型的 Agent，仍保留权限确认。复制命令不打开文件或执行命令。
+
 <a id="bto"></a>
 ## BTO · 我的 Bot 任务编排与独立复核
 

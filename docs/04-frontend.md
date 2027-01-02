@@ -1,5 +1,9 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+## WIN-01 · Windows 会话与首次使用
+
+[六项修复及验收](169-windows-quality.md) · [OpenSpec](../openspec/changes/repair-windows-conversations/design.md)。首次接入共用逐项进度与确认页。大段流式回复合并中间绘制，历史窗口和最终原文保持不变。路径按钮分开提供复制与打开。
+
 <a id="bto"></a>
 ## BTO · 我的 Bot 任务编排与独立复核
 

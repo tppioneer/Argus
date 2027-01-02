@@ -34,6 +34,7 @@ export type Features = Partial<
     boolean
   >
 export type Installation = {
+  MissingModel?: boolean
   SupportsVariant?: boolean
   ContextWindows?: Record<string, number>
   Reasoning?: Record<string, string[]>

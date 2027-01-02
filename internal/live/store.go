@@ -255,6 +255,7 @@ type session struct {
 	link           *link
 	index          map[string]int
 	nativeActivity int64
+	acpSplits      int
 	dirty          map[int]bool
 	seq            int64
 }

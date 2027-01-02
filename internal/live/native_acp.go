@@ -177,16 +177,19 @@ func declares(raw json.RawMessage) bool {
 }
 
 // session/load streams notifications before the response. This handler
-// collects text only and cannot approve requests or submit a prompt.
+// collects text and tool summaries and cannot approve requests or submit a prompt.
 func (c *acpClient) replay(r *nativeRow) error {
 	defer func() { c.event = nil }()
 	last := ""
+	tools := acpTools{}
+	r.acpTools = make(map[int][]*Item)
+
 	c.event = func(method string, id, p json.RawMessage) any {
 		var u struct {
 			SessionID string
 			Update    struct {
-				SessionUpdate, MessageID string
-				Content                  struct{ Type, Text string }
+				SessionUpdate, MessageID, ToolCallID, Title, Status string
+				Content                                             struct{ Type, Text string }
 			}
 		}
 		if method != "session/update" || len(id) > 0 || json.Unmarshal(p, &u) != nil || u.SessionID != r.thread {
@@ -198,14 +201,28 @@ func (c *acpClient) replay(r *nativeRow) error {
 		case "agent_message_chunk":
 			role = "assistant"
 		case "user_message_chunk":
+			clear(tools)
+		case "tool_call", "tool_call_update":
+			tool, first := tools.update(v.ToolCallID, v.Title, v.Status)
+			if first {
+				r.acpTools[len(r.items)] = append(r.acpTools[len(r.items)], tool)
+				last = ""
+			}
+			return nil
 		default:
-			last = ""
 			return nil
 		}
 		if v.Content.Type != "text" || v.Content.Text == "" {
 			return nil
 		}
 		key := role + "/" + v.MessageID
+		if last == role+"/" && v.MessageID != "" {
+			last = key
+			r.items[len(r.items)-1].Native = v.MessageID
+		}
+		if v.MessageID == "" && strings.HasPrefix(last, role+"/") {
+			key = last
+		}
 		if key != last {
 			r.items = append(r.items, Item{ID: uid(), Native: v.MessageID, Role: role, State: "complete"})
 			last = key

@@ -1,5 +1,9 @@
 # Argus 首版迭代与版本规划
 
+## WIN-01 · Windows 会话与首次使用
+
+[六项修复及验收](169-windows-quality.md) · [OpenSpec](../openspec/changes/repair-windows-conversations/design.md)。0.6.0.250 合发 #135、#134、#133、#132、#123、#136。#135 现场复核和 #123 Windows 长时间观察单列。输入预测由 PR #131 独立跟踪。
+
 <a id="bto"></a>
 ## BTO · 我的 Bot 任务编排与独立复核
 

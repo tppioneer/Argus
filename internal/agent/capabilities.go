@@ -33,6 +33,7 @@ type ModelProbe struct {
 	Cached                    bool
 }
 type Installation struct {
+	MissingModel bool        `json:",omitempty"`
 	ModelProbe   *ModelProbe `json:",omitempty"`
 	NativeEffort string      `json:",omitempty"`
 

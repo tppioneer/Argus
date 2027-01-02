@@ -1,5 +1,9 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+## WIN-01 · Windows 会话与首次使用
+
+[六项修复及验收](169-windows-quality.md) · [OpenSpec](../openspec/changes/repair-windows-conversations/design.md)。Installation.MissingModel 表示已确认未配置模型。SetupTrace(SetupEvent) 仅接受枚举与计数。既有消息 ID、执行 ID 和原线程绑定继续有效。
+
 <a id="bto"></a>
 ## BTO · 我的 Bot 任务编排与独立复核
 

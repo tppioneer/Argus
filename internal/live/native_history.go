@@ -18,6 +18,7 @@ type NativeCandidate struct {
 	Origin                                   CodexOrigin
 }
 type nativeRow struct {
+	acpTools                                                              map[int][]*Item
 	archiveKnown, archived                                                bool
 	sourceID                                                              string
 	origin                                                                CodexOrigin
@@ -272,6 +273,11 @@ func (s *Service) bindNative(r nativeRow, id string, seq int64) (string, error) 
 		return "", stale
 	}
 	legacy := a.Profile == "local-index"
+	if r.acpTools != nil && r.coverage == "full" && !legacy && !fresh {
+		if e := s.reconcileACP(a, r); e != nil {
+			return "", e
+		}
+	}
 	prior, next := dialogue(a.Items), dialogue(r.items)
 	if r.coverage == "full" {
 		if len(prior) > len(next) || legacy && len(prior) == 0 {
@@ -296,18 +302,25 @@ func (s *Service) bindNative(r nativeRow, id string, seq int64) (string, error) 
 		a.index = map[string]int{}
 	}
 	if r.coverage == "full" {
-		if legacy || fresh {
-			for _, it := range r.items {
+		appendHistory := func(offset int, items []Item) {
+			for i, it := range items {
+				for _, tool := range r.acpTools[offset+i] {
+					a.put(*tool)
+				}
 				a.put(it)
 			}
+			for _, tool := range r.acpTools[offset+len(items)] {
+				a.put(*tool)
+			}
+		}
+		if legacy || fresh {
+			appendHistory(0, r.items)
 		} else if len(next) > len(prior) {
 			a.observation = turnObservation{}
 			if a.link != nil {
 				a.disconnect("原端已有新消息，请阅读后继续")
 			}
-			for _, it := range next[len(prior):] {
-				a.put(it)
-			}
+			appendHistory(len(prior), next[len(prior):])
 		}
 	}
 	a.mergeBoardAlias = legacy
@@ -390,7 +403,7 @@ func (s *Service) prepareNativeSend(c *Command) error {
 		s.mu.Unlock()
 		return stale
 	}
-	n := len(a.Items)
+	n, splits := len(a.Items), a.acpSplits
 	thread, namespace := a.Thread, a.Namespace
 	linked := namespace != ""
 	prior := dialogue(a.Items)
@@ -441,6 +454,14 @@ func (s *Service) prepareNativeSend(c *Command) error {
 	}
 	s.mu.Lock()
 	offline := a.State == "offline"
+	// A verified split adds rows but no new content. Still stop on any
+	// additional native messages or model change.
+	if delta := a.acpSplits - splits; delta > 0 {
+		n += delta
+		if len(a.Items) == n {
+			prior = dialogue(a.Items)
+		}
+	}
 	changed := len(a.Items) != n || a.Model != model
 	s.mu.Unlock()
 	if !changed && (offline || cold) {

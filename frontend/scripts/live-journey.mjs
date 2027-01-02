@@ -742,7 +742,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
     return page.getByRole('textbox', { name: 'Codex 消息' })
   }
   try {
-    await run(async (page, click, capture) => {
+    await run(async (page, click, capture, { home: profile }) => {
       page.setDefaultTimeout(30000)
       await page.locator('.detected-agents button').filter({ hasText: 'Codex' }).waitFor()
       await page
@@ -757,6 +757,19 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
       await capture('codex-sync-onboarding')
       await click('暂时跳过')
       await page.getByRole('button', { name: '使用默认目录' }).waitFor()
+      // Check only the fixed event codes. Never print or upload the local log.
+      const file = join(profile, '.argus', 'log', 'argus.log')
+      const codes = ['next:start', 'scan:ok', 'save:ok', 'projects:shown', 'workspace:shown']
+      const observed = new Set()
+      for (let i = 0; i < 30 && observed.size < codes.length; i++) {
+        await page.waitForTimeout(100)
+        for (const hit of readFileSync(file, 'utf8').matchAll(/stage=(\w+) result=(\w+)/g)) {
+          const code = hit[1] + ':' + hit[2]
+          if (codes.includes(code)) observed.add(code)
+        }
+      }
+      assert.equal(observed.size, codes.length, 'Windows onboarding log')
+      console.log('Setup trace verified', codes.join(', '))
       await click('切换到 Mock')
       if (!(await page.locator('.scan').isVisible())) await click('重新检测')
       await page.locator('.agent-card').waitFor()

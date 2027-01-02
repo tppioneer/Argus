@@ -45,6 +45,10 @@ func TestAgyHistory(t *testing.T) {
 				if request.Method == "session/load" {
 					event("user", "分析")
 					event("agent", "初步结论")
+					if os.Getenv("ARGUS_TOOL_REPLAY") == "1" {
+						encoder.Encode(object{"jsonrpc": "2.0", "method": "session/update", "params": object{"sessionId": "original", "update": object{"sessionUpdate": "tool_call", "toolCallId": "verify", "title": "核对安装", "status": "completed"}}})
+						event("agent", "验证完成")
+					}
 				}
 				data = object{"configOptions": []object{{"id": "model", "currentValue": "fixture", "options": []object{{"value": "fixture"}, {"value": "fixture-two"}}}}}
 			case "session/set_config_option":
@@ -71,11 +75,12 @@ func TestAgyHistory(t *testing.T) {
 		return cmd, "fixture", nil
 	}}
 	directory().channels["agy"] = testChannel
-	s, err := open(t.TempDir(), []string{})
+	root := t.TempDir()
+	s, err := open(root, []string{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer Close(s)
+	defer func() { Close(s) }()
 	s.catalog = agent.New(agyHistoryFixture{})
 	p := useDefaultProject(t, s)
 	rows, e := s.DiscoverNative("agy", os.Args[0], p.ID)
@@ -95,6 +100,22 @@ func TestAgyHistory(t *testing.T) {
 	if a := s.sessions[id]; a.Detached || a.Thread != "original" || len(dialogue(a.Items)) != 2 || len(s.sessions) != 1 {
 		t.Fatal("expected the original conversation and its two messages")
 	}
+	// Upgrade a stored transcript produced by a pre-segmentation client.
+	t.Setenv("ARGUS_TOOL_REPLAY", "1")
+	s.mu.Lock()
+	original := s.sessions[id]
+	merged := original.Items[1]
+	merged.ExecutionID, merged.Turn, merged.Text = uid(), uid(), "初步结论\n\n验证完成"
+	original.put(merged)
+	tool := Item{ID: uid(), Role: "tool", ExecutionID: merged.ExecutionID, Turn: merged.Turn, Text: "核对安装", State: "recorded"}
+	decision := Item{ID: uid(), Role: "answer", ExecutionID: merged.ExecutionID, Turn: merged.Turn, State: "recorded"}
+	original.put(tool)
+	original.put(decision)
+	e = s.commit(original, nil)
+	s.mu.Unlock()
+	if e != nil {
+		t.Fatal(e)
+	}
 	if e = s.SetSessionModel(id, "fixture-two"); e != nil {
 		t.Fatal(e)
 	}
@@ -105,7 +126,26 @@ func TestAgyHistory(t *testing.T) {
 	for end := time.Now().Add(12 * time.Second); time.Now().Before(end); {
 		snap, _ := s.Snapshot()
 		a := snap.Sessions[0]
-		if a.State == "ready" && len(a.Messages) == 4 && a.Messages[3].Text == "接续结论" && a.Thread == "original" && a.Messages[3].Model == "fixture-two" {
+		if a.State == "ready" && len(a.Messages) == 7 && a.Messages[6].Text == "接续结论" && a.Thread == "original" && a.Messages[6].Model == "fixture-two" {
+			m := a.Messages
+			if m[1].ID != merged.ID || m[1].Text != "初步结论" || m[2].ID != tool.ID || m[3].ID != decision.ID || m[4].Text != "验证完成" || m[5].Text != "继续" {
+				t.Fatal("restored ACP order")
+			}
+			Close(s)
+			reopened, err := open(root, []string{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			s = reopened
+			stored := s.sessions[id].Items
+			if len(stored) != len(m) {
+				t.Fatal("stored transcript length")
+			}
+			for i, it := range stored {
+				if it.ID != m[i].ID || it.Text != m[i].Text {
+					t.Fatal("stored transcript order", i)
+				}
+			}
 			return
 		}
 		time.Sleep(30 * time.Millisecond)

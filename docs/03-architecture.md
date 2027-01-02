@@ -1,5 +1,9 @@
 # Argus 软件设计 · V0.1.0-mock
 
+## WIN-01 · Windows 会话与首次使用
+
+[六项修复及验收](169-windows-quality.md) · [OpenSpec](../openspec/changes/repair-windows-conversations/design.md)。ACP 保持原有会话绑定与核对流程。以执行标识划定旧回复的重排范围，按位置事务写回。首次接入沿用 ScanAgent 和偏好服务。
+
 <a id="bto"></a>
 ## BTO · 我的 Bot 任务编排与独立复核
 

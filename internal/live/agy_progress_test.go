@@ -67,6 +67,12 @@ func TestAgyOrdinaryConversation(t *testing.T) {
 			}
 			a := snap.Sessions[0]
 			if a.State == "ready" {
+				if scenario == "tools" {
+					last := a.Messages[len(a.Messages)-3:]
+					if last[0].Role != "assistant" || last[0].Text != strings.Repeat("progress ", 20) || last[0].State != "complete" || last[1].Role != "tool" || last[1].Text != "Read completed" || last[2].Role != "assistant" || last[2].Text != strings.Repeat("progress ", 380) || last[2].State != "complete" {
+						t.Fatal("tool and reply order")
+					}
+				}
 				var r *promptReceipt
 				prompts := 0
 				for _, item := range a.Messages {

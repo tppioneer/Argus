@@ -1620,7 +1620,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                           messages[index - 1]?.ExecutionID === m.ExecutionID
                         const prompt =
                           m.Role === 'assistant' && index === messages.length - 1
-                            ? [...messages].reverse().find((x) => x.Role === 'user')
+                            ? messages[historySlice.turns.at(-1) ?? -1]
                             : undefined
                         const assignment =
                           m.Assignment ??

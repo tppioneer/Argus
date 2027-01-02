@@ -19,7 +19,12 @@ export function useLiveTranscript(
   follow: RefObject<boolean>,
 ) {
   const turns = useMemo(
-    () => messages.flatMap((m, i) => (m.Role === 'user' ? [i] : [])),
+    () => {
+      const indexes: number[] = []
+      for (let i = 0; i < messages.length; i++)
+        if (messages[i]!.Role === 'user') indexes.push(i)
+      return indexes
+    },
     [messages, messages.length],
   )
   const count = turns.length
