@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { PredictionResult } from '../client/predictionFeedback.js'
-import { livePort } from '../client/live.js'
+import { predictionForeground, usePredictionVisible } from './PredictionHint.js'
+import { livePort, type PredictionCancelReason } from '../client/live.js'
 import type { useComposerDraft } from './ComposerDraft.js'
 
 // ReferenceInput is keyed by session. A turn already present when the editor
@@ -13,15 +14,20 @@ export function useComposerPrediction(
 ) {
   const seen = useRef(turn)
   const composing = useRef(false)
-  const dismiss = useRef<() => void>(() => {})
-  const [result, suggest] = useState<PredictionResult>()
-  const text = result?.Text ?? ''
+  const dismiss = useRef<(reason: PredictionCancelReason) => void>(() => {})
+  const [result, suggest] = useState<PredictionResult | 'pending'>()
+  const visible = usePredictionVisible(enabled && !!result)
+  const loading = visible && result === 'pending'
+  const candidate = visible && result !== 'pending' ? result : undefined
+  const text = candidate?.Text ?? ''
 
-  // Count committed hints only. A host response may arrive after the draft changed.
   useLayoutEffect(() => {
-    if (result && enabled && !draft.read() && !document.hidden && document.hasFocus())
-      draft.feedback.shown(result)
-  }, [result, enabled, draft])
+    if (candidate && !draft.read() && predictionForeground()) draft.feedback.shown(candidate)
+  }, [candidate, draft])
+
+  // The editor is keyed by session. Distinguish leaving it from changes to
+  // eligibility within this editor. Only the first cancellation is reported.
+  useLayoutEffect(() => () => dismiss.current('editor_closed'), [])
 
   useLayoutEffect(() => {
     // null marks a sidebar summary / loading state. The first full snapshot
@@ -35,45 +41,38 @@ export function useComposerPrediction(
       !enabled ||
       draft.read() ||
       composing.current ||
-      document.hidden ||
-      !document.hasFocus()
+      !predictionForeground()
     )
       return
 
     let active = true
     let pending = true
-    const cancel = () => {
+    // Don't flash a spinner for local skips and very fast responses.
+    const timer = window.setTimeout(() => suggest('pending'), 180)
+    const cancel = (reason: PredictionCancelReason) => {
       if (!active) return
       active = false
+      window.clearTimeout(timer)
       suggest(undefined)
-      if (pending) void livePort.cancelPrediction(session, turn).catch(() => {})
-    }
-    dismiss.current = cancel
-    // Subscribe locally; typing should not re-render the transcript. External
-    // edits (such as inserting a quote) take precedence just like keystrokes.
-    const unsubscribe = draft.subscribe(cancel)
-    window.addEventListener('blur', cancel)
-    document.addEventListener('visibilitychange', cancel)
-    void livePort.predictNext(session, turn).then(
-      (candidate) => {
-        pending = false
-        if (active && candidate.Text && !draft.read()) suggest(candidate)
-      },
-      () => {
-        pending = false
-      },
-    )
-    return () => {
       unsubscribe()
-      window.removeEventListener('blur', cancel)
-      document.removeEventListener('visibilitychange', cancel)
-      cancel()
+      if (pending) void livePort.cancelPrediction(session, turn, reason).catch(() => {})
     }
+    const unsubscribe = draft.subscribe(() => cancel('draft_changed'))
+    dismiss.current = cancel
+    const finish = (reply?: PredictionResult) => {
+      pending = false
+      window.clearTimeout(timer)
+      if (!active) return
+      if (!reply?.Text || draft.read()) cancel('context_changed')
+      else suggest(reply)
+    }
+    void livePort.predictNext(session, turn).then(finish, () => finish())
+    return () => cancel('context_changed')
   }, [session, turn, enabled, draft])
 
   function keyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (
-      !text ||
+      (!text && !(loading && e.key === 'Escape')) ||
       !enabled ||
       composing.current ||
       e.nativeEvent.isComposing ||
@@ -92,18 +91,19 @@ export function useComposerPrediction(
       return false
     e.preventDefault()
     e.stopPropagation()
-    dismiss.current()
     if (e.key === 'Tab') draft.accept(text)
-    draft.feedback.keyDown(e.key === 'Tab' ? 'tab' : 'escape')
+    else dismiss.current('escape')
+    if (text) draft.feedback.keyDown(e.key === 'Tab' ? 'tab' : 'escape')
     return true
   }
 
   return {
-    text: enabled ? text : '',
+    text,
+    loading,
     keyDown,
     compositionStart() {
       composing.current = true
-      dismiss.current()
+      dismiss.current('composition')
     },
     compositionEnd() {
       composing.current = false

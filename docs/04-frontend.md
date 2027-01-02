@@ -1,8 +1,12 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+## INPUT-11 · 输入框预测（.253）
+
+[INPUT-11 等待和恢复](172-prediction-background.md)沿用右上角采纳提示的空间。在途或已生成时切到其他窗口只隐藏提示，回到前台显示原状态。
+
 ## INPUT-09 · 输入框预测（.251）
 
-「Agent 与模型 → Agent 接入 → 输入框预测」沿用设置保存与取消，开启后才显示预测 Agent 和固定模型。切换 Agent 清空模型，提示保留本地习惯。展示服务、用量和内存参考。新回复时，只有可见且空白的普通会话输入框显示灰字与 Tab 提示。输入、开始组词、失焦、切走或新回合清理候选。详见[设置与输入交互](../openspec/changes/codex-composer-predictions/design.md)。
+「Agent 与模型 → Agent 接入 → 输入框预测」沿用设置保存与取消，开启后才显示预测 Agent 和固定模型。切换 Agent 清空模型，提示保留本地习惯。展示服务、用量和内存参考。新回复时，只有可见且空白的普通会话输入框显示灰字与 Tab 提示。输入、开始组词、切换会话或新回合清理候选。详见[设置与输入交互](../openspec/changes/codex-composer-predictions/design.md)。
 
 ## WIN-01 · Windows 会话与首次使用
 

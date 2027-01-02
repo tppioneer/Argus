@@ -22,6 +22,20 @@
   font-size: var(--argus-font-caption);
   pointer-events: none;
 }
+.composer .prediction-loading {
+  min-height: 18px;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prediction-loading > svg {
+    animation: prediction-spin 1s linear infinite;
+  }
+}
+@keyframes prediction-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 .write-space .composer > .prediction-hint + textarea,
 .window.live .conversation .composer > .prediction-hint + textarea {
   padding-right: 106px;

@@ -2,6 +2,8 @@
 
 沿用「记录本机性能」开关和日志目录。Live 普通会话启用预测并发起请求后，在 `%USERPROFILE%\.argus\log\statics\input-prediction-YYYYMMDD.json` 更新当日汇总。以 UTC 完成日期分组。Mock、未启用、历史回放、已有草稿或敏感内容拦截等未发起预测的情况不采样。无需新增用户配置。
 
+自 .253 起，canceled 按 [取消原因](172-prediction-background.md) 细分。窗口失焦不再取消已发起的请求。
+
 ## 统计口径
 
 - attempts 统计通过宿主前置检查、开始执行预测流程的次数。每次只记一个最终结果。produced 是宿主校验通过并返回给输入框的候选数，yield_percent = 100 × produced / attempts。此值无法说明用户是否采纳、是否发送或建议是否准确。
