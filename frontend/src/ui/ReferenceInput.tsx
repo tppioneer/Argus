@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef, useId, type ComponentProps } from 'react'
 import { DraftInput } from './ComposerDraft.js'
+import { PredictionHint } from './PredictionHint.js'
 import { useComposerPrediction } from './useComposerPrediction.js'
 import { references, type ToolReference, type InputScope } from '../client/extensions.js'
 import {
@@ -442,11 +443,7 @@ export function ReferenceInput({
           </div>
         </section>
       )}
-      {prediction.text && (
-        <span className="prediction-hint" aria-hidden="true">
-          <kbd>Tab</kbd>采纳
-        </span>
-      )}
+      {(prediction.loading || prediction.text) && <PredictionHint loading={prediction.loading} />}
       <DraftInput
         {...props}
         placeholder={prediction.text || props.placeholder}

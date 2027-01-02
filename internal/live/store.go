@@ -658,7 +658,11 @@ func (s *Service) commitSession(a *session, c *Command, unlinkBoard string) (err
 	s.afterAssistantCommit(a, c)
 	s.trackIdle(a)
 	if a.prediction != nil && !a.canPredict() {
-		a.clearPrediction()
+		reason := "context_changed"
+		if a.ExecutionID != "" || a.Turn != "" {
+			reason = "new_turn"
+		}
+		a.clearPrediction(reason)
 	}
 	clear(a.dirty)
 	if reviewed {
@@ -779,7 +783,7 @@ func Close(s *Service) {
 	}
 	s.closed = true
 	for _, a := range s.sessions {
-		a.clearPrediction()
+		a.clearPrediction("shutdown")
 	}
 	if s.assistantTimer != nil {
 		s.assistantTimer.Stop()

@@ -23,9 +23,10 @@ func (p AgentPreferences) predictionEnabled() bool {
 
 // Created only after a new committed reply. Never reconstructed on restore.
 type composerPrediction struct {
-	turn, stage string
-	settings    PredictionSettings
-	cancel      context.CancelFunc
+	turn, stage  string
+	settings     PredictionSettings
+	cancel       context.CancelFunc
+	cancelReason string
 }
 
 func (a *session) canPredict() bool {
@@ -46,17 +47,23 @@ func (s *Service) offerPrediction(a *session, turn string) {
 	for i := len(a.Items) - 1; i >= 0; i-- {
 		it := a.Items[i]
 		if it.Turn == turn && it.Role == "assistant" && it.State == "complete" {
-			a.clearPrediction()
+			a.clearPrediction("new_turn")
 			a.prediction = &composerPrediction{turn: turn, stage: habitStage(it.Text), settings: prefs.Prediction}
 			return
 		}
 	}
 }
 
-func (a *session) clearPrediction() {
-	if p := a.prediction; p != nil && p.cancel != nil {
+// Protected by Service.mu. A subsequent teardown cannot replace the first cause.
+func (p *composerPrediction) stop(reason string) {
+	if p != nil && p.cancel != nil && p.cancelReason == "" {
+		p.cancelReason = reason
 		p.cancel()
 	}
+}
+
+func (a *session) clearPrediction(reason string) {
+	a.prediction.stop(reason)
 	a.prediction = nil
 }
 
@@ -116,6 +123,7 @@ func (s *Service) PredictNext(sessionID, turnID string) PredictionResult {
 		m.Outcome = "timeout"
 	case ctx.Err() != nil:
 		m.Outcome = "canceled"
+		m.CancelReason = p.cancelReason
 	case s.closed || s.broken || s.sessions[sessionID] != a || a.prediction != p || !a.canPredict() || s.projectRemoved(a.ProjectID):
 		m.Outcome = "stale"
 	case !m.replied: // Keep transport failure or unavailable route.
@@ -138,10 +146,15 @@ func (s *Service) PredictNext(sessionID, turnID string) PredictionResult {
 	return PredictionResult{Text: text, Ticket: m.Ticket}
 }
 
-func (s *Service) CancelPrediction(sessionID, turnID string) {
+func (s *Service) CancelPrediction(sessionID, turnID, reason string) {
+	switch reason {
+	case "draft_changed", "composition", "escape", "editor_closed", "context_changed":
+	default:
+		reason = "unknown"
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if a := s.sessions[sessionID]; a != nil && a.prediction != nil && a.prediction.turn == turnID && a.prediction.cancel != nil {
-		a.prediction.cancel()
+	if a := s.sessions[sessionID]; a != nil && a.prediction != nil && a.prediction.turn == turnID {
+		a.prediction.stop(reason)
 	}
 }

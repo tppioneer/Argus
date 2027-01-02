@@ -59,6 +59,15 @@ func TestPredictionStatisticsWorkflow(t *testing.T) {
 	if err = json.NewDecoder(f).Decode(&exported); err != nil || exported.Overall.Attempts != 2 || exported.Overall.SentOriginal != 1 || exported.Routes["codex_shared"].Produced != 1 || exported.Routes["opencode_api"].Abstained != 1 {
 		t.Fatal("exported statistics", err)
 	}
+	// The user starts typing while the next suggestion is in flight.
+	RecordPrediction(service, Prediction{Route: "codex_shared", Outcome: "canceled", CancelReason: "draft_changed", Elapsed: 425 * time.Millisecond})
+	if _, err = service.Control("status"); err != nil {
+		t.Fatal(err)
+	}
+	day, err := readPredictionDay(dir.path(filepath.Join("statics", name)))
+	if err != nil || day.Overall.Canceled != 1 || day.Overall.CancelReasons.DraftChanged != 1 || day.Routes[p.Route].CancelReasons.DraftChanged != 1 {
+		t.Fatal("prediction cancel reasons", day.Overall, err)
+	}
 	if _, err = service.Control("clear"); err != nil {
 		t.Fatal(err)
 	}

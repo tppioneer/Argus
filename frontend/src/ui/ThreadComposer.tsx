@@ -1,3 +1,4 @@
+import { PredictionHint, predictionForeground, usePredictionVisible } from './PredictionHint.js'
 import { ModelControl } from './ModelControl.js'
 import { QueueTray } from './QueueTray.js'
 import { mockLevels } from './mockLevels.js'
@@ -42,7 +43,15 @@ export function ThreadComposer({
   const waiting = session.status === 'waiting'
   const input = useRef<HTMLTextAreaElement>(null)
   const queue = session.queue ?? []
-  const [hint, suggest] = useState('')
+  const [suggestion, suggest] = useState<string | null>('')
+  const visible = usePredictionVisible(suggestion !== '')
+  const hint = visible ? suggestion || '' : ''
+  const loading = visible && suggestion === null
+  const mockTimer = useRef(0)
+  const dismiss = () => {
+    window.clearTimeout(mockTimer.current)
+    suggest('')
+  }
   const previous = useRef({ id: session.id, running })
   const prediction = nav.state.desktop?.prediction
   const eligible =
@@ -55,16 +64,14 @@ export function ThreadComposer({
   useLayoutEffect(() => {
     const fresh = previous.current.id === session.id && previous.current.running && !running
     previous.current = { id: session.id, running }
-    if (!eligible || !fresh || document.hidden || !document.hasFocus()) return
+    if (!eligible || !fresh || !predictionForeground()) return
     const message = session.messages[session.messages.length - 1]
     if (message?.role !== 'agent' || !message.text) return
-    suggest(message.text.includes('测试') ? '请总结一下测试结果。' : '请帮我整理下一步的操作。')
-    const clear = () => suggest('')
-    window.addEventListener('blur', clear)
-    return () => {
-      window.removeEventListener('blur', clear)
-      clear()
-    }
+    suggest(null)
+    mockTimer.current = window.setTimeout(() => {
+      suggest(message.text.includes('测试') ? '请总结一下测试结果。' : '请帮我整理下一步的操作。')
+    }, 650)
+    return dismiss
   }, [eligible, running, session.id, prediction?.Route])
   const canAdd =
     !preparing && !!text.trim() && !disabled && !blocked && session.phase === 'analysis'
@@ -123,16 +130,12 @@ export function ThreadComposer({
         move={(id, destination) => void nav.updateQueue(id, { type: 'moveQueued', destination })}
       />
       <section className="composer">
-        {hint && (
-          <span className="prediction-hint" aria-hidden="true">
-            <kbd>Tab</kbd>采纳
-          </span>
-        )}
+        {(loading || hint) && <PredictionHint loading={loading} />}
         <textarea
           ref={input}
           aria-label="消息草稿"
           aria-description={hint ? hint + '　按 Tab 采纳，按 Esc 忽略。' : undefined}
-          onCompositionStart={() => suggest('')}
+          onCompositionStart={dismiss}
           placeholder={
             hint ||
             (session.planPausedUntil
@@ -153,7 +156,7 @@ export function ThreadComposer({
           onChange={(e) => edit(e.target.value)}
           onKeyDown={(e) => {
             if (
-              hint &&
+              (hint || (loading && e.key === 'Escape')) &&
               !e.nativeEvent.isComposing &&
               !e.repeat &&
               !e.shiftKey &&
@@ -165,7 +168,7 @@ export function ThreadComposer({
               e.preventDefault()
               e.stopPropagation()
               if (e.key === 'Tab') edit(hint)
-              suggest('')
+              dismiss()
               return
             }
             enterToSend(e, submit)

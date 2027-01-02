@@ -83,7 +83,7 @@ func (s *Service) SavePreferences(p AgentPreferences) error {
 	if e == nil {
 		if saved.Prediction != p.Prediction || !p.predictionEnabled() {
 			for _, a := range s.sessions {
-				a.clearPrediction()
+				a.clearPrediction("settings_changed")
 				a.learning = nil
 			}
 		}

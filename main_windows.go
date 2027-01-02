@@ -63,8 +63,8 @@ func main() {
 		Services:       []application.Service{application.NewService(db.Bindings()), application.NewService(codex), application.NewService(alerts), application.NewService(diagnostics)},
 		Assets:         application.AssetOptions{Handler: application.BundledAssetFileServer(assets)},
 		OnShutdown: func() {
+			live.Close(codex) // Finish canceled predictions before stopping the statistics writer.
 			performance.Stop(diagnostics)
-			live.Close(codex)
 			if err := db.Close(); err != nil {
 				log.Print(err)
 			}

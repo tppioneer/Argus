@@ -15,10 +15,10 @@ import (
 // Prediction contains only counters and fixed classifications. It never carries
 // user text, model names, session identifiers, endpoint or exception strings.
 type Prediction struct {
-	Ticket               string `json:"-"`
-	Route, Outcome       string
-	Elapsed              time.Duration
-	Input, Output, Total *int64
+	Ticket                       string `json:"-"`
+	Route, Outcome, CancelReason string
+	Elapsed                      time.Duration
+	Input, Output, Total         *int64
 }
 
 // RecordPrediction is not a Wails method. Serialize updates with clear, disable
@@ -30,34 +30,71 @@ func RecordPrediction(s *Service, p Prediction) {
 	}
 }
 
+// Fixed fields keep untrusted strings out of both daily reports and ZIP exports.
+type predictionCancellations struct {
+	DraftChanged    int64 `json:"draft_changed"`
+	Composition     int64 `json:"composition"`
+	Escape          int64 `json:"escape"`
+	EditorClosed    int64 `json:"editor_closed"`
+	ContextChanged  int64 `json:"context_changed"`
+	NewTurn         int64 `json:"new_turn"`
+	SettingsChanged int64 `json:"settings_changed"`
+	Shutdown        int64 `json:"shutdown"`
+	Unknown         int64 `json:"unknown"`
+}
+
+func (c *predictionCancellations) add(reason string) {
+	switch reason {
+	case "draft_changed":
+		c.DraftChanged++
+	case "composition":
+		c.Composition++
+	case "escape":
+		c.Escape++
+	case "editor_closed":
+		c.EditorClosed++
+	case "context_changed":
+		c.ContextChanged++
+	case "new_turn":
+		c.NewTurn++
+	case "settings_changed":
+		c.SettingsChanged++
+	case "shutdown":
+		c.Shutdown++
+	default:
+		c.Unknown++
+	}
+}
+
 type predictionStats struct {
-	Attempts              int64    `json:"attempts"`
-	Shown                 int64    `json:"shown"`
-	TabAccepted           int64    `json:"tab_accepted"`
-	Dismissed             int64    `json:"dismissed"`
-	SentOriginal          int64    `json:"sent_original"`
-	SentEdited            int64    `json:"sent_edited"`
-	ManualExact           int64    `json:"manual_exact"`
-	ManualNormalized      int64    `json:"manual_normalized"`
-	AcceptancePercent     *float64 `json:"acceptance_percent"`
-	TokensPerAcceptedSend *float64 `json:"tokens_per_accepted_send"`
-	Produced              int64    `json:"produced"`
-	YieldPercent          float64  `json:"yield_percent"`
-	Abstained             int64    `json:"abstained"`
-	Invalid               int64    `json:"invalid"`
-	Unavailable           int64    `json:"unavailable"`
-	Failed                int64    `json:"failed"`
-	Canceled              int64    `json:"canceled"`
-	Timeout               int64    `json:"timeout"`
-	Stale                 int64    `json:"stale"`
-	ElapsedMS             int64    `json:"elapsed_ms"`
-	AverageMS             float64  `json:"average_ms"`
-	MaxMS                 int64    `json:"max_ms"`
-	InputTokens           *int64   `json:"input_tokens"`
-	OutputTokens          *int64   `json:"output_tokens"`
-	TotalTokens           *int64   `json:"total_tokens"`
-	UsageReported         int64    `json:"usage_reported"`
-	UsageUnknown          int64    `json:"usage_unknown"`
+	Attempts              int64                   `json:"attempts"`
+	Shown                 int64                   `json:"shown"`
+	TabAccepted           int64                   `json:"tab_accepted"`
+	Dismissed             int64                   `json:"dismissed"`
+	SentOriginal          int64                   `json:"sent_original"`
+	SentEdited            int64                   `json:"sent_edited"`
+	ManualExact           int64                   `json:"manual_exact"`
+	ManualNormalized      int64                   `json:"manual_normalized"`
+	AcceptancePercent     *float64                `json:"acceptance_percent"`
+	TokensPerAcceptedSend *float64                `json:"tokens_per_accepted_send"`
+	Produced              int64                   `json:"produced"`
+	YieldPercent          float64                 `json:"yield_percent"`
+	Abstained             int64                   `json:"abstained"`
+	Invalid               int64                   `json:"invalid"`
+	Unavailable           int64                   `json:"unavailable"`
+	Failed                int64                   `json:"failed"`
+	Canceled              int64                   `json:"canceled"`
+	CancelReasons         predictionCancellations `json:"cancel_reasons"`
+	Timeout               int64                   `json:"timeout"`
+	Stale                 int64                   `json:"stale"`
+	ElapsedMS             int64                   `json:"elapsed_ms"`
+	AverageMS             float64                 `json:"average_ms"`
+	MaxMS                 int64                   `json:"max_ms"`
+	InputTokens           *int64                  `json:"input_tokens"`
+	OutputTokens          *int64                  `json:"output_tokens"`
+	TotalTokens           *int64                  `json:"total_tokens"`
+	UsageReported         int64                   `json:"usage_reported"`
+	UsageUnknown          int64                   `json:"usage_unknown"`
 }
 
 func addTokens(sum **int64, value *int64) {
@@ -83,6 +120,7 @@ func (s *predictionStats) add(p Prediction) {
 		s.Unavailable++
 	case "canceled":
 		s.Canceled++
+		s.CancelReasons.add(p.CancelReason)
 	case "timeout":
 		s.Timeout++
 	case "stale":
@@ -136,12 +174,21 @@ func readPredictionDay(path string) (predictionDay, error) {
 	if err = json.Unmarshal(b, &day); err != nil || day.Routes == nil {
 		return day, os.ErrInvalid
 	}
+	// .252 wrote totals without any cause fields.
+	day.Overall.restoreLegacyCancellations()
 	for route, row := range day.Routes {
 		if row == nil || !slices.Contains(predictionRoutes, route) {
 			return day, os.ErrInvalid
 		}
+		row.restoreLegacyCancellations()
 	}
 	return day, nil
+}
+
+func (s *predictionStats) restoreLegacyCancellations() {
+	if s.Canceled > 0 && s.CancelReasons == (predictionCancellations{}) {
+		s.CancelReasons.Unknown = s.Canceled
+	}
 }
 
 // The app is single-instance, with a single diagnostics worker. Replace the

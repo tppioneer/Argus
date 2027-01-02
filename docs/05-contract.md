@@ -1,6 +1,6 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
-## INPUT-09 / INPUT-10 · 输入框预测（.251–.252）
+## INPUT-09 至 INPUT-11 · 输入框预测（.251–.253）
 
 Live 的 AgentPreferences.Prediction 和 Mock 的 DesktopSettings.prediction 具有 Enabled、Agent、Model、Route 四个字段。旧记录缺省关闭。Route 是宿主对调用路径、安装路径、提供商、地址、凭据引用名与模型的摘要。Mock 固定使用 mock。原生密钥及令牌不经前端。保存示例为 `{"Enabled":true,"Agent":"codex","Model":"gpt-5.4","Route":"<PredictionRoute 返回的 ID>"}`。
 
@@ -9,7 +9,7 @@ Live 的 AgentPreferences.Prediction 和 Mock 的 DesktopSettings.prediction 具
 | PredictionRoute(agent, model) | ID、Mode、Destination。Mode 为 codex、acp 或 api。空 ID 表示无法确认可用路径 |
 | PredictNext(sessionID, turnID) | 返回本轮候选，如 `{"Text":"请运行测试","Ticket":"<临时票据>"}`，无候选时两字段为空。请求不接收草稿、提示词、URL 或凭据 |
 | performance.Service.PredictionFeedback(ticket, event) | 异步本机统计，事件为 shown、tab、escape、sent_original、sent_edited、manual_exact、manual_normalized。仅接受当次预测的临时票据，不传正文 |
-| CancelPrediction(sessionID, turnID) | 仅取消对应预测，不改变主对话和队列 |
+| CancelPrediction(sessionID, turnID, reason) | .253 起附带固定原因，如 `draft_changed`。仅取消对应预测，不改变主对话和队列。见 [取消原因](172-prediction-background.md) |
 
 普通 send 的可选 ManualContinuation 表示用户自行编写的续聊。采纳后再编辑的草稿不设置此标志，宿主还需验证来源、回合成功与项目范围。Mock 使用已完成的模拟消息，不访问 Live 服务。
 
