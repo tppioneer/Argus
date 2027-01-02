@@ -194,7 +194,7 @@ func (s *Service) runPrediction(ctx context.Context, p PredictionSettings, sourc
 		m.Route = "opencode_acp"
 		return target.predictOpen(ctx, dir, prompt, m)
 	}
-	if l != nil && source.Agent == "codex" && source.Features.ComposerPredictions && samePath(source.Path, target.installation.Path) {
+	if l != nil && source.Agent == "codex" && source.Features.ComposerPredictions && sameHostProgram(source.Path, target.installation.Path) {
 		m.Route = "codex_shared"
 		return l.predictCodex(ctx, dir, target.provider, p.Model, prompt, m)
 	}
