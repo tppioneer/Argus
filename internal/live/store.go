@@ -29,6 +29,7 @@ type DispatchCard struct {
 	Decision                      string
 }
 type Item struct {
+	GoalReview                                       string          `json:",omitempty"`
 	TestReport                                       *testReport     `json:",omitempty"`
 	AssistantOrigin                                  string          `json:",omitempty"`
 	References                                       []ToolReference `json:",omitempty"`
@@ -125,6 +126,7 @@ type Snapshot struct {
 	Sessions  []View
 }
 type Command struct {
+	goalReview                                                  string
 	restoreTask                                                 *Batch
 	coordination                                                *coordination
 	AssistantRefs                                               *DraftEvidence `json:",omitempty"`
@@ -160,6 +162,7 @@ type Command struct {
 	ID, Session, Action, Text, Target, Turn, Program, Directory string
 }
 type Service struct {
+	goalQueue        []goalAction
 	workDone         chan struct{}
 	workStop         chan struct{}
 	groupMu          sync.Mutex
@@ -210,6 +213,7 @@ type Service struct {
 	wg                 sync.WaitGroup
 }
 type session struct {
+	threadUsage   *ThreadUsage
 	workerCalls   int
 	analysis      *assistantRun
 	inputCommands []inputCommand
@@ -626,6 +630,11 @@ func (s *Service) commitSession(a *session, c *Command, unlinkBoard string) (err
 	}
 	if err = tx.Commit(); err != nil {
 		return err
+	}
+	if m := a.coordinator; m != nil && m.report != nil && len(m.report.actions) > 0 {
+		s.goalQueue = append(s.goalQueue, m.report.actions...)
+		m.report.actions = nil
+		s.wake()
 	}
 	a.mergeBoardAlias = false
 	s.seq = n

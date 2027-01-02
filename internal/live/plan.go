@@ -18,6 +18,9 @@ CREATE TABLE bot_revisions(batch TEXT NOT NULL REFERENCES bot_batches(id),revisi
 `
 
 type Task struct {
+	Goal                                                  *TaskGoal    `json:",omitempty"`
+	Outcome                                               *GoalOutcome `json:",omitempty"`
+	Supplement                                            string       `json:",omitempty"`
 	CanTransfer                                           bool
 	Once                                                  *WorkerProposal `json:",omitempty"`
 	Handoff                                               *TaskTransfer   `json:",omitempty"`
@@ -734,9 +737,12 @@ func (s *Service) approvePlan(r Approval, input *PlanIntent) (Batch, error) {
 				}
 			}
 		}
-		if input != nil {
-			b.Tasks[i].MaterialOnly = includes(input.Text, "仅根据材料", "只看材料", "不要读仓", "不读仓", "仅整理材料", "仅基于材料") ||
-				b.Mode == "read" && includes(input.Text, "材料只读分析", "仅依据材料", "仅看材料")
+		t := &b.Tasks[i]
+		if input != nil && materialRestriction(input.Text) {
+			t.MaterialOnly = true
+		}
+		if t.MaterialOnly && b.Mode != "read" {
+			return Batch{}, errors.New("本轮只允许使用材料，请重新确认修改范围")
 		}
 		b.Tasks[i].Mode = b.Mode
 		if readOnly(b.Tasks[i].Agent) {

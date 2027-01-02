@@ -1,5 +1,12 @@
 # ArgusPort v1 · 前端与宿主接口契约
 
+<a id="bto"></a>
+## BTO · 我的 Bot 任务编排与独立复核
+
+Bot 的只读汇总模型仅返回 `reviews` 数组。每项含 `index`（从 1 开始且本轮每份回执恰有一项）、`verdict`（met、noted、missing、decision）、`text` 与 `note`。除 met 外均须说明提醒、缺口或待决定事项。宿主将序号解析为本次任务、会话、执行及结果引用，核对测试凭证后再投影到已有 Findings 和 Sources。模型不能提交执行命令。项目助手继续单独使用 findings 契约。
+
+内置派发工具支持引用本轮消息，宿主据此取回原输入并沿用来源及授权检查。用户确认的移交说明随目标进入复核及补充回合。 见[技术方案与验收](167-bot-outcomes.md)和[OpenSpec](../openspec/changes/review-bot-outcomes/design.md)。
+
 <a id="bex"></a>
 ## BEX · BotPort 执行配置与移交（.246）
 

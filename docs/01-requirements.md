@@ -1,5 +1,10 @@
 # Argus 首版需求与验收清单
 
+<a id="bto"></a>
+## BTO · 我的 Bot 任务编排与独立复核
+
+即使一个任务也须按用户目标复核。分析建议无需提交证明，要求修复和测试时则核对实际凭据。保留单次指定确认，不按任务难度分流。 见[技术方案与验收](167-bot-outcomes.md)和[OpenSpec](../openspec/changes/review-bot-outcomes/design.md)。
+
 <a id="bex"></a>
 ## BEX · 我的 Bot 执行配置与移交（UCD 1.3，.246）
 

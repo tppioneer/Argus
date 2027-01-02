@@ -406,6 +406,10 @@ export function BotTranscript({
                               {
                                 (
                                   {
+                                    met: '已达成',
+                                    noted: '达成有提醒',
+                                    missing: '仍需补充',
+                                    decision: '需要决定',
                                     fact: '事实',
                                     inference: '推断',
                                     gap: '验证缺口',
@@ -452,7 +456,7 @@ export function BotTranscript({
                         ))}
                       </section>
                     ) : m.ReportState === 'review' ? (
-                      <small>主控总结暂不可用，执行回执已保留</small>
+                      <small>复核待完成，执行回执已保留</small>
                     ) : ['pending', 'ready', 'started'].includes(m.ReportState || '') ? (
                       <small>主控正在核对回执…</small>
                     ) : null}

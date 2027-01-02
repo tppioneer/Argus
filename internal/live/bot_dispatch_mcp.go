@@ -8,7 +8,7 @@ import (
 
 func dispatchTool() object {
 	str := object{"type": "string"}
-	return tool("dispatch_tasks", "Dispatch only the latest explicit request. Default is analysis. For explicit local repairs request outcome=local. For Git delivery request approval on the saved plan instead. Quote the entire current instruction verbatim. Also quote only the common read-only analysis requirements in analysisRequest, excluding selection and timing, or leave it empty. Use the exact intentRef and unchanged selected IDs from the snapshot or the just-created plan if directReadEligible. Use planVersion and expectedRevision from the response. If changes are requested revise the plan first. After acceptance end this turn with a brief acknowledgement. Argus wakes on results. Do not poll or wait.", object{
+	return tool("dispatch_tasks", "Dispatch explicitly authorized analysis or local repair. Copy the current instruction, intentRef, unchanged selected IDs, planVersion and expectedRevision. analysisRequest may quote common requirements. Git requires approval. End on acceptance.", object{
 		"outcome": object{"type": "string", "enum": []string{"analyze", "local"}}, "intentRef": str, "instruction": str, "analysisRequest": str, "selectedTaskIds": object{"type": "array", "items": str}, "batchId": str, "planVersion": object{"type": "integer"}, "expectedRevision": object{"type": "integer"}, "planRevision": object{"type": "integer"},
 	}, "intentRef", "instruction", "batchId", "selectedTaskIds")
 }

@@ -18,6 +18,7 @@ export type DispatchCard = {
 }
 export type LiveItem = {
   AssistantOrigin?: string
+  GoalReview?: string
   References?: import('./extensions.js').ToolReference[]
   ACPReceipt?: {
     Request: number
@@ -398,6 +399,13 @@ export type ExecutionRecord = {
   Reconciliation: string
   Result: null | {
     ResultID: string
+    BotRole?: 'controller' | 'review' | 'worker'
+    ThreadUsage?: {
+      InputTokens: number | null
+      CachedInputTokens: number | null
+      OutputTokens: number | null
+      TotalTokens: number | null
+    }
     FinishedAt: string
     Agent: string
     Model: string

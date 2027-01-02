@@ -165,7 +165,7 @@ func TestWorkEndToEndFixture(t *testing.T) {
 	if action == "" || cmd.Session != a.ID {
 		t.Fatal("missing original worker")
 	}
-	current, e := s.linkAfterReply(a, cmd.ID, action)
+	current, e := s.linkAfterReply(a, cmd.ID, action, "")
 	check(e)
 	check(s.saveBatch(current))
 	s.finishContinuation(action, "sent")

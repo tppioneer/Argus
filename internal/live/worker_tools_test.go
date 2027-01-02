@@ -63,7 +63,7 @@ func codexWorkerScenario(t *testing.T, image string, automatic bool) {
 				msg = "fix: update answer"
 			}
 			if strings.Contains(string(body), "ARGUS_EVIDENCE_V1") {
-				msg = `{"findings":[{"kind":"fact","text":"已完成验证","refs":[1]}]}`
+				msg = reviewFixture(body)
 			}
 		}
 		emitWorkerReply(w, n, tool, args, msg)
@@ -141,7 +141,7 @@ func codexWorkerScenario(t *testing.T, image string, automatic bool) {
 			t.Fatal(e)
 		}
 		task := rows[0].Tasks[0]
-		if image != "" && task.ResultID != "" && !task.reviewing() {
+		if image != "" && task.ResultID != "" && !task.reviewing() && !task.awaitingGoal() {
 			v := task.Review
 			if v == nil || v.Delivery != "done" || v.Commit == "" || len(v.Attempts) != 1 || v.Validation != "passed" || v.Version != 3 || v.Push != task.Branch || rows[0].State != "done" {
 				t.Fatalf("%s %s %+v", task.State, task.Summary, v)

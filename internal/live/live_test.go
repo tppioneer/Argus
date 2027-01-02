@@ -79,7 +79,7 @@ func TestCodexConversation(t *testing.T) {
 			n = calls.Add(1)
 		}
 		text := fmt.Sprintf("OK-%d", n)
-		if strings.Contains(string(b), "仅讨论用户提供的材料") {
+		if strings.Contains(string(b), "本轮输入与快照：") {
 			text = "OK-material"
 		}
 		if plan.Load() {
@@ -138,7 +138,7 @@ func TestCodexConversation(t *testing.T) {
 		item := object{"id": id, "type": "message", "role": "assistant", "content": []object{}}
 		emit("response.created", object{"response": resp})
 		if report {
-			text = `{"findings":[{"kind":"inference","text":"需要交叉核对。","refs":[1,2]}]}`
+			text = reviewFixture(b)
 		} else if strings.Contains(string(b), "本次：就照选好的去查") {
 			if !strings.Contains(string(b), "call_direct") {
 				var request struct {
@@ -1128,7 +1128,7 @@ func TestCodexConversation(t *testing.T) {
 	decision("plan", "approve", "")
 	updatingTask.Store(false)
 	decision("command", "run", "")
-	shipped := wait(a, ready)
+	shipped := wait(a, func(v View) bool { return ready(v) && v.Ship != nil && v.Ship.Stage == "done" })
 	if shipped.Ship == nil || shipped.Ship.Stage != "done" || shipped.Ship.MR != "https://example.invalid/merge_requests/1051" || shipped.Ship.Push != expanded.Tasks[1].Branch || shipped.Ship.Plan.Target != "release/next" || shipped.Workspace == "" || !strings.HasPrefix(git("ls-remote", "origin", "refs/heads/"+shipped.TaskBranch), shipped.Ship.Commit+"\t") {
 		t.Fatal("verified branch delivery", shipped.Ship, shipped.Notice, shipped.Workspace, shipped.Changes)
 	}
@@ -1322,7 +1322,7 @@ func TestCodexConversation(t *testing.T) {
 				if m.ReportState == "review" {
 					t.Fatal("report not accepted")
 				}
-				if len(m.Findings) == 1 && len(m.Findings[0].Refs) == 2 && m.Findings[0].Refs[0].TaskID == split.Tasks[0].ID && m.Findings[0].Refs[1].SessionID != "" {
+				if len(m.Findings) == 3 && len(m.Findings[0].Refs) == 1 && len(m.Findings[1].Refs) == 1 && len(m.Findings[2].Refs) == 1 && m.Findings[0].Refs[0].TaskID == split.Tasks[0].ID && m.Findings[1].Refs[0].SessionID != "" && m.Findings[2].Refs[0].SessionID != "" {
 					complete = true
 				}
 			}
@@ -1335,7 +1335,7 @@ func TestCodexConversation(t *testing.T) {
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	t.Log("Bot report linked two independent receipts")
+	t.Log("Bot report reviewed all three independent receipts")
 	Close(s)
 	s = nil
 	reportCount := reports.Load()
@@ -1348,7 +1348,7 @@ func TestCodexConversation(t *testing.T) {
 	for _, topic := range threads {
 		if topic.ID == conversation.ID {
 			for _, m := range topic.Messages {
-				if m.Kind == "summary" && m.Ref == split.ID && m.ReportState == "complete" && len(m.Findings) == 1 && len(m.Sources) == 3 && m.Sources[0].SessionID == m.Findings[0].Refs[0].SessionID {
+				if m.Kind == "summary" && m.Ref == split.ID && m.ReportState == "complete" && len(m.Findings) == 3 && len(m.Sources) == 3 && m.Sources[0].SessionID == m.Findings[0].Refs[0].SessionID {
 					count++
 				}
 			}

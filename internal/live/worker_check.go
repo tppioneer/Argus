@@ -180,9 +180,6 @@ func (a *session) assessWorker(t *Task, body string) (string, string) {
 			test = &f
 		}
 	}
-	if count == 0 && planningReply.MatchString(body) {
-		return reviewState, "分析待核对 · 未取得工程证据，请查看子会话原文。"
-	}
 	if strings.TrimSpace(text) == "" {
 		return reviewState, "分析待核对 · 未取得有效的执行说明"
 	}

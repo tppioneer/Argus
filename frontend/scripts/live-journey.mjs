@@ -309,17 +309,13 @@ export async function liveJourney(run) {
       if (reportPrompt.includes('消息通知') && reportPrompt.includes('报表排序'))
         assert.match(reportPrompt, /用户主动排除/)
       const sources = JSON.parse(reportPrompt.split('\n').find((line) => line.startsWith('[{')))
-      const refs = sources.filter((item) => item.state !== 'needs_review').map((item) => item.index)
       assert.ok(sources.length)
-      const findings = refs.length
-        ? [{ kind: 'inference', text: '现有线索可作为**排查起点**，尚不足以确认根因。', refs }]
-        : []
       sample = JSON.stringify({
-        findings: [
-          ...findings,
-          { kind: 'gap', text: '尚无修复后的回归结果。', refs: [1] },
-          { kind: 'next', text: '先核对复现步骤，再确定修改范围。', refs: [1] },
-        ],
+        reviews: sources.map(({ index, body }) =>
+          body.includes('只完成了分工规划')
+            ? { index, verdict: 'decision', text: '分析待核对', note: '请确认下一步范围。' }
+            : { index, verdict: 'noted', text: '现有线索可作为**排查起点**。', note: '尚未实测。' },
+        ),
       })
     } else if (follow) {
       if (!payload.includes('call_continue_task')) {
@@ -2006,6 +2002,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         await receipts
           .locator('.bot-insight .live-rich strong')
           .filter({ hasText: '排查起点' })
+          .first()
           .waitFor()
         const layout = await receipts
           .locator('.bot-finding')
@@ -2015,7 +2012,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
             const text = rect('.live-rich p')
             return {
               offset: Math.abs(text.top - rect('.finding-kind').top),
-              inline: rect('.finding-sources').top < text.bottom,
+              inline: rect('.finding-sources').top < rect('.live-rich p:last-of-type').bottom,
               lines: new Set(
                 [...row.querySelectorAll('.finding-sources button')].map((b) => b.offsetTop),
               ).size,
@@ -2034,7 +2031,7 @@ url = "http://127.0.0.1:${server.address().port}/mcp/notes"
         assert.equal(await receipts.locator('.receipt-title').count(), 3)
         assert.equal(
           await receipts
-            .locator('.bot-finding:has([data-kind=inference]) .finding-sources button')
+            .locator('.bot-finding:has([data-kind=noted]) .finding-sources button')
             .count(),
           reviewReceipt ? 2 : 3,
         )

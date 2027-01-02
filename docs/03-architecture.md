@@ -1,5 +1,10 @@
 # Argus 软件设计 · V0.1.0-mock
 
+<a id="bto"></a>
+## BTO · 我的 Bot 任务编排与独立复核
+
+复用 bot_wakes、任务修订、子线程和隔离测试。独立复核只生成带引用的结论，宿主负责状态、续办和交付。 见[技术方案与验收](167-bot-outcomes.md)和[OpenSpec](../openspec/changes/review-bot-outcomes/design.md)。
+
 <a id="bex"></a>
 ## BEX · 执行配置与任务归属（.246）
 

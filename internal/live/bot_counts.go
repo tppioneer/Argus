@@ -75,7 +75,11 @@ func (s *Service) BotCounts() (map[string]*BotCounts, error) {
 			switch {
 			case t.Handoff != nil && t.Handoff.Stage == "review":
 				c.Pending++
-			case t.reviewing():
+			case t.verdict() == "missing" || t.verdict() == "decision":
+				c.Pending++
+			case t.Goal != nil && t.hasReceipt() && t.verdict() == "":
+				c.Pending++
+			case t.reviewing() || t.awaitingGoal():
 				c.Running++
 			case t.State == "running" && a != nil && a.waiting():
 				c.Pending++

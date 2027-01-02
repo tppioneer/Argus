@@ -360,7 +360,7 @@ func (m *coordinator) execute(name string, args json.RawMessage) (object, error)
 					if m.report != nil {
 						for _, ref := range m.report.evidence {
 							if ref.TaskID == t.ID && ref.ExecutionID == t.ExecutionID && ref.ResultID == t.ResultID && ref.SessionID == t.SessionID {
-								return object{"taskId": t.ID, "executionId": t.ExecutionID, "resultId": t.ResultID, "state": t.State, "review": t.reviewFacts(), "summary": reportExcerpt(t.Summary)}, nil
+								return object{"taskId": t.ID, "executionId": t.ExecutionID, "resultId": t.ResultID, "state": t.State, "review": t.reviewFacts(), "summary": evidenceExcerpt(t.Summary, 40, 4000)}, nil
 							}
 						}
 						return nil, stale

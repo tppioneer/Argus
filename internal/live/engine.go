@@ -383,7 +383,7 @@ func (s *Service) codexCommand(c Command, a *session, info agent.Installation, s
 	text := strings.TrimSpace(c.Text)
 	idx := slices.IndexFunc(a.Queue, func(it Item) bool { return it.ID == c.Target })
 	card, instruction := batch.workerInput(a, c.Text)
-	it := Item{References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, Files: c.Files, ID: c.ID, Role: "user", Text: instruction, Assignment: card}
+	it := Item{GoalReview: c.goalReview, References: c.References, Effort: c.Effort, EffortModel: c.EffortModel, Files: c.Files, ID: c.ID, Role: "user", Text: instruction, Assignment: card}
 	if c.Action == "new" || c.Action == "send" || c.Action == "enqueue" {
 		it.ExecutionID = uid()
 		if batch != nil && batch.launch != 0 {
@@ -477,7 +477,7 @@ func (s *Service) codexCommand(c Command, a *session, info agent.Installation, s
 			b.Tasks[b.launch-1].State = "running"
 			it.Assignment = b.dispatchCard()
 		} else if a.TaskID != "" && change.Path == "" {
-			b, e := s.linkAfterReply(a, it.ExecutionID, c.correction)
+			b, e := s.linkAfterReply(a, it.ExecutionID, c.correction, c.goalReview)
 			if e != nil {
 				return "", e
 			}
@@ -597,6 +597,7 @@ func (a *session) input(it Item) object {
 	return object{"threadId": a.Thread, "clientUserMessageId": it.ID, "input": parts}
 }
 func (a *session) start(it Item) action {
+	a.threadUsage = nil
 	if it.ExecutionID == "" {
 		it.ExecutionID = uid()
 	}
@@ -609,7 +610,7 @@ func (a *session) start(it Item) action {
 	request := it
 	if a.TaskID != "" && it.Assignment == nil && a.change() == nil && (a.Ship == nil || a.Ship.Execution != it.ExecutionID) {
 		if a.WorkerAccess != "" {
-			if !a.correcting(it.ExecutionID) {
+			if !a.correcting(it.ExecutionID) && (it.GoalReview == "" || !a.WorkerWrite) {
 				request.Text = it.Text + explainScope
 			}
 		} else {
@@ -643,7 +644,7 @@ func (a *session) start(it Item) action {
 		} else if a.Discussion == "" {
 			params["outputSchema"] = planSchema()
 		} else if a.coordinator != nil && a.coordinator.report != nil {
-			params["outputSchema"] = summarySchema()
+			params["outputSchema"] = goalSchema()
 		}
 	}
 	for _, r := range it.References {

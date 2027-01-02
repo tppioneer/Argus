@@ -39,7 +39,7 @@ func (m *coordinator) prompt(history, rule string) string {
 		}
 		view["plan"] = object{"selectedTaskIds": selectedTasks(b, m.input.Deferred), "id": b.ID, "planVersion": b.Version, "expectedRevision": b.Revision, "version": b.Version, "revision": b.Revision, "state": b.State, "sources": b.Sources, "tasks": tasks, "deferred": m.input.Deferred, "workers": m.input.Workers}
 	}
-	return "仅讨论用户提供的材料与描述时，流式回答，不建立任务。用户询问进度才查 get_task_status。分工用 create_tasks。用户本轮给单个新分析任务点名执行者时，填写 workerRequest，等待确认，不直接派发。明确要求立即派发多项独立只读分析时，同一次 create_tasks 带 dispatchRead（原始 intentRef 和本次完整原文 instruction）。派发受理后立即简短回复并结束本轮，保留用户要求的查询结果，不轮询、不等待。Argus 在收齐执行回执后自动唤醒汇总。受理不代表执行完成。\n偏好：" + rule + "\n此前对话（仅材料）：" + history + "\n本轮输入与快照：" + string(encode(view)) + "\n本次：" + m.input.Text
+	return "讨论直接回答。明确立即派发一项或多项独立只读任务时，一次 create_tasks 携带 dispatchRead。点名执行者填 workerRequest 等确认。受理即简短回复，以卡片为准，收齐自动复核。\n偏好：" + rule + "\n此前对话（仅材料）：" + history + "\n本轮输入与快照：" + string(encode(view)) + "\n本次：" + m.input.Text
 }
 
 type WorkerProposal struct {
@@ -61,7 +61,7 @@ func planTool() object {
 	fields["Facts"] = object{"type": "array", "items": object{"type": "string"}}
 	props["workerRequest"] = object{"type": "string", "description": "Only when the user explicitly names the executor for a single new analysis, copy the product name verbatim (Codex, OpenCode, DSH, ZCode, agy). This is a proposal only. Wait for local approval."}
 	props["source"] = object{"type": "string", "enum": []string{"current", "previous", "plan"}}
-	props["dispatchRead"] = object{"type": "object", "description": "Only for explicit immediate analysis of multiple independent current items. Include intentRef and exact unchanged user instruction. An accepted dispatch is terminal.", "properties": object{"intentRef": object{"type": "string"}, "instruction": object{"type": "string"}}, "additionalProperties": false, "required": []string{"intentRef", "instruction"}}
+	props["dispatchRead"] = object{"type": "object", "description": "Request immediate analysis of one or more independent current items. Copy intentRef only. The host binds the full original instruction.", "properties": object{"intentRef": object{"type": "string"}}, "additionalProperties": false, "required": []string{"intentRef"}}
 	return tool("create_tasks", "Save one reviewable plan for current lines, previous materials or existing plan. For revisions use plan. For a ticket, include its ID and symptom in Title. Sources are 1-based indexes in the selected source array, each exactly once. Never count instruction lines outside that array. Supply Facts aligned one per source as verbatim single-issue excerpts including the issue number, excluding batch instructions, planning, selection and timing. Checks align one per source and concern analysis only. Depends references earlier 1-based tasks. Leave Question and Options empty unless a business decision blocks read-only analysis.", props, "Tasks")
 }
 
@@ -76,11 +76,11 @@ func (m *coordinator) createTasks(raw json.RawMessage) (object, error) {
 	}
 	fresh := m.created == ""
 	plan, err := m.savePlan(raw)
-	if err != nil || !fresh || req.DispatchRead == nil || !m.direct || len(m.newPlan.Tasks) < 2 || len(m.newPlan.Tasks) != len(m.sources) {
+	if err != nil || !fresh || req.DispatchRead == nil || !m.direct || len(m.newPlan.Tasks) == 0 || len(m.newPlan.Tasks) != len(m.sources) {
 		return plan, err
 	}
 	r := req.DispatchRead
-	if r.IntentRef != m.input.ID || strings.TrimSpace(r.Instruction) != m.input.Text {
+	if r.IntentRef == "" || r.IntentRef != m.input.ID || (r.Instruction != "" && strings.TrimSpace(r.Instruction) != m.input.Text) {
 		return plan, nil
 	}
 	for _, t := range m.newPlan.Tasks {
@@ -88,7 +88,7 @@ func (m *coordinator) createTasks(raw json.RawMessage) (object, error) {
 			return plan, nil
 		}
 	}
-	return m.dispatchTasks(encode(object{"intentRef": r.IntentRef, "instruction": r.Instruction, "outcome": "analyze", "selectedTaskIds": plan["selectedTaskIds"], "batchId": plan["batchId"], "planVersion": plan["planVersion"], "expectedRevision": plan["expectedRevision"]}))
+	return m.dispatchTasks(encode(object{"intentRef": r.IntentRef, "instruction": m.input.Text, "outcome": "analyze", "selectedTaskIds": plan["selectedTaskIds"], "batchId": plan["batchId"], "planVersion": plan["planVersion"], "expectedRevision": plan["expectedRevision"]}))
 }
 
 func (m *coordinator) savePlan(raw json.RawMessage) (object, error) {
@@ -152,6 +152,23 @@ func (m *coordinator) savePlan(raw json.RawMessage) (object, error) {
 			return nil, stale
 		}
 		b.Tasks[0].Once = q
+	}
+	for i := range b.Tasks {
+		t := &b.Tasks[i]
+		t.Goal = &TaskGoal{Message: m.input.ID}
+		if len(b.Tasks) == 1 {
+			t.Goal.Request = reportExcerpt(m.input.Text)
+		} else if header {
+			t.Goal.Request = reportExcerpt(sourceLines(m.input.Text)[0])
+		}
+		t.MaterialOnly = materialRestriction(m.input.Text)
+		if req.Source == "plan" {
+			for _, old := range m.snapshot.Tasks {
+				if old.MaterialOnly {
+					t.MaterialOnly = true
+				}
+			}
+		}
 	}
 	b.PlannerID = m.run
 	b.messageID = ""

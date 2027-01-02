@@ -149,7 +149,7 @@ func (s *Service) startNative(a *session, text string, files []Attachment, attem
 		m.instructions(p)
 		n.text = p["baseInstructions"].(string) + "\n" + p["developerInstructions"].(string) + "\n" + n.text
 		if m.report != nil {
-			n.text += "\nReturn JSON only, matching this schema: " + string(encode(summarySchema()))
+			n.text += "\nReturn JSON only, matching this schema: " + string(encode(goalSchema()))
 		}
 	}
 	a.attachment = nil

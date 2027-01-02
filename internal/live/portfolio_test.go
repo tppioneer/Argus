@@ -74,7 +74,7 @@ func TestBotPortfolio(t *testing.T) {
 		n := seq.Add(1)
 		switch {
 		case strings.Contains(body, "ARGUS_EVIDENCE_V1"):
-			emitWorkerReply(w, n, "", nil, `{"findings":[{"kind":"fact","text":"七项已取得交付回执","refs":[1,3,4,5,6,7,8]},{"kind":"fact","text":"一项已有修复","refs":[2]},{"kind":"fact","text":"已完成业务确认、依赖分析和独立追加","refs":[9,10,11]}]}`)
+			emitWorkerReply(w, n, "", nil, reviewFixture(raw))
 		case strings.Contains(body, "只生成一行提交说明"):
 			emitWorkerReply(w, n, "", nil, "fix: correct issue constant")
 		default:
@@ -202,7 +202,7 @@ func TestBotPortfolio(t *testing.T) {
 				if x.reviewing() || x.State == "running" {
 					active++
 				}
-				if x.hasReceipt() {
+				if x.hasReceipt() && !x.awaitingGoal() {
 					done++
 				}
 			}
@@ -302,7 +302,7 @@ func TestBotPortfolio(t *testing.T) {
 	}
 	var raw string
 	var report citedReport
-	if e = s.db.QueryRow("SELECT summary FROM bot_wakes WHERE batch=? AND condition='results'", b.ID).Scan(&raw); e != nil || json.Unmarshal([]byte(raw), &report) != nil || len(report.Sources) != 11 || len(report.Findings) != 3 {
+	if e = s.db.QueryRow("SELECT summary FROM bot_wakes WHERE batch=? AND condition='results'", b.ID).Scan(&raw); e != nil || json.Unmarshal([]byte(raw), &report) != nil || len(report.Sources) != 11 || len(report.Findings) != 11 {
 		t.Fatal("summary", e)
 	}
 	refs := map[string]Evidence{}

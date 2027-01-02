@@ -398,9 +398,8 @@ func (s *Service) runCheck(ctx context.Context, cancel context.CancelFunc, a *se
 		root.Close()
 	}
 	a.endChange(x, state, fmt.Sprintf("%s · %s · 退出码 %d", note, x.Path, exit))
-	if s.commit(a, nil) == nil && state == "verified" && a.TaskID != "" {
-		s.authorizedDelivery(a)
-	}
+	// Bot delivery is released only by the matching goal review.
+	_ = s.commit(a, nil)
 }
 
 func executeCheck(ctx context.Context, dir, program string, args []string) (string, int, error) {

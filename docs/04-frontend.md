@@ -1,5 +1,10 @@
 # Windows 客户端前端详细设计 · V0.1.0-mock
 
+<a id="bto"></a>
+## BTO · 我的 Bot 任务编排与独立复核
+
+沿用 BEX UCD 1.3 的卡片与消息列，无新配置。已受理显示真实队列。按任务区分达成、达成有提醒、仍需补充、需要决定，保留子会话引用。 见[技术方案与验收](167-bot-outcomes.md)和[OpenSpec](../openspec/changes/review-bot-outcomes/design.md)。
+
 <a id="bex"></a>
 ## BEX · UCD 1.3 交互裁决（.246）
 

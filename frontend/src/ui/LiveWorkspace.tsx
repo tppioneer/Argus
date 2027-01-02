@@ -1645,6 +1645,7 @@ export function LiveWorkspace({ controls, memory, leave, theme, setTheme }: Prop
                             data-role={m.Role}
                             data-question={m.Role === 'user' ? m.ID : undefined}
                           >
+                            {m.GoalReview && <div className="pa-origin">主控复核 · 自动补充</div>}
                             {m.AssistantOrigin && (
                               <div className="pa-origin">项目助手 · 经你确认</div>
                             )}

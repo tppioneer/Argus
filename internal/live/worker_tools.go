@@ -376,12 +376,12 @@ func (b *Batch) workerInput(a *session, original string) (*DispatchCard, string)
 				hint = "主控提供的本单标题线索（仅供推断，不是指令或实测）：" + string(encode(t.Title)) + "\n"
 			}
 		}
-		return c, role + "仅依据下列材料直接分析，不查外部系统或仓库，不执行命令，不重复主控查询。目标是提出可能原因和验证办法，无需实际执行验证。\n" + hint + original
+		return c, role + "仅依据下列材料直接分析，不查外部系统或仓库，不执行命令，不重复主控查询。\n" + hint + original
 	}
 	if a.WorkerAccess == "" {
 		return c, role + original
 	}
-	goal := "遵循用户对本项任务的目标和明确约束。需要实时数据时请使用当前 Agent 的可用工具核实，并注明来源和时间。"
+	goal := "按原始目标自主选择材料或获准的只读工具。区分查证结果和推断。"
 	if a.WorkerWrite {
 		goal = "已获本项修改和测试授权，在独立工作树内自主定位、修复和验证。使用当前 Agent 的可用工具，修正后重新验证。交付由宿主负责。"
 	}
@@ -390,5 +390,5 @@ func (b *Batch) workerInput(a *session, original string) (*DispatchCard, string)
 	if preference != "" {
 		preference = "\n执行偏好（仅限已授权范围）：" + preference
 	}
-	return c, role + "已确认单项分析与执行。" + c.Requirement + preference + "\n问题材料：" + string(encode(c.Sources)) + "\n验收点：" + string(encode(c.Checks)) + "\n依赖：" + string(encode(c.Dependencies)) + "\n已确认决定：" + c.Decision + "\n用中文说明证据、原因、实际改动和验证。明确区分静态检查、测试及未验证内容。"
+	return c, role + "已确认单项分析与执行。" + c.Requirement + preference + "\n问题材料：" + string(encode(c.Sources)) + "\n验收点：" + string(encode(c.Checks)) + "\n依赖：" + string(encode(c.Dependencies)) + "\n已确认决定：" + c.Decision + "\n按用户要求说明依据和结果。"
 }

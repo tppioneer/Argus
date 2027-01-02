@@ -58,7 +58,7 @@
 }
 .bot-finding {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 78px minmax(0, 1fr);
   align-items: start;
   gap: 6px 12px;
   margin: 14px 0 8px;
@@ -72,9 +72,12 @@
   line-height: var(--argus-chat-body-line-height);
   text-align: center;
 }
+.finding-kind[data-kind='met'],
 .finding-kind[data-kind='fact'] {
   color: var(--argus-chat-green);
 }
+.finding-kind[data-kind='missing'],
+.finding-kind[data-kind='decision'],
 .finding-kind[data-kind='gap'] {
   color: light-dark(#975506, #edb670);
 }

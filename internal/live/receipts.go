@@ -69,7 +69,12 @@ func consumeReceipts(db *sql.DB, consumer string, limit int, apply func(*sql.Tx,
 	return tx.Commit()
 }
 
+// ThreadUsage is the provider's cumulative snapshot, never an estimate of
+// billable turn cost. Absence means the adapter supplied no counters.
+type ThreadUsage struct{ InputTokens, CachedInputTokens, OutputTokens, TotalTokens *int64 }
 type ExecutionResult struct {
+	BotRole                                                                                string           `json:",omitempty"`
+	ThreadUsage                                                                            *ThreadUsage     `json:",omitempty"`
 	ConnectionIssue                                                                        *ConnectionIssue `json:",omitempty"`
 	WorkerFacts                                                                            []WorkerFact     `json:",omitempty"`
 	ResultID, ExecutionID, SessionID, ProjectID, Agent, Model, Thread, Outcome, FinishedAt string
@@ -89,6 +94,17 @@ func (a *session) recordState(tx *sql.Tx, id, state string, revision int) error 
 		return nil
 	}
 	r := ExecutionResult{ResultID: uid(), ExecutionID: id, SessionID: a.ID, ProjectID: a.ProjectID, Agent: "Codex", Model: a.Model, Thread: a.Thread, Outcome: state, FinishedAt: time.Now().UTC().Format(time.RFC3339Nano), Check: "not_run"}
+	switch {
+	case a.TaskID != "":
+		r.BotRole = "worker"
+	case a.coordinator != nil && a.coordinator.report != nil:
+		r.BotRole = "review"
+	case a.coordinator != nil && !a.coordinator.analysis:
+		r.BotRole = "controller"
+	}
+	if r.BotRole != "" {
+		r.ThreadUsage = a.threadUsage
+	}
 	if issue := a.ConnectionIssue; issue != nil && issue.Execution == id {
 		r.ConnectionIssue = issue
 	}
