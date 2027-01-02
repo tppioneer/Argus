@@ -1,12 +1,18 @@
 name: Windows chat soak
 on:
   workflow_dispatch:
+    inputs:
+      suite:
+        type: choice
+        default: continuous
+        options: [continuous, comparison, both]
   push:
     branches: [main]
     paths:
       - .github/workflows/chat-soak.yml
       - frontend/scripts/chat-soak.mjs
       - frontend/scripts/soak-metrics.mjs
+      - frontend/scripts/soak-comparison.mjs
       - scripts/windows/soak-process.ps1
       - scripts/windows/soakfixture/**
 permissions:
@@ -17,9 +23,13 @@ concurrency:
 jobs:
   soak:
     if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'PERF-02 [soak]')
-    name: Windows WebView2 120 min
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON((github.event_name == 'push' || inputs.suite == 'both') && '["continuous","comparison"]' || (inputs.suite == 'comparison' && '["comparison"]' || '["continuous"]')) }}
+    name: Windows WebView2 ${{ matrix.suite }}
     runs-on: windows-latest
-    timeout-minutes: 185
+    timeout-minutes: 200
     env:
       ARGUS_CHAT_SOAK: '1'
       ARGUS_TEST_VERSION: '0.179.0'
@@ -48,16 +58,32 @@ jobs:
         run: |
           ./scripts/windows/build.ps1 -BuildCaptureHost
           go build -mod=readonly -tags argus_capture -o build/capture/soakfixture.exe ./scripts/windows/soakfixture
-      - name: Exercise history, three idle windows, minimisation and two hours of active use
+      - name: Exercise two hours, same-process recovery and three fresh launches
+        if: matrix.suite == 'continuous'
         working-directory: frontend
         run: ../scripts/windows/desktop-journey.ps1 -Live
+      - name: Compare fixed and growing histories with and without a debugger
+        if: matrix.suite == 'comparison'
+        working-directory: frontend
+        run: |
+          $failed = @()
+          foreach ($case in 'fixed-off','fixed-on','growing-on','growing-off','driver') {
+            $env:ARGUS_SOAK_CASE = $case
+            try {
+              ../scripts/windows/desktop-journey.ps1 -Live
+            } catch {
+              $failed += $case
+              Write-Warning "Incomplete comparison $case"
+            }
+          }
+          if ($failed.Count) { throw "Incomplete groups $failed" }
       - name: Save numeric samples only
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: Windows-chat-soak
+          name: Windows-chat-soak-${{ matrix.suite }}
           path: |
-            build/soak/samples.jsonl
-            build/soak/summary.json
+            build/soak/*/samples.jsonl
+            build/soak/*/summary.json
           if-no-files-found: warn
           retention-days: 30

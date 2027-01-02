@@ -39,13 +39,17 @@ do {
     }
 } while ($group.Count -gt $prior)
 $metrics = @{}
+$renderers = @()
 foreach ($key in $group.Keys) {
     $p = Get-Process -Id $key -ErrorAction SilentlyContinue
     if (!$p) { continue }
     $k = $group[$key]
+    if ($k -eq 'renderer') { $renderers += "$key/$($p.StartTime.Ticks)" }
     $metrics[$k+'Count'] += 1
     $metrics[$k+'Private'] += $p.PrivateMemorySize64
     $metrics[$k+'Working'] += $p.WorkingSet64
     $metrics[$k+'CPU'] += $p.TotalProcessorTime.TotalMilliseconds
 }
+# Local comparison only. Never persist or log the process identifiers.
+$metrics.rendererIdentity = ($renderers | Sort-Object) -join ','
 $metrics | ConvertTo-Json -Compress

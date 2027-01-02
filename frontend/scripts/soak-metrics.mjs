@@ -5,7 +5,11 @@ import { join, resolve } from 'node:path'
 import { cpus, release } from 'node:os'
 import assert from 'node:assert/strict'
 
-const directory = resolve('../build/soak')
+const variant = process.env.ARGUS_SOAK_CASE || 'continuous'
+assert(
+  ['continuous', 'fixed-on', 'fixed-off', 'growing-on', 'growing-off', 'driver'].includes(variant),
+)
+const directory = resolve('../build/soak', variant)
 const rows = []
 const cores = cpus().length
 const MiB = 1048576
@@ -29,6 +33,50 @@ function processInfo(pid, ...args) {
 export function minimise(pid) {
   processInfo(pid, '-Minimise')
 }
+// During idle and comparison windows use only Windows counters. Never query
+// the page or wake the app to take a sample, even with the debugger attached.
+let renderer
+function counters(pid) {
+  const info = JSON.parse(processInfo(pid))
+  assert(
+    info.hostCount === 1 && info.rendererCount > 0 && info.rendererIdentity,
+    'Windows process counters',
+  )
+  if (renderer?.pid === pid)
+    assert(renderer.identity === info.rendererIdentity, 'WebView2 renderer set changed')
+  renderer = { pid, identity: info.rendererIdentity }
+  return info
+}
+
+export function external(pid, phase, index) {
+  mkdirSync(directory, { recursive: true })
+  const info = counters(pid)
+  const row = { utc: new Date().toISOString(), phase, index, variant }
+  for (const k of roles) {
+    if (!info[k + 'Count']) continue
+    row[k + 'MiB'] = round(info[k + 'Private'] / MiB)
+    row[k + 'WorkingMiB'] = round(info[k + 'Working'] / MiB)
+  }
+  rows.push(row)
+  appendFileSync(join(directory, 'samples.jsonl'), JSON.stringify(row) + '\n')
+  console.log('External', variant, phase, index, row.rendererMiB, row.rendererWorkingMiB)
+}
+
+export function comparisonReport(version, rounds, turns) {
+  const result = {
+    variant,
+    version,
+    os: release(),
+    cores,
+    rounds,
+    turns,
+    groups: ['before', 'exercise', 'after'].map((phase) =>
+      summarize(phase, (r) => r.phase === phase),
+    ),
+  }
+  writeFileSync(join(directory, 'summary.json'), JSON.stringify(result, null, 2))
+}
+
 export async function watch(page, { pid, version, home }, iteration) {
   mkdirSync(directory, { recursive: true })
   const log = join(home, '.argus', 'log')
@@ -67,8 +115,7 @@ export async function watch(page, { pid, version, home }, iteration) {
   await cdp.send('Performance.enable')
   let prev
   return async (mode, phase, extra = {}) => {
-    const info = JSON.parse(processInfo(pid))
-    assert(info.hostCount === 1 && info.rendererCount > 0, 'Windows process counters')
+    const info = counters(pid)
     const ts = Date.now()
     const metrics = Object.fromEntries(
       (await cdp.send('Performance.getMetrics')).metrics.map((x) => [x.name, x.value]),
@@ -147,6 +194,7 @@ export function summarize(name, filter) {
   const out = { name, n: data.length }
   for (const key of [
     'rendererMiB',
+    'rendererWorkingMiB',
     'hostMiB',
     'gpuMiB',
     'heapMiB',
@@ -175,6 +223,7 @@ export function report(duration, turns, version, other) {
   const modes = ['off', 'normal', 'detail']
   const groups = [
     ...other,
+    ...['attachedIdle', 'disconnectedIdle'].map((p) => summarize(p, (r) => r.phase === p)),
     summarize('settled', (r) => r.phase === 'settled'),
     ...modes.map((m) => summarize('control-' + m, (r) => r.mode === m && r.phase === 'transition')),
     ...modes.map((m) => summarize(m, (r) => r.mode === m && r.phase === 'active')),
@@ -222,6 +271,8 @@ export function report(duration, turns, version, other) {
         '\n',
     )
   }
+  assert.equal(rows.filter((r) => r.phase === 'attachedIdle').length, 20)
+  assert.equal(rows.filter((r) => r.phase === 'disconnectedIdle').length, 10)
   assert(duration >= 7200 && turns === 68 && other.length === 3 && other.every((g) => g.n === 10))
   assert(rows.filter((r) => r.phase === 'active').length === 240)
   for (const m of modes) {

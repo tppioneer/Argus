@@ -118,6 +118,20 @@ async function run(journey) {
       await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]),
     )
     await journey(page, click, capture, {
+      // Only the disposable soak host can suspend automation while its UI stays up.
+      ...(soak && {
+        disconnected: async (measure) => {
+          await browser.close()
+          assert(!browser.isConnected())
+          await measure()
+          assert.equal(app.exitCode, null)
+          browser = await chromium.connectOverCDP(url, { timeout: 15000 })
+          page = browser.contexts().flatMap(c => c.pages()).find(p =>
+            URL.canParse(p.url()) && new URL(p.url()).hostname === 'wails.localhost')
+          assert(page, 'Expected the same WebView after reconnect')
+          return page
+        },
+      }),
       pid: app.pid,
       evidence,
       version: browser.version(),

@@ -8,8 +8,10 @@ import { dirname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { checkLongConversations, seedLongConversations } from './long-conversation.mjs'
 import { startSession } from './project-create.mjs'
-import { minimise, report, summarize, watch } from './soak-metrics.mjs'
+import { compare } from './soak-comparison.mjs'
+import { external, minimise, report, summarize, watch } from './soak-metrics.mjs'
 
+const comparison = !!process.env.ARGUS_SOAK_CASE
 const minute = 60_000
 const service = 'argus.local/desktop/internal/'
 const call = (page, method, ...args) =>
@@ -190,7 +192,7 @@ async function exercise(page, info, iteration, groups) {
     await live(page, 'OrganizeSession', session(1).ID, 'pin', '')
     await checkLongConversations(page, info.home, histories)
   }
-  const sample = await watch(page, info, iteration)
+  const sample = comparison ? async () => {} : await watch(page, info, iteration)
   await openHistory(1000)
   await control(page, 'detail')
   await sample('detail', 'long')
@@ -210,8 +212,10 @@ async function exercise(page, info, iteration, groups) {
     await sample('detail', 'reopened')
     return
   }
-  console.log('Minimise and restore')
-  minimise(info.pid)
+  if (!comparison) {
+    console.log('Minimise and restore')
+    minimise(info.pid)
+  }
   await openHistory(1)
   await sample('detail', 'restored')
   await openHistory(1000)
@@ -236,8 +240,39 @@ async function exercise(page, info, iteration, groups) {
       .waitFor()
     await send(page, n)
   }
-  const start = performance.now()
   let turns = 20
+  const trip = async (j) => {
+    const count = [1000, 500, 100, 1000][j % 4]
+    const switchMS = await openHistory(count)
+    if (j % 5 === 0) {
+      await page.locator('.question-ticks').click()
+      await page.locator('.question-panel button').nth(4).click()
+      await reader.getByText('分页验证 ' + count + ' 第 5 轮', { exact: true }).waitFor()
+      await page.locator('.back-latest').click()
+      await reader
+        .getByText('分页验证 ' + count + ' 第 ' + count + ' 轮', { exact: true })
+        .waitFor()
+    }
+    await openHistory(1)
+    await row(thread.ID).click()
+    await reader.getByText(label(turns), { exact: true }).last().waitFor()
+    if (j % 5 === 0) await send(page, ++turns)
+    const inputMS = await typeSample(page)
+    return { count, switchMS, inputMS }
+  }
+  if (comparison) {
+    await control(page, 'normal')
+    const ids = Object.fromEntries([1, 100, 500, 1000].map((n) => [n, session(n).ID]))
+    await compare(page, info, { ...ids, live: thread.ID }, turns, async (rounds, period, start) => {
+      for (let i = 0; i < rounds; i++) {
+        await sleepUntil(start + i * period)
+        await trip(i)
+      }
+      return turns
+    })
+    return
+  }
+  const start = performance.now()
   // Each ten-minute interval has the same 20 round trips. Balance order across blocks.
   const order = [
     'off',
@@ -265,22 +300,7 @@ async function exercise(page, info, iteration, groups) {
     await sample(mode, 'transition', { interval, block, controlMS })
     for (let j = 0; j < 20; j++) {
       await sleepUntil(phaseStart + j * 30000)
-      const count = [1000, 500, 100, 1000][j % 4]
-      const switchMS = await openHistory(count)
-      if (j % 5 === 0) {
-        await page.locator('.question-ticks').click()
-        await page.locator('.question-panel button').nth(4).click()
-        await reader.getByText('分页验证 ' + count + ' 第 5 轮', { exact: true }).waitFor()
-        await page.locator('.back-latest').click()
-        await reader
-          .getByText('分页验证 ' + count + ' 第 ' + count + ' 轮', { exact: true })
-          .waitFor()
-      }
-      await openHistory(1)
-      await row(thread.ID).click()
-      await reader.getByText(label(turns), { exact: true }).last().waitFor()
-      if (j % 5 === 0) await send(page, ++turns)
-      const inputMS = await typeSample(page)
+      const { count, switchMS, inputMS } = await trip(j)
       const result = await sample(mode, 'active', {
         interval,
         block,
@@ -307,6 +327,16 @@ async function exercise(page, info, iteration, groups) {
   await openHistory(1000)
   await openHistory(1)
   await sample('normal', 'finish')
+  const idle = async (phase, count) => {
+    const t = performance.now()
+    for (let i = 1; i <= count; i++) {
+      await sleepUntil(t + i * 30000)
+      external(info.pid, phase, i)
+    }
+  }
+  await idle('attachedIdle', 20)
+  const restored = await info.disconnected(() => idle('disconnectedIdle', 10))
+  await restored.locator('.live-reader').getByText('分页验证 1 第 1 轮', { exact: true }).waitFor()
   return { duration, turns, version: info.version }
 }
 
@@ -315,7 +345,7 @@ export async function chatSoak(run, home) {
   const groups = []
   try {
     let result
-    for (const i of [4, 1, 2, 3]) {
+    for (const i of comparison ? [4] : [4, 1, 2, 3]) {
       await run(async (page, click, capture, info) => {
         page.setDefaultTimeout(30000)
         if (i === 4) {
@@ -332,7 +362,7 @@ export async function chatSoak(run, home) {
         if (main) result = main
       })
     }
-    report(result.duration, result.turns, result.version, groups)
+    if (!comparison) report(result.duration, result.turns, result.version, groups)
   } finally {
     server.close()
     server.closeAllConnections()
